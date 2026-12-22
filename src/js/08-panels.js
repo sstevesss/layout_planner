@@ -89,7 +89,7 @@ function renderBank() {
     const card = document.createElement('div'); card.className = 'card obj';
     card.innerHTML = `<canvas></canvas><div>
       <div class="row" style="justify-content:space-between"><span class="name">${esc(t.name)}</span><span class="badge ${t.qty && placed === t.qty ? 'ok' : placed < t.qty ? 'warn' : ''}">${placed} of ${t.qty} placed</span></div>
-      <div class="small muted">${fmtM(ro.w * cs)} × ${fmtM(ro.h * cs)} m${ro.explicit ? ' plus working space' : ''}</div>
+      <div class="small muted objsize">${cardSize(t, ro.w * cs, ro.h * cs, ro.explicit)}</div>
       <div>${tags.map(x => `<span class="tag">${x}</span>`).join('')}</div></div>
       <div class="acts"><span class="qty"><button data-a="dec" title="One fewer" aria-label="One fewer">−</button><input value="${t.qty}" data-a="qty" inputmode="numeric" aria-label="How many"><button data-a="inc" title="One more" aria-label="One more">+</button></span>
       <button class="btn sm" data-a="place" title="${placed >= t.qty ? 'All of these are on the floor' : 'Click the floor to place one'}" ${placed >= t.qty ? 'disabled' : ''}>Place</button>
@@ -123,7 +123,7 @@ function renderJobsBase() {
     }).join('') + (j.loop && j.steps.length > 1 ? `<span class="arr" title="Goes back to the first one">${icon('loop')}</span>` : '');
     const opts = state.types.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
     card.innerHTML = `<div class="top"><input type="color" value="${j.color}" data-a="color" title="Path colour" aria-label="Path colour"><input type="text" value="${esc(j.name)}" data-a="name" aria-label="Job name">
-      <button class="iconbtn" data-a="vis" title="Show or hide its path" aria-label="Show or hide its path">${icon(j.visible === false ? 'eyeoff' : 'eye')}</button><button class="iconbtn" data-a="dup" title="Copy this job" aria-label="Copy this job">${icon('copy')}</button><button class="iconbtn" data-a="del" title="Delete this job" aria-label="Delete this job">${icon('trash')}</button></div>
+      <span class="jbtns"><button class="iconbtn" data-a="vis" title="Show or hide its path" aria-label="Show or hide its path">${icon(j.visible === false ? 'eyeoff' : 'eye')}</button><button class="iconbtn" data-a="dup" title="Copy this job" aria-label="Copy this job">${icon('copy')}</button><button class="iconbtn" data-a="del" title="Delete this job" aria-label="Delete this job">${icon('trash')}</button></span></div>
       <div class="seq">${chips}${state.types.length ? `<select data-a="add" aria-label="Add a step"><option value="">Add a step…</option>${opts}</select>` : '<span class="small muted">Add some objects first (step 2)</span>'}</div>
       <div class="row" style="justify-content:space-between"><span class="row small"><input type="number" min="0" step="1" value="${j.freq}" data-a="freq" aria-label="Times per shift" style="width:54px"> <span class="muted">times a shift</span>
       <label class="row muted" style="cursor:pointer;margin-left:6px"><input type="checkbox" data-a="loop" ${j.loop ? 'checked' : ''}> and back to the start</label></span></div>

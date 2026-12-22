@@ -2,6 +2,7 @@
 function boot() {
   wire();
   wireV5();
+  wireSizes();
   wireTutorial();
   wireProjects();
   const found = startProjects(), restored = found === 'opened';

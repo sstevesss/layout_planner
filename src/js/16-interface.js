@@ -98,23 +98,22 @@ function wire() {
   $$('[data-danger]').forEach(b => b.onclick = () => { const [dx, dy] = b.dataset.danger.split(',').map(Number); toggleDangerSide(dx, dy); });
   $('#edDangerAll').onclick = dangerAllRound;
   $('#btnNewZone').onclick = addZone;
-  const updateNaNote = () => {
-    const changed = +$('#naCS').value !== state.grid.cellSize && state.types.length;
-    $('#naNote').innerHTML = 'This replaces the current floor and clears painted named areas (the list of areas is kept). Your objects and jobs are kept; placed objects go back to your objects list.' + (changed ? '<br><b class="bad">Heads up:</b> objects are drawn in cells, so changing the cell size changes their real-world size. Check them in step 2.' : '');
-  };
-  $('#btnNewArea').onclick = () => { $('#naCS').value = String(state.grid.cellSize); openModal('#areaModal'); updateNaNote(); };
-  $('#naCS').onchange = updateNaNote;
+  $('#btnNewArea').onclick = () => { $('#naCS').value = String(state.grid.cellSize); openModal('#areaModal'); floorNote(); };
+  $('#naCS').onchange = floorNote;
   $('#naCreate').onclick = () => {
     const L = +$('#naL').value, W = +$('#naW').value, cs = +$('#naCS').value, m = Math.max(0, +$('#naM').value | 0);
     if (!(L > 0 && W > 0)) return toast('Enter a length and width');
-    if (Math.round(L / cs) + 2 * m > 220 || Math.round(W / cs) + 2 * m > 220) return toast('That’s too big for this cell size. Try a bigger cell size.');
+    const across = cellsDown(L, cs), down = cellsDown(W, cs);
+    if (!across || !down) return toast(`The floor needs to be at least one ${cs} m square each way.`);
+    if (across + 2 * m > 220 || down + 2 * m > 220) return toast('That’s too big for this cell size. Try a bigger cell size.');
     pushUndo();
+    resizeTypes(cs);
     state.grid = makeRectArea(L, W, cs, m, $('#naWalls').checked);
     state.instances.forEach(i => { i.placed = false; });
     ui.results = null; renderResults(); if (ui.preview) exitPreview(true);
     closeModals(); fitZoom(); refreshAll();
     goStep(1);
-    toast(`Floor created: ${L} × ${W} m. Now paint in pillars and walkways.`);
+    toast(`Floor created: ${sizeText(across * cs, down * cs)}. Now paint in pillars and walkways.`);
   };
   $('#btnResize').onclick = () => {
     const nc = Math.max(5, Math.min(220, +$('#rsCols').value | 0)), nr = Math.max(5, Math.min(220, +$('#rsRows').value | 0));
@@ -148,7 +147,7 @@ function wire() {
   // editor
   $$('#edTools button').forEach(b => b.onclick = () => setEdTool(b.dataset.t));
   $('#edClear').onclick = () => { ed.body.clear(); ed.access.clear(); ed.wall.clear(); ed.danger.clear(); renderEditor(); };
-  $('#edFill').onclick = () => { const w = +$('#edW').value, d = +$('#edD').value; if (!(w > 0 && d > 0)) return; fillRectEditor(w, d); sizeEditor(); };
+  $('#edFill').onclick = () => { const w = +$('#edW').value, d = +$('#edD').value; if (!(w > 0 && d > 0)) return; ed.size = { w, d }; fillRectEditor(w, d); sizeEditor(); };
   $$('[data-side]').forEach(b => b.onclick = () => { const [dx, dy] = b.dataset.side.split(',').map(Number); addSide(dx, dy); });
   $$('[data-wall]').forEach(b => b.onclick = () => { const [dx, dy] = b.dataset.wall.split(',').map(Number); toggleWallSide(dx, dy); });
   $('#edZone').onchange = syncZoneRule;
