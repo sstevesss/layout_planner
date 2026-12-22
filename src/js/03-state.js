@@ -204,6 +204,14 @@ function placeReason(id, x, y, r) {
 
 const canPlace = (id, x, y, r) => placeReason(id, x, y, r) === '';
 const whyText = w => WHY[w] || 'that spot isn’t allowed';
+// Which of the possible reasons it really is, in the check list's words
+function whyHere(id, x, y, r) {
+  const it = instById(id), old = { x: it.x, y: it.y, r: it.r, placed: it.placed };
+  let found;
+  Object.assign(it, { x, y, r, placed: true });
+  try { found = errorsOf(checkLayout()).find(i => i.ids.includes(id)); } finally { Object.assign(it, old); }
+  return found ? found.text : whyText(placeReason(id, x, y, r));
+}
 function autoPlace(id) {
   const P = buildP(), i = P.ids.indexOf(id);
   P.instances[i].placed = false;

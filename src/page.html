@@ -123,7 +123,7 @@
       <h2>Set out the current layout</h2>
       <ol class="small howto">
         <li>Click <b>Place</b> on an object below, then click the floor. Keep clicking to drop more.</li>
-        <li>Drag to move. <kbd>R</kbd> rotates, <kbd>P</kbd> pins it in place, <kbd>Delete</kbd> puts it aside.</li>
+        <li>Drag to move. <kbd>R</kbd> rotates, <kbd>P</kbd> pins it in place, <kbd>B</kbd> puts it aside, <kbd>Delete</kbd> removes it.</li>
         <li>Pin fixed things like doors so they stay where they are.</li>
       </ol>
       <div class="btnrow"><button class="btn" id="btnPlaceAll" title="Put every waiting object in a free spot, against the walls first">Place all for me</button><button class="btn primary" id="btnSaveBefore"><svg class="ic"><use href="#i-camera"/></svg>Save as ‘Before’</button></div>
@@ -156,6 +156,9 @@
         <select id="goal" aria-label="Goal" style="flex:1;min-width:0"><option value="auto">Auto</option><option value="walk">Minimise walking</option><option value="balanced">Balanced</option><option value="space">Maximise open space</option></select>
       </div>
       <div class="sub" id="goalNote" style="margin-bottom:8px"></div>
+      <div class="row" style="margin-bottom:8px"><label class="muted" for="mayMove">How much may move?</label>
+        <select id="mayMove" style="flex:1;min-width:0"><option value="0">Anything</option><option value="1">At most 1 thing</option><option value="2">At most 2 things</option><option value="3">At most 3 things</option><option value="5">At most 5 things</option></select>
+      </div>
       <div class="adv">
         <div class="row"><span class="muted">Effort</span>
           <select id="effort" aria-label="Effort"><option value="quick">Quick</option><option value="standard" selected>Standard</option><option value="thorough">Thorough</option></select>
@@ -210,7 +213,7 @@
     <div id="placeNote" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="placeNoteText"></span><div class="spacer"></div><button class="btn sm" id="placeByHand" type="button">Place it by hand</button><button class="iconbtn" id="placeNoteClose" type="button" aria-label="Close this note" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button></div>
     <div id="toolbar" class="plate">
-      <div class="seg" id="modeSeg"><button data-mode="arrange" type="button" title="Select, drag and turn objects"><svg class="ic"><use href="#i-move"/></svg><span>Move objects</span></button><button data-mode="paint" type="button" title="Paint floor, walls and walkways"><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button></div>
+      <div class="seg" id="modeSeg"><button data-mode="arrange" type="button" title="Select, drag and turn objects"><svg class="ic"><use href="#i-move"/></svg><span>Move objects</span></button><button data-mode="paint" type="button" title="Paint floor, walls and walkways"><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button><button data-mode="measure" type="button" title="Measure a distance"><svg class="ic"><use href="#i-ruler"/></svg><span>Measure</span></button></div>
       <span id="paintBadge"></span>
       <div id="selTools" role="toolbar" aria-label="Selected object"></div>
     </div>
@@ -229,6 +232,7 @@
           <label><input type="checkbox" id="optGrid" checked> Grid</label>
           <label class="pick">Grid lines <select id="gridDensity"><option value="1">Every cell</option><option value="2">Every 2 cells</option><option value="5">Every 5 cells</option></select></label>
           <hr><div class="ddh">Dragging</div>
+          <label title="While one object is dragged, the clear gap to the next thing on each side"><input type="checkbox" id="optGaps" checked> Gaps while dragging</label>
           <label title="Lines objects up with walls and each other. Hold Alt to ignore it"><input type="checkbox" id="snap" checked> Snap into line</label>
           <label title="Objects can only be dropped where they fit"><input type="checkbox" id="strict"> Only allow drops that fit</label>
           <label class="pick">Select <select id="layerSelect"><option value="all">Everything</option><option value="contents">Contents only</option><option value="building">Building only</option></select></label>
@@ -408,7 +412,9 @@
     </ul>
     <h3>3 · Current layout</h3>
     <ul>
-      <li><b>Place</b> an object, then click the floor. Drag to move. <kbd>R</kbd> rotates, <kbd>P</kbd> pins, <kbd>Delete</kbd> puts it aside. If a spot isn’t allowed, the message says why.</li>
+      <li><b>Place</b> an object, then click the floor. Drag to move. <kbd>R</kbd> rotates, <kbd>P</kbd> pins, <kbd>B</kbd> puts it aside, <kbd>Delete</kbd> removes it. If a spot isn’t allowed, the message says why.</li>
+      <li>While you drag one object, the clear gap to the next thing on each side is shown (switch it off under <b>View</b>).</li>
+      <li><b>Measure</b> (beside Move objects): click or drag from one point to another, or choose both ends from the lists. From an object or wall it measures from the edge. <b>Keep apart…</b> makes a rule, and the check list says when it is broken. <kbd>Esc</kbd> clears, then leaves.</li>
       <li><b>Save as ‘Before’</b> keeps a copy for before-and-after comparisons.</li>
     </ul>
     <h3>4 · Jobs (optional)</h3>
@@ -421,6 +427,7 @@
     </ul>
     <h3>5 · Improve</h3>
     <ul>
+      <li><b>How much may move?</b> limits the options to a few moves from where things are now. Each says what it moves, and the drawing shows where those things were.</li>
       <li><b>Find better layouts</b> suggests up to three options compared with your current layout. Preview one, then apply it. Your old layout is kept under Saved layouts. Pinned objects stay put.</li>
       <li>Goals: <b>Minimise walking</b>, <b>Maximise open space</b>, <b>Balanced</b>, or <b>Auto</b> (walking if you have jobs, otherwise space). Results are good suggestions, not guaranteed best answers. Run it again for different options.</li>
     </ul>
@@ -441,7 +448,7 @@
     <h3>Rough drafts</h3>
     <ul>
       <li>You can drop things anywhere, even overlapping. An orange outline means it needs attention, and the check button above the floor says why. Nothing is ever removed for you.</li>
-      <li><b>Put aside</b> takes an object off the floor but keeps it in your project. <b>Delete</b> removes it.</li>
+      <li><b>Put aside</b> (<kbd>B</kbd>) takes an object off the floor but keeps it in your project. <b>Delete</b> (<kbd>Delete</kbd>) removes it; <b>Undo</b> brings it back.</li>
       <li>Shift-click to select several, then <b>Group</b> to keep them together when you drag. Double-click a pile to choose one.</li>
       <li>Arrow keys nudge by one cell, or five with Shift. Presses close together undo in one go. Hold Alt while dragging to ignore snapping.</li>
       <li>Objects stop at the edge of the drawing.</li>
@@ -454,7 +461,7 @@
     </ul>
     <h3>Score bar</h3>
     <p>The bar above the floor shows walking per shift, the largest clear area and objects placed. Click the check button for details. Click an issue with <u>Show</u> to select the object involved.</p>
-    <p class="muted small">Shortcuts: <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo · <kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>R</kbd> rotate · <kbd>P</kbd> pin · <kbd>Delete</kbd> remove · <kbd>Esc</kbd> cancel</p>
+    <p class="muted small">Shortcuts: <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo · <kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>R</kbd> rotate · <kbd>P</kbd> pin · <kbd>B</kbd> put aside · <kbd>Delete</kbd> remove · <kbd>Esc</kbd> cancel</p>
   </div>
 </div></div>
 <!-- Small windows -->

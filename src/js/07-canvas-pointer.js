@@ -44,6 +44,20 @@ function afterPaint() {
   if (n) toast(`${n} object${n > 1 ? 's' : ''} went back to your objects list because the floor or area under ${n > 1 ? 'them' : 'it'} changed`);
   markBase(); renderBank(); renderZones(); renderAreaInfo(); scheduleEval(); render(); autosave();
 }
+// What a stroke of paint went over that was marked for a purpose: walkway, or another named area
+function coveredWords(was) {
+  const { cells, zones, cellSize } = state.grid;
+  let walk = 0;
+  const areas = new Map();
+  for (let k = 0; k < cells.length; k++) {
+    if (was.cells[k] === 4 && cells[k] !== 4) walk++;
+    const z = was.zones[k];
+    if (z && zones[k] && zones[k] !== z) areas.set(z, (areas.get(z) || 0) + 1);
+  }
+  const size = n => `${fmtSize(Math.round(n * cellSize * cellSize * 100) / 100)} m²`;
+  const over = [...(walk ? [`${size(walk)} of green walkway`] : []), ...[...areas].filter(([z]) => state.zones[z - 1]).map(([z, n]) => `${size(n)} of the area ‘${state.zones[z - 1].name}’`)];
+  return over.length ? `This covered ${andList(over)}. Undo brings it back.` : '';
+}
 function ghostFor(id, c, r) {
   const ro = getRots(typeById(instById(id).typeId))[r];
   return { x: c.x - Math.floor((ro.w - 1) / 2), y: c.y - Math.floor((ro.h - 1) / 2) };
@@ -89,6 +103,7 @@ cv.addEventListener('pointerdown', e => {
   const c = cellAt(e);
   if (ui.bgTool === 'cal') { calClick(cellAtF(e)); return; }
   if (ui.bgTool === 'move') { const f = cellAtF(e); pushUndo(); ui.bgDrag = { sx: f.x, sy: f.y, ox: state.bg.x, oy: state.bg.y }; return; }
+  if (ui.mode === 'measure') return measureDown(e);
   if (ui.preview) return toast('You are viewing another layout. Apply it, or go back to yours, to edit.');
   if (ui.picking) { pickStop(c); return; }
   if (ui.placing) {
@@ -98,7 +113,7 @@ cv.addEventListener('pointerdown', e => {
   }
   if (ui.mode === 'paint') {
     pushUndo();
-    ui.painting = { last: c };
+    ui.painting = { last: c, cells: state.grid.cells.slice(), zones: state.grid.zones.slice() };
     if (ui.paintShape === 'brush') { paintAt(c); markBase(); render(); }
     else { ui.rect = { a: c, b: c }; render(); }
   } else {
@@ -107,7 +122,7 @@ cv.addEventListener('pointerdown', e => {
     if (id && !selection.has(id)) { const group=instById(id).group;selection=new Set(group?state.instances.filter(i=>i.group===group&&i.placed).map(i=>i.id):[id]); }
     if(!id)selection.clear();
     ui.selected = id;
-    if (id) { const it = instById(id); ui.drag = { id, offX: c.x - it.x, offY: c.y - it.y, r: it.r, x: it.x, y: it.y, moved: false, ok: true, start: c }; }
+    if (id) { const it = instById(id); ui.drag = { id, offX: c.x - it.x, offY: c.y - it.y, r: it.r, x: it.x, y: it.y, moved: false, ok: true, start: c, from: { x: e.clientX, y: e.clientY }, far: 0, touch: e.pointerType === 'touch' }; cv.style.cursor = 'grabbing'; }
     updateSelTools(); render();
   }
 });
@@ -126,6 +141,7 @@ window.addEventListener('pointermove', e => {
     else { const nb = { x: Math.max(0, Math.min(state.grid.cols - 1, c.x)), y: Math.max(0, Math.min(state.grid.rows - 1, c.y)) }; if (nb.x !== ui.rect.b.x || nb.y !== ui.rect.b.y) { ui.rect.b = nb; render(); } }
   } else if (ui.drag) {
     const d = ui.drag;
+    if (d.from) d.far = Math.max(d.far, Math.hypot(e.clientX - d.from.x, e.clientY - d.from.y));
     if (!d.moved && (c.x !== d.start.x || c.y !== d.start.y)) d.moved = true;
     if (d.moved) {
       // a door turns as it moves, so it is held by its middle
@@ -147,13 +163,23 @@ window.addEventListener('pointerup', () => {
   if (ui.bgDrag) { ui.bgDrag = null; renderPlan(); autosave(); return; }
   if (ui.painting) {
     if (ui.rect) { applyRect(); ui.rect = null; }
+    const was = ui.painting;
     ui.painting = null;
     afterPaint();
+    const covered = coveredWords(was);
+    if (covered) toast(covered);
   } else if (ui.drag) {
     const d = ui.drag; ui.drag = null;
+    cv.style.cursor = 'grab';
+    const it = instById(d.id);
+    // dragged a little, or snapped straight back: say so, or it looks stuck
+    if (d.far >= (d.touch ? 10 : 4) && (!d.moved || (d.x === it.x && d.y === it.y && d.r === it.r))) {
+      toast(d.moved && state.settings.snap !== false ? 'Not moved: it snapped back into line. Drag it further, use the arrow keys, or hold Alt while dragging.'
+        : `Not moved: that was less than one square. Drag it further${d.touch ? '' : ', or use the arrow keys'}.`);
+    }
     if (d.moved) {
       if (d.ok || !state.settings.strictDrops) { commitDraftDrag(d); }
-      else { toast('Can’t go there: ' + whyText(placeReason(d.id, d.x, d.y, d.r))); render(); }
+      else { toast('Can’t go there: ' + whyHere(d.id, d.x, d.y, d.r)); render(); }
     }
   }
 });
@@ -168,6 +194,7 @@ function updateHover(c) {
 cv.addEventListener('pointerleave', e => { $('#stHover').textContent = ''; if (ui.placing && (!e.pointerType || e.pointerType === 'mouse')) { ui.placing.hasPos = false; render(); } });
 function startPlacing(typeId) {
   if (ui.preview) exitPreview();
+  ui.measure = null;
   const it = state.instances.find(i => i.typeId === typeId && !i.placed);
   if (!it) return toast('All of these are already placed. Increase the quantity to add more.');
   setMode('arrange');
@@ -183,7 +210,7 @@ function dropPlacing() {
   if (!fitsDrawing(instById(p.id), p.r)) return toast('That is bigger than the drawing. Turn it, or make the drawing bigger.');
   Object.assign(p, onDrawing(instById(p.id), p.x, p.y, p.r));
   if (!p.ok && p.wallOnly && !inWallAt(p.id, p.x, p.y, p.r)) return toast('Click on a wall, or close to one. Esc stops.');
-  if (!p.ok && state.settings.strictDrops) return toast('Cannot place there: ' + whyText(placeReason(p.id, p.x, p.y, p.r)));
+  if (!p.ok && state.settings.strictDrops) return toast('Cannot place there: ' + whyHere(p.id, p.x, p.y, p.r));
   pushUndo();
   const it = instById(p.id); it.x = p.x; it.y = p.y; it.r = p.r; it.placed = true;
   ui.selected=it.id; selection=new Set([it.id]); ui.placing=null;cv.style.cursor='default';lastPlaced=it.typeId;
@@ -231,8 +258,9 @@ function removeSelected() {
 
 // What you can do with the selected objects. [action, icon, words, tooltip]
 const SEL_ACTIONS = {
+  measure: () => distanceTo(ui.selected), keep: () => keepApart(), unmeasure: () => measureEsc(),
   rotate: rotateSelected, pin: togglePin, duplicate: duplicateSelected, group: groupSelected, ungroup: ungroupSelected, aside: removeSelected,
-  edit: () => editScope(ui.selected), details: () => openDetails(ui.selected), delete: () => deleteItem(ui.selected),
+  edit: () => editScope(ui.selected), details: () => openDetails(ui.selected), delete: () => askDelete(),
 };
 // every object on the floor. A search result or saved layout being looked at can't be changed, so not then
 function selectAll() {
@@ -247,6 +275,8 @@ function selectAll() {
 function updateSelTools() {
   const el = $('#selTools'), hint = t => { el.innerHTML = `<span class="hint">${t}</span>`; };
   if (!state || ui.bgTool || ui.mode === 'paint') return void (el.innerHTML = '');
+  el.classList.toggle('measuring', ui.mode === 'measure');
+  if (ui.mode === 'measure') return measureBar(el);
   if (ui.preview) return hint('You’re looking at another layout. Go back to yours to move things.');
   if (ui.placing) return hint(`Click ${typeById(ui.placing.typeId)?.placement === 'wall' ? 'a wall' : 'the floor'} to place <b>${esc(typeById(ui.placing.typeId)?.name || 'it')}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
   const its = (selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean)).filter(i => i.placed);
@@ -259,10 +289,11 @@ function updateSelTools() {
     ['duplicate', 'copy', 'Copy', 'Make another one (Ctrl+D)'],
     one && ['edit', 'edit', 'Edit', 'Change its size, shape and working space'],
     one && ['details', 'info', 'Name', 'Give this one its own name and notes'],
+    one && ['measure', 'ruler', 'Distance to…', 'Measure from this object to another'],
     !one && !grouped && ['group', 'group', 'Group', 'Keep these together when you drag one of them'],
     grouped && ['ungroup', 'ungroup', 'Ungroup', 'Let these move separately again'],
-    ['aside', 'aside', 'Put aside', 'Take it off the floor but keep it in your project (Delete)'],
-    one && ['delete', 'trash', 'Delete', 'Remove it from the project. Undo brings it back'],
+    ['aside', 'aside', 'Put aside', 'Take it off the floor but keep it in your project (B)'],
+    ['delete', 'trash', 'Delete', 'Remove from the project (Delete). Undo brings it back'],
   ].filter(Boolean);
   const held = el.contains(document.activeElement) && document.activeElement.dataset.a;
   el.innerHTML = `<span class="name">${esc(one ? nameOf(its[0]) : its.length + ' objects')}</span>` +
@@ -279,8 +310,11 @@ function setMode(m) {
   ui.mode = m;
   if (ui.bgTool) setBgTool(null);
   $$('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
-  cv.style.cursor = m === 'paint' ? 'crosshair' : 'default';
+  cv.style.cursor = m === 'paint' || m === 'measure' ? 'crosshair' : 'default';
   if (m === 'paint') { ui.selected = null; if (ui.placing) ui.placing = null; }
+  // the last measurement stays until it is cleared or the tool is left
+  if (m !== 'measure') ui.measure = null;
+  else { ui.measure = ui.measure || {}; ui.selected = null; ui.placing = null; ui.hoverId = null; selection.clear(); }
   updateSelTools(); updatePaintBadge(); render();
 }
 function usePaint(layer, val) {

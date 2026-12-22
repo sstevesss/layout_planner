@@ -32,6 +32,7 @@ function undo() {
 }
 /* ---------- refresh pipeline ---------- */
 function refreshAll() {
+  ui.pointed = null;
   markBase();
   renderBank();
   renderJobs();

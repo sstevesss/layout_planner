@@ -154,7 +154,7 @@ function renderStatsBase() {
   if (ev.blocked) {
     const nm = i => ev.P.types[ev.P.instances[i].t].name, pairs = new Set();
     ev.jobs.forEach(j => (j.bad || []).forEach(([a, b]) => pairs.add(nm(a) + ' and ' + nm(b))));
-    w.push(`No walkable path${walkK() > 1 ? ` at the ${fmtM(walkK() * state.grid.cellSize)} m minimum walkway` : ''}: ${[...pairs].slice(0, 4).join(', ')}${pairs.size > 4 ? '…' : ''}. Something is boxed in or its operator space is too tight.`);
+    w.push(`No walkable path${walkK() > 1 ? ` at the ${fmtM(walkK() * state.grid.cellSize)} m minimum walkway` : ''}: ${[...pairs].slice(0, 4).join(', ')}${pairs.size > 4 ? '…' : ''}. Clear a way between them.`);
   }
   ev.jobs.forEach((r, k) => {
     const t = r.missing !== undefined && ev.P.types[r.missing];
@@ -175,10 +175,11 @@ function renderStats() {
   renderStatsBase();
   const issues = checkLayout(ui.preview?.map || null);
   // warnings alone count as things to fix, but the figures stay
-  if (issues.length && !errorsOf(issues).length) setCheckButton(issues.length + (ui.lastEval.unreachable || []).length, 0);
-  else if (issues.length) {
+  const far = brokenRules(ui.preview?.map || null).length;   // placement rules not met are things to fix too
+  if (!errorsOf(issues).length) { if (issues.length + far) setCheckButton(issues.length + far + (ui.lastEval.unreachable || []).length, 0); }
+  else {
     $('#mWalk').textContent = $('#mClear').textContent = 'After fixes';
-    setCheckButton(issues.length, 0);
+    setCheckButton(issues.length + far, 0);
     $('#stats').insertAdjacentHTML(
       'afterbegin',
       '<div class="d-banner">Some things don’t fit yet, so these figures can’t be relied on. Fix what needs attention first.</div>',
