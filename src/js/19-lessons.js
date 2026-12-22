@@ -72,7 +72,7 @@ function finishLesson() {
 }
 // The two buttons under the last step. Keeping the practice project takes the place of your own, so say so.
 function endChoice() {
-  return 'Click <b>Restore my project</b> to get back what you had before.' + (JSON.parse(tut.saved).types.length ? ' <b>Keep practice</b> replaces your project with this practice one.' : ' <b>Keep practice</b> carries on with this practice one.');
+  return 'Click <b>Restore my project</b> to get back what you had before.' + (tut.hadObjects ? ' <b>Keep practice</b> replaces your project with this practice one.' : ' <b>Keep practice</b> carries on with this practice one.');
 }
 // what a job step visits, whether it was picked as "any" or as one in particular
 const stepName = s => typeById(specificId(s) ? instById(specificId(s))?.typeId : s)?.name;
@@ -191,7 +191,7 @@ function tutStartBase(course='space') {
   if(tut)return;
   if(ui.worker)stopWorker();if(ui.placing)stopPlacing();if(ui.bgTool)setBgTool(null);closeModals();if(ui.preview)exitPreview(true);clearTimeout(saveTimer);
   const saved=JSON.stringify(serialize());
-  tut={i:0,course:course==='walk'?'walk':'space',saved,step:ui.step,undo:undoStack.slice(),redo:redoStack.slice(),prefs:{showAccess:ui.showAccess,showClear:ui.showClear},html:'',pos:null,quit:false,complete:false};
+  tut={i:0,hadObjects:state.types.length>0,course:course==='walk'?'walk':'space',saved,step:ui.step,undo:undoStack.slice(),redo:redoStack.slice(),prefs:{showAccess:ui.showAccess,showClear:ui.showClear},html:'',pos:null,quit:false,complete:false};
   try{sessionStorage.setItem(LESSON_RECOVERY,saved);}catch(e){}
   TUT.splice(0,TUT.length,...makeLessons(tut.course));undoStack.length=0;redoStack.length=0;
   const s=blankState();s.name=tut.course==='space'?'Space practice (tutorial)':'Walking practice (tutorial)';s.settings.starterCreated=0;
