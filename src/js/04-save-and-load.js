@@ -44,7 +44,7 @@ function serialize(...a) {
     Object.assign(i, { label: src.label || '', note: src.note || '', group: src.group || null });
   });
   o.jobs = state.jobs.map(j => ({ ...j, steps: j.steps.slice() }));
-  o.snapshots = state.snapshots.map(s => ({ ...s, v8meta: s.v8meta || null }));
+  o.snapshots = state.snapshots.map(({ came, kept, ...s }) => ({ ...s, v8meta: s.v8meta || null, ...(kept ? { kept } : {}) }));
   return o;
 }
 
@@ -121,7 +121,10 @@ function deserialize(o) {
     );
   });
   s.snapshots.forEach(sn => {
-    sn.v8meta = o.snapshots?.find(x => x.id === sn.id)?.v8meta || null;
+    const raw = o.snapshots?.find(x => x.id === sn.id);
+    sn.v8meta = raw?.v8meta || null;
+    const kept = readKept(raw?.kept, sn.pos);
+    if (kept) sn.kept = kept;
   });
   return s;
 }

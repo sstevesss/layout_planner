@@ -2,7 +2,7 @@
 const STEPS = [
   { name: 'Floor', intro: 'Type in the size of your area, or trace a site plan. Then paint in pillars, keep-clear spots and walkways.' },
   { name: 'Objects', intro: 'Add everything that lives in this space: benches, racking, bins, doors.' },
-  { name: 'Current layout', intro: 'Drag things to where they are <b>today</b> and save that as your ‘Before’. Starting from scratch? Skip this.' },
+  { name: 'Current layout', intro: 'Drag things to where they are <b>today</b> and save that as your ‘Before’. It keeps the floor, objects and jobs as they are then. Starting from scratch? Skip this.' },
   { name: 'Jobs', intro: 'Optional. Say what people walk between, and how often, to cut the walking. Skip it if you just want open floor.' },
   { name: 'Improve', intro: 'Get suggestions for better layouts. Look at each one, then apply the one you like. Your old layout is kept.' },
   { name: 'Share', intro: 'Make a before-and-after sheet, and save a file you can come back to.' }
@@ -79,6 +79,9 @@ function dialog(o) {
     $('#dlgOk').className = 'btn ' + (o.danger ? 'dangerfill' : 'primary');
     $('#dlgCancel').classList.toggle('hidden', o.cancelText === null);
     $('#dlgCancel').textContent = o.cancelText || 'Cancel';
+    $('#dlgOther').classList.toggle('hidden', !o.otherText);
+    $('#dlgOther').textContent = o.otherText || 'Other choice';
+    $('#dlgOther').onclick = () => dlgDone('other');
     $('#dlgModal').classList.remove('hidden');
     // not if someone has already moved to Cancel: Enter would then do the thing they were backing out of
     setTimeout(() => { if (!$('#dlgModal').contains(document.activeElement)) (o.input ? inp : $('#dlgOk')).focus(); }, 30);
@@ -90,7 +93,7 @@ function dlgDone(ok) {
   const val = inp.classList.contains('hidden') ? true : inp.value;
   $('#dlgModal').classList.add('hidden');
   if (dlgFrom?.isConnected) dlgFrom.focus({ preventScroll: true });
-  if (r) r(ok ? val : null);
+  if (r) r(ok === 'other' ? ok : ok ? val : null);
 }
 const ask = (msg, o = {}) => dialog({ msg, ...o }).then(v => v !== null);
 /* ---------- redo ---------- */
@@ -98,14 +101,16 @@ function restoreFrom(json) {
   const cols = state.grid.cols, rows = state.grid.rows, mode = state.settings.uiMode;
   const o = JSON.parse(json), s = deserialize(o);
   s.settings.uiMode = mode;
+  s.snapshots = state.snapshots;
   if (s.bg) s.bg.src = pictures.get(o.sitePlan.pic) || null;
   loadState(s, { keepResults: true, fit: false });
   if (s.grid.cols !== cols || s.grid.rows !== rows) fitZoom();
 }
 function redo() {
   if (!redoStack.length) return toast('Nothing to redo');
-  undoStack.push(undoEntry());
-  restoreFrom(redoStack.pop());
+  const step = redoStack.pop();
+  undoStack.push(reverseEntry(step));
+  restoreFrom(step);
   nudgeRun = null;
   prunePictures();
   updateUndoBtns();
@@ -119,7 +124,7 @@ function updateUndoBtns() {
 /* ---------- score strip ---------- */
 function updateStrip(ev, nMeas, placed, total, nWarn) {
   const cs = state.grid.cellSize, L = ev.space.largest;
-  $('#mWalkL').textContent = 'Walking per shift' + (ui.preview ? ', this option' : '');
+  $('#mWalkL').textContent = 'Walking per shift' + (ui.preview ? (ui.preview.kind === 'snap' ? ', saved layout' : ', this option') : '');
   $('#mWalk').textContent = nMeas ? fmtM(ev.total * cs) + ' m' : (state.jobs.length ? '–' : 'No jobs yet');
   $('#mClear').textContent = L.area ? `${fmtM(L.w * cs)} × ${fmtM(L.h * cs)} m` : '–';
   $('#mPlaced').textContent = `${placed} of ${total}`;

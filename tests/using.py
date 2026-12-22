@@ -628,6 +628,9 @@ def download_picture(p, before, name):
     if before:
         value = p.evaluate("()=>[...document.querySelector('#exBefore').options].map(o=>o.value).filter(Boolean).pop()||''")
         p.select_option("#exBefore", value)
+        if p.locator("#exChanges").count():   # also new, and checked in saved.py
+            settle(p, 150)
+            p.uncheck("#exChanges")
     else:
         p.select_option("#exBefore", "")
     settle(p, 250)

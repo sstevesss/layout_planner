@@ -208,7 +208,7 @@
     <div id="pickBar" class="hidden"><span id="pickText" role="status"></span><div class="spacer"></div><button class="btn" id="pickUndo" type="button">Undo last</button><button class="btn primary" id="pickDone" type="button">Done</button></div>
     <div id="tabBar" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="tabText"></span><div class="spacer"></div><button class="btn" id="tabUse" type="button">Use that version</button><button class="btn primary" id="tabCopy" type="button">Keep mine as a copy</button></div>
     <div id="placeNote" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="placeNoteText"></span><div class="spacer"></div><button class="btn sm" id="placeByHand" type="button">Place it by hand</button><button class="iconbtn" id="placeNoteClose" type="button" aria-label="Close this note" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-    <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button></div>
+    <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button><div id="pvChanges" tabindex="0" role="region" aria-label="Changed since this layout was saved"></div></div>
     <div id="toolbar" class="plate">
       <div class="seg" id="modeSeg"><button data-mode="arrange" type="button" title="Select, drag and turn objects"><svg class="ic"><use href="#i-move"/></svg><span>Move objects</span></button><button data-mode="paint" type="button" title="Paint floor, walls and walkways"><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button></div>
       <span id="paintBadge"></span>
@@ -289,7 +289,7 @@
 <div class="mback hidden" id="dlgModal" style="z-index:70"><div class="modal" style="width:440px">
   <div class="mh"><span id="dlgTitle"></span></div>
   <div class="mb"><p id="dlgMsg" style="margin:0;line-height:1.5"></p><input type="text" id="dlgInput" aria-label="Answer" class="hidden" style="width:100%;margin-top:10px"></div>
-  <div class="mf"><button class="btn" id="dlgCancel">Cancel</button><button class="btn primary" id="dlgOk">OK</button></div>
+  <div class="mf"><button class="btn" id="dlgCancel">Cancel</button><button class="btn hidden" id="dlgOther" type="button">Other choice</button><button class="btn primary" id="dlgOk">OK</button></div>
 </div></div>
 <!-- New floor -->
 <div class="mback hidden" id="areaModal"><div class="modal" style="width:420px">
@@ -495,6 +495,7 @@
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exZones" checked> Named areas</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exGrid" checked> Grid</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exPlan"> Site plan</label>
+      <label class="row" style="cursor:pointer"><input type="checkbox" id="exChanges" checked> What changed</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exLegend" checked> Legend</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exClear"> Largest clear area</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exSizes" checked> Sizes of objects and room</label>

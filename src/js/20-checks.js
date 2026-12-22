@@ -146,8 +146,7 @@ function fingerprint() {
   ]);
 }
 function mapIssues(key) {
-  const map = mapFor(key);
-  return checkLayout(map);
+  return atKey(key, checkLayout);
 }
 function movedCount(map) {
   let n = 0;

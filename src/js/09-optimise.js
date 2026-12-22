@@ -268,9 +268,8 @@ function exitPreview(silent) {
 function applyResultBase(i) {
   pushUndo();
   // Keep the "before" layout so the improvement can be shown and reversed later
-  const curK = mapKey(currentMap());
-  let saved = null;
-  if (Object.keys(currentMap()).length && !state.snapshots.some(sn => mapKey(snapMap(sn)) === curK))
+    let saved = null;
+  if (Object.keys(currentMap()).length && !state.snapshots.some(sn => sameAsNow(sn)))
     saved = saveSnapshot('Before optimise ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), true);
   const map = resultMap(i);
   state.instances.forEach(it => { const p = map[it.id]; if (p) { it.x = p.x; it.y = p.y; it.r = p.r; it.placed = true; } });

@@ -38,6 +38,8 @@ def same_as_v81_examples(t):
             p.evaluate("rotCache.clear()")   # v8.1 kept shapes from the example before (see newcomer.py), and measured with those
             p.evaluate(LOAD, kind)
             saved = p.evaluate(SAVED)
+            for s in saved["snapshots"]:
+                s.pop("kept", None)   # new on purpose: the floor, objects and jobs a saved layout keeps (checked in saved.py)
             measured = p.evaluate("""()=>{const e=core.evaluate(buildP());return {total:e.total,off:e.offTotal,dang:e.dangTotal,clear:e.space.largest,dead:e.space.dead,
               unreachable:e.unreachable,checks:checkLayout().filter(i=>i.code!=='danger-walk').map(i=>[i.code,i.text])};}""")
             best = p.evaluate("""()=>{const now=performance.now;performance.now=()=>0;try{reseed(3);const P=prepare();P.keepWalksClear=false;P.goal=resolveGoal();

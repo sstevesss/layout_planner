@@ -201,6 +201,7 @@ function showState(s, write) {
   if (ui.bgTool) setBgTool(null);
   if (ui.preview) exitPreview(true);
   ui.askedBefore = false; ui.lastApplied = 0; lastPlaced = null;
+  if (write) s.snapshots.forEach(sn => (sn.came = true));
   loadState(s, { fit: true });
   showTabBar();
   proj.last = write || held.get(proj.id)?.unsaved ? null : contentOf(serialize());
@@ -225,7 +226,7 @@ async function okToLeave() {
 // Before something new arrives: keep the open project as it is, or reuse it if there is nothing in it
 async function makeRoom() {
   flushSave();
-  if (projectEmpty() && !proj.stopped) { pushUndo(); return true; }   // the same project, so Undo still works
+  if (projectEmpty() && !proj.stopped) { pushUndo(); undoStack.push(blankEntry(undoStack.pop())); return true; }   // the same project, so Undo still works
   if (!await okToLeave()) return false;
   freshProject();
   dropHistory();
