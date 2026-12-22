@@ -22,7 +22,7 @@ function contentBBox() {
 function openExport() {
   if (ui.bgTool) setBgTool(null);
   const src = exportSources();
-  const opt = (sel) => src.map(o => `<option value="${o.key}" ${o.key === sel ? 'selected' : ''}>${esc(o.label)}</option>`).join('');
+  const opt = (sel) => src.map(o => `<option value="${o.key}" ${o.key === sel ? 'selected' : ''}>${esc(o.label.replace(/^Optimiser option/, 'Option'))}</option>`).join('');
   let main = 'current';
   if (ui.preview && ui.preview.kind === 'opt') main = 'opt:' + ui.preview.idx;
   const befores = state.snapshots.filter(sn => mapKey(snapMap(sn)) !== mapKey(mapFor(main)));

@@ -142,7 +142,7 @@ const EXAMPLES = { workshop: exampleWorkshop, yard: exampleYard, storage: exampl
 function exampleState() { return exampleWorkshop().s; }
 async function loadExample(kind) {
   const build = EXAMPLES[kind] || exampleWorkshop;
-  if (state.types.length && !await ask('Replace the current project with the example? Save it first (File › Save) if you want to keep it.', { title: 'Load example', okText: 'Replace' })) return;
+  if (state.types.length && !await ask('Replace the current project with the example? To keep the current one, save a project file first (Menu).', { title: 'Load example', okText: 'Replace' })) return;
   pushUndo();
   const { s, messy } = build();
   s.settings.uiMode = state.settings.uiMode;
@@ -154,6 +154,6 @@ async function loadExample(kind) {
   state.instances.filter(i => !i.placed).forEach(i => autoPlace(i.id));
   saveSnapshot('Current state (before 5S)', true);
   refreshAll();
-  toast('Example loaded: a deliberately messy layout, also kept under Saved layouts. Hit Optimise, apply an option, then Export / Print for a before-and-after sheet.');
+  toast('Example loaded with a messy layout, also kept under Saved layouts. Click Find better layouts, apply one, then Share a before-and-after picture.');
   goStep(5);
 }

@@ -45,9 +45,9 @@ function serialize(...a) {
 }
 
 function deserializeBase(o) {
-  if (!o || o.app !== APP_ID || !o.grid || !Array.isArray(o.grid.data)) throw new Error('This file is not a 5S Layout Planner save.');
+  if (!o || o.app !== APP_ID || !o.grid || !Array.isArray(o.grid.data)) throw new Error('That isn’t a Layout Planner project file.');
   const cols = +o.grid.cols, rows = +o.grid.rows;
-  if (!(cols > 0 && rows > 0) || o.grid.data.length !== rows) throw new Error('Grid data in the file is damaged.');
+  if (!(cols > 0 && rows > 0) || o.grid.data.length !== rows) throw new Error('The floor in this file is damaged, so it can’t be opened.');
   const cells = new Uint8Array(cols * rows), zl = new Uint8Array(cols * rows);
   o.grid.data.forEach((s, y) => { for (let x = 0; x < cols; x++) { const v = +s[x]; cells[y * cols + x] = v >= 0 && v <= 4 ? v : 0; } });
   const zones = (Array.isArray(o.zones) ? o.zones : []).slice(0, MAX_ZONES).map((z, k) => ({ id: String(z.id || uid()), name: String(z.name || 'Zone ' + (k + 1)), color: z.color || ZONE_COLOURS[k % ZONE_COLOURS.length] }));

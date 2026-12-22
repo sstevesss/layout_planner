@@ -18,7 +18,7 @@ function loadPlanFile(f) {
       ui.showPlan = true;
       setBgImage(); refreshAll();
       setBgTool('cal');
-      toast('Plan loaded. Now calibrate: click two points a known distance apart (e.g. the ends of a wall).');
+      toast('Plan loaded. Now set its scale: click two points a known distance apart, such as the ends of a wall.');
     };
     img.onerror = () => toast('Couldn’t read that image');
     img.src = rd.result;
@@ -44,7 +44,7 @@ function calClick(p) {
   setTimeout(async () => {
     const val = await dialog({ title: 'Set the plan scale', msg: 'Real distance between the two points, in metres:', input: true, placeholder: 'e.g. 12.5', okText: 'Set scale' });
     const m = parseFloat(String(val || '').replace(',', '.'));
-    if (!(m > 0)) { setBgTool(null); return toast('Calibration cancelled'); }
+    if (!(m > 0)) { setBgTool(null); return toast('Scale not changed'); }
     pushUndo();
     const u = (a.x - bg.x) * cs / bg.mpp, v = (a.y - bg.y) * cs / bg.mpp;   // first point in image pixels (kept fixed)
     bg.mpp = m / (dCells * cs / bg.mpp);
@@ -52,7 +52,7 @@ function calClick(p) {
     setBgTool(null); refreshAll();
     const wm = bg.w * bg.mpp, hm = bg.h * bg.mpp;
     const fits = bg.x + wm / cs <= state.grid.cols + 0.5 && bg.y + hm / cs <= state.grid.rows + 0.5;
-    toast(`Scale set: the plan is ${fmtM(wm)} × ${fmtM(hm)} m.` + (fits ? ' Trace walls with the paint tools.' : ' It’s bigger than the canvas, so hit “Fit canvas”.'));
+    toast(`Scale set: the plan is ${fmtM(wm)} × ${fmtM(hm)} m.` + (fits ? ' Trace walls with the paint tools.' : ' It’s bigger than the drawing area, so click “Fit canvas”.'));
   }, 30);
 }
 function fitCanvasToPlan() {
@@ -60,10 +60,10 @@ function fitCanvasToPlan() {
   const cs = state.grid.cellSize, gr = state.grid;
   if (bg.x < 0 || bg.y < 0) { pushUndo(); bg.x = Math.max(0, bg.x); bg.y = Math.max(0, bg.y); }
   const nc = Math.min(220, Math.max(gr.cols, Math.ceil(bg.x + bg.w * bg.mpp / cs))), nr = Math.min(220, Math.max(gr.rows, Math.ceil(bg.y + bg.h * bg.mpp / cs)));
-  if (nc === gr.cols && nr === gr.rows) { refreshAll(); return toast('The canvas already covers the plan'); }
+  if (nc === gr.cols && nr === gr.rows) { refreshAll(); return toast('The drawing area already covers the plan'); }
   pushUndo();
   resizeGrid(nc, nr);
-  toast(nc === 220 || nr === 220 ? 'Canvas grown to the maximum size. Use a bigger cell size for a plan this large.' : `Canvas grown to ${fmtM(nc * cs)} × ${fmtM(nr * cs)} m to cover the plan`);
+  toast(nc === 220 || nr === 220 ? 'The drawing area is now as big as it goes. Use a bigger cell size for a plan this large.' : `Drawing area grown to ${fmtM(nc * cs)} × ${fmtM(nr * cs)} m to cover the plan`);
 }
 function resizeGrid(nc, nr) {
   const gr = state.grid;

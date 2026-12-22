@@ -6,83 +6,95 @@ const tq = s => document.querySelector(s);
 const isOpen = id => !$(id).classList.contains('hidden');
 const cardFor = re => $$('#bank .card.obj').find(c => re.test(c.querySelector('.name').textContent));
 const findType = re => state.types.find(t => re.test(t.name));
+// the first placed object of a type (by name), where it is on screen, and whether it is the selected one
+const placedOf = re => { const t = findType(re); return t && state.instances.find(i => i.typeId === t.id && i.placed); };
+const rectOfItem = it => it ? cellRect(it.x, it.y, getRots(typeOf(it))[it.r].w, getRots(typeOf(it))[it.r].h) : $('#canvasWrap');
+const selItem = () => { const it = ui.selected && instById(ui.selected); return it && it.placed ? it : null; };
 function lessonChooser() { if (tut) return; closeModals(); openModal('#lessonModal'); }
 function lessonAdd(key, qty = 1) {
   const p = LIBRARY.find(p => p.key === key);
   pushUndo(); const t = libType(p, p.w, p.d, qty, p.name);
   state.types.push(t); syncInstances(t); closeModals(); refreshAll(); toast(lastStarterMessage); return t;
 }
+const LIB_WORDS = { bench: ['a workbench', '2 workbenches'], rack: ['racking'], bin: ['a waste bin'], pedestrian: ['a pedestrian door'] };
 function libLesson(key, qty = 1) {
-  const p = LIBRARY.find(p => p.key === key);
-  return { title: `Add ${qty > 1 ? qty + ' ' : ''}${p.name}${qty > 1 ? 's' : ''}`, enter: () => goStep(2),
-    text: () => !isOpen('#libModal') ? `Click <b>From library</b>. Add ${qty > 1 ? qty + ' ' : ''}<b>${p.name}</b>${qty > 1 ? 's' : ''}. Things go on the floor if there is room. Doors, and anything that does not fit, wait in <b>Put aside</b>.<br><br>After adding, inspect the canvas before clicking Next.` : libSel.key !== key ? `Choose <b>${p.name}</b> in the library.` : +$('#libQty').value < qty ? `Set <b>Quantity</b> to <b>${qty}</b>.` : `Click <b>Add to my objects</b>. Watch the object${qty > 1 ? 's' : ''} appear on the floor.`,
+  const p = LIBRARY.find(p => p.key === key), what = LIB_WORDS[key][qty > 1 ? 1 : 0];
+  const have = () => state.types.filter(t => t.libraryKey === key).reduce((n, t) => n + t.qty, 0);
+  return { title: `Add ${what}`, enter: () => goStep(2),
+    text: () => !isOpen('#libModal') ? (have() >= qty ? `Added. Look at the floor, then click Next.` : `Click <b>From library</b> to add ${what}. New things go on the floor if there is room. Doors, and anything that does not fit, wait in <b>Put aside</b>.`) : libSel.key !== key ? `Choose <b>${p.name}</b> in the library.` : +$('#libQty').value < qty ? `Set <b>Quantity</b> to <b>${qty}</b>.` : `Click <b>Add to my objects</b>.`,
     target: () => !isOpen('#libModal') ? $('#btnLib') : libSel.key !== key ? tq(`.libitem[data-k="${key}"]`) : +$('#libQty').value < qty ? $('#libQty') : $('#libAdd'),
-    check: () => !isOpen('#libModal') && state.types.filter(t => t.libraryKey === key).reduce((n, t) => n + t.qty, 0) >= qty,
-    doit: () => { const have = state.types.filter(t => t.libraryKey === key).reduce((n,t) => n+t.qty,0); if (have < qty) lessonAdd(key, qty-have); }
+    check: () => !isOpen('#libModal') && have() >= qty,
+    doit: () => { if (have() < qty) lessonAdd(key, qty - have()); }
   };
 }
 function goalLesson(goal) {
   return { title: 'Choose ' + GOALS[goal], enter: () => goStep(5),
-    text: () => `Choose <b>${GOALS[goal]}</b> in Goal.<br><br>${goal === 'space' ? 'This focuses on usable clear floor. You do not need jobs or routes for this goal.' : 'This uses the route and frequency you just described. The pinned door stays where it is.'}`,
+    text: () => `Choose <b>${GOALS[goal]}</b> in Goal.<br><br>${goal === 'space' ? 'This looks for more clear floor. You do not need jobs for this goal.' : 'This uses the job you just described. The pinned door stays where it is.'}`,
     target: () => $('#goal'), check: () => state.settings.goal === goal,
     doit: () => { pushUndo(); state.settings.goal = goal; ui.results = null; renderResults(); refreshAll(); }
   };
 }
 function optimiseLesson() {
-  return { title: 'Run the optimiser', enter: () => { tut.resultBaseline = ui.results; },
-    text: () => ui.worker ? 'The optimiser is running. This guide stays on this step. When options appear, take a look before clicking Next.' : 'Click <b>Find better layouts</b>. The planner searches for alternatives. It will show a preview when the search finishes, but this guide will not move on by itself.',
+  return { title: 'Find better layouts', enter: () => { tut.resultBaseline = ui.results; },
+    text: () => ui.worker ? 'Searching. When options appear, take a look, then click Next.' : 'Click <b>Find better layouts</b>. The planner tries other arrangements and shows you the best ones.',
     target: () => $('#btnOptimise'), check: () => !!ui.results && ui.results !== tut.resultBaseline && ui.results.list.length > 0,
     doit: () => { if (!ui.worker) startOptimise(); }
   };
 }
 function previewLesson() {
-  return { title: 'Inspect a preview', enter: () => { tut.previewBaseline = ui.preview; },
-    text: () => 'Click <b>Look</b> on an option. Look at the floor and the score.<br><br>You can preview other options before continuing. Looking does not replace your current layout.',
+  return { title: 'Look at an option', enter: () => { tut.previewBaseline = ui.preview; },
+    text: () => 'Click <b>Look</b> on an option. Check the floor and the figures above it.<br><br>You can look at the others too. Looking does not change your layout.',
     target: () => tq('#results [data-pv]'), check: () => !!ui.preview && ui.preview.kind === 'opt' && ui.preview !== tut.previewBaseline,
     doit: () => { if (ui.results) previewResult(0); }
   };
 }
 function applyLesson() {
-  return { title: 'Apply your preferred option', enter: () => { tut.applyBaseline = ui.lastApplied; },
-    text: () => 'When you are happy with the preview, click <b>Apply this layout</b>.<br><br>Your previous layout remains in Saved layouts. Take a look at the change before clicking Next.',
+  return { title: 'Apply the one you like', enter: () => { tut.applyBaseline = ui.lastApplied; },
+    text: () => `When you are happy with one, click <b>${ui.preview ? 'Apply this layout' : 'Apply'}</b>.<br><br>Your old layout is kept under <b>Saved layouts</b>.`,
     target: () => ui.preview ? $('#pvApply') : tq('#results [data-ap]'), check: () => ui.lastApplied > tut.applyBaseline,
     doit: () => { if (ui.results) applyResult(ui.preview && ui.preview.kind === 'opt' ? ui.preview.idx : 0); }
   };
 }
 function exportLesson() {
-  return { title: 'Inspect the before-and-after sheet', enter: () => goStep(6),
-    text: () => isOpen('#expModal') ? 'Check <b>Compare with</b> shows your Before layout. Download or print if you want.<br><br>When you have finished looking, click Next in this guide. Opening the export window does not advance the lesson.' : 'Click <b>Picture or print…</b>. The sheet can compare the Before and After layouts.',
+  return { title: 'Make a before-and-after picture', enter: () => goStep(6),
+    text: () => isOpen('#expModal') ? 'Check that <b>Compare with</b> shows your Before layout. You can use <b>Download picture</b> or <b>Print</b> if you like.<br><br>When you have finished looking, click Next.' : 'Click <b>Picture or print…</b>. It can show your Before and After layouts side by side.',
     target: () => isOpen('#expModal') ? $('#exBefore') : $('#btnExportImg2'), check: () => isOpen('#expModal'), doit: openExport
   };
 }
 function finishLesson() {
-  return { title: 'Lesson complete!', final: true, text: () => {
+  return { title: 'Lesson complete', final: true, text: () => {
     const b = state.snapshots[0], st = b && ui.snapStats[b.id], cs = state.grid.cellSize;
     let summary = '';
     if (tut.course === 'space' && st && ui.current) summary = `<b>Largest clear area:</b> ${fmtM(st.clear * cs * cs)} → ${fmtM(ui.current.space.largest.area * cs * cs)} m².<br><br>`;
     if (tut.course === 'walk' && st && st.total != null && ui.currentTotal != null) summary = `<b>Walking per shift:</b> ${fmtM(st.total * cs)} → ${fmtM(ui.currentTotal * cs)} m.<br><br>`;
-    return summary + (tut.course === 'space' ? 'You have planned for usable floor space without adding jobs. The separate <b>Cut the walking</b> lesson introduces routes and frequency.' : 'You have built a job route, set its frequency and compared walking layouts. Space and walking are separate goals: choose the one that fits your task.') + '<br><br>Keep this practice project, or restore the project you had open before the lesson.';
+    return summary + (tut.course === 'space' ? 'You made more usable floor space without adding any jobs. The <b>Cut the walking</b> lesson covers jobs and how often they happen.' : 'You described a job, said how often it happens and compared layouts. Space and walking are separate goals: choose the one that suits you.') + '<br><br>' + endChoice();
   }};
 }
+// The two buttons under the last step. Keeping the practice project takes the place of your own, so say so.
+function endChoice() {
+  return 'Click <b>Restore my project</b> to get back what you had before.' + (JSON.parse(tut.saved).types.length ? ' <b>Keep practice</b> replaces your project with this practice one.' : ' <b>Keep practice</b> carries on with this practice one.');
+}
+// what a job step visits, whether it was picked as "any" or as one in particular
+const stepName = s => typeById(specificId(s) ? instById(specificId(s))?.typeId : s)?.name;
 function makeLessonsBase(course) {
   const tail = [goalLesson(course === 'space' ? 'space' : 'walk'), optimiseLesson(), previewLesson(), applyLesson(), exportLesson(), finishLesson()];
   if (course === 'walk') {
     const route = ['Door','Racking','Workbench','Door'];
     return [
-      { title: 'Lesson 2 · Cut the walking', info: true, text: () => 'Start with a prepared workshop and a pinned door. You will describe a job and compare walking layouts.<br><br>Your original project is set aside. <b>Every step waits for Next.</b> Drag this guide by its header if you want to move it.' },
-      { title: 'Add a job', enter: () => goStep(4), text: () => 'Click <b>+ New job</b>. A job describes a sequence of visits, not another physical object.', target: () => $('#btnNewJob'), check: () => state.jobs.length > 0, doit: () => $('#btnNewJob').click() },
-      ...route.map((name, k) => ({ title: `Route visit ${k+1} · ${name}`, enter: () => goStep(4),
-        text: () => `Use <b>Add a step…</b> and choose <b>${name}</b>${k === 3 ? ' again to finish back at the door' : ''}.<br><br>The full route is <b>Door → Racking → Workbench → Door</b>.`,
-        target: () => tq('#jobs select[data-a=add]'), check: () => state.jobs.some(j => j.steps.length >= k+1 && route.slice(0,k+1).every((n,i) => typeById(j.steps[i])?.name === n)),
+      { title: 'Lesson 2 · Cut the walking', info: true, text: () => 'Start with a ready-made workshop and a pinned door. You will describe a job, then find layouts with less walking.<br><br>Your own project is set aside. Every step waits for Next. You can drag this guide by its header.' },
+      { title: 'Add a job', enter: () => goStep(4), text: () => 'Click <b>+ New job</b>. A job is the order you visit things in. It is not another object.', target: () => $('#btnNewJob'), check: () => state.jobs.length > 0, doit: () => $('#btnNewJob').click() },
+      ...route.map((name, k) => ({ title: `Visit ${k+1} · ${name}`, enter: () => goStep(4),
+        text: () => `Use <b>Add a step…</b> and choose <b>Any ${name}</b>${k === 3 ? ' again to finish back at the door' : ''}.<br><br>The whole job is Door → Racking → Workbench → Door.`,
+        target: () => tq('#jobs select[data-a=add]'), check: () => state.jobs.some(j => j.steps.length >= k+1 && route.slice(0,k+1).every((n,i) => stepName(j.steps[i]) === n)),
         doit: () => { const j=state.jobs[0]; if(!j)return; pushUndo(); j.steps=route.slice(0,k+1).map(n=>state.types.find(t=>t.name===n).id);refreshAll(); }
       })),
-      { title: 'Set how often the job happens', text: () => 'Set the frequency to <b>10 times a shift</b>, then click outside the field.<br><br>The walking total counts the complete route ten times. Look at the path and metres per shift before continuing.', target: () => tq('#jobs input[data-a=freq]'), check: () => state.jobs.some(j => j.steps.length >= 4 && +j.freq === 10), doit: () => { pushUndo(); state.jobs[0].freq=10;refreshAll(); } },
-      { title: 'Save the walking baseline', enter: () => goStep(3), text: () => 'Click <b>Save as ‘Before’</b>. This preserves the current positions for the comparison using your job.', target: () => $('#btnSaveBefore'), check: () => state.snapshots.length > 0, doit: () => $('#btnSaveBefore').click() },
+      { title: 'Set how often the job happens', text: () => 'Type <b>10</b> in the <b>times a shift</b> box, then click outside it.<br><br>The walking figure counts the whole job ten times. Look at the path on the floor and <b>Walking per shift</b>.', target: () => tq('#jobs input[data-a=freq]'), check: () => state.jobs.some(j => j.steps.length >= 4 && +j.freq === 10), doit: () => { pushUndo(); state.jobs[0].freq=10;refreshAll(); } },
+      { title: 'Save your Before layout', enter: () => goStep(3), text: () => 'Click <b>Save as ‘Before’</b>. This keeps today’s positions to compare against.', target: () => $('#btnSaveBefore'), check: () => state.snapshots.length > 0, doit: () => $('#btnSaveBefore').click() },
       ...tail
     ];
   }
   return [
-    { title: 'Lesson 1 · Make more usable space', info: true, text: () => 'Build a floor, add a few objects and improve the largest clear area. <b>No jobs or walking routes in this lesson.</b><br><br>Do the action, inspect the result, then click Next. Your own project is set aside.<br><br>You can drag this guide by its header. Double-click the header to put it beside the target again.' },
+    { title: 'Lesson 1 · Make more usable space', info: true, text: () => 'Make a floor, add a few objects and find a layout with more clear floor. There are no jobs in this lesson.<br><br>Do each action, look at the result, then click Next. Your own project is set aside.<br><br>You can drag this guide by its header. Double-click the header to move it back beside the highlight.' },
     { title: 'Create the practice floor', enter: () => { goStep(1);$('#naL').value=10;$('#naW').value=7;$('#naM').value=2;$('#naWalls').checked=true; },
       text: () => isOpen('#areaModal') ? 'Keep <b>10 × 7 m</b>, <b>0.5 m</b> cells and walls, then click <b>Create floor</b>.' : 'Click <b>From measurements…</b>. We have filled in a 10 × 7 m practice floor.',
       target: () => isOpen('#areaModal') ? $('#naCreate') : $('#btnNewArea2'), check: () => state.grid.cells.includes(1),
@@ -90,12 +102,12 @@ function makeLessonsBase(course) {
     },
     libLesson('bench',2), libLesson('rack'), libLesson('bin'),
     { title: 'Notice the working space', info: true, enter: () => { goStep(2);ui.showAccess=true;$('#optAccess').checked=true;render(); },
-      text: () => 'The shaded strip is <b>operator space</b>: floor reserved for someone using the object. The optimiser keeps it clear.<br><br>The dark edge on the racking is its <b>wall side</b>. It must stay against a wall. These constraints still apply when you optimise for space.', target: () => $('#canvasWrap') },
+      text: () => 'The shaded strip is <b>operator space</b>: floor kept free for someone using the object.<br><br>The dark edge on the racking is its <b>wall side</b>, which goes against a wall. Better layouts keep both rules.', target: () => $('#canvasWrap') },
     { title: 'Move an object', optional: true, enter: () => { goStep(3);setMode('arrange');tut.moveBaseline=ui.lastMoved; },
-      text: () => 'Drag a workbench to another valid spot. Its operator space moves with it. Press <b>R</b> while dragging to rotate if you like.<br><br>A rejected position leaves the object where it was and explains why. This step is optional.',
-      target: () => { const t=findType(/workbench/i),it=t&&state.instances.find(i=>i.typeId===t.id&&i.placed);return it?cellRect(it.x,it.y,getRots(t)[it.r].w,getRots(t)[it.r].h):$('#canvasWrap'); },
+      text: () => 'Drag a workbench to another spot. Its operator space moves with it. Press <b>R</b> while dragging to turn it.<br><br>An orange outline means it needs attention. This step is optional.',
+      target: () => rectOfItem(placedOf(/workbench/i)),
       check: () => ui.lastMoved > tut.moveBaseline },
-    { title: 'Save your Before layout', enter: () => goStep(3), text: () => 'Click <b>Save as ‘Before’</b>. This keeps the positions you will compare against.', target: () => $('#btnSaveBefore'), check: () => state.snapshots.length > 0, doit: () => $('#btnSaveBefore').click() },
+    { title: 'Save your Before layout', enter: () => goStep(3), text: () => 'Click <b>Save as ‘Before’</b>. This keeps today’s positions to compare against.', target: () => $('#btnSaveBefore'), check: () => state.snapshots.length > 0, doit: () => $('#btnSaveBefore').click() },
     ...tail
   ];
 }
@@ -107,10 +119,11 @@ function makeLessons(course) {
       0,
       {
         title: 'Put something aside',
+        floor: true,
         enter: () => goStep(3),
         text: () =>
-          '<b>Put aside</b> takes an object off the floor but keeps it in your project. Click a bench, then <b>Put aside</b> in the bar above the floor.',
-        target: () => $('#selTools'),
+          'Click a bench on the floor, then <b>Put aside</b> in the bar above the floor. It comes off the floor but stays in your project.',
+        target: () => selItem() ? $('#selTools [data-a=aside]') : rectOfItem(placedOf(/workbench/i)),
         check: () => state.instances.some(i => !i.placed),
         doit: () => {
           const it = state.instances.find(i => i.placed);
@@ -122,10 +135,11 @@ function makeLessons(course) {
         },
       },
       {
-        title: 'Place a rough draft',
+        title: 'Put it back as a rough draft',
+        enter: () => goStep(3),
         text: () =>
-          'Use <b>Place</b> in the Put aside list. You can drop it anywhere, even where it doesn’t fit. An orange outline means it needs attention, and the button above the floor says why.',
-        target: () => $('#stage'),
+          'Click <b>Place</b> in the <b>Put aside</b> list, then click the floor. You can drop it anywhere, even where it doesn’t fit: an orange outline means it needs attention.',
+        target: () => ui.placing ? $('#canvasWrap') : $('#stage'),
         check: () => state.instances.every(i => i.placed),
         doit: () => {
           pushUndo();
@@ -141,8 +155,8 @@ function makeLessons(course) {
         title: 'See what needs attention',
         info: true,
         text: () =>
-          'This button says what needs attention. Click it whenever you like. Checking never removes objects. You can keep arranging, save a draft, or ask the optimiser to resolve movable conflicts. Fixed conflicts need your decision first.',
-        target: () => $('#warnBtn'),
+          'The button above the floor says <b>Everything fits</b>, or how much there is to look at. Click it whenever you like. Checking never removes anything. A rough draft is fine: finding better layouts can move things that clash, but not pinned things.',
+        target: () => isOpen('#reviewModal') ? tq('#reviewModal .modal') : isOpen('#scorePop') ? $('#scorePop') : $('#warnBtn'),
       },
     );
   }
@@ -194,6 +208,8 @@ function tutStart(course = 'space') {
     state.grid = makeRectArea(10, 7, 0.5, 2, true);
     fitZoom();
     tut.course = course;
+    state.name = { building: 'Doors practice', draft: 'Drafts practice', areas: 'Named areas practice', plan: 'Site plan practice' }[course] + ' (tutorial)';
+    $('#projName').value = state.name;
     TUT.splice(0, TUT.length, ...advancedLesson(course));
     tutGo(0);
     refreshAll();
@@ -202,7 +218,7 @@ function tutStart(course = 'space') {
 
 function tutGo(i) {
   if(!tut)return;closeModals();if(ui.placing)stopPlacing();
-  tut.i=Math.max(0,Math.min(TUT.length-1,i));tut.complete=false;tut.quit=false;tut.html='';tut.pos=null;
+  tut.i=Math.max(0,Math.min(TUT.length-1,i));tut.seen=null;tut.complete=false;tut.quit=false;tut.html='';tut.pos=null;
   const s=TUT[tut.i];if(s.enter)s.enter();if(s.final)confetti();tutTick();
 }
 function tutCheck(s) { try{return !!(s.check&&s.check());}catch(e){return false;} }
@@ -220,10 +236,11 @@ function renderCoach(s,ok) {
 function rectOf(t) { if(!t)return null;if(t.cell)return t;if(!t.getClientRects().length)return null;const r=t.getBoundingClientRect();return r.width&&r.height?r:null; }
 function placeSpot(s) {
   let t=null;try{t=!tut.quit&&s.target?s.target():null;}catch(e){}
-  if(t&&!t.cell){const r=t.getBoundingClientRect();if(r.top<8||r.bottom>innerHeight-8)t.scrollIntoView({block:'nearest',inline:'nearest'});}
+  if(t&&!t.cell&&t!==tut.seen){tut.seen=t;t.scrollIntoView({block:'nearest',inline:'nearest'});}
   const r=rectOf(t),spot=$('#tutSpot');
   if(r){Object.assign(spot.style,{left:r.left-5+'px',top:r.top-5+'px',width:r.width+10+'px',height:r.height+10+'px'});spot.classList.remove('hidden');}else spot.classList.add('hidden');
-  dockCoach(r);
+  // for work on the floor, the guide sits beside the whole floor and not beside one thing on it
+  dockCoach(r && (r.cell || s.floor) && !modalOpen() ? rectOf($('#canvasWrap')) : r);
 }
 function dockCoach(r) {
   const c=$('#tutCoach'),W=c.offsetWidth||350,H=c.offsetHeight||250,pad=12,gap=18,vw=innerWidth,vh=innerHeight;
@@ -297,45 +314,48 @@ function advancedLesson(course) {
   const done = {
     title: 'Practice complete',
     final: true,
-    text: () => 'Keep this practice project, or restore your original project. You can return to the other lessons from the Menu.',
+    text: () => 'The other lessons are in the <b>Menu</b>, under Lessons.<br><br>' + endChoice(),
   };
+  const door = () => state.instances.find(i => typeOf(i).placement === 'wall');
+  const editorOr = other => isOpen('#objModal') ? tq('#objModal .modal') : isOpen('#dlgModal') ? tq('#dlgModal .modal') : isOpen('#metaModal') ? tq('#metaModal .modal') : other();
   if (course === 'building')
     return [
       intro(
-        'Building features and openings',
-        'Place a door directly in a wall, then inspect its placement and passage properties. The painted wall stays intact underneath.',
+        'Lesson 3 · Doors and windows',
+        'Put a door into a wall, then look at its settings. The wall stays underneath, so moving the door leaves no gap.',
       ),
       {
         ...libLesson('pedestrian'),
-        title: 'Add a pedestrian door',
-        text: () => 'From the library, add a <b>Pedestrian door</b>. It waits in Put aside because building positions should not be guessed.',
+        text: () => !isOpen('#libModal') ? (door() ? 'Added. It waits in <b>Put aside</b>, because the planner doesn’t guess where doors go. Click Next.' : 'Click <b>From library</b> to add a pedestrian door.') : libSel.key !== 'pedestrian' ? 'Choose <b>Pedestrian door</b> in the library.' : 'Click <b>Add to my objects</b>.',
       },
       {
-        title: 'Snap the door into a wall',
+        title: 'Put the door in a wall',
         enter: () => goStep(3),
         text: () =>
-          'Place the door onto the top wall. Snapping finds the wall and orientation. Its approach space should face inside. Hold Alt to ignore snapping.',
-        target: () => $('#stage'),
+          'Click <b>Place</b> beside the door in the <b>Put aside</b> list, then click the top wall. The door turns to fit the wall, with its shaded space inside. If you miss, drag it onto a wall.',
+        target: () => ui.placing ? $('#canvasWrap') : door()?.placed ? rectOfItem(door()) : $('#stage'),
         check: () => state.instances.some(i => typeOf(i).placement === 'wall' && i.placed && !checkLayout().some(a => a.ids.includes(i.id))),
         doit: () => {
           pushUndo();
-          const it = state.instances.find(i => typeOf(i).placement === 'wall');
+          const it = door();
           if (it) Object.assign(it, { x: 12, y: 2, r: 0, placed: true, pinned: true });
           refreshAll();
         },
       },
       {
-        title: 'Inspect placement and passage',
+        title: 'Look at the door’s settings',
+        floor: true,
         info: true,
         text: () =>
-          'Click the door, then <b>Name</b> or <b>Edit</b>. In-wall placement and pedestrian passage are separate. A window is in a wall but blocks passage. Roller-door passage is off by default.',
-        target: () => $('#selTools'),
+          isOpen('#objModal') ? '<b>Sits</b> says it is in a wall. <b>People can walk through it</b> is a separate tick: a window sits in a wall but nobody walks through it, and roller doors start unticked. Click <b>Cancel</b> to close.'
+            : 'Click the door on the floor, then <b>Edit</b> in the bar above the floor.',
+        target: () => editorOr(() => selItem() ? $('#selTools [data-a=edit]') : rectOfItem(door())),
       },
       {
         title: 'Move or put it aside',
         info: true,
         text: () =>
-          'Move the door along the wall, or put it aside. The original wall reappears automatically. Openings stay fixed during optimisation; manually move them when considering building changes.',
+          'Drag the door along the wall, or click it and choose <b>Put aside</b>. The wall comes back by itself. Finding better layouts never moves doors, so move them yourself if you are thinking about building work.',
         target: () => $('#canvasWrap'),
       },
       done,
@@ -343,12 +363,13 @@ function advancedLesson(course) {
   if (course === 'draft')
     return [
       intro(
-        'Rough drafts and groups',
-        'Use the floor as a thinking surface. Things may overlap for now. The button above the floor explains what needs attention. Saving a draft does not imply it is a checked layout.',
+        'Lesson 4 · Rough drafts and groups',
+        'Try ideas on the floor, even ones that don’t fit yet. Things may overlap for now, and the button above the floor says what needs attention.',
       ),
       libLesson('bench', 2),
       {
-        title: 'Try a conflicting move',
+        title: 'Overlap two benches',
+        floor: true,
         optional: true,
         enter: () => {
           goStep(3);
@@ -356,95 +377,107 @@ function advancedLesson(course) {
           tut.moveBaseline = ui.lastMoved;
         },
         text: () =>
-          'Drag one bench over the other. It stays where you drop it. Double-click the stack to choose the buried bench. Shift-click selects several objects.',
-        target: () => $('#canvasWrap'),
+          'Drag one bench on top of the other. It stays where you drop it. Double-click the pile to pick the one underneath. This step is optional.',
+        target: () => rectOfItem(placedOf(/workbench/i)),
         check: () => ui.lastMoved > tut.moveBaseline,
       },
       {
-        title: 'Read the conflict',
+        title: 'Check what needs attention',
         info: true,
         text: () =>
-          'Click the button. <b>Show</b> finds the object, <b>Edit it</b> changes its size or space, and <b>Put aside</b> takes it off the floor. Nothing happens by itself.',
-        target: () => $('#warnBtn'),
+          'Click the button above the floor. If something clashes, <b>Show</b> finds it, <b>Edit it</b> changes its size or space, and <b>Put aside</b> takes it off the floor. Nothing changes on its own.',
+        target: () => isOpen('#reviewModal') ? tq('#reviewModal .modal') : $('#warnBtn'),
       },
       {
-        title: 'Duplicate and group',
+        title: 'Copy and group',
+        floor: true,
         info: true,
+        enter: () => goStep(3),
         text: () =>
-          'Click an object and choose <b>Copy</b>, or press Ctrl+D. Shift-click another, then Group. Dragging one group member moves the group. Grouping helps manual editing; it is not a rigid optimiser constraint.',
-        target: () => $('#selTools'),
+          'Click a bench and choose <b>Copy</b> (or press Ctrl+D). Then Shift-click another bench and choose <b>Group</b>. Dragging one now moves both. Grouping is for moving things by hand; better layouts may still separate them.',
+        target: () => selItem() ? $('#selTools') : rectOfItem(placedOf(/workbench/i)),
       },
       done,
     ];
   if (course === 'areas')
     return [
       intro(
-        'Named areas and placement rules',
-        'Named areas describe where objects belong. Prefer is a soft preference; Must stay inside is a hard constraint.',
+        'Lesson 5 · Named areas and rules',
+        'Named areas say where things belong. <b>Prefer</b> is a gentle pull towards an area; <b>Must stay inside</b> is a firm rule.',
       ),
       {
         title: 'Create a named area',
         enter: () => goStep(1),
-        text: () => 'Click <b>+ Add area</b>, name it, then paint its extent with the area paint tool.',
-        target: () => $('#btnNewZone'),
+        text: () => 'Click <b>+ Add area</b>. It appears in the list, where you can type a name for it.',
+        target: () => state.zones.length ? $('#zoneList') : $('#btnNewZone'),
         check: () => state.zones.length > 0,
       },
       {
         title: 'Paint the area',
         info: true,
-        text: () => 'Select the named area paint tool and paint cells inside the floor. This is an overlay, not a replacement for the floor.',
-        target: () => $('#zoneList'),
+        enter: () => goStep(1),
+        text: () => 'Drag over part of the floor to paint the area; <b>Fill rect</b> is quickest. If painting is off, click <b>Paint</b> beside the area first. The floor underneath stays as it was.',
+        target: () => ui.mode === 'paint' && ui.paintLayer === 'zone' ? $('#canvasWrap') : $('#zoneList'),
       },
       libLesson('bench'),
       {
-        title: 'Assign the object',
+        title: 'Give the workbench an area',
         info: true,
+        enter: () => goStep(2),
         text: () =>
-          'Edit the workbench and choose the named area. Prefer nudges it into the area. In Advanced mode, Must stay inside prevents optimiser results outside it. Manual drafts may still conflict and will be flagged.',
-        target: () => $('#bank'),
+          'Click <b>Edit</b> on the workbench, choose your area under <b>Named area</b>, then <b>Save</b>. Better layouts will then pull it towards that area. In Advanced settings you can choose Must stay inside instead.',
+        target: () => isOpen('#objModal') ? $('#edZone') : tq('#bank [data-a=edit]'),
       },
       {
         title: 'Near and apart rules',
         info: true,
         enter: () => goStep(4),
-        text: () =>
-          'Use placement rules for preferred proximity or separation. These are soft preferences in the existing model, not a substitute for a hard exclusion zone.',
-        target: () => $('#rules') || $('#jobs'),
+        text: () => state.settings.uiMode === 'advanced'
+          ? 'Click <b>+ New rule</b> to keep two things near each other, or apart. Better layouts try to follow these rules, but can’t always manage it.'
+          : 'Rules are one of the Advanced settings. Open <b>Menu</b> and choose <b>Advanced</b> to see them.',
+        target: () => {
+          if (state.settings.uiMode === 'advanced') return $('#btnNewRule');
+          const menu = $('#uiModeSeg').closest('.menu');
+          return menu.classList.contains('open') ? tq('#uiModeSeg [data-ui=advanced]') : menu.firstElementChild;
+        },
       },
       done,
     ];
   return [
     intro(
-      'Trace a site plan',
-      'Use your own PNG or JPG plan. The image is a visual reference; the planner uses the floor and walls you draw over it.',
+      'Lesson 6 · Trace a site plan',
+      'Use a PNG or JPG picture of your own plan. The picture is only a guide: the planner uses the floor and walls you paint over it.',
     ),
     {
-      title: 'Load an image',
+      title: 'Load your plan',
       enter: () => goStep(1),
-      text: () => 'Click <b>Load image…</b> and choose a plan image. Your original project remains set aside.',
+      text: () => state.bg?.src ? 'Your plan is loaded. Click Next.' : 'Click <b>Load image…</b> and choose a picture of your plan. Your own project stays set aside.',
       target: () => $('#btnPlanLoad'),
       check: () => !!state.bg?.src,
     },
     {
       title: 'Set its scale',
       info: true,
+      enter: () => goStep(1),
       text: () =>
-        'Click <b>Set scale</b>, choose two points a known distance apart, then enter that distance. Check the displayed plan width against a second known measurement.',
-      target: () => $('#btnPlanCal'),
+        'With <b>Set scale</b> switched on, click two points on the plan that you know the distance between, then type that distance. Check the plan size shown under it against a second measurement.',
+      target: () => isOpen('#dlgModal') ? tq('#dlgModal .modal') : ui.bgTool === 'cal' ? $('#canvasWrap') : $('#btnPlanCal'),
     },
     {
-      title: 'Trace floor and walls',
+      title: 'Paint over the plan',
       info: true,
+      enter: () => { goStep(1); if (ui.bgTool) setBgTool(null); },
       text: () =>
-        'Fade the plan and use the floor/wall paint tools. The image alone does not create obstacles. Add openings as building objects rather than painting floor through walls.',
+        'Use <b>Fade</b> to lighten the picture, then paint with <b>Floor</b> and <b>Wall / blocked</b>. The picture alone blocks nothing. Add doors from the library instead of leaving gaps in walls.',
       target: () => $('#paintTypes'),
     },
     {
-      title: 'Check before optimising',
+      title: 'Check before you rely on it',
       info: true,
+      enter: () => { if (ui.bgTool) setBgTool(null); },
       text: () =>
-        'Verify dimensions, opening widths and working spaces. Check what needs attention, and save a project JSON. Image precision and grid resolution limit the accuracy of the model.',
-      target: () => $('#warnBtn'),
+        'Check sizes, door widths and working space. The button above the floor says what needs attention. To keep a copy, open <b>Menu</b> and choose Save a project file. It is only as accurate as your picture and cell size.',
+      target: () => isOpen('#reviewModal') ? tq('#reviewModal .modal') : $('#warnBtn'),
     },
     done,
   ];

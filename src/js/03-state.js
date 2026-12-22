@@ -78,7 +78,7 @@ function starterPlace(items) {
     if (autoPlace(it.id)) placed++;
     else waiting++;
   }
-  lastStarterMessage = `Added ${items.length}: ${placed} on the floor${waiting ? `, ${waiting} in staging` : ''}.`;
+  lastStarterMessage = `Added ${items.length}: ${placed} on the floor${waiting ? `, ${waiting} put aside` : ''}.`;
 }
 
 function renderStarterNote() {
@@ -86,7 +86,7 @@ function renderStarterNote() {
   const n = state.instances.filter(i => !i.placed).length;
   $('#starterNote').textContent =
     (lastStarterMessage ? lastStarterMessage + ' ' : '') +
-    'New contents appear on the floor when a checked spot is available; otherwise they wait visibly in staging. Building features are placed by hand.';
+    'New objects go on the floor if there is room; otherwise they wait in Put aside. You place doors and windows yourself.';
   $('#placeWaiting').classList.toggle('hidden', !n);
 }
 
