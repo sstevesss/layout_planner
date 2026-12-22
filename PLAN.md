@@ -111,7 +111,35 @@ The task: a 6.2 × 4.1 m garage with a table saw, bench, ten other things and tw
 
 **Limits:** one agent, one task. Drop-down lists did not show in its browser, so its jobs and rules are not a fair test.
 
-### Phase 2b: Fix what the first try-out found
+#### Second and third try-outs, 23 December 2026
+**Describing a day's jobs** (repair workshop, six jobs). It got an answer it mostly believed, but entering jobs was clunky: 21 clicks for a nine-stop job, plus 16 first to name the racks and benches, then 9 to add one forgotten step.
+
+| | What happened | Checked |
+|---|---|---|
+| P | Two racks are listed as "Parts rack · r1fj" and "· vn09". Nobody can tell which is which, and a name given to one never shows on the drawing. | Confirmed |
+| Q | Every step is a drop-down list. It tried clicking objects on the drawing, clicking between two steps, and dragging a step. None work. | Confirmed |
+| R | The step's buttons cover its name, appear only under the mouse, and the step jumps away after each move. | Confirmed |
+| S | A copied job has the same colour as the first, so their lines can't be told apart. One job can't be followed on its own. | Confirmed |
+| T | After typing a number, the first click elsewhere is lost, because the list is redrawn. | Confirmed in the code |
+| U | "0 m" between two things used from the same spot looks broken. Why a route goes the long way round is not shown. | Reported |
+| V | Could not ask for "move only one or two things". It pinned everything else by hand. | Confirmed |
+| W | Once a week has to be typed as 0.2 a shift. No second person, carrying or waiting. | Confirmed |
+
+**Changing someone else's layout** (loading yard, before a meeting). It would not have taken the before-and-after sheet to the meeting.
+
+| | What happened | Checked |
+|---|---|---|
+| X | "Save as 'Before'" keeps only where objects stood. When the floor was changed and a rack deleted, the "Before" changed too. | Confirmed in the code |
+| Y | Undoing far enough removes saved layouts. | Confirmed in the code |
+| Z | No way to measure a distance ("is the cage 3 m from the charger?"). | Confirmed |
+| AA | The sheet doesn't say what changed: lane wider, patch added, rack gone, baler new. | Confirmed |
+| AB | Painting the lane covered the walkway crossing, without a word. | Reported |
+| AC | "Overlaps a wall, keep-clear area or outside floor" doesn't say which. | Confirmed in the code |
+| AD | The Delete key puts aside; the Delete button removes. | Confirmed |
+| AE | "Can't be compared: … changed since /shift" is garbled, and shows beside "same as current". | Confirmed |
+| AF | A new job appears below the visible list, so the button seems to do nothing. | Reported |
+
+### Phase 2b: Fix what the try-outs found
 1. Always draw every placed object, with the amber outline on those that need attention (A). Use the current shape after Undo (B).
 2. Make the screen and the sheet agree (D, E), and make Ctrl+A select the objects (F).
 3. One plain "Space to keep clear" setting: type a distance for front, back, left and right. It must be inside the room, and it is separate from a hazard zone (C, G).
@@ -120,6 +148,10 @@ The task: a 6.2 × 4.1 m garage with a table saw, bench, ten other things and tw
 6. Add home and small-workshop machines to the library, and offer doors in step 1 (K).
 7. Put sizes and gaps on the printed sheet, and choose the comparison openly (O).
 8. Go through the words (N), then exact room sizes (L).
+
+9. Jobs: click the stops on the floor, plain names for things that are alike, easy inserting and moving, one job at a time on the drawing (P to U, W, AF).
+10. Saved layouts keep everything: floor, objects and jobs. Undo never removes one. The sheet uses them and lists what changed (X, Y, AA, AE).
+11. Measure a distance (Z). Move at most so many things (V). Say which problem it is, and one meaning for Delete (AB to AD).
 
 Each fault gets a test that fails on the version before. Then repeat the try-out with a new agent and the same garage.
 
