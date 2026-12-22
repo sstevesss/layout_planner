@@ -288,7 +288,7 @@ function renderStatsBase() {
     wIds[w.length - 1] = ev.unreachable.map(i => ev.P.ids[i]);
   }
   if (ev.walkNarrow && ev.walkNarrow.length) w.push(`${fmtM(ev.walkNarrow.length * cs * cs)} m² of green walkway is narrower than the ${fmtM(walkK() * cs)} m minimum walkway, so people can’t use it.`);
-  if (placed < total) w.push(`${total - placed} object${total - placed > 1 ? 's are' : ' is'} not placed yet (the optimiser will place ${total - placed > 1 ? 'them' : 'it'}).`);
+  if (placed < total) w.push(`${total - placed} object${total - placed > 1 ? 's are' : ' is'} not placed yet (Find better layouts will place ${total - placed > 1 ? 'them' : 'it'}).`);
   if (ev.blocked) {
     const nm = i => ev.P.types[ev.P.instances[i].t].name, pairs = new Set();
     ev.jobs.forEach(j => (j.bad || []).forEach(([a, b]) => pairs.add(nm(a) + ' and ' + nm(b))));
@@ -302,7 +302,7 @@ function renderStatsBase() {
   }
   if (ev.rulesBroken) w.push(`${ev.rulesBroken} placement rule${ev.rulesBroken > 1 ? 's are' : ' is'} not met (see Placement rules).`);
   if (ev.narrow && ev.narrow.length && walkK() > 1) w.push(`Red hatching marks gaps narrower than the ${fmtM(walkK() * state.grid.cellSize)} m minimum walkway.`);
-  $('#warns').innerHTML = w.map((x, i) => wIds[i] ? `<div class="click" data-w="${i}" title="Click to select it on the layout">${esc(x)}<u>Show</u></div>` : `<div>${esc(x)}</div>`).join('');
+  $('#warns').innerHTML = w.map((x, i) => wIds[i] ? `<button type="button" class="click" data-w="${i}" title="Select it on the layout">${esc(x)}<u>Show</u></button>` : `<div>${esc(x)}</div>`).join('');
   $$('#warns [data-w]').forEach(d => d.onclick = () => focusObjects(wIds[+d.dataset.w]));
   updateStrip(ev, measurable, placed, total, w.length);
 }

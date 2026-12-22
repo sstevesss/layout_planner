@@ -38,9 +38,10 @@ function renderSnapshots() {
     const d = new Date(sn.created);
     const row = document.createElement('div');
     row.className = 'snap' + (ui.preview && ui.preview.kind === 'snap' && ui.preview.id === sn.id ? ' on' : '');
-    row.innerHTML = `<div class="row" style="flex-wrap:nowrap"><input type="text" value="${esc(sn.name)}" data-snapname="1" aria-label="Layout name" style="flex:1;min-width:0">
-      <button class="btn sm" data-a="view" title="Look at this layout" aria-label="Look at this layout">${icon('eye')}</button><button class="btn sm" data-a="restore" title="Make this the current layout">Restore</button><button class="iconbtn" data-a="del" title="Delete" aria-label="Delete">${icon('trash')}</button></div>
-      <div class="small muted" style="margin-top:3px">${val} <span class="muted">${val ? '/shift · ' : ''}${d.toLocaleDateString()} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>${isCur ? ' · <span class="good">same as current</span>' : ''}${st.isDraft ? '' : snapExtra(st)}${st.invalid ? ` · <span class="amber">${st.invalid} no longer fit</span>` : ''}</div>`;
+    // the name has a line to itself, so it is never cut short by the buttons
+    row.innerHTML = `<input type="text" value="${esc(sn.name)}" title="${esc(sn.name)}" data-snapname="1" aria-label="Layout name">
+      <div class="small muted" style="margin-top:3px">${val} <span class="muted">${val ? '/shift · ' : ''}${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>${isCur ? ' · <span class="good">same as current</span>' : ''}${st.isDraft ? '' : snapExtra(st)}${st.invalid ? ` · <span class="amber">${st.invalid} no longer fit</span>` : ''}</div>
+      <div class="row acts"><button class="btn sm" data-a="view" title="Look at this layout">${icon('eye')}Look</button><button class="btn sm" data-a="restore" title="Make this the current layout">Restore</button><button class="iconbtn" data-a="del" title="Delete this saved layout" aria-label="Delete this saved layout">${icon('trash')}</button></div>`;
     const inp = row.querySelector('input');
     inp.onchange = () => { pushUndo(); sn.name = inp.value.trim() || 'Saved layout'; autosave(); renderSnapshots(); };
     inp.onkeydown = e => { if (e.key === 'Enter') inp.blur(); };

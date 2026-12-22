@@ -287,7 +287,7 @@ function openDetails(id) {
   $('#instanceNote').value = it.note || '';
   $('#fixed').checked = it.pinned;
   const t = typeOf(it);
-  $('#why').textContent = t.placement === 'wall' ? `It sits in a wall. People ${t.passage ? 'can' : 'can’t'} walk through it, and the optimiser never moves it.` : '';
+  $('#why').textContent = t.placement === 'wall' ? `It sits in a wall. People ${t.passage ? 'can' : 'can’t'} walk through it, and finding better layouts never moves it.` : '';
   openModal('#metaModal');
 }
 async function editScope(id) {

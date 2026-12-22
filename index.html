@@ -23,7 +23,7 @@ html,body{margin:0;height:100%}
 body{display:flex;flex-direction:column;font:14px/1.45 system-ui,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}button:disabled{opacity:.4;cursor:default}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--on);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible:not(.modal){outline:2px solid var(--on);outline-offset:2px}
 .hidden{display:none!important}body.simple .adv{display:none!important}
 .spacer{flex:1}.muted{color:var(--soft)}.small{font-size:12.5px}.good{color:var(--good)}.bad{color:var(--bad)}.amber{color:var(--warn)}
 p{margin:0 0 10px}
@@ -62,11 +62,11 @@ header{display:flex;align-items:center;gap:8px 14px;padding:10px 14px;flex:none;
 .who{display:flex;flex-direction:column;min-width:0;flex:1}
 #projName{font-size:15.5px;font-weight:650;border-color:transparent;background:none;padding:1px 6px;margin-left:-6px;text-overflow:ellipsis}#projName:hover{background:var(--chip)}#projName:focus{background:var(--field)}
 #stSave{font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#stSave.failed{color:var(--bad);font-weight:600}
-#steps{display:flex;gap:2px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+#steps{display:flex;gap:2px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;padding:4px;margin:-4px}
 .step{display:flex;align-items:center;gap:7px;border:0;background:none;padding:6px 11px 6px 7px;border-radius:99px;color:var(--soft);white-space:nowrap;flex:none}
 .step:hover{background:var(--chip);color:var(--ink)}
-.step .num{width:22px;height:22px;border-radius:50%;background:color-mix(in srgb,var(--soft) 16%,transparent);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:650}
-.step.done .num{background:var(--goodbg)}.step .num .ic{width:13px;height:13px}
+.step .num{width:22px;height:22px;border-radius:50%;background:color-mix(in srgb,var(--soft) 16%,transparent);display:inline-flex;align-items:center;justify-content:center;color:var(--ink);font-size:12px;font-weight:650}
+.step.done .num{background:var(--goodbg)}.step .num .ic{width:13px;height:13px}.step .nn{display:none}
 .step.on{background:var(--panel);color:var(--ink);font-weight:650;box-shadow:var(--shadow)}.step.on .num{background:var(--on);color:var(--onink)}
 .tools{display:flex;align-items:center;gap:3px;margin-left:auto}.tools .btn{margin-left:6px}
 @media (max-width:1320px){#steps{order:3;flex-basis:100%}.brand{flex:1;width:auto}}
@@ -75,7 +75,7 @@ header{display:flex;align-items:center;gap:8px 14px;padding:10px 14px;flex:none;
 .menu{position:relative;display:inline-block}
 .dd{display:none;position:absolute;top:calc(100% + 6px);left:0;min-width:262px;padding:7px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--lift);z-index:45}
 .dd.right{left:auto;right:0}.menu.up .dd{top:auto;bottom:calc(100% + 6px)}.menu.open .dd{display:block}
-.dd>button,.dd>label{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:7px 9px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.dd>button,.dd>label{color:var(--ink);display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:7px 9px;border-radius:9px;cursor:pointer;white-space:nowrap}
 .dd>button:hover,.dd>label:hover{background:var(--chip)}.dd kbd{margin-left:auto}.dd .pick select{margin-left:auto;padding:3px 6px}
 .ddh{font-size:12px;font-weight:600;color:var(--soft);padding:5px 9px 3px}
 
@@ -92,26 +92,28 @@ section h2,h3{font-size:14.5px;font-weight:650;margin:0 0 8px}section h2{display
 details summary{cursor:pointer;color:var(--soft);font-size:13px;margin-top:10px}
 .centre{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;container-type:inline-size}
 .plate{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
-#scoreStrip{display:flex;gap:6px 26px;align-items:center;flex-wrap:wrap;padding:8px 10px 8px 16px;position:relative}
-#scoreStrip .btn{margin-left:-18px}
+#scoreStrip{display:flex;gap:8px 26px;align-items:center;flex-wrap:wrap;padding:8px 10px 8px 16px;position:relative}
+.stripacts{display:flex;gap:8px;margin-left:auto}
 .metric{display:flex;flex-direction:column;line-height:1.25}.metric span{font-size:12px;color:var(--soft)}.metric b{font-size:17px;font-weight:680;font-variant-numeric:tabular-nums}
 #warnBtn.warnOn{background:var(--warnbg);border-color:var(--warnline);color:var(--warn);font-weight:600}
 #btnScore .ic{width:14px;height:14px}
 #scorePop{position:absolute;right:8px;top:calc(100% + 6px);width:370px;max-width:calc(100vw - 30px);max-height:60vh;overflow:auto;background:var(--panel);border:1px solid var(--line);box-shadow:var(--lift);z-index:30;padding:14px 16px;border-radius:14px}
 .stat{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
-.warns{margin-top:8px}.warns div{background:var(--warnbg);color:var(--warn);border-radius:9px;padding:7px 10px;margin-top:5px;font-size:12.5px}.warns .click{cursor:pointer}.warns u{margin-left:5px;font-weight:600}
+.warns{margin-top:8px}.warns>*{display:block;width:100%;text-align:left;border:0;background:var(--warnbg);color:var(--warn);border-radius:9px;padding:7px 10px;margin-top:5px;font-size:12.5px}.warns .click{cursor:pointer}.warns u{margin-left:5px;font-weight:600}
 #previewBanner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 9px 8px 16px;border-radius:14px;background:var(--plate);border:1px solid var(--on)}
 #toolbar{display:flex;align-items:center;gap:10px;padding:6px;min-height:50px;overflow-x:auto;scrollbar-width:none}
-#selTools{display:flex;align-items:center;gap:2px;min-width:0}#selTools .name{font-weight:650;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:6px}#selTools .hint{color:var(--soft);font-size:13px;white-space:nowrap}
+#selTools{display:flex;flex:1;align-items:center;gap:2px;min-width:0}#selTools .name{font-weight:650;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:6px}#selTools .hint{color:var(--soft);font-size:13px;line-height:1.3}
 #selTools .b[aria-pressed=true]{background:linear-gradient(90deg,var(--on) 3px,var(--plate) 3px)}
 .flag{display:inline-flex;align-items:center;gap:4px;background:var(--warnbg);color:var(--warn);border-radius:99px;padding:2px 9px 2px 6px;font-size:12.5px;font-weight:600;margin-right:4px}.flag .ic{width:15px;height:15px}
 @container (max-width:1010px){#selTools .b span{display:none}}
-@container (max-width:640px){#modeSeg span{display:none}#scoreStrip{gap:6px 18px}.metric b{font-size:15px}}
-#paintBadge{font-size:13px;white-space:nowrap}
+@container (max-width:640px){#modeSeg span,footer .b span{display:none}#scoreStrip{gap:8px 18px}.metric b{font-size:15px}}
+/* narrow floor: the selected object's buttons get a row of their own. The bar keeps one height, so the floor never jumps */
+@container (max-width:520px){#toolbar{flex-wrap:wrap;align-content:center;gap:4px 10px;min-height:100px}#selTools{flex:1 1 100%;min-height:40px}#selTools .b{padding:0 6px;min-width:32px}#selTools .name{max-width:90px}#paintBadge{flex:1}#paintBadge:not(.hidden)+#selTools{flex-basis:100%}}
+#paintBadge{font-size:13px;line-height:1.3}#paintBadge:not(.hidden)+#selTools{flex:0}
 #canvasWrap{flex:1;min-height:180px;overflow:auto;display:flex;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--canvas,#ebe7df);scrollbar-width:thin}
 #grid{display:block;margin:auto;flex:none;cursor:crosshair}#grid,#edCanvas{touch-action:none}
 :root{--canvas:#ebe7df}:root[data-look=dark]{--canvas:#1d2025}@media (prefers-color-scheme:dark){:root:not([data-look=light]){--canvas:#1d2025}}
-footer{display:flex;align-items:center;gap:2px;font-size:12.5px;color:var(--soft);min-height:36px}footer .b{color:var(--ink);font-size:13.5px}#stHover{margin:0 12px 0 4px;font-variant-numeric:tabular-nums}
+footer{display:flex;position:relative;align-items:center;gap:2px;font-size:12.5px;color:var(--soft);min-height:36px}footer .b{color:var(--ink);font-size:13.5px}#stHover{margin:0 12px 0 4px;font-variant-numeric:tabular-nums}
 
 /* ---------- things in the panel ---------- */
 .paints{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -120,15 +122,17 @@ footer{display:flex;align-items:center;gap:2px;font-size:12.5px;color:var(--soft
 .sw{width:18px;height:18px;border-radius:5px;border:1px solid #0002;flex:none}
 .sw.void{background:repeating-linear-gradient(45deg,#ddd8cd 0 3px,#efebe3 3px 6px)}.sw.floor{background:#fff}.sw.wall{background:#565b66}
 .sw.clear{background:repeating-linear-gradient(45deg,#f5c542 0 3px,#fef3c7 3px 6px)}.sw.walk{background:#bbf7d0;border-color:#16a34a}
+.stack{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}.stack label{color:var(--soft)}.stack select{width:100%}
+.btnrow{display:flex;flex-wrap:wrap;gap:7px}.btnrow>.btn{flex:1 1 auto}.btnrow.lead>.primary{flex-basis:100%}
 .card{border:1px solid var(--line);border-radius:13px;padding:11px;margin-bottom:9px;background:var(--panel)}
 .obj{display:grid;grid-template-columns:56px minmax(0,1fr);gap:11px}.obj canvas,.stage-item canvas,.libitem canvas{background:#faf8f4;border-radius:10px}.obj canvas{width:56px;height:56px}
 .obj .name{font-weight:650}.obj .acts{display:flex;gap:4px;align-items:center;margin-top:8px}.obj .acts .iconbtn:first-of-type{margin-left:auto}
 .qty{display:inline-flex;align-items:center;background:var(--chip);border-radius:9px}.qty button{border:0;background:none;width:26px;height:30px;font-size:16px}.qty input{width:28px;border:0;background:none;text-align:center;padding:2px}
 .badge{display:inline-block;font-size:12px;font-weight:600;padding:1px 9px;border-radius:99px;background:var(--chip);color:var(--soft)}.badge.ok{background:var(--goodbg);color:var(--good)}.badge.warn{background:var(--warnbg);color:var(--warn)}
 .tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:6px;background:var(--chip);color:var(--soft);margin:4px 4px 0 0}
-.job .top{display:flex;gap:4px;align-items:center}.job .top input[type=text]{flex:1;font-weight:650;border-color:transparent;background:none}.job .top input[type=text]:hover{background:var(--chip)}
+.job .top{display:flex;gap:4px;align-items:center}.job .top input[type=text]{flex:1;min-width:0;padding:6px 3px;font-weight:650;border-color:transparent;background:none}.job .top input[type=text]:hover{background:var(--chip)}
 .seq{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:8px 0;padding:8px;background:var(--chip);border-radius:10px;min-height:36px}.seq select{font-size:13px;padding:3px 7px;max-width:150px}
-.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;font-size:13px;white-space:nowrap}.chip .n{font-size:11px;opacity:.75}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;font-size:13px;white-space:nowrap}.chip .n{font-size:11px}
 .chip .cx{display:none;gap:1px}.chip:hover .cx,.chip:focus-within .cx{display:inline-flex}.chip .cx button{border:0;background:rgba(0,0,0,.22);color:#fff;border-radius:5px;padding:2px;display:inline-flex;--i-d:#fff}.chip .cx .ic{width:12px;height:12px;--i-k:#fff}
 .arr{color:var(--soft);display:inline-flex}.arr .ic{width:14px;height:14px}
 .jobdist{font-size:13px;color:var(--soft)}.jobdist b{color:var(--ink)}
@@ -144,7 +148,7 @@ footer{display:flex;align-items:center;gap:2px;font-size:12.5px;color:var(--soft
 .progress{height:8px;background:var(--chip);border-radius:99px;overflow:hidden;margin:12px 0 6px}.progress div{height:100%;width:0;background:var(--on);border-radius:99px;transition:width .2s}
 .res,.snap{border:1px solid var(--line);border-radius:13px;padding:11px;margin-top:9px}.res.on,.snap.on{border-color:var(--on);box-shadow:0 0 0 1px var(--on)}
 .res .t{display:flex;justify-content:space-between;font-weight:680;font-size:15px}
-.snap input[type=text]{font-weight:600;border-color:transparent;background:none;padding:3px 5px}.snap input[type=text]:hover{background:var(--chip)}
+.snap input[type=text]{width:100%;font-weight:600;border-color:transparent;background:none;padding:3px 5px;margin:-3px 0 0 -6px}.snap .acts{margin-top:8px}.snap .acts .iconbtn{margin-left:auto}.snap input[type=text]:hover{background:var(--chip)}
 .rule .rstat{margin-top:6px}
 #grid.just-added{animation:hello .8s ease-out}@keyframes hello{from{filter:brightness(1.12)}}
 
@@ -155,22 +159,24 @@ footer{display:flex;align-items:center;gap:2px;font-size:12.5px;color:var(--soft
 .mb{padding:4px 22px 18px;overflow:auto;min-height:0}.mf{padding:12px 16px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
 .form{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 14px;align-items:center}.form>label:not(.row):not(.tick){color:var(--soft)}
 .tick{display:flex;gap:8px;align-items:center;cursor:pointer}
-.edgrid{display:grid;grid-template-columns:auto 290px;gap:22px}.edgrid p{margin:5px 0 0}#edCanvas{border-radius:10px;cursor:crosshair;display:block;outline:1px solid var(--line)}
-#edTools button{padding:5px 8px;font-size:13px}
-#editorProps{padding:12px 14px;background:var(--chip);border-radius:13px;margin-bottom:14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 10px;align-items:center;font-size:13px}#editorProps>b,#editorProps>.tick,#editorProps>p,#editorProps>textarea,#editorProps>label[for=typeNote]{grid-column:1/3}
-.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:12.5px;color:var(--soft)}.legend span{display:inline-flex;align-items:center;gap:5px}.legend i{width:12px;height:12px;border-radius:4px}
+.edgrid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:22px}#objModal .modal{width:880px}.edgrid p{margin:5px 0 0}#edCanvas{max-width:100%;height:auto!important;border-radius:10px;cursor:crosshair;display:block;outline:1px solid var(--line)}
+#edTools{flex-wrap:wrap}#edTools button{padding:5px 8px;font-size:13px}
+#editorProps{padding:12px 14px;background:var(--chip);border-radius:13px;margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:13px}#editorProps>p{margin:0}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:12.5px;color:var(--soft)}.legend span{display:inline-flex;align-items:center;gap:5px}.legend i{width:12px;height:12px;border-radius:4px;border:1px solid var(--soft);flex:none}.sw.danger{background:repeating-linear-gradient(45deg,#dc2626 0 2px,#fecaca 2px 5px)}
 .lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px;align-content:start;max-height:60vh;overflow:auto;padding:2px}
 .libitem{display:flex;gap:10px;align-items:center;border:1px solid transparent;border-radius:12px;padding:7px;background:var(--chip);text-align:left}.libitem:hover{border-color:var(--line)}.libitem.on{background:var(--plate);border-color:var(--on)}.libitem canvas{width:46px;height:46px;flex:none}
 .wgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 16px}
 .wcard{display:flex;flex-direction:column;align-items:flex-start;gap:5px;border:1px solid transparent;border-radius:15px;padding:16px;background:var(--chip);text-align:left}
 button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wcard b{font-size:15px}.wcard p{margin:0;color:var(--soft);font-size:13px}.wcard.rec{background:var(--plate)}
+.wbtns{display:flex;flex-wrap:wrap;gap:6px}
 .wtag{font-size:12px;font-weight:600;color:var(--on)}
 .shots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 16px}.shot{padding:0;border:1px solid var(--line);background:var(--panel);border-radius:15px;overflow:hidden;text-align:left}.shot:hover{border-color:var(--on)}.shot canvas{display:block;width:100%;aspect-ratio:3/2;background:var(--canvas)}.shot b,.shot span{display:block;padding:0 13px}.shot b{padding-top:9px}.shot span{padding-bottom:11px;font-size:12.5px;color:var(--soft)}
 .d-issue{padding:12px 0;border-top:1px solid var(--line)}.d-issue .row{margin-top:7px}
 #stackList{display:grid;gap:7px}.lesson-choice{width:100%;text-align:left;display:block;padding:13px 16px;margin:8px 0;background:var(--chip);border:1px solid transparent;border-radius:13px}.lesson-choice:hover{border-color:var(--on)}.lesson-choice b{display:block;font-size:15px}.lesson-choice span{color:var(--soft);font-size:13px}
 .help h3{margin:18px 0 4px}.help li{margin:4px 0}.help ul{padding-left:20px;margin:4px 0}.helpgo{background:var(--plate);border-radius:13px;padding:11px 14px;margin-bottom:10px}
 #exPrevWrap{background:var(--chip);max-height:62vh;overflow:auto;padding:12px;border-radius:13px}#exPrev{width:100%;height:auto;display:block;box-shadow:var(--shadow);background:#fff}
-#toast{position:fixed;left:50%;bottom:62px;transform:translate(-50%,8px);background:#2a2d34;color:#fff;padding:10px 18px;border-radius:14px;box-shadow:var(--lift);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:60;max-width:min(560px,90vw);text-align:center}#toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto;cursor:pointer}
+/* 16-interface.js puts it on the row under the floor */
+#toast{position:fixed;left:8px;bottom:6px;transform:translateY(6px);background:#2a2d34;color:#fff;font-size:12.5px;line-height:1.35;padding:6px 12px;border-radius:10px;box-shadow:var(--shadow);visibility:hidden;opacity:0;transition:opacity .25s,transform .25s,visibility .25s;pointer-events:none;z-index:60}#toast.show{visibility:visible;opacity:1;transform:none;pointer-events:auto;cursor:pointer}
 
 /* ---------- lessons ---------- */
 #tutCoach{position:fixed;width:350px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--lift);z-index:80;overflow:hidden}
@@ -182,9 +188,12 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
 #tutConfetti{position:fixed;inset:0;pointer-events:none;z-index:90}
 
 /* ---------- smaller screens ---------- */
-@media (max-width:1000px){main{grid-template-columns:300px minmax(0,1fr)}.wgrid,.shots{grid-template-columns:1fr 1fr}}
-@media (max-width:760px),(max-height:520px) and (max-width:900px){body{overflow:auto}main{display:flex;flex-direction:column;flex:none}.centre{order:-1;height:72vh;min-height:360px}aside.left{overflow:visible}.pnav{position:sticky;bottom:0;background:var(--panel);border-radius:0 0 16px 16px}
-  .edgrid,#expModal .mb,#libModal .mb{grid-template-columns:minmax(0,1fr)!important}.wgrid,.shots{grid-template-columns:1fr}footer #stArea{display:none}.step{padding:6px 9px 6px 6px}.btn,.b{min-height:40px}}
+@media (max-width:900px){.edgrid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1000px){.btnrow{gap:5px}.btnrow>.btn{padding-inline:6px;gap:5px;font-size:13px}.paints button{gap:7px;padding:8px;font-size:13px}.job .top{flex-wrap:wrap}.job .top input[type=text]{flex-basis:calc(100% - 40px)}.job .top [data-a=vis]{margin-left:auto}main{grid-template-columns:300px minmax(0,1fr)}.wgrid,.shots{grid-template-columns:1fr 1fr}}
+@media (max-width:760px),(max-height:520px) and (max-width:900px){body{overflow:auto}main{display:flex;flex-direction:column;flex:none}.centre{order:-1}#canvasWrap{flex:none;height:46vh;min-height:280px}aside.left{overflow:visible}.pnav{position:sticky;bottom:0;background:var(--panel);border-radius:0 0 16px 16px}
+  .edgrid,#expModal .mb,#libModal .mb{grid-template-columns:minmax(0,1fr)!important}.wgrid,.shots{grid-template-columns:1fr}footer #stArea{display:none}.btn,.b{min-height:40px}.lib{max-height:none}.menu.up{position:static}footer .menu.up .dd{right:0}}
+/* phone: the name has its own line, and only the current step is spelled out */
+@media (max-width:600px){.brand{flex-basis:100%}.tools{flex:1;gap:2px}.tools .btn.primary{margin-left:auto}#steps{justify-content:space-between}.step{padding:6px}.step.on{padding-right:11px}.tools{position:relative}header .menu{position:static}.step.done .nn{display:inline}.step.done .num .ic{display:none}.step:not(.on) .sl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #printArea{display:none}
 @media print{@page{size:landscape;margin:8mm}body>*:not(#printArea){display:none!important}html,body{height:auto;background:#fff;display:block}#printArea{display:block!important}#printImg{width:100%;height:auto}}
@@ -199,17 +208,17 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
 <symbol id="i-fit" viewBox="0 0 48 48"><path d="M7 7H18V9.5H9.5V18H7Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/><path d="M41 7H30V9.5H38.5V18H41Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/><path d="M41 41H30V38.5H38.5V30H41Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/><path d="M7 41H18V38.5H9.5V30H7Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-x" viewBox="0 0 48 48"><path d="M10.18 11.94L36.06 37.82L37.82 36.06L11.94 10.18Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/><path d="M36.06 10.18L10.18 36.06L11.94 37.82L37.82 11.94Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-eye" viewBox="0 0 48 48"><mask id="im-eye-ey" maskUnits="userSpaceOnUse" x="-5" y="-5" width="60" height="60"><rect x="-5" y="-5" width="60" height="60" fill="#fff"/><g style="--k:#000;--w:#fff"><circle cx="24" cy="24" r="10" fill="#000"/></g></mask><g mask="url(#im-eye-ey)"><path d="M3 24C9 13.5 16 9.5 24 9.5S39 13.5 45 24C39 34.5 32 38.5 24 38.5S9 34.5 3 24Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g><circle cx="24" cy="24" r="5.4" fill="var(--i-k)"/></symbol>
-<symbol id="i-eyeoff" viewBox="0 0 48 48"><mask id="im-eyeoff-eo" maskUnits="userSpaceOnUse" x="-5" y="-5" width="60" height="60"><rect x="-5" y="-5" width="60" height="60" fill="#fff"/><g style="--k:#000;--w:#fff"><circle cx="24" cy="24" r="9.5" fill="#000"/><path d="M5 43L43 5" fill="none" stroke="var(--i-k)" stroke-width="10.5" stroke-linejoin="round"/></g></mask><g mask="url(#im-eyeoff-eo)"><path d="M3 24C9 13.5 16 9.5 24 9.5S39 13.5 45 24C39 34.5 32 38.5 24 38.5S9 34.5 3 24Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g><path d="M7.94 41.82L41.82 7.94L40.06 6.18L6.18 40.06Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></symbol>
+<symbol id="i-eyeoff" viewBox="0 0 48 48"><mask id="im-eyeoff-eo" maskUnits="userSpaceOnUse" x="-5" y="-5" width="60" height="60"><rect x="-5" y="-5" width="60" height="60" fill="#fff"/><g style="--k:#000;--w:#fff"><circle cx="24" cy="24" r="9.5" fill="#000"/><path d="M5 43L43 5" fill="none" stroke="#000" stroke-width="10.5" stroke-linejoin="round"/></g></mask><g mask="url(#im-eyeoff-eo)"><path d="M3 24C9 13.5 16 9.5 24 9.5S39 13.5 45 24C39 34.5 32 38.5 24 38.5S9 34.5 3 24Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g><path d="M7.94 41.82L41.82 7.94L40.06 6.18L6.18 40.06Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-sun" viewBox="0 0 48 48"><circle cx="24" cy="24" r="9.5" fill="var(--i-k)"/><g transform="rotate(0 24 24)"><path d="M23 4.5L23 9L25 9L25 4.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g><g transform="rotate(45 24 24)"><path d="M23 4.5L23 9L25 9L25 4.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g><g transform="rotate(90 24 24)"><path d="M23 4.5L23 9L25 9L25 4.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g><g transform="rotate(135 24 24)"><path d="M23 4.5L23 9L25 9L25 4.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g><g transform="rotate(180 24 24)"><path d="M23 4.5L23 9L25 9L25 4.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g><g transform="rotate(225 24 24)"><path d="M23 4.5L23 9L25 9L25 4.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g><g transform="rotate(270 24 24)"><path d="M23 4.5L23 9L25 9L25 4.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g><g transform="rotate(315 24 24)"><path d="M23 4.5L23 9L25 9L25 4.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g></symbol>
 <symbol id="i-moon" viewBox="0 0 48 48"><g transform="translate(2.5 -2)"><path d="M20 6.5A18 18 0 1 0 41.5 29A15 15 0 0 1 20 6.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g></symbol>
-<symbol id="i-help" viewBox="0 0 48 48"><mask id="im-help-hp" maskUnits="userSpaceOnUse" x="-5" y="-5" width="60" height="60"><rect x="-5" y="-5" width="60" height="60" fill="#fff"/><g style="--k:#000;--w:#fff"><path d="M17 17.5C17 10 31 10 31 19C31 25 24 24 24 29" fill="none" stroke="var(--i-k)" stroke-width="5.2" stroke-linejoin="round"/><g transform="translate(17 17.5) rotate(90)"><path d="M-1.5 -1.1H0V1.1H-1.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g><g transform="translate(24 29) rotate(90)"><path d="M-1.5 -1.1H0V1.1H-1.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g><circle cx="24" cy="36.5" r="3.2" fill="#000"/></g></mask><g mask="url(#im-help-hp)"><circle cx="24" cy="24" r="20" fill="var(--i-k)"/></g></symbol>
+<symbol id="i-help" viewBox="0 0 48 48"><mask id="im-help-hp" maskUnits="userSpaceOnUse" x="-5" y="-5" width="60" height="60"><rect x="-5" y="-5" width="60" height="60" fill="#fff"/><g style="--k:#000;--w:#fff"><path d="M17 17.5C17 10 31 10 31 19C31 25 24 24 24 29" fill="none" stroke="#000" stroke-width="5.2" stroke-linejoin="round"/><g transform="translate(17 17.5) rotate(90)"><path d="M-1.5 -1.1H0V1.1H-1.5Z" fill="#000" stroke="#000" stroke-width="3" stroke-linejoin="round"/></g><g transform="translate(24 29) rotate(90)"><path d="M-1.5 -1.1H0V1.1H-1.5Z" fill="#000" stroke="#000" stroke-width="3" stroke-linejoin="round"/></g><circle cx="24" cy="36.5" r="3.2" fill="#000"/></g></mask><g mask="url(#im-help-hp)"><circle cx="24" cy="24" r="20" fill="var(--i-k)"/></g></symbol>
 <symbol id="i-export" viewBox="0 0 48 48"><path d="M6.5 25H11.5V38H36.5V25H41.5V43H6.5Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/><path d="M21.5 30.5L21.5 16L13 16L24 2.5L35 16L26.5 16L26.5 30.5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-designs" viewBox="0 0 48 48"><mask id="im-designs-md2" maskUnits="userSpaceOnUse" x="-20" y="-20" width="90" height="90"><rect x="-20" y="-20" width="90" height="90" fill="#fff"/><g transform=""><path d="M5.5 28.5H42.5L40 42H8Z" fill="#000" stroke="#000" stroke-width="8" stroke-linejoin="round"/></g></mask><g mask="url(#im-designs-md2)"><mask id="im-designs-md1" maskUnits="userSpaceOnUse" x="-20" y="-20" width="90" height="90"><rect x="-20" y="-20" width="90" height="90" fill="#fff"/><g transform=""><path d="M14 4c6.25 -6.25 12.5 6.25 20 0c6.25 6.25 -6.25 12.5 0 20c-7.5 6.25 -13.75 -6.25 -20 0c-6.25 -7.5 6.25 -13.75 0 -20Z" fill="#000" stroke="#000" stroke-width="8" stroke-linejoin="round"/></g></mask><g mask="url(#im-designs-md1)"><path d="M5.5 13.5H17L20.5 17.5H42.5V42H5.5Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/></g></g><mask id="im-designs-md3" maskUnits="userSpaceOnUse" x="-20" y="-20" width="90" height="90"><rect x="-20" y="-20" width="90" height="90" fill="#fff"/><g transform=""><path d="M5.5 28.5H42.5L40 42H8Z" fill="#000" stroke="#000" stroke-width="8" stroke-linejoin="round"/></g></mask><g mask="url(#im-designs-md3)"><path d="M14 4c6.25 -6.25 12.5 6.25 20 0c6.25 6.25 -6.25 12.5 0 20c-7.5 6.25 -13.75 -6.25 -20 0c-6.25 -7.5 6.25 -13.75 0 -20Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/></g><path d="M5.5 28.5H42.5L40 42H8Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-new" viewBox="0 0 48 48"><mask id="im-new-nw" maskUnits="userSpaceOnUse" x="-20" y="-20" width="90" height="90"><rect x="-20" y="-20" width="90" height="90" fill="#fff"/><g transform=""><path d="M27 32.5H33V26.5H37V32.5H43V36.5H37V42.5H33V36.5H27Z" fill="#000" stroke="#000" stroke-width="8" stroke-linejoin="round"/></g></mask><g mask="url(#im-new-nw)"><path d="M9.5 3.5H27L36.5 13V43H9.5Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/></g><path d="M27 36.25L43 36.25L43 32.75L27 32.75Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M33.25 26.5L33.25 42.5L36.75 42.5L36.75 26.5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-more" viewBox="0 0 48 48"><circle cx="8.5" cy="24" r="4.8" fill="var(--i-k)"/><circle cx="24" cy="24" r="4.8" fill="var(--i-k)"/><circle cx="39.5" cy="24" r="4.8" fill="var(--i-k)"/></symbol>
 <symbol id="i-brush" viewBox="0 0 48 48"><g transform="rotate(42 24 24)"><path d="M21 -3H27L28.5 17H19.5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M19 16H29V25H19Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/><path d="M19 30.5H29C30.5 37 28 39.5 24 46C20 39.5 17.5 37 19 30.5Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/></g></symbol>
 <symbol id="i-erase" viewBox="0 0 48 48"><g transform="translate(48 0) scale(-1 1)"><g transform="rotate(-42 25 21)"><path d="M18 12.5H11A3 3 0 0 0 8 15.5V27.5A3 3 0 0 0 11 30.5H18Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/><path d="M23 12.5H39A3 3 0 0 1 42 15.5V27.5A3 3 0 0 1 39 30.5H23Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/></g><path d="M6 44.5L17.5 44.5L17.5 42.5L6 42.5Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/></g></symbol>
-<symbol id="i-info" viewBox="0 0 48 48"><mask id="im-info-if" maskUnits="userSpaceOnUse" x="-5" y="-5" width="60" height="60"><rect x="-5" y="-5" width="60" height="60" fill="#fff"/><g style="--k:#000;--w:#fff"><circle cx="24" cy="14" r="3.4" fill="var(--i-k)"/><path d="M22.9 23.5L22.9 33.5L25.1 33.5L25.1 23.5Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></g></mask><g mask="url(#im-info-if)"><circle cx="24" cy="24" r="20" fill="var(--i-k)"/></g></symbol>
+<symbol id="i-info" viewBox="0 0 48 48"><mask id="im-info-if" maskUnits="userSpaceOnUse" x="-5" y="-5" width="60" height="60"><rect x="-5" y="-5" width="60" height="60" fill="#fff"/><g style="--k:#000;--w:#fff"><circle cx="24" cy="14" r="3.4" fill="#000"/><path d="M22.9 23.5L22.9 33.5L25.1 33.5L25.1 23.5Z" fill="#000" stroke="#000" stroke-width="3" stroke-linejoin="round"/></g></mask><g mask="url(#im-info-if)"><circle cx="24" cy="24" r="20" fill="var(--i-k)"/></g></symbol>
 <symbol id="i-select" viewBox="0 0 48 48"><path d="M5.5 5.5H15.5V7.5H7.5V15.5H5.5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M38.5 5.5H28.5V7.5H36.5V15.5H38.5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M5.5 38.5H15.5V36.5H7.5V28.5H5.5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M20 18.5L43.5 28L33.5 32L29.5 42.5Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-floor" viewBox="0 0 48 48"><path d="M25 41H7V7H41V41H37" fill="none" stroke="var(--i-b)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 16H25V22H16Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><path d="M29 27H32V32H29Z" fill="var(--i-c)" stroke="var(--i-c)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-move" viewBox="0 0 48 48"><path d="M24 12V36M12 24H36" fill="none" stroke="var(--i-b)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 4L29 10H19Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M24 44L29 38H19Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M4 24L10 19V29Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M44 24L38 19V29Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/></symbol>
@@ -248,12 +257,12 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
   <div class="brand"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#2e5eaa"/><path d="M26 38H10V10H38V38H35" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="16" y="16" width="11" height="8" rx="1.5" fill="#f0a640"/><rect x="28" y="27" width="6" height="6" rx="1.5" fill="#7cc476"/></svg>
     <div class="who"><input id="projName" type="text" value="Untitled work area" aria-label="Project name" title="Click to rename. Also used for the file name"><span id="stSave" role="status"></span></div></div>
   <nav id="steps" aria-label="Steps">
-    <button class="step" data-step="1" type="button"><span class="num">1</span>Floor</button>
-    <button class="step" data-step="2" type="button"><span class="num">2</span>Objects</button>
-    <button class="step" data-step="3" type="button"><span class="num">3</span>Current layout</button>
-    <button class="step" data-step="4" type="button"><span class="num">4</span>Jobs</button>
-    <button class="step" data-step="5" type="button"><span class="num">5</span>Improve</button>
-    <button class="step" data-step="6" type="button"><span class="num">6</span>Share</button>
+    <button class="step" data-step="1" type="button"><span class="num">1</span><span class="sl">Floor</span></button>
+    <button class="step" data-step="2" type="button"><span class="num">2</span><span class="sl">Objects</span></button>
+    <button class="step" data-step="3" type="button"><span class="num">3</span><span class="sl">Current layout</span></button>
+    <button class="step" data-step="4" type="button"><span class="num">4</span><span class="sl">Jobs</span></button>
+    <button class="step" data-step="5" type="button"><span class="num">5</span><span class="sl">Improve</span></button>
+    <button class="step" data-step="6" type="button"><span class="num">6</span><span class="sl">Share</span></button>
   </nav>
   <div class="tools">
     <button class="b" id="btnUndo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="ic"><use href="#i-undo"/></svg></button>
@@ -317,9 +326,9 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     </section>
     <section data-steps="1">
       <h2>Walking</h2>
-      <div class="row"><span class="muted">Green walkways</span><select id="walkSimple" aria-label="Green walkways" style="flex:1;min-width:0"></select></div>
+      <div class="stack"><label for="walkSimple">Green walkways</label><select id="walkSimple"></select></div>
       <div class="adv">
-        <div class="row" style="margin-top:8px"><span class="muted">Walkway rule</span><select id="walkLevel" aria-label="Walkway rule" style="flex:1;min-width:0"></select></div>
+        <div class="stack"><label for="walkLevel">Walkway rule</label><select id="walkLevel"></select></div>
         <div class="row" style="margin-top:8px"><span class="muted">Min walkway</span><select id="aisle" aria-label="Minimum walkway width"></select></div>
         <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px;cursor:pointer"><input type="checkbox" id="diag" style="margin:0">Allow diagonal walking (more realistic distances)</label>
         <div class="small muted" id="aisleNote" style="margin-top:4px"></div>
@@ -331,7 +340,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
       <div id="planNone" class="small muted">Load a floor plan, photo or screenshot (PNG/JPG), set its scale, then trace walls over it with the paint tools.</div>
       <div id="planCtl" class="hidden">
         <div class="row"><span class="muted">Fade</span><input type="range" id="planOp" aria-label="Fade the site plan" min="0.1" max="1" step="0.05"><label class="row small muted" style="cursor:pointer"><input type="checkbox" id="planShow">Show</label></div>
-        <div class="row" style="margin-top:6px"><button class="btn sm" id="btnPlanCal" title="Click two points a known distance apart"><svg class="ic"><use href="#i-ruler"/></svg>Set scale</button><button class="btn sm" id="btnPlanMove" title="Drag the plan into position"><svg class="ic"><use href="#i-move"/></svg>Move</button><button class="btn sm" id="btnPlanFit" title="Grow the canvas to cover the whole plan">Fit canvas</button><button class="iconbtn" id="btnPlanDel" title="Remove plan"><svg class="ic"><use href="#i-trash"/></svg></button></div>
+        <div class="row" style="margin-top:6px"><button class="btn sm" id="btnPlanCal" title="Click two points a known distance apart"><svg class="ic"><use href="#i-ruler"/></svg>Set scale</button><button class="btn sm" id="btnPlanMove" title="Drag the plan into position"><svg class="ic"><use href="#i-move"/></svg>Move</button><button class="btn sm" id="btnPlanFit" title="Grow the canvas to cover the whole plan">Fit canvas</button><button class="iconbtn" id="btnPlanDel" title="Remove plan" aria-label="Remove plan"><svg class="ic"><use href="#i-trash"/></svg></button></div>
         <div class="row adv" style="margin-top:6px"><span class="muted">Plan width</span><input type="number" id="planWm" aria-label="Plan width in metres" min="0.1" step="0.1" style="width:72px"><span class="muted">m</span></div>
         <div class="small muted" id="planInfo" style="margin-top:4px"></div>
       </div>
@@ -346,17 +355,17 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     <section data-steps="3">
       <h2>Set out the current layout</h2>
       <ol class="small howto">
-        <li>Hit <b>Place</b> on an object below, then click the floor. Keep clicking to drop more.</li>
+        <li>Click <b>Place</b> on an object below, then click the floor. Keep clicking to drop more.</li>
         <li>Drag to move. <kbd>R</kbd> rotates, <kbd>P</kbd> pins it in place, <kbd>Delete</kbd> puts it aside.</li>
-        <li>Pin fixed things like doors so the optimiser leaves them where they are.</li>
+        <li>Pin fixed things like doors so they stay where they are.</li>
       </ol>
-      <div class="row"><button class="btn" id="btnPlaceAll" title="Drop every unplaced object into the first valid spot">Place all for me</button><button class="btn primary" id="btnSaveBefore"><svg class="ic"><use href="#i-camera"/></svg>Save as ‘Before’</button></div>
+      <div class="btnrow"><button class="btn" id="btnPlaceAll" title="Drop every unplaced object into the first valid spot">Place all for me</button><button class="btn primary" id="btnSaveBefore"><svg class="ic"><use href="#i-camera"/></svg>Save as ‘Before’</button></div>
       <div class="sub">Saving a ‘Before’ lets you print a before-and-after later. Starting from scratch? Use Place all, then skip to Improve.</div>
     </section>
     <!-- ===== Step 2/3: Objects ===== -->
     <section data-steps="2,3">
       <h2>Your objects</h2>
-      <div class="row" style="margin:-2px 0 10px"><button class="btn primary" id="btnLib"><svg class="ic"><use href="#i-library"/></svg>From library</button><button class="btn" id="simple" type="button" title="Just a name and a size"><svg class="ic"><use href="#i-body"/></svg>Simple box</button><button class="btn" id="btnNewObj" type="button" title="Draw any shape"><svg class="ic"><use href="#i-shape"/></svg>Draw your own</button></div>
+      <div class="btnrow lead" style="margin:-2px 0 10px"><button class="btn primary" id="btnLib"><svg class="ic"><use href="#i-library"/></svg>From library</button><button class="btn" id="simple" type="button" title="Just a name and a size"><svg class="ic"><use href="#i-body"/></svg>Simple box</button><button class="btn" id="btnNewObj" type="button" title="Draw any shape"><svg class="ic"><use href="#i-shape"/></svg>Draw your own</button></div>
       <div id="starterNote" class="starter-note" role="status"></div>
       <button class="btn sm hidden" type="button" id="placeWaiting">Place waiting objects</button>
       <div id="bank"></div>
@@ -412,7 +421,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     </section>
     <section data-steps="5,6">
       <h2>Saved layouts <button class="btn sm" id="btnSnap">+ Save current</button></h2>
-      <div class="small muted" style="margin:-4px 0 8px">Versions to compare (e.g. “Before”, “Agreed”). Applying an optimiser option keeps the old layout here automatically.</div>
+      <div class="small muted" style="margin:-4px 0 8px">Versions to compare (e.g. “Before”, “Agreed”). Applying a better layout keeps the old layout here automatically.</div>
       <div id="snapList"></div>
     </section>
     </div>
@@ -423,9 +432,10 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
       <div class="metric"><span id="mWalkL">Walking per shift</span><b id="mWalk">–</b></div>
       <div class="metric"><span>Largest clear area</span><b id="mClear">–</b></div>
       <div class="metric"><span>Objects placed</span><b id="mPlaced">–</b></div>
-      <div class="spacer"></div>
+      <div class="stripacts">
       <button class="btn" id="warnBtn" type="button" title="See what was checked, and anything to fix"></button>
       <button class="btn" id="btnScore" type="button" title="All the figures for this layout" aria-haspopup="true">Figures<svg class="ic"><use href="#i-caret"/></svg></button>
+      </div>
       <div id="scorePop" class="hidden"><h3>Figures for this layout</h3><div id="stats"></div><div class="warns" id="warns"></div></div>
     </div>
     <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button></div>
@@ -438,7 +448,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     <footer>
       <span id="stHover"></span><span id="stArea"></span><div class="spacer"></div>
       <div class="menu up">
-        <button class="b" type="button" title="Choose what is drawn, and how dragging behaves" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-eye"/></svg>View</button>
+        <button class="b" type="button" title="View: choose what is drawn, and how dragging behaves" aria-label="View" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-eye"/></svg><span>View</span></button>
         <div class="dd right">
           <div class="ddh">Show</div>
           <label><input type="checkbox" id="optPaths" checked> Walking paths</label>
@@ -456,29 +466,29 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
       </div>
       <button class="b" id="zoomOut" type="button" title="Zoom out" aria-label="Zoom out"><svg class="ic"><use href="#i-minus"/></svg></button>
       <button class="b" id="zoomIn" type="button" title="Zoom in" aria-label="Zoom in"><svg class="ic"><use href="#i-plus"/></svg></button>
-      <button class="b" id="zoomFit" type="button" title="Fit the whole floor in view"><svg class="ic"><use href="#i-fit"/></svg>Fit</button>
+      <button class="b" id="zoomFit" type="button" title="Fit the whole floor in view" aria-label="Fit"><svg class="ic"><use href="#i-fit"/></svg><span>Fit</span></button>
     </footer>
   </div>
 </main>
 <!-- Welcome -->
 <div class="mback hidden" id="welcomeModal"><div class="modal" style="width:720px">
-  <div class="mh">Let’s sort out your space <button class="iconbtn" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mh">Let’s sort out your space <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb">
     <p style="margin:0 0 12px;line-height:1.5">Plan a tidier, safer work area. Draw the floor, add your benches, racking and bins, and the planner suggests layouts with less walking and more open floor. How do you want to start?</p>
     <div class="wgrid">
       <button type="button" class="wcard rec" id="wcTut"><svg class="ic"><use href="#i-learn"/></svg><b>Learn the planner</b><span class="wtag" id="wcTutTag">Six short lessons</span><p>Start with more usable floor space. Then try a separate lesson on jobs and walking distance.</p></button>
-      <div class="wcard"><svg class="ic"><use href="#i-floor"/></svg><b>Try an example</b><p>Open a finished project with a messy “before” layout, then hit Optimise.</p>
+      <div class="wcard"><svg class="ic"><use href="#i-floor"/></svg><b>Try an example</b><p>Open a finished project with a messy “before” layout, then click Find better layouts.</p>
         <div class="wbtns"><button class="btn sm" type="button" data-example="workshop">Workshop bay</button><button class="btn sm" type="button" data-example="yard">Forklift yard</button><button class="btn sm" type="button" data-example="storage">Storage area</button></div></div>
       <button type="button" class="wcard" id="wcMeasure"><svg class="ic"><use href="#i-ruler"/></svg><b>Start from measurements</b><p>Type the length and width of the area, then paint in doors, pillars and walkways.</p></button>
       <button type="button" class="wcard" id="wcPlan"><svg class="ic"><use href="#i-image"/></svg><b>Trace a floor plan</b><p>Load a plan, photo or screenshot, set its scale and trace over it.</p></button>
     </div>
-    <p class="small muted" style="margin:0">The step bar along the top walks you through it: Floor › Objects › Current layout › Jobs › Improve › Share. You’re in <b>Simple</b> mode, which hides the fine-tuning settings. Switch to <b>Advanced</b> at the top right any time.</p>
+    <p class="small muted" style="margin:0">The step bar along the top walks you through it: Floor › Objects › Current layout › Jobs › Improve › Share. You’re in <b>Simple</b> mode, which hides the fine-tuning settings. Switch to <b>Advanced</b> in the Menu at any time.</p>
   </div>
   <div class="mf"><button class="btn" data-close>I’ll explore on my own</button></div>
 </div></div>
 <!-- Library -->
 <div class="mback hidden" id="libModal"><div class="modal" style="width:780px">
-  <div class="mh">Add from the library <button class="iconbtn" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mh">Add from the library <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb" style="display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:16px">
     <div class="lib" id="libGrid"></div>
     <div>
@@ -502,7 +512,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
 </div></div>
 <!-- New floor -->
 <div class="mback hidden" id="areaModal"><div class="modal" style="width:420px">
-  <div class="mh">New floor <button class="iconbtn" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mh">New floor <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb">
     <div class="form">
       <label for="naL">Length (m)</label><input type="number" id="naL" value="12" min="0.5" step="0.5">
@@ -517,7 +527,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
 </div></div>
 <!-- Object editor -->
 <div class="mback hidden" id="objModal"><div class="modal">
-  <div class="mh"><span id="edTitle">New object</span> <button class="iconbtn" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mh"><span id="edTitle">New object</span> <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb edgrid">
     <div>
       <div class="row" style="margin-bottom:8px">
@@ -529,6 +539,13 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
       <div class="small muted" style="margin-top:6px" id="edInfo"></div>
     </div>
     <div>
+      <div class="form">
+        <label for="edName">Name</label><input type="text" id="edName" placeholder="e.g. Workbench">
+        <label for="edColor">Colour</label><input type="color" id="edColor" value="#4f86c6">
+        <label for="edQty">Quantity</label><input type="number" id="edQty" value="1" min="0" max="50">
+        <label></label><label class="row" style="color:var(--ink);cursor:pointer"><input type="checkbox" id="edRot" checked> Can be rotated</label>
+        <label class="adv"></label><label class="adv" style="color:var(--ink);cursor:pointer;display:flex;gap:6px;align-items:flex-start" title="Adds as many extra units as fit (up to 200)"><input type="checkbox" id="edFillMax" style="margin:2px 0 0"><span>Fit as many as possible <span class="muted small">(quantity is the minimum)</span></span></label>
+      </div>
       <div id="editorProps"><b>Where it belongs</b>
         <label for="layer">Kind</label><select id="layer"><option value="contents">Contents (can move)</option><option value="building">Part of the building</option></select>
         <label for="placement">Sits</label><select id="placement"><option value="floor">On the floor</option><option value="wall">In a wall (a door or window)</option><option value="attached">Against a wall</option></select>
@@ -537,13 +554,6 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
         <label for="purpose">The shaded space is for</label><select id="purpose"><option>Operator space</option><option>Maintenance access</option><option>Door approach / swing clearance</option></select>
         <label for="typeNote">Notes</label><textarea id="typeNote" rows="2"></textarea>
         <p class="small muted">For a door swing, paint the area it sweeps as shaded space. Library sizes are examples, so check yours.</p></div>
-      <div class="form">
-        <label for="edName">Name</label><input type="text" id="edName" placeholder="e.g. Workbench">
-        <label for="edColor">Colour</label><input type="color" id="edColor" value="#4f86c6">
-        <label for="edQty">Quantity</label><input type="number" id="edQty" value="1" min="0" max="50">
-        <label></label><label class="row" style="color:var(--ink);cursor:pointer"><input type="checkbox" id="edRot" checked> Can be rotated</label>
-        <label class="adv"></label><label class="adv" style="color:var(--ink);cursor:pointer;display:flex;gap:6px;align-items:flex-start" title="The optimiser adds as many extra units as fit (up to 200)"><input type="checkbox" id="edFillMax" style="margin:2px 0 0"><span>Fit as many as possible <span class="muted small">(quantity is the minimum)</span></span></label>
-      </div>
       <div class="label">Quick rectangle</div>
       <div class="row"><input type="number" id="edW" aria-label="Width in metres" value="2" min="0.25" step="0.25"> × <input type="number" id="edD" aria-label="Depth in metres" value="1" min="0.25" step="0.25"> m <button class="btn sm" id="edFill">Fill</button></div>
       <div class="label">Operator space (where someone stands to use it)</div>
@@ -584,9 +594,9 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
 </div></div>
 <!-- Help -->
 <div class="mback hidden" id="helpModal"><div class="modal help" style="width:680px">
-  <div class="mh">How it works <button class="iconbtn" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mh">How it works <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb">
-    <div class="row" style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px;margin-bottom:6px"><span style="flex:1">New here? Choose a space-planning or walking lesson. Each uses a practice project and waits for you to click Next.</span><button class="btn primary" type="button" id="btnTutHelp"><svg class="ic"><use href="#i-learn"/></svg>Choose a lesson</button></div>
+    <div class="row helpgo"><span style="flex:1">New here? Choose a space-planning or walking lesson. Each uses a practice project and waits for you to click Next.</span><button class="btn primary" type="button" id="btnTutHelp"><svg class="ic"><use href="#i-learn"/></svg>Choose a lesson</button></div>
     <p>Work left to right along the step bar. You can jump to any step at any time. <b>Simple</b> mode hides the fine-tuning settings; <b>Advanced</b> shows everything. Settings you’ve used still apply when hidden.</p>
     <h3>Words used in the app</h3>
     <ul>
@@ -599,8 +609,8 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     <ul>
       <li><b>From measurements…</b> makes a walled rectangle. Paint over it to add doorways, pillars, alcoves or extensions. <b>Fill rect</b> and <b>Outline rect</b> are the fastest tools.</li>
       <li><b>Green walkway</b> marks pedestrian routes. The walkway setting decides how hard paths stick to them: Off (shown only), Prefer, or Must (forklift yards). Advanced has six levels, a minimum walkway width and diagonal walking.</li>
-      <li><b>Site plan</b>: load an image (screenshot a PDF first), hit <b>Set scale</b>, click two points a known distance apart and type the distance. <b>Move</b> drags it, <b>Fit canvas</b> grows the grid to cover it.</li>
-      <li><b>Named areas</b>: add one, hit <b>Paint</b> and paint it on. Link objects to it in the object editor.</li>
+      <li><b>Site plan</b>: load an image (screenshot a PDF first), press <b>Set scale</b>, click two points a known distance apart and type the distance. <b>Move</b> drags it, <b>Fit canvas</b> grows the grid to cover it.</li>
+      <li><b>Named areas</b>: add one, press <b>Paint</b> and paint it on. Link objects to it in the object editor.</li>
     </ul>
     <h3>2 · Objects</h3>
     <ul>
@@ -626,7 +636,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     <h3>6 · Share</h3>
     <ul>
       <li><b>Share</b> makes a one-page sheet with a legend, scale bar and walking figures. Pick a saved layout under <b>Compare with</b> for a before-and-after.</li>
-      <li><b>Save project file</b> (File menu or <kbd>Ctrl</kbd>+<kbd>S</kbd>) downloads everything. The browser also autosaves, but the file is your real backup.</li>
+      <li><b>Save a project file</b> (Menu, or <kbd>Ctrl</kbd>+<kbd>S</kbd>) downloads everything. The browser also autosaves, but the file is your real backup.</li>
     </ul>
     <h3>Rough drafts</h3>
     <ul>
@@ -634,40 +644,40 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
       <li><b>Put aside</b> takes an object off the floor but keeps it in your project. <b>Delete</b> removes it.</li>
       <li>Shift-click to select several, then <b>Group</b> to keep them together when you drag. Double-click a pile to choose one.</li>
       <li>Arrow keys nudge by one cell, or five with Shift. Hold Alt while dragging to ignore snapping.</li>
-      <li>Walking and space figures are held back while a draft has conflicts, because they would not be reliable.</li>
+      <li>Walking and space figures are held back while a draft has things to fix, because they would not be reliable.</li>
     </ul>
     <h3>Doors and windows</h3>
     <ul>
-      <li>They sit in a wall and leave the wall as it was underneath. The optimiser never moves them.</li>
+      <li>They sit in a wall and leave the wall as it was underneath. Finding better layouts never moves them.</li>
       <li>Whether people can walk through is a separate setting. Roller doors start as not walkable.</li>
     </ul>
     <h3>Score bar</h3>
-    <p>The bar above the floor shows walking per shift, the largest clear area and objects placed. Click the issues button for details. Click an issue with <u>Show</u> to select the object involved.</p>
+    <p>The bar above the floor shows walking per shift, the largest clear area and objects placed. Click the check button for details. Click an issue with <u>Show</u> to select the object involved.</p>
     <p class="muted small">Shortcuts: <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo · <kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>R</kbd> rotate · <kbd>P</kbd> pin · <kbd>Delete</kbd> remove · <kbd>Esc</kbd> cancel</p>
   </div>
 </div></div>
 <!-- Small windows -->
 <div class="mback hidden" id="reviewModal"><div class="modal" style="width:620px">
-  <div class="mh">Layout check<button class="iconbtn" type="button" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mh">Layout check<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb"><p>Checking never moves or removes anything. Fix things when you are ready.</p><div id="reviewList"></div></div>
 </div></div>
 <div class="mback hidden" id="metaModal"><div class="modal" style="width:520px">
-  <div class="mh">Name and notes<button class="iconbtn" type="button" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-  <div class="mb"><input id="metaId" type="hidden"><div class="form"><label for="instanceName">Name</label><input id="instanceName" type="text" maxlength="100"><label for="instanceNote">Notes</label><textarea id="instanceNote" maxlength="2000" rows="3"></textarea><label for="fixed">Position</label><label class="tick"><input id="fixed" type="checkbox"> Pinned: the optimiser leaves it here</label></div><p class="small muted" id="why"></p></div>
+  <div class="mh">Name and notes<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mb"><input id="metaId" type="hidden"><div class="form"><label for="instanceName">Name</label><input id="instanceName" type="text" maxlength="100"><label for="instanceNote">Notes</label><textarea id="instanceNote" maxlength="2000" rows="3"></textarea><label for="fixed">Position</label><label class="tick"><input id="fixed" type="checkbox"> Pinned: it stays here</label></div><p class="small muted" id="why"></p></div>
   <div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="button" id="saveMeta">Save</button></div>
 </div></div>
 <div class="mback hidden" id="quickModal"><div class="modal" style="width:460px">
-  <div class="mh">Add a simple box<button class="iconbtn" type="button" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mh">Add a simple box<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb"><div class="form"><label for="qname">Name</label><input id="qname" type="text" maxlength="100"><label for="qw">Width (m)</label><input id="qw" type="number" min="0.1" max="50" step="0.1"><label for="qd">Depth (m)</label><input id="qd" type="number" min="0.1" max="50" step="0.1"><label for="qqty">How many</label><input id="qqty" type="number" min="1" max="50"><label for="qside">Used from</label><select id="qside"><option value="front">The front (keeps 1 m clear)</option><option value="any">Any free side</option></select></div><p class="small muted">Sizes round to the grid.</p></div>
   <div class="mf"><button class="btn" type="button" id="qcustom">Change the shape…</button><button class="btn primary" type="button" id="qadd">Add</button></div>
 </div></div>
 <div class="mback hidden" id="stackModal"><div class="modal" style="width:380px">
-  <div class="mh">Which one?<button class="iconbtn" type="button" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mh">Which one?<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb"><div id="stackList"></div></div>
 </div></div>
 <!-- Export / print -->
 <div class="mback hidden" id="expModal"><div class="modal" style="width:1040px">
-  <div class="mh">Share this layout <button class="iconbtn" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mh">Share this layout <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb" style="display:grid;grid-template-columns:250px 1fr;gap:16px">
     <div>
       <div class="label" style="margin-top:0">Title</div><input type="text" id="exTitle" aria-label="Title" style="width:100%">
@@ -687,10 +697,10 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
   <div class="mf"><button class="btn" data-close>Close</button><button class="btn" id="exPrint"><svg class="ic"><use href="#i-print"/></svg>Print</button><button class="btn primary" id="exPng"><svg class="ic"><use href="#i-save"/></svg>Download picture</button></div>
 </div></div>
 <div id="printArea"><img id="printImg" alt=""></div>
-<div id="toast" title="Click to dismiss"></div>
+<div id="toast" role="status" title="Click to dismiss"></div>
 <!-- v7 lesson chooser -->
 <div class="mback hidden" id="lessonModal"><div class="modal" style="width:620px">
-<div class="mh">Learn the planner<button class="iconbtn" type="button" data-close aria-label="Close tutorials"><svg class="ic"><use href="#i-x"/></svg></button></div>
+<div class="mh">Learn the planner<button class="iconbtn" type="button" data-close aria-label="Close tutorials" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
 <div class="mb"><p style="margin-top:0;line-height:1.5">One skill at a time. Every lesson uses a separate practice project. Your own project is set aside, and every step waits for Next.</p>
 <button class="lesson-choice" type="button" data-lesson="space"><b>1 · Make more usable space</b><span>Create a floor, add objects, understand operator space and compare layouts for a larger clear area. No jobs needed.</span></button>
 <button class="lesson-choice" type="button" data-lesson="walk"><b>2 · Cut the walking</b><span>Start with a prepared workshop. Build a job route, set its frequency and compare walking before and after.</span></button>
@@ -701,7 +711,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
 <p class="small muted" style="line-height:1.5">Library sizes and clearances are examples. Check them against your equipment and site requirements.</p></div></div></div>
 <!-- Tutorial guide -->
 <div id="tutCoach" class="hidden" role="dialog" aria-label="Guided tutorial" aria-live="polite">
-  <div id="tutHead" title="Drag to move · double-click to re-dock"><b>Lesson</b><span id="tutCount"></span><button class="iconbtn" id="tutX" type="button" title="Leave the tutorial"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div id="tutHead" title="Drag to move · double-click to re-dock"><b>Lesson</b><span id="tutCount"></span><button class="iconbtn" id="tutX" type="button" title="Leave the tutorial" aria-label="Leave the tutorial"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="tprog"><div id="tutBar"></div></div>
   <div id="tutMain"></div>
 </div>
@@ -2516,7 +2526,11 @@ function fitZoom() {
 function zoom(f) { ui.px = Math.max(4, Math.min(48, Math.round(ui.px * f) || ui.px + (f > 1 ? 1 : -1))); sizeCanvas(); }
 function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
 function shade(h, amt) { const [r, gg, b] = hexToRgb(h), f = v => Math.max(0, Math.min(255, v + amt)); return `rgb(${f(r)},${f(gg)},${f(b)})`; }
-function textOn(h) { const [r, gg, b] = hexToRgb(h); return (r * 299 + gg * 587 + b * 114) / 1000 > 150 ? '#111827' : '#ffffff'; }
+// black or white, whichever stands out more on this colour (one of them always reaches 4.5 to 1)
+function textOn(h) {
+  const [r, gg, b] = hexToRgb(h).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4), l = .2126 * r + .7152 * gg + .0722 * b;
+  return (l + .05) / .05 >= 1.05 / (l + .05) ? '#000000' : '#ffffff';
+}
 // Objects to draw for a position map (null = live layout). Skips anything the evaluation found invalid.
 function itemsFor(map, interactive, ev) {
   const out = [], bad = new Set();
@@ -3183,7 +3197,7 @@ function togglePin() {
   const on = !items.every(i => i.pinned);
   items.forEach(i => (i.pinned = on));
   refreshAll();
-  toast(on ? 'Pinned: the optimiser won’t move it' : 'Unpinned');
+  toast(on ? 'Pinned: better layouts will leave it here' : 'Unpinned');
 }
 function removeSelected() {
   const items = selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean);
@@ -3213,7 +3227,7 @@ function updateSelTools() {
   const pinned = its.every(i => i.pinned), grouped = its.some(i => i.group);
   const acts = [
     ['rotate', 'rotate', 'Turn', 'Turn a quarter (R)'],
-    ['pin', 'pin', pinned ? 'Pinned' : 'Pin', pinned ? 'Pinned: the optimiser leaves it here. Click to unpin (P)' : 'Keep it here when looking for better layouts (P)', pinned],
+    ['pin', 'pin', pinned ? 'Pinned' : 'Pin', pinned ? 'Pinned: it stays here when looking for better layouts. Click to unpin (P)' : 'Keep it here when looking for better layouts (P)', pinned],
     ['duplicate', 'copy', 'Copy', 'Make another one (Ctrl+D)'],
     one && ['edit', 'edit', 'Edit', 'Change its size, shape and working space'],
     one && ['details', 'info', 'Name', 'Give this one its own name and notes'],
@@ -3551,7 +3565,7 @@ function renderStatsBase() {
     wIds[w.length - 1] = ev.unreachable.map(i => ev.P.ids[i]);
   }
   if (ev.walkNarrow && ev.walkNarrow.length) w.push(`${fmtM(ev.walkNarrow.length * cs * cs)} m² of green walkway is narrower than the ${fmtM(walkK() * cs)} m minimum walkway, so people can’t use it.`);
-  if (placed < total) w.push(`${total - placed} object${total - placed > 1 ? 's are' : ' is'} not placed yet (the optimiser will place ${total - placed > 1 ? 'them' : 'it'}).`);
+  if (placed < total) w.push(`${total - placed} object${total - placed > 1 ? 's are' : ' is'} not placed yet (Find better layouts will place ${total - placed > 1 ? 'them' : 'it'}).`);
   if (ev.blocked) {
     const nm = i => ev.P.types[ev.P.instances[i].t].name, pairs = new Set();
     ev.jobs.forEach(j => (j.bad || []).forEach(([a, b]) => pairs.add(nm(a) + ' and ' + nm(b))));
@@ -3565,7 +3579,7 @@ function renderStatsBase() {
   }
   if (ev.rulesBroken) w.push(`${ev.rulesBroken} placement rule${ev.rulesBroken > 1 ? 's are' : ' is'} not met (see Placement rules).`);
   if (ev.narrow && ev.narrow.length && walkK() > 1) w.push(`Red hatching marks gaps narrower than the ${fmtM(walkK() * state.grid.cellSize)} m minimum walkway.`);
-  $('#warns').innerHTML = w.map((x, i) => wIds[i] ? `<div class="click" data-w="${i}" title="Click to select it on the layout">${esc(x)}<u>Show</u></div>` : `<div>${esc(x)}</div>`).join('');
+  $('#warns').innerHTML = w.map((x, i) => wIds[i] ? `<button type="button" class="click" data-w="${i}" title="Select it on the layout">${esc(x)}<u>Show</u></button>` : `<div>${esc(x)}</div>`).join('');
   $$('#warns [data-w]').forEach(d => d.onclick = () => focusObjects(wIds[+d.dataset.w]));
   updateStrip(ev, measurable, placed, total, w.length);
 }
@@ -3649,7 +3663,7 @@ function startOptimiseBase() {
     renderResults();
     previewResult(0);
   };
-  const fail = msg => { stopWorker(); toast('Optimiser error: ' + msg); };
+  const fail = msg => { stopWorker(); toast('The search stopped: ' + msg); };
   const runInline = () => {
     $('#optMsg').textContent = 'Running (the page may pause briefly)…';
     setTimeout(() => { try { finish(core.optimise(P, null)); } catch (e) { fail(e.message); } }, 60);
@@ -3863,7 +3877,7 @@ function openEditorBase(t, asNew) {
   $('#edZone').value = t && t.zoneId && zoneIndex(t.zoneId) ? t.zoneId : '';
   $('#edZoneRule').value = t && t.zoneStrict ? 'must' : 'prefer';
   $('#edZone').disabled = !state.zones.length;
-  $('#edZoneNote').textContent = state.zones.length ? (document.body.classList.contains('simple') ? 'The optimiser nudges it into this area.' : '“Prefer” nudges it into the area. “Must” is a hard rule.') : 'Create named areas in step 1 (Floor) first.';
+  $('#edZoneNote').textContent = state.zones.length ? (document.body.classList.contains('simple') ? 'Better layouts try to keep it in this area.' : '“Prefer” nudges it into the area. “Must” is a hard rule.') : 'Create named areas in step 1 (Floor) first.';
   syncZoneRule();
   if (t) {
     const all = t.cells.concat(t.access, t.wall || [], t.danger || []);
@@ -3881,7 +3895,7 @@ function openEditorBase(t, asNew) {
     fillRectEditor(2, 1);
   }
   setEdTool('body'); sizeEditor();
-  $('#objModal').classList.remove('hidden');
+  openModal('#objModal');   // so focus goes back to where it came from
   setTimeout(() => $('#edName').focus(), 30);
 }
 function openEditor(t, asNew) {
@@ -4002,13 +4016,14 @@ function renderEditor() {
     for (let d = -p; d < p; d += 5) { c.moveTo(x * p + Math.max(0, d), y * p + Math.max(0, -d)); c.lineTo(x * p + Math.min(p, p + d), y * p + Math.min(p, p - d)); }
     c.stroke();
   });
-  let info = `<b>${ed.body.size}</b> cells`;
+  const cells = n => `${n} cell${n === 1 ? '' : 's'}`;
+  let info = `<b>${ed.body.size}</b> cell${ed.body.size === 1 ? '' : 's'}`;
   if (ed.body.size) {
     let mx = Infinity, my = Infinity, Mx = -Infinity, My = -Infinity;
     ed.body.forEach(k => { const [x, y] = unkey(k); mx = Math.min(mx, x); my = Math.min(my, y); Mx = Math.max(Mx, x); My = Math.max(My, y); });
     info += ` · footprint ${fmtM((Mx - mx + 1) * cs)} × ${fmtM((My - my + 1) * cs)} m (1 cell = ${cs} m)`;
   }
-  info += ed.access.size ? ` · operator space ${ed.access.size} cells` : ' · no operator space (any free side)';
+  info += ed.access.size ? ` · operator space ${cells(ed.access.size)}` : ' · no operator space (any free side)';
   if (ed.wall.size) info += ` · wall side ${fmtM(ed.wall.size * cs)} m`;
   if (ed.danger.size) info += ` · exclusion zone ${fmtM(ed.danger.size * cs * cs)} m²`;
   const enc = dangerEnclosed();
@@ -4016,7 +4031,7 @@ function renderEditor() {
   $('#edInfo').innerHTML = info;
 }
 function edPaint(e) {
-  const r = $('#edCanvas').getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / ed.epx), y = Math.floor((e.clientY - r.top) / ed.epx);
+  const r = $('#edCanvas').getBoundingClientRect(), px = r.width / ed.E, x = Math.floor((e.clientX - r.left) / px), y = Math.floor((e.clientY - r.top) / px);
   if (x < 0 || y < 0 || x >= ed.E || y >= ed.E) return;
   const k = key(x, y);
   if (ed.tool === 'body') { ed.body.add(k); ed.access.delete(k); ed.wall.delete(k); ed.danger.delete(k); }
@@ -4134,7 +4149,7 @@ function saveEditorBase() {
   const n = validateLayout();
   if (ui.preview) exitPreview(true);
   ui.results = null; renderResults();
-  $('#objModal').classList.add('hidden');
+  closeModals();
   refreshAll();
   if (enclosed) toast('Saved, but check it: ' + enclosed);
   else if (legalSpots(t.id) === 0) {
@@ -4186,7 +4201,7 @@ function saveEditor() {
   editorInstance = null;
   $('#edQty').disabled = false;
   refreshAll();
-  toast('Saved. Existing positions are preserved; review any conflicts.');
+  toast('Saved. Nothing has moved. Check anything marked to fix.');
 }
 
 function setEdTool(t) { ed.tool = t; $$('#edTools button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); renderEditor(); }
@@ -4550,9 +4565,10 @@ function renderSnapshots() {
     const d = new Date(sn.created);
     const row = document.createElement('div');
     row.className = 'snap' + (ui.preview && ui.preview.kind === 'snap' && ui.preview.id === sn.id ? ' on' : '');
-    row.innerHTML = `<div class="row" style="flex-wrap:nowrap"><input type="text" value="${esc(sn.name)}" data-snapname="1" aria-label="Layout name" style="flex:1;min-width:0">
-      <button class="btn sm" data-a="view" title="Look at this layout" aria-label="Look at this layout">${icon('eye')}</button><button class="btn sm" data-a="restore" title="Make this the current layout">Restore</button><button class="iconbtn" data-a="del" title="Delete" aria-label="Delete">${icon('trash')}</button></div>
-      <div class="small muted" style="margin-top:3px">${val} <span class="muted">${val ? '/shift · ' : ''}${d.toLocaleDateString()} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>${isCur ? ' · <span class="good">same as current</span>' : ''}${st.isDraft ? '' : snapExtra(st)}${st.invalid ? ` · <span class="amber">${st.invalid} no longer fit</span>` : ''}</div>`;
+    // the name has a line to itself, so it is never cut short by the buttons
+    row.innerHTML = `<input type="text" value="${esc(sn.name)}" title="${esc(sn.name)}" data-snapname="1" aria-label="Layout name">
+      <div class="small muted" style="margin-top:3px">${val} <span class="muted">${val ? '/shift · ' : ''}${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>${isCur ? ' · <span class="good">same as current</span>' : ''}${st.isDraft ? '' : snapExtra(st)}${st.invalid ? ` · <span class="amber">${st.invalid} no longer fit</span>` : ''}</div>
+      <div class="row acts"><button class="btn sm" data-a="view" title="Look at this layout">${icon('eye')}Look</button><button class="btn sm" data-a="restore" title="Make this the current layout">Restore</button><button class="iconbtn" data-a="del" title="Delete this saved layout" aria-label="Delete this saved layout">${icon('trash')}</button></div>`;
     const inp = row.querySelector('input');
     inp.onchange = () => { pushUndo(); sn.name = inp.value.trim() || 'Saved layout'; autosave(); renderSnapshots(); };
     inp.onkeydown = e => { if (e.key === 'Enter') inp.blur(); };
@@ -4848,11 +4864,19 @@ function printExport() {
 }
 /* ---------- misc UI ---------- */
 let toastTimer = null;
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), Math.min(12000, Math.max(4000, String(msg).length * 70))); }
+function toast(msg) { const t = $('#toast'); t.textContent = msg; placeToast(t); t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), Math.min(9000, Math.max(3500, String(msg).length * 60))); }
+// the message sits on the row under the floor, left of its buttons; where there's no room for that, at the very bottom
+function placeToast(t) {
+  const f = $('footer').getBoundingClientRect(), v = $('footer .menu').getBoundingClientRect(), room = v.left - f.left - 8;
+  const onRow = innerWidth > 760 && room >= 200 && f.bottom <= innerHeight;
+  t.style.left = (onRow ? f.left : 8) + 'px';
+  t.style.bottom = (onRow ? Math.max(4, innerHeight - f.bottom) : 6) + 'px';
+  t.style.maxWidth = (onRow ? room : innerWidth - 16) + 'px';
+}
 let openedFrom = null;
 function openModal(id) {
   const m = $(id);
-  if (!modalOpen()) openedFrom = document.activeElement;
+  if (!modalOpen()) openedFrom = opener();
   m.classList.remove('hidden');
   const box = m.querySelector('.modal');
   box.tabIndex = -1; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', m.querySelector('.mh').textContent.trim());
@@ -4860,6 +4884,27 @@ function openModal(id) {
 }
 function closeModals() { if (dlgOpen()) dlgDone(false); $$('.mback').forEach(m => m.classList.add('hidden')); ed.painting = false; openedFrom?.focus?.({ preventScroll: true }); openedFrom = null; }
 const modalOpen = () => $$('.mback').some(m => !m.classList.contains('hidden'));
+// where focus goes back to: a menu item is hidden once its menu shuts, so use the menu's button
+function opener() { const a = document.activeElement, menu = a?.closest?.('.dd')?.parentElement; return menu ? menu.firstElementChild : a; }
+// Tab stays inside the open window (and the lesson card, which sits above it)
+function trapTab(e) {
+  const top = dlgOpen() ? $('#dlgModal') : $$('.mback').filter(m => !m.classList.contains('hidden')).pop();
+  const roots = dlgOpen() ? [top] : [top, $('#tutCoach')];
+  const els = roots.flatMap(r => [...r.querySelectorAll('button,input,select,textarea,summary,a[href],[tabindex]:not([tabindex="-1"])')])
+    .filter(el => !el.disabled && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+  if (!els.length) return;
+  e.preventDefault();
+  const i = els.indexOf(document.activeElement);
+  els[e.shiftKey ? (i <= 0 ? els.length - 1 : i - 1) : (i + 1) % els.length].focus();
+}
+// Escape shuts a pop-up and puts focus back on the button that opened it
+function closePopups() {
+  const menu = $('.menu.open'), pop = $('#scorePop');
+  if (menu) { closeMenus(); menu.firstElementChild.focus(); return true; }
+  if (!pop.classList.contains('hidden')) { pop.classList.add('hidden'); (figuresFrom || $('#btnScore')).focus(); return true; }
+  return false;
+}
+let figuresFrom = null;
 function wire() {
   $$('#paintTypes button').forEach(b => b.onclick = () => usePaint('cells', +b.dataset.v));
   $$('#paintShapes button').forEach(b => b.onclick = () => { ui.paintShape = b.dataset.s; $$('#paintShapes button').forEach(x => x.classList.toggle('on', x === b)); setMode('paint'); });
@@ -4978,8 +5023,11 @@ function wire() {
   // keyboard
   document.addEventListener('keydown', e => {
     const tag = e.target.tagName;
-    if (dlgOpen()) { if (e.key === 'Escape') dlgDone(false); else if (e.key === 'Enter' && e.target.tagName !== 'INPUT') { e.preventDefault(); dlgDone(true); } return; }
+    if (e.key === 'Tab' && modalOpen()) return trapTab(e);
+    // Enter on a button presses that button, so Cancel means cancel
+    if (dlgOpen()) { if (e.key === 'Escape') dlgDone(false); else if (e.key === 'Enter' && tag !== 'INPUT' && tag !== 'BUTTON') { e.preventDefault(); dlgDone(true); } return; }
     if (e.key === 'Escape' && modalOpen()) { closeModals(); return; }
+    if (e.key === 'Escape' && closePopups()) return;
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || modalOpen()) return;
     if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); redo(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
@@ -4989,7 +5037,7 @@ function wire() {
     const d = e.shiftKey ? 5 : 1, by = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
     if (by) { if (nudge(...by)) e.preventDefault(); return; }
     const k = e.key.toLowerCase();
-    if (k === 'escape') { if (closeMenus()) return; if (ui.bgTool) setBgTool(null); else if (ui.placing) stopPlacing(); else if (ui.preview) exitPreview(); else { ui.selected = null; selection.clear(); updateSelTools(); render(); } }
+    if (k === 'escape') { if (ui.bgTool) setBgTool(null); else if (ui.placing) stopPlacing(); else if (ui.preview) exitPreview(); else { ui.selected = null; selection.clear(); updateSelTools(); render(); } }
     else if (k === 'r') {
       if (ui.drag && ui.drag.moved) { const n = getRots(typeById(instById(ui.drag.id).typeId)).length; ui.drag.r = (ui.drag.r + 1) % n; ui.drag.ok = canPlace(ui.drag.id, ui.drag.x, ui.drag.y, ui.drag.r); render(); }
       else if (ui.placing) { const p = ui.placing, n = getRots(typeById(p.typeId)).length; p.r = (p.r + 1) % n; if (p.cell) { Object.assign(p, ghostFor(p.id, p.cell, p.r)); p.ok = canPlace(p.id, p.x, p.y, p.r); } render(); }
@@ -4999,6 +5047,12 @@ function wire() {
     else if (k === 'delete' && ui.selected) { e.preventDefault(); removeSelected(); }
   });
   window.addEventListener('resize', () => render());
+  // say whether the figures pop-up is open, and remember which button opened it
+  new MutationObserver(() => {
+    const open = !$('#scorePop').classList.contains('hidden');
+    $('#btnScore').setAttribute('aria-expanded', open);
+    if (open) figuresFrom = document.activeElement?.closest('#warnBtn,#btnScore') || $('#btnScore');
+  }).observe($('#scorePop'), { attributes: true, attributeFilter: ['class'] });
   wireDrafts();
   wireLook();
 }
@@ -5034,8 +5088,8 @@ function renderSteps() {
   $$('#steps .step').forEach(b => {
     const n = +b.dataset.step, on = n === ui.step, d = !!done[n] && !on;
     b.classList.toggle('on', on); b.classList.toggle('done', d);
-    b.querySelector('.num').innerHTML = d ? icon('check') : n;
-    b.title = d ? 'Done' : '';
+    b.querySelector('.num').innerHTML = d ? `${icon('check')}<span class="nn">${n}</span>` : n;
+    b.title = STEPS[n - 1].name + (d ? ': done' : '');
     if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
   });
 }
@@ -5078,14 +5132,18 @@ function setUiMode(m) {
   toast(used.length ? `Simple mode. Hidden settings you’re using still apply: ${used.join(', ')}.` : 'Simple mode: fine-tuning settings hidden');
 }
 /* ---------- in-app dialogs (replace prompt / confirm / alert) ---------- */
-let dlgResolve = null;
+let dlgResolve = null, dlgFrom = null;
 const dlgOpen = () => !$('#dlgModal').classList.contains('hidden');
 function dialog(o) {
   return new Promise(res => {
     if (dlgResolve) dlgResolve(null);
+    if (!dlgOpen()) dlgFrom = opener();
     dlgResolve = res;
     $('#dlgTitle').textContent = o.title || 'Please confirm';
     $('#dlgMsg').textContent = o.msg || '';
+    $('#dlgInput').setAttribute('aria-label', o.msg || o.title || 'Answer');
+    const box = $('#dlgModal .modal');
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', $('#dlgTitle').textContent);
     const inp = $('#dlgInput');
     inp.classList.toggle('hidden', !o.input); inp.value = o.value || ''; inp.placeholder = o.placeholder || '';
     $('#dlgOk').textContent = o.okText || 'OK';
@@ -5101,6 +5159,7 @@ function dlgDone(ok) {
   dlgResolve = null;
   const val = inp.classList.contains('hidden') ? true : inp.value;
   $('#dlgModal').classList.add('hidden');
+  if (dlgFrom?.isConnected) dlgFrom.focus({ preventScroll: true });
   if (r) r(ok ? val : null);
 }
 const ask = (msg, o = {}) => dialog({ msg, ...o }).then(v => v !== null);
@@ -6330,7 +6389,7 @@ function openDetails(id) {
   $('#instanceNote').value = it.note || '';
   $('#fixed').checked = it.pinned;
   const t = typeOf(it);
-  $('#why').textContent = t.placement === 'wall' ? `It sits in a wall. People ${t.passage ? 'can' : 'can’t'} walk through it, and the optimiser never moves it.` : '';
+  $('#why').textContent = t.placement === 'wall' ? `It sits in a wall. People ${t.passage ? 'can' : 'can’t'} walk through it, and finding better layouts never moves it.` : '';
   openModal('#metaModal');
 }
 async function editScope(id) {

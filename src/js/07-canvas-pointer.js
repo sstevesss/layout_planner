@@ -167,7 +167,7 @@ function togglePin() {
   const on = !items.every(i => i.pinned);
   items.forEach(i => (i.pinned = on));
   refreshAll();
-  toast(on ? 'Pinned: the optimiser won’t move it' : 'Unpinned');
+  toast(on ? 'Pinned: better layouts will leave it here' : 'Unpinned');
 }
 function removeSelected() {
   const items = selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean);
@@ -197,7 +197,7 @@ function updateSelTools() {
   const pinned = its.every(i => i.pinned), grouped = its.some(i => i.group);
   const acts = [
     ['rotate', 'rotate', 'Turn', 'Turn a quarter (R)'],
-    ['pin', 'pin', pinned ? 'Pinned' : 'Pin', pinned ? 'Pinned: the optimiser leaves it here. Click to unpin (P)' : 'Keep it here when looking for better layouts (P)', pinned],
+    ['pin', 'pin', pinned ? 'Pinned' : 'Pin', pinned ? 'Pinned: it stays here when looking for better layouts. Click to unpin (P)' : 'Keep it here when looking for better layouts (P)', pinned],
     ['duplicate', 'copy', 'Copy', 'Make another one (Ctrl+D)'],
     one && ['edit', 'edit', 'Edit', 'Change its size, shape and working space'],
     one && ['details', 'info', 'Name', 'Give this one its own name and notes'],

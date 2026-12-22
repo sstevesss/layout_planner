@@ -62,7 +62,10 @@ if __name__ == "__main__":
     shared = (ROOT / "tools" / "shared_icons.svg").read_text(encoding="utf-8")
     out = []
     for name in SHARED:
-        out.append(re.search(rf'<symbol id="i-{name}" .*?</symbol>', shared, re.S).group(0))
+        symbol = re.search(rf'<symbol id="i-{name}" .*?</symbol>', shared, re.S).group(0)
+        # inside a mask the icon colours are not set, so a hole drawn in them does not cut: draw holes in black
+        symbol = re.sub(r"<mask .*?</mask>", lambda m: re.sub(r"var\(--i-\w\)", "#000", m.group(0)), symbol, flags=re.S)
+        out.append(symbol)
     assert not set(OURS) & set(SHARED)
     out += [f'<symbol id="i-{n}" viewBox="0 0 48 48">{d}</symbol>' for n, d in OURS.items()]
     (ROOT / "src" / "icons.svg").write_bytes(("\n".join(out) + "\n").encode("utf-8"))
