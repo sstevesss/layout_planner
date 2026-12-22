@@ -17,7 +17,7 @@ function serializeBase(forUndo) {
     types: state.types.map(t => ({ id: t.id, name: t.name, color: t.color, qty: t.qty, libraryKey: t.libraryKey || null, rotate: t.rotate !== false, cells: t.cells, access: t.access, wall: t.wall || [], danger: t.danger || [], fill: !!t.fill, zoneId: t.zoneId || null, zoneStrict: !!t.zoneStrict })),
     instances: state.instances.map(i => ({ id: i.id, typeId: i.typeId, x: i.x, y: i.y, r: i.r, placed: !!i.placed, pinned: !!i.pinned })),
     jobs: state.jobs.map(j => ({ id: j.id, name: j.name, color: j.color, freq: j.freq, loop: !!j.loop, visible: j.visible !== false, steps: j.steps.slice() })),
-    rules: state.rules.map(r => ({ id: r.id, a: r.a, b: r.b, kind: r.kind, dist: r.dist })),
+    rules: state.rules.map(r => ({ id: r.id, a: r.a, b: r.b, kind: r.kind, dist: r.dist, ...(r.keep ? { keep: true } : {}) })),
     snapshots: state.snapshots.map(x => ({ id: x.id, name: x.name, created: x.created, pos: x.pos })),
     settings: { aisle: state.settings.aisle, diagonal: !!state.settings.diagonal, walkwayLevel: state.settings.walkwayLevel | 0, goal: state.settings.goal || 'auto', uiMode: state.settings.uiMode === 'advanced' ? 'advanced' : 'simple', starterCreated: Number.isFinite(state.settings.starterCreated) ? state.settings.starterCreated : state.instances.length, ...leftOutSaved() },
     sitePlan: bg ? { x: bg.x, y: bg.y, w: bg.w, h: bg.h, mpp: bg.mpp, opacity: bg.opacity, show: bg.show !== false, src: forUndo ? null : bg.src } : null
@@ -68,7 +68,7 @@ function deserializeBase(o) {
   const tids = new Set(s.types.map(t => t.id));
   s.instances = (o.instances || []).filter(i => tids.has(i.typeId)).map(i => ({ id: String(i.id || uid()), typeId: i.typeId, x: i.x | 0, y: i.y | 0, r: i.r | 0, placed: !!i.placed, pinned: !!i.pinned }));
   s.jobs = (o.jobs || []).map((j, k) => ({ id: String(j.id || uid()), name: String(j.name || 'Job'), color: j.color || JOB_COLOURS[k % JOB_COLOURS.length], freq: +j.freq || 1, loop: !!j.loop, visible: j.visible !== false, steps: (j.steps || []).filter(x => tids.has(x)) }));
-  s.rules = (o.rules || []).filter(r => tids.has(r.a) && tids.has(r.b)).map(r => ({ id: String(r.id || uid()), a: r.a, b: r.b, kind: r.kind === 'apart' ? 'apart' : 'near', dist: Math.max(0, +r.dist || 0) }));
+  s.rules = (o.rules || []).filter(r => tids.has(r.a) && tids.has(r.b)).map(r => ({ id: String(r.id || uid()), a: r.a, b: r.b, kind: r.kind === 'apart' ? 'apart' : 'near', dist: Math.max(0, +r.dist || 0), ...(r.keep ? { keep: true } : {}) }));
   s.snapshots = (o.snapshots || []).filter(x => x && x.pos).map(x => ({ id: String(x.id || uid()), name: String(x.name || 'Saved layout'), created: x.created || new Date().toISOString(), pos: x.pos }));
   // Files from before v3 walked 4-way with no walkway rule; keep them behaving the same
   s.settings = o.settings ? { aisle: Math.max(0, +o.settings.aisle || 0), diagonal: !!o.settings.diagonal } : { aisle: 0, diagonal: false };

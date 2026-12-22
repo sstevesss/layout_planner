@@ -278,7 +278,7 @@ def edge_drag_turn_and_place(t):
     t.same(placed_boxes(p, [bench])["off"], 0, "turned while being dragged past the corner")
     # placing: put it aside, then place it on the last square
     arrange(p, [bench])
-    p.keyboard.press("Delete")
+    p.keyboard.press("b")
     p.locator("#stageList .stage-item button", has_text="Place").first.click()
     last = p.evaluate("[state.grid.cols-1,state.grid.rows-1]")
     p.mouse.click(*screen_at(p, *last))

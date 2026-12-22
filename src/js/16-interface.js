@@ -1,6 +1,20 @@
 /* ---------- misc UI ---------- */
 let toastTimer = null;
-function toast(msg) { const t = $('#toast'); t.textContent = msg; placeToast(t); t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), Math.min(9000, Math.max(3500, String(msg).length * 60))); }
+// `act` puts one button in the message: { label, run }
+function toast(msg, act) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.toggle('acts', !!act);
+  if (act) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = act.label;
+    b.onclick = () => { t.classList.remove('show'); act.run(); };
+    t.appendChild(b);
+  }
+  placeToast(t); t.classList.add('show'); clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), act ? 9000 : Math.min(9000, Math.max(3500, String(msg).length * 60)));
+}
 // the message sits on the row under the floor, left of its buttons; where there's no room for that, at the very bottom
 function placeToast(t) {
   const f = $('footer').getBoundingClientRect(), v = $('footer .menu').getBoundingClientRect(), room = v.left - f.left - 8;
@@ -166,6 +180,7 @@ function wire() {
     if (dlgOpen()) { if (e.key === 'Escape') dlgDone(false); else if (e.key === 'Enter' && tag !== 'INPUT' && tag !== 'BUTTON') { e.preventDefault(); dlgDone(true); } return; }
     if (e.key === 'Escape' && modalOpen()) { closeModals(); return; }
     if (e.key === 'Escape' && closePopups()) return;
+    if (e.key === 'Escape' && ui.mode === 'measure' && !modalOpen() && tag !== 'INPUT') return measureEsc();
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || modalOpen()) return;
     if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); redo(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
@@ -183,7 +198,8 @@ function wire() {
       else if (ui.selected) rotateSelected();
     }
     else if (k === 'p' && ui.selected) togglePin();
-    else if (k === 'delete' && ui.selected) { e.preventDefault(); removeSelected(); }
+    else if (k === 'delete' && ui.selected) { e.preventDefault(); askDelete(); }
+    else if (k === 'b' && ui.selected) { e.preventDefault(); removeSelected(); }
   });
   window.addEventListener('resize', () => render());
   // say whether the figures pop-up is open, and remember which button opened it
@@ -198,7 +214,7 @@ function wire() {
 }
 /* ---------- the View switches, as they were left ---------- */
 const VIEW_KEY = 'layout-planner-view-v1';
-const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optClear: 'showClear', optGrid: 'showGrid' };
+const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optClear: 'showClear', optGrid: 'showGrid', optGaps: 'showDragGaps' };
 function wireView() {
   let kept = {};
   try { kept = JSON.parse(localStorage.getItem(VIEW_KEY)) || {}; } catch (e) {}

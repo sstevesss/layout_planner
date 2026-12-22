@@ -123,7 +123,10 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 #selTools{display:flex;flex:1;align-items:center;gap:2px;min-width:0}#selTools .name{font-weight:650;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:6px}#selTools .hint{color:var(--soft);font-size:13px;line-height:1.3}
 #selTools .b[aria-pressed=true]{background:linear-gradient(90deg,var(--on) 3px,var(--plate) 3px)}
 .flag{border:0;display:inline-flex;align-items:center;gap:4px;background:var(--warnbg);color:var(--warn);border-radius:99px;padding:2px 9px 2px 6px;font-size:12.5px;font-weight:600;margin-right:4px}.flag .ic{width:15px;height:15px}
-@container (max-width:1010px){#selTools .b span{display:none}}
+#selTools.measuring{flex-wrap:wrap;gap:4px 8px}.mpick{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--soft)}.mpick select{max-width:136px;color:var(--ink);padding:4px 6px}
+#mSay{flex:1 1 170px;min-width:0;font-size:13px;line-height:1.3;color:var(--soft)}#mSay.got{color:var(--ink);font-weight:650;font-size:14px}
+@container (max-width:1150px){#selTools:not(.measuring) .b span{display:none}}
+@container (max-width:780px){#modeSeg span{display:none}}
 @container (max-width:640px){#modeSeg span,footer .b span{display:none}#scoreStrip{gap:8px 18px}.metric b{font-size:15px}}
 /* narrow floor: the selected object's buttons get a row of their own. The bar keeps one height, so the floor never jumps */
 @container (max-width:520px){#pickBar{min-height:100px}#toolbar{flex-wrap:wrap;align-content:center;gap:4px 10px;min-height:100px}#selTools{flex:1 1 100%;min-height:40px}#selTools .b{padding:0 6px;min-width:32px}#selTools .name{max-width:90px}#paintBadge{flex:1}#paintBadge:not(.hidden)+#selTools{flex-basis:100%}}
@@ -208,7 +211,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
 .wbtns{display:flex;flex-wrap:wrap;gap:6px}
 .wtag{font-size:12px;font-weight:600;color:var(--on)}
 .shots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 16px}.shot{padding:0;border:1px solid var(--line);background:var(--panel);border-radius:15px;overflow:hidden;text-align:left}.shot:hover{border-color:var(--on)}.shot canvas{display:block;width:100%;aspect-ratio:3/2;background:var(--canvas)}.shot b,.shot span{display:block;padding:0 13px}.shot b{padding-top:9px}.shot span{padding-bottom:11px;font-size:12.5px;color:var(--soft)}
-.d-issue{padding:12px 0;border-top:1px solid var(--line)}.d-issue .row{margin-top:7px}
+.d-issue{padding:12px 0;border-top:1px solid var(--line)}.d-where{border:0;background:none;padding:0;text-align:left;border-radius:4px;text-decoration:underline dotted;text-underline-offset:3px}.d-issue .row{margin-top:7px}
 #stackList{display:grid;gap:7px}.lesson-choice{width:100%;text-align:left;display:block;padding:13px 16px;margin:8px 0;background:var(--chip);border:1px solid transparent;border-radius:13px}.lesson-choice:hover{border-color:var(--on)}.lesson-choice b{display:block;font-size:15px}.lesson-choice span{color:var(--soft);font-size:13px}
 .help h3{margin:18px 0 4px}.help li{margin:4px 0}.help ul{padding-left:20px;margin:4px 0}.helpgo{background:var(--plate);border-radius:13px;padding:11px 14px;margin-bottom:10px}
 #exPrevWrap{background:var(--chip);max-height:62vh;overflow:auto;padding:12px;border-radius:13px}#exPrev{width:100%;height:auto;display:block;box-shadow:var(--shadow);background:#fff}
@@ -218,6 +221,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
 .proj .acts{margin-top:8px}.proj .acts .btn.danger{margin-left:auto}
 /* 16-interface.js puts it on the row under the floor */
 #toast{position:fixed;left:8px;bottom:6px;transform:translateY(6px);background:#2a2d34;color:#fff;font-size:12.5px;line-height:1.35;padding:6px 12px;border-radius:10px;box-shadow:var(--shadow);visibility:hidden;opacity:0;transition:opacity .25s,transform .25s,visibility .25s;pointer-events:none;z-index:60}#toast.show{visibility:visible;opacity:1;transform:none}
+#toast.acts.show{pointer-events:auto}#toast button{margin-left:10px;border:1px solid #ffffff66;background:none;color:#fff;border-radius:7px;padding:2px 10px;font-weight:600}
 
 /* ---------- lessons ---------- */
 #tutCoach{position:fixed;width:350px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--lift);z-index:80;overflow:hidden}
@@ -402,7 +406,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
       <h2>Set out the current layout</h2>
       <ol class="small howto">
         <li>Click <b>Place</b> on an object below, then click the floor. Keep clicking to drop more.</li>
-        <li>Drag to move. <kbd>R</kbd> rotates, <kbd>P</kbd> pins it in place, <kbd>Delete</kbd> puts it aside.</li>
+        <li>Drag to move. <kbd>R</kbd> rotates, <kbd>P</kbd> pins it in place, <kbd>B</kbd> puts it aside, <kbd>Delete</kbd> removes it.</li>
         <li>Pin fixed things like doors so they stay where they are.</li>
       </ol>
       <div class="btnrow"><button class="btn" id="btnPlaceAll" title="Put every waiting object in a free spot, against the walls first">Place all for me</button><button class="btn primary" id="btnSaveBefore"><svg class="ic"><use href="#i-camera"/></svg>Save as ‘Before’</button></div>
@@ -435,6 +439,9 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
         <select id="goal" aria-label="Goal" style="flex:1;min-width:0"><option value="auto">Auto</option><option value="walk">Minimise walking</option><option value="balanced">Balanced</option><option value="space">Maximise open space</option></select>
       </div>
       <div class="sub" id="goalNote" style="margin-bottom:8px"></div>
+      <div class="row" style="margin-bottom:8px"><label class="muted" for="mayMove">How much may move?</label>
+        <select id="mayMove" style="flex:1;min-width:0"><option value="0">Anything</option><option value="1">At most 1 thing</option><option value="2">At most 2 things</option><option value="3">At most 3 things</option><option value="5">At most 5 things</option></select>
+      </div>
       <div class="adv">
         <div class="row"><span class="muted">Effort</span>
           <select id="effort" aria-label="Effort"><option value="quick">Quick</option><option value="standard" selected>Standard</option><option value="thorough">Thorough</option></select>
@@ -489,7 +496,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     <div id="placeNote" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="placeNoteText"></span><div class="spacer"></div><button class="btn sm" id="placeByHand" type="button">Place it by hand</button><button class="iconbtn" id="placeNoteClose" type="button" aria-label="Close this note" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button><div id="pvChanges" tabindex="0" role="region" aria-label="Changed since this layout was saved"></div></div>
     <div id="toolbar" class="plate">
-      <div class="seg" id="modeSeg"><button data-mode="arrange" type="button" title="Select, drag and turn objects"><svg class="ic"><use href="#i-move"/></svg><span>Move objects</span></button><button data-mode="paint" type="button" title="Paint floor, walls and walkways"><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button></div>
+      <div class="seg" id="modeSeg"><button data-mode="arrange" type="button" title="Select, drag and turn objects"><svg class="ic"><use href="#i-move"/></svg><span>Move objects</span></button><button data-mode="paint" type="button" title="Paint floor, walls and walkways"><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button><button data-mode="measure" type="button" title="Measure a distance"><svg class="ic"><use href="#i-ruler"/></svg><span>Measure</span></button></div>
       <span id="paintBadge"></span>
       <div id="selTools" role="toolbar" aria-label="Selected object"></div>
     </div>
@@ -508,6 +515,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
           <label><input type="checkbox" id="optGrid" checked> Grid</label>
           <label class="pick">Grid lines <select id="gridDensity"><option value="1">Every cell</option><option value="2">Every 2 cells</option><option value="5">Every 5 cells</option></select></label>
           <hr><div class="ddh">Dragging</div>
+          <label title="While one object is dragged, the clear gap to the next thing on each side"><input type="checkbox" id="optGaps" checked> Gaps while dragging</label>
           <label title="Lines objects up with walls and each other. Hold Alt to ignore it"><input type="checkbox" id="snap" checked> Snap into line</label>
           <label title="Objects can only be dropped where they fit"><input type="checkbox" id="strict"> Only allow drops that fit</label>
           <label class="pick">Select <select id="layerSelect"><option value="all">Everything</option><option value="contents">Contents only</option><option value="building">Building only</option></select></label>
@@ -687,7 +695,9 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     </ul>
     <h3>3 · Current layout</h3>
     <ul>
-      <li><b>Place</b> an object, then click the floor. Drag to move. <kbd>R</kbd> rotates, <kbd>P</kbd> pins, <kbd>Delete</kbd> puts it aside. If a spot isn’t allowed, the message says why.</li>
+      <li><b>Place</b> an object, then click the floor. Drag to move. <kbd>R</kbd> rotates, <kbd>P</kbd> pins, <kbd>B</kbd> puts it aside, <kbd>Delete</kbd> removes it. If a spot isn’t allowed, the message says why.</li>
+      <li>While you drag one object, the clear gap to the next thing on each side is shown (switch it off under <b>View</b>).</li>
+      <li><b>Measure</b> (beside Move objects): click or drag from one point to another, or choose both ends from the lists. From an object or wall it measures from the edge. <b>Keep apart…</b> makes a rule, and the check list says when it is broken. <kbd>Esc</kbd> clears, then leaves.</li>
       <li><b>Save as ‘Before’</b> keeps a copy for before-and-after comparisons.</li>
     </ul>
     <h3>4 · Jobs (optional)</h3>
@@ -700,6 +710,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     </ul>
     <h3>5 · Improve</h3>
     <ul>
+      <li><b>How much may move?</b> limits the options to a few moves from where things are now. Each says what it moves, and the drawing shows where those things were.</li>
       <li><b>Find better layouts</b> suggests up to three options compared with your current layout. Preview one, then apply it. Your old layout is kept under Saved layouts. Pinned objects stay put.</li>
       <li>Goals: <b>Minimise walking</b>, <b>Maximise open space</b>, <b>Balanced</b>, or <b>Auto</b> (walking if you have jobs, otherwise space). Results are good suggestions, not guaranteed best answers. Run it again for different options.</li>
     </ul>
@@ -720,7 +731,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     <h3>Rough drafts</h3>
     <ul>
       <li>You can drop things anywhere, even overlapping. An orange outline means it needs attention, and the check button above the floor says why. Nothing is ever removed for you.</li>
-      <li><b>Put aside</b> takes an object off the floor but keeps it in your project. <b>Delete</b> removes it.</li>
+      <li><b>Put aside</b> (<kbd>B</kbd>) takes an object off the floor but keeps it in your project. <b>Delete</b> (<kbd>Delete</kbd>) removes it; <b>Undo</b> brings it back.</li>
       <li>Shift-click to select several, then <b>Group</b> to keep them together when you drag. Double-click a pile to choose one.</li>
       <li>Arrow keys nudge by one cell, or five with Shift. Presses close together undo in one go. Hold Alt while dragging to ignore snapping.</li>
       <li>Objects stop at the edge of the drawing.</li>
@@ -733,7 +744,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     </ul>
     <h3>Score bar</h3>
     <p>The bar above the floor shows walking per shift, the largest clear area and objects placed. Click the check button for details. Click an issue with <u>Show</u> to select the object involved.</p>
-    <p class="muted small">Shortcuts: <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo · <kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>R</kbd> rotate · <kbd>P</kbd> pin · <kbd>Delete</kbd> remove · <kbd>Esc</kbd> cancel</p>
+    <p class="muted small">Shortcuts: <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo · <kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>R</kbd> rotate · <kbd>P</kbd> pin · <kbd>B</kbd> put aside · <kbd>Delete</kbd> remove · <kbd>Esc</kbd> cancel</p>
   </div>
 </div></div>
 <!-- Small windows -->
@@ -2068,7 +2079,7 @@ function CORE() {
     }
     return { results: uniq.slice(0, 3), fails, goal };
   }
-  return { UNREACH, buildRots, makeCtx, validate, evaluate, pathsFrom, optimise, legsOf, walkModel, trueDist, dial, agentValid, reachCheck, spaceEval, largestRect };
+  return { UNREACH, buildRots, makeCtx, validate, evaluate, pathsFrom, optimise, legsOf, walkModel, trueDist, dial, agentValid, reachCheck, spaceEval, largestRect, measureJobs, jobEval, ruleCheck };
 }
 /* ===================== WHERE THINGS GO, AND WHAT IS IN THE WAY =====================
    Like CORE, self-contained: its source is also used in the Web Worker. Everything here gives the same answer
@@ -2350,13 +2361,13 @@ const FILL_CAP = 200;
 const MAX_ZONES = 35;
 const WHY = {
   bounds: 'it goes off the edge of the canvas',
-  floor: 'part of it is off the floor (on a wall, keep-clear or outside)',
+  floor: 'part of it is not on open floor',
   overlap: 'it overlaps another object',
   wall: 'its wall side isn’t flush against a wall',
   zone: 'it has to stay inside its named area',
-  access: 'it would block an operator space (its own or another object’s)',
-  danger: 'it would sit inside another object’s exclusion zone, or its exclusion zone would cover another object or operator space',
-  room: 'it would be in space something needs kept clear, or its own would run into a wall, outside the room or into another object'
+  access: 'it would block an operator space',
+  danger: 'an exclusion zone is in the way',
+  room: 'there is not the space to keep clear around it'
 };
 const uid = () => Math.random().toString(36).slice(2, 10);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2579,6 +2590,14 @@ function placeReason(id, x, y, r) {
 
 const canPlace = (id, x, y, r) => placeReason(id, x, y, r) === '';
 const whyText = w => WHY[w] || 'that spot isn’t allowed';
+// Which of the possible reasons it really is, in the check list's words
+function whyHere(id, x, y, r) {
+  const it = instById(id), old = { x: it.x, y: it.y, r: it.r, placed: it.placed };
+  let found;
+  Object.assign(it, { x, y, r, placed: true });
+  try { found = errorsOf(checkLayout()).find(i => i.ids.includes(id)); } finally { Object.assign(it, old); }
+  return found ? found.text : whyText(placeReason(id, x, y, r));
+}
 function autoPlace(id) {
   const P = buildP(), i = P.ids.indexOf(id);
   P.instances[i].placed = false;
@@ -2713,7 +2732,7 @@ function serializeBase(forUndo) {
     types: state.types.map(t => ({ id: t.id, name: t.name, color: t.color, qty: t.qty, libraryKey: t.libraryKey || null, rotate: t.rotate !== false, cells: t.cells, access: t.access, wall: t.wall || [], danger: t.danger || [], fill: !!t.fill, zoneId: t.zoneId || null, zoneStrict: !!t.zoneStrict })),
     instances: state.instances.map(i => ({ id: i.id, typeId: i.typeId, x: i.x, y: i.y, r: i.r, placed: !!i.placed, pinned: !!i.pinned })),
     jobs: state.jobs.map(j => ({ id: j.id, name: j.name, color: j.color, freq: j.freq, loop: !!j.loop, visible: j.visible !== false, steps: j.steps.slice() })),
-    rules: state.rules.map(r => ({ id: r.id, a: r.a, b: r.b, kind: r.kind, dist: r.dist })),
+    rules: state.rules.map(r => ({ id: r.id, a: r.a, b: r.b, kind: r.kind, dist: r.dist, ...(r.keep ? { keep: true } : {}) })),
     snapshots: state.snapshots.map(x => ({ id: x.id, name: x.name, created: x.created, pos: x.pos })),
     settings: { aisle: state.settings.aisle, diagonal: !!state.settings.diagonal, walkwayLevel: state.settings.walkwayLevel | 0, goal: state.settings.goal || 'auto', uiMode: state.settings.uiMode === 'advanced' ? 'advanced' : 'simple', starterCreated: Number.isFinite(state.settings.starterCreated) ? state.settings.starterCreated : state.instances.length, ...leftOutSaved() },
     sitePlan: bg ? { x: bg.x, y: bg.y, w: bg.w, h: bg.h, mpp: bg.mpp, opacity: bg.opacity, show: bg.show !== false, src: forUndo ? null : bg.src } : null
@@ -2764,7 +2783,7 @@ function deserializeBase(o) {
   const tids = new Set(s.types.map(t => t.id));
   s.instances = (o.instances || []).filter(i => tids.has(i.typeId)).map(i => ({ id: String(i.id || uid()), typeId: i.typeId, x: i.x | 0, y: i.y | 0, r: i.r | 0, placed: !!i.placed, pinned: !!i.pinned }));
   s.jobs = (o.jobs || []).map((j, k) => ({ id: String(j.id || uid()), name: String(j.name || 'Job'), color: j.color || JOB_COLOURS[k % JOB_COLOURS.length], freq: +j.freq || 1, loop: !!j.loop, visible: j.visible !== false, steps: (j.steps || []).filter(x => tids.has(x)) }));
-  s.rules = (o.rules || []).filter(r => tids.has(r.a) && tids.has(r.b)).map(r => ({ id: String(r.id || uid()), a: r.a, b: r.b, kind: r.kind === 'apart' ? 'apart' : 'near', dist: Math.max(0, +r.dist || 0) }));
+  s.rules = (o.rules || []).filter(r => tids.has(r.a) && tids.has(r.b)).map(r => ({ id: String(r.id || uid()), a: r.a, b: r.b, kind: r.kind === 'apart' ? 'apart' : 'near', dist: Math.max(0, +r.dist || 0), ...(r.keep ? { keep: true } : {}) }));
   s.snapshots = (o.snapshots || []).filter(x => x && x.pos).map(x => ({ id: String(x.id || uid()), name: String(x.name || 'Saved layout'), created: x.created || new Date().toISOString(), pos: x.pos }));
   // Files from before v3 walked 4-way with no walkway rule; keep them behaving the same
   s.settings = o.settings ? { aisle: Math.max(0, +o.settings.aisle || 0), diagonal: !!o.settings.diagonal } : { aisle: 0, diagonal: false };
@@ -2928,6 +2947,7 @@ function reverseEntry(step) {
 }
 /* ---------- refresh pipeline ---------- */
 function refreshAll() {
+  ui.pointed = null;
   markBase();
   renderBank();
   renderJobs();
@@ -3496,6 +3516,9 @@ function render() {
   }
   g.restore();
   drawFlash();
+  drawPointed();
+  drawWas();
+  drawMeasure();
 }
 
 // Paths: solid on walkways, dashed (job colour) off walkways when the walkway rule is on, red dashed through danger zones
@@ -3639,6 +3662,20 @@ function afterPaint() {
   if (n) toast(`${n} object${n > 1 ? 's' : ''} went back to your objects list because the floor or area under ${n > 1 ? 'them' : 'it'} changed`);
   markBase(); renderBank(); renderZones(); renderAreaInfo(); scheduleEval(); render(); autosave();
 }
+// What a stroke of paint went over that was marked for a purpose: walkway, or another named area
+function coveredWords(was) {
+  const { cells, zones, cellSize } = state.grid;
+  let walk = 0;
+  const areas = new Map();
+  for (let k = 0; k < cells.length; k++) {
+    if (was.cells[k] === 4 && cells[k] !== 4) walk++;
+    const z = was.zones[k];
+    if (z && zones[k] && zones[k] !== z) areas.set(z, (areas.get(z) || 0) + 1);
+  }
+  const size = n => `${fmtSize(Math.round(n * cellSize * cellSize * 100) / 100)} m²`;
+  const over = [...(walk ? [`${size(walk)} of green walkway`] : []), ...[...areas].filter(([z]) => state.zones[z - 1]).map(([z, n]) => `${size(n)} of the area ‘${state.zones[z - 1].name}’`)];
+  return over.length ? `This covered ${andList(over)}. Undo brings it back.` : '';
+}
 function ghostFor(id, c, r) {
   const ro = getRots(typeById(instById(id).typeId))[r];
   return { x: c.x - Math.floor((ro.w - 1) / 2), y: c.y - Math.floor((ro.h - 1) / 2) };
@@ -3684,6 +3721,7 @@ cv.addEventListener('pointerdown', e => {
   const c = cellAt(e);
   if (ui.bgTool === 'cal') { calClick(cellAtF(e)); return; }
   if (ui.bgTool === 'move') { const f = cellAtF(e); pushUndo(); ui.bgDrag = { sx: f.x, sy: f.y, ox: state.bg.x, oy: state.bg.y }; return; }
+  if (ui.mode === 'measure') return measureDown(e);
   if (ui.preview) return toast('You are viewing another layout. Apply it, or go back to yours, to edit.');
   if (ui.picking) { pickStop(c); return; }
   if (ui.placing) {
@@ -3693,7 +3731,7 @@ cv.addEventListener('pointerdown', e => {
   }
   if (ui.mode === 'paint') {
     pushUndo();
-    ui.painting = { last: c };
+    ui.painting = { last: c, cells: state.grid.cells.slice(), zones: state.grid.zones.slice() };
     if (ui.paintShape === 'brush') { paintAt(c); markBase(); render(); }
     else { ui.rect = { a: c, b: c }; render(); }
   } else {
@@ -3702,7 +3740,7 @@ cv.addEventListener('pointerdown', e => {
     if (id && !selection.has(id)) { const group=instById(id).group;selection=new Set(group?state.instances.filter(i=>i.group===group&&i.placed).map(i=>i.id):[id]); }
     if(!id)selection.clear();
     ui.selected = id;
-    if (id) { const it = instById(id); ui.drag = { id, offX: c.x - it.x, offY: c.y - it.y, r: it.r, x: it.x, y: it.y, moved: false, ok: true, start: c }; }
+    if (id) { const it = instById(id); ui.drag = { id, offX: c.x - it.x, offY: c.y - it.y, r: it.r, x: it.x, y: it.y, moved: false, ok: true, start: c, from: { x: e.clientX, y: e.clientY }, far: 0, touch: e.pointerType === 'touch' }; cv.style.cursor = 'grabbing'; }
     updateSelTools(); render();
   }
 });
@@ -3721,6 +3759,7 @@ window.addEventListener('pointermove', e => {
     else { const nb = { x: Math.max(0, Math.min(state.grid.cols - 1, c.x)), y: Math.max(0, Math.min(state.grid.rows - 1, c.y)) }; if (nb.x !== ui.rect.b.x || nb.y !== ui.rect.b.y) { ui.rect.b = nb; render(); } }
   } else if (ui.drag) {
     const d = ui.drag;
+    if (d.from) d.far = Math.max(d.far, Math.hypot(e.clientX - d.from.x, e.clientY - d.from.y));
     if (!d.moved && (c.x !== d.start.x || c.y !== d.start.y)) d.moved = true;
     if (d.moved) {
       // a door turns as it moves, so it is held by its middle
@@ -3742,13 +3781,23 @@ window.addEventListener('pointerup', () => {
   if (ui.bgDrag) { ui.bgDrag = null; renderPlan(); autosave(); return; }
   if (ui.painting) {
     if (ui.rect) { applyRect(); ui.rect = null; }
+    const was = ui.painting;
     ui.painting = null;
     afterPaint();
+    const covered = coveredWords(was);
+    if (covered) toast(covered);
   } else if (ui.drag) {
     const d = ui.drag; ui.drag = null;
+    cv.style.cursor = 'grab';
+    const it = instById(d.id);
+    // dragged a little, or snapped straight back: say so, or it looks stuck
+    if (d.far >= (d.touch ? 10 : 4) && (!d.moved || (d.x === it.x && d.y === it.y && d.r === it.r))) {
+      toast(d.moved && state.settings.snap !== false ? 'Not moved: it snapped back into line. Drag it further, use the arrow keys, or hold Alt while dragging.'
+        : `Not moved: that was less than one square. Drag it further${d.touch ? '' : ', or use the arrow keys'}.`);
+    }
     if (d.moved) {
       if (d.ok || !state.settings.strictDrops) { commitDraftDrag(d); }
-      else { toast('Can’t go there: ' + whyText(placeReason(d.id, d.x, d.y, d.r))); render(); }
+      else { toast('Can’t go there: ' + whyHere(d.id, d.x, d.y, d.r)); render(); }
     }
   }
 });
@@ -3765,6 +3814,7 @@ function updateHover(c) {
 cv.addEventListener('pointerleave', e => { $('#stHover').textContent = ''; if (ui.placing && (!e.pointerType || e.pointerType === 'mouse')) { ui.placing.hasPos = false; render(); } });
 function startPlacing(typeId) {
   if (ui.preview) exitPreview();
+  ui.measure = null;
   const it = state.instances.find(i => i.typeId === typeId && !i.placed);
   if (!it) return toast('All of these are already placed. Increase the quantity to add more.');
   setMode('arrange');
@@ -3780,7 +3830,7 @@ function dropPlacing() {
   if (!fitsDrawing(instById(p.id), p.r)) return toast('That is bigger than the drawing. Turn it, or make the drawing bigger.');
   Object.assign(p, onDrawing(instById(p.id), p.x, p.y, p.r));
   if (!p.ok && p.wallOnly && !inWallAt(p.id, p.x, p.y, p.r)) return toast('Click on a wall, or close to one. Esc stops.');
-  if (!p.ok && state.settings.strictDrops) return toast('Cannot place there: ' + whyText(placeReason(p.id, p.x, p.y, p.r)));
+  if (!p.ok && state.settings.strictDrops) return toast('Cannot place there: ' + whyHere(p.id, p.x, p.y, p.r));
   pushUndo();
   const it = instById(p.id); it.x = p.x; it.y = p.y; it.r = p.r; it.placed = true;
   ui.selected=it.id; selection=new Set([it.id]); ui.placing=null;cv.style.cursor='default';lastPlaced=it.typeId;
@@ -3828,8 +3878,9 @@ function removeSelected() {
 
 // What you can do with the selected objects. [action, icon, words, tooltip]
 const SEL_ACTIONS = {
+  measure: () => distanceTo(ui.selected), keep: () => keepApart(), unmeasure: () => measureEsc(),
   rotate: rotateSelected, pin: togglePin, duplicate: duplicateSelected, group: groupSelected, ungroup: ungroupSelected, aside: removeSelected,
-  edit: () => editScope(ui.selected), details: () => openDetails(ui.selected), delete: () => deleteItem(ui.selected),
+  edit: () => editScope(ui.selected), details: () => openDetails(ui.selected), delete: () => askDelete(),
 };
 // every object on the floor. A search result or saved layout being looked at can't be changed, so not then
 function selectAll() {
@@ -3844,6 +3895,8 @@ function selectAll() {
 function updateSelTools() {
   const el = $('#selTools'), hint = t => { el.innerHTML = `<span class="hint">${t}</span>`; };
   if (!state || ui.bgTool || ui.mode === 'paint') return void (el.innerHTML = '');
+  el.classList.toggle('measuring', ui.mode === 'measure');
+  if (ui.mode === 'measure') return measureBar(el);
   if (ui.preview) return hint('You’re looking at another layout. Go back to yours to move things.');
   if (ui.placing) return hint(`Click ${typeById(ui.placing.typeId)?.placement === 'wall' ? 'a wall' : 'the floor'} to place <b>${esc(typeById(ui.placing.typeId)?.name || 'it')}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
   const its = (selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean)).filter(i => i.placed);
@@ -3856,10 +3909,11 @@ function updateSelTools() {
     ['duplicate', 'copy', 'Copy', 'Make another one (Ctrl+D)'],
     one && ['edit', 'edit', 'Edit', 'Change its size, shape and working space'],
     one && ['details', 'info', 'Name', 'Give this one its own name and notes'],
+    one && ['measure', 'ruler', 'Distance to…', 'Measure from this object to another'],
     !one && !grouped && ['group', 'group', 'Group', 'Keep these together when you drag one of them'],
     grouped && ['ungroup', 'ungroup', 'Ungroup', 'Let these move separately again'],
-    ['aside', 'aside', 'Put aside', 'Take it off the floor but keep it in your project (Delete)'],
-    one && ['delete', 'trash', 'Delete', 'Remove it from the project. Undo brings it back'],
+    ['aside', 'aside', 'Put aside', 'Take it off the floor but keep it in your project (B)'],
+    ['delete', 'trash', 'Delete', 'Remove from the project (Delete). Undo brings it back'],
   ].filter(Boolean);
   const held = el.contains(document.activeElement) && document.activeElement.dataset.a;
   el.innerHTML = `<span class="name">${esc(one ? nameOf(its[0]) : its.length + ' objects')}</span>` +
@@ -3876,8 +3930,11 @@ function setMode(m) {
   ui.mode = m;
   if (ui.bgTool) setBgTool(null);
   $$('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
-  cv.style.cursor = m === 'paint' ? 'crosshair' : 'default';
+  cv.style.cursor = m === 'paint' || m === 'measure' ? 'crosshair' : 'default';
   if (m === 'paint') { ui.selected = null; if (ui.placing) ui.placing = null; }
+  // the last measurement stays until it is cleared or the tool is left
+  if (m !== 'measure') ui.measure = null;
+  else { ui.measure = ui.measure || {}; ui.selected = null; ui.placing = null; ui.hoverId = null; selection.clear(); }
   updateSelTools(); updatePaintBadge(); render();
 }
 function usePaint(layer, val) {
@@ -4056,7 +4113,7 @@ function renderStatsBase() {
   if (ev.blocked) {
     const nm = i => ev.P.types[ev.P.instances[i].t].name, pairs = new Set();
     ev.jobs.forEach(j => (j.bad || []).forEach(([a, b]) => pairs.add(nm(a) + ' and ' + nm(b))));
-    w.push(`No walkable path${walkK() > 1 ? ` at the ${fmtM(walkK() * state.grid.cellSize)} m minimum walkway` : ''}: ${[...pairs].slice(0, 4).join(', ')}${pairs.size > 4 ? '…' : ''}. Something is boxed in or its operator space is too tight.`);
+    w.push(`No walkable path${walkK() > 1 ? ` at the ${fmtM(walkK() * state.grid.cellSize)} m minimum walkway` : ''}: ${[...pairs].slice(0, 4).join(', ')}${pairs.size > 4 ? '…' : ''}. Clear a way between them.`);
   }
   ev.jobs.forEach((r, k) => {
     const t = r.missing !== undefined && ev.P.types[r.missing];
@@ -4077,10 +4134,11 @@ function renderStats() {
   renderStatsBase();
   const issues = checkLayout(ui.preview?.map || null);
   // warnings alone count as things to fix, but the figures stay
-  if (issues.length && !errorsOf(issues).length) setCheckButton(issues.length + (ui.lastEval.unreachable || []).length, 0);
-  else if (issues.length) {
+  const far = brokenRules(ui.preview?.map || null).length;   // placement rules not met are things to fix too
+  if (!errorsOf(issues).length) { if (issues.length + far) setCheckButton(issues.length + far + (ui.lastEval.unreachable || []).length, 0); }
+  else {
     $('#mWalk').textContent = $('#mClear').textContent = 'After fixes';
-    setCheckButton(issues.length, 0);
+    setCheckButton(issues.length + far, 0);
     $('#stats').insertAdjacentHTML(
       'afterbegin',
       '<div class="d-banner">Some things don’t fit yet, so these figures can’t be relied on. Fix what needs attention first.</div>',
@@ -4090,8 +4148,8 @@ function renderStats() {
 }
 /* ---------- optimise ---------- */
 function workerSource() {
-  return `const core=(${CORE.toString()})(),spots=(${SPOTS.toString()})(core);
-onmessage=e=>{try{const d=e.data,res=d.explain?spots.explain(d.explain,d.tries):core.optimise(d,p=>postMessage({type:'progress',p}));postMessage({type:'done',res});}
+  return `const core=(${CORE.toString()})(),spots=(${SPOTS.toString()})(core),few=(${FEW.toString()})(core,spots);
+onmessage=e=>{try{const d=e.data,res=d.few?few.search(d.few,p=>postMessage({type:'progress',p})):d.explain?spots.explain(d.explain,d.tries):core.optimise(d,p=>postMessage({type:'progress',p}));postMessage({type:'done',res});}
 catch(err){postMessage({type:'error',message:String(err&&err.message||err)});}};`;
 }
 // Jobs the optimiser can use (2+ steps and a frequency above 0)
@@ -4137,6 +4195,7 @@ function startOptimiseBase() {
   // Space mode has no walking to compare with, so penalties are set against the space score (cells) instead.
   const zoneW = goal === 'space' ? zp * 30 : totalF * zp / cs;
   const ruleW = goal === 'space' ? 50 : totalF * 10;
+  if (ui.mayMove) { clearNone(); return searchFew({ goal, baseline, zoneW, ruleW, totalF }); }
   const effort = ui.effortOnce || $('#effort').value;
   ui.effortOnce = null;
   clearNone();
@@ -4238,13 +4297,14 @@ function searchStamp() {
       t.zoneId || '', !!(t.zoneId && t.zoneStrict), t.layer === 'building', t.placement === 'wall', !!t.passage, t.clear || 0]),
     state.jobs.map(j => [j.steps, +j.freq || 0, !!j.loop]),
     (state.rules || []).map(r => [r.a, r.b, r.kind, +r.dist]),
-    +s.aisle || 0, !!s.diagonal, +s.walkwayLevel || 0, s.goal || 'auto', +s.moveWeight || 0, staged, leftOut(),
+    +s.aisle || 0, !!s.diagonal, +s.walkwayLevel || 0, s.goal || 'auto', +s.moveWeight || 0, staged, leftOut(), ui.mayMove,
     state.instances.map(i => {
       const fixed = i.pinned || (typeById(i.typeId) || {}).placement === 'wall';
       return [i.id, i.typeId, !!i.pinned, !staged && !!i.placed, fixed && i.placed ? [i.x, i.y, i.r] : 0];
     })]);
 }
-function resultsStale() { return !ui.results || ui.results.stamp !== searchStamp(); }
+// Options that move only a few things also depend on where everything stood: applying one puts the rest out of date
+function resultsStale() { return !ui.results || ui.results.stamp !== searchStamp() || (!!ui.results.few && ui.results.few.from !== mapKey(currentMap())); }
 // Called after every change. Redraws the options only when they go out of date, or come back.
 function syncStale() {
   if (ui.none && ui.none.stamp !== searchStamp()) clearNone();
@@ -4300,7 +4360,7 @@ function resultCards(R) {
       L = core.evaluate(buildP(map)).space.largest.area * state.grid.cellSize ** 2;
     if (issues.some(i => i.code === 'danger-walk')) unmet = true;
     return { head: resultHead(r, R), lines: resultLines(r, R),
-      moves: `Moves ${moved} object${moved === 1 ? '' : 's'}` + (R.goal === 'walk' ? ` · ${fmtM(L)} m² largest clear area` : '') + (n ? ` · ${n} to fix` : '') };
+      moves: R.few ? esc(fewWords(map)) + (n ? ` · ${n} to fix` : '') : `Moves ${moved} object${moved === 1 ? '' : 's'}` + (R.goal === 'walk' ? ` · ${fmtM(L)} m² largest clear area` : '') + (n ? ` · ${n} to fix` : '') };
   });
   return { cards, unmet: R.walksUnmet && unmet };
 }
@@ -4314,9 +4374,10 @@ function renderResults() {
   const noBase = R.goal === 'space' ? R.baseline.clear == null : R.baseline.walk == null;
   let h = '';
   if (stale) h += `<div class="d-banner" id="staleNote">Something has changed since this search, so these may no longer fit.<div class="row" style="margin-top:6px"><button class="btn sm" type="button" id="searchAgain">Search again</button></div></div>`;
-  if (R.draftBaseline) h += '<div class="d-banner">Your layout had things to fix before the search, so these can’t be compared with it.</div>';
+  if (R.few) h += fewNotes(R);
+  if (R.draftBaseline && R.list.length) h += '<div class="d-banner">Your layout had things to fix before the search, so these can’t be compared with it.</div>';
   if (shown.unmet) h += '<div class="d-banner">No layout keeps every exclusion zone off the walkways, so check these.</div>';
-  h += `<div class="small muted" style="margin-top:10px">${R.list.length} option${R.list.length > 1 ? 's' : ''} found in ${R.secs}s · goal: ${GOALS[R.goal]}${noBase ? ' · set out a complete current layout to see a before/after comparison' : ''}</div>`;
+  if (R.list.length) h += `<div class="small muted" style="margin-top:10px">${R.list.length} option${R.list.length > 1 ? 's' : ''} found in ${R.secs}s · goal: ${GOALS[R.goal]}${R.few ? ` · moving at most ${thingsWord(R.few.limit)}` : ''}${noBase ? ' · set out a complete current layout to see a before/after comparison' : ''}</div>`;
   if (R.fails.length) h += `<div class="small bad">Some searches couldn’t fit everything (${esc(R.fails[0])}).</div>`;
   const off = stale ? 'disabled' : '';
   shown.cards.forEach((c, i) => {
@@ -4401,6 +4462,9 @@ function renderOptSummary() {
     `${state.instances.filter(i => i.placed).length} on the floor, ${state.instances.filter(i => i.placed && !i.pinned && typeOf(i).placement !== 'wall').length} can move. ${fixed ? fixed + ' pinned or in a wall. ' : ''}${staged ? staged + ' put aside' + (out ? ` (${out} left out of searches)` : '') + '.' : ''}`;
   $('#includeStaged').checked = state.settings.includeStaged !== false;
   $('#moveWeight').value = String(state.settings.moveWeight || 0);
+  // a limit does this better, and the effort and starting point are settled by it
+  $('#mayMove').value = String(ui.mayMove);
+  for (const id of ['#moveWeight', '#effort', '#fromCurrent']) $(id).disabled = !!ui.mayMove;
 }
 /* ---------- when a search finds nothing: what is in the way, and what to do next ---------- */
 // The settings that could be keeping things out, each as a change SPOTS can try (and a way to make it for real)
@@ -4567,6 +4631,407 @@ function applyPart() {
   refreshAll();
   toast('This is now your layout. Undo brings the old one back.');
 }
+/* ===================== MOVE ONLY A FEW THINGS =====================
+   A search of its own, for "How much may move?". It starts from the layout as it is and tries single moves,
+   swaps and pairs, one step at a time, keeping the best few at each step. Like CORE and SPOTS, FEW is
+   self-contained (its source goes into the Web Worker), asks CORE what is allowed, and uses no random numbers:
+   only the time limit can change what it finds. The ordinary search does not use it and is unchanged. */
+function FEW(core, spots) {
+  const SWAP_SPREAD = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
+  function search(P, onProgress) {
+    const prm = P.params, limit = prm.limit, goal = prm.goal, t0 = Date.now(), end = t0 + (prm.ms || 4500);
+    const n = P.instances.length;
+    let ctx = core.makeCtx(P);
+    const { cols, rows, N } = ctx;
+    const X0 = ctx.X.slice(), Y0 = ctx.Y.slice(), R0 = ctx.R.slice(), here = ctx.PL.slice();
+    // waiting objects are put out first, on good spots. Putting one out is not a move
+    const free = [];
+    const out = P.instances.map((it, i) => ({ i, size: P.types[it.t].rots[0].cells.length })).filter(o => !here[o.i] && !P.instances[o.i].optional)
+      .sort((a, b) => b.size - a.size);
+    let Q = P;
+    for (const { i } of out) {
+      const at = spots.spot(Q, i);
+      if (!at) continue;
+      Q = { ...Q, instances: Q.instances.map((it, k) => k === i ? { ...it, x: at.x, y: at.y, r: at.r, placed: true } : it) };
+      free.push(i);
+    }
+    ctx = core.makeCtx({ ...Q, keepWalksClear: P.keepWalksClear });
+    const PL = ctx.PL, all = [];
+    for (let i = 0; i < n; i++) if (PL[i]) all.push(i);
+    const movable = all.filter(i => !P.instances[i].pinned || !here[i]);
+    const jobs = goal === 'space' ? [] : P.jobs.filter(j => j.freq > 0 && j.steps.length >= 2);
+    const rules = (P.rules || []).length > 0;
+    const soft = all.filter(i => { const ty = P.types[P.instances[i].t]; return ty.zone && !ty.zoneMust; });
+    const byType = P.types.map(() => []);
+    for (const i of all) byType[P.instances[i].t].push(i);
+    for (const [t, ids] of Object.entries(P.aliases || {})) byType[+t] = ids.filter(i => PL[i]);
+    const used = new Uint8Array(n);
+    for (const j of jobs) for (const t of j.steps) for (const i of byType[t]) used[i] = 1;
+    const jobsOf = i => jobs.filter(j => j.steps.some(t => byType[t].includes(i)));
+
+    /* ----- states ----- */
+    const nRot = i => P.types[P.instances[i].t].rots.length;
+    function load(S, without) {
+      ctx.X.set(S.X); ctx.Y.set(S.Y); ctx.R.set(S.R);
+      ctx.clearOcc();
+      for (const i of all) if (!without || !without.includes(i)) ctx.stamp(i, i);
+    }
+    // is object j, where it stands, breaking a rule? (leaves the stamps as they were, unless things overlap)
+    function faulty(S, j) {
+      load(S, [j]);
+      const why = ctx.fitsReason(j, S.X[j], S.Y[j], S.R[j]);
+      ctx.stamp(j, j);
+      return !!why || !ctx.hasAccess(j);
+    }
+    // S with some objects put elsewhere: [[i, x, y, r], ...]. null if that would break anything
+    function put(S, moves) {
+      const moving = moves.map(m => m[0]);
+      if (S.bad.size) load(S, moving); else { load(S); for (const i of moving) ctx.stamp(i, -1); }
+      for (const [i, x, y, r] of moves) {
+        if (!ctx.fits(i, x, y, r)) return null;
+        ctx.X[i] = x; ctx.Y[i] = y; ctx.R[i] = r;
+        ctx.stamp(i, i);
+      }
+      for (const i of all) if ((moving.includes(i) || !S.bad.has(i)) && !ctx.hasAccess(i)) return null;
+      const T = { X: ctx.X.slice(), Y: ctx.Y.slice(), R: ctx.R.slice(), bad: new Set() };
+      // anything already wrong that was not moved may have been put right, or not
+      for (const j of S.bad) if (!moving.includes(j) && faulty(T, j)) T.bad.add(j);
+      return T;
+    }
+    const isMoved = (S, i) => !!here[i] && (S.X[i] !== X0[i] || S.Y[i] !== Y0[i] || S.R[i] !== R0[i]);
+    const movedIn = S => all.filter(i => isMoved(S, i));
+    const keyOf = S => all.map(i => S.X[i] + ',' + S.Y[i] + ',' + S.R[i]).join(';');
+    function penalty() {
+      let p = 0;
+      for (const i of soft) p += ctx.zoneOut(i);
+      p *= prm.zoneW;
+      if (rules) p += prm.ruleW * core.ruleCheck(ctx, byType, false).viol;
+      return p;
+    }
+    // the true score of a state. Things to fix count before everything else
+    function score(S) {
+      load(S);
+      const wm = core.walkModel(ctx), rc = core.reachCheck(ctx, wm);
+      let walk = 0, legs = 0, sp = null;
+      if (jobs.length) { const mj = core.measureJobs(ctx, jobs, byType, used, wm); walk = mj.wtotal; legs = mj.unreachLegs; }
+      if (goal !== 'walk') sp = core.spaceEval(ctx, wm, rc);
+      S.wrong = S.bad.size + rc.unreachable.length + legs;
+      S.obj = penalty() + walk + (goal === 'walk' ? 0 : goal === 'space' ? sp.score : prm.lambda * sp.score);
+      return S;
+    }
+    const better = (a, b) => a.wrong - b.wrong || a.obj - b.obj || a.count - b.count;
+
+    /* ----- the start ----- */
+    const start = { X: ctx.X.slice(), Y: ctx.Y.slice(), R: ctx.R.slice(), bad: new Set() };
+    for (const i of all) if (faulty(start, i)) start.bad.add(i);
+    score(start);
+    start.count = 0;
+    const pools = Array.from({ length: limit + 1 }, () => []), seen = new Set([keyOf(start)]);
+    pools[0].push(start);
+    const KEEP = 24;
+    let tried = 0;
+    function keep(T) {
+      const count = movedIn(T).length;
+      if (count > limit) return;
+      const key = keyOf(T);
+      if (seen.has(key)) return;
+      seen.add(key);
+      score(T);
+      T.count = count;
+      tried++;
+      const pool = pools[count];
+      if (pool.length < KEEP || better(T, pool[pool.length - 1]) < 0) {
+        pool.push(T);
+        pool.sort(better);
+        if (pool.length > KEEP) pool.pop();
+      }
+    }
+
+    /* ----- quick guesses, to decide what to measure properly first ----- */
+    const stands = [];
+    // Distances from everything used in jobs, with object i lifted off the floor
+    function fieldsWithout(S, i) {
+      if (!jobs.length) return null;
+      load(S, [i]);
+      ctx.PL[i] = 0;
+      const wm = core.walkModel(ctx), TD = core.trueDist(ctx, used, wm, true);
+      ctx.PL[i] = 1;
+      return { TD, g: (wm.g || 1) / 20, k: wm.k };
+    }
+    // the walking if i stood where it is stamped now: the fields, read at its new working spot
+    function walkGuess(F, i, mine) {
+      if (!F) return 0;
+      ctx.standCells(i, stands);
+      const { TD, g, k } = F;
+      const to = a => {
+        if (a === i) return 0;
+        const f = TD.kept && TD.kept.dists[TD.kept.ix[a]];
+        let d = 0x3fffffff;
+        if (f) for (const c of stands) for (let dy = 0; dy < k; dy++) for (let dx = 0; dx < k; dx++) { const q = c - dy * cols - dx; if (q >= 0 && f[q] < d) d = f[q]; }
+        return d >= 0x3fffffff ? 1e6 : d * g;
+      };
+      const D = (a, b) => a === b ? 0 : a === i ? to(b) : b === i ? to(a) : Math.min(1e6, TD.D(a, b));
+      let s = 0;
+      for (const j of mine) s += j.freq * Math.min(1e7, core.jobEval(j.steps, byType, D, j.loop).cost);
+      return s;
+    }
+    const clear = new Uint8Array(N);
+    function spaceGuess(i) {
+      for (let c = 0; c < N; c++) clear[c] = ctx.placeable[c] && ctx.occ[c] === -1 && !ctx.dcnt[c] ? 1 : 0;
+      for (const o of all) {
+        const ro = ctx.rotOf(o);
+        if (ro.explicit) for (const [dx, dy] of ro.access) { const x = ctx.X[o] + dx, y = ctx.Y[o] + dy; if (x >= 0 && y >= 0 && x < cols && y < rows) clear[y * cols + x] = 0; }
+      }
+      return ctx.exposedOf(i) - ctx.contactsOf(i) - core.largestRect(clear, cols, rows).area;
+    }
+    function guess(F, i, mine) {
+      let v = penalty();
+      if (goal !== 'space') v += walkGuess(F, i, mine) + 0.001 * (ctx.exposedOf(i) - ctx.contactsOf(i));
+      if (goal !== 'walk') v += (goal === 'space' ? 1 : prm.lambda) * spaceGuess(i);
+      return v;
+    }
+    // every spot object i could go to from S, with a guess at how good each is
+    function spotsFor(S, i, F) {
+      const A = ctx.anchors(P.instances[i].t), mine = jobsOf(i), list = [];
+      const clean = !S.bad.size;
+      if (clean) load(S, [i]);
+      for (let q = 0; q < A.length; q += 3) {
+        const x = A[q], y = A[q + 1], r = A[q + 2];
+        if (x === S.X[i] && y === S.Y[i] && r === S.R[i]) continue;
+        if (!clean) load(S, [i]);
+        if (!ctx.fits(i, x, y, r)) continue;
+        ctx.X[i] = x; ctx.Y[i] = y; ctx.R[i] = r;
+        ctx.stamp(i, i);
+        if (ctx.allAccessOK() || !clean) list.push({ i, x, y, r, v: guess(F, i, mine) });
+        ctx.stamp(i, -1);
+        ctx.X[i] = S.X[i]; ctx.Y[i] = S.Y[i]; ctx.R[i] = S.R[i];
+      }
+      return list.sort((a, b) => a.v - b.v);
+    }
+    // one more thing moved, from S. Each object's best guesses take turns, so all get a look
+    function singles(S, until) {
+      const lists = [];
+      const order = movable.slice().sort((a, b) => (S.bad.has(b) - S.bad.has(a)) || (used[b] - used[a]));
+      for (const i of order) {
+        if (!isMoved(S, i) && movedIn(S).length >= limit && !free.includes(i)) continue;
+        lists.push(spotsFor(S, i, fieldsWithout(S, i)));
+        if (Date.now() > until) break;
+      }
+      for (let k = 0; ; k++) {
+        let any = false;
+        for (const list of lists) {
+          const c = list[k];
+          if (!c) continue;
+          any = true;
+          const T = put(S, [[c.i, c.x, c.y, c.r]]);
+          if (T) keep(T);
+          if (Date.now() > until) return;
+        }
+        if (!any) return;
+      }
+    }
+    // two objects change places
+    function swaps(S, until) {
+      const named = new Set(Object.values(P.aliases || {}).flat());
+      for (let a = 0; a < movable.length; a++) for (let b = a + 1; b < movable.length; b++) {
+        const i = movable[a], j = movable[b];
+        if (P.instances[i].t === P.instances[j].t && !named.has(i) && !named.has(j)) continue;
+        const ro = ix => P.types[P.instances[ix].t].rots;
+        const at = (ix, jx, r) => { const me = ro(ix)[r], was = ro(jx)[S.R[jx]]; return [Math.round(S.X[jx] + was.w / 2 - me.w / 2), Math.round(S.Y[jx] + was.h / 2 - me.h / 2)]; };
+        let found = false;
+        for (let ri = 0; ri < nRot(i) && !found; ri++) for (let rj = 0; rj < nRot(j) && !found; rj++) for (const [dx, dy] of SWAP_SPREAD) {
+          const [xi, yi] = at(i, j, ri), [xj, yj] = at(j, i, rj);
+          const T = put(S, [[i, xi + dx, yi + dy, ri], [j, xj + dx, yj + dy, rj]]);
+          if (T) { keep(T); found = dx === 0 && dy === 0; break; }
+        }
+        if (Date.now() > until) return;
+      }
+    }
+    // one object takes the place another is in, and that one goes to the best spot left
+    function ejects(S, until) {
+      for (const i of movable) {
+        const F = fieldsWithout(S, i), mine = jobsOf(i);
+        for (const j of movable) {
+          if (i === j) continue;
+          const A = ctx.anchors(P.instances[i].t), list = [];
+          const other = new Set(P.types[P.instances[j].t].rots[S.R[j]].cells.map(([x, y]) => (S.X[j] + x) + (S.Y[j] + y) * cols));
+          load(S, [i, j]);
+          for (let q = 0; q < A.length; q += 3) {
+            const x = A[q], y = A[q + 1], r = A[q + 2];
+            if (!P.types[P.instances[i].t].rots[r].cells.some(([dx, dy]) => other.has((x + dx) + (y + dy) * cols)) || !ctx.fits(i, x, y, r)) continue;
+            ctx.X[i] = x; ctx.Y[i] = y; ctx.R[i] = r;
+            ctx.stamp(i, i);
+            list.push({ x, y, r, v: guess(F, i, mine) });
+            ctx.stamp(i, -1);
+          }
+          list.sort((a, b) => a.v - b.v);
+          for (const c of list.slice(0, 2)) {
+            // where j could go once i is there
+            const T = { X: S.X.slice(), Y: S.Y.slice(), R: S.R.slice(), bad: new Set(S.bad) };
+            T.X[i] = c.x; T.Y[i] = c.y; T.R[i] = c.r;
+            for (const d of spotsFor(T, j, fieldsWithout(T, j)).slice(0, 3)) {
+              const U = put(S, [[i, c.x, c.y, c.r], [j, d.x, d.y, d.r]]);
+              if (U) keep(U);
+            }
+            if (Date.now() > until) return;
+          }
+        }
+      }
+    }
+
+    /* ----- one step at a time ----- */
+    for (let k = 0; k < limit && Date.now() < end; k++) {
+      const stepEnd = Date.now() + (end - Date.now()) / (limit - k);
+      const from = pools[k].slice(0, k ? KEEP : 1);
+      for (let f = 0; f < from.length; f++) {
+        // best first: a big floor gets through fewer of them, a small one all
+        const until = Math.min(stepEnd, Date.now() + Math.max(150, (stepEnd - Date.now()) / (from.length - f)));
+        const S = from[f];
+        if (limit - k >= 2) {
+          const half = Date.now() + (until - Date.now()) * 0.6;
+          singles(S, half);
+          swaps(S, Date.now() + (until - Date.now()) * 0.3);
+          ejects(S, until);
+        } else singles(S, until);
+        if (onProgress) onProgress({ frac: Math.min(1, (Date.now() - t0) / (end - t0)), moves: k + 1 });
+        if (Date.now() > stepEnd) break;
+      }
+    }
+
+    /* ----- what to offer ----- */
+    const enough = goal === 'space' ? 0.5 : Math.max(1e-6, 0.005 * Math.abs(start.obj));
+    const beats = (a, b) => a.wrong < b.wrong || (a.wrong === b.wrong && a.obj < b.obj - enough);
+    const found = pools.slice(1).flat().filter(S => beats(S, start)).sort(better);
+    const picks = [];
+    const sameThings = (a, b) => movedIn(a).join() === movedIn(b).join();
+    // of those as good as the best, the one that moves least
+    if (found.length) picks.push(found.filter(S => !beats(found[0], S)).sort((a, b) => a.count - b.count || better(a, b))[0]);
+    // then the best with fewer moves, if that is nearly the point, and then other choices of things to move
+    for (let k = 1; found.length && k < picks[0].count && picks.length < 3; k++) {
+      const S = found.find(S => S.count === k);
+      if (S) picks.push(S);
+    }
+    for (const S of found) {
+      if (picks.length >= 3) break;
+      if (!picks.some(p => sameThings(p, S) || (p.count < S.count && !beats(S, p)))) picks.push(S);
+    }
+    // nothing to move, but there are things to put out
+    if (!picks.length && free.length) picks.push(start);
+    picks.sort(better);
+    const fullJobs = P.jobs.filter(j => j.freq > 0 && j.steps.length >= 2);
+    const results = picks.map(S => {
+      load(S);
+      const wm = core.walkModel(ctx), rc = core.reachCheck(ctx, wm), sp = core.spaceEval(ctx, wm, rc);
+      const u = new Uint8Array(n);
+      for (const j of fullJobs) for (const t of j.steps) for (const i of byType[t]) u[i] = 1;
+      const mj = fullJobs.length ? core.measureJobs(ctx, fullJobs, byType, u, wm) : null;
+      const fill = {};
+      for (const i of all) fill[P.instances[i].t] = (fill[P.instances[i].t] || 0) + 1;
+      return { X: Array.from(S.X), Y: Array.from(S.Y), R: Array.from(S.R), PL: Array.from(PL), obj: S.obj, wrong: S.wrong,
+        cost: mj ? mj.total : 0, wcost: mj ? mj.wtotal : 0, off: mj ? mj.offTotal : 0, dang: mj ? mj.dangTotal : 0, blocked: mj ? mj.blocked : 0,
+        outside: soft.filter(i => ctx.zoneOut(i) > 0).length, broken: rules ? core.ruleCheck(ctx, byType, false).broken : 0,
+        unreach: rc.unreachable.length, unreachObjs: rc.unreachable.length, fill,
+        space: { largest: sp.largest, dead: sp.dead, usedPct: sp.usedPct, exposed: sp.exposed, score: sp.score } };
+    });
+    return { results, fails: [], goal, wrongBefore: start.wrong, tried };
+  }
+  return { search };
+}
+let fewLib = null;
+const few = () => fewLib || (fewLib = FEW(core, spots()));
+
+/* ---------- on the page ---------- */
+ui.mayMove = 0;   // 0: anything
+const thingsWord = k => k === 1 ? '1 thing' : k + ' things';
+// The same search button, with a limit on how much may move
+function searchFew({ goal, baseline, zoneW, ruleW, totalF }) {
+  const limit = ui.mayMove, P = prepareSearch(buildP(), true);
+  P.params = { limit, ms: 4500, goal, zoneW, ruleW, lambda: 0.5 * totalF };
+  const ids = P.ids.slice(), stamp = searchStamp(), from = mapKey(currentMap()), t0 = performance.now();
+  const wrong = errorsOf(checkLayout()).length;
+  const finish = res => {
+    stopWorker();
+    const list = res.results.filter(r => {
+      const map = {};
+      ids.forEach((id, k) => { if (r.PL[k]) map[id] = { x: r.X[k], y: r.Y[k], r: r.R[k] }; });
+      return errorsOf(checkLayout(map)).length <= wrong;
+    });
+    ui.results = { list, ids, stamp, temp: [], goal, baseline, secs: ((performance.now() - t0) / 1000).toFixed(1), fails: [], draftBaseline: !!wrong,
+      walksUnmet: false, few: { limit, from, wrongBefore: res.wrongBefore } };
+    renderResults();
+    if (list.length && !resultsStale()) previewResult(0);
+  };
+  const fail = msg => { stopWorker(); toast('The search stopped: ' + msg); };
+  const inline = () => {
+    $('#optMsg').textContent = 'Running (the page may pause briefly)…';
+    setTimeout(() => { try { finish(few().search(P, null)); } catch (e) { fail(e.message); } }, 60);
+  };
+  $('#optRun').classList.remove('hidden'); $('#btnOptimise').disabled = true; $('#optBar').style.width = '0%'; $('#optMsg').textContent = 'Starting…';
+  let w = null;
+  try { w = new Worker(URL.createObjectURL(new Blob([workerSource()], { type: 'text/javascript' }))); } catch (e) { w = null; }
+  if (!w) { ui.worker = { terminate() {} }; inline(); return; }
+  ui.worker = w;
+  w.onmessage = e => {
+    const m = e.data;
+    if (m.type === 'progress') { $('#optBar').style.width = Math.round(m.p.frac * 100) + '%'; $('#optMsg').textContent = `Trying moves of ${thingsWord(m.p.moves)}…`; }
+    else if (m.type === 'done') finish(m.res);
+    else if (m.type === 'error') fail(m.message);
+  };
+  w.onerror = ev => { ev.preventDefault(); w.terminate(); inline(); };
+  w.postMessage({ few: P });
+}
+// The objects on the floor that an option puts somewhere else, and the waiting ones it puts out
+function fewChanges(map) {
+  const moved = [], out = [];
+  for (const it of state.instances) {
+    const p = map[it.id];
+    if (!p) continue;
+    if (!it.placed) out.push(it);
+    else if (p.x !== it.x || p.y !== it.y || p.r !== it.r) moved.push(it);
+  }
+  return { moved, out };
+}
+const andList = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';
+function fewWords(map) {
+  const { moved, out } = fewChanges(map), say = [];
+  say.push(moved.length ? 'Moves ' + andList(moved.map(nameOf)) : 'Moves nothing');
+  if (out.length) say.push('puts out ' + andList(out.map(nameOf)));
+  return say.join(' · ');
+}
+// What the list of options says above them
+function fewNotes(R) {
+  const { limit, wrongBefore } = R.few, at = thingsWord(limit);
+  if (!R.list.length)
+    return `<div class="d-banner" id="fewNone">Nothing better found by moving ${at}.${wrongBefore ? ' That is not enough to fix what needs attention: try a higher limit.' : ''}</div>`;
+  return wrongBefore && R.list.every(r => r.wrong) ? `<div class="d-banner">Nothing found that fixes everything by moving at most ${at}. Try a higher limit.</div>` : '';
+}
+// While an option is looked at: where each moved thing stands now, and an arrow to where it would go
+function drawWas() {
+  if (!ui.preview || ui.preview.kind !== 'opt' || !ui.results?.few) return;
+  const px = ui.px, map = ui.preview.map;
+  g.save();
+  for (const it of fewChanges(map).moved) {
+    const t = typeOf(it), was = getRots(t)[it.r], to = map[it.id], now = getRots(t)[to.r];
+    g.strokeStyle = '#111827'; g.lineWidth = 1.5; g.setLineDash([4, 3]);
+    g.strokeRect(it.x * px + 1, it.y * px + 1, was.w * px - 2, was.h * px - 2);
+    g.setLineDash([]);
+    g.strokeStyle = '#2e5eaa'; g.lineWidth = 3;
+    g.strokeRect(to.x * px - 2, to.y * px - 2, now.w * px + 4, now.h * px + 4);
+    const ax = (it.x + was.w / 2) * px, ay = (it.y + was.h / 2) * px, bx = (to.x + now.w / 2) * px, by = (to.y + now.h / 2) * px;
+    const len = Math.hypot(bx - ax, by - ay);
+    if (len < px) continue;
+    const ang = Math.atan2(by - ay, bx - ax), head = 9;
+    g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by);
+    g.lineWidth = 4.5; g.strokeStyle = '#fff'; g.stroke(); g.lineWidth = 2; g.strokeStyle = '#111827'; g.stroke();
+    g.beginPath(); g.moveTo(bx, by);
+    g.lineTo(bx - head * Math.cos(ang - 0.5), by - head * Math.sin(ang - 0.5)); g.lineTo(bx - head * Math.cos(ang + 0.5), by - head * Math.sin(ang + 0.5));
+    g.closePath(); g.fillStyle = '#111827'; g.fill();
+    const where = 'was here';
+    if (was.w * px > 52) { g.font = '600 11px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillStyle = '#111827'; g.fillText(where, ax, (it.y + was.h) * px - 2); }
+  }
+  g.restore();
+}
+$('#mayMove').onchange = e => { ui.mayMove = +e.target.value; renderOptSummary(); syncStale(); };
 /* ---------- object editor ---------- */
 const ed = { E: 16, body: new Set(), access: new Set(), wall: new Set(), danger: new Set(), tool: 'body', editing: null, painting: false, epx: 22 };
 const key = (x, y) => x + ',' + y;
@@ -5555,16 +6020,7 @@ function changeLines(from, to) {
 }
 
 /* ---------- saving ---------- */
-function toastAct(msg, label, run) {
-  toast(msg);
-  const t = $('#toast'), b = document.createElement('button');
-  b.type = 'button'; b.className = 'btn sm'; b.textContent = label;
-  b.onclick = () => { t.classList.remove('show'); run(); };
-  t.append(b);
-  placeToast(t);
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 10000);
-}
+const toastAct = (msg, label, run) => toast(msg, { label, run });
 async function renameLayout(id) {
   const sn = state.snapshots.find(x => x.id === id); if (!sn) return;
   const name = await dialog({ title: 'Rename saved layout', msg: 'Name', input: true, value: sn.name, okText: 'Rename' });
@@ -6233,7 +6689,21 @@ function exportWarning(o) {
 }
 /* ---------- misc UI ---------- */
 let toastTimer = null;
-function toast(msg) { const t = $('#toast'); t.textContent = msg; placeToast(t); t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), Math.min(9000, Math.max(3500, String(msg).length * 60))); }
+// `act` puts one button in the message: { label, run }
+function toast(msg, act) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.toggle('acts', !!act);
+  if (act) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = act.label;
+    b.onclick = () => { t.classList.remove('show'); act.run(); };
+    t.appendChild(b);
+  }
+  placeToast(t); t.classList.add('show'); clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), act ? 9000 : Math.min(9000, Math.max(3500, String(msg).length * 60)));
+}
 // the message sits on the row under the floor, left of its buttons; where there's no room for that, at the very bottom
 function placeToast(t) {
   const f = $('footer').getBoundingClientRect(), v = $('footer .menu').getBoundingClientRect(), room = v.left - f.left - 8;
@@ -6399,6 +6869,7 @@ function wire() {
     if (dlgOpen()) { if (e.key === 'Escape') dlgDone(false); else if (e.key === 'Enter' && tag !== 'INPUT' && tag !== 'BUTTON') { e.preventDefault(); dlgDone(true); } return; }
     if (e.key === 'Escape' && modalOpen()) { closeModals(); return; }
     if (e.key === 'Escape' && closePopups()) return;
+    if (e.key === 'Escape' && ui.mode === 'measure' && !modalOpen() && tag !== 'INPUT') return measureEsc();
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || modalOpen()) return;
     if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); redo(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
@@ -6416,7 +6887,8 @@ function wire() {
       else if (ui.selected) rotateSelected();
     }
     else if (k === 'p' && ui.selected) togglePin();
-    else if (k === 'delete' && ui.selected) { e.preventDefault(); removeSelected(); }
+    else if (k === 'delete' && ui.selected) { e.preventDefault(); askDelete(); }
+    else if (k === 'b' && ui.selected) { e.preventDefault(); removeSelected(); }
   });
   window.addEventListener('resize', () => render());
   // say whether the figures pop-up is open, and remember which button opened it
@@ -6431,7 +6903,7 @@ function wire() {
 }
 /* ---------- the View switches, as they were left ---------- */
 const VIEW_KEY = 'layout-planner-view-v1';
-const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optClear: 'showClear', optGrid: 'showGrid' };
+const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optClear: 'showClear', optGrid: 'showGrid', optGaps: 'showDragGaps' };
 function wireView() {
   let kept = {};
   try { kept = JSON.parse(localStorage.getItem(VIEW_KEY)) || {}; } catch (e) {}
@@ -6457,6 +6929,300 @@ function wireLook() {
   deviceDark.addEventListener('change', showLook);
   showLook();
 }
+/* ---------- measure a distance ----------
+   An end is an object {id}, a wall square {wall} or a point on the floor {x, y}, all in squares.
+   Objects and walls are measured from their edges: the shortest clear gap between the squares drawn. */
+ui.measure = null;        // { a, b, hover, down } while the Measure tool is in use
+ui.showDragGaps = true;   // the View switch
+const measureMap = () => (ui.preview ? ui.preview.map : null);
+const measureItems = () => itemsFor(measureMap(), false);
+function endAt(f, touch) {
+  const g = state.grid, x = between(f.x, 0, g.cols), y = between(f.y, 0, g.rows);
+  const c = { x: Math.min(g.cols - 1, Math.floor(x)), y: Math.min(g.rows - 1, Math.floor(y)) };
+  let id = instanceAt(c);
+  // a finger is wider than a square: take an object right beside it
+  if (!id && touch) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) id = id || instanceAt({ x: c.x + dx, y: c.y + dy });
+  if (id) return { id };
+  if (g.cells[c.y * g.cols + c.x] === 2) return { wall: c.y * g.cols + c.x };
+  return { x: Math.round(x * 2) / 2, y: Math.round(y * 2) / 2 };
+}
+// the straight stretch of wall through one square: the longer of the one across and the one down
+function wallRun(k) {
+  const { cols, rows, cells } = state.grid, x = k % cols, y = (k - x) / cols;
+  const run = (dx, dy) => {
+    const out = [[x, y]];
+    for (const way of [1, -1])
+      for (let n = 1; ; n++) {
+        const a = x + dx * n * way, b = y + dy * n * way;
+        if (a < 0 || b < 0 || a >= cols || b >= rows || cells[b * cols + a] !== 2) break;
+        out.push([a, b]);
+      }
+    return out;
+  };
+  const across = run(1, 0), down = run(0, 1);
+  return across.length >= down.length ? across : down;
+}
+// An end as a list of boxes [x0, y0, x1, y1], with what to call it. null when the object is no longer there
+function endShape(end, items) {
+  if (!end) return null;
+  if (end.id) {
+    const o = items.find(o => o.it.id === end.id);
+    return o && { kind: 'object', name: nameOf(o.it), o, boxes: o.ro.cells.map(([x, y]) => [o.x + x, o.y + y, o.x + x + 1, o.y + y + 1]) };
+  }
+  if (end.wall !== undefined) {
+    if (state.grid.cells[end.wall] !== 2) return null;
+    return { kind: 'wall', name: 'the wall', boxes: wallRun(end.wall).map(([x, y]) => [x, y, x + 1, y + 1]) };
+  }
+  return { kind: 'point', name: 'a point on the floor', boxes: [[end.x, end.y, end.x, end.y]] };
+}
+// Shortest way between two lists of boxes: the length in squares and the two points it runs between
+function shortest(A, B) {
+  const axis = (a0, a1, b0, b1) => {
+    if (b0 >= a1) return [b0 - a1, a1, b0];
+    if (a0 >= b1) return [a0 - b1, a0, b1];
+    const mid = (Math.max(a0, b0) + Math.min(a1, b1)) / 2;
+    return [0, mid, mid];
+  };
+  let best = Infinity, ties = [];
+  for (const a of A) for (const b of B) {
+    const [dx, ax, bx] = axis(a[0], a[2], b[0], b[2]), [dy, ay, by] = axis(a[1], a[3], b[1], b[3]);
+    const d = Math.hypot(dx, dy);
+    if (d < best - 1e-9) { best = d; ties = []; }
+    if (d < best + 1e-9) ties.push({ dx, dy, a: { x: ax, y: ay }, b: { x: bx, y: by } });
+  }
+  // many squares can be as close as each other: draw the middle one
+  ties.sort((p, q) => p.a.x - q.a.x || p.a.y - q.a.y);
+  return { d: best, ...ties[Math.floor(ties.length / 2)] };
+}
+// Is the real thing narrower than its squares along this gap? Then the real gap can only be bigger
+function slack(shape, way) {
+  if (shape.kind !== 'object') return false;
+  const { t, it, ro, x } = shape.o, s = realSize(t), cs = state.grid.cellSize;
+  if (!s || x === undefined) return false;
+  const turned = (measureMap()?.[it.id]?.r ?? it.r) % 2;
+  const w = turned ? s.d : s.w, d = turned ? s.w : s.d;
+  return (way.dx > 0 && w < ro.w * cs - 1e-6) || (way.dy > 0 && d < ro.h * cs - 1e-6);
+}
+// The measurement between two ends, or null
+function measured(a, b, items = measureItems()) {
+  const A = endShape(a, items), B = endShape(b, items);
+  if (!A || !B) return null;
+  const way = shortest(A.boxes, B.boxes), cs = state.grid.cellSize;
+  const m = Math.floor(way.d * cs * 100 + 1e-6) / 100;   // never say more than there is
+  const least = m > 0 && (slack(A, way) || slack(B, way)) ? 'at least ' : '';
+  const length = `${least}${fmtSize(m)} m`;
+  const overlap = !m && A.boxes.some(p => B.boxes.some(q => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3]));
+  const both = `${cap(A.name)} and ${B.name}`, solid = A.kind !== 'point' && B.kind !== 'point';
+  const words = !m && solid ? `${both} ${overlap ? 'overlap' : 'are touching'}`
+    : A.kind === 'point' && B.kind === 'point' ? `Between the two points: ${length}`
+    : `${cap(A.name)} to ${B.name}: ${length}${solid ? ' apart' : ''}`;
+  return { ...way, m, length, words, A, B };
+}
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+/* ----- pointer ----- */
+// While a saved layout is looked at, everything here is about its floor and objects, not today's
+function measureDown(e) {
+  const seen = looking();
+  if (seen) return inLayout(seen, () => measureDown(e));
+  const m = ui.measure || (ui.measure = {}), end = endAt(cellAtF(e), e.pointerType === 'touch');
+  if (m.a && !m.b && !(end.id && end.id === m.a.id)) { m.b = end; m.hover = null; m.down = null; }
+  else if (!m.a || m.b) { m.a = end; m.b = null; m.hover = null; m.down = { x: e.clientX, y: e.clientY, far: e.pointerType === 'touch' ? 12 : 6 }; }
+  updateSelTools(); render();
+}
+const measureMove = e => {
+  const seen = looking();
+  if (seen) return inLayout(seen, () => measureMove(e));
+  const m = ui.measure;
+  if (ui.mode !== 'measure' || !m || !m.a || m.b || (!m.down && e.target !== cv)) return;
+  m.hover = endAt(cellAtF(e), false);
+  render();
+};
+const measureUp = e => {
+  const seen = looking();
+  if (seen) return inLayout(seen, () => measureUp(e));
+  const m = ui.measure;
+  if (ui.mode !== 'measure' || !m || !m.down) return;
+  const d = m.down;
+  m.down = null;
+  if (Math.hypot(e.clientX - d.x, e.clientY - d.y) <= d.far) return;   // a click: the next one is the other end
+  const end = endAt(cellAtF(e), e.pointerType === 'touch');
+  if (!(end.id && end.id === m.a.id)) m.b = end;
+  m.hover = null;
+  updateSelTools(); render();
+};
+window.addEventListener('pointermove', measureMove);
+window.addEventListener('pointerup', measureUp);
+window.addEventListener('pointercancel', () => { if (ui.measure) ui.measure.down = null; });
+function measureEsc() {
+  if (ui.measure && ui.measure.a) { ui.measure = {}; updateSelTools(); render(); }
+  else setMode('arrange');
+}
+function distanceTo(id) {
+  setMode('measure');
+  ui.measure = { a: { id } };
+  updateSelTools(); render();
+  $('#mTo')?.focus();
+}
+
+/* ----- the bar ----- */
+function measureBar(el) {
+  const seen = looking();
+  if (seen) return inLayout(seen, () => measureBar(el));
+  const m = ui.measure || {}, items = measureItems();
+  if (m.a && !endShape(m.a, items)) { m.a = m.b; m.b = null; }
+  if (m.b && !endShape(m.b, items)) m.b = null;
+  const got = m.a && m.b ? measured(m.a, m.b, items) : null;
+  const pick = (id, label, end, other) => {
+    const list = items.filter(o => o.it.id !== other?.id).map(o => [o.it.id, nameOf(o.it)]).sort((a, b) => a[1].localeCompare(b[1], undefined, { numeric: true }));
+    const elsewhere = end && !end.id ? `<option value="*" selected>${end.wall !== undefined ? 'The wall' : 'A point'}</option>` : '';
+    return `<label class="mpick">${label} <select id="${id}"><option value="">Choose…</option>${elsewhere}${list.map(([v, n]) => `<option value="${v}"${end?.id === v ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
+  };
+  const pair = !(ui.preview && ui.preview.kind === 'snap') && got && got.A.kind === 'object' && got.B.kind === 'object';
+  const rule = pair && apartRule(got.A.o.it.typeId, got.B.o.it.typeId);
+  const say = got ? got.words : m.a ? 'Now click the other end, or choose it under To.' : 'Click two points, or drag from one to the other.';
+  const held = el.contains(document.activeElement) ? document.activeElement.id || document.activeElement.dataset.a : null;
+  el.innerHTML = pick('mFrom', 'From', m.a, m.b) + pick('mTo', 'To', m.b, m.a) +
+    `<span id="mSay" role="status"${got ? ' class="got"' : ''}>${esc(say)}</span>` +
+    (pair ? `<button class="b" type="button" data-a="keep" title="Add a placement rule, so the check list says when they are too close">${icon('pin')}<span>${rule ? `Rule: ${fmtSize(+rule.dist)} m apart` : 'Keep apart…'}</span></button>` : '') +
+    (m.a ? `<button class="b" type="button" data-a="unmeasure" title="Clear this measurement (Esc)" aria-label="Clear">${icon('x')}</button>` : '');
+  for (const [id, key] of [['mFrom', 'a'], ['mTo', 'b']]) $('#' + id).onchange = e => {
+    if (e.target.value === '*') return;
+    const now = ui.measure || (ui.measure = {});
+    now[key] = e.target.value ? { id: e.target.value } : null;
+    now.hover = null;
+    updateSelTools(); render();
+  };
+  if (held) (document.getElementById(held) || el.querySelector(`[data-a="${held}"]`))?.focus();
+}
+
+/* ----- keeping a distance: an ordinary "at least" placement rule ----- */
+const apartRule = (a, b) => state.rules.find(r => r.kind === 'apart' && ((r.a === a && r.b === b) || (r.a === b && r.b === a)));
+async function keepApart() {
+  const m = ui.measure, got = m && measured(m.a, m.b);
+  if (!got || got.A.kind !== 'object' || got.B.kind !== 'object') return;
+  const a = got.A.o.it.typeId, b = got.B.o.it.typeId, old = apartRule(a, b);
+  const what = a === b ? `every ${typeById(a).name} and the others` : `every ${typeById(a).name} and every ${typeById(b).name}`;
+  const answer = await dialog({ title: 'Keep them apart', msg: `Keep at least how many metres apart? This is for ${what}.`, input: true, value: String(old ? old.dist : 3), okText: 'Keep this distance' });
+  if (answer === null) return;
+  const dist = parseFloat(String(answer).replace(',', '.'));
+  if (!(dist > 0 && dist <= 1000)) return toast('Type a distance in metres, such as 3');
+  pushUndo();
+  const rule = apartRule(a, b);
+  if (rule) Object.assign(rule, { dist, keep: true }); else state.rules.push({ id: uid(), a, b, kind: 'apart', dist, keep: true });
+  refreshAll();
+  toast(`Rule kept: at least ${fmtSize(dist)} m apart. The check list says when it is broken. Placement rules are on step 4 (Jobs).`);
+}
+// Distances someone asked to have kept (the Keep apart button) that are not, for the check list. Other placement
+// rules stay a note with the figures. Measured as rules always are: between the boxes round the objects
+function brokenRules(posMap = null) {
+  const kept = state.rules.filter(r => r.keep && r.kind === 'apart');
+  if (!kept.length) return [];
+  const cs = state.grid.cellSize, items = itemsFor(posMap, false), out = [];
+  const box = o => [o.x, o.y, o.x + o.ro.w, o.y + o.ro.h];
+  const gap = (p, q) => shortest([box(p)], [box(q)]).d * cs;
+  const show = v => fmtSize(Math.floor(v * 100 + 1e-6) / 100);
+  for (const r of kept) {
+    const A = items.filter(o => o.it.typeId === r.a), B = items.filter(o => o.it.typeId === r.b);
+    let worst = null;
+    for (const i of A) for (const j of B) {
+      const v = i === j ? Infinity : gap(i, j);
+      if (v < +r.dist - 1e-9 && (!worst || v < worst.v)) worst = { v, i, j };
+    }
+    if (worst) out.push(ruleIssue(worst, `${nameOf(worst.i.it)} and ${nameOf(worst.j.it)} are ${show(worst.v)} m apart. Keep at least ${fmtSize(+r.dist)} m apart.`));
+  }
+  return out;
+}
+const ruleIssue = ({ i, j }, text) => ({ code: 'rule', ids: [i.it.id, j.it.id], text, severity: 'warning',
+  cells: [i, j].flatMap(o => o.ro.cells.map(([x, y]) => [o.x + x, o.y + y])) });
+
+/* ----- drawing ----- */
+function drawMeasure() {
+  drawDragGaps();
+  const m = ui.measure;
+  if (ui.mode !== 'measure' || !m || !m.a) return;
+  const items = measureItems(), got = measured(m.a, m.b || m.hover, items), px = ui.px;
+  g.save();
+  g.strokeStyle = g.fillStyle = '#2e5eaa';
+  // the two things being measured
+  g.lineWidth = 2; g.setLineDash([5, 3]);
+  for (const end of [m.a, m.b]) {
+    const s = end && !(end.x >= 0) && endShape(end, items);
+    if (!s) continue;
+    const x0 = Math.min(...s.boxes.map(b => b[0])), y0 = Math.min(...s.boxes.map(b => b[1])), x1 = Math.max(...s.boxes.map(b => b[2])), y1 = Math.max(...s.boxes.map(b => b[3]));
+    g.strokeRect(x0 * px - 2, y0 * px - 2, (x1 - x0) * px + 4, (y1 - y0) * px + 4);
+  }
+  g.setLineDash([]);
+  const dot = p => { g.beginPath(); g.arc(p.x * px, p.y * px, 4.5, 0, Math.PI * 2); g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.stroke(); };
+  if (got) {
+    g.beginPath(); g.moveTo(got.a.x * px, got.a.y * px); g.lineTo(got.b.x * px, got.b.y * px);
+    g.lineWidth = 5; g.strokeStyle = '#fff'; g.stroke(); g.lineWidth = 2.5; g.strokeStyle = '#2e5eaa'; g.stroke();
+    dot(got.a); dot(got.b);
+    // beside the line, not on it
+    const mx = (got.a.x + got.b.x) / 2 * px, my = (got.a.y + got.b.y) / 2 * px;
+    g.font = '600 12px system-ui, sans-serif';
+    const w = g.measureText(got.length).width + 14, upright = Math.abs(got.b.y - got.a.y) > Math.abs(got.b.x - got.a.x);
+    sizeLabel(got.length, upright ? mx + 9 : mx - w / 2, upright ? my - 10 : my - 27, true);
+  } else {
+    const s = endShape(m.a, items);
+    if (s && s.kind === 'point') dot({ x: m.a.x, y: m.a.y });
+  }
+  g.restore();
+}
+// While one object is dragged: the clear gap to the next thing on each side, counted as the sheet counts it
+function dragGaps(d) {
+  const it = instById(d.id), t = typeOf(it), cs = state.grid.cellSize;
+  if (t.placement === 'wall') return [];
+  const me = { it, t, ro: getRots(t)[d.r], x: d.x, y: d.y };
+  const { blocked } = gapMap(itemsFor(null, true)), out = [];
+  const own = new Set(me.ro.cells.map(([x, y]) => (me.x + x) + ',' + (me.y + y)));
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+    const across = dx !== 0, way = across ? dx : dy, edge = new Map();
+    for (const [cx, cy] of me.ro.cells) {
+      const x = me.x + cx, y = me.y + cy, line = across ? y : x, at = across ? x : y;
+      if (!edge.has(line) || (at - edge.get(line)) * way > 0) edge.set(line, at);
+    }
+    let best = Infinity, lines = [];
+    for (const [line, at] of edge) {
+      let n = 0;
+      while (n * cs < GAP_MAX_M) {
+        const x = across ? at + way * (n + 1) : line, y = across ? line : at + way * (n + 1);
+        if (blocked(x, y) || own.has(x + ',' + y)) break;
+        n++;
+      }
+      if (n < best) { best = n; lines = []; }
+      if (n === best) lines.push({ line, at });
+    }
+    if (!best || best * cs >= GAP_MAX_M - 1e-9) continue;
+    lines.sort((a, b) => a.line - b.line);
+    const l = lines[Math.floor(lines.length / 2)];
+    out.push({ across, way, n: best, m: best * cs, from: way > 0 ? l.at + 1 : l.at - best, line: l.line });
+  }
+  return out;
+}
+function drawDragGaps() {
+  const d = ui.drag;
+  ui.dragGaps = d && d.moved && ui.showDragGaps && selection.size <= 1 && !ui.preview ? dragGaps(d) : [];
+  if (!ui.dragGaps.length) return;
+  const px = ui.px;
+  g.save();
+  g.setLineDash([]);
+  g.font = '600 11px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const q of ui.dragGaps) {
+    const a = q.from * px, b = (q.from + q.n) * px, v = (q.line + 0.5) * px, t = Math.min(4, px / 3);
+    g.beginPath();
+    if (q.across) { g.moveTo(a, v); g.lineTo(b, v); g.moveTo(a + .5, v - t); g.lineTo(a + .5, v + t); g.moveTo(b - .5, v - t); g.lineTo(b - .5, v + t); }
+    else { g.moveTo(v, a); g.lineTo(v, b); g.moveTo(v - t, a + .5); g.lineTo(v + t, a + .5); g.moveTo(v - t, b - .5); g.lineTo(v + t, b - .5); }
+    g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.8)'; g.stroke();
+    g.lineWidth = 1; g.strokeStyle = '#374151'; g.stroke();
+    const text = `${fmtSize(q.m)} m`, w = g.measureText(text).width + 7;
+    const x = q.across ? (a + b) / 2 : v, y = q.across ? v : (a + b) / 2;
+    g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x - w / 2, y - 7.5, w, 15, 4); g.fill();
+    g.fillStyle = '#22252b'; g.fillText(text, x, y + .5);
+  }
+  g.restore();
+}
+$('#optGaps').onchange = e => { ui.showDragGaps = e.target.checked; render(); };
 /* ===================== v5: steps, simple mode, library, dialogs, score strip ===================== */
 const STEPS = [
   { name: 'Floor', intro: 'Type in the size of your area, or trace a site plan. Then paint in pillars, keep-clear spots and walkways.' },
@@ -7455,6 +8221,17 @@ function cellsOf(it, kind = 'cells', posMap) {
   const ro = getRots(typeOf(it))[p.r] || getRots(typeOf(it))[0];
   return (ro[kind] || []).map(([x, y]) => [x + p.x, y + p.y]);
 }
+// Which kind of floor an object is standing on that it should not be, and what to do about it
+const FLOOR_FAULTS = {
+  2: ['overlaps a wall', 'Move it clear of the wall.'],
+  3: ['stands on the painted keep-clear area', 'Move it off the hatched squares.'],
+  4: ['stands on a green walkway', 'Move it off the walkway.'],
+  0: ['is partly outside the floor', 'Move it back inside.'],
+};
+function floorWords(name, floor) {
+  const found = [2, 3, 4, 0].filter(v => floor.has(v));
+  return found.length === 1 ? `${name} ${FLOOR_FAULTS[found[0]].join('. ')}` : `${name} ${andList(found.map(v => FLOOR_FAULTS[v][0]))}. Move it onto open floor.`;
+}
 // 'error': it doesn't fit. 'warning': it fits, but needs attention; the figures are still right.
 const errorsOf = issues => issues.filter(i => i.severity === 'error');
 function checkLayout(posMap = null) {
@@ -7467,23 +8244,25 @@ function checkLayout(posMap = null) {
     body = new Map(),
     access = new Map(),
     danger = new Map();
-  const add = (code, ids, text, severity = 'error') => {
+  // `cells` are the squares concerned, so that they can be pointed to on the drawing
+  const add = (code, ids, text, severity = 'error', cells = []) => {
     ids = [...new Set(ids)].sort();
     const key = code + ids.join('|');
     if (!seen.has(key)) {
       seen.add(key);
-      issues.push({ code, ids, text, severity });
-    }
+      issues.push({ code, ids, text, severity, cells: [...cells] });
+    } else if (cells.length) issues.find(i => i.code + i.ids.join('|') === key).cells.push(...cells);
   };
   const idx = (x, y) => y * cols + x;
   for (const it of placed) {
     const t = typeOf(it),
       name = nameOf(it),
       bb = cellsOf(it, 'cells', posMap);
-    let floor = false,
-      bounds = false,
+    let bounds = false,
       wall = false,
       zone = false;
+    // what each square that is not open floor is painted as, and where those squares are
+    const floor = new Map(), wallAt = [], zoneAt = [], inside = [];
     for (const [x, y] of bb) {
       if (x < 0 || y < 0 || x >= cols || y >= rows) {
         bounds = true;
@@ -7491,24 +8270,22 @@ function checkLayout(posMap = null) {
       }
       const k = idx(x, y),
         v = cells[k];
+      inside.push([x, y]);
       if (t.placement === 'wall') {
-        if (v !== 2) wall = true;
-      } else if (v !== 1) floor = true;
-      if (t.zoneStrict && t.zoneId && state.grid.zones[k] !== zoneIndex(t.zoneId)) zone = true;
+        if (v !== 2) { wall = true; wallAt.push([x, y]); }
+      } else if (v !== 1) floor.set(v, (floor.get(v) || []).concat([[x, y]]));
+      if (t.zoneStrict && t.zoneId && state.grid.zones[k] !== zoneIndex(t.zoneId)) { zone = true; zoneAt.push([x, y]); }
       const list = body.get(k) || [];
       list.push(it.id);
       body.set(k, list);
     }
-    if (bounds) add('bounds', [it.id], `${name} is partly outside the drawing. Move it or put it aside.`);
-    if (wall) add('wall-opening', [it.id], `${name} needs a wall behind its full opening. Snap it onto a wall.`);
-    if (floor) add('floor', [it.id], `${name} overlaps a wall, keep-clear area or outside floor.`);
-    if (zone) add('zone', [it.id], `${name} is outside its required named area.`);
+    if (bounds) add('bounds', [it.id], `${name} is partly outside the drawing. Move it or put it aside.`, 'error', inside);
+    if (wall) add('wall-opening', [it.id], `${name} needs a wall behind its full opening. Snap it onto a wall.`, 'error', wallAt);
+    if (floor.size) add('floor', [it.id], floorWords(name, floor), 'error', [...floor.values()].flat());
+    if (zone) add('zone', [it.id], `${name} is outside its required named area.`, 'error', zoneAt);
     if (t.placement === 'attached' || (t.wall || []).length) {
-      let bad = false;
-      for (const [x, y] of cellsOf(it, 'wall', posMap)) {
-        if (x >= 0 && y >= 0 && x < cols && y < rows && cells[idx(x, y)] !== 2 && cells[idx(x, y)] !== 0) bad = true;
-      }
-      if (bad) add('wall-side', [it.id], `${name}'s wall side is not against a wall.`);
+      const bad = cellsOf(it, 'wall', posMap).filter(([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows && cells[idx(x, y)] !== 2 && cells[idx(x, y)] !== 0);
+      if (bad.length) add('wall-side', [it.id], `${name}'s wall side is not against a wall.`, 'error', bad);
     }
     for (const [x, y] of cellsOf(it, 'access', posMap)) {
       if (x >= 0 && y >= 0 && x < cols && y < rows) {
@@ -7521,6 +8298,7 @@ function checkLayout(posMap = null) {
     }
     let onWalk = false,
       onClear = false;
+    const onThem = [];
     for (const [x, y] of cellsOf(it, 'danger', posMap)) {
       if (x >= 0 && y >= 0 && x < cols && y < rows) {
         const k = idx(x, y),
@@ -7529,17 +8307,18 @@ function checkLayout(posMap = null) {
         danger.set(k, a);
         if (cells[k] === 4) onWalk = true;
         if (cells[k] === 3) onClear = true;
+        if (cells[k] === 4 || cells[k] === 3) onThem.push([x, y]);
       }
     }
     if (onWalk || onClear)
-      add('danger-walk', [it.id], `${name}'s exclusion zone covers ${[onWalk && 'a walkway', onClear && 'a keep-clear area'].filter(Boolean).join(' and ')}.`, 'warning');
+      add('danger-walk', [it.id], `${name}'s exclusion zone covers ${[onWalk && 'a walkway', onClear && 'a keep-clear area'].filter(Boolean).join(' and ')}.`, 'warning', onThem);
     // space to keep clear: real floor inside the room, with no other object's body in it
     for (const [x, y] of cellsOf(it, 'room', posMap)) {
       const off = x < 0 || y < 0 || x >= cols || y >= rows, k = idx(x, y);
       if (!off && (cells[k] === 1 || cells[k] === 3 || cells[k] === 4)) continue;
       if (!off && placed.some(o => typeOf(o).passage && typeOf(o).placement === 'wall' && cellsOf(o, 'cells', posMap).some(([a, b]) => a === x && b === y))) continue;
-      if (!off && cells[k] === 2) add('room-wall', [it.id], `${name}'s space to keep clear runs into a wall.`);
-      else add('room-outside', [it.id], `${name}'s space to keep clear runs outside the room.`);
+      if (!off && cells[k] === 2) add('room-wall', [it.id], `${name}'s space to keep clear runs into a wall.`, 'error', [[x, y]]);
+      else add('room-outside', [it.id], `${name}'s space to keep clear runs outside the room.`, 'error', off ? [] : [[x, y]]);
     }
   }
   for (const it of placed)
@@ -7547,16 +8326,18 @@ function checkLayout(posMap = null) {
       if (x < 0 || y < 0 || x >= cols || y >= rows) continue;
       for (const other of body.get(idx(x, y)) || [])
         if (other !== it.id && typeOf(instById(other)).placement !== 'wall')
-          add('room', [other, it.id], `${nameOf(instById(other))} is in the space ${nameOf(it)} needs kept clear.`);
+          add('room', [other, it.id], `${nameOf(instById(other))} is in the space ${nameOf(it)} needs kept clear.`, 'error', [[x, y]]);
     }
+  const spaceName = id => (typeOf(instById(id)).clearancePurpose || 'operator space').toLowerCase();
   for (const [k, ids] of body) {
+    const at = [[k % cols, (k - k % cols) / cols]];
     for (let a = 0; a < ids.length; a++)
-      for (let b = a + 1; b < ids.length; b++) add('overlap', [ids[a], ids[b]], `${nameOf(instById(ids[a]))} overlaps ${nameOf(instById(ids[b]))}.`);
+      for (let b = a + 1; b < ids.length; b++) add('overlap', [ids[a], ids[b]], `${nameOf(instById(ids[a]))} overlaps ${nameOf(instById(ids[b]))}.`, 'error', at);
     for (const id of ids) {
       for (const other of access.get(k) || [])
-        if (other !== id) add('access', [id, other], `${nameOf(instById(id))} blocks ${nameOf(instById(other))}'s working/access space.`);
+        if (other !== id) add('access', [id, other], `${nameOf(instById(id))} blocks ${nameOf(instById(other))}'s ${spaceName(other)}.`, 'error', at);
       for (const other of danger.get(k) || [])
-        if (other !== id) add('danger', [id, other], `${nameOf(instById(id))} is inside ${nameOf(instById(other))}'s exclusion zone.`);
+        if (other !== id) add('danger', [id, other], `${nameOf(instById(id))} is inside ${nameOf(instById(other))}'s exclusion zone.`, 'error', at);
     }
   }
   for (const [k, ids] of access) {
@@ -7565,10 +8346,10 @@ function checkLayout(posMap = null) {
       if (cells[k] === 0 || cells[k] === 2) {
         const opening = placed.some(it => typeOf(it).passage && cellsOf(it, 'cells', posMap).some(([x, y]) => idx(x, y) === k));
         if (!opening)
-          add('access-wall', [id], `${nameOf(instById(id))}'s ${t.clearancePurpose || 'operator space'} is blocked by a wall or outside floor.`);
+          add('access-wall', [id], `${nameOf(instById(id))}'s ${t.clearancePurpose || 'operator space'} ${cells[k] === 2 ? 'runs into a wall' : 'runs outside the floor'}. Turn it or move it.`, 'error', [[k % cols, (k - k % cols) / cols]]);
       }
       for (const d of danger.get(k) || [])
-        if (d !== id) add('danger-access', [id, d], `${nameOf(instById(id))}'s working space enters ${nameOf(instById(d))}'s exclusion zone.`);
+        if (d !== id) add('danger-access', [id, d], `${nameOf(instById(id))}'s working space enters ${nameOf(instById(d))}'s exclusion zone.`, 'error', [[k % cols, (k - k % cols) / cols]]);
     }
   }
   return issues;
@@ -7613,7 +8394,8 @@ function resultValid(P, r) {
   }
   return true;
 }
-function prepareSearch(P) {
+// asItIs: leave everything where it stands, for the search that moves only a few things
+function prepareSearch(P, asItIs) {
   const issues = errorsOf(checkLayout()),
     fixed = new Set(state.instances.filter(i => i.pinned || typeOf(i).placement === 'wall').map(i => i.id));
   for (const it of P.instances) {
@@ -7621,7 +8403,7 @@ function prepareSearch(P) {
       real = instById(id);
     if (real && typeOf(real).placement === 'wall') it.pinned = true;
   }
-  if (issues.length) {
+  if (issues.length && !asItIs) {
     for (let i = 0; i < P.instances.length; i++) if (!P.instances[i].pinned) P.instances[i].placed = false;
   }
   // The search keeps the exclusion zones of anything it moves off walkways and keep-clear areas
@@ -7832,17 +8614,44 @@ function ungroupSelected() {
   selectedItems().forEach(i => (i.group = null));
   refreshAll();
 }
-function deleteItem(id) {
-  const it = instById(id);
-  if (!it) return;
+function deleteItem(...ids) {
+  const gone = ids.map(instById).filter(Boolean);
+  if (!gone.length) return;
   pushUndo();
-  const t = typeOf(it);
-  state.instances = state.instances.filter(i => i.id !== id);
-  t.qty = Math.max(0, t.qty - 1);
-  state.jobs.forEach(j => (j.steps = j.steps.filter(s => s !== '@' + id)));
-  selection.delete(id);
-  if (ui.selected === id) ui.selected = null;
+  for (const it of gone) {
+    const t = typeOf(it);
+    state.instances = state.instances.filter(i => i !== it);
+    t.qty = Math.max(0, t.qty - 1);
+    state.jobs.forEach(j => (j.steps = j.steps.filter(s => s !== '@' + it.id)));
+    selection.delete(it.id);
+    if (ui.selected === it.id) ui.selected = null;
+  }
   refreshAll();
+}
+// Jobs and rules that would lose something if these objects went: a stop at one of them, or at a kind with no other
+function usedBy(items) {
+  const ids = new Set(items.map(i => i.id));
+  const last = t => state.instances.every(i => i.typeId !== t || ids.has(i.id));
+  const types = new Set(items.map(i => i.typeId).filter(last));
+  return {
+    jobs: state.jobs.filter(j => j.steps.some(s => ids.has(specificId(s)) || types.has(s))).length,
+    rules: state.rules.filter(r => types.has(r.a) || types.has(r.b)).length,
+  };
+}
+// The Delete key and the Delete button: remove the selected objects, asking first if a job or rule uses one
+async function askDelete() {
+  const items = selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean);
+  if (!items.length) return;
+  const what = items.length === 1 ? nameOf(items[0]) : `${items.length} objects`, use = usedBy(items);
+  const says = [
+    use.jobs && `${use.jobs} job${use.jobs > 1 ? 's stop' : ' stops'} there.`,
+    use.rules && `${use.rules} placement rule${use.rules > 1 ? 's are' : ' is'} about ${items.length === 1 ? 'it' : 'them'}.`,
+  ].filter(Boolean);
+  const ids = items.map(i => i.id);
+  if (says.length && !await ask(`${says.join(' ')} Delete ${what}?`, { title: `Delete ${what}?`, okText: 'Delete', danger: true })) return;
+  deleteItem(...ids);
+  const after = undoStack[undoStack.length - 1];
+  toast(`Deleted ${what}. Undo brings ${items.length === 1 ? 'it' : 'them'} back.`, { label: 'Undo', run: () => { if (undoStack[undoStack.length - 1] === after) undo(); else toast('Something else has changed since. Use the Undo button at the top.'); } });
 }
 function deleteType(tid) {
   const t = typeById(tid);
@@ -7931,6 +8740,7 @@ function openReview() {
       });
     }
   }
+  reviewIssues.push(...brokenRules(ui.preview ? ui.preview.map : null));
   const el = $('#reviewList');
   el.innerHTML = '';
   if (!reviewIssues.length)
@@ -7941,6 +8751,16 @@ function openReview() {
     const text = document.createElement('div'), row = document.createElement('div');
     text.textContent = issue.text;
     row.className = 'row';
+    if (issue.cells?.length) {
+      const show = document.createElement('button');
+      show.type = 'button';
+      show.className = 'd-where';
+      show.textContent = issue.text;
+      show.title = 'Show the squares on the drawing';
+      show.onclick = () => { hideModal('reviewModal'); focusItem(issue.ids[0]); pointAt(issue.cells); };
+      text.textContent = '';
+      text.appendChild(show);
+    }
     d.append(text, row);
     for (const id of issue.ids) {
       const b = document.createElement('button');
@@ -7950,6 +8770,7 @@ function openReview() {
       b.onclick = () => {
         hideModal('reviewModal');
         focusItem(id);
+        pointAt(issue.cells);
       };
       row.appendChild(b);
     }
@@ -7979,6 +8800,31 @@ function openReview() {
     el.appendChild(d);
   }
   openModal('#reviewModal');
+}
+// The squares a message is about, outlined until something changes or the floor is clicked
+function pointAt(cells) {
+  ui.pointed = cells?.length ? cells : null;
+  render();
+  const c = ui.pointed?.[0], wrap = $('#canvasWrap');
+  // bring them into view on a floor bigger than the window
+  if (c) wrap.scrollTo({ left: Math.max(0, c[0] * ui.px - wrap.clientWidth / 2), top: Math.max(0, c[1] * ui.px - wrap.clientHeight / 2) });
+}
+function drawPointed() {
+  if (!ui.pointed || ui.preview) return;
+  const px = ui.px, set = new Set(ui.pointed.map(c => c.join()));
+  g.save();
+  g.setLineDash([]);
+  g.fillStyle = 'rgba(245,158,11,.5)';
+  g.beginPath();
+  for (const key of set) {
+    const [x, y] = key.split(',').map(Number);
+    g.fillRect(x * px, y * px, px, px);
+    for (const [dx, dy, ax, ay, bx, by] of [[0, -1, 0, 0, 1, 0], [0, 1, 0, 1, 1, 1], [-1, 0, 0, 0, 0, 1], [1, 0, 1, 0, 1, 1]])
+      if (!set.has((x + dx) + ',' + (y + dy))) { g.moveTo((x + ax) * px, (y + ay) * px); g.lineTo((x + bx) * px, (y + by) * px); }
+  }
+  g.lineWidth = 5; g.strokeStyle = '#111827'; g.stroke();
+  g.lineWidth = 2.5; g.strokeStyle = '#fbbf24'; g.stroke();
+  g.restore();
 }
 function openDetails(id) {
   const it = instById(id);
@@ -8044,6 +8890,7 @@ function pickStack(c) {
 function wireDrafts() {
   // any click, or any other key, ends a run of arrow presses
   window.addEventListener('pointerdown', () => (nudgeRun = null), true);
+  cv.addEventListener('pointerdown', () => (ui.pointed = null), true);
   window.addEventListener('keydown', e => { if (!e.key.startsWith('Arrow') && e.key !== 'Shift') nudgeRun = null; }, true);
   const setting = (id, set) => ($(id).onchange = e => { set(e.target); autosave(); });
   setting('#strict', t => (state.settings.strictDrops = t.checked));

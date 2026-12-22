@@ -191,17 +191,44 @@ function ungroupSelected() {
   selectedItems().forEach(i => (i.group = null));
   refreshAll();
 }
-function deleteItem(id) {
-  const it = instById(id);
-  if (!it) return;
+function deleteItem(...ids) {
+  const gone = ids.map(instById).filter(Boolean);
+  if (!gone.length) return;
   pushUndo();
-  const t = typeOf(it);
-  state.instances = state.instances.filter(i => i.id !== id);
-  t.qty = Math.max(0, t.qty - 1);
-  state.jobs.forEach(j => (j.steps = j.steps.filter(s => s !== '@' + id)));
-  selection.delete(id);
-  if (ui.selected === id) ui.selected = null;
+  for (const it of gone) {
+    const t = typeOf(it);
+    state.instances = state.instances.filter(i => i !== it);
+    t.qty = Math.max(0, t.qty - 1);
+    state.jobs.forEach(j => (j.steps = j.steps.filter(s => s !== '@' + it.id)));
+    selection.delete(it.id);
+    if (ui.selected === it.id) ui.selected = null;
+  }
   refreshAll();
+}
+// Jobs and rules that would lose something if these objects went: a stop at one of them, or at a kind with no other
+function usedBy(items) {
+  const ids = new Set(items.map(i => i.id));
+  const last = t => state.instances.every(i => i.typeId !== t || ids.has(i.id));
+  const types = new Set(items.map(i => i.typeId).filter(last));
+  return {
+    jobs: state.jobs.filter(j => j.steps.some(s => ids.has(specificId(s)) || types.has(s))).length,
+    rules: state.rules.filter(r => types.has(r.a) || types.has(r.b)).length,
+  };
+}
+// The Delete key and the Delete button: remove the selected objects, asking first if a job or rule uses one
+async function askDelete() {
+  const items = selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean);
+  if (!items.length) return;
+  const what = items.length === 1 ? nameOf(items[0]) : `${items.length} objects`, use = usedBy(items);
+  const says = [
+    use.jobs && `${use.jobs} job${use.jobs > 1 ? 's stop' : ' stops'} there.`,
+    use.rules && `${use.rules} placement rule${use.rules > 1 ? 's are' : ' is'} about ${items.length === 1 ? 'it' : 'them'}.`,
+  ].filter(Boolean);
+  const ids = items.map(i => i.id);
+  if (says.length && !await ask(`${says.join(' ')} Delete ${what}?`, { title: `Delete ${what}?`, okText: 'Delete', danger: true })) return;
+  deleteItem(...ids);
+  const after = undoStack[undoStack.length - 1];
+  toast(`Deleted ${what}. Undo brings ${items.length === 1 ? 'it' : 'them'} back.`, { label: 'Undo', run: () => { if (undoStack[undoStack.length - 1] === after) undo(); else toast('Something else has changed since. Use the Undo button at the top.'); } });
 }
 function deleteType(tid) {
   const t = typeById(tid);
@@ -290,6 +317,7 @@ function openReview() {
       });
     }
   }
+  reviewIssues.push(...brokenRules(ui.preview ? ui.preview.map : null));
   const el = $('#reviewList');
   el.innerHTML = '';
   if (!reviewIssues.length)
@@ -300,6 +328,16 @@ function openReview() {
     const text = document.createElement('div'), row = document.createElement('div');
     text.textContent = issue.text;
     row.className = 'row';
+    if (issue.cells?.length) {
+      const show = document.createElement('button');
+      show.type = 'button';
+      show.className = 'd-where';
+      show.textContent = issue.text;
+      show.title = 'Show the squares on the drawing';
+      show.onclick = () => { hideModal('reviewModal'); focusItem(issue.ids[0]); pointAt(issue.cells); };
+      text.textContent = '';
+      text.appendChild(show);
+    }
     d.append(text, row);
     for (const id of issue.ids) {
       const b = document.createElement('button');
@@ -309,6 +347,7 @@ function openReview() {
       b.onclick = () => {
         hideModal('reviewModal');
         focusItem(id);
+        pointAt(issue.cells);
       };
       row.appendChild(b);
     }
@@ -338,6 +377,31 @@ function openReview() {
     el.appendChild(d);
   }
   openModal('#reviewModal');
+}
+// The squares a message is about, outlined until something changes or the floor is clicked
+function pointAt(cells) {
+  ui.pointed = cells?.length ? cells : null;
+  render();
+  const c = ui.pointed?.[0], wrap = $('#canvasWrap');
+  // bring them into view on a floor bigger than the window
+  if (c) wrap.scrollTo({ left: Math.max(0, c[0] * ui.px - wrap.clientWidth / 2), top: Math.max(0, c[1] * ui.px - wrap.clientHeight / 2) });
+}
+function drawPointed() {
+  if (!ui.pointed || ui.preview) return;
+  const px = ui.px, set = new Set(ui.pointed.map(c => c.join()));
+  g.save();
+  g.setLineDash([]);
+  g.fillStyle = 'rgba(245,158,11,.5)';
+  g.beginPath();
+  for (const key of set) {
+    const [x, y] = key.split(',').map(Number);
+    g.fillRect(x * px, y * px, px, px);
+    for (const [dx, dy, ax, ay, bx, by] of [[0, -1, 0, 0, 1, 0], [0, 1, 0, 1, 1, 1], [-1, 0, 0, 0, 0, 1], [1, 0, 1, 0, 1, 1]])
+      if (!set.has((x + dx) + ',' + (y + dy))) { g.moveTo((x + ax) * px, (y + ay) * px); g.lineTo((x + bx) * px, (y + by) * px); }
+  }
+  g.lineWidth = 5; g.strokeStyle = '#111827'; g.stroke();
+  g.lineWidth = 2.5; g.strokeStyle = '#fbbf24'; g.stroke();
+  g.restore();
 }
 function openDetails(id) {
   const it = instById(id);
@@ -403,6 +467,7 @@ function pickStack(c) {
 function wireDrafts() {
   // any click, or any other key, ends a run of arrow presses
   window.addEventListener('pointerdown', () => (nudgeRun = null), true);
+  cv.addEventListener('pointerdown', () => (ui.pointed = null), true);
   window.addEventListener('keydown', e => { if (!e.key.startsWith('Arrow') && e.key !== 'Shift') nudgeRun = null; }, true);
   const setting = (id, set) => ($(id).onchange = e => { set(e.target); autosave(); });
   setting('#strict', t => (state.settings.strictDrops = t.checked));

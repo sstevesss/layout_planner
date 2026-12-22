@@ -29,13 +29,13 @@ const FILL_CAP = 200;
 const MAX_ZONES = 35;
 const WHY = {
   bounds: 'it goes off the edge of the canvas',
-  floor: 'part of it is off the floor (on a wall, keep-clear or outside)',
+  floor: 'part of it is not on open floor',
   overlap: 'it overlaps another object',
   wall: 'its wall side isn’t flush against a wall',
   zone: 'it has to stay inside its named area',
-  access: 'it would block an operator space (its own or another object’s)',
-  danger: 'it would sit inside another object’s exclusion zone, or its exclusion zone would cover another object or operator space',
-  room: 'it would be in space something needs kept clear, or its own would run into a wall, outside the room or into another object'
+  access: 'it would block an operator space',
+  danger: 'an exclusion zone is in the way',
+  room: 'there is not the space to keep clear around it'
 };
 const uid = () => Math.random().toString(36).slice(2, 10);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

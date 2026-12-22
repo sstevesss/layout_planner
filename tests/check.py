@@ -51,6 +51,20 @@ def same_as_v81_examples(t):
         t.ok(len(got[1][2]) > 0, f"{kind}: the optimiser found something to compare")
 
 
+FLOOR_SAYS = r"(overlaps a wall|stands on the painted keep-clear area|stands on a green walkway|is partly outside the floor)"
+
+
+def old_words(line):
+    """A conflict as v8.1 worded it."""
+    if line.startswith("floor:"):
+        return re.sub(r" %s[ ,.].*$" % FLOOR_SAYS, " overlaps a wall, keep-clear area or outside floor.", line)
+    if line.startswith("access:"):
+        return re.sub(r"'s [a-z ]+\.$", "'s working/access space.", line)
+    if line.startswith("access-wall:"):
+        return re.sub(r" (runs into a wall|runs outside the floor)\. Turn it or move it\.$", " is blocked by a wall or outside floor.", line)
+    return line
+
+
 @check
 def same_as_v81_draft_checks(t):
     """Forty scrambled layouts get the same list of conflicts as in v8.1."""
@@ -64,6 +78,8 @@ def same_as_v81_draft_checks(t):
     # one thing changed on purpose: objects that share a type are now numbered. Take only those numbers off
     plain = [[re.sub(r"\b(%s) \d+" % "|".join(map(re.escape, names)), r"\1", line) for line in one] for one in lists[1]]
     t.ok(plain != lists[1], "objects that share a type are numbered")
+    # and the messages that listed alternatives now say which. Put each back into the old words
+    plain = [[old_words(line) for line in one] for one in plain]
     t.same(plain, lists[0], "conflict lists")
     t.ok(sum(map(len, lists[0])) > 100, f"{sum(map(len, lists[0]))} conflicts compared")
 

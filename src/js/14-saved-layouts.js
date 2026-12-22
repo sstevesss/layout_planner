@@ -266,16 +266,7 @@ function changeLines(from, to) {
 }
 
 /* ---------- saving ---------- */
-function toastAct(msg, label, run) {
-  toast(msg);
-  const t = $('#toast'), b = document.createElement('button');
-  b.type = 'button'; b.className = 'btn sm'; b.textContent = label;
-  b.onclick = () => { t.classList.remove('show'); run(); };
-  t.append(b);
-  placeToast(t);
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 10000);
-}
+const toastAct = (msg, label, run) => toast(msg, { label, run });
 async function renameLayout(id) {
   const sn = state.snapshots.find(x => x.id === id); if (!sn) return;
   const name = await dialog({ title: 'Rename saved layout', msg: 'Name', input: true, value: sn.name, okText: 'Rename' });

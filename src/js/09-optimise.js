@@ -1,7 +1,7 @@
 /* ---------- optimise ---------- */
 function workerSource() {
-  return `const core=(${CORE.toString()})(),spots=(${SPOTS.toString()})(core);
-onmessage=e=>{try{const d=e.data,res=d.explain?spots.explain(d.explain,d.tries):core.optimise(d,p=>postMessage({type:'progress',p}));postMessage({type:'done',res});}
+  return `const core=(${CORE.toString()})(),spots=(${SPOTS.toString()})(core),few=(${FEW.toString()})(core,spots);
+onmessage=e=>{try{const d=e.data,res=d.few?few.search(d.few,p=>postMessage({type:'progress',p})):d.explain?spots.explain(d.explain,d.tries):core.optimise(d,p=>postMessage({type:'progress',p}));postMessage({type:'done',res});}
 catch(err){postMessage({type:'error',message:String(err&&err.message||err)});}};`;
 }
 // Jobs the optimiser can use (2+ steps and a frequency above 0)
@@ -47,6 +47,7 @@ function startOptimiseBase() {
   // Space mode has no walking to compare with, so penalties are set against the space score (cells) instead.
   const zoneW = goal === 'space' ? zp * 30 : totalF * zp / cs;
   const ruleW = goal === 'space' ? 50 : totalF * 10;
+  if (ui.mayMove) { clearNone(); return searchFew({ goal, baseline, zoneW, ruleW, totalF }); }
   const effort = ui.effortOnce || $('#effort').value;
   ui.effortOnce = null;
   clearNone();
@@ -148,13 +149,14 @@ function searchStamp() {
       t.zoneId || '', !!(t.zoneId && t.zoneStrict), t.layer === 'building', t.placement === 'wall', !!t.passage, t.clear || 0]),
     state.jobs.map(j => [j.steps, +j.freq || 0, !!j.loop]),
     (state.rules || []).map(r => [r.a, r.b, r.kind, +r.dist]),
-    +s.aisle || 0, !!s.diagonal, +s.walkwayLevel || 0, s.goal || 'auto', +s.moveWeight || 0, staged, leftOut(),
+    +s.aisle || 0, !!s.diagonal, +s.walkwayLevel || 0, s.goal || 'auto', +s.moveWeight || 0, staged, leftOut(), ui.mayMove,
     state.instances.map(i => {
       const fixed = i.pinned || (typeById(i.typeId) || {}).placement === 'wall';
       return [i.id, i.typeId, !!i.pinned, !staged && !!i.placed, fixed && i.placed ? [i.x, i.y, i.r] : 0];
     })]);
 }
-function resultsStale() { return !ui.results || ui.results.stamp !== searchStamp(); }
+// Options that move only a few things also depend on where everything stood: applying one puts the rest out of date
+function resultsStale() { return !ui.results || ui.results.stamp !== searchStamp() || (!!ui.results.few && ui.results.few.from !== mapKey(currentMap())); }
 // Called after every change. Redraws the options only when they go out of date, or come back.
 function syncStale() {
   if (ui.none && ui.none.stamp !== searchStamp()) clearNone();
@@ -210,7 +212,7 @@ function resultCards(R) {
       L = core.evaluate(buildP(map)).space.largest.area * state.grid.cellSize ** 2;
     if (issues.some(i => i.code === 'danger-walk')) unmet = true;
     return { head: resultHead(r, R), lines: resultLines(r, R),
-      moves: `Moves ${moved} object${moved === 1 ? '' : 's'}` + (R.goal === 'walk' ? ` · ${fmtM(L)} m² largest clear area` : '') + (n ? ` · ${n} to fix` : '') };
+      moves: R.few ? esc(fewWords(map)) + (n ? ` · ${n} to fix` : '') : `Moves ${moved} object${moved === 1 ? '' : 's'}` + (R.goal === 'walk' ? ` · ${fmtM(L)} m² largest clear area` : '') + (n ? ` · ${n} to fix` : '') };
   });
   return { cards, unmet: R.walksUnmet && unmet };
 }
@@ -224,9 +226,10 @@ function renderResults() {
   const noBase = R.goal === 'space' ? R.baseline.clear == null : R.baseline.walk == null;
   let h = '';
   if (stale) h += `<div class="d-banner" id="staleNote">Something has changed since this search, so these may no longer fit.<div class="row" style="margin-top:6px"><button class="btn sm" type="button" id="searchAgain">Search again</button></div></div>`;
-  if (R.draftBaseline) h += '<div class="d-banner">Your layout had things to fix before the search, so these can’t be compared with it.</div>';
+  if (R.few) h += fewNotes(R);
+  if (R.draftBaseline && R.list.length) h += '<div class="d-banner">Your layout had things to fix before the search, so these can’t be compared with it.</div>';
   if (shown.unmet) h += '<div class="d-banner">No layout keeps every exclusion zone off the walkways, so check these.</div>';
-  h += `<div class="small muted" style="margin-top:10px">${R.list.length} option${R.list.length > 1 ? 's' : ''} found in ${R.secs}s · goal: ${GOALS[R.goal]}${noBase ? ' · set out a complete current layout to see a before/after comparison' : ''}</div>`;
+  if (R.list.length) h += `<div class="small muted" style="margin-top:10px">${R.list.length} option${R.list.length > 1 ? 's' : ''} found in ${R.secs}s · goal: ${GOALS[R.goal]}${R.few ? ` · moving at most ${thingsWord(R.few.limit)}` : ''}${noBase ? ' · set out a complete current layout to see a before/after comparison' : ''}</div>`;
   if (R.fails.length) h += `<div class="small bad">Some searches couldn’t fit everything (${esc(R.fails[0])}).</div>`;
   const off = stale ? 'disabled' : '';
   shown.cards.forEach((c, i) => {
@@ -311,4 +314,7 @@ function renderOptSummary() {
     `${state.instances.filter(i => i.placed).length} on the floor, ${state.instances.filter(i => i.placed && !i.pinned && typeOf(i).placement !== 'wall').length} can move. ${fixed ? fixed + ' pinned or in a wall. ' : ''}${staged ? staged + ' put aside' + (out ? ` (${out} left out of searches)` : '') + '.' : ''}`;
   $('#includeStaged').checked = state.settings.includeStaged !== false;
   $('#moveWeight').value = String(state.settings.moveWeight || 0);
+  // a limit does this better, and the effort and starting point are settled by it
+  $('#mayMove').value = String(ui.mayMove);
+  for (const id of ['#moveWeight', '#effort', '#fromCurrent']) $(id).disabled = !!ui.mayMove;
 }
