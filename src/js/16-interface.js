@@ -70,7 +70,7 @@ function wire() {
   $('#btnSnap').onclick = () => saveSnapshot(null, false);
   // export / print
   $('#btnExportImg').onclick = openExport;
-  ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exPlan', '#exLegend', '#exClear'].forEach(id => $(id).onchange = updateExportPreview);
+  ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exPlan', '#exLegend', '#exClear', '#exSizes', '#exGaps'].forEach(id => $(id).onchange = updateExportPreview);
   $('#exTitle').oninput = updateExportPreview;
   $('#exPng').onclick = downloadPNG;
   $('#exPrint').onclick = printExport;
@@ -105,7 +105,8 @@ function wire() {
     if (!(L > 0 && W > 0)) return toast('Enter a length and width');
     const across = cellsDown(L, cs), down = cellsDown(W, cs);
     if (!across || !down) return toast(`The floor needs to be at least one ${cs} m square each way.`);
-    if (across + 2 * m > 220 || down + 2 * m > 220) return toast('That’s too big for this cell size. Try a bigger cell size.');
+    const walls = $('#naWalls').checked;
+    if (squaresNeeded(L, cs, m, walls) > MAX_SQUARES || squaresNeeded(W, cs, m, walls) > MAX_SQUARES) return toast('That’s too big for this cell size. Try a bigger cell size.');
     pushUndo();
     resizeTypes(cs);
     state.grid = makeRectArea(L, W, cs, m, $('#naWalls').checked);
@@ -179,7 +180,7 @@ function wire() {
     if (k === 'escape') { if (ui.bgTool) setBgTool(null); else if (ui.placing) stopPlacing(); else if (ui.preview) exitPreview(); else { ui.selected = null; selection.clear(); updateSelTools(); render(); } }
     else if (k === 'r') {
       if (ui.drag && ui.drag.moved) { const n = getRots(typeById(instById(ui.drag.id).typeId)).length; ui.drag.r = (ui.drag.r + 1) % n; Object.assign(ui.drag, dragTarget(ui.drag, ui.drag.x, ui.drag.y)); ui.drag.ok = canPlace(ui.drag.id, ui.drag.x, ui.drag.y, ui.drag.r); render(); }
-      else if (ui.placing) { const p = ui.placing, n = getRots(typeById(p.typeId)).length; p.r = (p.r + 1) % n; if (p.cell) { const gp = ghostFor(p.id, p.cell, p.r); Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r)); p.ok = canPlace(p.id, p.x, p.y, p.r); } render(); }
+      else if (ui.placing) { const p = ui.placing, n = getRots(typeById(p.typeId)).length; p.r = (p.r + 1) % n; if (p.cell) { const gp = typeById(p.typeId).placement === 'wall' ? snapDraft(p.id, ghostFor(p.id, p.cell, p.r).x, ghostFor(p.id, p.cell, p.r).y, p.r) : ghostFor(p.id, p.cell, p.r); if (gp.r !== undefined) p.r = gp.r; Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r)); p.ok = canPlace(p.id, p.x, p.y, p.r); } render(); }
       else if (ui.selected) rotateSelected();
     }
     else if (k === 'p' && ui.selected) togglePin();

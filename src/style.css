@@ -163,6 +163,9 @@ footer{display:flex;position:relative;align-items:center;gap:2px;font-size:12.5p
 #editorProps{padding:12px 14px;background:var(--chip);border-radius:13px;margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:13px}#editorProps>p{margin:0}
 .legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:12.5px;color:var(--soft)}.legend span{display:inline-flex;align-items:center;gap:5px}.legend i{width:12px;height:12px;border-radius:4px;border:1px solid var(--soft);flex:none}.sw.danger{background:repeating-linear-gradient(45deg,#dc2626 0 2px,#fecaca 2px 5px)}
 .lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px;align-content:start;max-height:60vh;overflow:auto;padding:2px}
+.libpick{display:flex;flex-direction:column;gap:8px;min-width:0}.libpick input::placeholder{color:var(--soft)}.libpick input{width:100%;border:1px solid var(--line);border-radius:9px;padding:6px 9px;background:var(--field)}
+.libgroup{grid-column:1/-1;margin:6px 0 0;font-size:12.5px;color:var(--soft)}.libgroup:first-child{margin-top:0}#libNone{grid-column:1/-1}
+.libadded{margin-right:auto;align-self:center;min-width:0}
 .libitem{display:flex;gap:10px;align-items:center;border:1px solid transparent;border-radius:12px;padding:7px;background:var(--chip);text-align:left}.libitem:hover{border-color:var(--line)}.libitem.on{background:var(--plate);border-color:var(--on)}.libitem canvas{width:46px;height:46px;flex:none}
 .wgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:4px 0 16px}
 .wcard{display:flex;flex-direction:column;align-items:flex-start;gap:5px;border:1px solid transparent;border-radius:15px;padding:16px;background:var(--chip);text-align:left}
@@ -194,9 +197,9 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
 @media (max-width:900px){.edgrid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:1000px){.btnrow{gap:5px}.btnrow>.btn{padding-inline:6px;gap:5px;font-size:13px}.paints button{gap:7px;padding:8px;font-size:13px}.job .top input[type=text]{flex-basis:calc(100% - 44px)}main{grid-template-columns:300px minmax(0,1fr)}.wgrid,.shots{grid-template-columns:1fr 1fr}}
 @media (max-width:760px),(max-height:520px) and (max-width:900px){body{overflow:auto}main{display:flex;flex-direction:column;flex:none}.centre{order:-1}#canvasWrap{flex:none;height:46vh;min-height:280px}aside.left{overflow:visible}.pnav{position:sticky;bottom:0;background:var(--panel);border-radius:0 0 16px 16px}
-  .edgrid,#expModal .mb,#libModal .mb{grid-template-columns:minmax(0,1fr)!important}.wgrid,.shots{grid-template-columns:1fr}footer #stArea{display:none}.btn,.b{min-height:40px}.lib{max-height:none}.menu.up{position:static}footer .menu.up .dd{right:0}}
+  .edgrid,#expModal .mb,#libModal .mb{grid-template-columns:minmax(0,1fr)!important}.wgrid,.shots{grid-template-columns:1fr}footer #stArea{display:none}.btn,.b{min-height:40px}.lib{max-height:36vh}#libModal .mf{flex-wrap:wrap}.libadded:not(:empty){flex-basis:100%}.menu.up{position:static}footer .menu.up .dd{right:0}}
 /* phone: the name has its own line, and only the current step is spelled out */
 @media (max-width:600px){.brand{flex-basis:100%}.tools{flex:1;gap:2px}.tools .btn.primary{margin-left:auto}#steps{justify-content:space-between}.step{padding:6px}.step.on{padding-right:11px}.tools{position:relative}header .menu{position:static}.step.done .nn{display:inline}.step.done .num .ic{display:none}.step:not(.on) .sl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #printArea{display:none}
-@media print{@page{size:landscape;margin:8mm}body>*:not(#printArea){display:none!important}html,body{height:auto;background:#fff;display:block}#printArea{display:block!important}#printImg{width:100%;height:auto}}
+@media print{@page{size:landscape;margin:8mm}body>*:not(#printArea){display:none!important}html,body{height:auto;background:#fff;display:block}#printArea{display:block!important}#printImg{display:block;margin:0 auto;max-width:100%;max-height:190mm}}

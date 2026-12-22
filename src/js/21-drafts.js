@@ -43,33 +43,39 @@ function focusItem(id) {
   updateSelTools();
   render();
 }
+// is every square of this opening on a wall?
+function inWallAt(id, x, y, r) {
+  const g = state.grid;
+  return getRots(typeOf(instById(id)))[r].cells.every(([dx, dy]) => x + dx >= 0 && y + dy >= 0 && x + dx < g.cols && y + dy < g.rows && g.cells[(y + dy) * g.cols + x + dx] === 2);
+}
+// The closest place, within about 1.2 m (two squares on coarse grids), where the whole of a door or window is in wall. It turns to suit
+// the wall, with the side it is used from on the floor rather than outside
+function nearestWall(t, x, y, r) {
+  const g = state.grid, rots = getRots(t), limit = Math.max(2, 1.2 / g.cellSize) + 0.5, reach = Math.ceil(limit), from = rots[r] || rots[0];
+  const cx = x + from.w / 2, cy = y + from.h / 2;
+  const at = (x, y) => (x >= 0 && y >= 0 && x < g.cols && y < g.rows ? g.cells[y * g.cols + x] : 0);
+  let best = null;
+  rots.forEach((ro, rr) => {
+    const x0 = Math.round(cx - ro.w / 2), y0 = Math.round(cy - ro.h / 2);
+    for (let yy = y0 - reach; yy <= y0 + reach; yy++)
+      for (let xx = x0 - reach; xx <= x0 + reach; xx++) {
+        if (!ro.cells.every(([dx, dy]) => at(xx + dx, yy + dy) === 2)) continue;
+        const away = Math.abs(xx + ro.w / 2 - cx) + Math.abs(yy + ro.h / 2 - cy);
+        if (away > limit) continue;
+        let cost = away + (rr === r ? 0 : 0.3);
+        if (ro.explicit) cost += 1000 * ro.access.filter(([dx, dy]) => { const v = at(xx + dx, yy + dy); return v === 0 || v === 2; }).length / ro.access.length;
+        if (!best || cost < best.cost) best = { x: xx, y: yy, r: rr, cost };
+      }
+  });
+  return best;
+}
 function snapDraft(id, x, y, r, bypass = false) {
   const it = instById(id),
     t = it && typeOf(it);
   if (!t) return { x, y, r };
   if (bypass || state.settings.snap === false) return { x, y, r };
   if (t.placement === 'wall') {
-    let best = null;
-    const rots = getRots(t);
-    for (let rr = 0; rr < rots.length; rr++) {
-      const ro = rots[rr];
-      for (let yy = y - 2; yy <= y + 2; yy++)
-        for (let xx = x - 2; xx <= x + 2; xx++) {
-          if (
-            !ro.cells.every(
-              ([dx, dy]) =>
-                xx + dx >= 0 &&
-                yy + dy >= 0 &&
-                xx + dx < state.grid.cols &&
-                yy + dy < state.grid.rows &&
-                state.grid.cells[(yy + dy) * state.grid.cols + xx + dx] === 2,
-            )
-          )
-            continue;
-          const cost = Math.abs(xx - x) + Math.abs(yy - y) + (rr === r ? 0 : 0.3);
-          if (!best || cost < best.cost) best = { x: xx, y: yy, r: rr, cost };
-        }
-    }
+    const best = nearestWall(t, x, y, r);
     if (best) return best;
   } else {
     // Gentle edge alignment, at most one grid cell. Alt bypasses it.

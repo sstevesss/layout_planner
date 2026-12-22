@@ -64,6 +64,8 @@
     <section data-steps="1">
       <h2>Floor <button class="btn sm primary" id="btnNewArea2">From measurements…</button></h2>
       <div class="small muted" id="areaInfo"></div>
+      <div class="btnrow" style="margin-top:9px"><button class="btn" id="btnAddDoor" type="button">Add a door</button><button class="btn" id="btnAddWindow" type="button">Add a window</button></div>
+      <div class="sub">Doors and windows are objects set into the wall, so don’t paint them.</div>
       <div class="label">Paint with</div>
       <div class="paints" id="paintTypes">
         <button data-v="1"><span class="sw floor"></span>Floor</button>
@@ -256,20 +258,23 @@
 <div class="mback hidden" id="libModal"><div class="modal" style="width:780px">
   <div class="mh">Add from the library <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb" style="display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:16px">
-    <div class="lib" id="libGrid"></div>
+    <div class="libpick">
+      <input type="search" id="libSearch" aria-label="Search the library" placeholder="Search, for example saw or door" autocomplete="off">
+      <div class="lib" id="libGrid"></div>
+    </div>
     <div>
       <div class="form">
         <label for="libName">Name</label><input type="text" id="libName">
-        <label class="libsz" for="libW">Width (m)</label><input class="libsz" type="number" id="libW" min="0.25" step="0.25">
-        <label class="libsz" for="libD">Depth (m)</label><input class="libsz" type="number" id="libD" min="0.25" step="0.25">
+        <label class="libsz" for="libW">Width (m)</label><input class="libsz" type="number" id="libW" min="0.1" step="0.1">
+        <label class="libsz" for="libD">Depth (m)</label><input class="libsz" type="number" id="libD" min="0.1" step="0.1">
         <div class="libsz small takes" id="libTakes" aria-live="polite"></div>
         <label for="libQty">Quantity</label><input type="number" id="libQty" value="1" min="1" max="50">
       </div>
       <p class="small" id="libDesc" style="line-height:1.45"></p>
-      <p class="small muted" style="line-height:1.45">Width runs along the front, depth is front to back. Sizes are rounded up to whole cells (1 cell = <span id="libCs"></span> m); doors and windows go to the nearest. Use <b>Customise</b> to change the shape, operator space, wall side or exclusion zone.</p>
+      <p class="small muted" style="line-height:1.45">Width runs along the front, depth is front to back. Sizes are rounded up to whole cells (1 cell = <span id="libCs"></span> m); doors and windows go to the nearest width. Use <b>Customise</b> to change the shape, operator space, wall side or exclusion zone.</p>
     </div>
   </div>
-  <div class="mf"><button class="btn" data-close>Cancel</button><button class="btn" id="libCustom">Customise…</button><button class="btn primary" id="libAdd">Add to my objects</button></div>
+  <div class="mf"><span class="libadded small good" id="libAdded" role="status"></span><button class="btn" id="libClose" data-close>Cancel</button><button class="btn" id="libCustom">Customise…</button><button class="btn primary" id="libAdd">Add to my objects</button></div>
 </div></div>
 <!-- Projects -->
 <div class="mback hidden" id="projModal"><div class="modal" style="width:560px">
@@ -288,13 +293,14 @@
   <div class="mh">New floor <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb">
     <div class="form">
-      <label for="naL">Length (m)</label><input type="number" id="naL" value="12" min="0.5" step="0.5">
-      <label for="naW">Width (m)</label><input type="number" id="naW" value="8" min="0.5" step="0.5">
-      <label for="naCS">Cell size</label><select id="naCS"><option value="0.25">0.25 m (fine)</option><option value="0.5" selected>0.5 m (recommended)</option><option value="1">1 m (coarse)</option></select>
+      <label for="naL">Length (m)</label><input type="number" id="naL" value="12" min="0.5" step="0.1">
+      <label for="naW">Width (m)</label><input type="number" id="naW" value="8" min="0.5" step="0.1">
+      <label for="naCS">Cell size</label><select id="naCS"><option value="0.1">0.1 m (very fine)</option><option value="0.25">0.25 m (fine)</option><option value="0.5" selected>0.5 m (recommended)</option><option value="1">1 m (coarse)</option></select>
       <label>Spare margin</label><div class="row"><input type="number" id="naM" aria-label="Spare margin in cells" value="4" min="0" max="40"> <span class="muted small">cells around it, to extend later</span></div>
       <label></label><label class="row" style="color:var(--ink);cursor:pointer"><input type="checkbox" id="naWalls" checked> Enclose with walls</label>
     </div>
-    <p class="small muted" id="naNote"></p>
+    <div class="btnrow" id="naExact"></div>
+    <p class="small muted" id="naNote" aria-live="polite"></p>
   </div>
   <div class="mf"><button class="btn" data-close>Cancel</button><button class="btn primary" id="naCreate">Create floor</button></div>
 </div></div>
@@ -381,13 +387,15 @@
     <h3>1 · Floor</h3>
     <ul>
       <li><b>From measurements…</b> makes a walled rectangle. Paint over it to add doorways, pillars, alcoves or extensions. <b>Fill rect</b> and <b>Outline rect</b> are the fastest tools.</li>
+      <li><b>Add a door</b> and <b>Add a window</b> put an object into the wall: add it, then click a wall. Don’t paint doors.</li>
+      <li>For sizes such as 6.2 × 4.1 m, <b>From measurements…</b> offers the square size that draws them exactly. Very small squares make finding layouts slower.</li>
       <li><b>Green walkway</b> marks pedestrian routes. The walkway setting decides how hard paths stick to them: Off (shown only), Prefer, or Must (forklift yards). Advanced has six levels, a minimum walkway width and diagonal walking.</li>
       <li><b>Site plan</b>: load an image (screenshot a PDF first), press <b>Set scale</b>, click two points a known distance apart and type the distance. <b>Move</b> drags it, <b>Fit canvas</b> grows the grid to cover it.</li>
       <li><b>Named areas</b>: add one, press <b>Paint</b> and paint it on. Link objects to it in the object editor.</li>
     </ul>
     <h3>2 · Objects</h3>
     <ul>
-      <li><b>From library</b> adds common items (benches, racking, bins, press, charger, door…) with sensible operator spaces and exclusion zones. Type the size and quantity.</li>
+      <li><b>From library</b> adds common items (benches, racking, bins, press, charger, door…) with sensible operator spaces and exclusion zones. Search it, type the size and quantity, and add several before closing.</li>
       <li><b>Draw your own</b> or <b>Customise…</b> opens the editor: paint the body, operator space, wall side and exclusion zone, or use the side buttons.</li>
       <li>To start or finish jobs at a doorway, add a <b>Door</b>, place it in the doorway and pin it.</li>
     </ul>
@@ -408,7 +416,7 @@
     </ul>
     <h3>6 · Share</h3>
     <ul>
-      <li><b>Share</b> makes a one-page sheet with a legend, scale bar and walking figures. Pick a saved layout under <b>Compare with</b> for a before-and-after.</li>
+      <li><b>Share</b> makes a one-page sheet with a legend, scale bar, walking figures and the sizes of the room and objects. <b>Show gaps</b> adds the distances between things. Pick a saved layout under <b>Compare with</b> for a before-and-after.</li>
       <li><b>Save a project file</b> (Menu, or <kbd>Ctrl</kbd>+<kbd>S</kbd>) downloads everything. The browser also autosaves, but the file is your real backup.</li>
     </ul>
     <h3>Your projects</h3>
@@ -466,6 +474,7 @@
       <div class="label" style="margin-top:0">Title</div><input type="text" id="exTitle" aria-label="Title" style="width:100%">
       <div class="label">Layout</div><select id="exMain" aria-label="Layout" style="width:100%"></select>
       <div class="label">Compare with (shown as “Before”)</div><select id="exBefore" aria-label="Compare with" style="width:100%"></select>
+      <div class="small amber" id="exWarn" role="status"></div>
       <div class="label">Show</div>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exPaths" checked> Walking paths</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exZones" checked> Named areas</label>
@@ -473,7 +482,9 @@
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exPlan"> Site plan</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exLegend" checked> Legend</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exClear"> Largest clear area</label>
-      <p class="small muted">Tip: save the messy “before” layout in step 3, then compare it with the applied option.</p>
+      <label class="row" style="cursor:pointer"><input type="checkbox" id="exSizes" checked> Sizes of objects and room</label>
+      <label class="row" style="cursor:pointer"><input type="checkbox" id="exGaps"> Show gaps</label>
+      <p class="small muted">Tip: for a before-and-after, save your layout as a ‘Before’ in step 3, then change it.</p>
     </div>
     <div><div id="exPrevWrap"><canvas id="exPrev"></canvas></div><div class="small muted" id="exInfo" style="margin-top:6px"></div></div>
   </div>

@@ -2,7 +2,7 @@
 function exportSources() {
   const o = [{ key: 'current', label: 'Current layout' }];
   if (ui.results && !resultsStale()) ui.results.list.forEach((r, i) => o.push({ key: 'opt:' + i, label: 'Option ' + (i + 1) }));
-  state.snapshots.forEach(sn => o.push({ key: 'snap:' + sn.id, label: 'Saved: ' + sn.name }));
+  state.snapshots.forEach(sn => o.push({ key: 'snap:' + sn.id, label: autoSaved(sn) ? `Saved by the planner before a change, ${whenText(sn.created)}` : 'Saved: ' + sn.name }));
   return o;
 }
 function mapFor(key) {
@@ -25,7 +25,8 @@ function openExport() {
   const opt = (sel) => src.map(o => `<option value="${o.key}" ${o.key === sel ? 'selected' : ''}>${esc(o.label)}</option>`).join('');
   let main = 'current';
   if (ui.preview && ui.preview.kind === 'opt') main = 'opt:' + ui.preview.idx;
-  const befores = state.snapshots.filter(sn => mapKey(snapMap(sn)) !== mapKey(mapFor(main)));
+  // only ever compared with something of their own choosing
+  const befores = state.snapshots.filter(sn => ownBefore(sn) && mapKey(snapMap(sn)) !== mapKey(mapFor(main)));
   const before = befores.length ? 'snap:' + befores[befores.length - 1].id : '';
   $('#exMain').innerHTML = opt(main);
   $('#exBefore').innerHTML = '<option value="">Nothing (single layout)</option>' + opt(before);
@@ -36,7 +37,7 @@ function openExport() {
 }
 function exportOpts() {
   return { main: $('#exMain').value, before: $('#exBefore').value || null, title: $('#exTitle').value.trim() || state.name,
-    paths: $('#exPaths').checked, zones: $('#exZones').checked, grid: $('#exGrid').checked, plan: $('#exPlan').checked, legend: $('#exLegend').checked, clear: $('#exClear').checked };
+    paths: $('#exPaths').checked, zones: $('#exZones').checked, grid: $('#exGrid').checked, plan: $('#exPlan').checked, legend: $('#exLegend').checked, clear: $('#exClear').checked, sizes: $('#exSizes').checked, gaps: $('#exGaps').checked };
 }
 let exTimer = null;
 function updateExportPreview() {
@@ -44,6 +45,7 @@ function updateExportPreview() {
   exTimer = setTimeout(() => {
     const o = exportOpts();
     if (o.before === o.main) { $('#exInfo').innerHTML = '<span class="amber">“Compare with” is the same layout. Pick another, or choose Nothing.</span>'; }
+    $('#exWarn').textContent = exportWarning(o);
     const c = composeExport(o), p = $('#exPrev');
     p.width = c.width; p.height = c.height;
     p.getContext('2d').drawImage(c, 0, 0);
@@ -56,11 +58,12 @@ function composeExportBase(o) {
   const panels = keys.map((k, i) => { const map = mapFor(k), ev = evalFor(map); return { key: k, map, ev, label: labelFor(k), role: keys.length > 1 ? (i ? 'After' : 'Before') : '', total: measurable(ev) ? ev.total : null }; });
   const bb = contentBBox(), bw = bb.x1 - bb.x0 + 1, bh = bb.y1 - bb.y0 + 1;
   const px = Math.max(6, Math.min(40, Math.floor((keys.length > 1 ? 820 : 1400) / bw)));
-  const pw = bw * px, ph = bh * px, M = 36, GAP = 40, HEAD = 88, PT = 72, SB = 40;
+  const pw = bw * px, ph = bh * px, M = 36, GAP = 40, HEAD = 88, PT = o.sizes ? 94 : 72, SB = 40;
   const W = Math.max(1100, M * 2 + pw * keys.length + GAP * (keys.length - 1));
   const tmp = document.createElement('canvas').getContext('2d');
   const legend = o.legend ? buildLegend(panels, tmp) : null;
-  const H = HEAD + 20 + PT + ph + SB + (legend ? legend.h + 16 : 0) + 34;
+  const sizes = o.sizes ? sizeRows(panels[panels.length - 1].map) : null, table = sizes?.length ? sizeTableHeight(sizes) : 0;
+  const H = HEAD + 20 + PT + ph + SB + (legend ? legend.h + 16 : 0) + table + 34;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const G = c.getContext('2d');
   G.fillStyle = '#fff'; G.fillRect(0, 0, W, H);
@@ -114,12 +117,16 @@ function composeExportBase(o) {
     G.fillText(st2, x, y0 + 58, pw);
     G.save(); G.translate(x, y0 + PT); G.beginPath(); G.rect(0, 0, pw, ph); G.clip(); G.translate(-bb.x0 * px, -bb.y0 * px);
     drawScene(G, px, { items: itemsFor(p.map, false), ev: p.ev, paths: o.paths, zones: o.zones, grid: o.grid, plan: o.plan, clear: o.clear });
+    if (o.gaps) drawGaps(G, px, itemsFor(p.map, false));
     G.restore();
+    if (o.sizes) drawRoomSize(G, x, y0 + PT, px, bb);
     G.strokeStyle = '#9ca3af'; G.lineWidth = 1; G.strokeRect(x + 0.5, y0 + PT + 0.5, pw - 1, ph - 1);
     scaleBar(G, x, y0 + PT + ph + 22, px, pw);
     x += pw + GAP;
   }
   if (legend) legend.draw(G, M, y0 + PT + ph + SB + 8, W - 2 * M);
+  if (table) drawSizeTable(G, M, y0 + PT + ph + SB + (legend ? legend.h + 16 : 0) + 4, W - 2 * M, sizes,
+    'SIZES AND NUMBERS' + (keys.length > 1 ? ` (${panels[1].label})` : ''), o.gaps);
   G.fillStyle = '#9ca3af'; G.font = '11px Segoe UI, Arial, sans-serif'; G.textAlign = 'left';
   G.fillText('Generated with the 5S Layout Planner. Walking distances follow walkable paths between operator spaces, weighted by job frequency.', M, H - 14);
   return c;
@@ -266,4 +273,161 @@ function printExport() {
   const c = composeExport(exportOpts()), img = $('#printImg');
   img.onload = () => { img.onload = null; setTimeout(() => window.print(), 50); };
   img.src = c.toDataURL('image/png');
+}
+/* ---------- sizes and gaps on the sheet. Both can be switched off, which leaves the sheet as it was ---------- */
+const FLOORISH = v => v === 1 || v === 3 || v === 4;
+// a ‘Before’ the person saved themselves: not one the planner or an example saved for them
+const autoSaved = sn => /^Before optimise/.test(sn.name);
+const ownBefore = sn => /before/i.test(sn.name) && !autoSaved(sn) && sn.name !== 'Current state (before 5S)';
+const whenText = iso => { const d = new Date(iso); return `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`; };
+
+// inside the walls: the box round everything that is floor
+function roomBox() {
+  const { cols, cells } = state.grid;
+  let x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
+  cells.forEach((v, i) => { if (!FLOORISH(v)) return; const x = i % cols, y = (i - x) / cols; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+  return x1 < 0 ? null : { x0, y0, x1, y1 };
+}
+// one row for each kind of object: its size, how many are drawn, and how many are put aside
+function sizeRows(map) {
+  const cs = state.grid.cellSize, drawn = instList(map).filter(i => map[i.id]);
+  return state.types.map(t => {
+    const on = drawn.filter(i => i.typeId === t.id).length, aside = state.instances.filter(i => i.typeId === t.id && !map[i.id]).length;
+    if (!on && !aside) return null;
+    const s = realSize(t), w = Math.max(...t.cells.map(c => c[0])) - Math.min(...t.cells.map(c => c[0])) + 1,
+      d = Math.max(...t.cells.map(c => c[1])) - Math.min(...t.cells.map(c => c[1])) + 1;
+    let size = s ? sizeText(s.w, s.d) : sizeText(w * cs, d * cs) + (t.cells.length === w * d ? '' : ' overall');
+    if (t.placement === 'wall') size = `${fmtSize(s ? s.w : w * cs)} m wide`;
+    return { name: t.name, color: t.color, size, on, aside };
+  }).filter(Boolean);
+}
+const SIZE_COLS = 3, SIZE_ROW = 20;
+const sizeTableHeight = rows => 52 + Math.ceil(rows.length / SIZE_COLS) * SIZE_ROW;
+function drawSizeTable(G, x, y, w, rows, heading, gaps) {
+  const col = w / SIZE_COLS;
+  G.textBaseline = 'middle'; G.textAlign = 'left';
+  G.fillStyle = '#4b5563'; G.font = '700 12px Segoe UI, Arial, sans-serif';
+  G.fillText(heading, x, y + 6);
+  rows.forEach((r, i) => {
+    const cx = x + (i % SIZE_COLS) * col, cy = y + 28 + Math.floor(i / SIZE_COLS) * SIZE_ROW;
+    G.fillStyle = r.color; G.fillRect(cx, cy - 6, 12, 12); G.strokeStyle = '#111827'; G.lineWidth = 1; G.strokeRect(cx + 0.5, cy - 5.5, 11, 11);
+    G.fillStyle = '#111827'; G.font = '13px Segoe UI, Arial, sans-serif';
+    G.textAlign = 'left'; G.fillText(r.name, cx + 18, cy, col * 0.42);
+    G.fillText(r.size, cx + 24 + col * 0.42, cy, col * 0.32);
+    G.textAlign = 'right'; G.fillText(`×${r.on}` + (r.aside ? ` (+${r.aside} put aside)` : ''), cx + col - 16, cy, col * 0.26 - 24);
+  });
+  G.textAlign = 'left'; G.fillStyle = '#4b5563'; G.font = '12px Segoe UI, Arial, sans-serif';
+  G.fillText('Sizes are width × depth. The drawing rounds them up to whole squares.' + (gaps ? ' Gaps are measured between the drawn squares.' : ''), x, y + 34 + Math.ceil(rows.length / SIZE_COLS) * SIZE_ROW, w);
+  G.textBaseline = 'alphabetic';
+}
+// the room's overall length above its picture, and width down the left
+function drawRoomSize(G, x, y, px, bb) {
+  const r = roomBox(); if (!r) return;
+  const cs = state.grid.cellSize, a = x + (r.x0 - bb.x0) * px, b = x + (r.x1 + 1 - bb.x0) * px, c = y + (r.y0 - bb.y0) * px, d = y + (r.y1 + 1 - bb.y0) * px;
+  const ty = y - 8, lx = x - 9;
+  G.strokeStyle = '#111827'; G.lineWidth = 1.5;
+  G.beginPath();
+  G.moveTo(a, ty); G.lineTo(b, ty); G.moveTo(a, ty - 5); G.lineTo(a, ty + 5); G.moveTo(b, ty - 5); G.lineTo(b, ty + 5);
+  G.moveTo(lx, c); G.lineTo(lx, d); G.moveTo(lx - 5, c); G.lineTo(lx + 5, c); G.moveTo(lx - 5, d); G.lineTo(lx + 5, d);
+  G.stroke();
+  G.fillStyle = '#111827'; G.font = '700 13px Segoe UI, Arial, sans-serif'; G.textAlign = 'center'; G.textBaseline = 'alphabetic';
+  G.fillText(`${fmtSize((r.x1 - r.x0 + 1) * cs)} m`, (a + b) / 2, ty - 5);
+  G.save(); G.translate(lx - 6, (c + d) / 2); G.rotate(-Math.PI / 2); G.fillText(`${fmtSize((r.y1 - r.y0 + 1) * cs)} m`, 0, 0); G.restore();
+  G.textAlign = 'left';
+}
+
+// The clear distance from each side of each object to the next thing that way: a wall, the edge of the floor
+// or another object. Measured in whole squares, as drawn. Openings in walls are part of the wall.
+const GAP_MAX_M = 3;
+function gapMap(items) {
+  const { cols, rows, cells } = state.grid, occ = new Int32Array(cols * rows).fill(-1);
+  const solid = items.filter(o => o.t.placement !== 'wall' && !o.t.door);
+  solid.forEach((o, n) => o.ro.cells.forEach(([dx, dy]) => { const x = o.x + dx, y = o.y + dy; if (x >= 0 && y >= 0 && x < cols && y < rows) occ[y * cols + x] = n; }));
+  const blocked = (x, y) => x < 0 || y < 0 || x >= cols || y >= rows || !FLOORISH(cells[y * cols + x]) || occ[y * cols + x] >= 0;
+  return { solid, blocked };
+}
+function findGaps(items) {
+  const cs = state.grid.cellSize, { solid, blocked } = gapMap(items), found = new Map();
+  solid.forEach(o => {
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const across = dx !== 0, edge = new Map();   // for each row (or column) of the object, its outermost square that way
+      for (const [cx, cy] of o.ro.cells) {
+        const x = o.x + cx, y = o.y + cy, line = across ? y : x, at = across ? x : y, way = across ? dx : dy;
+        if (!edge.has(line) || (at - edge.get(line)) * way > 0) edge.set(line, at);
+      }
+      let best = Infinity, lines = [];
+      for (const [line, at] of edge) {
+        let n = 0;
+        const way = across ? dx : dy;
+        while (n * cs < GAP_MAX_M && !blocked(across ? at + way * (n + 1) : line, across ? line : at + way * (n + 1))) n++;
+        if (n < best) { best = n; lines = []; }
+        if (n === best) lines.push({ line, at });
+      }
+      if (!best || best * cs >= GAP_MAX_M - 1e-9) continue;
+      const way = across ? dx : dy, from = way > 0 ? lines[0].at + 1 : lines[0].at - best;
+      lines = lines.filter(l => (way > 0 ? l.at + 1 : l.at - best) === from).map(l => l.line).sort((a, b) => a - b);
+      const id = `${across ? 'h' : 'v'}:${from}:${best}:`;
+      // the same space seen from the object on the other side is one gap
+      if (![...found.keys()].some(k => k.startsWith(id) && found.get(k).lines.some(l => lines.includes(l))))
+        found.set(id + lines[0], { across, from, n: best, m: best * cs, lines });
+    }
+  });
+  return [...found.values()].sort((a, b) => a.m - b.m || a.from - b.from || a.lines[0] - b.lines[0]);
+}
+// Draws the gaps over a picture whose top left square is (0, 0) at x, y. The smallest go first, and one whose
+// number has no clear space to sit in, or would run into another, is left out. Returns those drawn
+function drawGaps(G, px, items) {
+  const { blocked } = gapMap(items), used = [], drawn = [];
+  const hits = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  const clear = box => {
+    for (let y = Math.floor((box.y + 1) / px); y <= Math.floor((box.y + box.h - 1) / px); y++)
+      for (let x = Math.floor((box.x + 1) / px); x <= Math.floor((box.x + box.w - 1) / px); x++) if (blocked(x, y)) return false;
+    return !used.some(u => hits(u, box));
+  };
+  G.save();
+  G.font = '700 12px Segoe UI, Arial, sans-serif'; G.textAlign = 'center'; G.textBaseline = 'middle';
+  for (const g of findGaps(items)) {
+    const text = `${fmtSize(g.m)} m`, long = Math.ceil(G.measureText(text).width) + 6, short = 15;
+    const mid = (g.lines[0] + g.lines[g.lines.length - 1]) / 2;
+    let at = null;
+    for (const line of [...g.lines].sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))) {
+      const u = (g.from + g.n / 2) * px, v = (line + 0.5) * px;
+      const a = g.from * px, b = (g.from + g.n) * px;
+      const rule = g.across ? { x: a, y: v - 1, w: b - a, h: 2 } : { x: v - 1, y: a, w: 2, h: b - a };
+      if (used.some(o => hits(o, rule))) continue;
+      // upright across a narrow gap when flat would not fit
+      for (const turned of g.across ? [false, true] : [false]) {
+        const w = turned ? short : long, h = turned ? long : short;
+        const box = g.across ? { x: u - w / 2, y: v - h / 2, w, h } : { x: v - w / 2, y: u - h / 2, w, h };
+        if ((g.across ? w : h) + 4 <= b - a && clear(box)) { at = { box, turned, a, b, v }; break; }
+      }
+      if (at) break;
+    }
+    if (!at) continue;
+    const { box, turned, a, b, v } = at, t = Math.min(4, px / 2);
+    G.strokeStyle = '#111827'; G.lineWidth = 1;
+    G.beginPath();
+    if (g.across) { G.moveTo(a, v); G.lineTo(b, v); G.moveTo(a + 0.5, v - t); G.lineTo(a + 0.5, v + t); G.moveTo(b - 0.5, v - t); G.lineTo(b - 0.5, v + t); }
+    else { G.moveTo(v, a); G.lineTo(v, b); G.moveTo(v - t, a + 0.5); G.lineTo(v + t, a + 0.5); G.moveTo(v - t, b - 0.5); G.lineTo(v + t, b - 0.5); }
+    G.stroke();
+    G.fillStyle = '#fff'; G.fillRect(box.x, box.y, box.w, box.h);
+    G.fillStyle = '#111827';
+    G.save(); G.translate(box.x + box.w / 2, box.y + box.h / 2); if (turned) G.rotate(-Math.PI / 2); G.fillText(text, 0, 1); G.restore();
+    used.push(box, g.across ? { x: a, y: v - 1, w: b - a, h: 2 } : { x: v - 1, y: a, w: 2, h: b - a });
+    drawn.push({ ...g, text, box });
+  }
+  G.restore();
+  return drawn;
+}
+// Shown in the Share window before anything is downloaded: why a sheet will be a rough draft
+function exportWarning(o) {
+  const out = [], two = o.before && o.before !== o.main;
+  const things = k => errorsOf(mapIssues(k)).length, many = n => `${n} thing${n > 1 ? 's' : ''} to fix`;
+  const a = two ? things(o.before) : 0, b = things(o.main);
+  if (a) out.push(`The ‘Before’ has ${many(a)}.`);
+  if (b) out.push(`This layout has ${many(b)}.`);
+  const stale = [o.main, ...(two ? [o.before] : [])].some(k => { const sn = state.snapshots.find(s => 'snap:' + s.id === k); return sn?.v8meta && !sameModel(sn.v8meta); });
+  if (a || b) out.push('The sheet will be marked as a rough draft, without walking figures.');
+  else if (stale) out.push('The objects or jobs have changed since a layout was saved, so the sheet leaves out the walking figures.');
+  return out.join(' ');
 }

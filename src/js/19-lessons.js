@@ -20,9 +20,10 @@ const LIB_WORDS = { bench: ['a workbench', '2 workbenches'], rack: ['racking'], 
 function libLesson(key, qty = 1) {
   const p = LIBRARY.find(p => p.key === key), what = LIB_WORDS[key][qty > 1 ? 1 : 0];
   const have = () => state.types.filter(t => t.libraryKey === key).reduce((n, t) => n + t.qty, 0);
+  const done = () => 'Added. The library stays open for adding more. Click <b>Done</b> to close it.';
   return { title: `Add ${what}`, enter: () => goStep(2),
-    text: () => !isOpen('#libModal') ? (have() >= qty ? `Added. Look at the floor, then click Next.` : `Click <b>From library</b> to add ${what}. New things go on the floor if there is room. Doors, and anything that does not fit, wait in <b>Put aside</b>.`) : libSel.key !== key ? `Choose <b>${p.name}</b> in the library.` : +$('#libQty').value < qty ? `Set <b>Quantity</b> to <b>${qty}</b>.` : `Click <b>Add to my objects</b>.`,
-    target: () => !isOpen('#libModal') ? $('#btnLib') : libSel.key !== key ? tq(`.libitem[data-k="${key}"]`) : +$('#libQty').value < qty ? $('#libQty') : $('#libAdd'),
+    text: () => isOpen('#libModal') && have() >= qty ? done() : !isOpen('#libModal') ? (have() >= qty ? `Added. Look at the floor, then click Next.` : `Click <b>From library</b> to add ${what}. New things go on the floor if there is room. Doors, and anything that does not fit, wait in <b>Put aside</b>.`) : libSel.key !== key ? `Choose <b>${p.name}</b> in the library.` : +$('#libQty').value < qty ? `Set <b>Quantity</b> to <b>${qty}</b>.` : `Click <b>Add to my objects</b>.`,
+    target: () => isOpen('#libModal') && have() >= qty ? $('#libClose') : !isOpen('#libModal') ? $('#btnLib') : libSel.key !== key ? tq(`.libitem[data-k="${key}"]`) : +$('#libQty').value < qty ? $('#libQty') : $('#libAdd'),
     check: () => !isOpen('#libModal') && have() >= qty,
     doit: () => { if (have() < qty) lessonAdd(key, qty - have()); }
   };
@@ -331,7 +332,7 @@ function advancedLesson(course) {
       ),
       {
         ...libLesson('pedestrian'),
-        text: () => !isOpen('#libModal') ? (door() ? 'Added. It waits in <b>Put aside</b>, because the planner doesn’t guess where doors go. Click Next.' : 'Click <b>From library</b> to add a pedestrian door.') : libSel.key !== 'pedestrian' ? 'Choose <b>Pedestrian door</b> in the library.' : 'Click <b>Add to my objects</b>.',
+        text: () => isOpen('#libModal') && door() ? 'Added. Click <b>Done</b> to close the library.' : !isOpen('#libModal') ? (door() ? 'Added. It waits in <b>Put aside</b>, because the planner doesn’t guess where doors go. Click Next.' : 'Click <b>From library</b> to add a pedestrian door.') : libSel.key !== 'pedestrian' ? 'Choose <b>Pedestrian door</b> in the library.' : 'Click <b>Add to my objects</b>.',
       },
       {
         title: 'Put the door in a wall',
