@@ -1,10 +1,32 @@
 /* ---------- undo ---------- */
 const undoStack = [], redoStack = [];
-function pushUndo() { undoStack.push(JSON.stringify(serialize(true))); if (undoStack.length > 60) undoStack.shift(); redoStack.length = 0; updateUndoBtns(); }
+// Undo entries leave the site plan picture out. Each picture is kept here once, and entries name it
+const pictures = new Map(), pictureIds = new Map();
+let pictureNo = 0;
+let nudgeRun = null;   // arrow presses that share one undo step
+function undoEntry() {
+  const o = serialize(true), src = state.bg && state.bg.src;
+  if (src && o.sitePlan) {
+    let id = pictureIds.get(src);
+    if (!id) { id = 'p' + ++pictureNo; pictureIds.set(src, id); pictures.set(id, src); }
+    o.sitePlan.pic = id;
+  }
+  return JSON.stringify(o);
+}
+// forget pictures that no undo or redo entry names, counting those a lesson has set aside
+function prunePictures() {
+  const used = new Set();
+  for (const list of [undoStack, redoStack, tut?.undo || [], tut?.redo || []])
+    for (const s of list) { const at = s.lastIndexOf('"pic":"'); if (at >= 0) used.add(s.slice(at + 7, s.indexOf('"', at + 7))); }
+  for (const [id, src] of pictures) if (!used.has(id)) { pictures.delete(id); pictureIds.delete(src); }
+}
+function pushUndo() { undoStack.push(undoEntry()); if (undoStack.length > 60) undoStack.shift(); redoStack.length = 0; nudgeRun = null; prunePictures(); updateUndoBtns(); }
 function undo() {
   if (!undoStack.length) return toast('Nothing to undo');
-  redoStack.push(JSON.stringify(serialize(true)));
+  redoStack.push(undoEntry());
   restoreFrom(undoStack.pop());
+  nudgeRun = null;
+  prunePictures();
   updateUndoBtns();
   toast('Undone');
 }

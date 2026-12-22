@@ -3,17 +3,11 @@ function boot() {
   wire();
   wireV5();
   wireTutorial();
-  let restored = false;
-  try {
-    const raw = localStorage.getItem(LS_KEY);
-    if (raw) { loadState(deserialize(JSON.parse(raw)), { fit: true }); restored = true; }
-  } catch (e) { restored = false; }
-  if (!restored) {
-    state = blankState();
-    state.grid = makeRectArea(12, 8, 0.5, 4, true);
-    loadState(state, { fit: true });
-    setTimeout(() => openModal('#welcomeModal'), 250);
-  } else setTimeout(() => toast('Welcome back. Your last project is open'), 300);
+  wireProjects();
+  const found = startProjects(), restored = found === 'opened';
+  if (found === 'unreadable') setTimeout(() => dialog({ title: 'Your last project could not be read', msg: 'It has been left where it is, untouched. You are starting with an empty floor.', cancelText: null }), 250);
+  else if (!restored) setTimeout(() => openModal('#welcomeModal'), 250);
+  else setTimeout(() => toast('Welcome back. Your last project is open'), 300);
   setMode('arrange');
   goStep(!restored || !state.types.length ? (restored ? 2 : 1) : state.instances.some(i => i.placed) ? 3 : 2);
   try {
@@ -23,9 +17,14 @@ function boot() {
       b.className = 'btn';
       b.type = 'button';
       b.textContent = 'Bring back the project you had before the lesson';
-      b.onclick = () => {
+      // it never takes the place of another project: it opens as its own if the open one differs
+      b.onclick = async () => {
         try {
-          loadState(deserialize(JSON.parse(saved)), { fit: true });
+          const data = JSON.parse(saved), s = deserialize(data);
+          flushSave();
+          if (contentOf(data) === contentOf(serialize())) toast('That project is already open');
+          else if (await makeRoom()) showState(s, true);
+          else return;
           sessionStorage.removeItem(LESSON_RECOVERY);
           b.remove();
         } catch (e) {

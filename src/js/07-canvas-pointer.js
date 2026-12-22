@@ -48,6 +48,41 @@ function ghostFor(id, c, r) {
   const ro = getRots(typeById(instById(id).typeId))[r];
   return { x: c.x - Math.floor((ro.w - 1) / 2), y: c.y - Math.floor((ro.h - 1) / 2) };
 }
+/* ---------- staying on the drawing ---------- */
+const between = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+function bodyBox(it, r) {
+  const c = getRots(typeOf(it))[r].cells, xs = c.map(p => p[0]), ys = c.map(p => p[1]);
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+}
+const fitsDrawing = (it, r) => { const b = bodyBox(it, r); return b.x1 - b.x0 < state.grid.cols && b.y1 - b.y0 < state.grid.rows; };
+// the nearest square to x,y where the whole body is on the drawing
+function onDrawing(it, x, y, r) {
+  const b = bodyBox(it, r), g = state.grid;
+  return { x: between(x, -b.x0, g.cols - 1 - b.x1), y: between(y, -b.y0, g.rows - 1 - b.y1) };
+}
+// How much of the move dx,dy these can all make together, so a group keeps its shape. `r` is the turn each
+// will have. Something already outside (from an older file) may come in, but never go further out
+function keepOnDrawing(moves, dx, dy) {
+  const { cols, rows } = state.grid;
+  let left = -Infinity, right = Infinity, up = -Infinity, down = Infinity;
+  for (const { it, r = it.r } of moves) {
+    const now = bodyBox(it, it.r), then = bodyBox(it, r);
+    let l = -it.x - then.x0, rt = cols - 1 - it.x - then.x1, u = -it.y - then.y0, d = rows - 1 - it.y - then.y1;
+    if (it.x + now.x0 < 0) l = Math.min(l, 0);
+    if (it.x + now.x1 >= cols) rt = Math.max(rt, 0);
+    if (it.y + now.y0 < 0) u = Math.min(u, 0);
+    if (it.y + now.y1 >= rows) d = Math.max(d, 0);
+    left = Math.max(left, l); right = Math.min(right, rt); up = Math.max(up, u); down = Math.min(down, d);
+  }
+  return [between(dx, left, right) || 0, between(dy, up, down) || 0];
+}
+// where a drag would really end up
+function dragTarget(d, x, y) {
+  const it = instById(d.id), ids = selection.has(d.id) ? [...selection] : [d.id];
+  const moves = ids.map(instById).filter(o => o && o.placed).map(o => ({ it: o, r: o.id === d.id ? d.r : o.r }));
+  const [dx, dy] = keepOnDrawing(moves, x - it.x, y - it.y);
+  return { x: it.x + dx, y: it.y + dy };
+}
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
@@ -57,7 +92,7 @@ cv.addEventListener('pointerdown', e => {
   if (ui.preview) return toast('You are viewing another layout. Apply it, or go back to yours, to edit.');
   if (ui.placing) {
     // Touch has no hover, so put the ghost where the finger lands first
-    if (e.pointerType && e.pointerType !== 'mouse') { const p = ui.placing, gp = ghostFor(p.id, c, p.r); Object.assign(p, gp, { hasPos: true, cell: c }); p.ok = canPlace(p.id, p.x, p.y, p.r); }
+    if (e.pointerType && e.pointerType !== 'mouse') { const p = ui.placing, gp = ghostFor(p.id, c, p.r); Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r), { hasPos: true, cell: c }); p.ok = canPlace(p.id, p.x, p.y, p.r); }
     dropPlacing(); return;
   }
   if (ui.mode === 'paint') {
@@ -92,12 +127,13 @@ window.addEventListener('pointermove', e => {
     const d = ui.drag;
     if (!d.moved && (c.x !== d.start.x || c.y !== d.start.y)) d.moved = true;
     if (d.moved) {
-      const snapped = snapDraft(d.id,c.x-d.offX,c.y-d.offY,d.r,e.altKey); const nx=snapped.x,ny=snapped.y;d.r=snapped.r;
+      const snapped = snapDraft(d.id,c.x-d.offX,c.y-d.offY,d.r,e.altKey); d.r=snapped.r; const { x: nx, y: ny } = dragTarget(d, snapped.x, snapped.y);
       if (nx !== d.x || ny !== d.y || !d.fresh) { d.x = nx; d.y = ny; d.why = placeReason(d.id, nx, ny, d.r); d.ok = !d.why; d.fresh = true; }
       render();
     }
   } else if (ui.placing && e.target === cv) {
-    const p = ui.placing, gp0=ghostFor(p.id,c,p.r),gpos=snapDraft(p.id,gp0.x,gp0.y,p.r,e.altKey);p.r=gpos.r;
+    const p = ui.placing, gp0=ghostFor(p.id,c,p.r),gsnap=snapDraft(p.id,gp0.x,gp0.y,p.r,e.altKey);p.r=gsnap.r;
+    const gpos = onDrawing(instById(p.id), gsnap.x, gsnap.y, p.r);
     if (gpos.x !== p.x || gpos.y !== p.y || !p.hasPos) { p.x = gpos.x; p.y = gpos.y; p.hasPos = true; p.ok = canPlace(p.id, p.x, p.y, p.r); p.cell = c; render(); }
   } else if (ui.mode === 'arrange' && e.target === cv && !ui.preview) {
     const h = inBounds(c) ? instanceAt(c) : null;
@@ -141,6 +177,8 @@ function startPlacing(typeId) {
 function dropPlacing() {
   const p = ui.placing;
   if (!p.hasPos) return;
+  if (!fitsDrawing(instById(p.id), p.r)) return toast('That is bigger than the drawing. Turn it, or make the drawing bigger.');
+  Object.assign(p, onDrawing(instById(p.id), p.x, p.y, p.r));
   if (!p.ok && state.settings.strictDrops) return toast('Cannot place there: ' + whyText(placeReason(p.id, p.x, p.y, p.r)));
   pushUndo();
   const it = instById(p.id); it.x = p.x; it.y = p.y; it.r = p.r; it.placed = true;
@@ -151,12 +189,17 @@ function stopPlacing() { ui.placing = null; cv.style.cursor = ui.mode === 'paint
 function rotateSelected() {
   const items = selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean);
   if (!items.length) return;
-  pushUndo();
+  const turns = [];
   for (const it of items) {
-    const rots = getRots(typeOf(it));
-    const nr = (it.r + 1) % rots.length;
-    if (!state.settings.strictDrops || canPlace(it.id, it.x, it.y, nr)) it.r = nr;
+    const nr = (it.r + 1) % getRots(typeOf(it)).length;
+    if (nr === it.r || (it.placed && !fitsDrawing(it, nr))) continue;
+    // a turn near the edge slides the object back onto the drawing
+    const at = it.placed ? onDrawing(it, it.x, it.y, nr) : { x: it.x, y: it.y };
+    if (!state.settings.strictDrops || canPlace(it.id, at.x, at.y, nr)) turns.push([it, { ...at, r: nr }]);
   }
+  if (!turns.length) return;
+  pushUndo();
+  turns.forEach(([it, to]) => Object.assign(it, to));
   refreshAll();
 }
 

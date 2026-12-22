@@ -33,6 +33,9 @@
     <div class="menu">
       <button class="b" type="button" title="New, open, save, examples and settings" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-more"/></svg>Menu</button>
       <div class="dd right">
+        <button type="button" id="btnProjects"><svg class="ic"><use href="#i-library"/></svg>My projects…</button>
+        <button type="button" id="btnNewProject"><svg class="ic"><use href="#i-new"/></svg>New project</button>
+        <hr>
         <button type="button" id="btnNewArea"><svg class="ic"><use href="#i-new"/></svg>New floor from measurements…</button>
         <button type="button" id="btnImport"><svg class="ic"><use href="#i-open"/></svg>Open a project file…</button>
         <button type="button" id="btnExport"><svg class="ic"><use href="#i-save"/></svg>Save a project file <kbd>Ctrl+S</kbd></button>
@@ -200,6 +203,7 @@
       </div>
       <div id="scorePop" class="hidden"><h3>Figures for this layout</h3><div id="stats"></div><div class="warns" id="warns"></div></div>
     </div>
+    <div id="tabBar" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="tabText"></span><div class="spacer"></div><button class="btn" id="tabUse" type="button">Use that version</button><button class="btn primary" id="tabCopy" type="button">Keep mine as a copy</button></div>
     <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button></div>
     <div id="toolbar" class="plate">
       <div class="seg" id="modeSeg"><button data-mode="arrange" type="button" title="Select, drag and turn objects"><svg class="ic"><use href="#i-move"/></svg><span>Move objects</span></button><button data-mode="paint" type="button" title="Paint floor, walls and walkways"><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button></div>
@@ -265,6 +269,12 @@
     </div>
   </div>
   <div class="mf"><button class="btn" data-close>Cancel</button><button class="btn" id="libCustom">Customise…</button><button class="btn primary" id="libAdd">Add to my objects</button></div>
+</div></div>
+<!-- Projects -->
+<div class="mback hidden" id="projModal"><div class="modal" style="width:560px">
+  <div class="mh">My projects <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mb"><p class="small muted">Kept in this browser on this computer only. To keep a copy elsewhere, save a project file.</p><div id="projList"></div></div>
+  <div class="mf"><button class="btn" id="projNew" type="button"><svg class="ic"><use href="#i-new"/></svg>New project</button><button class="btn" data-close>Close</button></div>
 </div></div>
 <!-- Dialog -->
 <div class="mback hidden" id="dlgModal" style="z-index:70"><div class="modal" style="width:440px">
@@ -400,12 +410,22 @@
       <li><b>Share</b> makes a one-page sheet with a legend, scale bar and walking figures. Pick a saved layout under <b>Compare with</b> for a before-and-after.</li>
       <li><b>Save a project file</b> (Menu, or <kbd>Ctrl</kbd>+<kbd>S</kbd>) downloads everything. The browser also autosaves, but the file is your real backup.</li>
     </ul>
+    <h3>Your projects</h3>
+    <ul>
+      <li>The planner saves as you go, in this browser on this computer. The line under the project name says what was saved.</li>
+      <li><b>Menu, My projects</b> lists them all, to open, copy or delete. <b>New project</b> starts an empty one. Deleting cannot be undone.</li>
+      <li>Examples, opening a project file and keeping a lesson’s practice each start a new project, and leave the one before as it was. An empty project is reused.</li>
+      <li>Undo works within the open project, and starts again when you open another.</li>
+      <li>If the same project is changed in another tab, this tab stops saving and asks: <b>Use that version</b>, or <b>Keep mine as a copy</b>.</li>
+      <li>To move a project to another computer or send it to someone, save a project file.</li>
+    </ul>
     <h3>Rough drafts</h3>
     <ul>
       <li>You can drop things anywhere, even overlapping. An orange outline means it needs attention, and the check button above the floor says why. Nothing is ever removed for you.</li>
       <li><b>Put aside</b> takes an object off the floor but keeps it in your project. <b>Delete</b> removes it.</li>
       <li>Shift-click to select several, then <b>Group</b> to keep them together when you drag. Double-click a pile to choose one.</li>
-      <li>Arrow keys nudge by one cell, or five with Shift. Hold Alt while dragging to ignore snapping.</li>
+      <li>Arrow keys nudge by one cell, or five with Shift. Presses close together undo in one go. Hold Alt while dragging to ignore snapping.</li>
+      <li>Objects stop at the edge of the drawing.</li>
       <li>Walking and space figures are held back while a draft has things to fix, because they would not be reliable.</li>
     </ul>
     <h3>Doors and windows</h3>

@@ -95,16 +95,18 @@ const ask = (msg, o = {}) => dialog({ msg, ...o }).then(v => v !== null);
 /* ---------- redo ---------- */
 function restoreFrom(json) {
   const cols = state.grid.cols, rows = state.grid.rows, mode = state.settings.uiMode;
-  const s = deserialize(JSON.parse(json));
+  const o = JSON.parse(json), s = deserialize(o);
   s.settings.uiMode = mode;
-  if (s.bg && !s.bg.src) { if (state.bg && state.bg.src) s.bg.src = state.bg.src; else s.bg = null; }
+  if (s.bg) s.bg.src = pictures.get(o.sitePlan.pic) || null;
   loadState(s, { keepResults: true, fit: false });
   if (s.grid.cols !== cols || s.grid.rows !== rows) fitZoom();
 }
 function redo() {
   if (!redoStack.length) return toast('Nothing to redo');
-  undoStack.push(JSON.stringify(serialize(true)));
+  undoStack.push(undoEntry());
   restoreFrom(redoStack.pop());
+  nudgeRun = null;
+  prunePictures();
   updateUndoBtns();
   toast('Redone');
 }

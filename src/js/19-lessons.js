@@ -70,9 +70,9 @@ function finishLesson() {
     return summary + (tut.course === 'space' ? 'You made more usable floor space without adding any jobs. The <b>Cut the walking</b> lesson covers jobs and how often they happen.' : 'You described a job, said how often it happens and compared layouts. Space and walking are separate goals: choose the one that suits you.') + '<br><br>' + endChoice();
   }};
 }
-// The two buttons under the last step. Keeping the practice project takes the place of your own, so say so.
+// The two buttons under the last step, and what each does with your own project.
 function endChoice() {
-  return 'Click <b>Restore my project</b> to get back what you had before.' + (tut.hadObjects ? ' <b>Keep practice</b> replaces your project with this practice one.' : ' <b>Keep practice</b> carries on with this practice one.');
+  return 'Click <b>Restore my project</b> to get back what you had before.' + (tut.wasEmpty ? ' <b>Keep practice</b> carries on with this practice one.' : ' <b>Keep practice</b> keeps this practice one as a new project. Yours stays under Menu, My projects.');
 }
 // what a job step visits, whether it was picked as "any" or as one in particular
 const stepName = s => typeById(specificId(s) ? instById(specificId(s))?.typeId : s)?.name;
@@ -189,9 +189,10 @@ function seedWalkingLesson() {
 
 function tutStartBase(course='space') {
   if(tut)return;
-  if(ui.worker)stopWorker();if(ui.placing)stopPlacing();if(ui.bgTool)setBgTool(null);closeModals();if(ui.preview)exitPreview(true);clearTimeout(saveTimer);
+  if(proj.stopped){closeModals();return toast('First choose what to do about the other tab.');}
+  if(ui.worker)stopWorker();if(ui.placing)stopPlacing();if(ui.bgTool)setBgTool(null);closeModals();if(ui.preview)exitPreview(true);flushSave();
   const saved=JSON.stringify(serialize());
-  tut={i:0,hadObjects:state.types.length>0,course:course==='walk'?'walk':'space',saved,step:ui.step,undo:undoStack.slice(),redo:redoStack.slice(),prefs:{showAccess:ui.showAccess,showClear:ui.showClear},html:'',pos:null,quit:false,complete:false};
+  tut={i:0,wasEmpty:projectEmpty(),course:course==='walk'?'walk':'space',saved,step:ui.step,undo:undoStack.slice(),redo:redoStack.slice(),prefs:{showAccess:ui.showAccess,showClear:ui.showClear},html:'',pos:null,quit:false,complete:false};
   try{sessionStorage.setItem(LESSON_RECOVERY,saved);}catch(e){}
   TUT.splice(0,TUT.length,...makeLessons(tut.course));undoStack.length=0;redoStack.length=0;
   const s=blankState();s.name=tut.course==='space'?'Space practice (tutorial)':'Walking practice (tutorial)';s.settings.starterCreated=0;
@@ -263,9 +264,9 @@ function dockCoach(r) {
 function tutEndBase(restore) {
   if(!tut)return;const old=tut;clearInterval(tutTimer);tutTimer=null;if(ui.worker)stopWorker();if(ui.placing)stopPlacing();closeModals();tut=null;
   $('#tutCoach').classList.add('hidden');$('#tutSpot').classList.add('hidden');
-  if(restore){loadState(deserialize(JSON.parse(old.saved)),{fit:true});ui.showAccess=old.prefs.showAccess;ui.showClear=old.prefs.showClear;$('#optAccess').checked=ui.showAccess;$('#optClear').checked=ui.showClear;undoStack.splice(0,undoStack.length,...old.undo);redoStack.splice(0,redoStack.length,...old.redo);goStep(old.step);toast('Your original project has been restored.');}
-  else{state.name=state.name.replace(' (tutorial)','');$('#projName').value=state.name;undoStack.length=0;redoStack.length=0;goStep(3);toast('Practice project kept. Save a project file for a separate copy.');}
-  try{sessionStorage.removeItem(LESSON_RECOVERY);}catch(e){}lastStarterMessage='';ui.askedBefore=false;updateUndoBtns();refreshAll();
+  if(restore){loadState(deserialize(JSON.parse(old.saved)),{fit:true});ui.showAccess=old.prefs.showAccess;ui.showClear=old.prefs.showClear;$('#optAccess').checked=ui.showAccess;$('#optClear').checked=ui.showClear;undoStack.splice(0,undoStack.length,...old.undo);redoStack.splice(0,redoStack.length,...old.redo);goStep(old.step);checkOtherTab();toast('Your original project has been restored.');}
+  else{state.name=state.name.replace(' (tutorial)','');$('#projName').value=state.name;undoStack.length=0;redoStack.length=0;if(!old.wasEmpty)freshProject();goStep(3);toast(old.wasEmpty?'Practice project kept.':'Practice project kept as a new project. Yours is under Menu, My projects.');}
+  try{sessionStorage.removeItem(LESSON_RECOVERY);}catch(e){}lastStarterMessage='';ui.askedBefore=false;updateUndoBtns();prunePictures();refreshAll();flushSave();
 }
 function tutEnd(...a) {
   const r = tutEndBase(...a);
@@ -289,7 +290,7 @@ function wireTutorial() {
   ['#wcTut','#btnTutMenu','#btnTutHelp'].forEach(id=>$(id).onclick=lessonChooser);
   $$('[data-lesson]').forEach(b=>b.onclick=()=>tutStart(b.dataset.lesson));
   document.addEventListener('click',e=>{
-    if(!tut)return;const b=e.target.closest('#btnImport,[data-example],#btnWelcome,#wcMeasure,#wcPlan,#wcTut,#btnTutHelp,#btnTutMenu');
+    if(!tut)return;const b=e.target.closest('#btnImport,#btnProjects,#btnNewProject,[data-example],#btnWelcome,#wcMeasure,#wcPlan,#wcTut,#btnTutHelp,#btnTutMenu');
     if(b){e.preventDefault();e.stopPropagation();toast('Finish or leave the lesson before changing projects.');}
   },true);
   window.addEventListener('resize',()=>{if(tut){tut.pos=null;tutTick();}});
