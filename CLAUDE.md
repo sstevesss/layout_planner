@@ -1,0 +1,39 @@
+# Layout Planner: working notes
+
+Offline single-page tool (plain JavaScript, no dependencies) for arranging a workshop floor. The users are workshop staff. `PLAN.md` is the plan.
+
+## Commands
+
+```
+python build.py              # src/ -> index.html
+python tests/check.py        # checks; add a word to run only matching ones
+python tests/using.py        # real mouse, keyboard, touch and file actions; same word filter
+python tools/make_icons.py   # -> src/icons.svg, then build
+```
+
+Needs Python Playwright with Chromium. Build and commit `index.html` with every change to `src/`.
+
+## How the code fits together
+
+- `src/page.html`, `src/style.css`, `src/icons.svg`, `src/js/NN-name.js`.
+- All of `src/js` is joined in file-name order into one `<script>` with **one shared scope**. No modules. Names are used across files directly. A top-level `const` or `let` must be defined before code that runs at load uses it; `99-start.js` starts the app and stays last.
+- **Never edit `index.html`** (it is built) or **`reference/v8.1.html`** (the owner's original; the checks compare against it).
+- Icons come from `tools/make_icons.py` (some are copied from `tools/shared_icons.svg`). Do not edit `src/icons.svg` by hand.
+
+## Do not change
+
+People have saved work that depends on these:
+
+- Saved-file keys `o.v8` and each saved layout's `v8meta`. The file's `app` value (`APP_ID`) must also stay, or old files are refused.
+- localStorage `5s-layout-planner-autosave-v1` (the autosaved project) and `5s-look` (light or dark).
+
+## Design rules
+
+- Colours and shadows are CSS variables at the top of `src/style.css`, with light and dark values. Use them; do not hard-code interface colours.
+- Nothing covers the floor.
+- Blue (`--on`) is for the main action or what is in use. Amber (`--warn`) is for what needs attention.
+- No emoji. Plain words. Every control has a name (visible text, `aria-label` or a label).
+
+## Before pushing
+
+**Do not push until the owner has tried it and said yes.** The repo is public: no personal details, employer names or email addresses in files.
