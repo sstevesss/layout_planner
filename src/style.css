@@ -158,6 +158,10 @@ footer{display:flex;position:relative;align-items:center;gap:2px;font-size:12.5p
 .form{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 14px;align-items:center}.form>label:not(.row):not(.tick){color:var(--soft)}
 .form .takes{grid-column:2}.form .takes:empty{display:none}
 .tick{display:flex;gap:8px;align-items:center;cursor:pointer}
+.roombox summary{margin:10px 0 6px}
+.roomgrid{margin-top:7px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.roomgrid label{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--soft)}.roomgrid input{width:100%;color:var(--ink)}
+.roomsays{margin-top:6px}
+button.tag{border:1px solid var(--line);color:var(--ink);text-decoration:underline;font:inherit;font-size:12px}
 .edgrid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:22px}#objModal .modal{width:880px}.edgrid p{margin:5px 0 0}#edCanvas{max-width:100%;height:auto!important;border-radius:10px;cursor:crosshair;display:block;outline:1px solid var(--line)}
 #edTools{flex-wrap:wrap}#edTools button{padding:5px 8px;font-size:13px}
 #editorProps{padding:12px 14px;background:var(--chip);border-radius:13px;margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:13px}#editorProps>p{margin:0}

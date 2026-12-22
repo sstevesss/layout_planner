@@ -168,6 +168,10 @@ footer{display:flex;position:relative;align-items:center;gap:2px;font-size:12.5p
 .form{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 14px;align-items:center}.form>label:not(.row):not(.tick){color:var(--soft)}
 .form .takes{grid-column:2}.form .takes:empty{display:none}
 .tick{display:flex;gap:8px;align-items:center;cursor:pointer}
+.roombox summary{margin:10px 0 6px}
+.roomgrid{margin-top:7px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.roomgrid label{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--soft)}.roomgrid input{width:100%;color:var(--ink)}
+.roomsays{margin-top:6px}
+button.tag{border:1px solid var(--line);color:var(--ink);text-decoration:underline;font:inherit;font-size:12px}
 .edgrid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:22px}#objModal .modal{width:880px}.edgrid p{margin:5px 0 0}#edCanvas{max-width:100%;height:auto!important;border-radius:10px;cursor:crosshair;display:block;outline:1px solid var(--line)}
 #edTools{flex-wrap:wrap}#edTools button{padding:5px 8px;font-size:13px}
 #editorProps{padding:12px 14px;background:var(--chip);border-radius:13px;margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:13px}#editorProps>p{margin:0}
@@ -471,7 +475,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
           <label><input type="checkbox" id="optPaths" checked> Walking paths</label>
           <label><input type="checkbox" id="optZones" checked> Named areas</label>
           <label><input type="checkbox" id="optPlan" checked> Site plan picture</label>
-          <label><input type="checkbox" id="optAccess"> Operator spaces</label>
+          <label><input type="checkbox" id="optAccess"> Operator and clear space</label>
           <label title="The biggest empty rectangle of floor"><input type="checkbox" id="optClear"> Largest clear area</label>
           <label><input type="checkbox" id="optGrid" checked> Grid</label>
           <label class="pick">Grid lines <select id="gridDensity"><option value="1">Every cell</option><option value="2">Every 2 cells</option><option value="5">Every 5 cells</option></select></label>
@@ -517,6 +521,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
         <label for="libQty">Quantity</label><input type="number" id="libQty" value="1" min="1" max="50">
       </div>
       <p class="small" id="libDesc" style="line-height:1.45"></p>
+      <details class="roombox" id="libRoom"><summary>Space to keep clear</summary><div data-room="lib"></div></details>
       <p class="small muted" style="line-height:1.45">Width runs along the front, depth is front to back. Sizes are rounded up to whole cells (1 cell = <span id="libCs"></span> m); doors and windows go to the nearest. Use <b>Customise</b> to change the shape, operator space, wall side or exclusion zone.</p>
     </div>
   </div>
@@ -606,9 +611,12 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
       </div>
       <div class="row" style="margin-top:5px">
         <button class="btn sm" id="edDangerAll">All round (except operator side)</button>
-        <select id="edDDepth" aria-label="Exclusion zone depth" title="Depth"><option value="0.5">0.5 m</option><option value="1" selected>1 m</option><option value="1.5">1.5 m</option><option value="2">2 m</option><option value="3">3 m</option><option value="4">4 m</option><option value="5">5 m</option></select>
+        <span class="row" style="flex-wrap:nowrap"><input type="number" id="edDDepth" aria-label="Exclusion zone distance in metres" value="1" min="0.1" max="5" step="0.1"><span class="muted">m</span></span>
       </div>
-      <p class="small muted">Other objects and operator spaces can’t go here, and paths avoid it. It moves with the object. Up to 5 m from the body.</p>
+      <p class="small muted">A side button sets that side to the distance; press it again to clear it. Other objects and operator spaces can’t go here, and paths avoid it. Up to 5 m.</p>
+      <div class="label">Space to keep clear</div>
+      <p class="small muted">An exclusion zone is a hazard and keeps people out. This is just room, for long boards, doors or lifting, and people may walk through it. Front is the bottom of the drawing.</p>
+      <div data-room="ed"></div>
       <div class="label">Named area</div>
       <div class="row"><select id="edZone" aria-label="Named area" style="flex:1;min-width:0"></select><select id="edZoneRule" aria-label="Area rule" class="adv"><option value="prefer">Prefer</option><option value="must">Must stay inside</option></select></div>
       <p class="small muted" id="edZoneNote">Create named areas in step 1 first.</p>
@@ -626,6 +634,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     <ul>
       <li><b>Operator space</b>: where someone stands to use an object (e.g. 1 m in front of a bench). It’s kept clear and walking is measured to it.</li>
       <li><b>Exclusion zone</b>: the area round a press, grinder or charger that must stay clear. Nothing else can sit in it and paths avoid it.</li>
+      <li><b>Space to keep clear</b>: room an object needs round it, for long boards, doors that swing or lifting. It must be floor with no other object in it, but people may walk through it.</li>
       <li><b>Keep clear</b>: floor people can walk on but nothing can be placed (exits, extinguishers, forklift lanes).</li>
       <li><b>Named area</b>: a part of the floor where certain objects belong, like Storage or Wash bay.</li>
     </ul>
@@ -702,7 +711,12 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
 </div></div>
 <div class="mback hidden" id="quickModal"><div class="modal" style="width:460px">
   <div class="mh">Add a simple box<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-  <div class="mb"><div class="form"><label for="qname">Name</label><input id="qname" type="text" maxlength="100"><label for="qw">Width (m)</label><input id="qw" type="number" min="0.1" max="50" step="0.1"><label for="qd">Depth (m)</label><input id="qd" type="number" min="0.1" max="50" step="0.1"><div class="small takes" id="qTakes" aria-live="polite"></div><label for="qqty">How many</label><input id="qqty" type="number" min="1" max="50"><label for="qside">Used from</label><select id="qside"><option value="front">The front (keeps 1 m clear)</option><option value="any">Any free side</option></select></div><p class="small muted">Sizes are rounded up to whole squares.</p></div>
+  <div class="mb"><div class="form"><label for="qname">Name</label><input id="qname" type="text" maxlength="100"><label for="qw">Width (m)</label><input id="qw" type="number" min="0.1" max="50" step="0.1"><label for="qd">Depth (m)</label><input id="qd" type="number" min="0.1" max="50" step="0.1"><div class="small takes" id="qTakes" aria-live="polite"></div><label for="qqty">How many</label><input id="qqty" type="number" min="1" max="50"><label for="qside">Used from</label><select id="qside"><option value="front">The front (keeps 1 m clear)</option><option value="any">Any free side</option></select>
+    <label for="qwhere">Where does it go?</label><select id="qwhere"><option value="any">Anywhere</option><option value="wall">Against a wall (its back)</option></select>
+    <label for="qnear" class="qnear">Keep near</label><select id="qnear" class="qnear"></select>
+    <label for="qndist" class="qndist">Within (m)</label><input id="qndist" class="qndist" type="number" min="0" step="0.5"></div>
+    <details class="roombox" id="qRoom"><summary>Needs extra space around it?</summary><div data-room="q"></div></details>
+    <p class="small muted">Sizes are rounded up to whole squares.</p></div>
   <div class="mf"><button class="btn" type="button" id="qcustom">Change the shape…</button><button class="btn primary" type="button" id="qadd">Add</button></div>
 </div></div>
 <div class="mback hidden" id="stackModal"><div class="modal" style="width:380px">
@@ -775,14 +789,15 @@ function CORE() {
     return out;
   }
   // Unique rotations of a shape (+ its work zone, wall-side and danger cells), normalised so the body starts at 0,0
-  function buildRots(cells, access, allowRotate, wall, danger) {
+  // `room` is space to keep clear (boards, doors, lifting): just floor, not a hazard, so people may walk through it
+  function buildRots(cells, access, allowRotate, wall, danger, room) {
     const out = [], seen = new Set();
-    let c = cells.map(p => p.slice()), a = access.map(p => p.slice()), w = (wall || []).map(p => p.slice()), d = (danger || []).map(p => p.slice());
+    let c = cells.map(p => p.slice()), a = access.map(p => p.slice()), w = (wall || []).map(p => p.slice()), d = (danger || []).map(p => p.slice()), m = (room || []).map(p => p.slice());
     const nRot = allowRotate ? 4 : 1;
     for (let r = 0; r < nRot; r++) {
       if (r > 0) {
         c = c.map(([x, y]) => [-y, x]); a = a.map(([x, y]) => [-y, x]);
-        w = w.map(([x, y]) => [-y, x]); d = d.map(([x, y]) => [-y, x]);
+        w = w.map(([x, y]) => [-y, x]); d = d.map(([x, y]) => [-y, x]); m = m.map(([x, y]) => [-y, x]);
       }
       let mx = Infinity, my = Infinity;
       for (const [x, y] of c) { if (x < mx) mx = x; if (y < my) my = y; }
@@ -794,7 +809,8 @@ function CORE() {
       const block = new Set(cc.concat(ww, explicit ? aa : []).map(([x, y]) => x + ',' + y));
       const dd = d.map(([x, y]) => [x - mx, y - my]).filter(([x, y]) => !block.has(x + ',' + y));
       if (!explicit) aa = perimeter(cc);
-      const key = JSON.stringify([cc.slice().sort(cmp), aa.slice().sort(cmp), ww.slice().sort(cmp), dd.slice().sort(cmp)]);
+      const mm = m.map(([x, y]) => [x - mx, y - my]);
+      const key = JSON.stringify([cc.slice().sort(cmp), aa.slice().sort(cmp), ww.slice().sort(cmp), dd.slice().sort(cmp), mm.slice().sort(cmp)]);
       if (seen.has(key)) continue;
       seen.add(key);
       let wd = 0, ht = 0;
@@ -815,7 +831,7 @@ function CORE() {
         for (const [x, y] of dd) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
         dbox = [x0, y0, x1 + 1, y1 + 1];
       }
-      out.push({ cells: cc, access: aa, w: wd, h: ht, explicit, stand, wall: ww, danger: dd, dbox });
+      out.push({ cells: cc, access: aa, w: wd, h: ht, explicit, stand, wall: ww, danger: dd, dbox, room: mm });
     }
     return out;
   }
@@ -835,6 +851,24 @@ function CORE() {
     const occ = new Int32Array(N).fill(-1);
     const dcnt = new Int32Array(N);          // how many placed objects' danger zones cover each cell
     const ST = new Uint8Array(n);            // stamped flag (keeps danger counts balanced)
+    // Space to keep clear. Nothing is counted when no object has any, so those searches run as they always did.
+    const anyRoom = P.types.some(t => t.rots.some(r => r.room && r.room.length));
+    const rcnt = new Int32Array(anyRoom ? N : 0);     // how many placed objects need each cell kept clear
+    const bodies = new Int32Array(anyRoom ? N : 0);   // how many placed bodies are on each cell (doors aside)
+    // Real floor, inside the room. A door in a wall counts, a window or a closed door does not.
+    const isFloor = k => {
+      const v = (P.baseCells || P.cells)[k];
+      if (v === 1 || v === 3 || v === 4) return true;
+      const o = P.openOwner ? P.openOwner[k] : -1;
+      return o >= 0 && !!P.types[P.instances[o].t].passage;
+    };
+    function roomOnFloor(ro, x, y) {
+      for (const [dx, dy] of ro.room) {
+        const ax = x + dx, ay = y + dy;
+        if (ax < 0 || ay < 0 || ax >= cols || ay >= rows || !isFloor(ay * cols + ax)) return false;
+      }
+      return true;
+    }
     const X = new Int32Array(n), Y = new Int32Array(n), R = new Int32Array(n);
     const PL = new Uint8Array(n), PIN = new Uint8Array(n);
     inst.forEach((it, i) => {
@@ -856,7 +890,7 @@ function CORE() {
       const ty = P.types[inst[i].t], ro = ty.rots[r];
       if (!ro || x < 0 || y < 0 || x + ro.w > cols || y + ro.h > rows) return 'bounds';
       const zm = ty.zoneMust ? ty.zone : 0;
-      let inDanger = false;
+      let inDanger = false, inRoom = false;
       // Only for a search: keepWalksClear stops anything it may move putting its exclusion zone on a walkway (4) or
       // keep-clear area (3). Pinned objects stay where they are, so they are let off.
       const clearOfWalks = P.keepWalksClear && !(inst[i].pinned && inst[i].placed);
@@ -868,9 +902,15 @@ function CORE() {
         const o = occ[k];
         if (o !== -1 && o !== i) return 'overlap';
         if (dcnt[k]) inDanger = true;
+        if (anyRoom && !ty.inWall && rcnt[k]) inRoom = true;
       }
       if (ro.wall.length && !wallOK(ro, x, y)) return 'wall';
       if (inDanger) return 'danger';
+      if (inRoom) return 'room';
+      if (anyRoom && ro.room.length) {
+        if (!roomOnFloor(ro, x, y)) return 'room';
+        for (const [dx, dy] of ro.room) if (bodies[(y + dy) * cols + x + dx]) return 'room';
+      }
       for (const [dx, dy] of ro.danger) {
         const ax = x + dx, ay = y + dy;
         if (ax < 0 || ay < 0 || ax >= cols || ay >= rows) continue;
@@ -894,12 +934,13 @@ function CORE() {
             if ((ty.inWall ? !P.baseCells || P.baseCells[k] !== 2 : !placeable[k]) || (P.openOwner && P.openOwner[k] >= 0 && P.instances[P.openOwner[k]].t !== t) || (zm && zl[k] !== zm)) { ok = false; break; }
           }
           if (ok && ro.wall.length && !wallOK(ro, x, y)) ok = false;
+          if (ok && anyRoom && ro.room.length && !roomOnFloor(ro, x, y)) ok = false;
           if (ok) list.push(x, y, r);
         }
       });
       return (anc[t] = list);
     }
-    const constrained = t => { const ty = P.types[t]; return !!((ty.zoneMust && ty.zone) || ty.rots[0].wall.length); };
+    const constrained = t => { const ty = P.types[t]; return !!((ty.zoneMust && ty.zone) || ty.rots[0].wall.length || (anyRoom && ty.rots[0].room.length)); };
     // Fraction of a "prefer zone" object's body sitting outside its zone
     function zoneOut(i) {
       const ty = P.types[inst[i].t];
@@ -915,8 +956,18 @@ function CORE() {
       const on = val !== -1;
       if (on === !!ST[i]) return;
       ST[i] = on ? 1 : 0;
-      if (!ro.danger.length) return;
       const d = on ? 1 : -1;
+      if (anyRoom) {
+        const add = (list, cnt) => {
+          for (const [dx, dy] of list) {
+            const ax = x + dx, ay = y + dy;
+            if (ax >= 0 && ay >= 0 && ax < cols && ay < rows) cnt[ay * cols + ax] += d;
+          }
+        };
+        add(ro.room, rcnt);
+        if (!P.types[inst[i].t].inWall) add(ro.cells, bodies);
+      }
+      if (!ro.danger.length) return;
       for (const [dx, dy] of ro.danger) {
         const ax = x + dx, ay = y + dy;
         if (ax >= 0 && ay >= 0 && ax < cols && ay < rows) dcnt[ay * cols + ax] += d;
@@ -958,7 +1009,7 @@ function CORE() {
       for (let i = 0; i < n; i++) if (PL[i] && !hasAccess(i)) { if (hasAccess(i, true)) return 'danger'; why = 'access'; }
       return why;
     }
-    function clearOcc() { occ.fill(-1); dcnt.fill(0); ST.fill(0); }
+    function clearOcc() { occ.fill(-1); dcnt.fill(0); ST.fill(0); rcnt.fill(0); bodies.fill(0); }
     function rebuildOcc() {
       clearOcc();
       for (let i = 0; i < n; i++) if (PL[i]) stamp(i, i);
@@ -1841,7 +1892,8 @@ function CORE() {
       for (let a = order.length - 1; a > 0; a--) { const b = rnd(a + 1); [order[a], order[b]] = [order[b], order[a]]; }
       // Most constrained first (fewest legal spots), then largest first
       const spots = i => isCon[i] ? ctx.anchors(ctx.inst[i].t).length : Infinity;
-      order.sort((a, b) => (spots(a) - spots(b)) || (rot(b, 0).cells.length - rot(a, 0).cells.length));
+      const size = i => rot(i, 0).cells.length + (rot(i, 0).room || []).length;
+      order.sort((a, b) => (spots(a) - spots(b)) || (size(b) - size(a)));
       for (const i of order) if (!placeOne(i)) return i;
       return -1;
     }
@@ -2013,7 +2065,8 @@ const WHY = {
   wall: 'its wall side isn’t flush against a wall',
   zone: 'it has to stay inside its named area',
   access: 'it would block an operator space (its own or another object’s)',
-  danger: 'it would sit inside another object’s exclusion zone, or its exclusion zone would cover another object or operator space'
+  danger: 'it would sit inside another object’s exclusion zone, or its exclusion zone would cover another object or operator space',
+  room: 'it would be in space something needs kept clear, or its own would run into a wall, outside the room or into another object'
 };
 const uid = () => Math.random().toString(36).slice(2, 10);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2053,22 +2106,27 @@ const instById = id => state.instances.find(i => i.id === id);
 const walkK = () => { const a = +state.settings.aisle || 0; return a > 0 ? Math.max(1, Math.ceil(a / state.grid.cellSize - 1e-9)) : 1; };
 const zoneIndex = id => { const i = state.zones.findIndex(z => z.id === id); return i < 0 ? 0 : i + 1; };
 const rotCache = new Map();
+function edgesOf(cells) {
+  const set = new Set(cells.map(([x, y]) => x + ',' + y)), out = [];
+  for (const [x, y] of cells) {
+    if (!set.has(x + ',' + (y - 1))) out.push([x, y, x + 1, y]);
+    if (!set.has(x + ',' + (y + 1))) out.push([x, y + 1, x + 1, y + 1]);
+    if (!set.has((x - 1) + ',' + y)) out.push([x, y, x, y + 1]);
+    if (!set.has((x + 1) + ',' + y)) out.push([x + 1, y, x + 1, y + 1]);
+  }
+  return out;
+}
 function getRots(t) {
-  const key = t.id + ':' + (t.rev || 0) + ':' + (t.rotate !== false);
+  const c = t.clear;   // metres, so the cells depend on the cell size too
+  const key = t.id + ':' + (t.rev || 0) + ':' + (t.rotate !== false) + (c ? ':' + [state.grid.cellSize, c.front, c.back, c.left, c.right] : '');
   let r = rotCache.get(key);
   if (!r) {
-    r = core.buildRots(t.cells, t.access, t.rotate !== false, t.wall || [], t.danger || []);
+    r = core.buildRots(t.cells, t.access, t.rotate !== false, t.wall || [], t.danger || [], roomCells(t.cells, c, state.grid.cellSize));
     r.forEach(ro => {
       ro.set = new Set(ro.cells.map(([x, y]) => x + ',' + y));
-      // Outline of the danger zone (drawn dashed red)
-      const ds = new Set(ro.danger.map(([x, y]) => x + ',' + y));
-      ro.dangerEdges = [];
-      for (const [x, y] of ro.danger) {
-        if (!ds.has(x + ',' + (y - 1))) ro.dangerEdges.push([x, y, x + 1, y]);
-        if (!ds.has(x + ',' + (y + 1))) ro.dangerEdges.push([x, y + 1, x + 1, y + 1]);
-        if (!ds.has((x - 1) + ',' + y)) ro.dangerEdges.push([x, y, x, y + 1]);
-        if (!ds.has((x + 1) + ',' + y)) ro.dangerEdges.push([x + 1, y, x + 1, y + 1]);
-      }
+      // Outlines of the danger zone (drawn dashed red) and of the space to keep clear
+      ro.dangerEdges = edgesOf(ro.danger);
+      ro.roomEdges = edgesOf(ro.room);
       // Edges between the body and its wall side (drawn as a thick dark line)
       ro.wallEdges = [];
       for (const [wx, wy] of ro.wall) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -2137,7 +2195,7 @@ function buildPBase(posMap) {
   const types = state.types.map(t => {
     const z = zoneIndex(t.zoneId);
     return { name: t.name, zone: z, zoneMust: !!(z && t.zoneStrict),
-      rots: getRots(t).map(r => ({ cells: r.cells, access: r.access, w: r.w, h: r.h, explicit: r.explicit, stand: r.stand, wall: r.wall, danger: r.danger, dbox: r.dbox })) };
+      rots: getRots(t).map(r => ({ cells: r.cells, access: r.access, w: r.w, h: r.h, explicit: r.explicit, stand: r.stand, wall: r.wall, danger: r.danger, dbox: r.dbox, room: r.room })) };
   });
   const ids = [], instances = [];
   for (const it of instList(posMap)) {
@@ -2510,7 +2568,7 @@ function evalFor(map) {
 
 const measurable = ev => !ev.isDraft && ev.jobs.some(j => j.total !== undefined) && !ev.blocked && ev.jobs.every(j => j.empty || j.total !== undefined);
 // Everything except object positions that changes an evaluation (used to cache saved-layout figures)
-const modelKey = () => ui.baseVer + JSON.stringify([state.types.map(t => [t.id, t.rev, t.qty, t.rotate, t.zoneId, t.zoneStrict]),
+const modelKey = () => ui.baseVer + JSON.stringify([state.types.map(t => [t.id, t.rev, t.qty, t.rotate, t.zoneId, t.zoneStrict, t.clear]),
   state.jobs.map(j => [j.freq, j.loop, j.steps]), state.rules, state.settings, state.zones.length]);
 const snapCache = new Map();
 function evalNow() {
@@ -2666,6 +2724,23 @@ function drawDanger(ro, x, y) {
   for (const [a, b, c, d] of ro.dangerEdges) { g.moveTo((x + a) * px, (y + b) * px); g.lineTo((x + c) * px, (y + d) * px); }
   g.stroke(); g.setLineDash([]);
 }
+// Space to keep clear: a light fill and a thin dashed blue-grey line. The floor is white in both looks.
+const ROOM_LINE = '#4d6d8f', ROOM_FILL = 'rgba(95,128,166,.13)';
+function drawRoom(ro, x, y) {
+  if (!ro.room.length) return;
+  const px = PX, { cols, rows } = state.grid;
+  g.fillStyle = ROOM_FILL;
+  for (const [dx, dy] of ro.room) {
+    const ax = x + dx, ay = y + dy;
+    if (ax >= 0 && ay >= 0 && ax < cols && ay < rows) g.fillRect(ax * px, ay * px, px, px);
+  }
+  g.beginPath();
+  for (const [a, b, c, d] of ro.roomEdges) { g.moveTo((x + a) * px, (y + b) * px); g.lineTo((x + c) * px, (y + d) * px); }
+  // a pale line under the dashes keeps it visible where it runs over a wall
+  g.lineWidth = Math.max(2.5, px / 7); g.strokeStyle = 'rgba(255,255,255,.75)'; g.stroke();
+  g.lineWidth = Math.max(1.2, px / 14); g.strokeStyle = ROOM_LINE; g.setLineDash([Math.max(4, px / 3), Math.max(3, px / 4)]); g.stroke();
+  g.setLineDash([]);
+}
 // Largest clear rectangle (dashed blue) and, when zones exist, the largest in each zone (zone colour)
 function drawClearArea(sp) {
   const px = PX, cs = state.grid.cellSize;
@@ -2800,6 +2875,8 @@ function drawObjects(G, px, o) {
       for (const c of list) { const x = c % cols; g.fillRect(x * px, (c - x) / cols * px, px, px); }
     }
     const items = o.items;
+    // on screen for what is selected, or everything with the View switch; on the sheet always
+    for (const it of items) if (o.access || !o.interactive || it.it.id === ui.selected || selection.has(it.it.id)) drawRoom(it.ro, it.x, it.y);
     for (const it of items) if (it.ro.danger.length) drawDanger(it.ro, it.x, it.y);
     if (o.access) for (const it of items) drawZone(it.ro, it.x, it.y, it.t.color);
     for (const it of items) {
@@ -2865,6 +2942,7 @@ function drawOverlays() {
   const gh = ui.drag && ui.drag.moved ? ui.drag : ui.placing && ui.placing.hasPos ? ui.placing : null;
   if (gh) {
     const it = instById(gh.id), t = typeById(it.typeId), ro = getRots(t)[gh.r];
+    drawRoom(ro, gh.x, gh.y);
     if (ro.danger.length) drawDanger(ro, gh.x, gh.y);
     drawZone(ro, gh.x, gh.y, gh.ok ? '#16a34a' : '#dc2626');
     drawShape(t, ro, gh.x, gh.y, { alpha: 0.65, stroke: gh.ok ? '#15803d' : '#dc2626', lw: 2.5, dash: [5, 3] });
@@ -3460,6 +3538,7 @@ function renderBank() {
     if (t.placement === 'wall') tags.push(t.passage ? 'in a wall, walk through' : 'in a wall');
     if ((t.wall || []).length || t.placement === 'attached') tags.push('against a wall');
     if ((t.danger || []).length) tags.push(`${fmtM(dangerDepth(t) * cs)} m exclusion zone`);
+    if (cleanClear(t.clear)) tags.push(`keep clear: ${roomShort(t.clear)}`);
     if (t.fill) tags.push(`fit as many (at least ${t.qty})`);
     if (z) tags.push(`${t.zoneStrict ? 'must be in' : 'prefers'} ${esc(z.name)}`);
     if (t.rotate === false) tags.push('can’t turn');
@@ -3467,7 +3546,7 @@ function renderBank() {
     card.innerHTML = `<canvas></canvas><div>
       <div class="row" style="justify-content:space-between"><span class="name">${esc(t.name)}</span><span class="badge ${t.qty && placed === t.qty ? 'ok' : placed < t.qty ? 'warn' : ''}">${placed} of ${t.qty} placed</span></div>
       <div class="small muted objsize">${cardSize(t, ro.w * cs, ro.h * cs, ro.explicit)}</div>
-      <div>${tags.map(x => `<span class="tag">${x}</span>`).join('')}</div></div>
+      <div>${tags.map(x => `<span class="tag">${x}</span>`).join('')}${ruleTags(t)}</div></div>
       <div class="acts"><span class="qty"><button data-a="dec" title="One fewer" aria-label="One fewer">−</button><input value="${t.qty}" data-a="qty" inputmode="numeric" aria-label="How many"><button data-a="inc" title="One more" aria-label="One more">+</button></span>
       <button class="btn sm" data-a="place" title="${placed >= t.qty ? 'All of these are on the floor' : 'Click the floor to place one'}" ${placed >= t.qty ? 'disabled' : ''}>Place</button>
       <button class="btn sm" data-a="edit" title="Change size, shape and working space">Edit</button><button class="iconbtn" data-a="dup" title="Make a copy to change" aria-label="Copy">${icon('copy')}</button><button class="iconbtn" data-a="del" title="Delete all of these" aria-label="Delete">${icon('trash')}</button></div>`;
@@ -3485,6 +3564,7 @@ function renderBank() {
       state.types.push(c); syncInstances(c); refreshAll();
     };
     q('del').onclick = () => deleteType(t.id);
+    card.querySelectorAll('[data-a=rule]').forEach(b => (b.onclick = () => showRules(b.dataset.rule)));
     el.appendChild(card);
   }
 }
@@ -3819,7 +3899,7 @@ function searchStamp() {
   const hash = a => { let h = 2166136261; for (let i = 0; i < a.length; i++) h = Math.imul(h ^ a[i], 16777619); return h >>> 0; };
   return JSON.stringify([g.cols, g.rows, g.cellSize, hash(g.cells), hash(g.zones), state.zones.map(z => z.id),
     state.types.map(t => [t.id, t.cells, t.access || [], t.wall || [], t.danger || [], t.qty, !!t.fill, t.rotate !== false,
-      t.zoneId || '', !!(t.zoneId && t.zoneStrict), t.layer === 'building', t.placement === 'wall', !!t.passage]),
+      t.zoneId || '', !!(t.zoneId && t.zoneStrict), t.layer === 'building', t.placement === 'wall', !!t.passage, t.clear || 0]),
     state.jobs.map(j => [j.steps, +j.freq || 0, !!j.loop]),
     (state.rules || []).map(r => [r.a, r.b, r.kind, +r.dist]),
     +s.aisle || 0, !!s.diagonal, +s.walkwayLevel || 0, s.goal || 'auto', +s.moveWeight || 0, staged,
@@ -4030,6 +4110,8 @@ function openEditorBase(t, asNew) {
     ed.E = 16;
     fillRectEditor(2, 1);
   }
+  ed.near = null;
+  setRoom('ed', t && t.clear);
   setEdTool('body'); sizeEditor();
   openModal('#objModal');   // so focus goes back to where it came from
   // start in the name field, unless someone is already typing in another one
@@ -4167,6 +4249,10 @@ function renderEditor() {
   if (ed.wall.size) info += ` · wall side ${fmtM(ed.wall.size * cs)} m`;
   if (ed.danger.size) info += ` · exclusion zone ${fmtM(ed.danger.size * cs * cs)} m²`;
   const enc = dangerEnclosed();
+  $$('#objModal [data-danger]').forEach(b => {
+    const on = sideIsSet(...b.dataset.danger.split(',').map(Number));
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+  });
   if (enc) info += `<div class="bad" style="margin-top:4px">${esc(enc)}</div>`;
   $('#edInfo').innerHTML = info;
 }
@@ -4208,10 +4294,9 @@ function toggleWallSide(dx, dy) {
   renderEditor();
 }
 const dangerDepthCells = () => Math.min(dangerMaxCells(), Math.max(1, Math.ceil(+$('#edDDepth').value / state.grid.cellSize - 1e-9)));
-// Toggle a danger band of the chosen depth on one side (never over the body, wall side or work zone)
-function toggleDangerSide(dx, dy) {
-  if (!ed.body.size) return toast('Paint the body first');
-  const depth = dangerDepthCells(), add = [], seen = new Set();
+// The squares out from one side of the body, `depth` deep (never over the body, wall side or work zone)
+function sideStrip(dx, dy, depth) {
+  const add = [], seen = new Set();
   ed.body.forEach(k => {
     const [x, y] = unkey(k);
     if (ed.body.has(key(x + dx, y + dy))) return;
@@ -4222,10 +4307,27 @@ function toggleDangerSide(dx, dy) {
       seen.add(nk); add.push([nx, ny]);
     }
   });
+  return add;
+}
+// Is this side's exclusion zone exactly the distance in the box?
+function sideIsSet(dx, dy) {
+  if (!(+$('#edDDepth').value > 0)) return false;
+  const want = sideStrip(dx, dy, dangerDepthCells());
+  return want.length > 0 && sideStrip(dx, dy, dangerMaxCells()).filter(([x, y]) => ed.danger.has(key(x, y))).length === want.length &&
+    want.every(([x, y]) => ed.danger.has(key(x, y)));
+}
+// Sets one side to the distance in the box, whatever it was. Pressed again at that distance, it clears the side.
+function toggleDangerSide(dx, dy) {
+  if (!ed.body.size) return toast('Paint the body first');
+  if (!(+$('#edDDepth').value > 0)) { $('#edDDepth').focus(); return toast('Type a distance first'); }
+  const add = sideStrip(dx, dy, dangerDepthCells());
   if (!add.length) return toast('That side is taken by the operator space or wall side');
-  if (add.every(([x, y]) => ed.danger.has(key(x, y)))) { add.forEach(([x, y]) => ed.danger.delete(key(x, y))); renderEditor(); return; }
-  ensureFits(add);
-  add.forEach(([x, y]) => ed.danger.add(key(x, y)));
+  const was = sideIsSet(dx, dy);
+  sideStrip(dx, dy, dangerMaxCells()).forEach(([x, y]) => ed.danger.delete(key(x, y)));
+  if (!was) {
+    ensureFits(add);
+    add.forEach(([x, y]) => ed.danger.add(key(x, y)));
+  }
   renderEditor();
 }
 // Danger zone all round the body, leaving the work zone and the approach in line with it open
@@ -4271,6 +4373,8 @@ function saveEditorBase() {
   const dm = dangerMaxCells();
   const dan = [...ed.danger].map(unkey).filter(([x, y]) => { const k = key(x, y); return !ed.body.has(k) && !ed.access.has(k) && !ed.wall.has(k) && chebNear(x, y, dm); });
   const enclosed = dangerEnclosed();
+  const room = readRoom('ed');
+  if (room === false) return;
   const body = [...ed.body].map(unkey);
   let mx = Infinity, my = Infinity;
   body.forEach(([x, y]) => { mx = Math.min(mx, x); my = Math.min(my, y); });
@@ -4283,6 +4387,8 @@ function saveEditorBase() {
   let t = ed.editing;
   if (t) Object.assign(t, props, { rev: (t.rev || 0) + 1 });
   else { t = { id: uid(), ...props, rev: 0 }; state.types.push(t); }
+  if (room) t.clear = room; else delete t.clear;
+  if (!ed.editing && ed.near && typeById(ed.near.b)) state.rules.push({ id: uid(), a: t.id, b: ed.near.b, kind: 'near', dist: ed.near.dist });
   // keep the real size only while the shape is still the rectangle made from it
   t.size = ed.size;
   if (!realSize({ ...t, placement: $('#placement').value })) delete t.size;
@@ -4295,7 +4401,7 @@ function saveEditorBase() {
   refreshAll();
   if (enclosed) toast('Saved, but check it: ' + enclosed);
   else if (legalSpots(t.id) === 0) {
-    const bits = [wall.length ? 'its wall side' : '', zoneStrict ? 'its “must stay inside” area' : ''].filter(Boolean).join(' and ');
+    const bits = [wall.length ? 'its wall side' : '', zoneStrict ? 'its “must stay inside” area' : '', room ? 'its space to keep clear' : ''].filter(Boolean).join(' and ');
     toast(`Heads up: there’s no checked position on the current floor “${name}” can fit with ${bits}. Check the area touches a wall, or loosen a rule.`);
   } else toast(n ? `Saved. ${n} placed unit${n > 1 ? 's' : ''} no longer fit the new rules and went back to your objects list.` : lastStarterMessage || `“${name}” saved to your objects`);
 }
@@ -4627,6 +4733,8 @@ function renderGoal() {
 /* ---------- placement rules ---------- */
 function renderRules() {
   const el = $('#rules'); el.innerHTML = '';
+  // Rules are an Advanced thing, but once there are any they show in Simple too, so they can be changed or removed
+  el.closest('section').classList.toggle('adv', !state.rules.length);
   if (!state.rules.length) { el.innerHTML = '<div class="empty">No rules yet.</div>'; return; }
   const opts = sel => state.types.map(t => `<option value="${t.id}" ${t.id === sel ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
   state.rules.forEach((r, k) => {
@@ -4944,6 +5052,7 @@ function buildLegend(panels, M) {
   const hw = hasWalkCells(), anyDanger = state.types.some(t => t.qty > 0 && (t.danger || []).length);
   if (hw) key.push(['walk', 'Green walkway']);
   if (anyDanger) key.push(['danger', 'Exclusion zone']);
+  if (state.types.some(t => t.qty > 0 && t.clear)) key.push(['room', 'Space to keep clear']);
   if (walkK() > 1 || hw) key.push(['narrow', `Too narrow to walk (< ${fmtM(walkK() * cs)} m)`]);
   key.push(['path', 'Walking path (thicker = more often)']);
   if (hw && walkLevel() > 0) key.push(['offdash', 'Off walkway (dashed)']);
@@ -4992,6 +5101,7 @@ function buildLegend(panels, M) {
       else if (kd === 'wallside') { G.fillStyle = '#e07a5f'; G.fillRect(cx[2], yy - 4, 14, 10); G.fillStyle = '#111827'; G.fillRect(cx[2], yy - 7, 14, 4); }
       else if (kd === 'walk') { G.fillStyle = '#bbf7d0'; G.fillRect(cx[2], yy - 7, 14, 14); G.strokeStyle = '#16a34a'; G.lineWidth = 1.5; G.strokeRect(cx[2] + 0.75, yy - 6.25, 12.5, 12.5); }
       else if (kd === 'danger') { G.fillStyle = patternFor(G, 'danger'); G.fillRect(cx[2], yy - 7, 14, 14); G.strokeStyle = '#dc2626'; G.lineWidth = 1.5; G.setLineDash([3, 2]); G.strokeRect(cx[2] + 0.75, yy - 6.25, 12.5, 12.5); G.setLineDash([]); }
+      else if (kd === 'room') { G.fillStyle = ROOM_FILL; G.fillRect(cx[2], yy - 7, 14, 14); G.strokeStyle = ROOM_LINE; G.lineWidth = 1.5; G.setLineDash([3, 2]); G.strokeRect(cx[2] + 0.75, yy - 6.25, 12.5, 12.5); G.setLineDash([]); }
       else if (kd === 'offdash' || kd === 'dangpath') { G.strokeStyle = kd === 'offdash' ? '#e11d48' : '#dc2626'; G.lineWidth = 3; G.setLineDash([5, 4]); G.beginPath(); G.moveTo(cx[2], yy); G.lineTo(cx[2] + 16, yy); G.stroke(); G.setLineDash([]); }
       else { G.strokeStyle = '#e11d48'; G.lineWidth = 3; G.beginPath(); G.moveTo(cx[2], yy + 4); G.lineTo(cx[2] + 7, yy + 4); G.lineTo(cx[2] + 7, yy - 4); G.lineTo(cx[2] + 13, yy - 4); G.stroke(); }
       G.fillStyle = '#111827'; G.fillText(label, cx[2] + 22, yy, cw[2] - 30);
@@ -5428,6 +5538,7 @@ function selectLib(k) {
   $('#libName').value = uniqueName(libSel.name);
   $('#libW').value = libSel.w || ''; $('#libD').value = libSel.d || ''; $('#libQty').value = 1;
   $('#libDesc').textContent = libSel.desc;
+  setRoom('lib', libSel.clear);
   $$('#libModal .libsz').forEach(e => e.classList.toggle('hidden', !!libSel.door));
   libNote();
 }
@@ -5435,7 +5546,11 @@ function libFromForm() {
   const name = $('#libName').value.trim() || libSel.name, w = +$('#libW').value, d = +$('#libD').value;
   const q = Math.max(1, Math.min(50, +$('#libQty').value | 0));
   if (!libSel.door && !(w > 0 && d > 0)) { toast('Enter a width and depth'); return null; }
-  return libType(libSel, w, d, q, name);
+  const room = readRoom('lib');
+  if (room === false) return null;
+  const t = libType(libSel, w, d, q, name);
+  if (room) t.clear = room; else delete t.clear;
+  return t;
 }
 function closeMenus() {
   const open = $$('.menu.open');
@@ -5478,7 +5593,7 @@ function wireV5() {
     const t = libFromForm(); if (!t) return;
     pushUndo(); state.types.push(t); syncInstances(t);
     closeModals(); refreshAll();
-    toast(lastStarterMessage || `Added ${t.qty} × ${t.name} to Your objects.`);
+    toast(noRoomNote(t) || lastStarterMessage || `Added ${t.qty} × ${t.name} to Your objects.`);
   };
   $('#libCustom').onclick = () => { const t = libFromForm(); if (!t) return; closeModals(); openEditor(t, true); };
   $('#dlgOk').onclick = () => dlgDone(true);
@@ -5586,6 +5701,7 @@ function openQuickAdd() {
   $('#qd').value = 1;
   $('#qqty').value = 1;
   $('#qside').value = 'front';
+  resetQuickPlace();
   quickNote();
   openModal('#quickModal');
   $('#qname').focus();
@@ -5601,18 +5717,26 @@ function makeQuick(customise) {
     name: $('#qname').value.trim() || 'Custom object',
     color: OBJ_COLOURS[state.types.length % OBJ_COLOURS.length],
     op: $('#qside').value === 'front' ? 1 : 0,
+    ...($('#qwhere').value === 'wall' ? { wall: true, placement: 'attached' } : {}),
   };
+  const room = readRoom('q');
+  if (room === false) return;
+  if (room) p.clear = room;
+  const near = quickNear();
+  if (near === false) return;
   const t = libType(p, w, d, Math.floor(qty), p.name);
   hideModal('quickModal');
   if (customise) {
     openEditor(t, true);
+    ed.near = near;
     return;
   }
   pushUndo();
   state.types.push(t);
+  if (near) state.rules.push({ id: uid(), a: t.id, b: near.b, kind: 'near', dist: near.dist });
   syncInstances(t);
   refreshAll();
-  toast(lastStarterMessage);
+  toast(noRoomNote(t) || lastStarterMessage);
 }
 /* ===================== v7: small, user-paced lessons ===================== */
 let tut = null, tutTimer = null;
@@ -6191,7 +6315,22 @@ function checkLayout(posMap = null) {
     }
     if (onWalk || onClear)
       add('danger-walk', [it.id], `${name}'s exclusion zone covers ${[onWalk && 'a walkway', onClear && 'a keep-clear area'].filter(Boolean).join(' and ')}.`, 'warning');
+    // space to keep clear: real floor inside the room, with no other object's body in it
+    for (const [x, y] of cellsOf(it, 'room', posMap)) {
+      const off = x < 0 || y < 0 || x >= cols || y >= rows, k = idx(x, y);
+      if (!off && (cells[k] === 1 || cells[k] === 3 || cells[k] === 4)) continue;
+      if (!off && placed.some(o => typeOf(o).passage && typeOf(o).placement === 'wall' && cellsOf(o, 'cells', posMap).some(([a, b]) => a === x && b === y))) continue;
+      if (!off && cells[k] === 2) add('room-wall', [it.id], `${name}'s space to keep clear runs into a wall.`);
+      else add('room-outside', [it.id], `${name}'s space to keep clear runs outside the room.`);
+    }
   }
+  for (const it of placed)
+    for (const [x, y] of cellsOf(it, 'room', posMap)) {
+      if (x < 0 || y < 0 || x >= cols || y >= rows) continue;
+      for (const other of body.get(idx(x, y)) || [])
+        if (other !== it.id && typeOf(instById(other)).placement !== 'wall')
+          add('room', [other, it.id], `${nameOf(instById(other))} is in the space ${nameOf(it)} needs kept clear.`);
+    }
   for (const [k, ids] of body) {
     for (let a = 0; a < ids.length; a++)
       for (let b = a + 1; b < ids.length; b++) add('overlap', [ids[a], ids[b]], `${nameOf(instById(ids[a]))} overlaps ${nameOf(instById(ids[b]))}.`);
@@ -6298,6 +6437,8 @@ const extraProps = t => ({
   defaultFixed: !!t.defaultFixed,
   clearancePurpose: t.clearancePurpose || 'Operator space',
   note: t.note || '',
+  // only when set: saved layouts hold fingerprints made from this, and theirs must still match
+  ...(cleanClear(t.clear) ? { clear: cleanClear(t.clear) } : {}),
 });
 function hideModal(id) {
   $('#' + id).classList.add('hidden');
@@ -7181,11 +7322,135 @@ function wireProjects() {
     if (ownChanges() || [...held].some(([id, h]) => getEntry(id) === h)) { e.preventDefault(); e.returnValue = ''; }
   });
 }
+/* ---------- space to keep clear ----------
+   t.clear = {front, back, left, right} in metres, only the sides that are set. It is room the thing needs (long boards,
+   doors that swing, lifting), not a hazard. Front is the operator side: below the body in the unturned shape. */
+const ROOM_SIDES = [['front', 'Front', 'in front'], ['back', 'Back', 'behind'], ['left', 'Left', 'to the left'], ['right', 'Right', 'to the right']];
+const ROOM_MAX = 10;
+function cleanClear(c) {
+  if (!c || typeof c !== 'object') return null;
+  const out = {};
+  for (const [s] of ROOM_SIDES) if (Number.isFinite(c[s]) && c[s] > 0 && c[s] <= ROOM_MAX) out[s] = c[s];
+  return Object.keys(out).length ? out : null;
+}
+// The cells for one cell size: a strip each side, as wide as the body's bounding box
+function roomCells(cells, clear, cs) {
+  if (!clear) return [];
+  const xs = cells.map(c => c[0]), ys = cells.map(c => c[1]), out = [];
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const deep = s => (clear[s] > 0 ? cellsUp(Math.min(clear[s], ROOM_MAX), cs) : 0);
+  for (let x = x0; x <= x1; x++) {
+    for (let d = 1; d <= deep('front'); d++) out.push([x, y1 + d]);
+    for (let d = 1; d <= deep('back'); d++) out.push([x, y0 - d]);
+  }
+  for (let y = y0; y <= y1; y++) {
+    for (let d = 1; d <= deep('left'); d++) out.push([x0 - d, y]);
+    for (let d = 1; d <= deep('right'); d++) out.push([x1 + d, y]);
+  }
+  return out;
+}
+// "2.4 m in front and behind, 1 m to the left"
+function roomShort(clear) {
+  const c = cleanClear(clear);
+  if (!c) return '';
+  const by = new Map();
+  for (const [s, , where] of ROOM_SIDES) if (c[s]) by.set(c[s], (by.get(c[s]) || []).concat(where));
+  const list = a => (a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0]);
+  return [...by].map(([v, sides]) => `${fmtSize(v)} m ${sides.length === 4 ? 'all round' : list(sides)}`).join(', ');
+}
+function roomSentence(clear, cs = state.grid.cellSize) {
+  const c = cleanClear(clear);
+  if (!c) return 'No extra space needed.';
+  const taken = {};
+  for (const s of Object.keys(c)) taken[s] = cellsUp(c[s], cs) * cs;
+  const rounded = Object.keys(c).some(s => differs(c[s], taken[s]));
+  return `Keeps ${roomShort(c).replace(' m ', ' m clear ')}.` + (rounded ? ` Takes ${roomShort(taken)} on the ${cs} m grid.` : '');
+}
+/* the four fields, the same in the simple box, the library and the shape editor */
+const roomInput = (p, side) => $(`#${p}-room-${side}`);
+function roomTyped(p) {
+  const c = {};
+  let bad = null;
+  for (const [s] of ROOM_SIDES) {
+    const el = roomInput(p, s), v = el.value.trim() === '' ? 0 : +el.value;
+    if (el.validity.badInput || !(v >= 0 && v <= ROOM_MAX)) bad = el;
+    else if (v) c[s] = v;
+  }
+  return { clear: cleanClear(c), bad };
+}
+// The space typed (null when none), or false after saying what is wrong
+function readRoom(p) {
+  const { clear, bad } = roomTyped(p);
+  if (!bad) return clear;
+  bad.closest('details')?.setAttribute('open', '');
+  bad.focus();
+  toast(`Space to keep clear is from 0 to ${ROOM_MAX} m.`);
+  return false;
+}
+function roomSays(p) {
+  const { clear, bad } = roomTyped(p);
+  $(`#${p}-room-says`).textContent = bad ? `Use a distance from 0 to ${ROOM_MAX} m.` : roomSentence(clear);
+}
+function setRoom(p, clear) {
+  const c = cleanClear(clear) || {};
+  for (const [s] of ROOM_SIDES) roomInput(p, s).value = c[s] || '';
+  const box = roomInput(p, 'front').closest('details');
+  if (box) box.open = !!cleanClear(clear);
+  roomSays(p);
+}
+function wireSpace() {
+  $$('[data-room]').forEach(el => {
+    const p = el.dataset.room;
+    el.innerHTML = `<div class="roomgrid" role="group" aria-label="Space to keep clear">${ROOM_SIDES.map(([s, name]) =>
+      `<label>${name} (m)<input type="number" id="${p}-room-${s}" min="0" max="${ROOM_MAX}" step="0.1" aria-label="${name}: space to keep clear in metres"></label>`).join('')}</div>
+      <div class="small roomsays" id="${p}-room-says" aria-live="polite"></div>`;
+    el.addEventListener('input', () => roomSays(p));
+  });
+  $('#qnear').onchange = () => $$('#quickModal .qndist').forEach(e => e.classList.toggle('hidden', !$('#qnear').value));
+  $('#edDDepth').oninput = () => renderEditor();
+}
+// Said after adding, when no spot on an empty floor has room for it
+function noRoomNote(t) {
+  return t.clear && legalSpots(t.id) === 0 ? `There is nowhere on this floor with room for ${t.name} and the space to keep clear.` : '';
+}
+/* ---------- where it goes (the simple box) ---------- */
+function resetQuickPlace() {
+  $('#qwhere').value = 'any';
+  $('#qnear').innerHTML = '<option value="">Nothing in particular</option>' + state.types.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
+  $('#qndist').value = 2;
+  $$('#quickModal .qnear').forEach(e => e.classList.toggle('hidden', !state.types.length));
+  $$('#quickModal .qndist').forEach(e => e.classList.add('hidden'));
+  setRoom('q', null);
+}
+// The "keep near" rule asked for: null when none, false after saying what is wrong
+function quickNear() {
+  const b = $('#qnear').value, dist = +$('#qndist').value;
+  if (!b || !typeById(b)) return null;
+  if ($('#qndist').value.trim() === '' || !(dist >= 0 && dist <= 1000)) { $('#qndist').focus(); toast('Say how near, in metres.'); return false; }
+  return { b, dist };
+}
+/* ---------- rules on the object cards ---------- */
+function ruleTags(t) {
+  return state.rules.filter(r => r.a === t.id && typeById(r.b)).map(r =>
+    `<button type="button" class="tag" data-a="rule" data-rule="${esc(r.id)}" title="Change or remove this">${r.kind === 'near' ? 'within' : 'at least'} ${fmtSize(+r.dist)} m ${r.kind === 'near' ? 'of' : 'from'} ${esc(typeById(r.b).name)}</button>`).join('');
+}
+function showRules(id) {
+  // going to look at a rule is not the moment to be asked about saving a 'Before'
+  const asked = ui.askedBefore;
+  ui.askedBefore = true;
+  goStep(4);
+  ui.askedBefore = asked;
+  const card = document.getElementById('rs-' + id)?.closest('.card');
+  if (!card) return;
+  card.scrollIntoView({ block: 'nearest' });
+  card.querySelector('[data-a=dist]').focus();
+}
 /* ---------- start ---------- */
 function boot() {
   wire();
   wireV5();
   wireSizes();
+  wireSpace();
   wireTutorial();
   wireProjects();
   const found = startProjects(), restored = found === 'opened';

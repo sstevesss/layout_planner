@@ -86,7 +86,22 @@ function checkLayout(posMap = null) {
     }
     if (onWalk || onClear)
       add('danger-walk', [it.id], `${name}'s exclusion zone covers ${[onWalk && 'a walkway', onClear && 'a keep-clear area'].filter(Boolean).join(' and ')}.`, 'warning');
+    // space to keep clear: real floor inside the room, with no other object's body in it
+    for (const [x, y] of cellsOf(it, 'room', posMap)) {
+      const off = x < 0 || y < 0 || x >= cols || y >= rows, k = idx(x, y);
+      if (!off && (cells[k] === 1 || cells[k] === 3 || cells[k] === 4)) continue;
+      if (!off && placed.some(o => typeOf(o).passage && typeOf(o).placement === 'wall' && cellsOf(o, 'cells', posMap).some(([a, b]) => a === x && b === y))) continue;
+      if (!off && cells[k] === 2) add('room-wall', [it.id], `${name}'s space to keep clear runs into a wall.`);
+      else add('room-outside', [it.id], `${name}'s space to keep clear runs outside the room.`);
+    }
   }
+  for (const it of placed)
+    for (const [x, y] of cellsOf(it, 'room', posMap)) {
+      if (x < 0 || y < 0 || x >= cols || y >= rows) continue;
+      for (const other of body.get(idx(x, y)) || [])
+        if (other !== it.id && typeOf(instById(other)).placement !== 'wall')
+          add('room', [other, it.id], `${nameOf(instById(other))} is in the space ${nameOf(it)} needs kept clear.`);
+    }
   for (const [k, ids] of body) {
     for (let a = 0; a < ids.length; a++)
       for (let b = a + 1; b < ids.length; b++) add('overlap', [ids[a], ids[b]], `${nameOf(instById(ids[a]))} overlaps ${nameOf(instById(ids[b]))}.`);

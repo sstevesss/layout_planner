@@ -14,6 +14,8 @@ const extraProps = t => ({
   defaultFixed: !!t.defaultFixed,
   clearancePurpose: t.clearancePurpose || 'Operator space',
   note: t.note || '',
+  // only when set: saved layouts hold fingerprints made from this, and theirs must still match
+  ...(cleanClear(t.clear) ? { clear: cleanClear(t.clear) } : {}),
 });
 function hideModal(id) {
   $('#' + id).classList.add('hidden');

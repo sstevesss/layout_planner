@@ -34,7 +34,8 @@ const WHY = {
   wall: 'its wall side isn’t flush against a wall',
   zone: 'it has to stay inside its named area',
   access: 'it would block an operator space (its own or another object’s)',
-  danger: 'it would sit inside another object’s exclusion zone, or its exclusion zone would cover another object or operator space'
+  danger: 'it would sit inside another object’s exclusion zone, or its exclusion zone would cover another object or operator space',
+  room: 'it would be in space something needs kept clear, or its own would run into a wall, outside the room or into another object'
 };
 const uid = () => Math.random().toString(36).slice(2, 10);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

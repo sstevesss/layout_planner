@@ -83,6 +83,7 @@ function renderBank() {
     if (t.placement === 'wall') tags.push(t.passage ? 'in a wall, walk through' : 'in a wall');
     if ((t.wall || []).length || t.placement === 'attached') tags.push('against a wall');
     if ((t.danger || []).length) tags.push(`${fmtM(dangerDepth(t) * cs)} m exclusion zone`);
+    if (cleanClear(t.clear)) tags.push(`keep clear: ${roomShort(t.clear)}`);
     if (t.fill) tags.push(`fit as many (at least ${t.qty})`);
     if (z) tags.push(`${t.zoneStrict ? 'must be in' : 'prefers'} ${esc(z.name)}`);
     if (t.rotate === false) tags.push('can’t turn');
@@ -90,7 +91,7 @@ function renderBank() {
     card.innerHTML = `<canvas></canvas><div>
       <div class="row" style="justify-content:space-between"><span class="name">${esc(t.name)}</span><span class="badge ${t.qty && placed === t.qty ? 'ok' : placed < t.qty ? 'warn' : ''}">${placed} of ${t.qty} placed</span></div>
       <div class="small muted objsize">${cardSize(t, ro.w * cs, ro.h * cs, ro.explicit)}</div>
-      <div>${tags.map(x => `<span class="tag">${x}</span>`).join('')}</div></div>
+      <div>${tags.map(x => `<span class="tag">${x}</span>`).join('')}${ruleTags(t)}</div></div>
       <div class="acts"><span class="qty"><button data-a="dec" title="One fewer" aria-label="One fewer">−</button><input value="${t.qty}" data-a="qty" inputmode="numeric" aria-label="How many"><button data-a="inc" title="One more" aria-label="One more">+</button></span>
       <button class="btn sm" data-a="place" title="${placed >= t.qty ? 'All of these are on the floor' : 'Click the floor to place one'}" ${placed >= t.qty ? 'disabled' : ''}>Place</button>
       <button class="btn sm" data-a="edit" title="Change size, shape and working space">Edit</button><button class="iconbtn" data-a="dup" title="Make a copy to change" aria-label="Copy">${icon('copy')}</button><button class="iconbtn" data-a="del" title="Delete all of these" aria-label="Delete">${icon('trash')}</button></div>`;
@@ -108,6 +109,7 @@ function renderBank() {
       state.types.push(c); syncInstances(c); refreshAll();
     };
     q('del').onclick = () => deleteType(t.id);
+    card.querySelectorAll('[data-a=rule]').forEach(b => (b.onclick = () => showRules(b.dataset.rule)));
     el.appendChild(card);
   }
 }
