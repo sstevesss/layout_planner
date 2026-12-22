@@ -201,7 +201,7 @@ def drag_onto_put_aside_and_piles(t):
     t.same([by_id(p, a["id"])["x"], by_id(p, a["id"])["y"]], [b["x"], b["y"]], "a draft allows one thing on top of another")
     p.mouse.dblclick(*xy(p, *b["grab"]))
     t.ok(p.locator("#stackModal").is_visible(), "double-clicking a pile asks which one")
-    t.same(sorted(p.locator("#stackList button").all_inner_texts()), ["Spill kit", "Waste bin"], "both are offered")
+    t.same(sorted(p.locator("#stackList button").all_inner_texts()), ["Spill kit", "Waste bin 1"], "both are offered")
     p.click("#stackList button:has-text('Waste bin')")
     settle(p)
     t.same(p.evaluate("[...selection]"), [a["id"]], "choosing one selects it")
@@ -443,33 +443,21 @@ def jobs_add_reorder_remove(t):
         settle(p, 80)
     steps = "()=>state.jobs.length?state.jobs[0].steps.map(s=>typeById(s).name):null"
     t.same(p.evaluate(steps), ["Door", "Shelving", "Spill kit"], "three steps, in order")
-    # pointing at a step shows its buttons, and they stay put
-    shown = """k=>new Promise(done=>{const seen=[];const look=()=>{seen.push(getComputedStyle(document.querySelectorAll('#jobs .chip .cx')[k]).display);
-      seen.length<8?requestAnimationFrame(look):done(seen.every(d=>d!=='none'));};requestAnimationFrame(look);})"""
-    for k in range(3):
-        p.mouse.move(700, 400)
-        settle(p, 80)
-        box = card.locator(".chip").nth(k).bounding_box()
-        p.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
-        settle(p, 100)
-        t.ok(p.evaluate(shown, k), f"pointing at step {k + 1} shows its move and remove buttons without flickering")
-    p.mouse.move(700, 400)
-
-    def press_on_step(k, selector):
-        """Reach step k with the Tab key, which holds its buttons open, then click one."""
-        card.locator("[data-a=name]").click()
-        for _ in range(20):
-            p.keyboard.press("Tab")
-            if p.evaluate("k=>document.activeElement===document.querySelectorAll('#jobs .chip')[k]", k):
-                break
-        card.locator(selector).click()
+    # a click on a step shows its buttons under the steps
+    def press_on_step(k, action):
+        card.locator(".chip").nth(k).click()
+        card.locator(f".stepbar [data-a={action}]").click()
         settle(p)
 
-    press_on_step(2, '[data-mv="2,-1"]')
+    press_on_step(2, "earlier")
     t.same(p.evaluate(steps), ["Door", "Spill kit", "Shelving"], "a step moves earlier")
-    press_on_step(0, '[data-mv="0,1"]')
+    press_on_step(0, "later")
     t.same(p.evaluate(steps), ["Spill kit", "Door", "Shelving"], "a step moves later")
-    press_on_step(1, '[data-rm="1"]')
+    card.locator(".chip").nth(1).click()
+    if card.locator(".chip").nth(1).get_attribute("aria-pressed") != "true":
+        card.locator(".chip").nth(1).click()
+    card.locator(".stepbar [data-a=remove]").click()
+    settle(p)
     t.same(p.evaluate(steps), ["Spill kit", "Shelving"], "a step is removed")
     card.locator("[data-a=freq]").fill("7")
     card.locator("[data-a=freq]").press("Tab")

@@ -83,13 +83,13 @@ function makeLessonsBase(course) {
     const route = ['Door','Racking','Workbench','Door'];
     return [
       { title: 'Lesson 2 · Cut the walking', info: true, text: () => 'Start with a ready-made workshop and a pinned door. You will describe a job, then find layouts with less walking.<br><br>Your own project is set aside. Every step waits for Next. You can drag this guide by its header.' },
-      { title: 'Add a job', enter: () => goStep(4), text: () => 'Click <b>+ New job</b>. A job is the order you visit things in. It is not another object.', target: () => $('#btnNewJob'), check: () => state.jobs.length > 0, doit: () => $('#btnNewJob').click() },
-      ...route.map((name, k) => ({ title: `Visit ${k+1} · ${name}`, enter: () => goStep(4),
-        text: () => `Use <b>Add a step…</b> and choose <b>Any ${name}</b>${k === 3 ? ' again to finish back at the door' : ''}.<br><br>The whole job is Door → Racking → Workbench → Door.`,
-        target: () => tq('#jobs select[data-a=add]'), check: () => state.jobs.some(j => j.steps.length >= k+1 && route.slice(0,k+1).every((n,i) => stepName(j.steps[i]) === n)),
+      { title: 'Add a job', enter: () => goStep(4), text: () => 'Click <b>+ New job</b>. A job is the order you visit things in. It is not another object. You then click its stops on the floor.', target: () => $('#btnNewJob'), check: () => state.jobs.length > 0, doit: () => $('#btnNewJob').click() },
+      ...route.map((name, k) => ({ title: `Visit ${k+1} · ${name}`, floor: true, enter: () => goStep(4),
+        text: () => `${ui.picking ? `Click the <b>${name}</b> on the floor` : `Click <b>Click the stops on the floor</b> on the job, then click the <b>${name}</b>`}${k === 3 ? ' again to finish back at the door' : ''}.<br><br>The whole job is Door → Racking → Workbench → Door.`,
+        target: () => ui.picking ? rectOfItem(placedOf(new RegExp('^' + name + '$', 'i'))) : tq('#jobs [data-a=pick]'), check: () => state.jobs.some(j => j.steps.length >= k+1 && route.slice(0,k+1).every((n,i) => stepName(j.steps[i]) === n)),
         doit: () => { const j=state.jobs[0]; if(!j)return; pushUndo(); j.steps=route.slice(0,k+1).map(n=>state.types.find(t=>t.name===n).id);refreshAll(); }
       })),
-      { title: 'Set how often the job happens', text: () => 'Type <b>10</b> in the <b>times a shift</b> box, then click outside it.<br><br>The walking figure counts the whole job ten times. Look at the path on the floor and <b>Walking per shift</b>.', target: () => tq('#jobs input[data-a=freq]'), check: () => state.jobs.some(j => j.steps.length >= 4 && +j.freq === 10), doit: () => { pushUndo(); state.jobs[0].freq=10;refreshAll(); } },
+      { title: 'Set how often the job happens', text: () => `${ui.picking ? 'Click <b>Done</b> above the floor. Then type' : 'Type'} <b>10</b> in the box beside <b>times a shift</b>, then click outside it.<br><br>The walking figure counts the whole job ten times. Look at the path on the floor and <b>Walking per shift</b>.`, target: () => ui.picking ? $('#pickDone') : tq('#jobs input[data-a=freq]'), check: () => state.jobs.some(j => j.steps.length >= 4 && +j.freq === 10), doit: () => { endPicking(); pushUndo(); state.jobs[0].freq=10;refreshAll(); } },
       { title: 'Save your Before layout', enter: () => goStep(3), text: () => 'Click <b>Save as ‘Before’</b>. This keeps today’s positions to compare against.', target: () => $('#btnSaveBefore'), check: () => state.snapshots.length > 0, doit: () => $('#btnSaveBefore').click() },
       ...tail
     ];

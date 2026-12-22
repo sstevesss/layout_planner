@@ -66,6 +66,7 @@ function syncInstances(t, placeNew = true) {
     const order = mine.slice().sort((a, b) => (a.placed - b.placed) || (a.pinned - b.pinned));
     const drop = new Set(order.slice(0, mine.length - t.qty).map(i => i.id));
     state.instances = state.instances.filter(i => !drop.has(i.id));
+    state.jobs.forEach(j => (j.steps = j.steps.filter(s => !drop.has(specificId(s)))));
   }
   if (placeNew) starterPlace(state.instances.filter(i => !existingIds.has(i.id)));
 }

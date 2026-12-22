@@ -223,7 +223,7 @@ function buildLegend(panels, M) {
     jobs.forEach((r, i) => {
       const yy = y + 30 + i * RH;
       G.strokeStyle = r.j.color; G.lineWidth = 4; G.lineCap = 'round'; G.beginPath(); G.moveTo(cx[0], yy); G.lineTo(cx[0] + 20, yy); G.stroke(); G.lineCap = 'butt';
-      G.fillStyle = '#111827'; G.fillText(`${r.j.name}  ×${r.j.freq}/shift`, cx[0] + 28, yy, cw[0] - (hw ? (two ? 270 : 170) : 170));
+      G.fillStyle = '#111827'; G.fillText(`${r.j.name}  ${oftenWords(r.j)}`, cx[0] + 28, yy, cw[0] - (hw ? (two ? 270 : 170) : 170));
       const txt = r.vals.map(v => v && v.total !== undefined ? fmtM(v.total * cs) + ' m' + (hw ? ` (${fmtM(v.offTotal * cs)} off)` : '') + (v.dang > 1e-9 ? ` ⚠${fmtM(v.dangTotal * cs)}` : '') : '–').join(' → ');
       G.textAlign = 'right'; G.fillStyle = '#374151'; G.fillText(txt, cx[0] + cw[0] - 20, yy); G.textAlign = 'left';
     });

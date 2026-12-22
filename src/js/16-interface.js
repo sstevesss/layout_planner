@@ -134,11 +134,7 @@ function wire() {
     refreshAll();
     toast(failed.length ? `Placed ${done.length}; ${failed.length} didn’t fit (${listNames(failed)}).` : `Placed ${todo.length} object${todo.length > 1 ? 's' : ''}. Drag things to tidy up.`);
   };
-  $('#btnNewJob').onclick = () => {
-    pushUndo();
-    state.jobs.push({ id: uid(), name: 'Job ' + (state.jobs.length + 1), color: JOB_COLOURS[state.jobs.length % JOB_COLOURS.length], freq: 1, loop: false, visible: true, steps: [] });
-    refreshAll();
-  };
+  wireJobs();
   $('#btnOptimise').onclick = startOptimise;
   $('#btnCancelOpt').onclick = () => { stopWorker(); toast('Search stopped'); };
   $('#pvApply').onclick = () => ui.preview.kind === 'snap' ? restoreSnapshot(ui.preview.id) : ui.preview.kind === 'part' ? applyPart() : applyResult(ui.preview.idx);

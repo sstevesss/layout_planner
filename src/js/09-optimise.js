@@ -5,7 +5,7 @@ onmessage=e=>{try{const d=e.data,res=d.explain?spots.explain(d.explain,d.tries):
 catch(err){postMessage({type:'error',message:String(err&&err.message||err)});}};`;
 }
 // Jobs the optimiser can use (2+ steps and a frequency above 0)
-const usableJobs = () => state.jobs.filter(j => (+j.freq || 0) > 0 && j.steps.filter(s => typeById(s)).length >= 2);
+const usableJobs = () => state.jobs.filter(j => (+j.freq || 0) > 0 && j.steps.filter(s => typeById(specificId(s) ? instById(specificId(s))?.typeId : s)).length >= 2);
 function resolveGoal() {
   const g0 = GOALS[state.settings.goal] ? state.settings.goal : 'auto';
   if (g0 !== 'auto') return g0;

@@ -103,6 +103,10 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 #tabBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:50px;padding:8px 9px 8px 14px;border-radius:14px;background:var(--warnbg);border:1px solid var(--warnline);color:var(--warn);font-weight:600}
 #tabBar .btn{color:var(--ink);font-weight:400}#tabBar .btn.primary{color:var(--onink);font-weight:600}
 #tabBar:not(.hidden)~#toolbar{display:none}
+/* while stops are being clicked: in the toolbar's place, and the same height */
+#pickBar{display:flex;align-items:center;gap:8px;min-height:50px;padding:6px 8px 6px 14px;border-radius:14px;background:var(--plate);border:1px solid var(--on)}
+#pickBar .spacer{display:none}#pickText{flex:1;min-width:0;line-height:1.3;font-size:13.5px}
+#pickBar:not(.hidden)~#toolbar{display:none}
 #toolbar{display:flex;align-items:center;gap:10px;padding:6px;min-height:50px;overflow-x:auto;scrollbar-width:none}
 #selTools{display:flex;flex:1;align-items:center;gap:2px;min-width:0}#selTools .name{font-weight:650;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:6px}#selTools .hint{color:var(--soft);font-size:13px;line-height:1.3}
 #selTools .b[aria-pressed=true]{background:linear-gradient(90deg,var(--on) 3px,var(--plate) 3px)}
@@ -110,7 +114,7 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 @container (max-width:1010px){#selTools .b span{display:none}}
 @container (max-width:640px){#modeSeg span,footer .b span{display:none}#scoreStrip{gap:8px 18px}.metric b{font-size:15px}}
 /* narrow floor: the selected object's buttons get a row of their own. The bar keeps one height, so the floor never jumps */
-@container (max-width:520px){#toolbar{flex-wrap:wrap;align-content:center;gap:4px 10px;min-height:100px}#selTools{flex:1 1 100%;min-height:40px}#selTools .b{padding:0 6px;min-width:32px}#selTools .name{max-width:90px}#paintBadge{flex:1}#paintBadge:not(.hidden)+#selTools{flex-basis:100%}}
+@container (max-width:520px){#pickBar{min-height:100px}#toolbar{flex-wrap:wrap;align-content:center;gap:4px 10px;min-height:100px}#selTools{flex:1 1 100%;min-height:40px}#selTools .b{padding:0 6px;min-width:32px}#selTools .name{max-width:90px}#paintBadge{flex:1}#paintBadge:not(.hidden)+#selTools{flex-basis:100%}}
 #paintBadge{font-size:13px;line-height:1.3}#paintBadge:not(.hidden)+#selTools{flex:0}
 #canvasWrap{flex:1;min-height:180px;overflow:auto;display:flex;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--canvas,#ebe7df);scrollbar-width:thin}
 #grid{display:block;margin:auto;flex:none;cursor:crosshair}#grid,#edCanvas{touch-action:none}
@@ -135,9 +139,18 @@ footer{display:flex;position:relative;align-items:center;gap:2px;font-size:12.5p
 /* a long job name gets the row to itself; the buttons drop below */
 .job .top{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.job .jbtns{display:flex;gap:4px;margin-left:auto}.job .top input[type=text]{flex:1 1 auto;field-sizing:content;min-width:90px;max-width:calc(100% - 44px);padding:6px 3px;font-weight:650;border-color:transparent;background:none}.job .top input[type=text]:hover{background:var(--chip)}
 .seq{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:8px 0;padding:8px;background:var(--chip);border-radius:10px;min-height:36px}.seq select{font-size:13px;padding:3px 7px;max-width:150px}
-.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;font-size:13px;white-space:nowrap}.chip .n{font-size:11px}
-/* the buttons lie over the words, so the chip keeps its size and never jumps to another line */
-.chip{position:relative}.chip .cx{display:none;position:absolute;right:4px;top:50%;transform:translateY(-50%);gap:2px}.chip:hover .cx,.chip:focus-within .cx{display:inline-flex}.chip .cx button{border:0;background:#2a2d34;color:#fff;border-radius:5px;padding:2px;display:inline-flex;--i-d:#fff}.chip .cx .ic{width:12px;height:12px;--i-k:#fff}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border:0;border-radius:99px;font-size:13px;white-space:nowrap;position:relative;max-width:100%;touch-action:none;user-select:none;cursor:grab}
+.chip>span:last-child{overflow:hidden;text-overflow:ellipsis}.chip .n{font-size:11px}
+.chip.on{outline:3px solid var(--ink);outline-offset:1px}.chip.aside{box-shadow:inset 0 0 0 3px var(--warnline)}.chip.dragging{opacity:.5}
+/* where a dragged step will land */
+.chip.dropbefore::before,.chip.dropafter::after{content:"";position:absolute;top:-5px;bottom:-5px;width:4px;border-radius:4px;background:var(--on)}.chip.dropbefore::before{left:-5px}.chip.dropafter::after{right:-5px}
+input::placeholder{color:var(--soft)}
+.stepbar{display:flex;flex-wrap:wrap;gap:4px;margin:-2px 0 9px}.stepbar .btn{flex:1 0 auto;padding-inline:7px;gap:4px}.stepbar .btn[aria-disabled=true]{opacity:.4;cursor:default}.stepbar .ic{width:15px;height:15px}
+.pickbtn{width:100%;margin-top:7px}
+.job .row select{padding:4px 6px}.job .row+.row{margin-top:5px}.loopline{cursor:pointer}
+.jobdist{margin-top:6px}.jobodd>div{margin-top:5px;padding:6px 9px;border-radius:9px;background:var(--warnbg);color:var(--warn)}
+.legs ol{list-style:none;padding:0;margin:5px 0 0}.legs button{display:flex;gap:8px;justify-content:space-between;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:4px 6px;font-size:12.5px}.legs button:hover,.legs button:focus-visible{background:var(--plate)}.legs b{white-space:nowrap}.legs em{font-style:normal;font-weight:600;color:var(--warn);margin-left:4px}
+.job>.btn[data-a=only]{margin-top:8px}
 .arr{color:var(--soft);display:inline-flex}.arr .ic{width:14px;height:14px}
 .jobdist{font-size:13px;color:var(--soft)}.jobdist b{color:var(--ink)}
 .empty{color:var(--soft);padding:16px;border:1.5px dashed var(--line);border-radius:13px;text-align:center}

@@ -46,7 +46,7 @@ function clearNone() {
 }
 const areaName = t => { const id = state.types[t] && state.types[t].zoneId, z = state.zones.find(z => z.id === id); return z ? z.name : 'its area'; };
 function causeWords(m, N) {
-  const name = nameOf(instById(N.ids[m.i])), t = N.P.instances[m.i].t, cs = state.grid.cellSize, ro = N.P.types[t].rots[0];
+  const name = kindOf(instById(N.ids[m.i])), t = N.P.instances[m.i].t, cs = state.grid.cellSize, ro = N.P.types[t].rots[0];
   const width = N.P.walk.k > 1 ? ` at least ${fmtM(N.P.walk.k * cs)} m wide` : '';
   return {
     bigger: `${name} is ${fmtM(ro.w * cs)} × ${fmtM(ro.h * cs)} m, which is bigger than the floor either way round.`,
@@ -112,9 +112,9 @@ function renderNone() {
   for (const f of stuck.length ? stuck.flatMap(m => m.fixes).slice(0, 2) : N.fixes) buttons.push(fixButton(f, N));
   // the objects in question: one of each name, the first two
   const about = (stuck.length ? stuck.map(m => N.ids[m.i]) : best ? best.left : []).map(instById);
-  for (const it of about.filter((it, k) => about.findIndex(o => nameOf(o) === nameOf(it)) === k).slice(0, 2)) {
+  for (const it of about.filter((it, k) => about.findIndex(o => kindOf(o) === kindOf(it)) === k).slice(0, 2)) {
     const many = state.instances.filter(i => i.typeId === it.typeId).length > 1;
-    buttons.push([`Leave out ${many ? 'one ' : ''}${nameOf(it)}`, () => leaveOut(it.id)]);
+    buttons.push([`Leave out ${many ? 'one ' : ''}${kindOf(it)}`, () => leaveOut(it.id)]);
     if (it.placed) buttons.push([`Show ${nameOf(it)}`, () => focusItem(it.id)]);
     else if (stuck.length && !stuck.some(m => m.fixes.some(f => f.kind === 'room'))) buttons.push([`Change ${nameOf(it)}`, () => editScope(it.id)]);
   }

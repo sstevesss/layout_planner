@@ -112,6 +112,10 @@ function deserialize(o) {
     if (src) Object.assign(i, { label: src.label || '', note: src.note || '', group: src.group || null });
   });
   s.jobs.forEach((j, k) => {
+    const raw = o.jobs[k];
+    if (raw.freq === 0) j.freq = 0;   // "never" stays never
+    const often = cleanOften(raw.often, j.freq);
+    if (often) j.often = often;
     j.steps = (refs[k] || j.steps).filter(st =>
       specificId(st) ? s.instances.some(i => i.id === specificId(st)) : s.types.some(t => t.id === st),
     );

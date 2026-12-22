@@ -3,7 +3,7 @@
 
 Needs Python with Playwright (pip install playwright, playwright install chromium).
 """
-import importlib, json, os, sys, time
+import importlib, json, os, re, sys, time
 from concurrent.futures import ProcessPoolExecutor
 from playwright.sync_api import sync_playwright
 from common import ROOT, open_page, server
@@ -56,9 +56,13 @@ def same_as_v81_draft_checks(t):
     for path in ("reference/v8.1.html", "index.html"):
         p = t.page(path)
         p.evaluate(LOAD, "workshop")
+        names = p.evaluate("state.types.map(t=>t.name)")
         lists.append(p.evaluate("""()=>{reseed(11);const out=[];for(let n=0;n<40;n++){state.instances.forEach(i=>{i.x=Math.floor(Math.random()*30);i.y=Math.floor(Math.random()*20);
           i.r=Math.floor(Math.random()*getRots(typeById(i.typeId)).length);i.placed=true;});out.push(checkLayout().filter(i=>i.code!=='danger-walk').map(i=>i.code+':'+i.text));}return out;}"""))
-    t.same(lists[1], lists[0], "conflict lists")
+    # one thing changed on purpose: objects that share a type are now numbered. Take only those numbers off
+    plain = [[re.sub(r"\b(%s) \d+" % "|".join(map(re.escape, names)), r"\1", line) for line in one] for one in lists[1]]
+    t.ok(plain != lists[1], "objects that share a type are numbered")
+    t.same(plain, lists[0], "conflict lists")
     t.ok(sum(map(len, lists[0])) > 100, f"{sum(map(len, lists[0]))} conflicts compared")
 
 

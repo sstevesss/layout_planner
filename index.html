@@ -113,6 +113,10 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 #tabBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:50px;padding:8px 9px 8px 14px;border-radius:14px;background:var(--warnbg);border:1px solid var(--warnline);color:var(--warn);font-weight:600}
 #tabBar .btn{color:var(--ink);font-weight:400}#tabBar .btn.primary{color:var(--onink);font-weight:600}
 #tabBar:not(.hidden)~#toolbar{display:none}
+/* while stops are being clicked: in the toolbar's place, and the same height */
+#pickBar{display:flex;align-items:center;gap:8px;min-height:50px;padding:6px 8px 6px 14px;border-radius:14px;background:var(--plate);border:1px solid var(--on)}
+#pickBar .spacer{display:none}#pickText{flex:1;min-width:0;line-height:1.3;font-size:13.5px}
+#pickBar:not(.hidden)~#toolbar{display:none}
 #toolbar{display:flex;align-items:center;gap:10px;padding:6px;min-height:50px;overflow-x:auto;scrollbar-width:none}
 #selTools{display:flex;flex:1;align-items:center;gap:2px;min-width:0}#selTools .name{font-weight:650;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:6px}#selTools .hint{color:var(--soft);font-size:13px;line-height:1.3}
 #selTools .b[aria-pressed=true]{background:linear-gradient(90deg,var(--on) 3px,var(--plate) 3px)}
@@ -120,7 +124,7 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 @container (max-width:1010px){#selTools .b span{display:none}}
 @container (max-width:640px){#modeSeg span,footer .b span{display:none}#scoreStrip{gap:8px 18px}.metric b{font-size:15px}}
 /* narrow floor: the selected object's buttons get a row of their own. The bar keeps one height, so the floor never jumps */
-@container (max-width:520px){#toolbar{flex-wrap:wrap;align-content:center;gap:4px 10px;min-height:100px}#selTools{flex:1 1 100%;min-height:40px}#selTools .b{padding:0 6px;min-width:32px}#selTools .name{max-width:90px}#paintBadge{flex:1}#paintBadge:not(.hidden)+#selTools{flex-basis:100%}}
+@container (max-width:520px){#pickBar{min-height:100px}#toolbar{flex-wrap:wrap;align-content:center;gap:4px 10px;min-height:100px}#selTools{flex:1 1 100%;min-height:40px}#selTools .b{padding:0 6px;min-width:32px}#selTools .name{max-width:90px}#paintBadge{flex:1}#paintBadge:not(.hidden)+#selTools{flex-basis:100%}}
 #paintBadge{font-size:13px;line-height:1.3}#paintBadge:not(.hidden)+#selTools{flex:0}
 #canvasWrap{flex:1;min-height:180px;overflow:auto;display:flex;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--canvas,#ebe7df);scrollbar-width:thin}
 #grid{display:block;margin:auto;flex:none;cursor:crosshair}#grid,#edCanvas{touch-action:none}
@@ -145,9 +149,18 @@ footer{display:flex;position:relative;align-items:center;gap:2px;font-size:12.5p
 /* a long job name gets the row to itself; the buttons drop below */
 .job .top{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.job .jbtns{display:flex;gap:4px;margin-left:auto}.job .top input[type=text]{flex:1 1 auto;field-sizing:content;min-width:90px;max-width:calc(100% - 44px);padding:6px 3px;font-weight:650;border-color:transparent;background:none}.job .top input[type=text]:hover{background:var(--chip)}
 .seq{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:8px 0;padding:8px;background:var(--chip);border-radius:10px;min-height:36px}.seq select{font-size:13px;padding:3px 7px;max-width:150px}
-.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;font-size:13px;white-space:nowrap}.chip .n{font-size:11px}
-/* the buttons lie over the words, so the chip keeps its size and never jumps to another line */
-.chip{position:relative}.chip .cx{display:none;position:absolute;right:4px;top:50%;transform:translateY(-50%);gap:2px}.chip:hover .cx,.chip:focus-within .cx{display:inline-flex}.chip .cx button{border:0;background:#2a2d34;color:#fff;border-radius:5px;padding:2px;display:inline-flex;--i-d:#fff}.chip .cx .ic{width:12px;height:12px;--i-k:#fff}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border:0;border-radius:99px;font-size:13px;white-space:nowrap;position:relative;max-width:100%;touch-action:none;user-select:none;cursor:grab}
+.chip>span:last-child{overflow:hidden;text-overflow:ellipsis}.chip .n{font-size:11px}
+.chip.on{outline:3px solid var(--ink);outline-offset:1px}.chip.aside{box-shadow:inset 0 0 0 3px var(--warnline)}.chip.dragging{opacity:.5}
+/* where a dragged step will land */
+.chip.dropbefore::before,.chip.dropafter::after{content:"";position:absolute;top:-5px;bottom:-5px;width:4px;border-radius:4px;background:var(--on)}.chip.dropbefore::before{left:-5px}.chip.dropafter::after{right:-5px}
+input::placeholder{color:var(--soft)}
+.stepbar{display:flex;flex-wrap:wrap;gap:4px;margin:-2px 0 9px}.stepbar .btn{flex:1 0 auto;padding-inline:7px;gap:4px}.stepbar .btn[aria-disabled=true]{opacity:.4;cursor:default}.stepbar .ic{width:15px;height:15px}
+.pickbtn{width:100%;margin-top:7px}
+.job .row select{padding:4px 6px}.job .row+.row{margin-top:5px}.loopline{cursor:pointer}
+.jobdist{margin-top:6px}.jobodd>div{margin-top:5px;padding:6px 9px;border-radius:9px;background:var(--warnbg);color:var(--warn)}
+.legs ol{list-style:none;padding:0;margin:5px 0 0}.legs button{display:flex;gap:8px;justify-content:space-between;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:4px 6px;font-size:12.5px}.legs button:hover,.legs button:focus-visible{background:var(--plate)}.legs b{white-space:nowrap}.legs em{font-style:normal;font-weight:600;color:var(--warn);margin-left:4px}
+.job>.btn[data-a=only]{margin-top:8px}
 .arr{color:var(--soft);display:inline-flex}.arr .ic{width:14px;height:14px}
 .jobdist{font-size:13px;color:var(--soft)}.jobdist b{color:var(--ink)}
 .empty{color:var(--soft);padding:16px;border:1.5px dashed var(--line);border-radius:13px;text-align:center}
@@ -405,7 +418,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     <!-- ===== Step 4: Jobs ===== -->
     <section data-steps="4">
       <h2>Jobs <button class="btn sm primary" id="btnNewJob">+ New job</button></h2>
-      <div class="small muted" style="margin:-4px 0 8px">A job is the order things are visited, e.g. Rack → Bench → Press → Bench, and how many times per shift.</div>
+      <div class="small muted" style="margin:-4px 0 8px">A job is the order things are visited, e.g. Rack → Bench → Press → Bench, and how often. Click the stops on the floor.</div>
       <div id="jobs"></div>
     </section>
     <section data-steps="4" class="adv">
@@ -469,6 +482,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
       </div>
       <div id="scorePop" class="hidden"><h3>Figures for this layout</h3><div id="stats"></div><div class="warns" id="warns"></div></div>
     </div>
+    <div id="pickBar" class="hidden"><span id="pickText" role="status"></span><div class="spacer"></div><button class="btn" id="pickUndo" type="button">Undo last</button><button class="btn primary" id="pickDone" type="button">Done</button></div>
     <div id="tabBar" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="tabText"></span><div class="spacer"></div><button class="btn" id="tabUse" type="button">Use that version</button><button class="btn primary" id="tabCopy" type="button">Keep mine as a copy</button></div>
     <div id="placeNote" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="placeNoteText"></span><div class="spacer"></div><button class="btn sm" id="placeByHand" type="button">Place it by hand</button><button class="iconbtn" id="placeNoteClose" type="button" aria-label="Close this note" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button></div>
@@ -676,7 +690,10 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     </ul>
     <h3>4 · Jobs (optional)</h3>
     <ul>
-      <li>A job is the order objects are visited and how often per shift. Thicker paths mean more often. Skip jobs if you only want the most open floor.</li>
+      <li>A job is the order objects are visited and how often: times a shift, a day or a week. Thicker paths mean more often. Skip jobs if you only want the most open floor.</li>
+      <li><b>+ New job</b>, or <b>Click the stops on the floor</b> on a job: click each thing in order, then <b>Done</b> or <kbd>Esc</kbd>. The list in the job can also choose <b>Any</b> bench, meaning whichever is nearest.</li>
+      <li>Click a step to move it, change it, add one before or after it, or remove it. You can also drag it, or move it with the left and right arrow keys.</li>
+      <li>Pointing at a job shows only its line, with numbered stops. <b>Show only this job</b> keeps it so. <b>Leg by leg</b> lists each part of the walk.</li>
       <li>Advanced adds <b>placement rules</b>: keep one thing within X m of another, or at least X m away.</li>
     </ul>
     <h3>5 · Improve</h3>
@@ -2421,6 +2438,7 @@ function syncInstances(t, placeNew = true) {
     const order = mine.slice().sort((a, b) => (a.placed - b.placed) || (a.pinned - b.pinned));
     const drop = new Set(order.slice(0, mine.length - t.qty).map(i => i.id));
     state.instances = state.instances.filter(i => !drop.has(i.id));
+    state.jobs.forEach(j => (j.steps = j.steps.filter(s => !drop.has(specificId(s)))));
   }
   if (placeNew) starterPlace(state.instances.filter(i => !existingIds.has(i.id)));
 }
@@ -2601,7 +2619,7 @@ function spotWords(it) {
   return where ? `near the ${where} of the floor` : 'in the middle of the floor';
 }
 const byHand = it => typeOf(it).placement === 'wall' || typeOf(it).layer === 'building';
-const listNames = items => [...new Set(items.map(i => nameOf(i)))].map(n => { const k = items.filter(i => nameOf(i) === n).length; return k > 1 ? `${k} × ${n}` : n; }).join(', ');
+const listNames = items => [...new Set(items.map(kindOf))].map(n => { const k = items.filter(i => kindOf(i) === n).length; return k > 1 ? `${k} × ${n}` : n; }).join(', ');
 // Why these are waiting under Put aside
 function waitingWords(items) {
   const own = items.filter(byHand), full = items.filter(i => !byHand(i)), out = [];
@@ -2622,8 +2640,8 @@ function showAdded(placed, waiting) {
   if (!placed.length) return waitingWords(waiting);
   const where = [...new Set(placed.map(spotWords))], one = placed.length === 1;
   // "1 of 2 Bike added" when the rest of the same kind are waiting
-  const same = waiting.filter(i => nameOf(i) === nameOf(placed[0])).length,
-    what = same && placed.every(i => nameOf(i) === nameOf(placed[0])) ? `${placed.length} of ${placed.length + same} ${nameOf(placed[0])}` : listNames(placed);
+  const same = waiting.filter(i => kindOf(i) === kindOf(placed[0])).length,
+    what = same && placed.every(i => kindOf(i) === kindOf(placed[0])) ? `${placed.length} of ${placed.length + same} ${kindOf(placed[0])}` : listNames(placed);
   // it passed the same checks as a drag would, but walking there is a separate one: say so at once
   const P = buildP(), shut = core.evaluate(P).unreachable.map(i => instById(P.ids[i])).filter(i => placed.includes(i));
   return (shut.length ? `Nobody can walk to ${listNames(shut)} there: move it, or check the list. ` : '') + `${what} added${where.length === 1 ? ' ' + where[0] : ', now highlighted'}. Drag ${one ? 'it' : 'them'} to move ${one ? 'it' : 'them'}.`
@@ -2787,6 +2805,10 @@ function deserialize(o) {
     if (src) Object.assign(i, { label: src.label || '', note: src.note || '', group: src.group || null });
   });
   s.jobs.forEach((j, k) => {
+    const raw = o.jobs[k];
+    if (raw.freq === 0) j.freq = 0;   // "never" stays never
+    const often = cleanOften(raw.often, j.freq);
+    if (often) j.often = often;
     j.steps = (refs[k] || j.steps).filter(st =>
       specificId(st) ? s.instances.some(i => i.id === specificId(st)) : s.types.some(t => t.id === st),
     );
@@ -3054,11 +3076,16 @@ function drawShape(t, ro, x, y, o = {}) {
     const fs = Math.max(9, Math.min(13, px * 0.75));
     g.font = `600 ${fs}px Segoe UI, Arial, sans-serif`;
     const wpx = ro.w * px - 4, hpx = ro.h * px;
-    let label = t.name;
+    // a numbered name keeps its number however little room there is
+    const base = o.name || t.name, num = o.num || '';
+    let label = base + num;
     const vertical = g.measureText(label).width > wpx && hpx > wpx * 1.5;
     const room = vertical ? hpx - 4 : wpx;
-    while (label.length > 1 && g.measureText(label).width > room) label = label.slice(0, -1);
-    if (label.length < t.name.length && label.length > 2) label = label.slice(0, -1) + '…';
+    label = base;
+    while (label.length > 1 && g.measureText(label + num).width > room) label = label.slice(0, -1);
+    if (label.length < base.length && label.length > 2) label = label.slice(0, -1) + '…';
+    label += num;
+    if (num && g.measureText(label).width > room) label = num.trim();
     if (fs <= (vertical ? wpx : hpx) + 2 && label.length) {
       g.fillStyle = textOn(t.color); g.textAlign = 'center'; g.textBaseline = 'middle';
       g.save(); g.translate((x + ro.w / 2) * px, (y + ro.h / 2) * px);
@@ -3252,13 +3279,16 @@ function drawObjects(G, px, o) {
     for (const it of items) if (it.ro.danger.length) drawDanger(it.ro, it.x, it.y);
     if (o.access) for (const it of items) drawZone(it.ro, it.x, it.y, it.t.color);
     for (const it of items) {
+      const words = drawnName(it.it, o.interactive);
       const sel = o.interactive && it.it.id === ui.selected, hov = o.interactive && it.it.id === ui.hoverId && ui.mode === 'arrange' && !ui.preview;
       if (sel && !o.access) drawZone(it.ro, it.x, it.y, it.t.color);
-      drawShape(it.t, it.ro, it.x, it.y, { stroke: sel ? '#111827' : hov ? '#374151' : null, lw: sel ? 3 : hov ? 2.2 : 1.5 });
+      drawShape(it.t, it.ro, it.x, it.y, { ...words, stroke: sel ? '#111827' : hov ? '#374151' : null, lw: sel ? 3 : hov ? 2.2 : 1.5 });
       if (it.it.pinned && o.interactive) drawPin((it.x + it.ro.cells[0][0]) * px, (it.y + it.ro.cells[0][1]) * px, Math.max(11, Math.min(18, px)));
     }
     if (o.zones) drawZoneLabels(items);
-    if (o.paths && ev && ev.paths) drawPaths(ev.paths, ev);
+    const follow = o.interactive && followedJob();
+    if (follow) drawFollow(follow, ev);
+    else if (o.paths && ev && ev.paths) drawPaths(ev.paths, ev);
     if (o.clear && ev && ev.space) drawClearArea(ev.space);
     if (o.interactive) drawOverlays();
   } finally { g = sg; PX = sp; }
@@ -3317,7 +3347,7 @@ function drawOverlays() {
     drawRoom(ro, gh.x, gh.y);
     if (ro.danger.length) drawDanger(ro, gh.x, gh.y);
     drawZone(ro, gh.x, gh.y, gh.ok ? '#16a34a' : '#dc2626');
-    drawShape(t, ro, gh.x, gh.y, { alpha: 0.65, stroke: gh.ok ? '#15803d' : '#dc2626', lw: 2.5, dash: [5, 3] });
+    drawShape(t, ro, gh.x, gh.y, { ...drawnName(it, true), alpha: 0.65, stroke: gh.ok ? '#15803d' : '#dc2626', lw: 2.5, dash: [5, 3] });
   }
   if (ui.rect) {
     const { a, b } = ui.rect, x0 = Math.min(a.x, b.x), y0 = Math.min(a.y, b.y), x1 = Math.max(a.x, b.x), y1 = Math.max(a.y, b.y);
@@ -3618,6 +3648,7 @@ cv.addEventListener('pointerdown', e => {
   if (ui.bgTool === 'cal') { calClick(cellAtF(e)); return; }
   if (ui.bgTool === 'move') { const f = cellAtF(e); pushUndo(); ui.bgDrag = { sx: f.x, sy: f.y, ox: state.bg.x, oy: state.bg.y }; return; }
   if (ui.preview) return toast('You are viewing another layout. Apply it, or go back to yours, to edit.');
+  if (ui.picking) { pickStop(c); return; }
   if (ui.placing) {
     // Touch has no hover, so put the ghost where the finger lands first
     if (e.pointerType && e.pointerType !== 'mouse') { const p = ui.placing, gp = snapDraft(p.id, ghostFor(p.id, c, p.r).x, ghostFor(p.id, c, p.r).y, p.r); if (gp.r !== undefined) p.r = gp.r; Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r), { hasPos: true, cell: c }); p.ok = canPlace(p.id, p.x, p.y, p.r); }
@@ -3667,7 +3698,7 @@ window.addEventListener('pointermove', e => {
     if (gpos.x !== p.x || gpos.y !== p.y || !p.hasPos) { p.x = gpos.x; p.y = gpos.y; p.hasPos = true; p.ok = canPlace(p.id, p.x, p.y, p.r); p.cell = c; render(); }
   } else if (ui.mode === 'arrange' && e.target === cv && !ui.preview) {
     const h = inBounds(c) ? instanceAt(c) : null;
-    if (h !== ui.hoverId) { ui.hoverId = h; cv.style.cursor = h ? 'grab' : 'default'; render(); }
+    if (h !== ui.hoverId) { ui.hoverId = h; cv.style.cursor = ui.picking ? (h ? 'pointer' : 'crosshair') : h ? 'grab' : 'default'; render(); }
   }
 });
 window.addEventListener('pointerup', () => {
@@ -3957,157 +3988,6 @@ function renderBank() {
   }
 }
 
-function renderJobsBase() {
-  const el = $('#jobs'); el.innerHTML = '';
-  if (!state.jobs.length) { el.innerHTML = '<div class="empty">No jobs yet. Add one, then choose what gets visited, in order.</div>'; return; }
-  state.jobs.forEach((j, idx) => {
-    const card = document.createElement('div'); card.className = 'card job'; card.style.borderLeftColor = j.color;
-    const chips = j.steps.map((s, k) => {
-      const t = typeById(s);
-      return (k ? `<span class="arr">${icon('right')}</span>` : '') + `<span class="chip" tabindex="0" style="background:${t.color};color:${textOn(t.color)}"><span class="n">${k + 1}</span>${esc(t.name)}<span class="cx"><button data-mv="${k},-1" title="Move earlier" aria-label="Move earlier">${icon('left')}</button><button data-mv="${k},1" title="Move later" aria-label="Move later">${icon('right')}</button><button data-rm="${k}" title="Remove" aria-label="Remove">${icon('x')}</button></span></span>`;
-    }).join('') + (j.loop && j.steps.length > 1 ? `<span class="arr" title="Goes back to the first one">${icon('loop')}</span>` : '');
-    const opts = state.types.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
-    card.innerHTML = `<div class="top"><input type="color" value="${j.color}" data-a="color" title="Path colour" aria-label="Path colour"><input type="text" value="${esc(j.name)}" data-a="name" aria-label="Job name">
-      <span class="jbtns"><button class="iconbtn" data-a="vis" title="Show or hide its path" aria-label="Show or hide its path">${icon(j.visible === false ? 'eyeoff' : 'eye')}</button><button class="iconbtn" data-a="dup" title="Copy this job" aria-label="Copy this job">${icon('copy')}</button><button class="iconbtn" data-a="del" title="Delete this job" aria-label="Delete this job">${icon('trash')}</button></span></div>
-      <div class="seq">${chips}${state.types.length ? `<select data-a="add" aria-label="Add a step"><option value="">Add a step…</option>${opts}</select>` : '<span class="small muted">Add some objects first (step 2)</span>'}</div>
-      <div class="row" style="justify-content:space-between"><span class="row small"><input type="number" min="0" step="1" value="${j.freq}" data-a="freq" aria-label="Times per shift" style="width:54px"> <span class="muted">times a shift</span>
-      <label class="row muted" style="cursor:pointer;margin-left:6px"><input type="checkbox" data-a="loop" ${j.loop ? 'checked' : ''}> and back to the start</label></span></div>
-      <div class="jobdist" id="jd-${j.id}" style="margin-top:4px"></div>`;
-    const q = s => card.querySelector(s);
-    q('[data-a=color]').onchange = e => { pushUndo(); j.color = e.target.value; refreshAll(); };
-    q('[data-a=name]').onchange = e => { pushUndo(); j.name = e.target.value || 'Job'; autosave(); };
-    q('[data-a=freq]').onchange = e => { pushUndo(); j.freq = Math.max(0, +e.target.value || 0); scheduleEval(); autosave(); };
-    q('[data-a=loop]').onchange = e => { pushUndo(); j.loop = e.target.checked; refreshAll(); };
-    q('[data-a=vis]').onclick = () => { j.visible = j.visible === false; renderJobs(); scheduleEval(); autosave(); };
-    q('[data-a=dup]').onclick = () => { pushUndo(); state.jobs.splice(idx + 1, 0, { ...JSON.parse(JSON.stringify(j)), id: uid(), name: j.name + ' (copy)', color: JOB_COLOURS[state.jobs.length % JOB_COLOURS.length] }); refreshAll(); };
-    q('[data-a=del]').onclick = async () => { if (!await ask(`Delete job “${j.name}”?`)) return; pushUndo(); state.jobs.splice(idx, 1); refreshAll(); };
-    const add = q('[data-a=add]');
-    if (add) add.onchange = e => { if (!e.target.value) return; pushUndo(); j.steps.push(e.target.value); refreshAll(); };
-    card.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { pushUndo(); j.steps.splice(+b.dataset.rm, 1); refreshAll(); });
-    card.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => {
-      const [k, d] = b.dataset.mv.split(',').map(Number), k2 = k + d;
-      if (k2 < 0 || k2 >= j.steps.length) return;
-      pushUndo(); [j.steps[k], j.steps[k2]] = [j.steps[k2], j.steps[k]]; refreshAll();
-    });
-    el.appendChild(card);
-  });
-  updateJobDistances();
-}
-function renderJobs() {
-  // Let the original renderer wire all controls, then replace specific-unit labels/options.
-  const saved = state.jobs;
-  state.jobs = saved.map(j => ({ ...j, steps: j.steps.map(st => (specificId(st) ? instById(specificId(st))?.typeId : st)).filter(Boolean) }));
-  try {
-    renderJobsBase();
-  } finally {
-    state.jobs = saved;
-  }
-  $$('#jobs .card.job').forEach((card, k) => {
-    const j = state.jobs[k];
-    if (!j) return;
-    const q = s => card.querySelector(s);
-    q('[data-a=color]').onchange = e => {
-      pushUndo();
-      j.color = e.target.value;
-      refreshAll();
-    };
-    q('[data-a=name]').onchange = e => {
-      pushUndo();
-      j.name = e.target.value || 'Job';
-      refreshAll();
-    };
-    q('[data-a=freq]').onchange = e => {
-      pushUndo();
-      j.freq = Math.max(0, Math.min(100000, +e.target.value || 0));
-      refreshAll();
-    };
-    q('[data-a=loop]').onchange = e => {
-      pushUndo();
-      j.loop = e.target.checked;
-      refreshAll();
-    };
-    q('[data-a=vis]').onclick = () => {
-      j.visible = j.visible === false;
-      refreshAll();
-    };
-    q('[data-a=dup]').onclick = () => {
-      pushUndo();
-      state.jobs.splice(k + 1, 0, { ...clone(j), id: uid(), name: j.name + ' copy' });
-      refreshAll();
-    };
-    q('[data-a=del]').onclick = async () => {
-      if (!(await ask('Delete this job?'))) return;
-      pushUndo();
-      state.jobs.splice(k, 1);
-      refreshAll();
-    };
-    card.querySelectorAll('[data-rm]').forEach(
-      b =>
-        (b.onclick = () => {
-          pushUndo();
-          j.steps.splice(+b.dataset.rm, 1);
-          refreshAll();
-        }),
-    );
-    card.querySelectorAll('[data-mv]').forEach(
-      b =>
-        (b.onclick = () => {
-          const [a, d] = b.dataset.mv.split(',').map(Number),
-            z = a + d;
-          if (z < 0 || z >= j.steps.length) return;
-          pushUndo();
-          [j.steps[a], j.steps[z]] = [j.steps[z], j.steps[a]];
-          refreshAll();
-        }),
-    );
-    const add = q('[data-a=add]');
-    if (add) {
-      add.innerHTML =
-        '<option value="">Add a step…</option><optgroup label="Whichever is nearest">' +
-        state.types.map(t => `<option value="${t.id}">Any ${esc(t.name)}</option>`).join('') +
-        '</optgroup><optgroup label="One in particular">' +
-        state.instances.map(i => `<option value="@${i.id}">${esc(nameOf(i))} · ${i.id.slice(-4)}${i.placed ? '' : ' (put aside)'}</option>`).join('') +
-        '</optgroup>';
-      add.onchange = e => {
-        if (!e.target.value) return;
-        pushUndo();
-        j.steps.push(e.target.value);
-        refreshAll();
-      };
-    }
-    const seq = q('.seq');
-    if (seq) {
-      let n = 0;
-      for (const chip of [...seq.children]) {
-        if (!chip.querySelector('[data-rm]')) continue;
-        const st = j.steps[n++];
-        const label = specificId(st) ? nameOf(instById(specificId(st))) + '' : 'Any ' + (typeById(st)?.name || 'missing');
-        for (const node of [...chip.childNodes]) if (node.nodeType === 3) node.textContent = '';
-        const span = document.createElement('span');
-        span.textContent = label;
-        chip.insertBefore(span, chip.querySelector('.cx'));
-      }
-    }
-  });
-}
-
-function updateJobDistances() {
-  const ev = ui.lastEval; if (!ev) return;
-  const cs = state.grid.cellSize;
-  state.jobs.forEach((j, k) => {
-    const el = document.getElementById('jd-' + j.id); if (!el) return;
-    const r = ev.jobs[k];
-    if (!r || r.empty) el.innerHTML = 'Add at least two steps to measure walking.';
-    else if (r.missing !== undefined) el.innerHTML = `Place a <b>${esc(state.types[r.missing].name)}</b> to measure this job.`;
-    else if (r.unreach) { const nm = i => ev.P.types[ev.P.instances[i].t].name; el.innerHTML = `<span class="bad">No walkable path: ${esc([...new Set((r.bad || []).map(([a, b]) => nm(a) + ' → ' + nm(b)))].join(', '))}</span>`; }
-    else {
-      let h = `<b>${fmtM(r.cost * cs)} m</b> per job · <b>${fmtM(r.total * cs)} m</b> per shift`;
-      if (ev.hasWalk) h += ` · ${fmtM(r.off * cs)} m off walkway`;
-      if (r.dang > 1e-9) h += ` · <span class="bad">${fmtM(r.dang * cs)} m in exclusion zones</span>`;
-      el.innerHTML = h;
-    }
-  });
-}
 function renderStatsBase() {
   const ev = ui.lastEval, cs = state.grid.cellSize;
   const all = instList(ui.preview ? ui.preview.map : null);
@@ -4139,7 +4019,10 @@ function renderStatsBase() {
     ev.jobs.forEach(j => (j.bad || []).forEach(([a, b]) => pairs.add(nm(a) + ' and ' + nm(b))));
     w.push(`No walkable path${walkK() > 1 ? ` at the ${fmtM(walkK() * state.grid.cellSize)} m minimum walkway` : ''}: ${[...pairs].slice(0, 4).join(', ')}${pairs.size > 4 ? '…' : ''}. Something is boxed in or its operator space is too tight.`);
   }
-  ev.jobs.forEach((r, k) => { if (r.missing !== undefined) w.push(`“${state.jobs[k].name}” needs a ${state.types[r.missing].name} that isn’t placed${state.types[r.missing].qty ? '' : ' (quantity is 0)'}.`); });
+  ev.jobs.forEach((r, k) => {
+    const t = r.missing !== undefined && ev.P.types[r.missing];
+    if (t) w.push(`“${state.jobs[k].name}” needs ${r.missing < state.types.length ? 'a ' : ''}${t.name}, which isn’t placed${state.types[r.missing]?.qty === 0 ? ' (quantity is 0)' : ''}.`);
+  });
   if (ev.zoneOut && ev.zoneOut.length) {
     const names = [...new Set(ev.zoneOut.map(i => ev.P.types[ev.P.instances[i].t].name))];
     w.push(`${ev.zoneOut.length} object${ev.zoneOut.length > 1 ? 's sit' : ' sits'} outside ${ev.zoneOut.length > 1 ? 'their' : 'its'} preferred area: ${names.join(', ')}.`);
@@ -4173,7 +4056,7 @@ onmessage=e=>{try{const d=e.data,res=d.explain?spots.explain(d.explain,d.tries):
 catch(err){postMessage({type:'error',message:String(err&&err.message||err)});}};`;
 }
 // Jobs the optimiser can use (2+ steps and a frequency above 0)
-const usableJobs = () => state.jobs.filter(j => (+j.freq || 0) > 0 && j.steps.filter(s => typeById(s)).length >= 2);
+const usableJobs = () => state.jobs.filter(j => (+j.freq || 0) > 0 && j.steps.filter(s => typeById(specificId(s) ? instById(specificId(s))?.typeId : s)).length >= 2);
 function resolveGoal() {
   const g0 = GOALS[state.settings.goal] ? state.settings.goal : 'auto';
   if (g0 !== 'auto') return g0;
@@ -4529,7 +4412,7 @@ function clearNone() {
 }
 const areaName = t => { const id = state.types[t] && state.types[t].zoneId, z = state.zones.find(z => z.id === id); return z ? z.name : 'its area'; };
 function causeWords(m, N) {
-  const name = nameOf(instById(N.ids[m.i])), t = N.P.instances[m.i].t, cs = state.grid.cellSize, ro = N.P.types[t].rots[0];
+  const name = kindOf(instById(N.ids[m.i])), t = N.P.instances[m.i].t, cs = state.grid.cellSize, ro = N.P.types[t].rots[0];
   const width = N.P.walk.k > 1 ? ` at least ${fmtM(N.P.walk.k * cs)} m wide` : '';
   return {
     bigger: `${name} is ${fmtM(ro.w * cs)} × ${fmtM(ro.h * cs)} m, which is bigger than the floor either way round.`,
@@ -4595,9 +4478,9 @@ function renderNone() {
   for (const f of stuck.length ? stuck.flatMap(m => m.fixes).slice(0, 2) : N.fixes) buttons.push(fixButton(f, N));
   // the objects in question: one of each name, the first two
   const about = (stuck.length ? stuck.map(m => N.ids[m.i]) : best ? best.left : []).map(instById);
-  for (const it of about.filter((it, k) => about.findIndex(o => nameOf(o) === nameOf(it)) === k).slice(0, 2)) {
+  for (const it of about.filter((it, k) => about.findIndex(o => kindOf(o) === kindOf(it)) === k).slice(0, 2)) {
     const many = state.instances.filter(i => i.typeId === it.typeId).length > 1;
-    buttons.push([`Leave out ${many ? 'one ' : ''}${nameOf(it)}`, () => leaveOut(it.id)]);
+    buttons.push([`Leave out ${many ? 'one ' : ''}${kindOf(it)}`, () => leaveOut(it.id)]);
     if (it.placed) buttons.push([`Show ${nameOf(it)}`, () => focusItem(it.id)]);
     else if (stuck.length && !stuck.some(m => m.fixes.some(f => f.kind === 'room'))) buttons.push([`Change ${nameOf(it)}`, () => editScope(it.id)]);
   }
@@ -5671,7 +5554,7 @@ function buildLegend(panels, M) {
     jobs.forEach((r, i) => {
       const yy = y + 30 + i * RH;
       G.strokeStyle = r.j.color; G.lineWidth = 4; G.lineCap = 'round'; G.beginPath(); G.moveTo(cx[0], yy); G.lineTo(cx[0] + 20, yy); G.stroke(); G.lineCap = 'butt';
-      G.fillStyle = '#111827'; G.fillText(`${r.j.name}  ×${r.j.freq}/shift`, cx[0] + 28, yy, cw[0] - (hw ? (two ? 270 : 170) : 170));
+      G.fillStyle = '#111827'; G.fillText(`${r.j.name}  ${oftenWords(r.j)}`, cx[0] + 28, yy, cw[0] - (hw ? (two ? 270 : 170) : 170));
       const txt = r.vals.map(v => v && v.total !== undefined ? fmtM(v.total * cs) + ' m' + (hw ? ` (${fmtM(v.offTotal * cs)} off)` : '') + (v.dang > 1e-9 ? ` ⚠${fmtM(v.dangTotal * cs)}` : '') : '–').join(' → ');
       G.textAlign = 'right'; G.fillStyle = '#374151'; G.fillText(txt, cx[0] + cw[0] - 20, yy); G.textAlign = 'left';
     });
@@ -6017,11 +5900,7 @@ function wire() {
     refreshAll();
     toast(failed.length ? `Placed ${done.length}; ${failed.length} didn’t fit (${listNames(failed)}).` : `Placed ${todo.length} object${todo.length > 1 ? 's' : ''}. Drag things to tidy up.`);
   };
-  $('#btnNewJob').onclick = () => {
-    pushUndo();
-    state.jobs.push({ id: uid(), name: 'Job ' + (state.jobs.length + 1), color: JOB_COLOURS[state.jobs.length % JOB_COLOURS.length], freq: 1, loop: false, visible: true, steps: [] });
-    refreshAll();
-  };
+  wireJobs();
   $('#btnOptimise').onclick = startOptimise;
   $('#btnCancelOpt').onclick = () => { stopWorker(); toast('Search stopped'); };
   $('#pvApply').onclick = () => ui.preview.kind === 'snap' ? restoreSnapshot(ui.preview.id) : ui.preview.kind === 'part' ? applyPart() : applyResult(ui.preview.idx);
@@ -6153,7 +6032,7 @@ function goStep(n) {
   if (n < 6) $('#navNext').innerHTML = `Next: ${STEPS[n].name}${icon('right')}`;
   if (n !== 1) { if (ui.bgTool) setBgTool(null); if (ui.mode === 'paint') setMode('arrange'); }
   $('.pbody').scrollTop = 0;
-  renderSteps(); renderZones();
+  renderSteps(); renderZones(); jobsStepChanged(n);
 }
 /* ---------- simple / advanced ---------- */
 function applyUiMode() {
@@ -6267,7 +6146,7 @@ function focusObjects(ids) {
   if (ui.placing) stopPlacing();
   setMode('arrange');
   ui.selected = id; updateSelTools(); render();
-  toast('Selected: ' + typeById(instById(id).typeId).name);
+  toast('Selected: ' + nameOf(instById(id)));
 }
 /* ---------- object library ---------- */
 const LIBRARY = [
@@ -6689,13 +6568,13 @@ function makeLessonsBase(course) {
     const route = ['Door','Racking','Workbench','Door'];
     return [
       { title: 'Lesson 2 · Cut the walking', info: true, text: () => 'Start with a ready-made workshop and a pinned door. You will describe a job, then find layouts with less walking.<br><br>Your own project is set aside. Every step waits for Next. You can drag this guide by its header.' },
-      { title: 'Add a job', enter: () => goStep(4), text: () => 'Click <b>+ New job</b>. A job is the order you visit things in. It is not another object.', target: () => $('#btnNewJob'), check: () => state.jobs.length > 0, doit: () => $('#btnNewJob').click() },
-      ...route.map((name, k) => ({ title: `Visit ${k+1} · ${name}`, enter: () => goStep(4),
-        text: () => `Use <b>Add a step…</b> and choose <b>Any ${name}</b>${k === 3 ? ' again to finish back at the door' : ''}.<br><br>The whole job is Door → Racking → Workbench → Door.`,
-        target: () => tq('#jobs select[data-a=add]'), check: () => state.jobs.some(j => j.steps.length >= k+1 && route.slice(0,k+1).every((n,i) => stepName(j.steps[i]) === n)),
+      { title: 'Add a job', enter: () => goStep(4), text: () => 'Click <b>+ New job</b>. A job is the order you visit things in. It is not another object. You then click its stops on the floor.', target: () => $('#btnNewJob'), check: () => state.jobs.length > 0, doit: () => $('#btnNewJob').click() },
+      ...route.map((name, k) => ({ title: `Visit ${k+1} · ${name}`, floor: true, enter: () => goStep(4),
+        text: () => `${ui.picking ? `Click the <b>${name}</b> on the floor` : `Click <b>Click the stops on the floor</b> on the job, then click the <b>${name}</b>`}${k === 3 ? ' again to finish back at the door' : ''}.<br><br>The whole job is Door → Racking → Workbench → Door.`,
+        target: () => ui.picking ? rectOfItem(placedOf(new RegExp('^' + name + '$', 'i'))) : tq('#jobs [data-a=pick]'), check: () => state.jobs.some(j => j.steps.length >= k+1 && route.slice(0,k+1).every((n,i) => stepName(j.steps[i]) === n)),
         doit: () => { const j=state.jobs[0]; if(!j)return; pushUndo(); j.steps=route.slice(0,k+1).map(n=>state.types.find(t=>t.name===n).id);refreshAll(); }
       })),
-      { title: 'Set how often the job happens', text: () => 'Type <b>10</b> in the <b>times a shift</b> box, then click outside it.<br><br>The walking figure counts the whole job ten times. Look at the path on the floor and <b>Walking per shift</b>.', target: () => tq('#jobs input[data-a=freq]'), check: () => state.jobs.some(j => j.steps.length >= 4 && +j.freq === 10), doit: () => { pushUndo(); state.jobs[0].freq=10;refreshAll(); } },
+      { title: 'Set how often the job happens', text: () => `${ui.picking ? 'Click <b>Done</b> above the floor. Then type' : 'Type'} <b>10</b> in the box beside <b>times a shift</b>, then click outside it.<br><br>The walking figure counts the whole job ten times. Look at the path on the floor and <b>Walking per shift</b>.`, target: () => ui.picking ? $('#pickDone') : tq('#jobs input[data-a=freq]'), check: () => state.jobs.some(j => j.steps.length >= 4 && +j.freq === 10), doit: () => { endPicking(); pushUndo(); state.jobs[0].freq=10;refreshAll(); } },
       { title: 'Save your Before layout', enter: () => goStep(3), text: () => 'Click <b>Save as ‘Before’</b>. This keeps today’s positions to compare against.', target: () => $('#btnSaveBefore'), check: () => state.snapshots.length > 0, doit: () => $('#btnSaveBefore').click() },
       ...tail
     ];
@@ -7296,7 +7175,25 @@ let selection = new Set(),
   loadingState = false,
   altHeld = false;
 const clone = o => JSON.parse(JSON.stringify(o));
-const nameOf = it => (it ? it.label || typeById(it.typeId)?.name || 'Object' : 'Object');
+// A name the person gave. Otherwise the type's name, numbered when there is more than one of it
+const nameOf = it => (it ? it.label || (typeById(it.typeId)?.name || 'Object') + unitNumber(it) : 'Object');
+// The same without the number, for messages that count things of a kind ("2 × Bicycle")
+const kindOf = it => it.label || typeOf(it).name;
+// Numbers go in the order things were added, and are remembered so that removing one leaves the others alone.
+// They are not saved: after a reload they count from 1 again
+const unitNumbers = new Map();
+function unitNumber(it) {
+  const same = state.instances.filter(i => i.typeId === it.typeId), key = i => i.typeId + ':' + i.id;
+  if (same.length < 2 || !same.some(i => i.id === it.id)) return '';
+  let top = Math.max(0, ...same.map(i => unitNumbers.get(key(i)) || 0));
+  for (const i of same) if (!unitNumbers.has(key(i))) unitNumbers.set(key(i), ++top);
+  return ' ' + unitNumbers.get(key(it));
+}
+// What is written on an object: a given name anywhere, numbers only on screen in the Jobs step
+function drawnName(it, onScreen) {
+  if (it.label) return { name: it.label };
+  return { num: onScreen && ui.step === 4 && typeById(it.typeId) ? unitNumber(it) : '' };
+}
 const typeOf = it => typeById(it.typeId);
 const extraProps = t => ({
   layer: t.layer || 'contents',
@@ -7614,6 +7511,7 @@ function openDetails(id) {
   if (!it) return;
   $('#metaId').value = id;
   $('#instanceName').value = it.label || '';
+  $('#instanceName').placeholder = it.label ? typeOf(it).name : nameOf(it);
   $('#instanceNote').value = it.note || '';
   $('#fixed').checked = it.pinned;
   const t = typeOf(it);
@@ -7698,7 +7596,7 @@ function wireDrafts() {
     }
   };
   cv.addEventListener('dblclick', e => {
-    if (ui.mode === 'arrange' && !ui.preview) pickStack(cellAt(e));
+    if (ui.mode === 'arrange' && !ui.preview && !ui.picking) pickStack(cellAt(e));
   });
   // dropping something on the "put aside" list puts it aside
   window.addEventListener('pointerup', e => {
@@ -8254,6 +8152,520 @@ function wireProjects() {
     flushSave();
     if (ownChanges() || [...held].some(([id, h]) => getEntry(id) === h)) { e.preventDefault(); e.returnValue = ''; }
   });
+}
+/* ---------- the Jobs step: stops clicked on the floor, their order, how often, and one job followed on the drawing ---------- */
+const PER = { shift: 'times a shift', day: 'times a day', week: 'times a week' };
+const SHIFTS = { day: 1, week: 5 };
+const jobById = id => state.jobs.find(j => j.id === id);
+const narrowScreen = () => matchMedia('(max-width:760px),(max-height:520px) and (max-width:900px)').matches;
+// a colour no job has, while there is one
+function jobColour() {
+  const used = c => state.jobs.filter(j => j.color === c).length;
+  return JOB_COLOURS.reduce((best, c) => (used(c) < used(best) ? c : best));
+}
+// What was typed for "how often": kept beside freq (per shift), which is what everything else uses
+function cleanOften(o, freq) {
+  if (!o || !SHIFTS[o.per] || !Number.isFinite(o.n) || o.n < 0 || o.n > 100000 || !(Number.isInteger(o.shifts) && o.shifts >= 1 && o.shifts <= 100)) return null;
+  return Math.abs(o.n / o.shifts - freq) < 1e-9 ? { n: o.n, per: o.per, shifts: o.shifts } : null;
+}
+const oftenWords = j => { const o = cleanOften(j.often, j.freq); return o ? `×${o.n}/${o.per}` : `×${j.freq}/shift`; };
+function setOften(j, n, per, shifts) {
+  n = Math.max(0, Math.min(100000, +n || 0));
+  shifts = Math.max(1, Math.min(100, Math.round(+shifts) || SHIFTS[per] || 1));
+  if (SHIFTS[per]) { j.often = { n, per, shifts }; j.freq = n / shifts; }
+  else { delete j.often; j.freq = n; }
+}
+// Only what a job change can affect, so nothing else is redrawn under the mouse
+function refreshJobs() {
+  markBase(); renderJobs(); renderSteps(); updateUndoBtns(); renderOptSummary(); scheduleEval(); render(); autosave();
+}
+
+/* ----- names of stops ----- */
+function stopInfo(st) {
+  const id = specificId(st), it = id && instById(id), t = it ? typeOf(it) : typeById(st);
+  if (!t) return { label: 'Removed object', color: '#8a8f99', gone: true };
+  return { label: it ? nameOf(it) : 'Any ' + t.name, color: t.color, aside: it ? !it.placed : !state.instances.some(i => i.typeId === t.id && i.placed) };
+}
+
+/* ----- drawing the panel ----- */
+// Make `a` look like `b`, keeping the elements that are already there, so a click or the cursor is never lost
+function morph(a, b) {
+  if (a.nodeType === 3) { if (a.data !== b.data) a.data = b.data; return; }
+  if (a.nodeType !== 1) return;
+  const wasValue = a.getAttribute('value');
+  for (const { name, value } of [...b.attributes]) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+  for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && name !== 'open') a.removeAttribute(name);
+  if (!b.hasAttribute('data-keep')) morphChildren(a, b);
+  if (a.matches('input[type=checkbox]')) a.checked = b.hasAttribute('checked');
+  else if (a.matches('input')) {
+    const v = b.getAttribute('value') || '';
+    // what is being typed stays, unless the stored value has changed
+    if (a.value !== v && (a !== document.activeElement || wasValue !== v)) a.value = v;
+  } else if (a.matches('select')) a.value = (b.querySelector('option[selected]') || b.querySelector('option'))?.value ?? '';
+}
+function morphChildren(a, b) {
+  const key = n => (n.nodeType === 1 ? n.getAttribute('data-key') : null);
+  const wanted = new Set([...b.childNodes].map(key));
+  for (const n of [...a.childNodes]) if (key(n) && !wanted.has(key(n))) n.remove();
+  [...b.childNodes].forEach((bn, i) => {
+    let an = a.childNodes[i];
+    if (key(bn) && (!an || key(an) !== key(bn))) {
+      const found = [...a.childNodes].find(n => key(n) === key(bn));
+      if (found) a.insertBefore(found, an || null), (an = found);
+    }
+    if (!an || an.nodeName !== bn.nodeName || key(an) !== key(bn)) a.insertBefore(bn.cloneNode(true), an || null);
+    else morph(an, bn);
+  });
+  while (a.childNodes.length > b.childNodes.length) a.lastChild.remove();
+}
+const htmlNodes = html => { const t = document.createElement('template'); t.innerHTML = html; return t.content; };
+
+function stepChip(j, st, k) {
+  const s = stopInfo(st), on = ui.stepSel?.jobId === j.id && ui.stepSel.k === k;
+  return (k ? `<span class="arr" data-key="a${k}">${icon('right')}</span>` : '') +
+    `<button type="button" class="chip${on ? ' on' : ''}${s.aside || s.gone ? ' aside' : ''}" data-key="c${k}" data-k="${k}" aria-pressed="${on}" title="Stop ${k + 1}: ${esc(s.label)}${s.aside ? ', put aside' : ''}. Click to change it, or drag it" style="background:${s.color};color:${textOn(s.color)}"><span class="n">${k + 1}</span><span>${esc(s.label)}${s.aside ? ' (put aside)' : ''}</span></button>`;
+}
+function stepBar(j) {
+  const sel = ui.stepSel;
+  if (sel?.jobId !== j.id) return '';
+  const b = (a, words, ic, off, tip) => `<button type="button" class="btn sm" data-key="${a}" data-a="${a}" title="${tip}"${off ? ' aria-disabled="true"' : ''}>${ic ? icon(ic) : ''}${words}</button>`;
+  return `<div class="stepbar" data-key="bar" role="group" aria-label="Stop ${sel.k + 1}">` +
+    b('earlier', 'Earlier', 'left', sel.k === 0, 'Move this stop earlier (left arrow)') +
+    b('later', 'Later', 'right', sel.k === j.steps.length - 1, 'Move this stop later (right arrow)') +
+    b('change', 'Change', 'edit', false, 'Click a different object for this stop') +
+    b('before', 'Add before', 'plus', false, 'Click stops on the floor to go before this one') +
+    b('after', 'Add after', 'plus', false, 'Click stops on the floor to go after this one') +
+    b('remove', 'Remove', 'trash', false, 'Take this stop out (Delete)') + '</div>';
+}
+function addSelect(j) {
+  if (!state.types.length) return '<span class="small muted" data-key="none">Add some objects first (step 2)</span>';
+  const p = ui.picking?.jobId === j.id ? ui.picking : null;
+  const first = p?.mode === 'change' ? 'Change it to…' : 'Add a step…';
+  return `<select data-key="add" data-a="add" aria-label="${first.slice(0, -1)} from a list" title="Or choose from a list"><option value="">${first}</option><optgroup label="Whichever is nearest">` +
+    state.types.map(t => `<option value="${t.id}">Any ${esc(t.name)}</option>`).join('') +
+    '</optgroup><optgroup label="One in particular">' +
+    state.instances.map(i => `<option value="@${i.id}">${esc(nameOf(i))}${i.placed ? '' : ' (put aside)'}</option>`).join('') +
+    '</optgroup></select>';
+}
+function jobCard(j) {
+  const picking = ui.picking?.jobId === j.id, only = ui.only === j.id, o = cleanOften(j.often, j.freq), per = o ? o.per : 'shift';
+  const h = ui.stepSel?.jobId === j.id && ui.stepSel.h;
+  const chips = j.steps.map((st, k) => stepChip(j, st, k)).join('') + (j.loop && j.steps.length > 1 ? `<span class="arr" data-key="loop" title="Goes back to the first one">${icon('loop')}</span>` : '');
+  return `<div class="card job${picking ? ' picking' : ''}" data-key="${j.id}" data-job="${j.id}" style="border-left-color:${j.color}">
+    <div class="top" data-key="top"><input type="color" value="${j.color}" data-a="color" title="Path colour" aria-label="Path colour"><input type="text" value="${esc(j.name)}" data-a="name" aria-label="Job name">
+      <span class="jbtns"><button type="button" class="iconbtn" data-a="vis" title="Show or hide its path" aria-label="Show or hide its path" aria-pressed="${j.visible !== false}">${icon(j.visible === false ? 'eyeoff' : 'eye')}</button><button type="button" class="iconbtn" data-a="dup" title="Copy this job" aria-label="Copy this job">${icon('copy')}</button><button type="button" class="iconbtn" data-a="del" title="Delete this job" aria-label="Delete this job">${icon('trash')}</button></span></div>
+    <button type="button" class="btn sm ${picking ? 'on' : 'primary'} pickbtn" data-key="pick" data-a="pick" aria-pressed="${picking}">${icon('route')}Click the stops on the floor</button>
+    <div class="seq" data-key="seq"${h ? ` style="min-height:${h}px"` : ''}>${chips}${addSelect(j)}</div>
+    ${stepBar(j)}
+    <div class="row small" data-key="often"><input type="number" min="0" step="any" value="${o ? o.n : j.freq}" data-a="freq" aria-label="How many times" style="width:62px"><select data-a="per" aria-label="Times a shift, a day or a week">${Object.entries(PER).map(([v, w]) => `<option value="${v}"${v === per ? ' selected' : ''}>${w}</option>`).join('')}</select></div>
+    ${o ? `<label class="row small muted" data-key="shifts"><input type="number" min="1" max="100" step="1" value="${o.shifts}" data-a="shifts" style="width:56px"> shifts a ${o.per}</label>` : ''}
+    <label class="row small muted loopline" data-key="loopbox"><input type="checkbox" data-a="loop"${j.loop ? ' checked' : ''}> and back to the start</label>
+    <div class="jobdist" data-key="dist" data-keep id="jd-${j.id}"></div>
+    <div class="jobodd small" data-key="odd" data-keep></div>
+    <details class="legs hidden" data-key="legs" data-keep><summary>Leg by leg</summary><ol></ol></details>
+    <button type="button" class="btn sm${only ? ' on' : ''}" data-key="only" data-a="only" aria-pressed="${only}">${icon('eye')}Show only this job</button>
+  </div>`;
+}
+function renderJobs() {
+  const el = $('#jobs');
+  // picking and selection end with the job or step they belong to
+  if (ui.picking && !jobById(ui.picking.jobId)) ui.picking = null;
+  if (ui.only && !jobById(ui.only)) ui.only = null;
+  const sel = ui.stepSel, sj = sel && jobById(sel.jobId);
+  if (sel && !sj?.steps.length) ui.stepSel = null;
+  else if (sel) {
+    sel.k = Math.min(sel.k, sj.steps.length - 1);
+    const seq = el.querySelector(`[data-job="${sel.jobId}"] .seq`);
+    if (seq?.offsetHeight) sel.h = Math.max(sel.h || 0, seq.offsetHeight);
+  }
+  const html = state.jobs.length ? state.jobs.map(jobCard).join('') : '<div class="empty" data-key="empty">No jobs yet. Add one, then click the things it visits, in order.</div>';
+  morphChildren(el, htmlNodes(html));
+  updateJobDistances();
+  updatePickBar();
+}
+
+/* ----- distances, legs and what looks odd ----- */
+const legCache = new WeakMap();
+function legPath(ev, a, b) {
+  let m = legCache.get(ev);
+  if (!m) legCache.set(ev, (m = new Map()));
+  const key = a + '-' + b;
+  if (!m.has(key)) m.set(key, core.pathsFrom(ev.ctx, a, [b], { wm: ev.pathCache.wm, kept: ev.pathCache.kept })[b] || null);
+  return m.get(key);
+}
+const pathCells = pts => pts.reduce((s, p, i) => (i ? s + (p[0] !== pts[i - 1][0] && p[1] !== pts[i - 1][1] ? 1.4 : 1) : 0), 0);
+// The legs of job k in the order walked, or null while they can't be measured
+function jobLegs(ev, k) {
+  const r = ev.jobs[k], j = state.jobs[k];
+  if (ev.isDraft || !r || r.total === undefined || r.seq.length !== j.steps.length) return null;
+  const n = r.seq.length, out = [];
+  for (let i = 0; i < (j.loop ? n : n - 1); i++) {
+    const a = r.seq[i], b = r.seq[(i + 1) % n];
+    if (a === b) continue;
+    const pts = legPath(ev, a, b);
+    if (!pts) return null;
+    out.push({ i, from: i + 1, to: (i + 1) % n + 1, a: nameOf(instById(ev.P.ids[a])), b: nameOf(instById(ev.P.ids[b])), m: pathCells(pts) * state.grid.cellSize });
+  }
+  return out;
+}
+function updateJobDistances() {
+  const ev = ui.lastEval; if (!ev) return;
+  const cs = state.grid.cellSize;
+  state.jobs.forEach((j, k) => {
+    const el = document.getElementById('jd-' + j.id); if (!el) return;
+    const card = el.closest('.card'), r = ev.jobs[k];
+    let h = '';
+    if (!r || r.empty) h = 'Add at least two steps to measure walking.';
+    else if (r.missing !== undefined) {
+      const t = ev.P.types[r.missing];
+      if (t) h = r.missing < state.types.length ? `Place a <b>${esc(t.name)}</b> to measure this job.` : `Put <b>${esc(t.name)}</b> back on the floor to measure this job.`;
+    } else if (ev.isDraft) h = 'Fix what needs attention to see the distance.';
+    else if (r.unreach) {
+      const nm = i => nameOf(instById(ev.P.ids[i]));
+      h = `<span class="bad">No walkable path: ${esc([...new Set((r.bad || []).map(([a, b]) => nm(a) + ' → ' + nm(b)))].join(', '))}</span>`;
+    } else {
+      h = `<b>${fmtM(r.cost * cs)} m</b> per job · <b>${fmtM(r.total * cs)} m</b> per shift`;
+      if (ev.hasWalk) h += ` · ${fmtM(r.off * cs)} m off walkway`;
+      if (r.dang > 1e-9) h += ` · <span class="bad">${fmtM(r.dang * cs)} m in exclusion zones</span>`;
+    }
+    if (el.innerHTML !== h) el.innerHTML = h;
+    const legs = jobLegs(ev, k);
+    const same = [...new Set((legs || []).filter(l => l.m < 0.05).map(l => [l.a, l.b].sort().join(' and ')))];
+    const odd = card.querySelector('.jobodd'), words = same.map(p => `<div>${esc(p)} are used from the same spot, so there is nothing to walk between them.</div>`).join('');
+    if (odd.innerHTML !== words) odd.innerHTML = words;
+    const d = card.querySelector('.legs');
+    d.classList.toggle('hidden', !legs || !legs.length);
+    const rows = (legs || []).slice().sort((x, y) => y.m - x.m);
+    morphChildren(d.querySelector('ol'), htmlNodes(rows.map((l, n) =>
+      `<li data-key="l${l.i}"><button type="button" data-a="leg" data-leg="${l.i}" title="Show this leg on the drawing"><span>${l.from} to ${l.to}: ${esc(l.a)} to ${esc(l.b)}${n || !l.m ? '' : ' <em>longest</em>'}</span><b>${fmtM(l.m)} m</b></button></li>`).join('')));
+  });
+}
+
+/* ----- one job on the drawing ----- */
+function followedJob() {
+  if (ui.step !== 4 || ui.preview) return null;
+  const id = ui.picking?.jobId || ui.leg?.jobId || ui.only || ui.hoverJob || ui.stepSel?.jobId || ui.focusJob;
+  return (id && jobById(id)) || null;
+}
+// Called from drawObjects: this job's line with arrows, where the person stands, and the stop numbers
+function drawFollow(j, ev) {
+  const px = PX, k = state.jobs.indexOf(j), r = ev?.jobs[k], marks = [];
+  const seq = r && r.seq && !ev.isDraft && r.seq.length === j.steps.length ? r.seq : null;
+  const legs = [];
+  if (seq) for (let i = 0; i < (j.loop ? seq.length : seq.length - 1); i++) {
+    const a = seq[i], b = seq[(i + 1) % seq.length], pts = a !== b && legPath(ev, a, b);
+    if (pts) legs.push({ i, pts: pts.map(([x, y]) => [x * px, y * px]) });
+  }
+  g.save();
+  g.lineJoin = g.lineCap = 'round'; g.setLineDash([]);
+  const line = (pts, colour, w) => { g.strokeStyle = colour; g.lineWidth = w; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
+  const lit = ui.leg?.jobId === j.id ? ui.leg.i : -1;
+  for (const l of legs.slice().sort((a, b) => (a.i === lit) - (b.i === lit))) {
+    const on = l.i === lit, w = Math.max(2, px * (on ? 0.34 : 0.16));
+    if (on) line(l.pts, '#111827', w + 5), line(l.pts, '#ffffff', w + 2);
+    g.globalAlpha = lit >= 0 && !on ? 0.35 : 1;
+    line(l.pts, j.color, w);
+    // small arrows along the way
+    const len = l.pts.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - l.pts[i - 1][0], p[1] - l.pts[i - 1][1]) : 0), 0);
+    const count = Math.max(1, Math.round(len / (px * 5))), s = Math.max(5, px * 0.4);
+    let done = 0, n = 0;
+    for (let i = 1; i < l.pts.length && n < count; i++) {
+      const [x0, y0] = l.pts[i - 1], [x1, y1] = l.pts[i], d = Math.hypot(x1 - x0, y1 - y0);
+      while (n < count && d && done + d >= len * (n + 0.5) / count) {
+        const f = (len * (n + 0.5) / count - done) / d, x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f, a = Math.atan2(y1 - y0, x1 - x0);
+        g.fillStyle = j.color; g.strokeStyle = '#ffffff'; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(x + s * 0.7 * Math.cos(a), y + s * 0.7 * Math.sin(a));
+        g.lineTo(x + s * Math.cos(a + 2.5), y + s * Math.sin(a + 2.5));
+        g.lineTo(x + s * Math.cos(a - 2.5), y + s * Math.sin(a - 2.5));
+        g.closePath(); g.fill(); g.stroke(); n++;
+      }
+      done += d;
+    }
+    g.globalAlpha = 1;
+  }
+  j.steps.forEach((st, i) => {
+    // where the person stands: the end of a leg. Without a measured line, the middle of the object
+    const out = legs.find(l => l.i === i), into = legs.find(l => (l.i + 1) % j.steps.length === i);
+    let at = out ? out.pts[0] : into ? into.pts[into.pts.length - 1] : null, stand = !!at;
+    if (!at) {
+      const id = seq ? ev.P.ids[seq[i]] : specificId(st), it = id && instById(id);
+      if (!it || !it.placed) return;
+      const ro = getRots(typeOf(it))[it.r];
+      at = [(it.x + ro.w / 2) * px, (it.y + ro.h / 2) * px];
+    }
+    const m = marks.find(m => Math.hypot(m.at[0] - at[0], m.at[1] - at[1]) < px * 0.6);
+    if (m) m.nums.push(i + 1);
+    else marks.push({ at, stand, nums: [i + 1] });
+  });
+  g.font = '700 12px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const boxes = [], W = state.grid.cols * px, H = state.grid.rows * px;
+  for (const m of marks) {
+    const [x, y] = m.at;
+    if (m.stand) {
+      g.fillStyle = j.color; g.strokeStyle = '#ffffff'; g.lineWidth = 2;
+      g.beginPath(); g.arc(x, y, Math.max(3.5, px * 0.22), 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+    const text = m.nums.join(' '), w = Math.max(18, g.measureText(text).width + 10);
+    const bx = between(x + 3, 1, W - w - 1);
+    let by = between(y - 20, 1, H - 19);
+    while (boxes.some(b => bx < b[0] + b[2] && b[0] < bx + w && by < b[1] + 18 && b[1] < by + 18) && by < H - 37) by += 18;
+    boxes.push([bx, by, w]);
+    g.fillStyle = '#ffffff'; g.strokeStyle = j.color; g.lineWidth = 2.5;
+    g.beginPath(); g.roundRect(bx, by, w, 18, 9); g.fill(); g.stroke();
+    g.fillStyle = '#111827'; g.fillText(text, bx + w / 2, by + 10);
+  }
+  ui.followMarks = marks.map(m => ({ x: m.at[0] / px, y: m.at[1] / px, stand: m.stand, nums: m.nums }));
+  g.restore();
+}
+
+/* ----- clicking the stops on the floor ----- */
+// mode 'add': new stops go in before stop `at`, and what followed stays behind them. 'change': stop `at` is replaced
+function startPicking(j, mode = 'add', at = j.steps.length) {
+  if (ui.preview) exitPreview(true);
+  if (ui.placing) stopPlacing();
+  if (ui.mode !== 'arrange' || ui.bgTool) setMode('arrange');
+  selection.clear(); ui.selected = null; ui.hoverId = null; ui.leg = null;
+  ui.picking = { jobId: j.id, mode, at, tail: j.steps.length - at, base: j.steps.length };
+  if (mode === 'add') ui.stepSel = null;
+  cv.style.cursor = 'crosshair';
+  updateSelTools(); renderJobs(); render();
+  if (narrowScreen()) $('#pickBar').scrollIntoView({ block: 'start' });
+}
+function endPicking() {
+  if (!ui.picking) return;
+  ui.picking = null;
+  cv.style.cursor = 'default';
+  updateSelTools(); renderJobs(); render();
+}
+const insertAt = (j, p) => Math.max(0, Math.min(j.steps.length, p.mode === 'change' ? p.at : j.steps.length - p.tail));
+// One stop, clicked or chosen from the list, goes in where picking is
+function takeStop(j, step) {
+  const p = ui.picking?.jobId === j.id ? ui.picking : null;
+  const at = p ? insertAt(j, p) : j.steps.length;
+  if (p?.mode === 'change') {
+    if (j.steps[at] !== step) { pushUndo(); j.steps[at] = step; }
+    ui.picking = null; cv.style.cursor = 'default';
+    ui.stepSel = { jobId: j.id, k: at };
+    updateSelTools();
+  } else {
+    if (specificId(step) && j.steps[at - 1] === step) return;   // a second click on the same object
+    pushUndo(); j.steps.splice(at, 0, step);
+  }
+  refreshJobs();
+}
+function pickStop(c) {
+  const id = instanceAt(c);
+  // a name being typed is kept before the stop is added
+  if (document.activeElement?.closest?.('#jobs')) document.activeElement.blur();
+  if (!id) return toast('Click on an object. Empty floor is not a stop.');
+  takeStop(jobById(ui.picking.jobId), '@' + id);
+}
+function undoLastStop() {
+  const p = ui.picking, j = p && jobById(p.jobId);
+  if (!j || p.mode === 'change' || j.steps.length <= p.base) return;
+  const at = insertAt(j, p) - 1;
+  if (at < 0) return;
+  pushUndo(); j.steps.splice(at, 1); refreshJobs();
+}
+function updatePickBar() {
+  const bar = $('#pickBar'), p = ui.picking, j = p && jobById(p.jobId);
+  bar.classList.toggle('hidden', !j);
+  if (!j) return;
+  const n = j.steps.length, count = `${n} stop${n === 1 ? '' : 's'}`;
+  const ask = p.mode === 'change' ? `click the object to use for stop ${p.at + 1}.`
+    : p.tail && p.at === 0 ? 'click each stop to go at the start, in order.'
+    : p.tail ? `click each stop to go after stop ${p.at}, in order.` : 'click each stop in order.';
+  const html = `<b>${esc(j.name)}</b>: ${ask} <span class="muted">${count}</span>`;
+  if ($('#pickText').innerHTML !== html) $('#pickText').innerHTML = html;
+  $('#pickUndo').classList.toggle('hidden', p.mode === 'change');
+  $('#pickUndo').disabled = n <= p.base;
+}
+function newJob() {
+  pushUndo();
+  const j = { id: uid(), name: 'Job ' + (state.jobs.length + 1), color: jobColour(), freq: 1, loop: false, visible: true, steps: [] };
+  state.jobs.push(j);
+  refreshJobs();
+  if (state.instances.some(i => i.placed)) startPicking(j);
+  showCard(j.id);
+}
+// A new or copied job comes into view with its name ready to type. Not on a phone, where the floor matters more
+function showCard(id) {
+  const name = $(`#jobs [data-job="${id}"] [data-a=name]`);
+  if (narrowScreen()) { if (!ui.picking) name.closest('.card').scrollIntoView({ block: 'nearest' }); return; }
+  name.closest('.card').scrollIntoView({ block: 'nearest' });
+  name.focus({ preventScroll: true });
+  name.select();
+}
+
+/* ----- changing the order ----- */
+const focusChip = (id, k) => $(`#jobs [data-job="${id}"] .chip[data-k="${k}"]`)?.focus({ preventScroll: true });
+function selectStep(j, k) {
+  ui.stepSel = k === null ? null : { jobId: j.id, k };
+  if (ui.picking) endPicking();
+  renderJobs(); render();
+}
+function moveStep(j, k, to) {
+  if (to < 0 || to >= j.steps.length || to === k) return;
+  const onChip = document.activeElement?.classList.contains('chip');
+  if (ui.picking) endPicking();
+  pushUndo();
+  j.steps.splice(to, 0, j.steps.splice(k, 1)[0]);
+  ui.stepSel = { jobId: j.id, k: to, h: ui.stepSel?.jobId === j.id ? ui.stepSel.h : 0 };
+  refreshJobs();
+  if (onChip) focusChip(j.id, to);
+}
+function removeStep(j, k) {
+  const onChip = document.activeElement?.classList.contains('chip');
+  if (ui.picking) endPicking();
+  pushUndo();
+  j.steps.splice(k, 1);
+  // the next stop takes the selection, so the buttons stay where they are
+  refreshJobs();
+  if (onChip && ui.stepSel) focusChip(j.id, ui.stepSel.k);
+}
+
+let chipDrag = null, skipClick = false;
+// Where a dragged step would land, as a place between chips (0 to n), or null away from the steps
+function dropPlace(seq, x, y) {
+  const r = seq.getBoundingClientRect();
+  if (x < r.left - 30 || x > r.right + 30 || y < r.top - 30 || y > r.bottom + 30) return null;
+  const boxes = [...seq.querySelectorAll('.chip')].map(c => c.getBoundingClientRect());
+  const off = b => Math.max(0, b.top - y, y - b.bottom), near = Math.min(...boxes.map(off));
+  const row = boxes.map((b, k) => ({ b, k })).filter(o => off(o.b) === near);
+  const next = row.find(o => x < o.b.left + o.b.width / 2);
+  return next ? next.k : row[row.length - 1].k + 1;
+}
+function markDrop(seq, at) {
+  const chips = [...seq.querySelectorAll('.chip')];
+  chips.forEach((c, k) => {
+    c.classList.toggle('dropbefore', at === k);
+    c.classList.toggle('dropafter', at === chips.length && k === chips.length - 1);
+  });
+}
+function endDrag(drop) {
+  const d = chipDrag;
+  if (!d) return;
+  chipDrag = null;
+  d.chip.classList.remove('dragging');
+  markDrop(d.seq, null);
+  if (!d.moved) return;
+  skipClick = true;   // the click that follows a drag is not a click; anything pressed afterwards is
+  const j = jobById(d.jobId);
+  if (drop && d.at !== null && j) moveStep(j, d.k, d.at > d.k ? d.at - 1 : d.at);
+}
+
+function wireJobs() {
+  const el = $('#jobs'), jobOf = e => { const c = e.target.closest('[data-job]'); return c && jobById(c.dataset.job); };
+  $('#btnNewJob').onclick = newJob;
+  $('#pickUndo').onclick = undoLastStop;
+  $('#pickDone').onclick = endPicking;
+  el.addEventListener('change', e => {
+    const j = jobOf(e), a = e.target.dataset.a, v = e.target.value;
+    if (!j || !a) return;
+    if (a === 'add') {
+      if (v) takeStop(j, v), renderJobs();
+      return;
+    }
+    pushUndo();
+    const o = cleanOften(j.often, j.freq), per = o ? o.per : 'shift';
+    if (a === 'color') j.color = v;
+    else if (a === 'name') j.name = v.trim() || 'Job';
+    else if (a === 'loop') j.loop = e.target.checked;
+    else if (a === 'freq') setOften(j, v, per, o?.shifts);
+    else if (a === 'per') setOften(j, o ? o.n : j.freq, v, SHIFTS[v]);
+    else if (a === 'shifts') setOften(j, o.n, per, v);
+    refreshJobs();
+  }, true);   // on the way down, so a change sent straight to a box is seen too
+  el.addEventListener('click', async e => {
+    const b = e.target.closest('button'), j = jobOf(e);
+    if (!b || !j || skipClick || b.getAttribute('aria-disabled') === 'true') return;
+    if (b.classList.contains('chip')) {
+      const k = +b.dataset.k, on = ui.stepSel?.jobId === j.id && ui.stepSel.k === k;
+      selectStep(j, on ? null : k);
+      focusChip(j.id, k);
+      return;
+    }
+    const a = b.dataset.a, k = ui.stepSel?.k;
+    if (a === 'pick') ui.picking?.jobId === j.id ? endPicking() : startPicking(j);
+    else if (a === 'vis') { j.visible = j.visible === false; refreshJobs(); }
+    else if (a === 'only') { ui.only = ui.only === j.id ? null : j.id; renderJobs(); render(); }
+    else if (a === 'dup') {
+      if (ui.picking) endPicking();
+      pushUndo();
+      const copy = { ...clone(j), id: uid(), name: j.name + ' copy', color: jobColour() };
+      state.jobs.splice(state.jobs.indexOf(j) + 1, 0, copy);
+      ui.stepSel = null;
+      refreshJobs();
+      showCard(copy.id);
+    } else if (a === 'del') {
+      if (!(await ask('Delete this job?'))) return;
+      pushUndo();
+      state.jobs.splice(state.jobs.indexOf(j), 1);
+      refreshJobs();
+    } else if (a === 'earlier') moveStep(j, k, k - 1);
+    else if (a === 'later') moveStep(j, k, k + 1);
+    else if (a === 'remove') removeStep(j, k);
+    else if (a === 'change') startPicking(j, 'change', k);
+    else if (a === 'before') startPicking(j, 'add', k);
+    else if (a === 'after') startPicking(j, 'add', k + 1);
+  });
+  for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, () => (skipClick = false), true);
+  el.addEventListener('pointerdown', e => {
+    const chip = e.target.closest('.chip');
+    if (!chip || e.button !== 0) return;
+    chipDrag = { chip, seq: chip.closest('.seq'), jobId: chip.closest('[data-job]').dataset.job, k: +chip.dataset.k, x: e.clientX, y: e.clientY, at: null, moved: false, id: e.pointerId };
+  });
+  window.addEventListener('pointermove', e => {
+    const d = chipDrag;
+    if (!d || e.pointerId !== d.id) return;
+    if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return;
+    d.moved = true;
+    d.chip.classList.add('dragging');
+    d.at = dropPlace(d.seq, e.clientX, e.clientY);
+    markDrop(d.seq, d.at);
+  });
+  window.addEventListener('pointerup', e => { if (chipDrag?.id === e.pointerId) endDrag(true); });
+  window.addEventListener('pointercancel', () => endDrag(false));
+
+  // which job to follow: the one pointed at or with the focus
+  const follow = change => { const was = followedJob(), leg = JSON.stringify(ui.leg); change(); if (followedJob() !== was || JSON.stringify(ui.leg) !== leg) render(); };
+  const legOf = t => { const b = t?.closest?.('[data-leg]'); return b ? { jobId: b.closest('[data-job]').dataset.job, i: +b.dataset.leg } : null; };
+  el.addEventListener('pointerover', e => follow(() => { ui.hoverJob = e.target.closest('[data-job]')?.dataset.job || null; ui.leg = legOf(e.target); }));
+  el.addEventListener('pointerleave', () => follow(() => { ui.hoverJob = null; ui.leg = legOf(document.activeElement); }));
+  el.addEventListener('focusin', e => follow(() => { ui.focusJob = e.target.closest('[data-job]')?.dataset.job || null; ui.leg = legOf(e.target); }));
+  el.addEventListener('focusout', e => { if (!el.contains(e.relatedTarget)) follow(() => { ui.focusJob = null; ui.leg = null; }); });
+  cv.addEventListener('pointerdown', () => { if (ui.stepSel && !ui.picking) { ui.stepSel = null; renderJobs(); render(); } });
+
+  // before the page's own shortcuts
+  window.addEventListener('keydown', e => {
+    if (ui.step !== 4 || modalOpen() || $('.menu.open')) return;
+    const stop = () => { e.preventDefault(); e.stopPropagation(); };
+    const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName);
+    if (e.key === 'Escape') {
+      if (chipDrag?.moved) stop(), endDrag(false);
+      else if (ui.picking) stop(), endPicking();
+      else if (ui.stepSel) { stop(); const { jobId, k } = ui.stepSel; selectStep(null, null); focusChip(jobId, k); }
+      return;
+    }
+    const sel = ui.stepSel, j = sel && jobById(sel.jobId);
+    if (j && !typing && e.target.closest('#jobs') && !e.ctrlKey && !e.metaKey) {
+      const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (by) return stop(), moveStep(j, sel.k, sel.k + by);
+      if (e.key === 'Delete') return stop(), removeStep(j, sel.k);
+    }
+    // while stops are being clicked, the keys that move or change objects do nothing
+    if (ui.picking && !typing && (e.key.startsWith('Arrow') || e.key === 'Delete' || ((e.ctrlKey || e.metaKey) && ['a', 'd'].includes(e.key.toLowerCase())))) stop();
+  }, true);
+  $('#instanceName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#saveMeta').click(); } });
+}
+// the Jobs step shows numbered names and one job's line; leaving it ends what was going on there
+function jobsStepChanged(n) {
+  if (n !== 4) {
+    if (ui.picking) { ui.picking = null; cv.style.cursor = 'default'; updateSelTools(); updatePickBar(); }
+    if (ui.stepSel) { ui.stepSel = null; renderJobs(); }
+    ui.leg = null;
+  }
+  render();
 }
 /* ---------- space to keep clear ----------
    t.clear = {front, back, left, right} in metres, only the sides that are set. It is room the thing needs (long boards,

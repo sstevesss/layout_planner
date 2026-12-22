@@ -27,7 +27,7 @@ function spotWords(it) {
   return where ? `near the ${where} of the floor` : 'in the middle of the floor';
 }
 const byHand = it => typeOf(it).placement === 'wall' || typeOf(it).layer === 'building';
-const listNames = items => [...new Set(items.map(i => nameOf(i)))].map(n => { const k = items.filter(i => nameOf(i) === n).length; return k > 1 ? `${k} × ${n}` : n; }).join(', ');
+const listNames = items => [...new Set(items.map(kindOf))].map(n => { const k = items.filter(i => kindOf(i) === n).length; return k > 1 ? `${k} × ${n}` : n; }).join(', ');
 // Why these are waiting under Put aside
 function waitingWords(items) {
   const own = items.filter(byHand), full = items.filter(i => !byHand(i)), out = [];
@@ -48,8 +48,8 @@ function showAdded(placed, waiting) {
   if (!placed.length) return waitingWords(waiting);
   const where = [...new Set(placed.map(spotWords))], one = placed.length === 1;
   // "1 of 2 Bike added" when the rest of the same kind are waiting
-  const same = waiting.filter(i => nameOf(i) === nameOf(placed[0])).length,
-    what = same && placed.every(i => nameOf(i) === nameOf(placed[0])) ? `${placed.length} of ${placed.length + same} ${nameOf(placed[0])}` : listNames(placed);
+  const same = waiting.filter(i => kindOf(i) === kindOf(placed[0])).length,
+    what = same && placed.every(i => kindOf(i) === kindOf(placed[0])) ? `${placed.length} of ${placed.length + same} ${kindOf(placed[0])}` : listNames(placed);
   // it passed the same checks as a drag would, but walking there is a separate one: say so at once
   const P = buildP(), shut = core.evaluate(P).unreachable.map(i => instById(P.ids[i])).filter(i => placed.includes(i));
   return (shut.length ? `Nobody can walk to ${listNames(shut)} there: move it, or check the list. ` : '') + `${what} added${where.length === 1 ? ' ' + where[0] : ', now highlighted'}. Drag ${one ? 'it' : 'them'} to move ${one ? 'it' : 'them'}.`

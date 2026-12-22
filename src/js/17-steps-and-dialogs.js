@@ -40,7 +40,7 @@ function goStep(n) {
   if (n < 6) $('#navNext').innerHTML = `Next: ${STEPS[n].name}${icon('right')}`;
   if (n !== 1) { if (ui.bgTool) setBgTool(null); if (ui.mode === 'paint') setMode('arrange'); }
   $('.pbody').scrollTop = 0;
-  renderSteps(); renderZones();
+  renderSteps(); renderZones(); jobsStepChanged(n);
 }
 /* ---------- simple / advanced ---------- */
 function applyUiMode() {
@@ -154,5 +154,5 @@ function focusObjects(ids) {
   if (ui.placing) stopPlacing();
   setMode('arrange');
   ui.selected = id; updateSelTools(); render();
-  toast('Selected: ' + typeById(instById(id).typeId).name);
+  toast('Selected: ' + nameOf(instById(id)));
 }

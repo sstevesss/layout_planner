@@ -25,8 +25,9 @@ SETUP = """o=>{const cs=o.cs||.5;state.types=[];state.instances=[];state.jobs=[]
     const t={id:uid(),name,color:'#4f86c6',qty,cells,access:e.access||[],wall:e.wall||[],danger:[],rotate:e.rotate!==false,fill:false,zoneId:null,zoneStrict:false,libraryKey:null};
     state.types.push(t);for(let k=0;k<qty;k++)state.instances.push({id:uid(),typeId:t.id,x:0,y:0,r:0,placed:false,pinned:false});}
   rotCache.clear();applyUiMode();refreshAll();fitZoom();}"""
+# (things that are alike are numbered by nameOf, so look by kind)
 # put one object at a square of the floor inside the walls (0,0 = the top left corner of the floor)
-PUT = """([name,x,y,pinned,r])=>{const i=state.instances.find(i=>nameOf(i)===name&&!i.placed);Object.assign(i,{x:x+2,y:y+2,r:r||0,placed:true,pinned:!!pinned});refreshAll();}"""
+PUT = """([name,x,y,pinned,r])=>{const i=state.instances.find(i=>(i.label||typeOf(i).name)===name&&!i.placed);Object.assign(i,{x:x+2,y:y+2,r:r||0,placed:true,pinned:!!pinned});refreshAll();}"""
 WAITING = "()=>state.instances.filter(i=>!i.placed).map(nameOf)"
 WHERE = "()=>state.instances.filter(i=>i.placed).map(i=>[i.id,i.x,i.y,i.r])"
 ERRORS = "()=>errorsOf(checkLayout()).map(i=>i.text)"
@@ -436,3 +437,13 @@ def search_view_switches_survive_a_reload(t):
     got = p.evaluate("""()=>['optAccess','optClear','optGrid','optPaths','optZones'].map(i=>document.getElementById(i).checked)
       .concat([ui.showAccess,ui.showClear,ui.showGrid,ui.showPaths,ui.gridEvery,document.querySelector('#gridDensity').value])""")
     t.same(got, [True, True, False, False, True, True, True, False, False, 2, "2"], "as they were left")
+
+
+@check
+def search_words_count_things_of_a_kind(t):
+    """Things that are alike have numbers of their own, but the messages say how many of the kind."""
+    p = made(t, [["Bike", 4, 2, 3]], 3, 2)
+    find(p)
+    said = panel(p)
+    t.ok("Bike 1" not in said and "Bike" in said, f"no numbers in the reasons: {said!r}")
+    t.ok("Leave out one Bike" in buttons(p) and len([b for b in buttons(p) if b.startswith("Leave out")]) == 1, f"one button for the kind: {buttons(p)}")
