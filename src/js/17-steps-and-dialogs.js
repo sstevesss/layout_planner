@@ -17,8 +17,8 @@ function renderSteps() {
   $$('#steps .step').forEach(b => {
     const n = +b.dataset.step, on = n === ui.step, d = !!done[n] && !on;
     b.classList.toggle('on', on); b.classList.toggle('done', d);
-    b.querySelector('.num').innerHTML = d ? icon('check') : n;
-    b.title = d ? 'Done' : '';
+    b.querySelector('.num').innerHTML = d ? `${icon('check')}<span class="nn">${n}</span>` : n;
+    b.title = STEPS[n - 1].name + (d ? ': done' : '');
     if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
   });
 }
@@ -61,14 +61,18 @@ function setUiMode(m) {
   toast(used.length ? `Simple mode. Hidden settings you’re using still apply: ${used.join(', ')}.` : 'Simple mode: fine-tuning settings hidden');
 }
 /* ---------- in-app dialogs (replace prompt / confirm / alert) ---------- */
-let dlgResolve = null;
+let dlgResolve = null, dlgFrom = null;
 const dlgOpen = () => !$('#dlgModal').classList.contains('hidden');
 function dialog(o) {
   return new Promise(res => {
     if (dlgResolve) dlgResolve(null);
+    if (!dlgOpen()) dlgFrom = opener();
     dlgResolve = res;
     $('#dlgTitle').textContent = o.title || 'Please confirm';
     $('#dlgMsg').textContent = o.msg || '';
+    $('#dlgInput').setAttribute('aria-label', o.msg || o.title || 'Answer');
+    const box = $('#dlgModal .modal');
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', $('#dlgTitle').textContent);
     const inp = $('#dlgInput');
     inp.classList.toggle('hidden', !o.input); inp.value = o.value || ''; inp.placeholder = o.placeholder || '';
     $('#dlgOk').textContent = o.okText || 'OK';
@@ -84,6 +88,7 @@ function dlgDone(ok) {
   dlgResolve = null;
   const val = inp.classList.contains('hidden') ? true : inp.value;
   $('#dlgModal').classList.add('hidden');
+  if (dlgFrom?.isConnected) dlgFrom.focus({ preventScroll: true });
   if (r) r(ok ? val : null);
 }
 const ask = (msg, o = {}) => dialog({ msg, ...o }).then(v => v !== null);

@@ -38,7 +38,11 @@ function fitZoom() {
 function zoom(f) { ui.px = Math.max(4, Math.min(48, Math.round(ui.px * f) || ui.px + (f > 1 ? 1 : -1))); sizeCanvas(); }
 function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
 function shade(h, amt) { const [r, gg, b] = hexToRgb(h), f = v => Math.max(0, Math.min(255, v + amt)); return `rgb(${f(r)},${f(gg)},${f(b)})`; }
-function textOn(h) { const [r, gg, b] = hexToRgb(h); return (r * 299 + gg * 587 + b * 114) / 1000 > 150 ? '#111827' : '#ffffff'; }
+// black or white, whichever stands out more on this colour (one of them always reaches 4.5 to 1)
+function textOn(h) {
+  const [r, gg, b] = hexToRgb(h).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4), l = .2126 * r + .7152 * gg + .0722 * b;
+  return (l + .05) / .05 >= 1.05 / (l + .05) ? '#000000' : '#ffffff';
+}
 // Objects to draw for a position map (null = live layout). Skips anything the evaluation found invalid.
 function itemsFor(map, interactive, ev) {
   const out = [], bad = new Set();

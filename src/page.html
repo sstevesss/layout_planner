@@ -19,12 +19,12 @@
   <div class="brand"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#2e5eaa"/><path d="M26 38H10V10H38V38H35" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="16" y="16" width="11" height="8" rx="1.5" fill="#f0a640"/><rect x="28" y="27" width="6" height="6" rx="1.5" fill="#7cc476"/></svg>
     <div class="who"><input id="projName" type="text" value="Untitled work area" aria-label="Project name" title="Click to rename. Also used for the file name"><span id="stSave" role="status"></span></div></div>
   <nav id="steps" aria-label="Steps">
-    <button class="step" data-step="1" type="button"><span class="num">1</span>Floor</button>
-    <button class="step" data-step="2" type="button"><span class="num">2</span>Objects</button>
-    <button class="step" data-step="3" type="button"><span class="num">3</span>Current layout</button>
-    <button class="step" data-step="4" type="button"><span class="num">4</span>Jobs</button>
-    <button class="step" data-step="5" type="button"><span class="num">5</span>Improve</button>
-    <button class="step" data-step="6" type="button"><span class="num">6</span>Share</button>
+    <button class="step" data-step="1" type="button"><span class="num">1</span><span class="sl">Floor</span></button>
+    <button class="step" data-step="2" type="button"><span class="num">2</span><span class="sl">Objects</span></button>
+    <button class="step" data-step="3" type="button"><span class="num">3</span><span class="sl">Current layout</span></button>
+    <button class="step" data-step="4" type="button"><span class="num">4</span><span class="sl">Jobs</span></button>
+    <button class="step" data-step="5" type="button"><span class="num">5</span><span class="sl">Improve</span></button>
+    <button class="step" data-step="6" type="button"><span class="num">6</span><span class="sl">Share</span></button>
   </nav>
   <div class="tools">
     <button class="b" id="btnUndo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="ic"><use href="#i-undo"/></svg></button>
@@ -88,9 +88,9 @@
     </section>
     <section data-steps="1">
       <h2>Walking</h2>
-      <div class="row"><span class="muted">Green walkways</span><select id="walkSimple" aria-label="Green walkways" style="flex:1;min-width:0"></select></div>
+      <div class="stack"><label for="walkSimple">Green walkways</label><select id="walkSimple"></select></div>
       <div class="adv">
-        <div class="row" style="margin-top:8px"><span class="muted">Walkway rule</span><select id="walkLevel" aria-label="Walkway rule" style="flex:1;min-width:0"></select></div>
+        <div class="stack"><label for="walkLevel">Walkway rule</label><select id="walkLevel"></select></div>
         <div class="row" style="margin-top:8px"><span class="muted">Min walkway</span><select id="aisle" aria-label="Minimum walkway width"></select></div>
         <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px;cursor:pointer"><input type="checkbox" id="diag" style="margin:0">Allow diagonal walking (more realistic distances)</label>
         <div class="small muted" id="aisleNote" style="margin-top:4px"></div>
@@ -102,7 +102,7 @@
       <div id="planNone" class="small muted">Load a floor plan, photo or screenshot (PNG/JPG), set its scale, then trace walls over it with the paint tools.</div>
       <div id="planCtl" class="hidden">
         <div class="row"><span class="muted">Fade</span><input type="range" id="planOp" aria-label="Fade the site plan" min="0.1" max="1" step="0.05"><label class="row small muted" style="cursor:pointer"><input type="checkbox" id="planShow">Show</label></div>
-        <div class="row" style="margin-top:6px"><button class="btn sm" id="btnPlanCal" title="Click two points a known distance apart"><svg class="ic"><use href="#i-ruler"/></svg>Set scale</button><button class="btn sm" id="btnPlanMove" title="Drag the plan into position"><svg class="ic"><use href="#i-move"/></svg>Move</button><button class="btn sm" id="btnPlanFit" title="Grow the canvas to cover the whole plan">Fit canvas</button><button class="iconbtn" id="btnPlanDel" title="Remove plan"><svg class="ic"><use href="#i-trash"/></svg></button></div>
+        <div class="row" style="margin-top:6px"><button class="btn sm" id="btnPlanCal" title="Click two points a known distance apart"><svg class="ic"><use href="#i-ruler"/></svg>Set scale</button><button class="btn sm" id="btnPlanMove" title="Drag the plan into position"><svg class="ic"><use href="#i-move"/></svg>Move</button><button class="btn sm" id="btnPlanFit" title="Grow the canvas to cover the whole plan">Fit canvas</button><button class="iconbtn" id="btnPlanDel" title="Remove plan" aria-label="Remove plan"><svg class="ic"><use href="#i-trash"/></svg></button></div>
         <div class="row adv" style="margin-top:6px"><span class="muted">Plan width</span><input type="number" id="planWm" aria-label="Plan width in metres" min="0.1" step="0.1" style="width:72px"><span class="muted">m</span></div>
         <div class="small muted" id="planInfo" style="margin-top:4px"></div>
       </div>
@@ -117,17 +117,17 @@
     <section data-steps="3">
       <h2>Set out the current layout</h2>
       <ol class="small howto">
-        <li>Hit <b>Place</b> on an object below, then click the floor. Keep clicking to drop more.</li>
+        <li>Click <b>Place</b> on an object below, then click the floor. Keep clicking to drop more.</li>
         <li>Drag to move. <kbd>R</kbd> rotates, <kbd>P</kbd> pins it in place, <kbd>Delete</kbd> puts it aside.</li>
-        <li>Pin fixed things like doors so the optimiser leaves them where they are.</li>
+        <li>Pin fixed things like doors so they stay where they are.</li>
       </ol>
-      <div class="row"><button class="btn" id="btnPlaceAll" title="Drop every unplaced object into the first valid spot">Place all for me</button><button class="btn primary" id="btnSaveBefore"><svg class="ic"><use href="#i-camera"/></svg>Save as ‘Before’</button></div>
+      <div class="btnrow"><button class="btn" id="btnPlaceAll" title="Drop every unplaced object into the first valid spot">Place all for me</button><button class="btn primary" id="btnSaveBefore"><svg class="ic"><use href="#i-camera"/></svg>Save as ‘Before’</button></div>
       <div class="sub">Saving a ‘Before’ lets you print a before-and-after later. Starting from scratch? Use Place all, then skip to Improve.</div>
     </section>
     <!-- ===== Step 2/3: Objects ===== -->
     <section data-steps="2,3">
       <h2>Your objects</h2>
-      <div class="row" style="margin:-2px 0 10px"><button class="btn primary" id="btnLib"><svg class="ic"><use href="#i-library"/></svg>From library</button><button class="btn" id="simple" type="button" title="Just a name and a size"><svg class="ic"><use href="#i-body"/></svg>Simple box</button><button class="btn" id="btnNewObj" type="button" title="Draw any shape"><svg class="ic"><use href="#i-shape"/></svg>Draw your own</button></div>
+      <div class="btnrow lead" style="margin:-2px 0 10px"><button class="btn primary" id="btnLib"><svg class="ic"><use href="#i-library"/></svg>From library</button><button class="btn" id="simple" type="button" title="Just a name and a size"><svg class="ic"><use href="#i-body"/></svg>Simple box</button><button class="btn" id="btnNewObj" type="button" title="Draw any shape"><svg class="ic"><use href="#i-shape"/></svg>Draw your own</button></div>
       <div id="starterNote" class="starter-note" role="status"></div>
       <button class="btn sm hidden" type="button" id="placeWaiting">Place waiting objects</button>
       <div id="bank"></div>
@@ -183,7 +183,7 @@
     </section>
     <section data-steps="5,6">
       <h2>Saved layouts <button class="btn sm" id="btnSnap">+ Save current</button></h2>
-      <div class="small muted" style="margin:-4px 0 8px">Versions to compare (e.g. “Before”, “Agreed”). Applying an optimiser option keeps the old layout here automatically.</div>
+      <div class="small muted" style="margin:-4px 0 8px">Versions to compare (e.g. “Before”, “Agreed”). Applying a better layout keeps the old layout here automatically.</div>
       <div id="snapList"></div>
     </section>
     </div>
@@ -194,9 +194,10 @@
       <div class="metric"><span id="mWalkL">Walking per shift</span><b id="mWalk">–</b></div>
       <div class="metric"><span>Largest clear area</span><b id="mClear">–</b></div>
       <div class="metric"><span>Objects placed</span><b id="mPlaced">–</b></div>
-      <div class="spacer"></div>
+      <div class="stripacts">
       <button class="btn" id="warnBtn" type="button" title="See what was checked, and anything to fix"></button>
       <button class="btn" id="btnScore" type="button" title="All the figures for this layout" aria-haspopup="true">Figures<svg class="ic"><use href="#i-caret"/></svg></button>
+      </div>
       <div id="scorePop" class="hidden"><h3>Figures for this layout</h3><div id="stats"></div><div class="warns" id="warns"></div></div>
     </div>
     <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button></div>
@@ -209,7 +210,7 @@
     <footer>
       <span id="stHover"></span><span id="stArea"></span><div class="spacer"></div>
       <div class="menu up">
-        <button class="b" type="button" title="Choose what is drawn, and how dragging behaves" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-eye"/></svg>View</button>
+        <button class="b" type="button" title="View: choose what is drawn, and how dragging behaves" aria-label="View" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-eye"/></svg><span>View</span></button>
         <div class="dd right">
           <div class="ddh">Show</div>
           <label><input type="checkbox" id="optPaths" checked> Walking paths</label>
@@ -227,29 +228,29 @@
       </div>
       <button class="b" id="zoomOut" type="button" title="Zoom out" aria-label="Zoom out"><svg class="ic"><use href="#i-minus"/></svg></button>
       <button class="b" id="zoomIn" type="button" title="Zoom in" aria-label="Zoom in"><svg class="ic"><use href="#i-plus"/></svg></button>
-      <button class="b" id="zoomFit" type="button" title="Fit the whole floor in view"><svg class="ic"><use href="#i-fit"/></svg>Fit</button>
+      <button class="b" id="zoomFit" type="button" title="Fit the whole floor in view" aria-label="Fit"><svg class="ic"><use href="#i-fit"/></svg><span>Fit</span></button>
     </footer>
   </div>
 </main>
 <!-- Welcome -->
 <div class="mback hidden" id="welcomeModal"><div class="modal" style="width:720px">
-  <div class="mh">Let’s sort out your space <button class="iconbtn" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mh">Let’s sort out your space <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb">
     <p style="margin:0 0 12px;line-height:1.5">Plan a tidier, safer work area. Draw the floor, add your benches, racking and bins, and the planner suggests layouts with less walking and more open floor. How do you want to start?</p>
     <div class="wgrid">
       <button type="button" class="wcard rec" id="wcTut"><svg class="ic"><use href="#i-learn"/></svg><b>Learn the planner</b><span class="wtag" id="wcTutTag">Six short lessons</span><p>Start with more usable floor space. Then try a separate lesson on jobs and walking distance.</p></button>
-      <div class="wcard"><svg class="ic"><use href="#i-floor"/></svg><b>Try an example</b><p>Open a finished project with a messy “before” layout, then hit Optimise.</p>
+      <div class="wcard"><svg class="ic"><use href="#i-floor"/></svg><b>Try an example</b><p>Open a finished project with a messy “before” layout, then click Find better layouts.</p>
         <div class="wbtns"><button class="btn sm" type="button" data-example="workshop">Workshop bay</button><button class="btn sm" type="button" data-example="yard">Forklift yard</button><button class="btn sm" type="button" data-example="storage">Storage area</button></div></div>
       <button type="button" class="wcard" id="wcMeasure"><svg class="ic"><use href="#i-ruler"/></svg><b>Start from measurements</b><p>Type the length and width of the area, then paint in doors, pillars and walkways.</p></button>
       <button type="button" class="wcard" id="wcPlan"><svg class="ic"><use href="#i-image"/></svg><b>Trace a floor plan</b><p>Load a plan, photo or screenshot, set its scale and trace over it.</p></button>
     </div>
-    <p class="small muted" style="margin:0">The step bar along the top walks you through it: Floor › Objects › Current layout › Jobs › Improve › Share. You’re in <b>Simple</b> mode, which hides the fine-tuning settings. Switch to <b>Advanced</b> at the top right any time.</p>
+    <p class="small muted" style="margin:0">The step bar along the top walks you through it: Floor › Objects › Current layout › Jobs › Improve › Share. You’re in <b>Simple</b> mode, which hides the fine-tuning settings. Switch to <b>Advanced</b> in the Menu at any time.</p>
   </div>
   <div class="mf"><button class="btn" data-close>I’ll explore on my own</button></div>
 </div></div>
 <!-- Library -->
 <div class="mback hidden" id="libModal"><div class="modal" style="width:780px">
-  <div class="mh">Add from the library <button class="iconbtn" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mh">Add from the library <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb" style="display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:16px">
     <div class="lib" id="libGrid"></div>
     <div>
@@ -273,7 +274,7 @@
 </div></div>
 <!-- New floor -->
 <div class="mback hidden" id="areaModal"><div class="modal" style="width:420px">
-  <div class="mh">New floor <button class="iconbtn" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mh">New floor <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb">
     <div class="form">
       <label for="naL">Length (m)</label><input type="number" id="naL" value="12" min="0.5" step="0.5">
@@ -288,7 +289,7 @@
 </div></div>
 <!-- Object editor -->
 <div class="mback hidden" id="objModal"><div class="modal">
-  <div class="mh"><span id="edTitle">New object</span> <button class="iconbtn" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mh"><span id="edTitle">New object</span> <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb edgrid">
     <div>
       <div class="row" style="margin-bottom:8px">
@@ -300,6 +301,13 @@
       <div class="small muted" style="margin-top:6px" id="edInfo"></div>
     </div>
     <div>
+      <div class="form">
+        <label for="edName">Name</label><input type="text" id="edName" placeholder="e.g. Workbench">
+        <label for="edColor">Colour</label><input type="color" id="edColor" value="#4f86c6">
+        <label for="edQty">Quantity</label><input type="number" id="edQty" value="1" min="0" max="50">
+        <label></label><label class="row" style="color:var(--ink);cursor:pointer"><input type="checkbox" id="edRot" checked> Can be rotated</label>
+        <label class="adv"></label><label class="adv" style="color:var(--ink);cursor:pointer;display:flex;gap:6px;align-items:flex-start" title="Adds as many extra units as fit (up to 200)"><input type="checkbox" id="edFillMax" style="margin:2px 0 0"><span>Fit as many as possible <span class="muted small">(quantity is the minimum)</span></span></label>
+      </div>
       <div id="editorProps"><b>Where it belongs</b>
         <label for="layer">Kind</label><select id="layer"><option value="contents">Contents (can move)</option><option value="building">Part of the building</option></select>
         <label for="placement">Sits</label><select id="placement"><option value="floor">On the floor</option><option value="wall">In a wall (a door or window)</option><option value="attached">Against a wall</option></select>
@@ -308,13 +316,6 @@
         <label for="purpose">The shaded space is for</label><select id="purpose"><option>Operator space</option><option>Maintenance access</option><option>Door approach / swing clearance</option></select>
         <label for="typeNote">Notes</label><textarea id="typeNote" rows="2"></textarea>
         <p class="small muted">For a door swing, paint the area it sweeps as shaded space. Library sizes are examples, so check yours.</p></div>
-      <div class="form">
-        <label for="edName">Name</label><input type="text" id="edName" placeholder="e.g. Workbench">
-        <label for="edColor">Colour</label><input type="color" id="edColor" value="#4f86c6">
-        <label for="edQty">Quantity</label><input type="number" id="edQty" value="1" min="0" max="50">
-        <label></label><label class="row" style="color:var(--ink);cursor:pointer"><input type="checkbox" id="edRot" checked> Can be rotated</label>
-        <label class="adv"></label><label class="adv" style="color:var(--ink);cursor:pointer;display:flex;gap:6px;align-items:flex-start" title="The optimiser adds as many extra units as fit (up to 200)"><input type="checkbox" id="edFillMax" style="margin:2px 0 0"><span>Fit as many as possible <span class="muted small">(quantity is the minimum)</span></span></label>
-      </div>
       <div class="label">Quick rectangle</div>
       <div class="row"><input type="number" id="edW" aria-label="Width in metres" value="2" min="0.25" step="0.25"> × <input type="number" id="edD" aria-label="Depth in metres" value="1" min="0.25" step="0.25"> m <button class="btn sm" id="edFill">Fill</button></div>
       <div class="label">Operator space (where someone stands to use it)</div>
@@ -355,9 +356,9 @@
 </div></div>
 <!-- Help -->
 <div class="mback hidden" id="helpModal"><div class="modal help" style="width:680px">
-  <div class="mh">How it works <button class="iconbtn" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mh">How it works <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb">
-    <div class="row" style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px;margin-bottom:6px"><span style="flex:1">New here? Choose a space-planning or walking lesson. Each uses a practice project and waits for you to click Next.</span><button class="btn primary" type="button" id="btnTutHelp"><svg class="ic"><use href="#i-learn"/></svg>Choose a lesson</button></div>
+    <div class="row helpgo"><span style="flex:1">New here? Choose a space-planning or walking lesson. Each uses a practice project and waits for you to click Next.</span><button class="btn primary" type="button" id="btnTutHelp"><svg class="ic"><use href="#i-learn"/></svg>Choose a lesson</button></div>
     <p>Work left to right along the step bar. You can jump to any step at any time. <b>Simple</b> mode hides the fine-tuning settings; <b>Advanced</b> shows everything. Settings you’ve used still apply when hidden.</p>
     <h3>Words used in the app</h3>
     <ul>
@@ -370,8 +371,8 @@
     <ul>
       <li><b>From measurements…</b> makes a walled rectangle. Paint over it to add doorways, pillars, alcoves or extensions. <b>Fill rect</b> and <b>Outline rect</b> are the fastest tools.</li>
       <li><b>Green walkway</b> marks pedestrian routes. The walkway setting decides how hard paths stick to them: Off (shown only), Prefer, or Must (forklift yards). Advanced has six levels, a minimum walkway width and diagonal walking.</li>
-      <li><b>Site plan</b>: load an image (screenshot a PDF first), hit <b>Set scale</b>, click two points a known distance apart and type the distance. <b>Move</b> drags it, <b>Fit canvas</b> grows the grid to cover it.</li>
-      <li><b>Named areas</b>: add one, hit <b>Paint</b> and paint it on. Link objects to it in the object editor.</li>
+      <li><b>Site plan</b>: load an image (screenshot a PDF first), press <b>Set scale</b>, click two points a known distance apart and type the distance. <b>Move</b> drags it, <b>Fit canvas</b> grows the grid to cover it.</li>
+      <li><b>Named areas</b>: add one, press <b>Paint</b> and paint it on. Link objects to it in the object editor.</li>
     </ul>
     <h3>2 · Objects</h3>
     <ul>
@@ -397,7 +398,7 @@
     <h3>6 · Share</h3>
     <ul>
       <li><b>Share</b> makes a one-page sheet with a legend, scale bar and walking figures. Pick a saved layout under <b>Compare with</b> for a before-and-after.</li>
-      <li><b>Save project file</b> (File menu or <kbd>Ctrl</kbd>+<kbd>S</kbd>) downloads everything. The browser also autosaves, but the file is your real backup.</li>
+      <li><b>Save a project file</b> (Menu, or <kbd>Ctrl</kbd>+<kbd>S</kbd>) downloads everything. The browser also autosaves, but the file is your real backup.</li>
     </ul>
     <h3>Rough drafts</h3>
     <ul>
@@ -405,40 +406,40 @@
       <li><b>Put aside</b> takes an object off the floor but keeps it in your project. <b>Delete</b> removes it.</li>
       <li>Shift-click to select several, then <b>Group</b> to keep them together when you drag. Double-click a pile to choose one.</li>
       <li>Arrow keys nudge by one cell, or five with Shift. Hold Alt while dragging to ignore snapping.</li>
-      <li>Walking and space figures are held back while a draft has conflicts, because they would not be reliable.</li>
+      <li>Walking and space figures are held back while a draft has things to fix, because they would not be reliable.</li>
     </ul>
     <h3>Doors and windows</h3>
     <ul>
-      <li>They sit in a wall and leave the wall as it was underneath. The optimiser never moves them.</li>
+      <li>They sit in a wall and leave the wall as it was underneath. Finding better layouts never moves them.</li>
       <li>Whether people can walk through is a separate setting. Roller doors start as not walkable.</li>
     </ul>
     <h3>Score bar</h3>
-    <p>The bar above the floor shows walking per shift, the largest clear area and objects placed. Click the issues button for details. Click an issue with <u>Show</u> to select the object involved.</p>
+    <p>The bar above the floor shows walking per shift, the largest clear area and objects placed. Click the check button for details. Click an issue with <u>Show</u> to select the object involved.</p>
     <p class="muted small">Shortcuts: <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo · <kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>R</kbd> rotate · <kbd>P</kbd> pin · <kbd>Delete</kbd> remove · <kbd>Esc</kbd> cancel</p>
   </div>
 </div></div>
 <!-- Small windows -->
 <div class="mback hidden" id="reviewModal"><div class="modal" style="width:620px">
-  <div class="mh">Layout check<button class="iconbtn" type="button" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mh">Layout check<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb"><p>Checking never moves or removes anything. Fix things when you are ready.</p><div id="reviewList"></div></div>
 </div></div>
 <div class="mback hidden" id="metaModal"><div class="modal" style="width:520px">
-  <div class="mh">Name and notes<button class="iconbtn" type="button" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-  <div class="mb"><input id="metaId" type="hidden"><div class="form"><label for="instanceName">Name</label><input id="instanceName" type="text" maxlength="100"><label for="instanceNote">Notes</label><textarea id="instanceNote" maxlength="2000" rows="3"></textarea><label for="fixed">Position</label><label class="tick"><input id="fixed" type="checkbox"> Pinned: the optimiser leaves it here</label></div><p class="small muted" id="why"></p></div>
+  <div class="mh">Name and notes<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mb"><input id="metaId" type="hidden"><div class="form"><label for="instanceName">Name</label><input id="instanceName" type="text" maxlength="100"><label for="instanceNote">Notes</label><textarea id="instanceNote" maxlength="2000" rows="3"></textarea><label for="fixed">Position</label><label class="tick"><input id="fixed" type="checkbox"> Pinned: it stays here</label></div><p class="small muted" id="why"></p></div>
   <div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="button" id="saveMeta">Save</button></div>
 </div></div>
 <div class="mback hidden" id="quickModal"><div class="modal" style="width:460px">
-  <div class="mh">Add a simple box<button class="iconbtn" type="button" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mh">Add a simple box<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb"><div class="form"><label for="qname">Name</label><input id="qname" type="text" maxlength="100"><label for="qw">Width (m)</label><input id="qw" type="number" min="0.1" max="50" step="0.1"><label for="qd">Depth (m)</label><input id="qd" type="number" min="0.1" max="50" step="0.1"><label for="qqty">How many</label><input id="qqty" type="number" min="1" max="50"><label for="qside">Used from</label><select id="qside"><option value="front">The front (keeps 1 m clear)</option><option value="any">Any free side</option></select></div><p class="small muted">Sizes round to the grid.</p></div>
   <div class="mf"><button class="btn" type="button" id="qcustom">Change the shape…</button><button class="btn primary" type="button" id="qadd">Add</button></div>
 </div></div>
 <div class="mback hidden" id="stackModal"><div class="modal" style="width:380px">
-  <div class="mh">Which one?<button class="iconbtn" type="button" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mh">Which one?<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb"><div id="stackList"></div></div>
 </div></div>
 <!-- Export / print -->
 <div class="mback hidden" id="expModal"><div class="modal" style="width:1040px">
-  <div class="mh">Share this layout <button class="iconbtn" data-close aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mh">Share this layout <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb" style="display:grid;grid-template-columns:250px 1fr;gap:16px">
     <div>
       <div class="label" style="margin-top:0">Title</div><input type="text" id="exTitle" aria-label="Title" style="width:100%">
@@ -458,10 +459,10 @@
   <div class="mf"><button class="btn" data-close>Close</button><button class="btn" id="exPrint"><svg class="ic"><use href="#i-print"/></svg>Print</button><button class="btn primary" id="exPng"><svg class="ic"><use href="#i-save"/></svg>Download picture</button></div>
 </div></div>
 <div id="printArea"><img id="printImg" alt=""></div>
-<div id="toast" title="Click to dismiss"></div>
+<div id="toast" role="status" title="Click to dismiss"></div>
 <!-- v7 lesson chooser -->
 <div class="mback hidden" id="lessonModal"><div class="modal" style="width:620px">
-<div class="mh">Learn the planner<button class="iconbtn" type="button" data-close aria-label="Close tutorials"><svg class="ic"><use href="#i-x"/></svg></button></div>
+<div class="mh">Learn the planner<button class="iconbtn" type="button" data-close aria-label="Close tutorials" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
 <div class="mb"><p style="margin-top:0;line-height:1.5">One skill at a time. Every lesson uses a separate practice project. Your own project is set aside, and every step waits for Next.</p>
 <button class="lesson-choice" type="button" data-lesson="space"><b>1 · Make more usable space</b><span>Create a floor, add objects, understand operator space and compare layouts for a larger clear area. No jobs needed.</span></button>
 <button class="lesson-choice" type="button" data-lesson="walk"><b>2 · Cut the walking</b><span>Start with a prepared workshop. Build a job route, set its frequency and compare walking before and after.</span></button>
@@ -472,7 +473,7 @@
 <p class="small muted" style="line-height:1.5">Library sizes and clearances are examples. Check them against your equipment and site requirements.</p></div></div></div>
 <!-- Tutorial guide -->
 <div id="tutCoach" class="hidden" role="dialog" aria-label="Guided tutorial" aria-live="polite">
-  <div id="tutHead" title="Drag to move · double-click to re-dock"><b>Lesson</b><span id="tutCount"></span><button class="iconbtn" id="tutX" type="button" title="Leave the tutorial"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div id="tutHead" title="Drag to move · double-click to re-dock"><b>Lesson</b><span id="tutCount"></span><button class="iconbtn" id="tutX" type="button" title="Leave the tutorial" aria-label="Leave the tutorial"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="tprog"><div id="tutBar"></div></div>
   <div id="tutMain"></div>
 </div>

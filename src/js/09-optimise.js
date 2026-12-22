@@ -65,7 +65,7 @@ function startOptimiseBase() {
     renderResults();
     previewResult(0);
   };
-  const fail = msg => { stopWorker(); toast('Optimiser error: ' + msg); };
+  const fail = msg => { stopWorker(); toast('The search stopped: ' + msg); };
   const runInline = () => {
     $('#optMsg').textContent = 'Running (the page may pause briefly)…';
     setTimeout(() => { try { finish(core.optimise(P, null)); } catch (e) { fail(e.message); } }, 60);

@@ -1,10 +1,18 @@
 /* ---------- misc UI ---------- */
 let toastTimer = null;
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), Math.min(12000, Math.max(4000, String(msg).length * 70))); }
+function toast(msg) { const t = $('#toast'); t.textContent = msg; placeToast(t); t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), Math.min(9000, Math.max(3500, String(msg).length * 60))); }
+// the message sits on the row under the floor, left of its buttons; where there's no room for that, at the very bottom
+function placeToast(t) {
+  const f = $('footer').getBoundingClientRect(), v = $('footer .menu').getBoundingClientRect(), room = v.left - f.left - 8;
+  const onRow = innerWidth > 760 && room >= 200 && f.bottom <= innerHeight;
+  t.style.left = (onRow ? f.left : 8) + 'px';
+  t.style.bottom = (onRow ? Math.max(4, innerHeight - f.bottom) : 6) + 'px';
+  t.style.maxWidth = (onRow ? room : innerWidth - 16) + 'px';
+}
 let openedFrom = null;
 function openModal(id) {
   const m = $(id);
-  if (!modalOpen()) openedFrom = document.activeElement;
+  if (!modalOpen()) openedFrom = opener();
   m.classList.remove('hidden');
   const box = m.querySelector('.modal');
   box.tabIndex = -1; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', m.querySelector('.mh').textContent.trim());
@@ -12,6 +20,27 @@ function openModal(id) {
 }
 function closeModals() { if (dlgOpen()) dlgDone(false); $$('.mback').forEach(m => m.classList.add('hidden')); ed.painting = false; openedFrom?.focus?.({ preventScroll: true }); openedFrom = null; }
 const modalOpen = () => $$('.mback').some(m => !m.classList.contains('hidden'));
+// where focus goes back to: a menu item is hidden once its menu shuts, so use the menu's button
+function opener() { const a = document.activeElement, menu = a?.closest?.('.dd')?.parentElement; return menu ? menu.firstElementChild : a; }
+// Tab stays inside the open window (and the lesson card, which sits above it)
+function trapTab(e) {
+  const top = dlgOpen() ? $('#dlgModal') : $$('.mback').filter(m => !m.classList.contains('hidden')).pop();
+  const roots = dlgOpen() ? [top] : [top, $('#tutCoach')];
+  const els = roots.flatMap(r => [...r.querySelectorAll('button,input,select,textarea,summary,a[href],[tabindex]:not([tabindex="-1"])')])
+    .filter(el => !el.disabled && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+  if (!els.length) return;
+  e.preventDefault();
+  const i = els.indexOf(document.activeElement);
+  els[e.shiftKey ? (i <= 0 ? els.length - 1 : i - 1) : (i + 1) % els.length].focus();
+}
+// Escape shuts a pop-up and puts focus back on the button that opened it
+function closePopups() {
+  const menu = $('.menu.open'), pop = $('#scorePop');
+  if (menu) { closeMenus(); menu.firstElementChild.focus(); return true; }
+  if (!pop.classList.contains('hidden')) { pop.classList.add('hidden'); (figuresFrom || $('#btnScore')).focus(); return true; }
+  return false;
+}
+let figuresFrom = null;
 function wire() {
   $$('#paintTypes button').forEach(b => b.onclick = () => usePaint('cells', +b.dataset.v));
   $$('#paintShapes button').forEach(b => b.onclick = () => { ui.paintShape = b.dataset.s; $$('#paintShapes button').forEach(x => x.classList.toggle('on', x === b)); setMode('paint'); });
@@ -130,8 +159,11 @@ function wire() {
   // keyboard
   document.addEventListener('keydown', e => {
     const tag = e.target.tagName;
-    if (dlgOpen()) { if (e.key === 'Escape') dlgDone(false); else if (e.key === 'Enter' && e.target.tagName !== 'INPUT') { e.preventDefault(); dlgDone(true); } return; }
+    if (e.key === 'Tab' && modalOpen()) return trapTab(e);
+    // Enter on a button presses that button, so Cancel means cancel
+    if (dlgOpen()) { if (e.key === 'Escape') dlgDone(false); else if (e.key === 'Enter' && tag !== 'INPUT' && tag !== 'BUTTON') { e.preventDefault(); dlgDone(true); } return; }
     if (e.key === 'Escape' && modalOpen()) { closeModals(); return; }
+    if (e.key === 'Escape' && closePopups()) return;
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || modalOpen()) return;
     if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); redo(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
@@ -141,7 +173,7 @@ function wire() {
     const d = e.shiftKey ? 5 : 1, by = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
     if (by) { if (nudge(...by)) e.preventDefault(); return; }
     const k = e.key.toLowerCase();
-    if (k === 'escape') { if (closeMenus()) return; if (ui.bgTool) setBgTool(null); else if (ui.placing) stopPlacing(); else if (ui.preview) exitPreview(); else { ui.selected = null; selection.clear(); updateSelTools(); render(); } }
+    if (k === 'escape') { if (ui.bgTool) setBgTool(null); else if (ui.placing) stopPlacing(); else if (ui.preview) exitPreview(); else { ui.selected = null; selection.clear(); updateSelTools(); render(); } }
     else if (k === 'r') {
       if (ui.drag && ui.drag.moved) { const n = getRots(typeById(instById(ui.drag.id).typeId)).length; ui.drag.r = (ui.drag.r + 1) % n; ui.drag.ok = canPlace(ui.drag.id, ui.drag.x, ui.drag.y, ui.drag.r); render(); }
       else if (ui.placing) { const p = ui.placing, n = getRots(typeById(p.typeId)).length; p.r = (p.r + 1) % n; if (p.cell) { Object.assign(p, ghostFor(p.id, p.cell, p.r)); p.ok = canPlace(p.id, p.x, p.y, p.r); } render(); }
@@ -151,6 +183,12 @@ function wire() {
     else if (k === 'delete' && ui.selected) { e.preventDefault(); removeSelected(); }
   });
   window.addEventListener('resize', () => render());
+  // say whether the figures pop-up is open, and remember which button opened it
+  new MutationObserver(() => {
+    const open = !$('#scorePop').classList.contains('hidden');
+    $('#btnScore').setAttribute('aria-expanded', open);
+    if (open) figuresFrom = document.activeElement?.closest('#warnBtn,#btnScore') || $('#btnScore');
+  }).observe($('#scorePop'), { attributes: true, attributeFilter: ['class'] });
   wireDrafts();
   wireLook();
 }

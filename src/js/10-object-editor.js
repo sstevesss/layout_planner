@@ -26,7 +26,7 @@ function openEditorBase(t, asNew) {
   $('#edZone').value = t && t.zoneId && zoneIndex(t.zoneId) ? t.zoneId : '';
   $('#edZoneRule').value = t && t.zoneStrict ? 'must' : 'prefer';
   $('#edZone').disabled = !state.zones.length;
-  $('#edZoneNote').textContent = state.zones.length ? (document.body.classList.contains('simple') ? 'The optimiser nudges it into this area.' : '“Prefer” nudges it into the area. “Must” is a hard rule.') : 'Create named areas in step 1 (Floor) first.';
+  $('#edZoneNote').textContent = state.zones.length ? (document.body.classList.contains('simple') ? 'Better layouts try to keep it in this area.' : '“Prefer” nudges it into the area. “Must” is a hard rule.') : 'Create named areas in step 1 (Floor) first.';
   syncZoneRule();
   if (t) {
     const all = t.cells.concat(t.access, t.wall || [], t.danger || []);
@@ -44,7 +44,7 @@ function openEditorBase(t, asNew) {
     fillRectEditor(2, 1);
   }
   setEdTool('body'); sizeEditor();
-  $('#objModal').classList.remove('hidden');
+  openModal('#objModal');   // so focus goes back to where it came from
   setTimeout(() => $('#edName').focus(), 30);
 }
 function openEditor(t, asNew) {
@@ -165,13 +165,14 @@ function renderEditor() {
     for (let d = -p; d < p; d += 5) { c.moveTo(x * p + Math.max(0, d), y * p + Math.max(0, -d)); c.lineTo(x * p + Math.min(p, p + d), y * p + Math.min(p, p - d)); }
     c.stroke();
   });
-  let info = `<b>${ed.body.size}</b> cells`;
+  const cells = n => `${n} cell${n === 1 ? '' : 's'}`;
+  let info = `<b>${ed.body.size}</b> cell${ed.body.size === 1 ? '' : 's'}`;
   if (ed.body.size) {
     let mx = Infinity, my = Infinity, Mx = -Infinity, My = -Infinity;
     ed.body.forEach(k => { const [x, y] = unkey(k); mx = Math.min(mx, x); my = Math.min(my, y); Mx = Math.max(Mx, x); My = Math.max(My, y); });
     info += ` · footprint ${fmtM((Mx - mx + 1) * cs)} × ${fmtM((My - my + 1) * cs)} m (1 cell = ${cs} m)`;
   }
-  info += ed.access.size ? ` · operator space ${ed.access.size} cells` : ' · no operator space (any free side)';
+  info += ed.access.size ? ` · operator space ${cells(ed.access.size)}` : ' · no operator space (any free side)';
   if (ed.wall.size) info += ` · wall side ${fmtM(ed.wall.size * cs)} m`;
   if (ed.danger.size) info += ` · exclusion zone ${fmtM(ed.danger.size * cs * cs)} m²`;
   const enc = dangerEnclosed();
@@ -179,7 +180,7 @@ function renderEditor() {
   $('#edInfo').innerHTML = info;
 }
 function edPaint(e) {
-  const r = $('#edCanvas').getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / ed.epx), y = Math.floor((e.clientY - r.top) / ed.epx);
+  const r = $('#edCanvas').getBoundingClientRect(), px = r.width / ed.E, x = Math.floor((e.clientX - r.left) / px), y = Math.floor((e.clientY - r.top) / px);
   if (x < 0 || y < 0 || x >= ed.E || y >= ed.E) return;
   const k = key(x, y);
   if (ed.tool === 'body') { ed.body.add(k); ed.access.delete(k); ed.wall.delete(k); ed.danger.delete(k); }
@@ -297,7 +298,7 @@ function saveEditorBase() {
   const n = validateLayout();
   if (ui.preview) exitPreview(true);
   ui.results = null; renderResults();
-  $('#objModal').classList.add('hidden');
+  closeModals();
   refreshAll();
   if (enclosed) toast('Saved, but check it: ' + enclosed);
   else if (legalSpots(t.id) === 0) {
@@ -349,7 +350,7 @@ function saveEditor() {
   editorInstance = null;
   $('#edQty').disabled = false;
   refreshAll();
-  toast('Saved. Existing positions are preserved; review any conflicts.');
+  toast('Saved. Nothing has moved. Check anything marked to fix.');
 }
 
 function setEdTool(t) { ed.tool = t; $$('#edTools button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); renderEditor(); }
