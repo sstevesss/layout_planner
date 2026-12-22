@@ -42,8 +42,13 @@ def tab(t, ctx, setup=None, wait=True):
     return p
 
 
+# started: the welcome window, a message about an unreadable save, or "welcome back"
+STARTED = """()=>!document.querySelector('#welcomeModal').classList.contains('hidden')||!document.querySelector('#dlgModal').classList.contains('hidden')
+  ||document.querySelector('#toast').textContent.startsWith('Welcome back')"""
+
+
 def ready(p, shut=True):
-    p.wait_for_timeout(350)
+    p.wait_for_function(STARTED)
     p.add_script_tag(content=NEW_NAMES)
     if shut:
         p.evaluate("closeModals()")
@@ -786,3 +791,46 @@ def projects_lesson_interrupted(t):
     settle(p)
     t.same([p.evaluate("state.name"), names(p)], ["Real work", ["Real work", "Real work", "Something else"][1:]], "it never takes the place of another project")
     t.same(len(p.evaluate("pre=>Object.keys(localStorage).filter(k=>k.startsWith(pre))", PREFIX)), 3, "it opens as its own")
+
+
+@check
+def tabs_delete_while_changed_elsewhere(t):
+    ctx, a, b = two_tabs(t)
+    rename(a, "A moved on")
+    settle(a)
+    rename(b, "Only in B")
+    open_list(b)
+    row_button(b, "Delete", "A moved on")
+    t.ok("A moved on" in b.inner_text("#dlgModal"), "the confirm names the version being deleted")
+    b.click("#dlgOk")
+    settle(b)
+    t.same([b.evaluate("state.name"), bar(b)], ["Only in B", True], "this tab keeps what it has on screen")
+    b.keyboard.press("Escape")
+    b.click("#tabCopy")
+    settle(b)
+    t.same(names(b), ["Only in B (copy)"], "and can still save it")
+
+
+@check
+def projects_tab_closed_before_saving(t):
+    ctx = profile(t)
+    a = tab(t, ctx)
+    rename(a, "Named")
+    settle(a)
+    rename(a, "Renamed and shut at once")
+    a.close(run_before_unload=True)
+    if not a.is_closed():
+        a.wait_for_event("close")
+    b = tab(t, ctx)
+    t.same(b.evaluate("state.name"), "Renamed and shut at once", "the waiting change was saved as the tab closed")
+    t.pages.remove(a)
+
+
+@check
+def projects_menu_fits_a_short_screen(t):
+    for w, h in ((1366, 600), (844, 390), (390, 844)):
+        p = t.page(width=w, height=h)
+        p.click(".menu:has(#btnImport) > button")
+        t.ok(p.evaluate("document.querySelector('header .dd').getBoundingClientRect().bottom<=innerHeight"), f"{w}x{h}: the Menu ends on the screen")
+        p.click("#lookSeg button[data-look=dark]")
+        t.same(p.evaluate("document.documentElement.dataset.look"), "dark", f"{w}x{h}: its last control can be used")

@@ -74,7 +74,7 @@ header{display:flex;align-items:center;gap:8px 14px;padding:10px 14px;flex:none;
 /* ---------- pop-up menus ---------- */
 .menu{position:relative;display:inline-block}
 .dd{display:none;position:absolute;top:calc(100% + 6px);left:0;min-width:262px;padding:7px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--lift);z-index:45}
-.dd.right{left:auto;right:0}.menu.up .dd{top:auto;bottom:calc(100% + 6px)}.menu.open .dd{display:block}
+header .dd{max-height:calc(100vh - 66px);overflow:auto}.dd.right{left:auto;right:0}.menu.up .dd{top:auto;bottom:calc(100% + 6px)}.menu.open .dd{display:block}
 .dd>button,.dd>label{color:var(--ink);display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:7px 9px;border-radius:9px;cursor:pointer;white-space:nowrap}
 .dd>button:hover,.dd>label:hover{background:var(--chip)}.dd kbd{margin-left:auto}.dd .pick select{margin-left:auto;padding:3px 6px}
 .ddh{font-size:12px;font-weight:600;color:var(--soft);padding:5px 9px 3px}
@@ -6838,7 +6838,7 @@ function saveNow() {
 const flushSave = () => { if (savePending) saveNow(); };
 function retryHeld() {
   for (const [id, h] of [...held]) if (id !== proj.id && getEntry(id) === h) storeProject(id, h.data);
-  if (proj.status !== 'ok') { proj.last = null; saveNow(); }
+  if (proj.status !== 'ok' && !proj.stopped) { proj.last = null; saveNow(); }
 }
 
 /* ---------- two tabs on one project ---------- */
@@ -7010,14 +7010,17 @@ function openProjects() {
 }
 function copyProject(id) {
   flushSave();
-  const data = id === proj.id && !proj.stopped ? serialize() : clone(getEntry(id).data);
+  const e = getEntry(id), mine = id === proj.id && !proj.stopped;
+  if (!mine && (!e || e.bad)) return renderProjects();
+  const data = mine ? serialize() : clone(e.data);
   data.name = nameIn(data) + ' (copy)';
   const r = storeProject(newId(), data);
   renderProjects();
   toast(r.status === 'ok' ? `Copied as “${data.name}”` : r.status === 'nopic' ? 'Copied, but there was no room to keep the site plan picture' : 'No room to keep the copy. It will be gone when this tab closes.');
 }
 async function deleteProject(id) {
-  const mine = id === proj.id, name = mine ? state.name : listProjects().find(p => p.id === id)?.name;
+  // while the two-tabs bar is up, the stored project is the other tab's: this tab keeps what it has on screen
+  const mine = id === proj.id && !proj.stopped, name = mine ? state.name : listProjects().find(p => p.id === id)?.name;
   if (name === undefined) return renderProjects();
   if (!await ask(`“${name}” will be removed from this browser. This cannot be undone.`, { title: `Delete “${name}”?`, okText: 'Delete', danger: true })) return;
   if (mine) { clearTimeout(saveTimer); savePending = false; }
@@ -7025,6 +7028,7 @@ async function deleteProject(id) {
   held.delete(id);
   indexLine(id);
   if (mine) showAnother(id);
+  else if (id === proj.id) stopSaving('deleted');
   retryHeld();
   renderProjects();
   $('#projModal .modal').focus();

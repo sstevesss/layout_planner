@@ -64,7 +64,7 @@ header{display:flex;align-items:center;gap:8px 14px;padding:10px 14px;flex:none;
 /* ---------- pop-up menus ---------- */
 .menu{position:relative;display:inline-block}
 .dd{display:none;position:absolute;top:calc(100% + 6px);left:0;min-width:262px;padding:7px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--lift);z-index:45}
-.dd.right{left:auto;right:0}.menu.up .dd{top:auto;bottom:calc(100% + 6px)}.menu.open .dd{display:block}
+header .dd{max-height:calc(100vh - 66px);overflow:auto}.dd.right{left:auto;right:0}.menu.up .dd{top:auto;bottom:calc(100% + 6px)}.menu.open .dd{display:block}
 .dd>button,.dd>label{color:var(--ink);display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:7px 9px;border-radius:9px;cursor:pointer;white-space:nowrap}
 .dd>button:hover,.dd>label:hover{background:var(--chip)}.dd kbd{margin-left:auto}.dd .pick select{margin-left:auto;padding:3px 6px}
 .ddh{font-size:12px;font-weight:600;color:var(--soft);padding:5px 9px 3px}
