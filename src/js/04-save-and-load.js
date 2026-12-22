@@ -130,6 +130,7 @@ function setBgImage() {
 }
 function loadStateBase(s, opts = {}) {
   state = s;
+  rotCache.clear();   // each type's edit count (rev) starts again, so shapes kept from before could be the wrong ones
   applyUiMode();
   if (state.bg && !state.bg.src) state.bg = null;
   setBgImage();

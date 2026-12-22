@@ -2381,6 +2381,7 @@ function setBgImage() {
 }
 function loadStateBase(s, opts = {}) {
   state = s;
+  rotCache.clear();   // each type's edit count (rev) starts again, so shapes kept from before could be the wrong ones
   applyUiMode();
   if (state.bg && !state.bg.src) state.bg = null;
   setBgImage();
@@ -2529,7 +2530,7 @@ function evalNow() {
         invalid: ev.invalid.length, placed: Object.keys(map).length - ev.invalid.length };
       snapCache.set(key, st);
     }
-    if (errorsOf(checkLayout(map)).length || (sn.v8meta && sn.v8meta.fingerprint !== fingerprint())) st={...st,total:null,isDraft:true};
+    if (errorsOf(checkLayout(map)).length || (sn.v8meta && !sameModel(sn.v8meta))) st={...st,total:null,isDraft:true};
     ui.snapStats[sn.id] = st;
   }
   renderStats(); updateJobDistances(); updateRuleStatus(); renderSnapshots(); render();
@@ -2579,17 +2580,15 @@ function textOn(h) {
   const [r, gg, b] = hexToRgb(h).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4), l = .2126 * r + .7152 * gg + .0722 * b;
   return (l + .05) / .05 >= 1.05 / (l + .05) ? '#000000' : '#ffffff';
 }
-// Objects to draw for a position map (null = live layout). Skips anything the evaluation found invalid.
-function itemsFor(map, interactive, ev) {
-  const out = [], bad = new Set();
-  if (ev && ev.invalid && ev.invalid.length && ev.P) ev.invalid.forEach(i => bad.add(ev.P.ids[i]));
+// Objects to draw for a position map (null = live layout). Always all of them: what doesn't fit is what people most need to see
+function itemsFor(map, interactive) {
+  const out = [];
   for (const it of instList(map)) {
     const t = typeById(it.typeId); if (!t) continue;
     const rots = getRots(t);
     let p = it;
     if (map) { p = map[it.id]; if (!p) continue; }
     else if (!it.placed) continue;
-    if (bad.has(it.id)) continue;
     if (interactive && ui.drag && ui.drag.moved && ui.drag.id === it.id) continue;
     out.push({ it, t, ro: rots[Math.min(p.r, rots.length - 1)], x: p.x, y: p.y });
   }
@@ -2913,7 +2912,7 @@ function renderFloor() {
     baseKey = key;
   }
   mainG.clearRect(0, 0, W, H);
-  drawScene(mainG, px, { base: baseCanvas, W, H, items: itemsFor(ui.preview ? ui.preview.map : null, true, ui.lastEval), ev: ui.lastEval,
+  drawScene(mainG, px, { base: baseCanvas, W, H, items: itemsFor(ui.preview ? ui.preview.map : null, true), ev: ui.lastEval,
     paths: ui.showPaths, access: ui.showAccess, zones: ui.showZones, clear: ui.showClear, interactive: true });
 }
 function renderGuides() {
@@ -3087,7 +3086,7 @@ function cellAtF(e) {
 }
 const inBounds = c => c.x >= 0 && c.y >= 0 && c.x < state.grid.cols && c.y < state.grid.rows;
 function instanceAtBase(c) {
-  const items = itemsFor(ui.preview ? ui.preview.map : null, true, null);
+  const items = itemsFor(ui.preview ? ui.preview.map : null, true);
   for (let k = items.length - 1; k >= 0; k--) { const o = items[k]; if (o.ro.set.has((c.x - o.x) + ',' + (c.y - o.y))) return o.it.id; }
   return null;
 }
@@ -3307,6 +3306,16 @@ const SEL_ACTIONS = {
   rotate: rotateSelected, pin: togglePin, duplicate: duplicateSelected, group: groupSelected, ungroup: ungroupSelected, aside: removeSelected,
   edit: () => editScope(ui.selected), details: () => openDetails(ui.selected), delete: () => deleteItem(ui.selected),
 };
+// every object on the floor. A search result or saved layout being looked at can't be changed, so not then
+function selectAll() {
+  if (ui.preview || ui.placing) return;
+  setMode('arrange');
+  selection.clear();
+  state.instances.forEach(i => i.placed && selection.add(i.id));
+  ui.selected = [...selection].pop() || null;
+  updateSelTools();
+  render();
+}
 function updateSelTools() {
   const el = $('#selTools'), hint = t => { el.innerHTML = `<span class="hint">${t}</span>`; };
   if (!state || ui.bgTool || ui.mode === 'paint') return void (el.innerHTML = '');
@@ -3925,6 +3934,7 @@ function previewResult(i) {
 function exitPreview(silent) {
   ui.preview = null; $('#previewBanner').classList.add('hidden');
   renderSnapshots();
+  updateSelTools();
   renderResults(); if (!silent) { scheduleEval(); render(); }
 }
 function applyResultBase(i) {
@@ -4852,7 +4862,7 @@ function composeExportBase(o) {
     G.fillText(st, x, y0 + 40, pw);
     G.fillText(st2, x, y0 + 58, pw);
     G.save(); G.translate(x, y0 + PT); G.beginPath(); G.rect(0, 0, pw, ph); G.clip(); G.translate(-bb.x0 * px, -bb.y0 * px);
-    drawScene(G, px, { items: itemsFor(p.map, false, p.ev), ev: p.ev, paths: o.paths, zones: o.zones, grid: o.grid, plan: o.plan, clear: o.clear });
+    drawScene(G, px, { items: itemsFor(p.map, false), ev: p.ev, paths: o.paths, zones: o.zones, grid: o.grid, plan: o.plan, clear: o.clear });
     G.restore();
     G.strokeStyle = '#9ca3af'; G.lineWidth = 1; G.strokeRect(x + 0.5, y0 + PT + 0.5, pw - 1, ph - 1);
     scaleBar(G, x, y0 + PT + ph + 22, px, pw);
@@ -4863,6 +4873,11 @@ function composeExportBase(o) {
   G.fillText('Generated with the 5S Layout Planner. Walking distances follow walkable paths between operator spaces, weighted by job frequency.', M, H - 14);
   return c;
 }
+// Problems that don't stop the figures, but make "Everything fits" wrong
+function otherProblems(ev) {
+  const n = ev.rulesBroken, far = ev.unreachable.length;
+  return [n && `${n} placement rule${n > 1 ? 's are' : ' is'} not met`, far && `${far} object${far > 1 ? 's' : ''} can’t be reached`].filter(Boolean).join(' and ');
+}
 function composeExport(o) {
   const keys = o.before && o.before !== o.main ? [o.before, o.main] : [o.main];
   const found = keys.map(k => mapIssues(k)), all = found.flat();
@@ -4872,11 +4887,12 @@ function composeExport(o) {
   const sayZones = n => n ? `${n} exclusion zone${n > 1 ? 's cover' : ' covers'} a walkway or keep-clear area` : 'no exclusion zone covers a walkway or keep-clear area';
   const warning = !zones.some(n => n) ? ''
     : zones.length > 1 ? `Before: ${sayZones(zones[0])}. After: ${sayZones(zones[1])}.` : `${sayZones(zones[0])}. Sort this out before using the layout.`;
+  const other = otherProblems(evalFor(mapFor(o.main)));   // of the last picture: the plan itself
   const stale = 'The objects or jobs have changed since a layout was saved, so the walking figures are left out.';
   const changed = keys.some(k => {
     if (!k.startsWith('snap:')) return false;
     const sn = state.snapshots.find(s => 'snap:' + s.id === k);
-    return sn?.v8meta && sn.v8meta.fingerprint !== fingerprint();
+    return sn?.v8meta && !sameModel(sn.v8meta);
   });
   // The original compositor must not show a reduction percentage for a conflicting baseline.
   const saved = state.jobs;
@@ -4892,19 +4908,20 @@ function composeExport(o) {
   out.height = base.height + 70;
   const G = out.getContext('2d');
   G.drawImage(base, 0, 0);
-  G.fillStyle = issues.length || warning ? '#fff7ed' : '#f1f5f9';
+  const alert = issues.length || warning || other;
+  G.fillStyle = alert ? '#fff7ed' : '#f1f5f9';
   G.fillRect(0, base.height, out.width, 70);
-  G.fillStyle = issues.length || warning ? '#9a3412' : '#334155';
+  G.fillStyle = alert ? '#9a3412' : '#334155';
   G.font = 'bold 15px Arial';
   G.fillText(
     issues.length
       ? `ROUGH DRAFT · ${issues.length} thing${issues.length > 1 ? 's' : ''} to fix, so the walking figures are left out.`
-      : warning || (changed ? stale : 'Everything fits on the drawing. Check real sizes and site rules.'),
+      : [other && other + '.', warning].filter(Boolean).join(' ') || (changed ? stale : 'Everything fits on the drawing. Check real sizes and site rules.'),
     24,
     base.height + 27,
   );
   G.font = '12px Arial';
-  G.fillText((!issues.length && warning && changed ? stale + ' ' : '') + 'A planning aid, not a safety check. Objects that are put aside are not shown.', 24, base.height + 50);
+  G.fillText((!issues.length && (warning || other) && changed ? stale + ' ' : '') + 'A planning aid, not a safety check. Objects that are put aside are not shown.', 24, base.height + 50);
   return out;
 }
 
@@ -5172,6 +5189,7 @@ function wire() {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); exportJSON(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelected(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); selectAll(); return; }
     if (e.ctrlKey || e.metaKey) return;
     const d = e.shiftKey ? 5 : 1, by = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
     if (by) { if (nudge(...by)) e.preventDefault(); return; }
@@ -6197,6 +6215,12 @@ function checkLayout(posMap = null) {
     }
   }
   return issues;
+}
+// Was this layout saved with the objects, jobs and floor as they are now? The edit count (rev) starts again with
+// every reload, so it says nothing: older saves hold one, and it is left out of the comparison
+function sameModel(meta) {
+  const plain = f => { try { const a = JSON.parse(f); a[3].forEach(t => (t[1] = 0)); return JSON.stringify(a); } catch (e) { return f; } };
+  return plain(meta.fingerprint) === plain(fingerprint());
 }
 function fingerprint() {
   return JSON.stringify([

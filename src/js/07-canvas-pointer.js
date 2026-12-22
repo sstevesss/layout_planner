@@ -9,7 +9,7 @@ function cellAtF(e) {
 }
 const inBounds = c => c.x >= 0 && c.y >= 0 && c.x < state.grid.cols && c.y < state.grid.rows;
 function instanceAtBase(c) {
-  const items = itemsFor(ui.preview ? ui.preview.map : null, true, null);
+  const items = itemsFor(ui.preview ? ui.preview.map : null, true);
   for (let k = items.length - 1; k >= 0; k--) { const o = items[k]; if (o.ro.set.has((c.x - o.x) + ',' + (c.y - o.y))) return o.it.id; }
   return null;
 }
@@ -229,6 +229,16 @@ const SEL_ACTIONS = {
   rotate: rotateSelected, pin: togglePin, duplicate: duplicateSelected, group: groupSelected, ungroup: ungroupSelected, aside: removeSelected,
   edit: () => editScope(ui.selected), details: () => openDetails(ui.selected), delete: () => deleteItem(ui.selected),
 };
+// every object on the floor. A search result or saved layout being looked at can't be changed, so not then
+function selectAll() {
+  if (ui.preview || ui.placing) return;
+  setMode('arrange');
+  selection.clear();
+  state.instances.forEach(i => i.placed && selection.add(i.id));
+  ui.selected = [...selection].pop() || null;
+  updateSelTools();
+  render();
+}
 function updateSelTools() {
   const el = $('#selTools'), hint = t => { el.innerHTML = `<span class="hint">${t}</span>`; };
   if (!state || ui.bgTool || ui.mode === 'paint') return void (el.innerHTML = '');

@@ -35,6 +35,7 @@ def same_as_v81_examples(t):
     for kind in EXAMPLES:
         got = []
         for p in (old, new):
+            p.evaluate("rotCache.clear()")   # v8.1 kept shapes from the example before (see newcomer.py), and measured with those
             p.evaluate(LOAD, kind)
             saved = p.evaluate(SAVED)
             measured = p.evaluate("""()=>{const e=core.evaluate(buildP());return {total:e.total,off:e.offTotal,dang:e.dangTotal,clear:e.space.largest,dead:e.space.dead,

@@ -234,6 +234,7 @@ function previewResult(i) {
 function exitPreview(silent) {
   ui.preview = null; $('#previewBanner').classList.add('hidden');
   renderSnapshots();
+  updateSelTools();
   renderResults(); if (!silent) { scheduleEval(); render(); }
 }
 function applyResultBase(i) {

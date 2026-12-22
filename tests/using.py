@@ -620,7 +620,8 @@ NO_SYMBOLS = """()=>{window.symbols=[];const f=CanvasRenderingContext2D.prototyp
 CanvasRenderingContext2D.prototype.fillText=function(s,x,y,...r){
   if(s==='\\u2194'||s==='\\u25a7'){const q=this.getTransform().transformPoint({x,y});if(this.canvas.id!=='grid')window.symbols.push([s,q.x,q.y]);return;}
   return f.call(this,s,x,y,...r);};}"""
-BUILD = """async([kind,openings])=>{reseed(7);state.types=[];state.instances=[];state.jobs=[];state.rules=[];state.snapshots=[];await loadExample(kind);
+# v8.1 kept shapes from the example before, and drew and measured with those: rotCache.clear() is what a fresh page does
+BUILD = """async([kind,openings])=>{rotCache.clear();reseed(7);state.types=[];state.instances=[];state.jobs=[];state.rules=[];state.snapshots=[];await loadExample(kind);
   if(openings){reseed(21);for(const [key,x,y,r] of openings){const q=LIBRARY.find(p=>p.key===key),ty=libType(q,q.w,q.d,1,q.name);state.types.push(ty);
     syncInstances(ty,false);Object.assign(state.instances[state.instances.length-1],{x,y,r,placed:true,pinned:true});}refreshAll();}}"""
 DIFF = """async([a,b])=>{const load=async s=>{const i=new Image();i.src='data:image/png;base64,'+s;await i.decode();return i;};
@@ -653,7 +654,7 @@ def compare_exports(t, cases, openings=None):
     old, new = t.page("reference/v8.1.html"), t.page()
     old.evaluate(NO_SYMBOLS)
     # new on purpose, and checked in results.py: exclusion zones over walkways (outlined, and said on the bottom line)
-    new.evaluate("()=>{const all=checkLayout;checkLayout=m=>all(m).filter(i=>i.code!=='danger-walk');}")
+    new.evaluate("()=>{const all=checkLayout;checkLayout=m=>all(m).filter(i=>i.code!=='danger-walk');otherProblems=()=>'';}")   # the last is checked in newcomer.py
     old.evaluate(NEW_WORDS, new.evaluate("textOn.toString()"))
     for kind, before in cases:
         name = f"{kind}{'-openings' if openings else ''}{'-before-after' if before else ''}"

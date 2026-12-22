@@ -111,6 +111,12 @@ function checkLayout(posMap = null) {
   }
   return issues;
 }
+// Was this layout saved with the objects, jobs and floor as they are now? The edit count (rev) starts again with
+// every reload, so it says nothing: older saves hold one, and it is left out of the comparison
+function sameModel(meta) {
+  const plain = f => { try { const a = JSON.parse(f); a[3].forEach(t => (t[1] = 0)); return JSON.stringify(a); } catch (e) { return f; } };
+  return plain(meta.fingerprint) === plain(fingerprint());
+}
 function fingerprint() {
   return JSON.stringify([
     state.grid.cols,

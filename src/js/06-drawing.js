@@ -43,17 +43,15 @@ function textOn(h) {
   const [r, gg, b] = hexToRgb(h).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4), l = .2126 * r + .7152 * gg + .0722 * b;
   return (l + .05) / .05 >= 1.05 / (l + .05) ? '#000000' : '#ffffff';
 }
-// Objects to draw for a position map (null = live layout). Skips anything the evaluation found invalid.
-function itemsFor(map, interactive, ev) {
-  const out = [], bad = new Set();
-  if (ev && ev.invalid && ev.invalid.length && ev.P) ev.invalid.forEach(i => bad.add(ev.P.ids[i]));
+// Objects to draw for a position map (null = live layout). Always all of them: what doesn't fit is what people most need to see
+function itemsFor(map, interactive) {
+  const out = [];
   for (const it of instList(map)) {
     const t = typeById(it.typeId); if (!t) continue;
     const rots = getRots(t);
     let p = it;
     if (map) { p = map[it.id]; if (!p) continue; }
     else if (!it.placed) continue;
-    if (bad.has(it.id)) continue;
     if (interactive && ui.drag && ui.drag.moved && ui.drag.id === it.id) continue;
     out.push({ it, t, ro: rots[Math.min(p.r, rots.length - 1)], x: p.x, y: p.y });
   }
@@ -377,7 +375,7 @@ function renderFloor() {
     baseKey = key;
   }
   mainG.clearRect(0, 0, W, H);
-  drawScene(mainG, px, { base: baseCanvas, W, H, items: itemsFor(ui.preview ? ui.preview.map : null, true, ui.lastEval), ev: ui.lastEval,
+  drawScene(mainG, px, { base: baseCanvas, W, H, items: itemsFor(ui.preview ? ui.preview.map : null, true), ev: ui.lastEval,
     paths: ui.showPaths, access: ui.showAccess, zones: ui.showZones, clear: ui.showClear, interactive: true });
 }
 function renderGuides() {

@@ -113,7 +113,7 @@ function composeExportBase(o) {
     G.fillText(st, x, y0 + 40, pw);
     G.fillText(st2, x, y0 + 58, pw);
     G.save(); G.translate(x, y0 + PT); G.beginPath(); G.rect(0, 0, pw, ph); G.clip(); G.translate(-bb.x0 * px, -bb.y0 * px);
-    drawScene(G, px, { items: itemsFor(p.map, false, p.ev), ev: p.ev, paths: o.paths, zones: o.zones, grid: o.grid, plan: o.plan, clear: o.clear });
+    drawScene(G, px, { items: itemsFor(p.map, false), ev: p.ev, paths: o.paths, zones: o.zones, grid: o.grid, plan: o.plan, clear: o.clear });
     G.restore();
     G.strokeStyle = '#9ca3af'; G.lineWidth = 1; G.strokeRect(x + 0.5, y0 + PT + 0.5, pw - 1, ph - 1);
     scaleBar(G, x, y0 + PT + ph + 22, px, pw);
@@ -124,6 +124,11 @@ function composeExportBase(o) {
   G.fillText('Generated with the 5S Layout Planner. Walking distances follow walkable paths between operator spaces, weighted by job frequency.', M, H - 14);
   return c;
 }
+// Problems that don't stop the figures, but make "Everything fits" wrong
+function otherProblems(ev) {
+  const n = ev.rulesBroken, far = ev.unreachable.length;
+  return [n && `${n} placement rule${n > 1 ? 's are' : ' is'} not met`, far && `${far} object${far > 1 ? 's' : ''} can’t be reached`].filter(Boolean).join(' and ');
+}
 function composeExport(o) {
   const keys = o.before && o.before !== o.main ? [o.before, o.main] : [o.main];
   const found = keys.map(k => mapIssues(k)), all = found.flat();
@@ -133,11 +138,12 @@ function composeExport(o) {
   const sayZones = n => n ? `${n} exclusion zone${n > 1 ? 's cover' : ' covers'} a walkway or keep-clear area` : 'no exclusion zone covers a walkway or keep-clear area';
   const warning = !zones.some(n => n) ? ''
     : zones.length > 1 ? `Before: ${sayZones(zones[0])}. After: ${sayZones(zones[1])}.` : `${sayZones(zones[0])}. Sort this out before using the layout.`;
+  const other = otherProblems(evalFor(mapFor(o.main)));   // of the last picture: the plan itself
   const stale = 'The objects or jobs have changed since a layout was saved, so the walking figures are left out.';
   const changed = keys.some(k => {
     if (!k.startsWith('snap:')) return false;
     const sn = state.snapshots.find(s => 'snap:' + s.id === k);
-    return sn?.v8meta && sn.v8meta.fingerprint !== fingerprint();
+    return sn?.v8meta && !sameModel(sn.v8meta);
   });
   // The original compositor must not show a reduction percentage for a conflicting baseline.
   const saved = state.jobs;
@@ -153,19 +159,20 @@ function composeExport(o) {
   out.height = base.height + 70;
   const G = out.getContext('2d');
   G.drawImage(base, 0, 0);
-  G.fillStyle = issues.length || warning ? '#fff7ed' : '#f1f5f9';
+  const alert = issues.length || warning || other;
+  G.fillStyle = alert ? '#fff7ed' : '#f1f5f9';
   G.fillRect(0, base.height, out.width, 70);
-  G.fillStyle = issues.length || warning ? '#9a3412' : '#334155';
+  G.fillStyle = alert ? '#9a3412' : '#334155';
   G.font = 'bold 15px Arial';
   G.fillText(
     issues.length
       ? `ROUGH DRAFT · ${issues.length} thing${issues.length > 1 ? 's' : ''} to fix, so the walking figures are left out.`
-      : warning || (changed ? stale : 'Everything fits on the drawing. Check real sizes and site rules.'),
+      : [other && other + '.', warning].filter(Boolean).join(' ') || (changed ? stale : 'Everything fits on the drawing. Check real sizes and site rules.'),
     24,
     base.height + 27,
   );
   G.font = '12px Arial';
-  G.fillText((!issues.length && warning && changed ? stale + ' ' : '') + 'A planning aid, not a safety check. Objects that are put aside are not shown.', 24, base.height + 50);
+  G.fillText((!issues.length && (warning || other) && changed ? stale + ' ' : '') + 'A planning aid, not a safety check. Objects that are put aside are not shown.', 24, base.height + 50);
   return out;
 }
 
