@@ -157,7 +157,7 @@ def run_one(name):
 
 
 # the longer checks live in files of their own
-for _file in ("lessons", "using", "screens"):
+for _file in sorted(p.stem for p in (ROOT / "tests").glob("*.py") if p.stem not in ("check", "common")):
     CHECKS += importlib.import_module(_file).CHECKS
 
 
