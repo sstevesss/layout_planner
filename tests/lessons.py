@@ -281,16 +281,19 @@ def lesson_walk(t, restore=False):
     L.waiting()
     p.click("#btnNewJob")
     L.next()
-    add = "#jobs select[data-a=add]"
     for k, name in enumerate(["Door", "Racking", "Workbench", "Door"]):
-        L.step(f"Visit {k + 1} · {name}", ["Add a step…"], add)
-        L.ok(f"Any {name}" in L.text(), "the text names the choice as the list shows it")
+        L.step(f"Visit {k + 1} · {name}")
+        L.ok(f"Click the {name}" in " ".join(L.text().split()), "the text says what to click")
+        L.ok(p.is_visible("#tutSpot") and p.is_visible("#pickBar"), "the thing to click is highlighted, and stops are being clicked")
         L.waiting()
-        p.select_option(add, label=f"Any {name}")
+        it = L.items(name)[0]
+        L.click_cell(it["x"], it["y"])
         L.next()
     freq = "#jobs input[data-a=freq]"
-    L.step("Set how often the job happens", ["times a shift", "Walking per shift"], freq)
+    L.step("Set how often the job happens", ["Done", "times a shift", "Walking per shift"], "#pickDone")
     L.waiting()
+    p.click("#pickDone")
+    L.spot(freq)
     p.click(freq)
     p.fill(freq, "10")
     p.click("#stepTitle")
