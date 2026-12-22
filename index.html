@@ -4691,7 +4691,7 @@ function FEW(core, spots) {
     start.count = 0;
     const pools = Array.from({ length: limit + 1 }, () => []), seen = new Set([keyOf(start)]);
     pools[0].push(start);
-    const KEEP = 12;
+    const KEEP = 24;
     let tried = 0;
     function keep(T) {
       const count = movedIn(T).length;
@@ -4845,9 +4845,10 @@ function FEW(core, spots) {
     /* ----- one step at a time ----- */
     for (let k = 0; k < limit && Date.now() < end; k++) {
       const stepEnd = Date.now() + (end - Date.now()) / (limit - k);
-      const from = pools[k].slice(0, k ? 6 : 1);
+      const from = pools[k].slice(0, k ? KEEP : 1);
       for (let f = 0; f < from.length; f++) {
-        const until = Date.now() + (stepEnd - Date.now()) / (from.length - f);
+        // best first: a big floor gets through fewer of them, a small one all
+        const until = Math.min(stepEnd, Date.now() + Math.max(150, (stepEnd - Date.now()) / (from.length - f)));
         const S = from[f];
         if (limit - k >= 2) {
           const half = Date.now() + (until - Date.now()) * 0.6;
