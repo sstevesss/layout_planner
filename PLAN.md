@@ -141,7 +141,23 @@ The task: a 6.2 × 4.1 m garage with a table saw, bench, ten other things and tw
 
 ### Phase 2b: Fix what the try-outs found
 
-**Status, 23 December 2026:** all eleven items are done and live. New newcomers are repeating the three tasks; their findings come next.
+**Status, 23 December 2026:** all eleven items are done and live. The garage try-out has been repeated (below). Still to repeat: the jobs sequence and someone else's layout.
+
+#### Garage again, 23 December 2026
+14 of 16 things went in, and it got a checked layout, a better option, a distance and a preview of the sheet. It would use the plan "only as a rough start": the timber rack and planer were left out. In order of importance:
+
+| | What happened | Checked |
+|---|---|---|
+| AG | A first aid kit "did not fit" on a floor with plenty of room. Things that must be against a wall are added after free-standing ones have taken the walls (bikes, for example), so there is no free wall. Fix: leave wall for the things that need it, say "no free wall left for it", and offer to move something. | Confirmed: repeated with a fire extinguisher, shelving and tool chest |
+| AH | "Keep near" is only in Simple box. It is not in the library form, Edit or the Measure bar, so the extractor and bikes ended up in odd places. | Reported |
+| AI | The "did not fit" words stay in step 2 after the thing is on the floor, and "No layout found" stays after the floor changes. | Reported |
+| AJ | The sheet says "Everything fits on the drawing" and lists things that are put aside in its key. | Reported |
+| AK | A label says "1.8 × 1 m with working space" while the strip to keep clear is 5.6 m long. | Reported |
+| AL | Two messages were drawn over each other after "Use this layout". The preview says landscape when the picture is taller than wide. | Reported |
+| AM | In the new floor box, a note appears while typing and moves the next field. Clicking a thin wall to place a door can miss without a message. | Reported |
+| AN | No sink or first aid kit in the library. No object sizes on the drawing itself. | Reported |
+| AO | Words still unclear: "Put aside", "exclusion zone" against "keep clear", "5S", "toolbox talks", and one "cells" in the drawing size. | Reported |
+
 1. Always draw every placed object, with the amber outline on those that need attention (A). Use the current shape after Undo (B).
 2. Make the screen and the sheet agree (D, E), and make Ctrl+A select the objects (F).
 3. One plain "Space to keep clear" setting: type a distance for front, back, left and right. It must be inside the room, and it is separate from a hazard zone (C, G).
