@@ -15,6 +15,7 @@ function dangerDepth(t) {
   return m;
 }
 function openEditorBase(t, asNew) {
+  ed.size = t && t.size ? { ...t.size } : null;
   ed.editing = asNew ? null : (t || null); ed.body = new Set(); ed.access = new Set(); ed.wall = new Set(); ed.danger = new Set(); ed.tool = 'body';
   $('#edTitle').textContent = ed.editing ? 'Edit object' : t ? 'Customise new object' : 'New object';
   $('#edName').value = t ? t.name : '';
@@ -45,7 +46,8 @@ function openEditorBase(t, asNew) {
   }
   setEdTool('body'); sizeEditor();
   openModal('#objModal');   // so focus goes back to where it came from
-  setTimeout(() => $('#edName').focus(), 30);
+  // start in the name field, unless someone is already typing in another one
+  setTimeout(() => { if (!$('#objModal').contains(document.activeElement) || !document.activeElement.matches('input,select,textarea')) $('#edName').focus(); }, 30);
 }
 function openEditor(t, asNew) {
   openEditorBase(t, asNew);
@@ -57,6 +59,7 @@ function openEditor(t, asNew) {
   $('#purpose').value = props.clearancePurpose;
   $('#typeNote').value = props.note;
   $('#edQty').disabled = !!editorInstance;
+  renderEditor();   // the real size depends on where it sits
 }
 
 function syncZoneRule() { $('#edZoneRule').disabled = !$('#edZone').value; }
@@ -70,7 +73,7 @@ function sizeEditor() {
 }
 function fillRectEditor(wm, dm) {
   const cs = state.grid.cellSize;
-  const w = Math.max(1, Math.round(wm / cs)), h = Math.max(1, Math.round(dm / cs));
+  const w = cellsUp(wm, cs), h = cellsUp(dm, cs);
   ed.E = Math.max(16, Math.max(w, h) + 8);
   ed.body = new Set(); ed.access = new Set(); ed.wall = new Set(); ed.danger = new Set();
   const ox = Math.floor((ed.E - w) / 2), oy = Math.floor((ed.E - h) / 2) - 1;
@@ -171,6 +174,8 @@ function renderEditor() {
     let mx = Infinity, my = Infinity, Mx = -Infinity, My = -Infinity;
     ed.body.forEach(k => { const [x, y] = unkey(k); mx = Math.min(mx, x); my = Math.min(my, y); Mx = Math.max(Mx, x); My = Math.max(My, y); });
     info += ` · footprint ${fmtM((Mx - mx + 1) * cs)} × ${fmtM((My - my + 1) * cs)} m (1 cell = ${cs} m)`;
+    const real = realSize({ cells: [...ed.body].map(unkey).map(([x, y]) => [x - mx, y - my]), size: ed.size, placement: $('#placement').value }, cs);
+    if (real && (differs(real.w, (Mx - mx + 1) * cs) || differs(real.d, (My - my + 1) * cs))) info += ` · real size ${sizeText(real.w, real.d)}`;
   }
   info += ed.access.size ? ` · operator space ${cells(ed.access.size)}` : ' · no operator space (any free side)';
   if (ed.wall.size) info += ` · wall side ${fmtM(ed.wall.size * cs)} m`;
@@ -292,6 +297,9 @@ function saveEditorBase() {
   let t = ed.editing;
   if (t) Object.assign(t, props, { rev: (t.rev || 0) + 1 });
   else { t = { id: uid(), ...props, rev: 0 }; state.types.push(t); }
+  // keep the real size only while the shape is still the rectangle made from it
+  t.size = ed.size;
+  if (!realSize({ ...t, placement: $('#placement').value })) delete t.size;
   syncInstances(t);
   const nr = getRots(t).length;
   state.instances.forEach(i => { if (i.typeId === t.id && i.r >= nr) i.r = 0; });

@@ -24,7 +24,7 @@ The **Help** button explains each step, and **Menu > Lessons** walks you through
 
 ## What it does not do
 
-It checks the drawing, **not safety**. Library sizes and clearances are examples. Check real measurements, access, exits and your site's rules yourself. Sizes are rounded to the grid, which can be smaller than the real thing. Suggested layouts are good options, not proven best ones.
+It checks the drawing, **not safety**. Library sizes and clearances are examples. Check real measurements, access, exits and your site's rules yourself. On the grid, objects are rounded up and the floor down to whole squares; doors and windows go to the nearest. Shapes you paint yourself are only as accurate as you draw them. Suggested layouts are good options, not proven best ones.
 
 ## For developers
 

@@ -152,6 +152,7 @@ footer{display:flex;position:relative;align-items:center;gap:2px;font-size:12.5p
 .mh{padding:16px 14px 10px 22px;font-weight:680;font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .mb{padding:4px 22px 18px;overflow:auto;min-height:0}.mf{padding:12px 16px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
 .form{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 14px;align-items:center}.form>label:not(.row):not(.tick){color:var(--soft)}
+.form .takes{grid-column:2}.form .takes:empty{display:none}
 .tick{display:flex;gap:8px;align-items:center;cursor:pointer}
 .edgrid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:22px}#objModal .modal{width:880px}.edgrid p{margin:5px 0 0}#edCanvas{max-width:100%;height:auto!important;border-radius:10px;cursor:crosshair;display:block;outline:1px solid var(--line)}
 #edTools{flex-wrap:wrap}#edTools button{padding:5px 8px;font-size:13px}

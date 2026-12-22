@@ -258,10 +258,11 @@
         <label for="libName">Name</label><input type="text" id="libName">
         <label class="libsz" for="libW">Width (m)</label><input class="libsz" type="number" id="libW" min="0.25" step="0.25">
         <label class="libsz" for="libD">Depth (m)</label><input class="libsz" type="number" id="libD" min="0.25" step="0.25">
+        <div class="libsz small takes" id="libTakes" aria-live="polite"></div>
         <label for="libQty">Quantity</label><input type="number" id="libQty" value="1" min="1" max="50">
       </div>
       <p class="small" id="libDesc" style="line-height:1.45"></p>
-      <p class="small muted" style="line-height:1.45">Width runs along the front, depth is front to back. Sizes round to the grid (1 cell = <span id="libCs"></span> m). Use <b>Customise</b> to change the shape, operator space, wall side or exclusion zone.</p>
+      <p class="small muted" style="line-height:1.45">Width runs along the front, depth is front to back. Sizes are rounded up to whole cells (1 cell = <span id="libCs"></span> m); doors and windows go to the nearest. Use <b>Customise</b> to change the shape, operator space, wall side or exclusion zone.</p>
     </div>
   </div>
   <div class="mf"><button class="btn" data-close>Cancel</button><button class="btn" id="libCustom">Customise…</button><button class="btn primary" id="libAdd">Add to my objects</button></div>
@@ -430,7 +431,7 @@
 </div></div>
 <div class="mback hidden" id="quickModal"><div class="modal" style="width:460px">
   <div class="mh">Add a simple box<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-  <div class="mb"><div class="form"><label for="qname">Name</label><input id="qname" type="text" maxlength="100"><label for="qw">Width (m)</label><input id="qw" type="number" min="0.1" max="50" step="0.1"><label for="qd">Depth (m)</label><input id="qd" type="number" min="0.1" max="50" step="0.1"><label for="qqty">How many</label><input id="qqty" type="number" min="1" max="50"><label for="qside">Used from</label><select id="qside"><option value="front">The front (keeps 1 m clear)</option><option value="any">Any free side</option></select></div><p class="small muted">Sizes round to the grid.</p></div>
+  <div class="mb"><div class="form"><label for="qname">Name</label><input id="qname" type="text" maxlength="100"><label for="qw">Width (m)</label><input id="qw" type="number" min="0.1" max="50" step="0.1"><label for="qd">Depth (m)</label><input id="qd" type="number" min="0.1" max="50" step="0.1"><div class="small takes" id="qTakes" aria-live="polite"></div><label for="qqty">How many</label><input id="qqty" type="number" min="1" max="50"><label for="qside">Used from</label><select id="qside"><option value="front">The front (keeps 1 m clear)</option><option value="any">Any free side</option></select></div><p class="small muted">Sizes are rounded up to whole squares.</p></div>
   <div class="mf"><button class="btn" type="button" id="qcustom">Change the shape…</button><button class="btn primary" type="button" id="qadd">Add</button></div>
 </div></div>
 <div class="mback hidden" id="stackModal"><div class="modal" style="width:380px">
