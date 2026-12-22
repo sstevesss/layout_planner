@@ -8,8 +8,8 @@ function exportSources() {
 function mapFor(key) {
   if (key === 'current') return currentMap();
   if (key.startsWith('opt:')) return resultMap(+key.slice(4));
-  const sn = state.snapshots.find(x => 'snap:' + x.id === key);
-  return sn ? snapMap(sn) : {};
+  const sn = snapFor(key);
+  return sn ? posIn(sn) : {};
 }
 const labelFor = key => (exportSources().find(o => o.key === key) || { label: key }).label.replace(/^Saved: /, '');
 function contentBBox() {
@@ -26,24 +26,27 @@ function openExport() {
   let main = 'current';
   if (ui.preview && ui.preview.kind === 'opt') main = 'opt:' + ui.preview.idx;
   // only ever compared with something of their own choosing
-  const befores = state.snapshots.filter(sn => ownBefore(sn) && mapKey(snapMap(sn)) !== mapKey(mapFor(main)));
+  const same = sn => main === 'current' ? sameAsNow(sn) : mapKey(posIn(sn)) === mapKey(mapFor(main)) && (!sn.kept || contentKey(sn) === nowKey());
+  const befores = state.snapshots.filter(sn => ownBefore(sn) && !same(sn));
   const before = befores.length ? 'snap:' + befores[befores.length - 1].id : '';
   $('#exMain').innerHTML = opt(main);
   $('#exBefore').innerHTML = '<option value="">Nothing (single layout)</option>' + opt(before);
   $('#exTitle').value = state.name;
   $('#exPlan').disabled = !state.bg; $('#exPlan').checked = !!state.bg && ui.showPlan;
+  $('#exChanges').disabled = !before;
   openModal('#expModal');
   updateExportPreview();
 }
 function exportOpts() {
   return { main: $('#exMain').value, before: $('#exBefore').value || null, title: $('#exTitle').value.trim() || state.name,
-    paths: $('#exPaths').checked, zones: $('#exZones').checked, grid: $('#exGrid').checked, plan: $('#exPlan').checked, legend: $('#exLegend').checked, clear: $('#exClear').checked, sizes: $('#exSizes').checked, gaps: $('#exGaps').checked };
+    paths: $('#exPaths').checked, zones: $('#exZones').checked, grid: $('#exGrid').checked, plan: $('#exPlan').checked, legend: $('#exLegend').checked, clear: $('#exClear').checked, sizes: $('#exSizes').checked, gaps: $('#exGaps').checked, changes: $('#exChanges').checked };
 }
 let exTimer = null;
 function updateExportPreview() {
   clearTimeout(exTimer);
   exTimer = setTimeout(() => {
     const o = exportOpts();
+    $('#exChanges').disabled = !o.before || o.before === o.main;
     if (o.before === o.main) { $('#exInfo').innerHTML = '<span class="amber">“Compare with” is the same layout. Pick another, or choose Nothing.</span>'; }
     $('#exWarn').textContent = exportWarning(o);
     const c = composeExport(o), p = $('#exPrev');
@@ -53,17 +56,48 @@ function updateExportPreview() {
     ui.lastExport = c;
   }, 60);
 }
+// Each picture on the sheet is drawn and measured in its own setting: a saved layout on its own floor with its own objects and jobs
+function sheetPanel(key, o) {
+  const sn = key.startsWith('snap:') ? snapFor(key) : null;
+  const had = inLayout(sn, () => state.jobs.length > 0);
+  const run = fn => inLayout(sn, () => {
+    const jobs = state.jobs;
+    if (o.noComparison) state.jobs = [];   // no walking figures, so no jobs
+    try { return fn(); } finally { state.jobs = jobs; }
+  });
+  return run(() => {
+    const map = mapFor(key), ev = evalFor(map), bb = contentBBox(), drawn = instList(map).filter(i => map[i.id]).map(i => typeOf(i));
+    return {
+      key, map, ev, run, bb, jobsLeftOut: !!o.noComparison && had, bw: bb.x1 - bb.x0 + 1, bh: bb.y1 - bb.y0 + 1, cs: state.grid.cellSize, jobs: state.jobs, types: state.types, zones: state.zones,
+      total: measurable(ev) ? ev.total : null, jobsKey: jobsKey(), sizes: o.sizes ? sizeRows(map) : null,
+      walk: hasWalkCells(), offdash: hasWalkCells() && walkLevel() > 0, narrow: walkK() > 1 || hasWalkCells(), narrowM: walkK() * state.grid.cellSize,
+      danger: state.types.some(t => t.qty > 0 && (t.danger || []).length), room: state.types.some(t => t.qty > 0 && t.clear), used: drawn.length
+    };
+  });
+}
 function composeExportBase(o) {
   const cs = state.grid.cellSize, keys = o.before && o.before !== o.main ? [o.before, o.main] : [o.main];
-  const panels = keys.map((k, i) => { const map = mapFor(k), ev = evalFor(map); return { key: k, map, ev, label: labelFor(k), role: keys.length > 1 ? (i ? 'After' : 'Before') : '', total: measurable(ev) ? ev.total : null }; });
-  const bb = contentBBox(), bw = bb.x1 - bb.x0 + 1, bh = bb.y1 - bb.y0 + 1;
-  const px = Math.max(6, Math.min(40, Math.floor((keys.length > 1 ? 820 : 1400) / bw)));
-  const pw = bw * px, ph = bh * px, M = 36, GAP = 40, HEAD = 88, PT = o.sizes ? 94 : 72, SB = 40;
-  const W = Math.max(1100, M * 2 + pw * keys.length + GAP * (keys.length - 1));
+  const panels = keys.map((k, i) => Object.assign(sheetPanel(k, o), { label: labelFor(k), role: keys.length > 1 ? (i ? 'After' : 'Before') : '' }));
+  const two = keys.length > 1, main = panels[panels.length - 1];
+  // both pictures at one scale
+  const fine = Math.min(...panels.map(p => p.cs)), across = Math.max(...panels.map(p => p.bw * p.cs / fine));
+  const unit = Math.max(6, Math.min(40, Math.floor((two ? 820 : 1400) / across + 1e-9))) / fine;
+  panels.forEach(p => { p.px = +(unit * p.cs).toFixed(4); p.pw = Math.ceil(p.bw * p.px); p.ph = Math.ceil(p.bh * p.px); });
+  const ph = Math.max(...panels.map(p => p.ph)), M = 36, GAP = 40, HEAD = 88, PT = o.sizes ? 94 : 72, SB = 40;
+  const totalW = panels.reduce((s, p) => s + p.pw, 0) + GAP * (keys.length - 1);
+  const W = Math.max(1100, M * 2 + totalW);
   const tmp = document.createElement('canvas').getContext('2d');
-  const legend = o.legend ? buildLegend(panels, tmp) : null;
-  const sizes = o.sizes ? sizeRows(panels[panels.length - 1].map) : null, table = sizes?.length ? sizeTableHeight(sizes) : 0;
-  const H = HEAD + 20 + PT + ph + SB + (legend ? legend.h + 16 : 0) + table + 34;
+  const changes = two && o.changes ? changeBlock(changeLines(o.before, o.main), W - 2 * M, tmp) : null;
+  const jobsDiffer = two && !o.noComparison && panels[0].jobsKey !== main.jobsKey;
+  const legend = o.legend ? buildLegend(panels, jobsDiffer) : null;
+  // one table of sizes, or one for each side when they differ
+  const tables = [];
+  if (main.sizes?.length) {
+    const both = two && JSON.stringify(panels[0].sizes) !== JSON.stringify(main.sizes);
+    for (const p of both ? [main, panels[0]] : [main]) if (p.sizes.length) tables.push({ rows: p.sizes, h: sizeTableHeight(p.sizes), head: 'SIZES AND NUMBERS' + (two ? ` (${p === main ? '' : 'Before: '}${p.label})` : '') });
+  }
+  const table = tables.reduce((s, t) => s + t.h, 0);
+  const H = HEAD + 20 + PT + ph + SB + (changes ? changes.h : 0) + (legend ? legend.h + 16 : 0) + table + 34;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const G = c.getContext('2d');
   G.fillStyle = '#fff'; G.fillRect(0, 0, W, H);
@@ -76,37 +110,39 @@ function composeExportBase(o) {
   const k = walkK();
   const hw = panels[0].ev.hasWalk, lvl = walkLevel();
   G.fillText(`5S layout · ${new Date().toLocaleDateString()} · 1 grid cell = ${cs} m · walkways ≥ ${fmtM(k * cs)} m · ${state.settings.diagonal ? 'diagonal walking' : 'grid walking'}${hw ? ' · walkway rule: ' + WALK_LEVELS[lvl].name : ''}`, M, 68, W * 0.55);
-  const a2 = cs * cs, onPct = ev => ev.total > 0 ? Math.round((1 - ev.offTotal / ev.total) * 100) + '%' : '–';
+  const onPct = ev => ev.total > 0 ? Math.round((1 - ev.offTotal / ev.total) * 100) + '%' : '–';
   const spaceHead = resolveGoal() === 'space' || panels.some(p => p.total == null);
-  if (keys.length > 1 && !o.noComparison) {
+  if (two && !o.noComparison) {
     const [b, a] = panels;
     let big = '', small = '', good = true;
-    if (!spaceHead && b.total > 0 && a.total != null) {
-      const pct = (a.total - b.total) / b.total * 100;
+    if (!spaceHead && b.total > 0 && a.total != null && !jobsDiffer) {
+      const was = b.total * b.cs, is = a.total * a.cs, pct = (is - was) / was * 100;
       good = pct <= 0; big = `Walking ${pct <= 0 ? '▼' : '▲'} ${Math.abs(pct).toFixed(0)}%`;
-      small = `${fmtM(b.total * cs)} m → ${fmtM(a.total * cs)} m per shift`;
+      small = `${fmtM(was)} m → ${fmtM(is)} m per shift`;
       if (hw) small += ` · on walkways ${onPct(b.ev)} → ${onPct(a.ev)}`;
-      if (b.ev.dangTotal > 1e-9 || a.ev.dangTotal > 1e-9) small += ` · exclusion zones ${fmtM(b.ev.dangTotal * cs)} → ${fmtM(a.ev.dangTotal * cs)} m`;
+      if (b.ev.dangTotal > 1e-9 || a.ev.dangTotal > 1e-9) small += ` · exclusion zones ${fmtM(b.ev.dangTotal * b.cs)} → ${fmtM(a.ev.dangTotal * a.cs)} m`;
     } else {
-      const c0 = b.ev.space.largest.area, c1 = a.ev.space.largest.area;
+      const c0 = b.ev.space.largest.area * b.cs * b.cs, c1 = a.ev.space.largest.area * a.cs * a.cs;
       if (c0 > 0) { const pct = (c1 - c0) / c0 * 100; good = pct >= 0; big = `Clear area ${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct).toFixed(0)}%`; }
-      small = `Largest clear area ${fmtM(c0 * a2)} → ${fmtM(c1 * a2)} m² · dead space ${fmtM(b.ev.space.dead * a2)} → ${fmtM(a.ev.space.dead * a2)} m²`;
+      small = `Largest clear area ${fmtM(c0)} → ${fmtM(c1)} m² · dead space ${fmtM(b.ev.space.dead * b.cs * b.cs)} → ${fmtM(a.ev.space.dead * a.cs * a.cs)} m²`;
     }
     G.textAlign = 'right';
     if (big) { G.fillStyle = good ? '#86efac' : '#fca5a5'; G.font = '700 28px Segoe UI, Arial, sans-serif'; G.fillText(big, W - M, 42); }
     G.fillStyle = '#d1d5db'; G.font = '14px Segoe UI, Arial, sans-serif';
-    G.fillText(small, W - M, 68, W * 0.44);
+    if (jobsDiffer) { G.fillStyle = '#fcd34d'; G.fillText('The jobs differ, so the walking totals aren’t like for like.', W - M, 68, W * 0.44); if (!big) G.fillText(small, W - M, 42, W * 0.44); }
+    else G.fillText(small, W - M, 68, W * 0.44);
     G.textAlign = 'left';
   }
   // panels
-  const totalW = pw * keys.length + GAP * (keys.length - 1), y0 = HEAD + 20;
+  const y0 = HEAD + 20;
   let x = Math.round((W - totalW) / 2);
-  for (const p of panels) {
+  for (const p of panels) p.run(() => {
+    const { pw, px, bb } = p, cs = p.cs, a2 = cs * cs;
     G.fillStyle = '#111827'; G.font = '700 18px Segoe UI, Arial, sans-serif';
     G.fillText((p.role ? p.role + ': ' : '') + p.label, x, y0 + 20, pw);
     G.fillStyle = '#4b5563'; G.font = '14px Segoe UI, Arial, sans-serif';
     const pe = p.ev, L = pe.space.largest;
-    let st = p.total != null ? `${fmtM(p.total * cs)} m walking per shift` : state.jobs.length ? 'Walking not measurable (unplaced or blocked objects)' : 'No jobs';
+    let st = p.total != null ? `${fmtM(p.total * cs)} m walking per shift` : p.jobsLeftOut ? 'Walking figures left out: see the foot of the sheet' : state.jobs.length ? 'Walking not measurable (unplaced or blocked objects)' : 'No jobs';
     if (p.total != null && pe.hasWalk) st += ` · ${onPct(pe)} on walkways (${fmtM(pe.offTotal * cs)} m off)`;
     if (p.total != null && pe.dangTotal > 1e-9) st += ` · ${fmtM(pe.dangTotal * cs)} m through exclusion zones`;
     let st2 = `Largest clear area ${L.area ? `${fmtM(L.w * cs)} × ${fmtM(L.h * cs)} m (${fmtM(L.area * a2)} m²)` : '–'} · dead space ${fmtM(pe.space.dead * a2)} m² · floor used ${Math.round(pe.space.usedPct * 100)}%`;
@@ -115,21 +151,48 @@ function composeExportBase(o) {
     if (pe.unreachable.length) st2 += ` · ${pe.unreachable.length} can’t be reached`;
     G.fillText(st, x, y0 + 40, pw);
     G.fillText(st2, x, y0 + 58, pw);
-    G.save(); G.translate(x, y0 + PT); G.beginPath(); G.rect(0, 0, pw, ph); G.clip(); G.translate(-bb.x0 * px, -bb.y0 * px);
+    G.save(); G.translate(x, y0 + PT); G.beginPath(); G.rect(0, 0, pw, p.ph); G.clip(); G.translate(-bb.x0 * px, -bb.y0 * px);
     drawScene(G, px, { items: itemsFor(p.map, false), ev: p.ev, paths: o.paths, zones: o.zones, grid: o.grid, plan: o.plan, clear: o.clear });
     if (o.gaps) drawGaps(G, px, itemsFor(p.map, false));
     G.restore();
     if (o.sizes) drawRoomSize(G, x, y0 + PT, px, bb);
-    G.strokeStyle = '#9ca3af'; G.lineWidth = 1; G.strokeRect(x + 0.5, y0 + PT + 0.5, pw - 1, ph - 1);
-    scaleBar(G, x, y0 + PT + ph + 22, px, pw);
+    G.strokeStyle = '#9ca3af'; G.lineWidth = 1; G.strokeRect(x + 0.5, y0 + PT + 0.5, pw - 1, p.ph - 1);
+    scaleBar(G, x, y0 + PT + p.ph + 22, px, pw);
     x += pw + GAP;
-  }
-  if (legend) legend.draw(G, M, y0 + PT + ph + SB + 8, W - 2 * M);
-  if (table) drawSizeTable(G, M, y0 + PT + ph + SB + (legend ? legend.h + 16 : 0) + 4, W - 2 * M, sizes,
-    'SIZES AND NUMBERS' + (keys.length > 1 ? ` (${panels[1].label})` : ''), o.gaps);
+  });
+  let y = y0 + PT + ph + SB;
+  if (changes) { changes.draw(G, M, y); y += changes.h; }
+  if (legend) { legend.draw(G, M, y + 8, W - 2 * M); y += legend.h + 16; }
+  for (const t of tables) { drawSizeTable(G, M, y + 4, W - 2 * M, t.rows, t.head, o.gaps); y += t.h; }
   G.fillStyle = '#9ca3af'; G.font = '11px Segoe UI, Arial, sans-serif'; G.textAlign = 'left';
   G.fillText('Generated with the 5S Layout Planner. Walking distances follow walkable paths between operator spaces, weighted by job frequency.', M, H - 14);
   return c;
+}
+// The "What changed" list, in two columns. Long lines wrap rather than being squeezed
+function changeBlock(lines, w, M) {
+  const RH = 19, col = (w - 24) / 2;
+  M.font = '13px Segoe UI, Arial, sans-serif';
+  const rows = [];
+  for (const line of lines) {
+    let row = '• ';
+    for (const word of line.split(' ')) {
+      const next = row.trim() === '•' ? row + word : row + ' ' + word;
+      if (M.measureText(next).width > col && row.trim() !== '•') { rows.push(row); row = '   ' + word; } else row = next;
+    }
+    rows.push(row);
+  }
+  // down the first column then the second, breaking only between lines
+  let half = Math.ceil(rows.length / 2);
+  while (half < rows.length && !rows[half].startsWith('•')) half++;
+  const h = 34 + Math.max(half, 1) * RH;
+  return { h, rows, draw(G, x, y) {
+    G.textBaseline = 'middle'; G.textAlign = 'left';
+    G.fillStyle = '#4b5563'; G.font = '700 12px Segoe UI, Arial, sans-serif';
+    G.fillText('WHAT CHANGED (Before → After)', x, y + 8);
+    G.fillStyle = '#111827'; G.font = '13px Segoe UI, Arial, sans-serif';
+    rows.forEach((r, i) => G.fillText(r, x + (i < half ? 0 : col + 24), y + 30 + (i < half ? i : i - half) * RH, col));
+    G.textBaseline = 'alphabetic';
+  } };
 }
 // Problems that don't stop the figures, but make "Everything fits" wrong
 function otherProblems(ev) {
@@ -145,22 +208,15 @@ function composeExport(o) {
   const sayZones = n => n ? `${n} exclusion zone${n > 1 ? 's cover' : ' covers'} a walkway or keep-clear area` : 'no exclusion zone covers a walkway or keep-clear area';
   const warning = !zones.some(n => n) ? ''
     : zones.length > 1 ? `Before: ${sayZones(zones[0])}. After: ${sayZones(zones[1])}.` : `${sayZones(zones[0])}. Sort this out before using the layout.`;
-  const other = otherProblems(evalFor(mapFor(o.main)));   // of the last picture: the plan itself
+  const other = otherProblems(atKey(o.main, evalFor));   // of the last picture: the plan itself
   const stale = 'The objects or jobs have changed since a layout was saved, so the walking figures are left out.';
   const changed = keys.some(k => {
     if (!k.startsWith('snap:')) return false;
     const sn = state.snapshots.find(s => 'snap:' + s.id === k);
-    return sn?.v8meta && !sameModel(sn.v8meta);
+    return sn?.v8meta && !sn.kept && !sameModel(sn.v8meta);
   });
-  // The original compositor must not show a reduction percentage for a conflicting baseline.
-  const saved = state.jobs;
-  if (issues.length || changed) state.jobs = [];
-  let base;
-  try {
-    base = composeExportBase({ ...o, noComparison: !!(issues.length || changed) });
-  } finally {
-    state.jobs = saved;
-  }
+  // no walking figures, and no percentage, against a baseline that can't be trusted
+  const base = composeExportBase({ ...o, noComparison: !!(issues.length || changed) });
   const out = document.createElement('canvas');
   out.width = base.width;
   out.height = base.height + 70;
@@ -194,20 +250,27 @@ function scaleBar(G, x, y, px, maxW) {
   G.fillText(`${L} m`, x + len + 8, y + 1);
   G.textBaseline = 'alphabetic';
 }
-function buildLegend(panels, M) {
-  const cs = state.grid.cellSize, RH = 22, two = panels.length > 1;
-  const jobs = state.jobs.map((j, k) => ({ j, vals: panels.map(p => p.ev.jobs[k]) }));
-  const objs = state.types.filter(t => t.qty > 0);
+function buildLegend(panels, jobsDiffer) {
+  const RH = 22, two = panels.length > 1, main = panels[panels.length - 1], others = panels.slice(0, -1);
+  // everything on either side, the side being shown first
+  const union = pick => [...new Map([main, ...others].flatMap(p => pick(p)).reverse().map(x => [x.id, x])).values()].reverse();
+  const order = pick => { const all = union(pick), mine = pick(main).map(x => x.id); return [...mine.map(id => all.find(x => x.id === id)), ...all.filter(x => !mine.includes(x.id))]; };
+  const jobs = order(p => p.jobs).map(j => ({ j, vals: panels.map(p => { const k = p.jobs.findIndex(x => x.id === j.id); return k < 0 ? null : { v: p.ev.jobs[k], cs: p.cs }; }) }));
+  const objs = order(p => p.types.filter(t => t.qty > 0)).map(t => {
+    const was = two && panels[0].types.find(x => x.id === t.id && x.qty > 0), here = main.types.some(x => x.id === t.id && x.qty > 0);
+    return { t, qty: !here ? `×${t.qty} (before only)` : was && was.qty !== t.qty ? `×${was.qty} → ×${t.qty}` : `×${t.qty}` };
+  });
+  const zones = order(p => p.zones), any = k => panels.some(p => p[k]);
   const key = [['wall', 'Wall / blocked'], ['clear', 'Keep clear'], ['wallside', 'Against-wall edge']];
-  const hw = hasWalkCells(), anyDanger = state.types.some(t => t.qty > 0 && (t.danger || []).length);
+  const hw = any('walk'), anyDanger = any('danger');
   if (hw) key.push(['walk', 'Green walkway']);
   if (anyDanger) key.push(['danger', 'Exclusion zone']);
-  if (state.types.some(t => t.qty > 0 && t.clear)) key.push(['room', 'Space to keep clear']);
-  if (walkK() > 1 || hw) key.push(['narrow', `Too narrow to walk (< ${fmtM(walkK() * cs)} m)`]);
+  if (any('room')) key.push(['room', 'Space to keep clear']);
+  if (any('narrow')) key.push(['narrow', `Too narrow to walk (< ${fmtM(main.narrowM)} m)`]);
   key.push(['path', 'Walking path (thicker = more often)']);
-  if (hw && walkLevel() > 0) key.push(['offdash', 'Off walkway (dashed)']);
+  if (any('offdash')) key.push(['offdash', 'Off walkway (dashed)']);
   if (anyDanger) key.push(['dangpath', 'Through exclusion zone (red dashed)']);
-  const zk = state.zones.length + key.length + (state.zones.length ? 1 : 0);
+  const zk = zones.length + key.length + (zones.length ? 1 : 0);
   const rows = Math.max(jobs.length, objs.length, zk, 1);
   const h = 30 + rows * RH;
   const draw = (G, x, y, w) => {
@@ -216,34 +279,34 @@ function buildLegend(panels, M) {
     G.fillStyle = '#f9fafb'; G.fillRect(x - 12, y - 8, w + 24, h + 8);
     G.textBaseline = 'middle'; G.textAlign = 'left';
     G.fillStyle = '#6b7280'; G.font = '700 12px Segoe UI, Arial, sans-serif';
-    G.fillText(two ? 'JOBS (m per shift, before → after)' : 'JOBS (m per shift)', cx[0], y + 8);
+    G.fillText(two ? `JOBS (m per shift, before → after${jobsDiffer ? '; the jobs differ' : ''})` : 'JOBS (m per shift)', cx[0], y + 8);
     G.fillText('OBJECTS', cx[1], y + 8);
-    G.fillText(state.zones.length ? 'AREAS & KEY' : 'KEY', cx[2], y + 8);
+    G.fillText(zones.length ? 'AREAS & KEY' : 'KEY', cx[2], y + 8);
     G.font = '13px Segoe UI, Arial, sans-serif';
     jobs.forEach((r, i) => {
       const yy = y + 30 + i * RH;
       G.strokeStyle = r.j.color; G.lineWidth = 4; G.lineCap = 'round'; G.beginPath(); G.moveTo(cx[0], yy); G.lineTo(cx[0] + 20, yy); G.stroke(); G.lineCap = 'butt';
       G.fillStyle = '#111827'; G.fillText(`${r.j.name}  ${oftenWords(r.j)}`, cx[0] + 28, yy, cw[0] - (hw ? (two ? 270 : 170) : 170));
-      const txt = r.vals.map(v => v && v.total !== undefined ? fmtM(v.total * cs) + ' m' + (hw ? ` (${fmtM(v.offTotal * cs)} off)` : '') + (v.dang > 1e-9 ? ` ⚠${fmtM(v.dangTotal * cs)}` : '') : '–').join(' → ');
+      const txt = r.vals.map(x => { const v = x && x.v; return v && v.total !== undefined ? fmtM(v.total * x.cs) + ' m' + (hw ? ` (${fmtM(v.offTotal * x.cs)} off)` : '') + (v.dang > 1e-9 ? ` ⚠${fmtM(v.dangTotal * x.cs)}` : '') : '–'; }).join(' → ');
       G.textAlign = 'right'; G.fillStyle = '#374151'; G.fillText(txt, cx[0] + cw[0] - 20, yy); G.textAlign = 'left';
     });
-    objs.forEach((t, i) => {
-      const yy = y + 30 + i * RH, z = state.zones[zoneIndex(t.zoneId) - 1];
+    objs.forEach(({ t, qty }, i) => {
+      const yy = y + 30 + i * RH, z = zones.find(z => z.id === t.zoneId);
       G.fillStyle = t.color; G.fillRect(cx[1], yy - 7, 14, 14);
       if ((t.wall || []).length) { G.fillStyle = '#111827'; G.fillRect(cx[1], yy - 7, 14, 3); }
       G.fillStyle = '#111827';
-      let s = `${t.name} ×${t.qty}`;
+      let s = `${t.name} ${qty}`;
       if (z) s += ` · ${t.zoneStrict ? 'in' : 'prefers'} ${z.name}`;
       G.fillText(s, cx[1] + 22, yy, cw[1] - 30);
     });
     let i = 0;
-    state.zones.forEach(z => {
+    zones.forEach(z => {
       const yy = y + 30 + (i++) * RH;
       G.globalAlpha = 0.25; G.fillStyle = z.color; G.fillRect(cx[2], yy - 7, 14, 14); G.globalAlpha = 1;
       G.strokeStyle = z.color; G.lineWidth = 2; G.strokeRect(cx[2] + 1, yy - 6, 12, 12);
       G.fillStyle = '#111827'; G.fillText(z.name, cx[2] + 22, yy, cw[2] - 30);
     });
-    if (state.zones.length) i++;
+    if (zones.length) i++;
     key.forEach(([kd, label]) => {
       const yy = y + 30 + (i++) * RH;
       if (kd === 'wall') { G.fillStyle = '#4b5563'; G.fillRect(cx[2], yy - 7, 14, 14); }
@@ -428,7 +491,7 @@ function exportWarning(o) {
   const a = two ? things(o.before) : 0, b = things(o.main);
   if (a) out.push(`The ‘Before’ has ${many(a)}.`);
   if (b) out.push(`This layout has ${many(b)}.`);
-  const stale = [o.main, ...(two ? [o.before] : [])].some(k => { const sn = state.snapshots.find(s => 'snap:' + s.id === k); return sn?.v8meta && !sameModel(sn.v8meta); });
+  const stale = [o.main, ...(two ? [o.before] : [])].some(k => { const sn = state.snapshots.find(s => 'snap:' + s.id === k); return sn?.v8meta && !sn.kept && !sameModel(sn.v8meta); });
   if (a || b) out.push('The sheet will be marked as a rough draft, without walking figures.');
   else if (stale) out.push('The objects or jobs have changed since a layout was saved, so the sheet leaves out the walking figures.');
   return out.join(' ');

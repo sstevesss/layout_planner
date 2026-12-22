@@ -158,6 +158,8 @@ window.addEventListener('pointerup', () => {
   }
 });
 function updateHover(c) {
+  const seen = looking();
+  if (seen) return inLayout(seen, () => updateHover(c));
   const g0 = state.grid;
   if (!inBounds(c)) { $('#stHover').textContent = ''; return; }
   const k = c.y * g0.cols + c.x, v = g0.cells[k], z = g0.zones[k];

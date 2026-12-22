@@ -64,10 +64,10 @@ function exportLesson() {
 }
 function finishLesson() {
   return { title: 'Lesson complete', final: true, text: () => {
-    const b = state.snapshots[0], st = b && ui.snapStats[b.id], cs = state.grid.cellSize;
+    const b = state.snapshots[0], st = b && ui.snapStats[b.id], cs = state.grid.cellSize, was = (st && st.cs) || cs;
     let summary = '';
-    if (tut.course === 'space' && st && ui.current) summary = `<b>Largest clear area:</b> ${fmtM(st.clear * cs * cs)} → ${fmtM(ui.current.space.largest.area * cs * cs)} m².<br><br>`;
-    if (tut.course === 'walk' && st && st.total != null && ui.currentTotal != null) summary = `<b>Walking per shift:</b> ${fmtM(st.total * cs)} → ${fmtM(ui.currentTotal * cs)} m.<br><br>`;
+    if (tut.course === 'space' && st && ui.current) summary = `<b>Largest clear area:</b> ${fmtM(st.clear * was * was)} → ${fmtM(ui.current.space.largest.area * cs * cs)} m².<br><br>`;
+    if (tut.course === 'walk' && st && st.total != null && ui.currentTotal != null) summary = `<b>Walking per shift:</b> ${fmtM(st.total * was)} → ${fmtM(ui.currentTotal * cs)} m.<br><br>`;
     return summary + (tut.course === 'space' ? 'You made more usable floor space without adding any jobs. The <b>Cut the walking</b> lesson covers jobs and how often they happen.' : 'You described a job, said how often it happens and compared layouts. Space and walking are separate goals: choose the one that suits you.') + '<br><br>' + endChoice();
   }};
 }
@@ -90,7 +90,7 @@ function makeLessonsBase(course) {
         doit: () => { const j=state.jobs[0]; if(!j)return; pushUndo(); j.steps=route.slice(0,k+1).map(n=>state.types.find(t=>t.name===n).id);refreshAll(); }
       })),
       { title: 'Set how often the job happens', text: () => `${ui.picking ? 'Click <b>Done</b> above the floor. Then type' : 'Type'} <b>10</b> in the box beside <b>times a shift</b>, then click outside it.<br><br>The walking figure counts the whole job ten times. Look at the path on the floor and <b>Walking per shift</b>.`, target: () => ui.picking ? $('#pickDone') : tq('#jobs input[data-a=freq]'), check: () => state.jobs.some(j => j.steps.length >= 4 && +j.freq === 10), doit: () => { endPicking(); pushUndo(); state.jobs[0].freq=10;refreshAll(); } },
-      { title: 'Save your Before layout', enter: () => goStep(3), text: () => 'Click <b>Save as ‘Before’</b>. This keeps today’s positions to compare against.', target: () => $('#btnSaveBefore'), check: () => state.snapshots.length > 0, doit: () => $('#btnSaveBefore').click() },
+      { title: 'Save your Before layout', enter: () => goStep(3), text: () => 'Click <b>Save as ‘Before’</b>. This keeps the floor, objects and jobs as they are now, to compare against.', target: () => $('#btnSaveBefore'), check: () => state.snapshots.length > 0, doit: () => $('#btnSaveBefore').click() },
       ...tail
     ];
   }
@@ -108,7 +108,7 @@ function makeLessonsBase(course) {
       text: () => 'Drag a workbench to another spot. Its operator space moves with it. Press <b>R</b> while dragging to turn it.<br><br>An orange outline means it needs attention. This step is optional.',
       target: () => rectOfItem(placedOf(/workbench/i)),
       check: () => ui.lastMoved > tut.moveBaseline },
-    { title: 'Save your Before layout', enter: () => goStep(3), text: () => 'Click <b>Save as ‘Before’</b>. This keeps today’s positions to compare against.', target: () => $('#btnSaveBefore'), check: () => state.snapshots.length > 0, doit: () => $('#btnSaveBefore').click() },
+    { title: 'Save your Before layout', enter: () => goStep(3), text: () => 'Click <b>Save as ‘Before’</b>. This keeps the floor, objects and jobs as they are now, to compare against.', target: () => $('#btnSaveBefore'), check: () => state.snapshots.length > 0, doit: () => $('#btnSaveBefore').click() },
     ...tail
   ];
 }

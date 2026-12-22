@@ -6,6 +6,7 @@ let pictureNo = 0;
 let nudgeRun = null;   // arrow presses that share one undo step
 function undoEntry() {
   const o = serialize(true), src = state.bg && state.bg.src;
+  delete o.snapshots;   // Undo and Redo never touch saved layouts
   if (src && o.sitePlan) {
     let id = pictureIds.get(src);
     if (!id) { id = 'p' + ++pictureNo; pictureIds.set(src, id); pictures.set(id, src); }
@@ -20,15 +21,32 @@ function prunePictures() {
     for (const s of list) { const at = s.lastIndexOf('"pic":"'); if (at >= 0) used.add(s.slice(at + 7, s.indexOf('"', at + 7))); }
   for (const [id, src] of pictures) if (!used.has(id)) { pictures.delete(id); pictureIds.delete(src); }
 }
-function pushUndo() { undoStack.push(undoEntry()); if (undoStack.length > 60) undoStack.shift(); redoStack.length = 0; nudgeRun = null; prunePictures(); updateUndoBtns(); }
+function pushUndo() { if (ui.preview && ui.preview.kind === 'snap') exitPreview();   // nothing is changed while looking
+  undoStack.push(undoEntry()); if (undoStack.length > 60) undoStack.shift(); redoStack.length = 0; nudgeRun = null; prunePictures(); updateUndoBtns(); }
 function undo() {
   if (!undoStack.length) return toast('Nothing to undo');
-  redoStack.push(undoEntry());
-  restoreFrom(undoStack.pop());
+  const step = undoStack.pop();
+  redoStack.push(reverseEntry(step));
+  restoreFrom(step);
   nudgeRun = null;
   prunePictures();
   updateUndoBtns();
   toast('Undone');
+}
+// The one exception: saved layouts that came in with a file or example opened into an empty project go when
+// that step is undone, and return with Redo. Ones saved here are never touched
+const blankEntry = json => json.replace('{', '{"blank":true,');
+function reverseEntry(step) {
+  let back = undoEntry();
+  if (step.startsWith('{"blank":true,')) {
+    const came = state.snapshots.filter(sn => sn.came);
+    state.snapshots = state.snapshots.filter(sn => !sn.came);
+    back = back.replace('{', () => `{"bring":${JSON.stringify(came)},`);
+  } else if (step.startsWith('{"bring":')) {
+    for (const sn of JSON.parse(step).bring) if (!state.snapshots.some(x => x.id === sn.id)) state.snapshots.push(sn);
+    back = blankEntry(back);
+  }
+  return back;
 }
 /* ---------- refresh pipeline ---------- */
 function refreshAll() {
@@ -94,7 +112,8 @@ const modelKey = () => ui.baseVer + JSON.stringify([state.types.map(t => [t.id, 
   state.jobs.map(j => [j.freq, j.loop, j.steps]), state.rules, state.settings, state.zones.length]);
 const snapCache = new Map();
 function evalNow() {
-  ui.lastEval = evalFor(ui.preview ? ui.preview.map : null);
+  const seen = looking();
+  ui.lastEval = inLayout(seen, () => evalFor(ui.preview ? ui.preview.map : null));
   const cur = ui.preview ? core.evaluate(buildP()) : ui.lastEval;
   ui.current = cur;
   ui.currentTotal = measurable(cur) ? cur.total : null;
@@ -102,6 +121,8 @@ function evalNow() {
   const mk = modelKey();
   if (snapCache.size > 200) snapCache.clear();
   for (const sn of state.snapshots) {
+    // one that keeps everything is measured on its own floor with its own jobs, and only once
+    if (sn.kept) { ui.snapStats[sn.id] = figuresFor(sn); continue; }
     const map = snapMap(sn), key = mk + '|' + mapKey(map);
     let st = snapCache.get(key);
     if (!st) {
@@ -110,8 +131,12 @@ function evalNow() {
         invalid: ev.invalid.length, placed: Object.keys(map).length - ev.invalid.length };
       snapCache.set(key, st);
     }
-    if (errorsOf(checkLayout(map)).length || (sn.v8meta && !sameModel(sn.v8meta))) st={...st,total:null,isDraft:true};
+    const stale = !!sn.v8meta && !sameModel(sn.v8meta), draft = errorsOf(checkLayout(map)).length > 0;
+    if (stale || draft) st = { ...st, total: null, stale, draft };
     ui.snapStats[sn.id] = st;
   }
-  renderStats(); updateJobDistances(); updateRuleStatus(); renderSnapshots(); render();
+  // the lists beside the floor belong to the project, so they are left alone while a saved layout is up
+  if (seen) inLayout(seen, renderStats);
+  else { renderStats(); updateJobDistances(); updateRuleStatus(); }
+  renderSnapshots(); renderBanner(); render();
 }

@@ -149,8 +149,7 @@ function applyPart() {
   if (!ui.none || ui.none.stamp !== searchStamp()) { exitPreview(); return toast(STALE_SAY); }
   const { map, left } = ui.none.best, ids = ui.none.ids;
   pushUndo();
-  const curK = mapKey(currentMap());
-  if (Object.keys(currentMap()).length && !state.snapshots.some(sn => mapKey(snapMap(sn)) === curK))
+    if (Object.keys(currentMap()).length && !state.snapshots.some(sn => sameAsNow(sn)))
     saveSnapshot('Before optimise ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), true);
   for (const id of ids) {
     const it = instById(id);

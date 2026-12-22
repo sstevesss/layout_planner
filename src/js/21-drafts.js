@@ -274,6 +274,9 @@ function noWayWords(name) {
   return `${name} can’t be reached: there is no way to it${w}.` + (w ? ' The walkway width is set on step 1 (Floor), under Walking, once Advanced is chosen in the Menu.' : '');
 }
 function openReview() {
+  const seen = looking();
+  // nothing in the list can be acted on while looking at a saved layout
+  if (seen) return inLayout(seen, () => { openReview(); $$('#reviewList button').forEach(b => b.remove()); });
   reviewIssues = checkLayout(ui.preview ? ui.preview.map : null);
   const ev = ui.current;
   if (!ui.preview && ev?.unreachable?.length && !errorsOf(reviewIssues).length) {

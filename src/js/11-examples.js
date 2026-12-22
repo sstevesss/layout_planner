@@ -151,7 +151,8 @@ async function loadExample(kind) {
   messy.forEach(m => put(...m));
   validateLayout();
   state.instances.filter(i => !i.placed).forEach(i => autoPlace(i.id));
-  saveSnapshot('Current state (before 5S)', true);
+  const before = saveSnapshot('Current state (before 5S)', true);
+  if (before) before.came = true;
   refreshAll();
   flushSave();
   toast('Example loaded with a messy layout, also kept under Saved layouts. Click Find better layouts, apply one, then Share a before-and-after picture.');

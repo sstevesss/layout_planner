@@ -104,6 +104,8 @@ details summary{cursor:pointer;color:var(--soft);font-size:13px;margin-top:10px}
 #placeNote>span{flex:1 1 220px}#placeNote>.spacer{display:none}#placeNote .btn{color:var(--ink)}#placeNote .iconbtn{color:var(--warn)}
 button.metric{border:0;background:none;padding:0;margin:0;text-align:left;border-radius:6px}button.metric:disabled{opacity:1;cursor:default}
 button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.waits b{text-decoration:underline}
+#pvChanges{display:none;flex-basis:100%;max-height:92px;overflow:auto;font-size:12.5px;line-height:1.4;padding-right:8px}#previewBanner.saved #pvChanges{display:block}#pvChanges ul{margin:2px 0;padding-left:18px;columns:2 260px}#dlgMsg{white-space:pre-line;max-height:52vh;overflow:auto}
+#toast button{margin-left:10px;background:none;color:#fff;border-color:rgba(255,255,255,.55)}#toast button:hover{background:rgba(255,255,255,.14)}#toast.show:has(button){pointer-events:auto}
 #previewBanner.part{background:var(--warnbg);border-color:var(--warnline)}
 #persistent .row{margin-top:8px}#persistent .btn{color:var(--ink)}#persistent p{margin:0 0 6px}
 #previewBanner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 9px 8px 16px;border-radius:14px;background:var(--plate);border:1px solid var(--on)}
@@ -465,7 +467,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     </section>
     <section data-steps="5,6">
       <h2>Saved layouts <button class="btn sm" id="btnSnap">+ Save current</button></h2>
-      <div class="small muted" style="margin:-4px 0 8px">Versions to compare (e.g. “Before”, “Agreed”). Applying a better layout keeps the old layout here automatically.</div>
+      <div class="small muted" style="margin:-4px 0 8px">Versions to compare (e.g. “Before”, “Agreed”). Each keeps the floor, objects and jobs as they were. Applying a better layout keeps the old layout here automatically.</div>
       <div id="snapList"></div>
     </section>
     </div>
@@ -485,7 +487,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     <div id="pickBar" class="hidden"><span id="pickText" role="status"></span><div class="spacer"></div><button class="btn" id="pickUndo" type="button">Undo last</button><button class="btn primary" id="pickDone" type="button">Done</button></div>
     <div id="tabBar" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="tabText"></span><div class="spacer"></div><button class="btn" id="tabUse" type="button">Use that version</button><button class="btn primary" id="tabCopy" type="button">Keep mine as a copy</button></div>
     <div id="placeNote" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="placeNoteText"></span><div class="spacer"></div><button class="btn sm" id="placeByHand" type="button">Place it by hand</button><button class="iconbtn" id="placeNoteClose" type="button" aria-label="Close this note" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-    <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button></div>
+    <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button><div id="pvChanges" tabindex="0" role="region" aria-label="Changed since this layout was saved"></div></div>
     <div id="toolbar" class="plate">
       <div class="seg" id="modeSeg"><button data-mode="arrange" type="button" title="Select, drag and turn objects"><svg class="ic"><use href="#i-move"/></svg><span>Move objects</span></button><button data-mode="paint" type="button" title="Paint floor, walls and walkways"><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button></div>
       <span id="paintBadge"></span>
@@ -566,7 +568,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
 <div class="mback hidden" id="dlgModal" style="z-index:70"><div class="modal" style="width:440px">
   <div class="mh"><span id="dlgTitle"></span></div>
   <div class="mb"><p id="dlgMsg" style="margin:0;line-height:1.5"></p><input type="text" id="dlgInput" aria-label="Answer" class="hidden" style="width:100%;margin-top:10px"></div>
-  <div class="mf"><button class="btn" id="dlgCancel">Cancel</button><button class="btn primary" id="dlgOk">OK</button></div>
+  <div class="mf"><button class="btn" id="dlgCancel">Cancel</button><button class="btn hidden" id="dlgOther" type="button">Other choice</button><button class="btn primary" id="dlgOk">OK</button></div>
 </div></div>
 <!-- New floor -->
 <div class="mback hidden" id="areaModal"><div class="modal" style="width:420px">
@@ -711,7 +713,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
       <li>The planner saves as you go, in this browser on this computer. The line under the project name says what was saved.</li>
       <li><b>Menu, My projects</b> lists them all, to open, copy or delete. <b>New project</b> starts an empty one. Deleting cannot be undone.</li>
       <li>Examples, opening a project file and keeping a lesson’s practice each start a new project, and leave the one before as it was. An empty project is reused.</li>
-      <li>Undo works within the open project, and starts again when you open another.</li>
+      <li>Undo works within the open project, and starts again when you open another. It never removes a saved layout.</li>
       <li>If the same project is changed in another tab, this tab stops saving and asks: <b>Use that version</b>, or <b>Keep mine as a copy</b>.</li>
       <li>To move a project to another computer or send it to someone, save a project file.</li>
     </ul>
@@ -772,6 +774,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exZones" checked> Named areas</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exGrid" checked> Grid</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exPlan"> Site plan</label>
+      <label class="row" style="cursor:pointer"><input type="checkbox" id="exChanges" checked> What changed</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exLegend" checked> Legend</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exClear"> Largest clear area</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exSizes" checked> Sizes of objects and room</label>
@@ -2737,7 +2740,7 @@ function serialize(...a) {
     Object.assign(i, { label: src.label || '', note: src.note || '', group: src.group || null });
   });
   o.jobs = state.jobs.map(j => ({ ...j, steps: j.steps.slice() }));
-  o.snapshots = state.snapshots.map(s => ({ ...s, v8meta: s.v8meta || null }));
+  o.snapshots = state.snapshots.map(({ came, kept, ...s }) => ({ ...s, v8meta: s.v8meta || null, ...(kept ? { kept } : {}) }));
   return o;
 }
 
@@ -2814,7 +2817,10 @@ function deserialize(o) {
     );
   });
   s.snapshots.forEach(sn => {
-    sn.v8meta = o.snapshots?.find(x => x.id === sn.id)?.v8meta || null;
+    const raw = o.snapshots?.find(x => x.id === sn.id);
+    sn.v8meta = raw?.v8meta || null;
+    const kept = readKept(raw?.kept, sn.pos);
+    if (kept) sn.kept = kept;
   });
   return s;
 }
@@ -2878,6 +2884,7 @@ let pictureNo = 0;
 let nudgeRun = null;   // arrow presses that share one undo step
 function undoEntry() {
   const o = serialize(true), src = state.bg && state.bg.src;
+  delete o.snapshots;   // Undo and Redo never touch saved layouts
   if (src && o.sitePlan) {
     let id = pictureIds.get(src);
     if (!id) { id = 'p' + ++pictureNo; pictureIds.set(src, id); pictures.set(id, src); }
@@ -2892,15 +2899,32 @@ function prunePictures() {
     for (const s of list) { const at = s.lastIndexOf('"pic":"'); if (at >= 0) used.add(s.slice(at + 7, s.indexOf('"', at + 7))); }
   for (const [id, src] of pictures) if (!used.has(id)) { pictures.delete(id); pictureIds.delete(src); }
 }
-function pushUndo() { undoStack.push(undoEntry()); if (undoStack.length > 60) undoStack.shift(); redoStack.length = 0; nudgeRun = null; prunePictures(); updateUndoBtns(); }
+function pushUndo() { if (ui.preview && ui.preview.kind === 'snap') exitPreview();   // nothing is changed while looking
+  undoStack.push(undoEntry()); if (undoStack.length > 60) undoStack.shift(); redoStack.length = 0; nudgeRun = null; prunePictures(); updateUndoBtns(); }
 function undo() {
   if (!undoStack.length) return toast('Nothing to undo');
-  redoStack.push(undoEntry());
-  restoreFrom(undoStack.pop());
+  const step = undoStack.pop();
+  redoStack.push(reverseEntry(step));
+  restoreFrom(step);
   nudgeRun = null;
   prunePictures();
   updateUndoBtns();
   toast('Undone');
+}
+// The one exception: saved layouts that came in with a file or example opened into an empty project go when
+// that step is undone, and return with Redo. Ones saved here are never touched
+const blankEntry = json => json.replace('{', '{"blank":true,');
+function reverseEntry(step) {
+  let back = undoEntry();
+  if (step.startsWith('{"blank":true,')) {
+    const came = state.snapshots.filter(sn => sn.came);
+    state.snapshots = state.snapshots.filter(sn => !sn.came);
+    back = back.replace('{', () => `{"bring":${JSON.stringify(came)},`);
+  } else if (step.startsWith('{"bring":')) {
+    for (const sn of JSON.parse(step).bring) if (!state.snapshots.some(x => x.id === sn.id)) state.snapshots.push(sn);
+    back = blankEntry(back);
+  }
+  return back;
 }
 /* ---------- refresh pipeline ---------- */
 function refreshAll() {
@@ -2966,7 +2990,8 @@ const modelKey = () => ui.baseVer + JSON.stringify([state.types.map(t => [t.id, 
   state.jobs.map(j => [j.freq, j.loop, j.steps]), state.rules, state.settings, state.zones.length]);
 const snapCache = new Map();
 function evalNow() {
-  ui.lastEval = evalFor(ui.preview ? ui.preview.map : null);
+  const seen = looking();
+  ui.lastEval = inLayout(seen, () => evalFor(ui.preview ? ui.preview.map : null));
   const cur = ui.preview ? core.evaluate(buildP()) : ui.lastEval;
   ui.current = cur;
   ui.currentTotal = measurable(cur) ? cur.total : null;
@@ -2974,6 +2999,8 @@ function evalNow() {
   const mk = modelKey();
   if (snapCache.size > 200) snapCache.clear();
   for (const sn of state.snapshots) {
+    // one that keeps everything is measured on its own floor with its own jobs, and only once
+    if (sn.kept) { ui.snapStats[sn.id] = figuresFor(sn); continue; }
     const map = snapMap(sn), key = mk + '|' + mapKey(map);
     let st = snapCache.get(key);
     if (!st) {
@@ -2982,10 +3009,14 @@ function evalNow() {
         invalid: ev.invalid.length, placed: Object.keys(map).length - ev.invalid.length };
       snapCache.set(key, st);
     }
-    if (errorsOf(checkLayout(map)).length || (sn.v8meta && !sameModel(sn.v8meta))) st={...st,total:null,isDraft:true};
+    const stale = !!sn.v8meta && !sameModel(sn.v8meta), draft = errorsOf(checkLayout(map)).length > 0;
+    if (stale || draft) st = { ...st, total: null, stale, draft };
     ui.snapStats[sn.id] = st;
   }
-  renderStats(); updateJobDistances(); updateRuleStatus(); renderSnapshots(); render();
+  // the lists beside the floor belong to the project, so they are left alone while a saved layout is up
+  if (seen) inLayout(seen, renderStats);
+  else { renderStats(); updateJobDistances(); updateRuleStatus(); }
+  renderSnapshots(); renderBanner(); render();
 }
 /* ---------- canvas ---------- */
 const cv = $('#grid'), mainG = cv.getContext('2d');
@@ -3019,6 +3050,8 @@ function sizeCanvas() {
   render();
 }
 function fitZoom() {
+  const seen = looking();
+  if (seen) return inLayout(seen, fitZoom);
   const w = $('#canvasWrap');
   const aw = Math.max(200, w.clientWidth - 44), ah = Math.max(200, w.clientHeight - 44);
   ui.px = Math.max(4, Math.min(40, Math.floor(Math.min(aw / state.grid.cols, ah / state.grid.rows))));
@@ -3382,7 +3415,7 @@ function tagLabel(lbl, x, y) {
 function renderFloor() {
   if (!state) return;
   const { cols, rows } = state.grid, px = ui.px, W = cols * px, H = rows * px, dpr = window.devicePixelRatio || 1;
-  const key = [ui.baseVer, px, cols, rows, dpr, ui.showGrid, ui.showZones, ui.showPlan, lookNow()].join('|');
+  const key = [ui.baseVer, ui.preview && ui.preview.id, px, cols, rows, dpr, ui.showGrid, ui.showZones, ui.showPlan, lookNow()].join('|');
   if (key !== baseKey) {
     baseCanvas.width = Math.round(W * dpr); baseCanvas.height = Math.round(H * dpr);
     const bgc = baseCanvas.getContext('2d');
@@ -3446,6 +3479,10 @@ function renderGuides() {
 // The whole floor: base, objects and paths, then what is selected
 function render() {
   if (!state) return;
+  const seen = looking();
+  if (seen) return inLayout(seen, render);
+  // a saved layout's floor may be another size from the one just shown
+  if (cv.style.width !== state.grid.cols * ui.px + 'px' || cv.style.height !== state.grid.rows * ui.px + 'px') return sizeCanvas();
   renderFloor();
   renderGuides();
   g.save();
@@ -3716,6 +3753,8 @@ window.addEventListener('pointerup', () => {
   }
 });
 function updateHover(c) {
+  const seen = looking();
+  if (seen) return inLayout(seen, () => updateHover(c));
   const g0 = state.grid;
   if (!inBounds(c)) { $('#stHover').textContent = ''; return; }
   const k = c.y * g0.cols + c.x, v = g0.cells[k], z = g0.zones[k];
@@ -4319,9 +4358,8 @@ function exitPreview(silent) {
 function applyResultBase(i) {
   pushUndo();
   // Keep the "before" layout so the improvement can be shown and reversed later
-  const curK = mapKey(currentMap());
-  let saved = null;
-  if (Object.keys(currentMap()).length && !state.snapshots.some(sn => mapKey(snapMap(sn)) === curK))
+    let saved = null;
+  if (Object.keys(currentMap()).length && !state.snapshots.some(sn => sameAsNow(sn)))
     saved = saveSnapshot('Before optimise ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), true);
   const map = resultMap(i);
   state.instances.forEach(it => { const p = map[it.id]; if (p) { it.x = p.x; it.y = p.y; it.r = p.r; it.placed = true; } });
@@ -4515,8 +4553,7 @@ function applyPart() {
   if (!ui.none || ui.none.stamp !== searchStamp()) { exitPreview(); return toast(STALE_SAY); }
   const { map, left } = ui.none.best, ids = ui.none.ids;
   pushUndo();
-  const curK = mapKey(currentMap());
-  if (Object.keys(currentMap()).length && !state.snapshots.some(sn => mapKey(snapMap(sn)) === curK))
+    if (Object.keys(currentMap()).length && !state.snapshots.some(sn => sameAsNow(sn)))
     saveSnapshot('Before optimise ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), true);
   for (const id of ids) {
     const it = instById(id);
@@ -5080,7 +5117,8 @@ async function loadExample(kind) {
   messy.forEach(m => put(...m));
   validateLayout();
   state.instances.filter(i => !i.placed).forEach(i => autoPlace(i.id));
-  saveSnapshot('Current state (before 5S)', true);
+  const before = saveSnapshot('Current state (before 5S)', true);
+  if (before) before.came = true;
   refreshAll();
   flushSave();
   toast('Example loaded with a messy layout, also kept under Saved layouts. Click Find better layouts, apply one, then Share a before-and-after picture.');
@@ -5249,79 +5287,445 @@ function addRule() {
   state.rules.push({ id: uid(), a, b, kind: 'near', dist: 5 });
   refreshAll();
 }
-/* ---------- saved layouts (snapshots) ---------- */
+/* ---------- saved layouts ---------- */
+// A saved layout is {id, name, created, pos, v8meta, kept}. pos and v8meta are what earlier versions know.
+// kept holds everything else needed to draw and measure it as it was (not the site plan picture). Layouts
+// saved by earlier versions have none, and are positions only.
 function currentMap() { const m = {}; state.instances.forEach(i => { if (i.placed) m[i.id] = { x: i.x, y: i.y, r: i.r }; }); return m; }
 function snapMap(sn) { const m = {}; for (const it of state.instances) { const p = sn.pos[it.id]; if (p) m[it.id] = p; } return m; }
 const mapKey = m => Object.keys(m).sort().map(k => k + ':' + m[k].x + ',' + m[k].y + ',' + m[k].r).join('|');
+
+/* ---------- packing, to keep it small ---------- */
+// floor rows: a run of five or more of one square becomes ~, the square, how many (base 36) and a full stop
+const rle = s => s.replace(/([0-9a-z])\1{4,}/g, (run, c) => `~${c}${run.length.toString(36)}.`);
+function unrle(s, length) {
+  let total = 0;
+  const out = String(s).replace(/~([0-9a-z])([0-9a-z]+)\./g, (all, c, n) => {
+    total += parseInt(n, 36);
+    if (total > length) throw new Error('damaged');
+    return c.repeat(parseInt(n, 36));
+  });
+  if (out.length !== length) throw new Error('damaged');
+  return out;
+}
+// lists of squares, in order: [x, y] is one, [x, y, n] is n going across, [x, y, -n] is n going down
+function packCells(list) {
+  const out = [];
+  for (let i = 0; i < list.length;) {
+    const [x, y] = list[i], down = list[i + 1] && list[i + 1][0] === x && list[i + 1][1] === y + 1;
+    let n = 1;
+    while (list[i + n] && list[i + n][0] === x + (down ? 0 : n) && list[i + n][1] === y + (down ? n : 0)) n++;
+    out.push(n === 1 ? [x, y] : [x, y, down ? -n : n]);
+    i += n;
+  }
+  return out;
+}
+function unpackCells(runs) {
+  const out = [];
+  for (const [x, y, n = 1] of runs) {
+    if (![x, y, n].every(v => Number.isInteger(v) && Math.abs(v) <= 100000) || !n || out.length + Math.abs(n) > 100000) throw new Error('damaged');
+    for (let k = 0; k < Math.abs(n); k++) out.push(n < 0 ? [x, y + k] : [x + k, y]);
+  }
+  return out;
+}
+const SHAPES = ['cells', 'access', 'wall', 'danger'];
+// the open project, as a layout keeps it
+function packNow() {
+  const o = serialize(true), g = o.grid;
+  return {
+    g: [g.cols, g.rows, g.cellSize], f: rle(g.data.join('')), z: rle(g.zoneData.join('')), zones: o.zones,
+    types: o.types.map(t => { const c = { ...t }; SHAPES.forEach(k => (c[k] = packCells(t[k] || []))); return c; }),
+    // where they stood is in pos
+    instances: o.instances.map(i => ({ id: i.id, typeId: i.typeId, ...(i.pinned ? { pinned: true } : {}), ...(i.label ? { label: i.label } : {}), ...(i.note ? { note: i.note } : {}), ...(i.group ? { group: i.group } : {}) })),
+    jobs: o.jobs.map(({ visible, ...j }) => (visible === false ? { ...j, visible } : j)),
+    rules: o.rules,
+    settings: { aisle: o.settings.aisle, diagonal: o.settings.diagonal, walkwayLevel: o.settings.walkwayLevel, goal: o.settings.goal }
+  };
+}
+// a layout's kept part as a project, read by the reader every project goes through. Throws if it is damaged
+function openKept(kept, pos) {
+  const [cols, rows, cellSize] = kept.g;
+  if (![cols, rows].every(v => Number.isInteger(v) && v > 0 && v <= 1000) || !(cellSize > 0)) throw new Error('damaged');
+  const cut = s => { const all = unrle(s, cols * rows); return Array.from({ length: rows }, (_, y) => all.slice(y * cols, (y + 1) * cols)); };
+  const instances = kept.instances.map(i => {
+    const p = pos[i.id];
+    if (p && ![p.x, p.y, p.r].every(v => Number.isInteger(v) && v >= (v === p.r ? 0 : -1000))) throw new Error('damaged');
+    return { ...i, x: p ? p.x : 0, y: p ? p.y : 0, r: p ? p.r : 0, placed: !!p, pinned: !!i.pinned };
+  });
+  return deserialize({
+    app: APP_ID, version: 8, name: '', grid: { cols, rows, cellSize, data: cut(kept.f), zoneData: cut(kept.z) }, zones: kept.zones,
+    types: kept.types.map(t => { const c = { ...t }; SHAPES.forEach(k => (c[k] = unpackCells(t[k]))); return c; }),
+    instances, jobs: kept.jobs, rules: kept.rules, settings: kept.settings
+  });
+}
+// kept from a file or from storage, checked. Null if it can't be used: the layout is then positions only
+function readKept(kept, pos) {
+  if (!kept) return null;
+  try { openKept(kept, pos); return kept; } catch (e) { return null; }
+}
+
+/* ---------- looking at things as they were ---------- */
+const opened = new WeakMap();   // kept -> the state it opens as, and its figures
+let keptNo = 0, inside = false;
+function openedFor(sn) {
+  let o = opened.get(sn.kept);
+  if (!o) {
+    const s = openKept(sn.kept, sn.pos);
+    // shapes are remembered by a type's id and rev: these must not be taken for the current ones
+    ++keptNo;
+    s.types.forEach((t, k) => (t.rev = `kept${keptNo}.${k}`));
+    o = { state: s };
+    opened.set(sn.kept, o);
+  }
+  return o;
+}
+// runs fn with the layout in place of the project. Nothing in fn may change or save anything
+function inLayout(sn, fn) {
+  if (!sn || !sn.kept) return fn();
+  const s = openedFor(sn).state, live = state, was = inside;
+  s.name = live.name;
+  s.snapshots = live === s ? s.snapshots : live.snapshots;
+  s.settings.uiMode = live.settings.uiMode;
+  state = s;
+  inside = true;
+  try { return fn(); } finally { state = live; inside = was; }
+}
+// the saved layout on screen, if it is one that keeps everything
+function looking() {
+  const sn = ui.preview && ui.preview.kind === 'snap' && !inside && state.snapshots.find(x => x.id === ui.preview.id);
+  return sn && sn.kept ? sn : null;
+}
+const snapFor = key => state.snapshots.find(x => 'snap:' + x.id === key);
+// runs fn(positions) with whatever a sheet's key stands for in place
+function atKey(key, fn) {
+  const sn = key.startsWith('snap:') && snapFor(key);
+  return sn ? inLayout(sn, () => fn(snapMap(sn))) : fn(mapFor(key));
+}
+const posIn = sn => inLayout(sn, () => snapMap(sn));
+
+// Two states of a project with the same key differ only in where things stand
+function contentParts(p) {
+  const byId = list => [...list].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return {
+    floor: [{ one: p.g }, { one: p.f }, { one: p.z }, { one: p.zones }, { one: [p.settings.aisle, p.settings.diagonal, p.settings.walkwayLevel] }],
+    types: byId(p.types).map(({ qty, ...t }) => t),
+    instances: byId(p.instances).map(({ pinned, ...i }) => i),
+    jobs: byId(p.jobs).map(j => ({ id: j.id, name: j.name, steps: j.steps, freq: j.freq, loop: !!j.loop })),
+    rules: byId(p.rules)
+  };
+}
+const keyFor = p => JSON.stringify(contentParts(p));
+const nowKey = () => keyFor(packNow());
+function contentKey(sn) {
+  const o = openedFor(sn);
+  return o.key || (o.key = inLayout(sn, nowKey));
+}
+const sameAsNow = (sn, now) => mapKey(posIn(sn)) === mapKey(currentMap()) && (!sn.kept || contentKey(sn) === (now || nowKey()));
+// Would putting the layout back take away something that is here now? (Things only deleted since would just return.)
+function restoreDrops(sn) {
+  const was = contentParts(inLayout(sn, packNow)), is = contentParts(packNow());
+  if (JSON.stringify(was.floor) !== JSON.stringify(is.floor)) return true;
+  return ['types', 'instances', 'jobs', 'rules'].some(k => {
+    const old = new Map(was[k].map(x => [x.id, JSON.stringify(x)]));
+    return is[k].some(x => old.get(x.id) !== JSON.stringify(x));
+  });
+}
+const jobsKey = () => JSON.stringify(usableJobs().map(j => JSON.stringify([j.steps, +j.freq || 0, !!j.loop])).sort());
+const JOBS_DIFFER = 'The jobs differ, so the walking totals aren’t like for like.';
+
+/* ---------- what changed ---------- */
+// a plain description of the project in place, for the positions given
+function describe(map) {
+  const g = state.grid, cs = g.cellSize, box = roomBox() || { x0: 0, y0: 0, x1: g.cols - 1, y1: g.rows - 1 };
+  const objs = new Map(instList(map).filter(i => typeById(i.typeId)).map(it => {
+    const t = typeOf(it), p = map[it.id], rots = getRots(t), ro = rots[Math.min(p ? p.r : 0, rots.length - 1)], s = realSize(t);
+    const span = k => Math.max(...t.cells.map(c => c[k])) - Math.min(...t.cells.map(c => c[k])) + 1;
+    return [it.id, {
+      name: kindOf(it), on: !!p, r: p ? p.r : 0, x: p && p.x, y: p && p.y, w: ro.w, h: ro.h,
+      size: s ? sizeText(s.w, s.d) : sizeText(span(0) * cs, span(1) * cs),
+      shape: JSON.stringify(t.cells.map(([x, y]) => `${fmtSize(x * cs)},${fmtSize(y * cs)}`).sort()), squares: t.cells.length * cs * cs
+    }];
+  }));
+  return {
+    cs, cols: g.cols, rows: g.rows, cells: g.cells, zoneCells: g.zones, box, zones: state.zones, objs,
+    jobs: new Map(state.jobs.map(j => [j.id, { name: j.name, steps: JSON.stringify([j.steps, !!j.loop]), freq: +j.freq || 0 }])),
+    rules: JSON.stringify(state.rules.map(r => [r.a, r.b, r.kind, r.dist])),
+    walk: JSON.stringify([+state.settings.aisle || 0, !!state.settings.diagonal, state.settings.walkwayLevel | 0])
+  };
+}
+// Lines saying what is different in B. Most important first; long lists are cut off and say how many more
+function differences(A, B) {
+  const lines = [], shown = 4, m = v => fmtSize(Math.round(v * 100) / 100);
+  const sameGrid = A.cols === B.cols && A.rows === B.rows && A.cs === B.cs;
+  // on a floor of another size, places are measured from the corner of the room
+  const off = d => (sameGrid ? { x: 0, y: 0 } : { x: d.box.x0 * d.cs, y: d.box.y0 * d.cs });
+  const oa = off(A), ob = off(B);
+  const areas = (d, o, test) => {
+    const set = new Set();
+    let n = 0;
+    for (let i = 0; i < d.cells.length; i++) if (test(i, d)) { n++; set.add(`${m((i % d.cols) * d.cs - o.x)},${m(Math.floor(i / d.cols) * d.cs - o.y)}`); }
+    return { area: n * d.cs * d.cs, set };
+  };
+  const moved = (a, b) => A.cs === B.cs && (a.set.size !== b.set.size || [...a.set].some(k => !b.set.has(k)));
+  const size = d => [(d.box.x1 - d.box.x0 + 1) * d.cs, (d.box.y1 - d.box.y0 + 1) * d.cs];
+  const [wa, da] = size(A), [wb, db] = size(B);
+  if (differs(wa, wb) || differs(da, db)) lines.push(`Room: ${sizeText(wa, da)} → ${sizeText(wb, db)}`);
+  if (A.cs !== B.cs) lines.push(`Grid squares: ${m(A.cs)} m → ${m(B.cs)} m`);
+  let floor = false;
+  for (const [name, is] of [['Green walkway', v => v === 4], ['Keep clear', v => v === 3], ['Walls and blocked', v => v === 2], ['Floor inside the room', v => FLOORISH(v)]]) {
+    const a = areas(A, oa, (i, d) => is(d.cells[i])), b = areas(B, ob, (i, d) => is(d.cells[i]));
+    if (differs(a.area, b.area)) lines.push(`${name}: ${m(a.area)} → ${m(b.area)} m²`);
+    else if (moved(a, b) && (name !== 'Floor inside the room' || !floor)) lines.push(`${name}: moved, still ${m(a.area)} m²`);
+    else continue;
+    floor = true;
+  }
+  const zoneOf = (d, o, z) => areas(d, o, i => d.zoneCells[i] === d.zones.indexOf(z) + 1);
+  for (const z of B.zones) {
+    const was = A.zones.find(x => x.id === z.id), b = zoneOf(B, ob, z);
+    if (!was) { lines.push(`Named area added: ${z.name} (${m(b.area)} m²)`); continue; }
+    const a = zoneOf(A, oa, was);
+    if (was.name !== z.name) lines.push(`Named area ${was.name} is now ${z.name}`);
+    if (differs(a.area, b.area)) lines.push(`Named area ${z.name}: ${m(a.area)} → ${m(b.area)} m²`);
+    else if (moved(a, b)) lines.push(`Named area ${z.name}: moved`);
+  }
+  for (const z of A.zones) if (!B.zones.some(x => x.id === z.id)) lines.push(`Named area taken away: ${z.name}`);
+
+  const added = [], gone = [], resized = [], renamed = [], shifted = [], turned = [];
+  for (const id of new Set([...B.objs.keys(), ...A.objs.keys()])) {
+    const a = A.objs.get(id), b = B.objs.get(id);
+    if (b && b.on && !(a && a.on)) added.push(b.name);
+    else if (a && a.on && !(b && b.on)) gone.push(a.name);
+    else if (a && a.on) {
+      const reshaped = a.size !== b.size || (A.cs === B.cs ? a.shape !== b.shape : false);
+      if (reshaped) resized.push(a.size !== b.size ? `${b.name} (${a.size} → ${b.size})` : b.name);
+      if (a.name !== b.name) renamed.push(`${a.name} is now ${b.name}`);
+      const turn = a.r !== b.r;
+      if (turn && !reshaped) turned.push(b.name);
+      // turning or resizing may shift the corner by up to half a square without it being moved
+      const dx = (b.x + b.w / 2) * B.cs - ob.x - ((a.x + a.w / 2) * A.cs - oa.x), dy = (b.y + b.h / 2) * B.cs - ob.y - ((a.y + a.h / 2) * A.cs - oa.y);
+      const still = a.x * A.cs - oa.x === b.x * B.cs - ob.x && a.y * A.cs - oa.y === b.y * B.cs - ob.y;
+      const room = turn || reshaped || A.cs !== B.cs ? Math.max(A.cs, B.cs) / 2 : 1e-6;
+      if (!still && (Math.abs(dx) > room + 1e-6 || Math.abs(dy) > room + 1e-6)) shifted.push(b.name);
+    }
+  }
+  // "2 × Bin, Press and 6 more moved"
+  const list = (head, names, more, together = true) => {
+    if (!names.length) return;
+    const count = new Map();
+    names.forEach(n => count.set(n, (count.get(n) || 0) + 1));
+    const groups = together ? [...count] : names.map(n => [n, 1]);
+    const first = groups.slice(0, shown), rest = names.length - first.reduce((s, g) => s + g[1], 0);
+    lines.push(`${head}: ${first.map(([n, c]) => (c > 1 ? `${c} × ${n}` : n)).join(', ')}${rest ? ` and ${rest} more ${more}` : ''}`);
+  };
+  list('Added', added, 'added');
+  list('Taken away', gone, 'taken away');
+  list('New size or shape', resized, 'resized');
+  list('Moved', shifted, 'moved');
+  list('Turned', turned, 'turned');
+  list('Renamed', renamed, 'renamed', false);
+
+  const newJobs = [], oldJobs = [], changed = [];
+  for (const [id, b] of B.jobs) {
+    const a = A.jobs.get(id);
+    if (!a) { newJobs.push(b.name); continue; }
+    const what = [a.name !== b.name && `was called ${a.name}`, a.steps !== b.steps && 'stops', a.freq !== b.freq && 'how often'].filter(Boolean);
+    if (what.length) changed.push(`${b.name} (${what.join(', ')})`);
+  }
+  for (const [id, a] of A.jobs) if (!B.jobs.has(id)) oldJobs.push(a.name);
+  list('New jobs', newJobs, 'new jobs', false);
+  list('Jobs taken away', oldJobs, 'jobs taken away', false);
+  list('Jobs changed', changed, 'jobs changed', false);
+  if (A.rules !== B.rules) lines.push('Placement rules changed');
+  if (A.walk !== B.walk) lines.push('Walking settings changed (walkway width, walkway rule or diagonal walking)');
+  return lines.length ? lines : ['Nothing has changed.'];
+}
+// What is different in `to` compared with `from` (sheet keys)
+function changeLines(from, to) {
+  const full = k => !k.startsWith('snap:') || !!snapFor(k)?.kept;
+  if (full(from) && full(to)) return differences(atKey(from, describe), atKey(to, describe));
+  // positions only: compare where things stood, on the floor and objects of the other side
+  const [old, other] = full(from) ? [to, from] : [from, to], sn = snapFor(old);
+  return atKey(other, map => {
+    const there = describe(map), here = describe(snapMap(sn));
+    const lines = old === from ? differences(here, there) : differences(there, here);
+    const lost = Object.keys(sn.pos).filter(id => !instList(map).some(i => i.id === id)).length;
+    if (lost) lines.unshift(`${lost} object${lost > 1 ? 's' : ''} in ‘${sn.name}’ ${lost > 1 ? 'have' : 'has'} since been deleted`);
+    return [`‘${sn.name}’ keeps positions only, so changes to the floor, jobs or sizes can’t be listed.`, ...lines.filter(l => l !== 'Nothing has changed.' || !lost)];
+  });
+}
+
+/* ---------- saving ---------- */
+function toastAct(msg, label, run) {
+  toast(msg);
+  const t = $('#toast'), b = document.createElement('button');
+  b.type = 'button'; b.className = 'btn sm'; b.textContent = label;
+  b.onclick = () => { t.classList.remove('show'); run(); };
+  t.append(b);
+  placeToast(t);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 10000);
+}
+async function renameLayout(id) {
+  const sn = state.snapshots.find(x => x.id === id); if (!sn) return;
+  const name = await dialog({ title: 'Rename saved layout', msg: 'Name', input: true, value: sn.name, okText: 'Rename' });
+  if (name === null || !state.snapshots.includes(sn)) return;
+  sn.name = name.trim() || sn.name;
+  refreshAll();
+}
 function saveSnapshotBase(name, silent) {
   const pos = currentMap();
   if (!Object.keys(pos).length) { if (!silent) toast('Place some objects first'); return null; }
-  if (!silent) pushUndo();
-  const sn = { id: uid(), name: name || 'Layout ' + (state.snapshots.length + 1), created: new Date().toISOString(), pos };
+  const sn = { id: uid(), name: name || 'Layout ' + (state.snapshots.length + 1), created: new Date().toISOString(), pos, kept: packNow() };
   state.snapshots.push(sn);
-  if (!silent) { refreshAll(); toast(`Saved “${sn.name}”. Rename it in the list.`); }
   return sn;
 }
 function saveSnapshot(name, silent) {
   const r = saveSnapshotBase(name, silent);
   if (r) {
     r.v8meta = { fingerprint: fingerprint(), issues: errorsOf(checkLayout()).length };
-    autosave();
+    if (silent) autosave();
+    else {
+      refreshAll();
+      toastAct(`Saved as “${r.name}”, under Saved layouts (steps 5 and 6). It keeps the floor, objects and jobs as they are now.`, 'Rename', () => renameLayout(r.id));
+    }
   }
   return r;
 }
 
+/* ---------- the list ---------- */
+function figuresFor(sn) {
+  const o = openedFor(sn);
+  return o.figures || (o.figures = inLayout(sn, () => {
+    const map = snapMap(sn), ev = evalFor(map);
+    return { total: measurable(ev) ? ev.total : null, off: ev.offTotal, dang: ev.dangTotal, hasWalk: ev.hasWalk, clear: ev.space.largest.area,
+      invalid: ev.invalid.length, placed: Object.keys(map).length - ev.invalid.length, draft: !!ev.isDraft, jobs: jobsKey(), jobCount: usableJobs().length, cs: state.grid.cellSize };
+  }));
+}
 function renderSnapshots() {
   const el = $('#snapList'); if (!el) return;
   if (!state.snapshots.length) { el.innerHTML = '<div class="empty">No saved layouts yet.</div>'; return; }
-  const cs = state.grid.cellSize, curK = mapKey(currentMap()), focus = document.activeElement;
+  const curK = mapKey(currentMap()), focus = document.activeElement;
   if (focus && focus.dataset && focus.dataset.snapname) return;   // don't redraw while typing a name
+  const now = state.snapshots.some(sn => sn.kept) ? nowKey() : null, jobsNow = jobsKey(), noJobs = !usableJobs().length;
   el.innerHTML = '';
   state.snapshots.forEach((sn, k) => {
-    const st = ui.snapStats[sn.id] || {}, isCur = mapKey(snapMap(sn)) === curK;
-    const noJobs = !usableJobs().length;
-    let val = st.total == null ? (noJobs ? '' : '<span class="muted">–</span>') : `<b>${fmtM(st.total * cs)} m</b>`;
-    if (st.total != null && ui.currentTotal != null && st.total > 0 && !isCur) {
-      const pct = (ui.currentTotal - st.total) / st.total * 100;
+    const st = ui.snapStats[sn.id] || {}, cs = st.cs || state.grid.cellSize;
+    const isCur = !st.stale && mapKey(posIn(sn)) === curK && (!sn.kept || contentKey(sn) === now);
+    const theirJobs = sn.kept ? st.jobCount : !noJobs;
+    const differ = !!sn.kept && st.jobs !== undefined && st.jobs !== jobsNow && (st.jobCount > 0 || !noJobs);
+    let val = st.total == null ? (theirJobs ? '<span class="muted">–</span> · ' : '') : `<b>${fmtM(st.total * cs)} m</b> per shift`;
+    if (st.total != null && ui.currentTotal != null && st.total > 0 && !isCur && !differ) {
+      const theirs = st.total * cs, mine = ui.currentTotal * state.grid.cellSize, pct = (mine - theirs) / theirs * 100;
       val += ` <span class="small ${pct <= 0 ? 'good' : 'bad'}" title="Current layout compared with this one">now ${pct <= 0 ? '▼' : '▲'}${Math.abs(pct).toFixed(0)}%</span>`;
     }
-    if(st.isDraft)val='<span class="amber">Can’t be compared: it has things to fix, or the objects or jobs have changed since</span>';
+    if (st.total != null) val += ' · ';
+    const notes = [
+      st.stale && 'Can’t be compared: the objects or jobs have changed since it was saved.',
+      st.draft && !st.stale && 'It has things to fix, so there is no walking figure.',
+      differ && JOBS_DIFFER
+    ].filter(Boolean);
     const d = new Date(sn.created);
     const row = document.createElement('div');
     row.className = 'snap' + (ui.preview && ui.preview.kind === 'snap' && ui.preview.id === sn.id ? ' on' : '');
     // the name has a line to itself, so it is never cut short by the buttons
     row.innerHTML = `<input type="text" value="${esc(sn.name)}" title="${esc(sn.name)}" data-snapname="1" aria-label="Layout name">
-      <div class="small muted" style="margin-top:3px">${val} <span class="muted">${val ? '/shift · ' : ''}${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>${isCur ? ' · <span class="good">same as current</span>' : ''}${st.isDraft ? '' : snapExtra(st)}${st.invalid ? ` · <span class="amber">${st.invalid} no longer fit</span>` : ''}</div>
-      <div class="row acts"><button class="btn sm" data-a="view" title="Look at this layout">${icon('eye')}Look</button><button class="btn sm" data-a="restore" title="Make this the current layout">Restore</button><button class="iconbtn" data-a="del" title="Delete this saved layout" aria-label="Delete this saved layout">${icon('trash')}</button></div>`;
+      <div class="small muted" style="margin-top:3px">${val}<span class="muted">${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>${isCur ? ' · <span class="good">same as current</span>' : ''}${snapExtra(st)}${st.invalid ? ` · <span class="amber">${st.invalid} no longer fit</span>` : ''}</div>` +
+      notes.map(n => `<div class="small amber">${n}</div>`).join('') +
+      (sn.kept ? '' : '<div class="small muted"><b>Positions only.</b> Saved by an earlier version: it keeps where things stood, not the floor or jobs.</div>') +
+      `<div class="row acts"><button class="btn sm" data-a="view" title="Look at this layout">${icon('eye')}Look</button><button class="btn sm" data-a="restore" title="Make this the current layout">Restore</button><button class="iconbtn" data-a="del" title="Delete this saved layout" aria-label="Delete this saved layout">${icon('trash')}</button></div>`;
     const inp = row.querySelector('input');
-    inp.onchange = () => { pushUndo(); sn.name = inp.value.trim() || 'Saved layout'; autosave(); renderSnapshots(); };
+    inp.onchange = () => { sn.name = inp.value.trim() || 'Saved layout'; autosave(); renderSnapshots(); };
     inp.onkeydown = e => { if (e.key === 'Enter') inp.blur(); };
     row.querySelector('[data-a=view]').onclick = () => previewSnapshot(sn.id);
     row.querySelector('[data-a=restore]').onclick = () => restoreSnapshot(sn.id);
-    row.querySelector('[data-a=del]').onclick = async () => { if (!await ask(`Delete saved layout “${sn.name}”?`)) return; pushUndo(); if (ui.preview && ui.preview.id === sn.id) exitPreview(true); state.snapshots.splice(k, 1); refreshAll(); };
+    row.querySelector('[data-a=del]').onclick = () => deleteSnapshot(sn.id);
     el.appendChild(row);
   });
 }
 function snapExtra(st) {
-  const cs = state.grid.cellSize, bits = [];
+  const cs = st.cs || state.grid.cellSize, bits = [];
   if (st.total != null && st.hasWalk && st.total > 0) bits.push(`${Math.round((1 - st.off / st.total) * 100)}% on walkways (${fmtM(st.off * cs)} m off)`);
   if (st.total != null && st.dang > 1e-9) bits.push(`<span class="bad">${fmtM(st.dang * cs)} m in exclusion zones</span>`);
   if (st.clear != null) bits.push(`clear ${fmtM(st.clear * cs * cs)} m²`);
   return bits.length ? '<br>' + bits.join(' · ') : '';
 }
+async function deleteSnapshot(id) {
+  const sn = state.snapshots.find(x => x.id === id); if (!sn) return;
+  if (!await ask(`Delete saved layout “${sn.name}”?`, { okText: 'Delete', danger: true })) return;
+  const at = state.snapshots.indexOf(sn), project = proj.id;
+  if (at < 0) return;
+  if (ui.preview && ui.preview.id === sn.id) exitPreview();
+  state.snapshots.splice(at, 1);
+  refreshAll();
+  toastAct(`Deleted “${sn.name}”.`, 'Bring it back', () => {
+    if (proj.id !== project || state.snapshots.some(x => x.id === sn.id)) return toast('That was in another project, so it can’t be brought back here.');
+    state.snapshots.splice(Math.min(at, state.snapshots.length), 0, sn);
+    refreshAll();
+    toast(`“${sn.name}” is back.`);
+  });
+}
+
+/* ---------- looking and restoring ---------- */
 function previewSnapshot(id) {
   const sn = state.snapshots.find(x => x.id === id); if (!sn) return;
   if (ui.placing) stopPlacing();
-  ui.preview = { kind: 'snap', id, map: snapMap(sn) };
+  if (ui.bgTool) setBgTool(null);
+  ui.preview = { kind: 'snap', id, map: posIn(sn) };
   ui.selected = null;
-  const st = ui.snapStats[id] || {};
-  $('#previewText').innerHTML = `Viewing saved layout <b>${esc(sn.name)}</b>` + (st.total != null ? ` · ${fmtM(st.total * state.grid.cellSize)} m walking per shift` : '');
+  selection.clear();
+  markBase();
+  $('#previewText').innerHTML = previewWords(sn);
   $('#pvApply').textContent = 'Restore this layout';
-  $('#previewBanner').classList.remove('hidden');
-  updateSelTools(); renderResults(); renderSnapshots(); scheduleEval(); render();
+  $('#pvChanges').textContent = '';
+  $('#previewBanner').classList.remove('hidden', 'part');
+  updateSelTools(); renderResults(); renderSnapshots(); evalNow();
 }
-function restoreSnapshot(id) {
+function previewWords(sn) {
+  const st = ui.snapStats[sn.id] || (sn.kept ? figuresFor(sn) : {});
+  return `Viewing saved layout <b>${esc(sn.name)}</b>` + (st.total != null ? ` · ${fmtM(st.total * (st.cs || state.grid.cellSize))} m walking per shift` : '') + (sn.kept ? '' : ' · positions only');
+}
+// under the banner: what has changed between the saved layout and now
+function renderBanner() {
+  const sn = ui.preview && ui.preview.kind === 'snap' && state.snapshots.find(x => x.id === ui.preview.id);
+  $('#previewBanner').classList.toggle('saved', !!sn);
+  if (!sn) return;
+  $('#previewText').innerHTML = previewWords(sn);
+  const st = ui.snapStats[sn.id] || {}, key = 'snap:' + sn.id;
+  const notes = [sn.kept && st.jobs !== jobsKey() && (st.jobCount || usableJobs().length) && JOBS_DIFFER, state.bg && sn.kept && 'The site plan picture is not kept with a saved layout.'].filter(Boolean);
+  $('#pvChanges').innerHTML = `<b>Changed since then</b><ul>${changeLines(key, 'current').map(l => `<li>${esc(l)}</li>`).join('')}</ul>` + notes.map(n => `<div class="amber">${n}</div>`).join('');
+}
+async function restoreSnapshot(id) {
   const sn = state.snapshots.find(x => x.id === id); if (!sn) return;
+  const whole = !!sn.kept && contentKey(sn) !== nowKey();
+  if (whole && restoreDrops(sn)) {
+    const map = posIn(sn), could = state.instances.some(i => map[i.id] && (!i.placed || i.x !== map[i.id].x || i.y !== map[i.id].y || i.r !== map[i.id].r));
+    const lines = changeLines('snap:' + sn.id, 'current').map(l => '• ' + l).join('\n');
+    const answer = await dialog({ title: `Restore “${sn.name}”?`, okText: 'Restore everything', otherText: could ? 'Just move things back' : null,
+      msg: `Changed since it was saved:\n${lines}\n\nRestore everything puts the floor, objects and jobs back as they were, so these changes go. Undo brings them back.` });
+    if (answer === null || !state.snapshots.includes(sn)) return;
+    if (answer === 'other') return moveBack(sn);
+  }
+  if (!whole) return restorePositions(sn);
+  pushUndo();
+  const s = openKept(sn.kept, sn.pos), was = state.grid, bg = state.bg;
+  const k = was.cellSize / s.grid.cellSize;
+  s.name = state.name;
+  s.bg = bg ? { ...bg, x: bg.x * k, y: bg.y * k } : null;
+  s.snapshots = state.snapshots;
+  const { aisle, diagonal, walkwayLevel, goal } = s.settings;
+  s.settings = { ...state.settings, aisle, diagonal, walkwayLevel, goal };
+  loadState(s, { fit: was.cols !== s.grid.cols || was.rows !== s.grid.rows });
+  toast(`Restored “${sn.name}” as it was · Ctrl+Z to undo`);
+}
+// move what is still here back to where it stood. Things added since stay where they are
+function moveBack(sn) {
+  pushUndo();
+  const had = new Set(sn.kept.instances.map(i => i.id));
+  state.instances.forEach(it => { const p = sn.pos[it.id]; if (p) Object.assign(it, { x: p.x, y: p.y, r: p.r, placed: true }); else if (had.has(it.id)) { it.placed = false; it.pinned = false; } });
+  refreshAll();
+  toast(`Things are back where they were in “${sn.name}” · Ctrl+Z to undo`);
+}
+function restorePositions(sn) {
   pushUndo();
   state.instances.forEach(it => { const p = sn.pos[it.id]; if (p) { it.x = p.x; it.y = p.y; it.r = p.r; it.placed = true; } else { it.placed = false; it.pinned = false; } });
   ui.preview = null; $('#previewBanner').classList.add('hidden');
@@ -5339,8 +5743,8 @@ function exportSources() {
 function mapFor(key) {
   if (key === 'current') return currentMap();
   if (key.startsWith('opt:')) return resultMap(+key.slice(4));
-  const sn = state.snapshots.find(x => 'snap:' + x.id === key);
-  return sn ? snapMap(sn) : {};
+  const sn = snapFor(key);
+  return sn ? posIn(sn) : {};
 }
 const labelFor = key => (exportSources().find(o => o.key === key) || { label: key }).label.replace(/^Saved: /, '');
 function contentBBox() {
@@ -5357,24 +5761,27 @@ function openExport() {
   let main = 'current';
   if (ui.preview && ui.preview.kind === 'opt') main = 'opt:' + ui.preview.idx;
   // only ever compared with something of their own choosing
-  const befores = state.snapshots.filter(sn => ownBefore(sn) && mapKey(snapMap(sn)) !== mapKey(mapFor(main)));
+  const same = sn => main === 'current' ? sameAsNow(sn) : mapKey(posIn(sn)) === mapKey(mapFor(main)) && (!sn.kept || contentKey(sn) === nowKey());
+  const befores = state.snapshots.filter(sn => ownBefore(sn) && !same(sn));
   const before = befores.length ? 'snap:' + befores[befores.length - 1].id : '';
   $('#exMain').innerHTML = opt(main);
   $('#exBefore').innerHTML = '<option value="">Nothing (single layout)</option>' + opt(before);
   $('#exTitle').value = state.name;
   $('#exPlan').disabled = !state.bg; $('#exPlan').checked = !!state.bg && ui.showPlan;
+  $('#exChanges').disabled = !before;
   openModal('#expModal');
   updateExportPreview();
 }
 function exportOpts() {
   return { main: $('#exMain').value, before: $('#exBefore').value || null, title: $('#exTitle').value.trim() || state.name,
-    paths: $('#exPaths').checked, zones: $('#exZones').checked, grid: $('#exGrid').checked, plan: $('#exPlan').checked, legend: $('#exLegend').checked, clear: $('#exClear').checked, sizes: $('#exSizes').checked, gaps: $('#exGaps').checked };
+    paths: $('#exPaths').checked, zones: $('#exZones').checked, grid: $('#exGrid').checked, plan: $('#exPlan').checked, legend: $('#exLegend').checked, clear: $('#exClear').checked, sizes: $('#exSizes').checked, gaps: $('#exGaps').checked, changes: $('#exChanges').checked };
 }
 let exTimer = null;
 function updateExportPreview() {
   clearTimeout(exTimer);
   exTimer = setTimeout(() => {
     const o = exportOpts();
+    $('#exChanges').disabled = !o.before || o.before === o.main;
     if (o.before === o.main) { $('#exInfo').innerHTML = '<span class="amber">“Compare with” is the same layout. Pick another, or choose Nothing.</span>'; }
     $('#exWarn').textContent = exportWarning(o);
     const c = composeExport(o), p = $('#exPrev');
@@ -5384,17 +5791,48 @@ function updateExportPreview() {
     ui.lastExport = c;
   }, 60);
 }
+// Each picture on the sheet is drawn and measured in its own setting: a saved layout on its own floor with its own objects and jobs
+function sheetPanel(key, o) {
+  const sn = key.startsWith('snap:') ? snapFor(key) : null;
+  const had = inLayout(sn, () => state.jobs.length > 0);
+  const run = fn => inLayout(sn, () => {
+    const jobs = state.jobs;
+    if (o.noComparison) state.jobs = [];   // no walking figures, so no jobs
+    try { return fn(); } finally { state.jobs = jobs; }
+  });
+  return run(() => {
+    const map = mapFor(key), ev = evalFor(map), bb = contentBBox(), drawn = instList(map).filter(i => map[i.id]).map(i => typeOf(i));
+    return {
+      key, map, ev, run, bb, jobsLeftOut: !!o.noComparison && had, bw: bb.x1 - bb.x0 + 1, bh: bb.y1 - bb.y0 + 1, cs: state.grid.cellSize, jobs: state.jobs, types: state.types, zones: state.zones,
+      total: measurable(ev) ? ev.total : null, jobsKey: jobsKey(), sizes: o.sizes ? sizeRows(map) : null,
+      walk: hasWalkCells(), offdash: hasWalkCells() && walkLevel() > 0, narrow: walkK() > 1 || hasWalkCells(), narrowM: walkK() * state.grid.cellSize,
+      danger: state.types.some(t => t.qty > 0 && (t.danger || []).length), room: state.types.some(t => t.qty > 0 && t.clear), used: drawn.length
+    };
+  });
+}
 function composeExportBase(o) {
   const cs = state.grid.cellSize, keys = o.before && o.before !== o.main ? [o.before, o.main] : [o.main];
-  const panels = keys.map((k, i) => { const map = mapFor(k), ev = evalFor(map); return { key: k, map, ev, label: labelFor(k), role: keys.length > 1 ? (i ? 'After' : 'Before') : '', total: measurable(ev) ? ev.total : null }; });
-  const bb = contentBBox(), bw = bb.x1 - bb.x0 + 1, bh = bb.y1 - bb.y0 + 1;
-  const px = Math.max(6, Math.min(40, Math.floor((keys.length > 1 ? 820 : 1400) / bw)));
-  const pw = bw * px, ph = bh * px, M = 36, GAP = 40, HEAD = 88, PT = o.sizes ? 94 : 72, SB = 40;
-  const W = Math.max(1100, M * 2 + pw * keys.length + GAP * (keys.length - 1));
+  const panels = keys.map((k, i) => Object.assign(sheetPanel(k, o), { label: labelFor(k), role: keys.length > 1 ? (i ? 'After' : 'Before') : '' }));
+  const two = keys.length > 1, main = panels[panels.length - 1];
+  // both pictures at one scale
+  const fine = Math.min(...panels.map(p => p.cs)), across = Math.max(...panels.map(p => p.bw * p.cs / fine));
+  const unit = Math.max(6, Math.min(40, Math.floor((two ? 820 : 1400) / across + 1e-9))) / fine;
+  panels.forEach(p => { p.px = +(unit * p.cs).toFixed(4); p.pw = Math.ceil(p.bw * p.px); p.ph = Math.ceil(p.bh * p.px); });
+  const ph = Math.max(...panels.map(p => p.ph)), M = 36, GAP = 40, HEAD = 88, PT = o.sizes ? 94 : 72, SB = 40;
+  const totalW = panels.reduce((s, p) => s + p.pw, 0) + GAP * (keys.length - 1);
+  const W = Math.max(1100, M * 2 + totalW);
   const tmp = document.createElement('canvas').getContext('2d');
-  const legend = o.legend ? buildLegend(panels, tmp) : null;
-  const sizes = o.sizes ? sizeRows(panels[panels.length - 1].map) : null, table = sizes?.length ? sizeTableHeight(sizes) : 0;
-  const H = HEAD + 20 + PT + ph + SB + (legend ? legend.h + 16 : 0) + table + 34;
+  const changes = two && o.changes ? changeBlock(changeLines(o.before, o.main), W - 2 * M, tmp) : null;
+  const jobsDiffer = two && !o.noComparison && panels[0].jobsKey !== main.jobsKey;
+  const legend = o.legend ? buildLegend(panels, jobsDiffer) : null;
+  // one table of sizes, or one for each side when they differ
+  const tables = [];
+  if (main.sizes?.length) {
+    const both = two && JSON.stringify(panels[0].sizes) !== JSON.stringify(main.sizes);
+    for (const p of both ? [main, panels[0]] : [main]) if (p.sizes.length) tables.push({ rows: p.sizes, h: sizeTableHeight(p.sizes), head: 'SIZES AND NUMBERS' + (two ? ` (${p === main ? '' : 'Before: '}${p.label})` : '') });
+  }
+  const table = tables.reduce((s, t) => s + t.h, 0);
+  const H = HEAD + 20 + PT + ph + SB + (changes ? changes.h : 0) + (legend ? legend.h + 16 : 0) + table + 34;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const G = c.getContext('2d');
   G.fillStyle = '#fff'; G.fillRect(0, 0, W, H);
@@ -5407,37 +5845,39 @@ function composeExportBase(o) {
   const k = walkK();
   const hw = panels[0].ev.hasWalk, lvl = walkLevel();
   G.fillText(`5S layout · ${new Date().toLocaleDateString()} · 1 grid cell = ${cs} m · walkways ≥ ${fmtM(k * cs)} m · ${state.settings.diagonal ? 'diagonal walking' : 'grid walking'}${hw ? ' · walkway rule: ' + WALK_LEVELS[lvl].name : ''}`, M, 68, W * 0.55);
-  const a2 = cs * cs, onPct = ev => ev.total > 0 ? Math.round((1 - ev.offTotal / ev.total) * 100) + '%' : '–';
+  const onPct = ev => ev.total > 0 ? Math.round((1 - ev.offTotal / ev.total) * 100) + '%' : '–';
   const spaceHead = resolveGoal() === 'space' || panels.some(p => p.total == null);
-  if (keys.length > 1 && !o.noComparison) {
+  if (two && !o.noComparison) {
     const [b, a] = panels;
     let big = '', small = '', good = true;
-    if (!spaceHead && b.total > 0 && a.total != null) {
-      const pct = (a.total - b.total) / b.total * 100;
+    if (!spaceHead && b.total > 0 && a.total != null && !jobsDiffer) {
+      const was = b.total * b.cs, is = a.total * a.cs, pct = (is - was) / was * 100;
       good = pct <= 0; big = `Walking ${pct <= 0 ? '▼' : '▲'} ${Math.abs(pct).toFixed(0)}%`;
-      small = `${fmtM(b.total * cs)} m → ${fmtM(a.total * cs)} m per shift`;
+      small = `${fmtM(was)} m → ${fmtM(is)} m per shift`;
       if (hw) small += ` · on walkways ${onPct(b.ev)} → ${onPct(a.ev)}`;
-      if (b.ev.dangTotal > 1e-9 || a.ev.dangTotal > 1e-9) small += ` · exclusion zones ${fmtM(b.ev.dangTotal * cs)} → ${fmtM(a.ev.dangTotal * cs)} m`;
+      if (b.ev.dangTotal > 1e-9 || a.ev.dangTotal > 1e-9) small += ` · exclusion zones ${fmtM(b.ev.dangTotal * b.cs)} → ${fmtM(a.ev.dangTotal * a.cs)} m`;
     } else {
-      const c0 = b.ev.space.largest.area, c1 = a.ev.space.largest.area;
+      const c0 = b.ev.space.largest.area * b.cs * b.cs, c1 = a.ev.space.largest.area * a.cs * a.cs;
       if (c0 > 0) { const pct = (c1 - c0) / c0 * 100; good = pct >= 0; big = `Clear area ${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct).toFixed(0)}%`; }
-      small = `Largest clear area ${fmtM(c0 * a2)} → ${fmtM(c1 * a2)} m² · dead space ${fmtM(b.ev.space.dead * a2)} → ${fmtM(a.ev.space.dead * a2)} m²`;
+      small = `Largest clear area ${fmtM(c0)} → ${fmtM(c1)} m² · dead space ${fmtM(b.ev.space.dead * b.cs * b.cs)} → ${fmtM(a.ev.space.dead * a.cs * a.cs)} m²`;
     }
     G.textAlign = 'right';
     if (big) { G.fillStyle = good ? '#86efac' : '#fca5a5'; G.font = '700 28px Segoe UI, Arial, sans-serif'; G.fillText(big, W - M, 42); }
     G.fillStyle = '#d1d5db'; G.font = '14px Segoe UI, Arial, sans-serif';
-    G.fillText(small, W - M, 68, W * 0.44);
+    if (jobsDiffer) { G.fillStyle = '#fcd34d'; G.fillText('The jobs differ, so the walking totals aren’t like for like.', W - M, 68, W * 0.44); if (!big) G.fillText(small, W - M, 42, W * 0.44); }
+    else G.fillText(small, W - M, 68, W * 0.44);
     G.textAlign = 'left';
   }
   // panels
-  const totalW = pw * keys.length + GAP * (keys.length - 1), y0 = HEAD + 20;
+  const y0 = HEAD + 20;
   let x = Math.round((W - totalW) / 2);
-  for (const p of panels) {
+  for (const p of panels) p.run(() => {
+    const { pw, px, bb } = p, cs = p.cs, a2 = cs * cs;
     G.fillStyle = '#111827'; G.font = '700 18px Segoe UI, Arial, sans-serif';
     G.fillText((p.role ? p.role + ': ' : '') + p.label, x, y0 + 20, pw);
     G.fillStyle = '#4b5563'; G.font = '14px Segoe UI, Arial, sans-serif';
     const pe = p.ev, L = pe.space.largest;
-    let st = p.total != null ? `${fmtM(p.total * cs)} m walking per shift` : state.jobs.length ? 'Walking not measurable (unplaced or blocked objects)' : 'No jobs';
+    let st = p.total != null ? `${fmtM(p.total * cs)} m walking per shift` : p.jobsLeftOut ? 'Walking figures left out: see the foot of the sheet' : state.jobs.length ? 'Walking not measurable (unplaced or blocked objects)' : 'No jobs';
     if (p.total != null && pe.hasWalk) st += ` · ${onPct(pe)} on walkways (${fmtM(pe.offTotal * cs)} m off)`;
     if (p.total != null && pe.dangTotal > 1e-9) st += ` · ${fmtM(pe.dangTotal * cs)} m through exclusion zones`;
     let st2 = `Largest clear area ${L.area ? `${fmtM(L.w * cs)} × ${fmtM(L.h * cs)} m (${fmtM(L.area * a2)} m²)` : '–'} · dead space ${fmtM(pe.space.dead * a2)} m² · floor used ${Math.round(pe.space.usedPct * 100)}%`;
@@ -5446,21 +5886,48 @@ function composeExportBase(o) {
     if (pe.unreachable.length) st2 += ` · ${pe.unreachable.length} can’t be reached`;
     G.fillText(st, x, y0 + 40, pw);
     G.fillText(st2, x, y0 + 58, pw);
-    G.save(); G.translate(x, y0 + PT); G.beginPath(); G.rect(0, 0, pw, ph); G.clip(); G.translate(-bb.x0 * px, -bb.y0 * px);
+    G.save(); G.translate(x, y0 + PT); G.beginPath(); G.rect(0, 0, pw, p.ph); G.clip(); G.translate(-bb.x0 * px, -bb.y0 * px);
     drawScene(G, px, { items: itemsFor(p.map, false), ev: p.ev, paths: o.paths, zones: o.zones, grid: o.grid, plan: o.plan, clear: o.clear });
     if (o.gaps) drawGaps(G, px, itemsFor(p.map, false));
     G.restore();
     if (o.sizes) drawRoomSize(G, x, y0 + PT, px, bb);
-    G.strokeStyle = '#9ca3af'; G.lineWidth = 1; G.strokeRect(x + 0.5, y0 + PT + 0.5, pw - 1, ph - 1);
-    scaleBar(G, x, y0 + PT + ph + 22, px, pw);
+    G.strokeStyle = '#9ca3af'; G.lineWidth = 1; G.strokeRect(x + 0.5, y0 + PT + 0.5, pw - 1, p.ph - 1);
+    scaleBar(G, x, y0 + PT + p.ph + 22, px, pw);
     x += pw + GAP;
-  }
-  if (legend) legend.draw(G, M, y0 + PT + ph + SB + 8, W - 2 * M);
-  if (table) drawSizeTable(G, M, y0 + PT + ph + SB + (legend ? legend.h + 16 : 0) + 4, W - 2 * M, sizes,
-    'SIZES AND NUMBERS' + (keys.length > 1 ? ` (${panels[1].label})` : ''), o.gaps);
+  });
+  let y = y0 + PT + ph + SB;
+  if (changes) { changes.draw(G, M, y); y += changes.h; }
+  if (legend) { legend.draw(G, M, y + 8, W - 2 * M); y += legend.h + 16; }
+  for (const t of tables) { drawSizeTable(G, M, y + 4, W - 2 * M, t.rows, t.head, o.gaps); y += t.h; }
   G.fillStyle = '#9ca3af'; G.font = '11px Segoe UI, Arial, sans-serif'; G.textAlign = 'left';
   G.fillText('Generated with the 5S Layout Planner. Walking distances follow walkable paths between operator spaces, weighted by job frequency.', M, H - 14);
   return c;
+}
+// The "What changed" list, in two columns. Long lines wrap rather than being squeezed
+function changeBlock(lines, w, M) {
+  const RH = 19, col = (w - 24) / 2;
+  M.font = '13px Segoe UI, Arial, sans-serif';
+  const rows = [];
+  for (const line of lines) {
+    let row = '• ';
+    for (const word of line.split(' ')) {
+      const next = row.trim() === '•' ? row + word : row + ' ' + word;
+      if (M.measureText(next).width > col && row.trim() !== '•') { rows.push(row); row = '   ' + word; } else row = next;
+    }
+    rows.push(row);
+  }
+  // down the first column then the second, breaking only between lines
+  let half = Math.ceil(rows.length / 2);
+  while (half < rows.length && !rows[half].startsWith('•')) half++;
+  const h = 34 + Math.max(half, 1) * RH;
+  return { h, rows, draw(G, x, y) {
+    G.textBaseline = 'middle'; G.textAlign = 'left';
+    G.fillStyle = '#4b5563'; G.font = '700 12px Segoe UI, Arial, sans-serif';
+    G.fillText('WHAT CHANGED (Before → After)', x, y + 8);
+    G.fillStyle = '#111827'; G.font = '13px Segoe UI, Arial, sans-serif';
+    rows.forEach((r, i) => G.fillText(r, x + (i < half ? 0 : col + 24), y + 30 + (i < half ? i : i - half) * RH, col));
+    G.textBaseline = 'alphabetic';
+  } };
 }
 // Problems that don't stop the figures, but make "Everything fits" wrong
 function otherProblems(ev) {
@@ -5476,22 +5943,15 @@ function composeExport(o) {
   const sayZones = n => n ? `${n} exclusion zone${n > 1 ? 's cover' : ' covers'} a walkway or keep-clear area` : 'no exclusion zone covers a walkway or keep-clear area';
   const warning = !zones.some(n => n) ? ''
     : zones.length > 1 ? `Before: ${sayZones(zones[0])}. After: ${sayZones(zones[1])}.` : `${sayZones(zones[0])}. Sort this out before using the layout.`;
-  const other = otherProblems(evalFor(mapFor(o.main)));   // of the last picture: the plan itself
+  const other = otherProblems(atKey(o.main, evalFor));   // of the last picture: the plan itself
   const stale = 'The objects or jobs have changed since a layout was saved, so the walking figures are left out.';
   const changed = keys.some(k => {
     if (!k.startsWith('snap:')) return false;
     const sn = state.snapshots.find(s => 'snap:' + s.id === k);
-    return sn?.v8meta && !sameModel(sn.v8meta);
+    return sn?.v8meta && !sn.kept && !sameModel(sn.v8meta);
   });
-  // The original compositor must not show a reduction percentage for a conflicting baseline.
-  const saved = state.jobs;
-  if (issues.length || changed) state.jobs = [];
-  let base;
-  try {
-    base = composeExportBase({ ...o, noComparison: !!(issues.length || changed) });
-  } finally {
-    state.jobs = saved;
-  }
+  // no walking figures, and no percentage, against a baseline that can't be trusted
+  const base = composeExportBase({ ...o, noComparison: !!(issues.length || changed) });
   const out = document.createElement('canvas');
   out.width = base.width;
   out.height = base.height + 70;
@@ -5525,20 +5985,27 @@ function scaleBar(G, x, y, px, maxW) {
   G.fillText(`${L} m`, x + len + 8, y + 1);
   G.textBaseline = 'alphabetic';
 }
-function buildLegend(panels, M) {
-  const cs = state.grid.cellSize, RH = 22, two = panels.length > 1;
-  const jobs = state.jobs.map((j, k) => ({ j, vals: panels.map(p => p.ev.jobs[k]) }));
-  const objs = state.types.filter(t => t.qty > 0);
+function buildLegend(panels, jobsDiffer) {
+  const RH = 22, two = panels.length > 1, main = panels[panels.length - 1], others = panels.slice(0, -1);
+  // everything on either side, the side being shown first
+  const union = pick => [...new Map([main, ...others].flatMap(p => pick(p)).reverse().map(x => [x.id, x])).values()].reverse();
+  const order = pick => { const all = union(pick), mine = pick(main).map(x => x.id); return [...mine.map(id => all.find(x => x.id === id)), ...all.filter(x => !mine.includes(x.id))]; };
+  const jobs = order(p => p.jobs).map(j => ({ j, vals: panels.map(p => { const k = p.jobs.findIndex(x => x.id === j.id); return k < 0 ? null : { v: p.ev.jobs[k], cs: p.cs }; }) }));
+  const objs = order(p => p.types.filter(t => t.qty > 0)).map(t => {
+    const was = two && panels[0].types.find(x => x.id === t.id && x.qty > 0), here = main.types.some(x => x.id === t.id && x.qty > 0);
+    return { t, qty: !here ? `×${t.qty} (before only)` : was && was.qty !== t.qty ? `×${was.qty} → ×${t.qty}` : `×${t.qty}` };
+  });
+  const zones = order(p => p.zones), any = k => panels.some(p => p[k]);
   const key = [['wall', 'Wall / blocked'], ['clear', 'Keep clear'], ['wallside', 'Against-wall edge']];
-  const hw = hasWalkCells(), anyDanger = state.types.some(t => t.qty > 0 && (t.danger || []).length);
+  const hw = any('walk'), anyDanger = any('danger');
   if (hw) key.push(['walk', 'Green walkway']);
   if (anyDanger) key.push(['danger', 'Exclusion zone']);
-  if (state.types.some(t => t.qty > 0 && t.clear)) key.push(['room', 'Space to keep clear']);
-  if (walkK() > 1 || hw) key.push(['narrow', `Too narrow to walk (< ${fmtM(walkK() * cs)} m)`]);
+  if (any('room')) key.push(['room', 'Space to keep clear']);
+  if (any('narrow')) key.push(['narrow', `Too narrow to walk (< ${fmtM(main.narrowM)} m)`]);
   key.push(['path', 'Walking path (thicker = more often)']);
-  if (hw && walkLevel() > 0) key.push(['offdash', 'Off walkway (dashed)']);
+  if (any('offdash')) key.push(['offdash', 'Off walkway (dashed)']);
   if (anyDanger) key.push(['dangpath', 'Through exclusion zone (red dashed)']);
-  const zk = state.zones.length + key.length + (state.zones.length ? 1 : 0);
+  const zk = zones.length + key.length + (zones.length ? 1 : 0);
   const rows = Math.max(jobs.length, objs.length, zk, 1);
   const h = 30 + rows * RH;
   const draw = (G, x, y, w) => {
@@ -5547,34 +6014,34 @@ function buildLegend(panels, M) {
     G.fillStyle = '#f9fafb'; G.fillRect(x - 12, y - 8, w + 24, h + 8);
     G.textBaseline = 'middle'; G.textAlign = 'left';
     G.fillStyle = '#6b7280'; G.font = '700 12px Segoe UI, Arial, sans-serif';
-    G.fillText(two ? 'JOBS (m per shift, before → after)' : 'JOBS (m per shift)', cx[0], y + 8);
+    G.fillText(two ? `JOBS (m per shift, before → after${jobsDiffer ? '; the jobs differ' : ''})` : 'JOBS (m per shift)', cx[0], y + 8);
     G.fillText('OBJECTS', cx[1], y + 8);
-    G.fillText(state.zones.length ? 'AREAS & KEY' : 'KEY', cx[2], y + 8);
+    G.fillText(zones.length ? 'AREAS & KEY' : 'KEY', cx[2], y + 8);
     G.font = '13px Segoe UI, Arial, sans-serif';
     jobs.forEach((r, i) => {
       const yy = y + 30 + i * RH;
       G.strokeStyle = r.j.color; G.lineWidth = 4; G.lineCap = 'round'; G.beginPath(); G.moveTo(cx[0], yy); G.lineTo(cx[0] + 20, yy); G.stroke(); G.lineCap = 'butt';
       G.fillStyle = '#111827'; G.fillText(`${r.j.name}  ${oftenWords(r.j)}`, cx[0] + 28, yy, cw[0] - (hw ? (two ? 270 : 170) : 170));
-      const txt = r.vals.map(v => v && v.total !== undefined ? fmtM(v.total * cs) + ' m' + (hw ? ` (${fmtM(v.offTotal * cs)} off)` : '') + (v.dang > 1e-9 ? ` ⚠${fmtM(v.dangTotal * cs)}` : '') : '–').join(' → ');
+      const txt = r.vals.map(x => { const v = x && x.v; return v && v.total !== undefined ? fmtM(v.total * x.cs) + ' m' + (hw ? ` (${fmtM(v.offTotal * x.cs)} off)` : '') + (v.dang > 1e-9 ? ` ⚠${fmtM(v.dangTotal * x.cs)}` : '') : '–'; }).join(' → ');
       G.textAlign = 'right'; G.fillStyle = '#374151'; G.fillText(txt, cx[0] + cw[0] - 20, yy); G.textAlign = 'left';
     });
-    objs.forEach((t, i) => {
-      const yy = y + 30 + i * RH, z = state.zones[zoneIndex(t.zoneId) - 1];
+    objs.forEach(({ t, qty }, i) => {
+      const yy = y + 30 + i * RH, z = zones.find(z => z.id === t.zoneId);
       G.fillStyle = t.color; G.fillRect(cx[1], yy - 7, 14, 14);
       if ((t.wall || []).length) { G.fillStyle = '#111827'; G.fillRect(cx[1], yy - 7, 14, 3); }
       G.fillStyle = '#111827';
-      let s = `${t.name} ×${t.qty}`;
+      let s = `${t.name} ${qty}`;
       if (z) s += ` · ${t.zoneStrict ? 'in' : 'prefers'} ${z.name}`;
       G.fillText(s, cx[1] + 22, yy, cw[1] - 30);
     });
     let i = 0;
-    state.zones.forEach(z => {
+    zones.forEach(z => {
       const yy = y + 30 + (i++) * RH;
       G.globalAlpha = 0.25; G.fillStyle = z.color; G.fillRect(cx[2], yy - 7, 14, 14); G.globalAlpha = 1;
       G.strokeStyle = z.color; G.lineWidth = 2; G.strokeRect(cx[2] + 1, yy - 6, 12, 12);
       G.fillStyle = '#111827'; G.fillText(z.name, cx[2] + 22, yy, cw[2] - 30);
     });
-    if (state.zones.length) i++;
+    if (zones.length) i++;
     key.forEach(([kd, label]) => {
       const yy = y + 30 + (i++) * RH;
       if (kd === 'wall') { G.fillStyle = '#4b5563'; G.fillRect(cx[2], yy - 7, 14, 14); }
@@ -5759,7 +6226,7 @@ function exportWarning(o) {
   const a = two ? things(o.before) : 0, b = things(o.main);
   if (a) out.push(`The ‘Before’ has ${many(a)}.`);
   if (b) out.push(`This layout has ${many(b)}.`);
-  const stale = [o.main, ...(two ? [o.before] : [])].some(k => { const sn = state.snapshots.find(s => 'snap:' + s.id === k); return sn?.v8meta && !sameModel(sn.v8meta); });
+  const stale = [o.main, ...(two ? [o.before] : [])].some(k => { const sn = state.snapshots.find(s => 'snap:' + s.id === k); return sn?.v8meta && !sn.kept && !sameModel(sn.v8meta); });
   if (a || b) out.push('The sheet will be marked as a rough draft, without walking figures.');
   else if (stale) out.push('The objects or jobs have changed since a layout was saved, so the sheet leaves out the walking figures.');
   return out.join(' ');
@@ -5836,7 +6303,7 @@ function wire() {
   $('#btnSnap').onclick = () => saveSnapshot(null, false);
   // export / print
   $('#btnExportImg').onclick = openExport;
-  ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exPlan', '#exLegend', '#exClear', '#exSizes', '#exGaps'].forEach(id => $(id).onchange = updateExportPreview);
+  ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exPlan', '#exLegend', '#exClear', '#exSizes', '#exGaps', '#exChanges'].forEach(id => $(id).onchange = updateExportPreview);
   $('#exTitle').oninput = updateExportPreview;
   $('#exPng').onclick = downloadPNG;
   $('#exPrint').onclick = printExport;
@@ -5994,7 +6461,7 @@ function wireLook() {
 const STEPS = [
   { name: 'Floor', intro: 'Type in the size of your area, or trace a site plan. Then paint in pillars, keep-clear spots and walkways.' },
   { name: 'Objects', intro: 'Add everything that lives in this space: benches, racking, bins, doors.' },
-  { name: 'Current layout', intro: 'Drag things to where they are <b>today</b> and save that as your ‘Before’. Starting from scratch? Skip this.' },
+  { name: 'Current layout', intro: 'Drag things to where they are <b>today</b> and save that as your ‘Before’. It keeps the floor, objects and jobs as they are then. Starting from scratch? Skip this.' },
   { name: 'Jobs', intro: 'Optional. Say what people walk between, and how often, to cut the walking. Skip it if you just want open floor.' },
   { name: 'Improve', intro: 'Get suggestions for better layouts. Look at each one, then apply the one you like. Your old layout is kept.' },
   { name: 'Share', intro: 'Make a before-and-after sheet, and save a file you can come back to.' }
@@ -6071,6 +6538,9 @@ function dialog(o) {
     $('#dlgOk').className = 'btn ' + (o.danger ? 'dangerfill' : 'primary');
     $('#dlgCancel').classList.toggle('hidden', o.cancelText === null);
     $('#dlgCancel').textContent = o.cancelText || 'Cancel';
+    $('#dlgOther').classList.toggle('hidden', !o.otherText);
+    $('#dlgOther').textContent = o.otherText || 'Other choice';
+    $('#dlgOther').onclick = () => dlgDone('other');
     $('#dlgModal').classList.remove('hidden');
     // not if someone has already moved to Cancel: Enter would then do the thing they were backing out of
     setTimeout(() => { if (!$('#dlgModal').contains(document.activeElement)) (o.input ? inp : $('#dlgOk')).focus(); }, 30);
@@ -6082,7 +6552,7 @@ function dlgDone(ok) {
   const val = inp.classList.contains('hidden') ? true : inp.value;
   $('#dlgModal').classList.add('hidden');
   if (dlgFrom?.isConnected) dlgFrom.focus({ preventScroll: true });
-  if (r) r(ok ? val : null);
+  if (r) r(ok === 'other' ? ok : ok ? val : null);
 }
 const ask = (msg, o = {}) => dialog({ msg, ...o }).then(v => v !== null);
 /* ---------- redo ---------- */
@@ -6090,14 +6560,16 @@ function restoreFrom(json) {
   const cols = state.grid.cols, rows = state.grid.rows, mode = state.settings.uiMode;
   const o = JSON.parse(json), s = deserialize(o);
   s.settings.uiMode = mode;
+  s.snapshots = state.snapshots;
   if (s.bg) s.bg.src = pictures.get(o.sitePlan.pic) || null;
   loadState(s, { keepResults: true, fit: false });
   if (s.grid.cols !== cols || s.grid.rows !== rows) fitZoom();
 }
 function redo() {
   if (!redoStack.length) return toast('Nothing to redo');
-  undoStack.push(undoEntry());
-  restoreFrom(redoStack.pop());
+  const step = redoStack.pop();
+  undoStack.push(reverseEntry(step));
+  restoreFrom(step);
   nudgeRun = null;
   prunePictures();
   updateUndoBtns();
@@ -6111,7 +6583,7 @@ function updateUndoBtns() {
 /* ---------- score strip ---------- */
 function updateStrip(ev, nMeas, placed, total, nWarn) {
   const cs = state.grid.cellSize, L = ev.space.largest;
-  $('#mWalkL').textContent = 'Walking per shift' + (ui.preview ? ', this option' : '');
+  $('#mWalkL').textContent = 'Walking per shift' + (ui.preview ? (ui.preview.kind === 'snap' ? ', saved layout' : ', this option') : '');
   $('#mWalk').textContent = nMeas ? fmtM(ev.total * cs) + ' m' : (state.jobs.length ? '–' : 'No jobs yet');
   $('#mClear').textContent = L.area ? `${fmtM(L.w * cs)} × ${fmtM(L.h * cs)} m` : '–';
   $('#mPlaced').textContent = `${placed} of ${total}`;
@@ -6549,10 +7021,10 @@ function exportLesson() {
 }
 function finishLesson() {
   return { title: 'Lesson complete', final: true, text: () => {
-    const b = state.snapshots[0], st = b && ui.snapStats[b.id], cs = state.grid.cellSize;
+    const b = state.snapshots[0], st = b && ui.snapStats[b.id], cs = state.grid.cellSize, was = (st && st.cs) || cs;
     let summary = '';
-    if (tut.course === 'space' && st && ui.current) summary = `<b>Largest clear area:</b> ${fmtM(st.clear * cs * cs)} → ${fmtM(ui.current.space.largest.area * cs * cs)} m².<br><br>`;
-    if (tut.course === 'walk' && st && st.total != null && ui.currentTotal != null) summary = `<b>Walking per shift:</b> ${fmtM(st.total * cs)} → ${fmtM(ui.currentTotal * cs)} m.<br><br>`;
+    if (tut.course === 'space' && st && ui.current) summary = `<b>Largest clear area:</b> ${fmtM(st.clear * was * was)} → ${fmtM(ui.current.space.largest.area * cs * cs)} m².<br><br>`;
+    if (tut.course === 'walk' && st && st.total != null && ui.currentTotal != null) summary = `<b>Walking per shift:</b> ${fmtM(st.total * was)} → ${fmtM(ui.currentTotal * cs)} m.<br><br>`;
     return summary + (tut.course === 'space' ? 'You made more usable floor space without adding any jobs. The <b>Cut the walking</b> lesson covers jobs and how often they happen.' : 'You described a job, said how often it happens and compared layouts. Space and walking are separate goals: choose the one that suits you.') + '<br><br>' + endChoice();
   }};
 }
@@ -6575,7 +7047,7 @@ function makeLessonsBase(course) {
         doit: () => { const j=state.jobs[0]; if(!j)return; pushUndo(); j.steps=route.slice(0,k+1).map(n=>state.types.find(t=>t.name===n).id);refreshAll(); }
       })),
       { title: 'Set how often the job happens', text: () => `${ui.picking ? 'Click <b>Done</b> above the floor. Then type' : 'Type'} <b>10</b> in the box beside <b>times a shift</b>, then click outside it.<br><br>The walking figure counts the whole job ten times. Look at the path on the floor and <b>Walking per shift</b>.`, target: () => ui.picking ? $('#pickDone') : tq('#jobs input[data-a=freq]'), check: () => state.jobs.some(j => j.steps.length >= 4 && +j.freq === 10), doit: () => { endPicking(); pushUndo(); state.jobs[0].freq=10;refreshAll(); } },
-      { title: 'Save your Before layout', enter: () => goStep(3), text: () => 'Click <b>Save as ‘Before’</b>. This keeps today’s positions to compare against.', target: () => $('#btnSaveBefore'), check: () => state.snapshots.length > 0, doit: () => $('#btnSaveBefore').click() },
+      { title: 'Save your Before layout', enter: () => goStep(3), text: () => 'Click <b>Save as ‘Before’</b>. This keeps the floor, objects and jobs as they are now, to compare against.', target: () => $('#btnSaveBefore'), check: () => state.snapshots.length > 0, doit: () => $('#btnSaveBefore').click() },
       ...tail
     ];
   }
@@ -6593,7 +7065,7 @@ function makeLessonsBase(course) {
       text: () => 'Drag a workbench to another spot. Its operator space moves with it. Press <b>R</b> while dragging to turn it.<br><br>An orange outline means it needs attention. This step is optional.',
       target: () => rectOfItem(placedOf(/workbench/i)),
       check: () => ui.lastMoved > tut.moveBaseline },
-    { title: 'Save your Before layout', enter: () => goStep(3), text: () => 'Click <b>Save as ‘Before’</b>. This keeps today’s positions to compare against.', target: () => $('#btnSaveBefore'), check: () => state.snapshots.length > 0, doit: () => $('#btnSaveBefore').click() },
+    { title: 'Save your Before layout', enter: () => goStep(3), text: () => 'Click <b>Save as ‘Before’</b>. This keeps the floor, objects and jobs as they are now, to compare against.', target: () => $('#btnSaveBefore'), check: () => state.snapshots.length > 0, doit: () => $('#btnSaveBefore').click() },
     ...tail
   ];
 }
@@ -7121,8 +7593,7 @@ function fingerprint() {
   ]);
 }
 function mapIssues(key) {
-  const map = mapFor(key);
-  return checkLayout(map);
+  return atKey(key, checkLayout);
 }
 function movedCount(map) {
   let n = 0;
@@ -7444,6 +7915,9 @@ function noWayWords(name) {
   return `${name} can’t be reached: there is no way to it${w}.` + (w ? ' The walkway width is set on step 1 (Floor), under Walking, once Advanced is chosen in the Menu.' : '');
 }
 function openReview() {
+  const seen = looking();
+  // nothing in the list can be acted on while looking at a saved layout
+  if (seen) return inLayout(seen, () => { openReview(); $$('#reviewList button').forEach(b => b.remove()); });
   reviewIssues = checkLayout(ui.preview ? ui.preview.map : null);
   const ev = ui.current;
   if (!ui.preview && ev?.unreachable?.length && !errorsOf(reviewIssues).length) {
@@ -7966,6 +8440,7 @@ function showState(s, write) {
   if (ui.bgTool) setBgTool(null);
   if (ui.preview) exitPreview(true);
   ui.askedBefore = false; ui.lastApplied = 0; lastPlaced = null;
+  if (write) s.snapshots.forEach(sn => (sn.came = true));
   loadState(s, { fit: true });
   showTabBar();
   proj.last = write || held.get(proj.id)?.unsaved ? null : contentOf(serialize());
@@ -7990,7 +8465,7 @@ async function okToLeave() {
 // Before something new arrives: keep the open project as it is, or reuse it if there is nothing in it
 async function makeRoom() {
   flushSave();
-  if (projectEmpty() && !proj.stopped) { pushUndo(); return true; }   // the same project, so Undo still works
+  if (projectEmpty() && !proj.stopped) { pushUndo(); undoStack.push(blankEntry(undoStack.pop())); return true; }   // the same project, so Undo still works
   if (!await okToLeave()) return false;
   freshProject();
   dropHistory();

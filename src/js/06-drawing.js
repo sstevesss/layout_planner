@@ -30,6 +30,8 @@ function sizeCanvas() {
   render();
 }
 function fitZoom() {
+  const seen = looking();
+  if (seen) return inLayout(seen, fitZoom);
   const w = $('#canvasWrap');
   const aw = Math.max(200, w.clientWidth - 44), ah = Math.max(200, w.clientHeight - 44);
   ui.px = Math.max(4, Math.min(40, Math.floor(Math.min(aw / state.grid.cols, ah / state.grid.rows))));
@@ -393,7 +395,7 @@ function tagLabel(lbl, x, y) {
 function renderFloor() {
   if (!state) return;
   const { cols, rows } = state.grid, px = ui.px, W = cols * px, H = rows * px, dpr = window.devicePixelRatio || 1;
-  const key = [ui.baseVer, px, cols, rows, dpr, ui.showGrid, ui.showZones, ui.showPlan, lookNow()].join('|');
+  const key = [ui.baseVer, ui.preview && ui.preview.id, px, cols, rows, dpr, ui.showGrid, ui.showZones, ui.showPlan, lookNow()].join('|');
   if (key !== baseKey) {
     baseCanvas.width = Math.round(W * dpr); baseCanvas.height = Math.round(H * dpr);
     const bgc = baseCanvas.getContext('2d');
@@ -457,6 +459,10 @@ function renderGuides() {
 // The whole floor: base, objects and paths, then what is selected
 function render() {
   if (!state) return;
+  const seen = looking();
+  if (seen) return inLayout(seen, render);
+  // a saved layout's floor may be another size from the one just shown
+  if (cv.style.width !== state.grid.cols * ui.px + 'px' || cv.style.height !== state.grid.rows * ui.px + 'px') return sizeCanvas();
   renderFloor();
   renderGuides();
   g.save();

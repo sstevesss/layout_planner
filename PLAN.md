@@ -141,7 +141,7 @@ The task: a 6.2 × 4.1 m garage with a table saw, bench, ten other things and tw
 
 ### Phase 2b: Fix what the try-outs found
 
-**Status, 23 December 2026:** items 1 to 7, 9 and the exact room sizes in 8 are done. Items 10 and 11 are being built. Then the wording in 8, and new newcomers repeat all three tasks.
+**Status, 23 December 2026:** items 1 to 7, 9 and the exact room sizes in 8 are done. Item 10 is done too. Item 11 is being built. Then the wording in 8, and new newcomers repeat all three tasks.
 1. Always draw every placed object, with the amber outline on those that need attention (A). Use the current shape after Undo (B).
 2. Make the screen and the sheet agree (D, E), and make Ctrl+A select the objects (F).
 3. One plain "Space to keep clear" setting: type a distance for front, back, left and right. It must be inside the room, and it is separate from a hazard zone (C, G).
