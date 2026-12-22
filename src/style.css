@@ -94,7 +94,7 @@ details summary{cursor:pointer;color:var(--soft);font-size:13px;margin-top:10px}
 #toolbar{display:flex;align-items:center;gap:10px;padding:6px;min-height:50px;overflow-x:auto;scrollbar-width:none}
 #selTools{display:flex;flex:1;align-items:center;gap:2px;min-width:0}#selTools .name{font-weight:650;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:6px}#selTools .hint{color:var(--soft);font-size:13px;line-height:1.3}
 #selTools .b[aria-pressed=true]{background:linear-gradient(90deg,var(--on) 3px,var(--plate) 3px)}
-.flag{display:inline-flex;align-items:center;gap:4px;background:var(--warnbg);color:var(--warn);border-radius:99px;padding:2px 9px 2px 6px;font-size:12.5px;font-weight:600;margin-right:4px}.flag .ic{width:15px;height:15px}
+.flag{border:0;display:inline-flex;align-items:center;gap:4px;background:var(--warnbg);color:var(--warn);border-radius:99px;padding:2px 9px 2px 6px;font-size:12.5px;font-weight:600;margin-right:4px}.flag .ic{width:15px;height:15px}
 @container (max-width:1010px){#selTools .b span{display:none}}
 @container (max-width:640px){#modeSeg span,footer .b span{display:none}#scoreStrip{gap:8px 18px}.metric b{font-size:15px}}
 /* narrow floor: the selected object's buttons get a row of their own. The bar keeps one height, so the floor never jumps */
@@ -123,7 +123,8 @@ footer{display:flex;position:relative;align-items:center;gap:2px;font-size:12.5p
 .job .top{display:flex;gap:4px;align-items:center}.job .top input[type=text]{flex:1;min-width:0;padding:6px 3px;font-weight:650;border-color:transparent;background:none}.job .top input[type=text]:hover{background:var(--chip)}
 .seq{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:8px 0;padding:8px;background:var(--chip);border-radius:10px;min-height:36px}.seq select{font-size:13px;padding:3px 7px;max-width:150px}
 .chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;font-size:13px;white-space:nowrap}.chip .n{font-size:11px}
-.chip .cx{display:none;gap:1px}.chip:hover .cx,.chip:focus-within .cx{display:inline-flex}.chip .cx button{border:0;background:rgba(0,0,0,.22);color:#fff;border-radius:5px;padding:2px;display:inline-flex;--i-d:#fff}.chip .cx .ic{width:12px;height:12px;--i-k:#fff}
+/* the buttons lie over the words, so the chip keeps its size and never jumps to another line */
+.chip{position:relative}.chip .cx{display:none;position:absolute;right:4px;top:50%;transform:translateY(-50%);gap:2px}.chip:hover .cx,.chip:focus-within .cx{display:inline-flex}.chip .cx button{border:0;background:#2a2d34;color:#fff;border-radius:5px;padding:2px;display:inline-flex;--i-d:#fff}.chip .cx .ic{width:12px;height:12px;--i-k:#fff}
 .arr{color:var(--soft);display:inline-flex}.arr .ic{width:14px;height:14px}
 .jobdist{font-size:13px;color:var(--soft)}.jobdist b{color:var(--ink)}
 .empty{color:var(--soft);padding:16px;border:1.5px dashed var(--line);border-radius:13px;text-align:center}
@@ -166,7 +167,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
 .help h3{margin:18px 0 4px}.help li{margin:4px 0}.help ul{padding-left:20px;margin:4px 0}.helpgo{background:var(--plate);border-radius:13px;padding:11px 14px;margin-bottom:10px}
 #exPrevWrap{background:var(--chip);max-height:62vh;overflow:auto;padding:12px;border-radius:13px}#exPrev{width:100%;height:auto;display:block;box-shadow:var(--shadow);background:#fff}
 /* 16-interface.js puts it on the row under the floor */
-#toast{position:fixed;left:8px;bottom:6px;transform:translateY(6px);background:#2a2d34;color:#fff;font-size:12.5px;line-height:1.35;padding:6px 12px;border-radius:10px;box-shadow:var(--shadow);visibility:hidden;opacity:0;transition:opacity .25s,transform .25s,visibility .25s;pointer-events:none;z-index:60}#toast.show{visibility:visible;opacity:1;transform:none;pointer-events:auto;cursor:pointer}
+#toast{position:fixed;left:8px;bottom:6px;transform:translateY(6px);background:#2a2d34;color:#fff;font-size:12.5px;line-height:1.35;padding:6px 12px;border-radius:10px;box-shadow:var(--shadow);visibility:hidden;opacity:0;transition:opacity .25s,transform .25s,visibility .25s;pointer-events:none;z-index:60}#toast.show{visibility:visible;opacity:1;transform:none}
 
 /* ---------- lessons ---------- */
 #tutCoach{position:fixed;width:350px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--lift);z-index:80;overflow:hidden}

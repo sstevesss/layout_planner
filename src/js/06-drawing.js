@@ -298,7 +298,7 @@ function drawOpenings(G, px, o) {
         G.strokeRect((p.x + dx) * px + 1, (p.y + dy) * px + 1, px - 2, px - 2);
       }
       // a window gets a line of glass along it
-      if (!t.passage) {
+      if (t.libraryKey === 'window') {
         G.beginPath();
         if (ro.w >= ro.h) { G.moveTo(p.x * px, (p.y + ro.h / 2) * px); G.lineTo((p.x + ro.w) * px, (p.y + ro.h / 2) * px); }
         else { G.moveTo((p.x + ro.w / 2) * px, p.y * px); G.lineTo((p.x + ro.w / 2) * px, (p.y + ro.h) * px); }

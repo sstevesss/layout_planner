@@ -3,7 +3,7 @@
 
 Needs Python with Playwright (pip install playwright, playwright install chromium).
 """
-import json, os, sys, time
+import importlib, json, os, sys, time
 from concurrent.futures import ProcessPoolExecutor
 from playwright.sync_api import sync_playwright
 from common import ROOT, open_page, server
@@ -156,13 +156,18 @@ def run_one(name):
     return name, t.good, t.bad, time.time() - t0
 
 
+# the longer checks live in files of their own
+for _file in ("lessons", "using", "screens"):
+    CHECKS += importlib.import_module(_file).CHECKS
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     word = "_".join(sys.argv[1:]).lower()
     names = [f.__name__ for f in CHECKS if word in f.__name__]
     good, bad = 0, 0
     # a few at a time: quick, without swamping the computer
-    with ProcessPoolExecutor(max_workers=max(1, min(4, (os.cpu_count() or 2) // 2))) as pool:
+    with ProcessPoolExecutor(max_workers=max(1, min(6, (os.cpu_count() or 2) // 2))) as pool:
         for name, g, b, secs in pool.map(run_one, names):
             good, bad = good + g, bad + len(b)
             print(f"{'FAIL' if b else 'ok  '} {name.replace('_', ' ')}  ({g} checks, {secs:.1f}s)")

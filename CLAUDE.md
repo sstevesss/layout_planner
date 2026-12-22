@@ -7,7 +7,7 @@ Offline single-page tool (plain JavaScript, no dependencies) for arranging a wor
 ```
 python build.py              # src/ -> index.html
 python tests/check.py        # checks; add a word to run only matching ones
-python tests/using.py        # real mouse, keyboard, touch and file actions; same word filter
+                             # lessons.py, using.py and screens.py are part of it
 python tools/make_icons.py   # -> src/icons.svg, then build
 ```
 

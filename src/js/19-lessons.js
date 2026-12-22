@@ -236,7 +236,9 @@ function renderCoach(s,ok) {
 function rectOf(t) { if(!t)return null;if(t.cell)return t;if(!t.getClientRects().length)return null;const r=t.getBoundingClientRect();return r.width&&r.height?r:null; }
 function placeSpot(s) {
   let t=null;try{t=!tut.quit&&s.target?s.target():null;}catch(e){}
-  if(t&&!t.cell&&t!==tut.seen){tut.seen=t;t.scrollIntoView({block:'nearest',inline:'nearest'});}
+  if(t&&t!==tut.seen){tut.seen=t;tut.seenAt=Date.now();}
+  // for a moment only: a window that has just opened may scroll itself, but after that the user is in charge
+  if(t&&!t.cell&&Date.now()-tut.seenAt<800)t.scrollIntoView({block:'nearest',inline:'nearest'});
   const r=rectOf(t),spot=$('#tutSpot');
   if(r){Object.assign(spot.style,{left:r.left-5+'px',top:r.top-5+'px',width:r.width+10+'px',height:r.height+10+'px'});spot.classList.remove('hidden');}else spot.classList.add('hidden');
   // for work on the floor, the guide sits beside the whole floor and not beside one thing on it
@@ -249,8 +251,10 @@ function dockCoach(r) {
   if(tut.pos)pos=clamp(tut.pos);
   else if(!r)pos=clamp([(vw-W)/2,(vh-H)/2]);
   else{
-    const cand=[[r.right+gap,r.top],[r.left-W-gap,r.top],[r.left,r.bottom+gap],[r.left,r.top-H-gap]].map(clamp);
-    const overlap=([x,y])=>Math.max(0,Math.min(x+W,r.right+8)-Math.max(x,r.left-8))*Math.max(0,Math.min(y+H,r.bottom+8)-Math.max(y,r.top-8));
+    const cand=[[r.right+gap,r.top],[r.left-W-gap,r.top],[r.left,r.bottom+gap],[r.left,r.top-H-gap],[pad,pad],[vw-W-pad,pad],[pad,vh-H-pad],[vw-W-pad,vh-H-pad]].map(clamp);
+    // keep off the thing itself, and off the Save and Cancel buttons of an open window
+    const keep=[r,...$$('.mback:not(.hidden) .mf').map(f=>f.getBoundingClientRect())];
+    const overlap=([x,y])=>keep.reduce((n,k)=>n+Math.max(0,Math.min(x+W,k.right+8)-Math.max(x,k.left-8))*Math.max(0,Math.min(y+H,k.bottom+8)-Math.max(y,k.top-8)),0);
     const distance=([x,y])=>Math.hypot(Math.max(r.left-x-W,x-r.right,0),Math.max(r.top-y-H,y-r.bottom,0));
     cand.sort((a,b)=>overlap(a)-overlap(b)||distance(a)-distance(b));pos=cand[0];
   }

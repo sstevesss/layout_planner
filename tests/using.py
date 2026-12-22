@@ -609,6 +609,13 @@ def view_switches_and_look(t):
 
 # ---------- the picture ----------
 # v8.1 wrote a small arrow or square on doors and windows. Leave it out (and note where it was).
+# v8.1 with the wording and text colours that were changed on purpose, so everything else can be compared exactly
+NEW_WORDS = """text=>{const f=CanvasRenderingContext2D.prototype.fillText,say={
+"No modelled geometric conflicts. Verify real dimensions and site requirements.":"Everything fits on the drawing. Check real sizes and site rules.",
+"Planning aid only. Not a safety certification. Staged objects are not on the floor.":"A planning aid, not a safety check. Objects that are put aside are not shown."};
+CanvasRenderingContext2D.prototype.fillText=function(s,...r){const d=/^DRAFT \u00b7 (\\d+) unresolved/.exec(s);
+  if(d)s=`ROUGH DRAFT \u00b7 ${d[1]} thing${d[1]>1?'s':''} to fix, so the walking figures are left out.`;
+  return f.call(this,say[s]||s,...r);};textOn=(0,eval)("("+text+")");}"""
 NO_SYMBOLS = """()=>{window.symbols=[];const f=CanvasRenderingContext2D.prototype.fillText;
 CanvasRenderingContext2D.prototype.fillText=function(s,x,y,...r){
   if(s==='\\u2194'||s==='\\u25a7'){const q=this.getTransform().transformPoint({x,y});if(this.canvas.id!=='grid')window.symbols.push([s,q.x,q.y]);return;}
@@ -645,6 +652,7 @@ def download_picture(p, before, name):
 def compare_exports(t, cases, openings=None):
     old, new = t.page("reference/v8.1.html"), t.page()
     old.evaluate(NO_SYMBOLS)
+    old.evaluate(NEW_WORDS, new.evaluate("textOn.toString()"))
     for kind, before in cases:
         name = f"{kind}{'-openings' if openings else ''}{'-before-after' if before else ''}"
         pics = []
@@ -660,7 +668,7 @@ def compare_exports(t, cases, openings=None):
             continue
         extra = d["at"]
         if openings:
-            # Deliberate or not, this is new: windows and roller doors now have a line of glass along them.
+            # New on purpose: a window has a line of glass along it.
             # Anything that changed outside those openings is a failure.
             cell = new.evaluate("n=>{const b=contentBBox();return Math.max(6,Math.min(40,Math.floor((n>1?820:1400)/(b.x1-b.x0+1))));}", 2 if before else 1)
             wide = new.evaluate("()=>state.instances.filter(i=>typeOf(i).placement==='wall'&&!typeOf(i).passage).map(i=>getRots(typeOf(i))[i.r].w)")

@@ -13,6 +13,7 @@ let openedFrom = null;
 function openModal(id) {
   const m = $(id);
   if (!modalOpen()) openedFrom = opener();
+  $('#toast').classList.remove('show');   // an old message must not sit on the window's buttons
   m.classList.remove('hidden');
   const box = m.querySelector('.modal');
   box.tabIndex = -1; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', m.querySelector('.mh').textContent.trim());
@@ -84,7 +85,9 @@ function wire() {
   $('#fileInput').onchange = e => {
     const f = e.target.files[0]; if (!f) return;
     const rd = new FileReader();
-    rd.onload = () => { try { const s = deserialize(JSON.parse(rd.result)); pushUndo(); loadState(s, { fit: true }); toast('Opened ' + f.name); } catch (err) { dialog({ title: 'Couldn’t open that file', msg: err.message, cancelText: null }); } };
+    rd.onload = () => { try {
+      let data; try { data = JSON.parse(rd.result); } catch (e) { throw new Error('It’s damaged, or it isn’t a Layout Planner project file. Your current project is unchanged.'); }
+      const s = deserialize(data); pushUndo(); loadState(s, { fit: true }); toast('Opened ' + f.name); } catch (err) { dialog({ title: 'Couldn’t open that file', msg: err.message, cancelText: null }); } };
     rd.readAsText(f); e.target.value = '';
   };
   $('#btnUndo').onclick = undo;

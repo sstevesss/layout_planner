@@ -1,7 +1,7 @@
 /* ---------- export / print ---------- */
 function exportSources() {
   const o = [{ key: 'current', label: 'Current layout' }];
-  if (ui.results && !resultsStale()) ui.results.list.forEach((r, i) => o.push({ key: 'opt:' + i, label: 'Optimiser option ' + (i + 1) }));
+  if (ui.results && !resultsStale()) ui.results.list.forEach((r, i) => o.push({ key: 'opt:' + i, label: 'Option ' + (i + 1) }));
   state.snapshots.forEach(sn => o.push({ key: 'snap:' + sn.id, label: 'Saved: ' + sn.name }));
   return o;
 }
@@ -22,7 +22,7 @@ function contentBBox() {
 function openExport() {
   if (ui.bgTool) setBgTool(null);
   const src = exportSources();
-  const opt = (sel) => src.map(o => `<option value="${o.key}" ${o.key === sel ? 'selected' : ''}>${esc(o.label.replace(/^Optimiser option/, 'Option'))}</option>`).join('');
+  const opt = (sel) => src.map(o => `<option value="${o.key}" ${o.key === sel ? 'selected' : ''}>${esc(o.label)}</option>`).join('');
   let main = 'current';
   if (ui.preview && ui.preview.kind === 'opt') main = 'opt:' + ui.preview.idx;
   const befores = state.snapshots.filter(sn => mapKey(snapMap(sn)) !== mapKey(mapFor(main)));
@@ -152,15 +152,15 @@ function composeExport(o) {
   G.font = 'bold 15px Arial';
   G.fillText(
     issues.length
-      ? `DRAFT · ${issues.length} unresolved geometric issue(s). No reliable walking comparison.`
+      ? `ROUGH DRAFT · ${issues.length} thing${issues.length > 1 ? 's' : ''} to fix, so the walking figures are left out.`
       : changed
-        ? 'Comparison assumptions changed since the saved layout. Walking comparison withheld.'
-        : 'No modelled geometric conflicts. Verify real dimensions and site requirements.',
+        ? 'The objects or jobs have changed since a layout was saved, so the walking figures are left out.'
+        : 'Everything fits on the drawing. Check real sizes and site rules.',
     24,
     base.height + 27,
   );
   G.font = '12px Arial';
-  G.fillText('Planning aid only. Not a safety certification. Staged objects are not on the floor.', 24, base.height + 50);
+  G.fillText('A planning aid, not a safety check. Objects that are put aside are not shown.', 24, base.height + 50);
   return out;
 }
 

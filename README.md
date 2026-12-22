@@ -32,8 +32,8 @@ Plain JavaScript with no dependencies. `index.html` is built from `src/`; do not
 
 ```
 python build.py          # writes index.html
-python tests/check.py    # runs the checks
-python tests/using.py    # drives the page with mouse, keyboard, touch and files
+python tests/check.py    # runs every check (about a minute)
+
 ```
 
 The checks need Python with Playwright:

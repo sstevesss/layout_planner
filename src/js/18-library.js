@@ -108,7 +108,6 @@ function wireV5() {
     toast(lastStarterMessage || `Added ${t.qty} × ${t.name} to Your objects.`);
   };
   $('#libCustom').onclick = () => { const t = libFromForm(); if (!t) return; closeModals(); openEditor(t, true); };
-  $('#toast').onclick = () => $('#toast').classList.remove('show');
   $('#dlgOk').onclick = () => dlgDone(true);
   $('#dlgCancel').onclick = () => dlgDone(false);
   $('#dlgModal').addEventListener('mousedown', e => { if (e.target === $('#dlgModal')) dlgDone(false); });
