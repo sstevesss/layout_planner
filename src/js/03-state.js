@@ -4,7 +4,7 @@ function blankState() {
     rules: [], snapshots: [], settings: { aisle: 1, diagonal: true, walkwayLevel: 1, goal: 'auto', uiMode: 'simple' }, bg: null };
 }
 function makeRectArea(Lm, Wm, cs, margin, walls) {
-  const w = Math.max(1, Math.round(Lm / cs)), h = Math.max(1, Math.round(Wm / cs));
+  const w = Math.max(1, cellsDown(Lm, cs)), h = Math.max(1, cellsDown(Wm, cs));
   const b = walls ? 1 : 0;
   const cols = w + 2 * b + 2 * margin, rows = h + 2 * b + 2 * margin;
   const cells = new Uint8Array(cols * rows);

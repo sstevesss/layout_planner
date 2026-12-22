@@ -173,5 +173,8 @@ if __name__ == "__main__":
             print(f"{'FAIL' if b else 'ok  '} {name.replace('_', ' ')}  ({g} checks, {secs:.1f}s)")
             for what in b:
                 print("     -", what)
+                if os.environ.get("GITHUB_ACTIONS"):   # shows on the run's page, without opening the log
+                    note = f"{name}: {what}"[:900].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+                    print(f"::error::{note}")
     print(f"\n{good} checks pass" + (f", {bad} FAIL" if bad else ""))
     sys.exit(1 if bad or not names else 0)

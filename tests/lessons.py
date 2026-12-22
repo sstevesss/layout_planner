@@ -71,7 +71,11 @@ class Lesson:
             self.spot(spot, canvas)
 
     def names(self, *names):
-        said = " ".join(self.text().split())
+        for _ in range(20):  # the words follow what was just done, a moment later on a slow machine
+            said = " ".join(self.text().split())
+            if all(name in said for name in names):
+                break
+            self.p.wait_for_timeout(100)
         for name in names:
             self.ok(name in said, f"the text mentions “{name}”: {said}")
             self.ok(self.p.evaluate(ON_SCREEN, name), f"“{name}” is on screen")

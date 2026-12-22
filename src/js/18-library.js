@@ -14,16 +14,16 @@ const LIBRARY = [
   { key: 'charger', name: 'Charging station', color: '#f59e0b', w: 1, d: 0.5, op: 1, ex: 1, exSides: 'all', desc: '1 m exclusion zone all round, with the approach to the front left open.' },
   { key: 'door', name: 'Door', color: '#6b7280', door: true, desc: 'A 1-cell marker. Place it in a doorway and pin it (P) so jobs can start and finish there. The operator space is on the inside.' }
 ];
-function libTypeBase(p, wm, dm, qty, name) {
-  const cs = state.grid.cellSize;
-  const w = p.door ? 1 : Math.max(1, Math.round(wm / cs)), h = p.door ? 1 : Math.max(1, Math.round(dm / cs));
-  const opc = p.op ? Math.max(1, Math.round(p.op / cs)) : 0, exc = p.ex ? Math.max(1, Math.round(p.ex / cs)) : 0;
-  return { id: uid(), name, color: p.color, qty, libraryKey: p.key, rotate: !p.door, cells: rectCells(w, h),
+function libTypeBase(p, wm, dm, qty, name, cs = state.grid.cellSize) {
+  const fit = p.placement === 'wall' ? cellsNear : cellsUp;
+  const w = p.door ? 1 : fit(wm, cs), h = p.door ? 1 : fit(dm, cs);
+  const opc = p.op ? cellsUp(p.op, cs) : 0, exc = p.ex ? cellsUp(p.ex, cs) : 0;
+  return { id: uid(), name, color: p.color, qty, ...(p.door ? {} : { size: { w: wm, d: dm } }), libraryKey: p.key, rotate: !p.door, cells: rectCells(w, h),
     access: p.door ? [[0, -1]] : opc ? frontCells(w, h, opc) : [], wall: p.wall ? backCells(w) : [],
     danger: exc ? dangerRing(w, h, exc, p.exSides || 'all') : [], fill: false, zoneId: null, zoneStrict: false, rev: 0 };
 }
-function libType(p, w, d, qty, name) {
-  const t = libTypeBase(p, w, d, qty, name);
+function libType(p, w, d, qty, name, cs) {
+  const t = libTypeBase(p, w, d, qty, name, cs);
   Object.assign(t, extraProps(p));
   if (t.placement === 'wall') {
     t.wall = [];
@@ -57,6 +57,7 @@ function selectLib(k) {
   $('#libW').value = libSel.w || ''; $('#libD').value = libSel.d || ''; $('#libQty').value = 1;
   $('#libDesc').textContent = libSel.desc;
   $$('#libModal .libsz').forEach(e => e.classList.toggle('hidden', !!libSel.door));
+  libNote();
 }
 function libFromForm() {
   const name = $('#libName').value.trim() || libSel.name, w = +$('#libW').value, d = +$('#libD').value;
@@ -213,6 +214,7 @@ function openQuickAdd() {
   $('#qd').value = 1;
   $('#qqty').value = 1;
   $('#qside').value = 'front';
+  quickNote();
   openModal('#quickModal');
   $('#qname').focus();
 }

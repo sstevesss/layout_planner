@@ -391,7 +391,7 @@ function renderGuides() {
     g.textAlign = 'left';
     g.textBaseline = 'bottom';
     const x = it.x * ui.px;
-    sizeLabel(`${fmtM(ro.w * cs)} × ${fmtM(ro.h * cs)} m`, x, it.y * ui.px - 25, true);
+    sizeLabel(floorSize(typeOf(it), it, ro), x, it.y * ui.px - 25, true);
     if (typeOf(it).access.length) {
       const a = ro.cells.concat(ro.access),
         xs = a.map(c => c[0]),

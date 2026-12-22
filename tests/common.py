@@ -43,6 +43,7 @@ def open_page(browser, base, path="index.html", width=1440, height=850, **kw):
     page.add_init_script(SEED)
     page.goto(f"{base}/{path}")
     page.add_script_tag(content=OLD_NAMES if "v8.1" in path else NEW_NAMES)
-    page.wait_for_timeout(350)
+    # the welcome window opens a moment after loading (later on a slow machine): wait for it, then close it
+    page.wait_for_function("!document.querySelector('#welcomeModal').classList.contains('hidden')")
     page.evaluate("closeModals()")
     return page
