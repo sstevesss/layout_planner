@@ -424,7 +424,7 @@ function renderGuides() {
       const a = ro.cells.concat(ro.access),
         xs = a.map(c => c[0]),
         ys = a.map(c => c[1]);
-      sizeLabel(`${fmtM((Math.max(...xs) - Math.min(...xs) + 1) * cs)} × ${fmtM((Math.max(...ys) - Math.min(...ys) + 1) * cs)} m with ${(typeOf(it).clearancePurpose || 'access').toLowerCase()}`, x, (it.y + ro.h) * ui.px + 6);
+      sizeLabel(`${fmtM((Math.max(...xs) - Math.min(...xs) + 1) * cs)} × ${fmtM((Math.max(...ys) - Math.min(...ys) + 1) * cs)} m with ${(typeOf(it).clearancePurpose ? purposeWord(typeOf(it)) : 'access')}`, x, (it.y + ro.h) * ui.px + 6);
     }
     g.restore();
   }

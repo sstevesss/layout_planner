@@ -190,9 +190,9 @@ function resultLines(r, R) {
     if (r.dang > 1e-9) lines.push(`<span class="bad">${fmtM(r.dang * cs)} m through exclusion zones per shift</span>`);
   }
   if (R.goal !== 'walk') {
-    const bits = [chg(L.area, B.clear, 'clear area', true), chg(r.space.dead, B.dead, 'dead space')].filter(Boolean);
+    const bits = [chg(L.area, B.clear, 'clear area', true), chg(r.space.dead, B.dead, 'gaps too narrow to use')].filter(Boolean);
     if (bits.length) lines.push(bits.join(' · ') + ' <span class="muted">compared with before the search</span>');
-    lines.push(`<span class="muted">${clearTxt} · dead space ${fmtM(r.space.dead * a)} m²</span>`);
+    lines.push(`<span class="muted">${clearTxt} · gaps too narrow to use ${fmtM(r.space.dead * a)} m²</span>`);
   }
   state.types.forEach((t, ti) => { if (t.fill && r.fill[ti] != null) lines.push(`Fits <b>${r.fill[ti]} × ${esc(t.name)}</b> <span class="muted">(you asked for ${t.qty})</span>`); });
   if (r.outside) lines.push(`<span class="amber">${r.outside} object${r.outside > 1 ? 's' : ''} outside preferred area</span>`);

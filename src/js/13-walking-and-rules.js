@@ -16,7 +16,7 @@ function renderWalk() {
   ws.innerHTML = simpleOpts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
   ws.value = String(lv);
   $('#walkNote').textContent = WALK_LEVELS[lv].note + (hasWalkCells() ? '' : ' (No green walkway painted yet, so this has no effect.)');
-  $('#aisleNote').innerHTML = a ? `Walking paths must be at least <b>${k} cell${k > 1 ? 's' : ''} (${fmtM(k * cs)} m)</b> wide${Math.abs(k * cs - a) > 1e-6 ? ', rounded up to whole cells' : ''}. Gaps narrower than this show red.` : 'Paths can squeeze through any 1-cell gap.';
+  $('#aisleNote').innerHTML = a ? `Walking paths must be at least <b>${k} square${k > 1 ? 's' : ''} (${fmtM(k * cs)} m)</b> wide${Math.abs(k * cs - a) > 1e-6 ? ', rounded up to whole squares' : ''}. Gaps narrower than this show red.` : 'Paths can squeeze through any gap one square wide.';
 }
 function renderGoal() {
   const g0 = GOALS[state.settings.goal] ? state.settings.goal : 'auto';

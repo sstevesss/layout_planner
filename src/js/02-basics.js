@@ -22,7 +22,7 @@ const WALK_LEVELS = [
   { name: 'Prefer walkways', mult: 1.5, note: 'Paths go a bit out of their way to stay on walkways.' },
   { name: 'Strong preference', mult: 2, note: 'Paths take a clear detour to stay on walkways.' },
   { name: 'Very strong', mult: 4, note: 'Paths only leave walkways when there’s no sensible walkway route.' },
-  { name: 'Mandatory (forklift yard)', mult: 10, note: 'Paths only leave walkways for the last stretch to an operator space. Off-walkway metres are reported as exposure.' }
+  { name: 'Mandatory (forklift yard)', mult: 10, note: 'Paths only leave walkways for the last stretch to a working space. Off-walkway metres are reported as exposure.' }
 ];
 const GOALS = { auto: 'Auto', walk: 'Minimise walking', balanced: 'Balanced', space: 'Maximise open space' };
 const FILL_CAP = 200;
@@ -33,7 +33,7 @@ const WHY = {
   overlap: 'it overlaps another object',
   wall: 'its wall side isn’t flush against a wall',
   zone: 'it has to stay inside its named area',
-  access: 'it would block an operator space',
+  access: 'it would block a working space',
   danger: 'an exclusion zone is in the way',
   room: 'there is not the space to keep clear around it'
 };

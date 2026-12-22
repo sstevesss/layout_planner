@@ -60,7 +60,10 @@ def old_words(line):
         return re.sub(r" %s[ ,.].*$" % FLOOR_SAYS, " overlaps a wall, keep-clear area or outside floor.", line)
     if line.startswith("access:"):
         return re.sub(r"'s [a-z ]+\.$", "'s working/access space.", line)
+    if line.startswith("access-outside:"):
+        return line.replace("'s working space ", "'s operator space ")
     if line.startswith("access-wall:"):
+        line = line.replace("'s working space ", "'s operator space ")
         return re.sub(r" (runs into a wall|runs outside the floor)\. Turn it or move it\.$", " is blocked by a wall or outside floor.", line)
     return line
 

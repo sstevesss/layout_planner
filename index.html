@@ -362,13 +362,13 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
         <button data-s="brush">Brush</button><button data-s="fill">Fill rect</button><button data-s="outline">Outline rect</button>
       </div>
       <div class="row" style="margin-top:8px"><span class="muted">Brush size</span>
-        <select id="brushSize" aria-label="Brush size"><option value="1">1 cell</option><option value="2">2 cells</option><option value="3">3 cells</option><option value="5">5 cells</option></select>
+        <select id="brushSize" aria-label="Brush size"><option value="1">1 square</option><option value="2">2 squares</option><option value="3">3 squares</option><option value="5">5 squares</option></select>
       </div>
       <p class="small muted" style="margin:8px 0 0"><b>Keep clear</b>: people can walk on it but nothing can be placed there (exits, extinguishers, forklift lanes). <b>Green walkway</b>: a marked pedestrian route, also kept free of objects.</p>
       <details class="adv">
-        <summary>Canvas size</summary>
+        <summary>Drawing size</summary>
         <div class="row" style="margin-top:6px">
-          <input type="number" id="rsCols" aria-label="Columns" min="5" max="220"> × <input type="number" id="rsRows" aria-label="Rows" min="5" max="220"> cells
+          <input type="number" id="rsCols" aria-label="Columns" min="5" max="220"> × <input type="number" id="rsRows" aria-label="Rows" min="5" max="220"> squares
           <button class="btn sm" id="btnResize">Resize</button>
         </div>
         <div class="small muted" style="margin-top:4px">Grows/shrinks from the bottom-right edge.</div>
@@ -390,7 +390,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
       <div id="planNone" class="small muted">Load a floor plan, photo or screenshot (PNG/JPG), set its scale, then trace walls over it with the paint tools.</div>
       <div id="planCtl" class="hidden">
         <div class="row"><span class="muted">Fade</span><input type="range" id="planOp" aria-label="Fade the site plan" min="0.1" max="1" step="0.05"><label class="row small muted" style="cursor:pointer"><input type="checkbox" id="planShow">Show</label></div>
-        <div class="row" style="margin-top:6px"><button class="btn sm" id="btnPlanCal" title="Click two points a known distance apart"><svg class="ic"><use href="#i-ruler"/></svg>Set scale</button><button class="btn sm" id="btnPlanMove" title="Drag the plan into position"><svg class="ic"><use href="#i-move"/></svg>Move</button><button class="btn sm" id="btnPlanFit" title="Grow the canvas to cover the whole plan">Fit canvas</button><button class="iconbtn" id="btnPlanDel" title="Remove plan" aria-label="Remove plan"><svg class="ic"><use href="#i-trash"/></svg></button></div>
+        <div class="row" style="margin-top:6px"><button class="btn sm" id="btnPlanCal" title="Click two points a known distance apart"><svg class="ic"><use href="#i-ruler"/></svg>Set scale</button><button class="btn sm" id="btnPlanMove" title="Drag the plan into position"><svg class="ic"><use href="#i-move"/></svg>Move</button><button class="btn sm" id="btnPlanFit" title="Grow the drawing to cover the whole plan">Fit drawing to plan</button><button class="iconbtn" id="btnPlanDel" title="Remove plan" aria-label="Remove plan"><svg class="ic"><use href="#i-trash"/></svg></button></div>
         <div class="row adv" style="margin-top:6px"><span class="muted">Plan width</span><input type="number" id="planWm" aria-label="Plan width in metres" min="0.1" step="0.1" style="width:72px"><span class="muted">m</span></div>
         <div class="small muted" id="planInfo" style="margin-top:4px"></div>
       </div>
@@ -446,11 +446,11 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
         <div class="row"><span class="muted">Effort</span>
           <select id="effort" aria-label="Effort"><option value="quick">Quick</option><option value="standard" selected>Standard</option><option value="thorough">Thorough</option></select>
         </div>
-        <div class="row" style="margin-top:6px"><span class="muted">Area preference</span>
-          <select id="zonePref" aria-label="Area preference"><option value="1">Gentle</option><option value="4" selected>Firm</option><option value="12">Strong</option></select>
+        <div class="row" style="margin-top:6px"><span class="muted">Pull towards areas</span>
+          <select id="zonePref" aria-label="Pull towards areas"><option value="1">Gentle</option><option value="4" selected>Firm</option><option value="12">Strong</option></select>
         </div>
         <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:8px;cursor:pointer"><input type="checkbox" id="fromCurrent" checked style="margin:0">Include current layout as a starting point</label>
-        <div class="small muted" style="margin-top:4px">“Area preference” sets how hard “prefer” objects are pulled into their named area.</div>
+        <div class="small muted" style="margin-top:4px">“Pull towards areas” sets how hard “prefer” objects are pulled into their named area.</div>
       </div>
       <div class="small muted" style="margin-top:6px">Pinned objects stay put. A small bay takes a few seconds.</div>
       <div id="optSummary"><div id="optCounts"></div>
@@ -513,7 +513,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
           <label><input type="checkbox" id="optAccess"> Operator and clear space</label>
           <label title="The biggest empty rectangle of floor"><input type="checkbox" id="optClear"> Largest clear area</label>
           <label><input type="checkbox" id="optGrid" checked> Grid</label>
-          <label class="pick">Grid lines <select id="gridDensity"><option value="1">Every cell</option><option value="2">Every 2 cells</option><option value="5">Every 5 cells</option></select></label>
+          <label class="pick">Grid lines <select id="gridDensity"><option value="1">Every square</option><option value="2">Every 2 squares</option><option value="5">Every 5 squares</option></select></label>
           <hr><div class="ddh">Dragging</div>
           <label title="While one object is dragged, the clear gap to the next thing on each side"><input type="checkbox" id="optGaps" checked> Gaps while dragging</label>
           <label title="Lines objects up with walls and each other. Hold Alt to ignore it"><input type="checkbox" id="snap" checked> Snap into line</label>
@@ -561,7 +561,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
       </div>
       <p class="small" id="libDesc" style="line-height:1.45"></p>
       <details class="roombox" id="libRoom"><summary>Space to keep clear</summary><div data-room="lib"></div></details>
-      <p class="small muted" style="line-height:1.45">Width runs along the front, depth is front to back. Sizes are rounded up to whole cells (1 cell = <span id="libCs"></span> m); doors and windows go to the nearest width. Use <b>Customise</b> to change the shape, operator space, wall side or exclusion zone.</p>
+      <p class="small muted" style="line-height:1.45">Width runs along the front, depth is front to back. Sizes are rounded up to whole squares (1 square = <span id="libCs"></span> m); doors and windows go to the nearest width. Use <b>Customise</b> to change the shape, working space, wall side or exclusion zone.</p>
     </div>
   </div>
   <div class="mf"><span class="libadded small good" id="libAdded" role="status"></span><button class="btn" id="libClose" data-close>Cancel</button><button class="btn" id="libCustom">Customise…</button><button class="btn primary" id="libAdd">Add to my objects</button></div>
@@ -585,8 +585,8 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     <div class="form">
       <label for="naL">Length (m)</label><input type="number" id="naL" value="12" min="0.5" step="0.1">
       <label for="naW">Width (m)</label><input type="number" id="naW" value="8" min="0.5" step="0.1">
-      <label for="naCS">Cell size</label><select id="naCS"><option value="0.1">0.1 m (very fine)</option><option value="0.25">0.25 m (fine)</option><option value="0.5" selected>0.5 m (recommended)</option><option value="1">1 m (coarse)</option></select>
-      <label>Spare margin</label><div class="row"><input type="number" id="naM" aria-label="Spare margin in cells" value="4" min="0" max="40"> <span class="muted small">cells around it, to extend later</span></div>
+      <label for="naCS">Square size</label><select id="naCS"><option value="0.1">0.1 m (very fine)</option><option value="0.25">0.25 m (fine)</option><option value="0.5" selected>0.5 m (recommended)</option><option value="1">1 m (coarse)</option></select>
+      <label>Spare margin</label><div class="row"><input type="number" id="naM" aria-label="Spare margin in squares" value="4" min="0" max="40"> <span class="muted small">squares around it, to extend later</span></div>
       <label></label><label class="row" style="color:var(--ink);cursor:pointer"><input type="checkbox" id="naWalls" checked> Enclose with walls</label>
     </div>
     <div class="btnrow" id="naExact"></div>
@@ -600,11 +600,11 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
   <div class="mb edgrid">
     <div>
       <div class="row" style="margin-bottom:8px">
-        <div class="seg" id="edTools"><button data-t="body"><svg class="ic"><use href="#i-body"/></svg>Body</button><button data-t="access"><svg class="ic"><use href="#i-person"/></svg>Operator space</button><button data-t="wall"><svg class="ic"><use href="#i-wallside"/></svg>Wall side</button><button data-t="danger"><svg class="ic"><use href="#i-warn"/></svg>Exclusion zone</button><button data-t="erase">Erase</button></div>
+        <div class="seg" id="edTools"><button data-t="body"><svg class="ic"><use href="#i-body"/></svg>Body</button><button data-t="access"><svg class="ic"><use href="#i-person"/></svg>Working space</button><button data-t="wall"><svg class="ic"><use href="#i-wallside"/></svg>Wall side</button><button data-t="danger"><svg class="ic"><use href="#i-warn"/></svg>Exclusion zone</button><button data-t="erase">Erase</button></div>
         <button class="btn sm" id="edClear">Clear</button>
       </div>
       <canvas id="edCanvas"></canvas>
-      <div class="legend"><span><i id="lgBody"></i>Body</span><span><i id="lgZone"></i>Operator space (where someone stands to use it)</span><span><i style="background:#1f2937"></i>Wall side (must touch a wall)</span><span><i class="sw danger" style="width:12px;height:12px"></i>Exclusion zone (others kept out)</span></div>
+      <div class="legend"><span><i id="lgBody"></i>Body</span><span><i id="lgZone"></i>Working space (where someone stands to use it)</span><span><i style="background:#1f2937"></i>Wall side (must touch a wall)</span><span><i class="sw danger" style="width:12px;height:12px"></i>Exclusion zone (others kept out)</span></div>
       <div class="small muted" style="margin-top:6px" id="edInfo"></div>
     </div>
     <div>
@@ -620,18 +620,18 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
         <label for="placement">Sits</label><select id="placement"><option value="floor">On the floor</option><option value="wall">In a wall (a door or window)</option><option value="attached">Against a wall</option></select>
         <label class="tick"><input type="checkbox" id="passage"> People can walk through it</label>
         <label class="tick"><input type="checkbox" id="defaultFixed"> Pin new ones in place</label>
-        <label for="purpose">The shaded space is for</label><select id="purpose"><option>Operator space</option><option>Maintenance access</option><option>Door approach / swing clearance</option></select>
+        <label for="purpose">The shaded space is for</label><select id="purpose"><option value="Operator space">Working space</option><option>Maintenance access</option><option>Door approach / swing clearance</option></select>
         <label for="typeNote">Notes</label><textarea id="typeNote" rows="2"></textarea>
         <p class="small muted">For a door swing, paint the area it sweeps as shaded space. Library sizes are examples, so check yours.</p></div>
       <div class="label">Quick rectangle</div>
       <div class="row"><input type="number" id="edW" aria-label="Width in metres" value="2" min="0.25" step="0.25"> × <input type="number" id="edD" aria-label="Depth in metres" value="1" min="0.25" step="0.25"> m <button class="btn sm" id="edFill">Fill</button></div>
-      <div class="label">Operator space (where someone stands to use it)</div>
+      <div class="label">Working space (where someone stands to use it)</div>
       <div class="row">
         <button class="btn sm" data-side="0,1">Front</button>
         <button class="btn sm" data-side="0,-1">Back</button>
         <button class="btn sm" data-side="-1,0">Left</button>
         <button class="btn sm" data-side="1,0">Right</button>
-        <select id="edDepth" aria-label="Operator space depth" title="Depth"><option value="1">1 cell</option><option value="2" selected>2 cells</option><option value="3">3 cells</option></select>
+        <select id="edDepth" aria-label="Working space depth" title="Depth"><option value="1">1 square</option><option value="2" selected>2 squares</option><option value="3">3 squares</option></select>
       </div>
       <p class="small muted">Leave empty to allow use from any free side.</p>
       <div class="label">Against a wall (shelving, racking, cabinets)</div>
@@ -653,7 +653,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
         <button class="btn sm" id="edDangerAll">All round (except operator side)</button>
         <span class="row" style="flex-wrap:nowrap"><input type="number" id="edDDepth" aria-label="Exclusion zone distance in metres" value="1" min="0.1" max="5" step="0.1"><span class="muted">m</span></span>
       </div>
-      <p class="small muted">A side button sets that side to the distance; press it again to clear it. Other objects and operator spaces can’t go here, and paths avoid it. Up to 5 m.</p>
+      <p class="small muted">A side button sets that side to the distance; press it again to clear it. Other objects and working spaces can’t go here, and paths avoid it. Up to 5 m.</p>
       <div class="label">Space to keep clear</div>
       <p class="small muted">An exclusion zone is a hazard and keeps people out. This is just room, for long boards, doors or lifting, and people may walk through it. Front is the bottom of the drawing.</p>
       <div data-room="ed"></div>
@@ -672,7 +672,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     <p>Work left to right along the step bar. You can jump to any step at any time. <b>Simple</b> mode hides the fine-tuning settings; <b>Advanced</b> shows everything. Settings you’ve used still apply when hidden.</p>
     <h3>Words used in the app</h3>
     <ul>
-      <li><b>Operator space</b>: where someone stands to use an object (e.g. 1 m in front of a bench). It’s kept clear and walking is measured to it.</li>
+      <li><b>Working space</b>: where someone stands to use an object (e.g. 1 m in front of a bench). It’s kept clear and walking is measured to it.</li>
       <li><b>Exclusion zone</b>: the area round a press, grinder or charger that must stay clear. Nothing else can sit in it and paths avoid it.</li>
       <li><b>Space to keep clear</b>: room an object needs round it, for long boards, doors that swing or lifting. It must be floor with no other object in it, but people may walk through it.</li>
       <li><b>Keep clear</b>: floor people can walk on but nothing can be placed (exits, extinguishers, forklift lanes).</li>
@@ -684,13 +684,13 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
       <li><b>Add a door</b> and <b>Add a window</b> put an object into the wall: add it, then click a wall. Don’t paint doors.</li>
       <li>For sizes such as 6.2 × 4.1 m, <b>From measurements…</b> offers the square size that draws them exactly. Very small squares make finding layouts slower.</li>
       <li><b>Green walkway</b> marks pedestrian routes. The walkway setting decides how hard paths stick to them: Off (shown only), Prefer, or Must (forklift yards). Advanced has six levels, a minimum walkway width and diagonal walking.</li>
-      <li><b>Site plan</b>: load an image (screenshot a PDF first), press <b>Set scale</b>, click two points a known distance apart and type the distance. <b>Move</b> drags it, <b>Fit canvas</b> grows the grid to cover it.</li>
+      <li><b>Site plan</b>: load an image (screenshot a PDF first), press <b>Set scale</b>, click two points a known distance apart and type the distance. <b>Move</b> drags it, <b>Fit drawing to plan</b> grows the grid to cover it.</li>
       <li><b>Named areas</b>: add one, press <b>Paint</b> and paint it on. Link objects to it in the object editor.</li>
     </ul>
     <h3>2 · Objects</h3>
     <ul>
-      <li><b>From library</b> adds common items (benches, racking, bins, press, charger, door…) with sensible operator spaces and exclusion zones. Search it, type the size and quantity, and add several before closing.</li>
-      <li><b>Draw your own</b> or <b>Customise…</b> opens the editor: paint the body, operator space, wall side and exclusion zone, or use the side buttons.</li>
+      <li><b>From library</b> adds common items (benches, racking, bins, press, charger, door…) with sensible working spaces and exclusion zones. Search it, type the size and quantity, and add several before closing.</li>
+      <li><b>Draw your own</b> or <b>Customise…</b> opens the editor: paint the body, working space, wall side and exclusion zone, or use the side buttons.</li>
       <li>To start or finish jobs at a doorway, add a <b>Door</b>, place it in the doorway and pin it.</li>
     </ul>
     <h3>3 · Current layout</h3>
@@ -733,7 +733,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
       <li>You can drop things anywhere, even overlapping. An orange outline means it needs attention, and the check button above the floor says why. Nothing is ever removed for you.</li>
       <li><b>Put aside</b> (<kbd>B</kbd>) takes an object off the floor but keeps it in your project. <b>Delete</b> (<kbd>Delete</kbd>) removes it; <b>Undo</b> brings it back.</li>
       <li>Shift-click to select several, then <b>Group</b> to keep them together when you drag. Double-click a pile to choose one.</li>
-      <li>Arrow keys nudge by one cell, or five with Shift. Presses close together undo in one go. Hold Alt while dragging to ignore snapping.</li>
+      <li>Arrow keys nudge by one square, or five with Shift. Presses close together undo in one go. Hold Alt while dragging to ignore snapping.</li>
       <li>Objects stop at the edge of the drawing.</li>
       <li>Walking and space figures are held back while a draft has things to fix, because they would not be reliable.</li>
     </ul>
@@ -802,7 +802,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
 <div class="mback hidden" id="lessonModal"><div class="modal" style="width:620px">
 <div class="mh">Learn the planner<button class="iconbtn" type="button" data-close aria-label="Close tutorials" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
 <div class="mb"><p style="margin-top:0;line-height:1.5">One skill at a time. Every lesson uses a separate practice project. Your own project is set aside, and every step waits for Next.</p>
-<button class="lesson-choice" type="button" data-lesson="space"><b>1 · Make more usable space</b><span>Create a floor, add objects, understand operator space and compare layouts for a larger clear area. No jobs needed.</span></button>
+<button class="lesson-choice" type="button" data-lesson="space"><b>1 · Make more usable space</b><span>Create a floor, add objects, understand working space and compare layouts for a larger clear area. No jobs needed.</span></button>
 <button class="lesson-choice" type="button" data-lesson="walk"><b>2 · Cut the walking</b><span>Start with a prepared workshop. Build a job route, set its frequency and compare walking before and after.</span></button>
 <button class="lesson-choice" type="button" data-lesson="building"><b>3 · Doors and windows</b><span>Put doors and windows into walls, and choose what people can walk through.</span></button>
 <button class="lesson-choice" type="button" data-lesson="draft"><b>4 · Rough drafts and groups</b><span>Put things aside, try rough ideas, copy objects and move several at once.</span></button>
@@ -2354,7 +2354,7 @@ const WALK_LEVELS = [
   { name: 'Prefer walkways', mult: 1.5, note: 'Paths go a bit out of their way to stay on walkways.' },
   { name: 'Strong preference', mult: 2, note: 'Paths take a clear detour to stay on walkways.' },
   { name: 'Very strong', mult: 4, note: 'Paths only leave walkways when there’s no sensible walkway route.' },
-  { name: 'Mandatory (forklift yard)', mult: 10, note: 'Paths only leave walkways for the last stretch to an operator space. Off-walkway metres are reported as exposure.' }
+  { name: 'Mandatory (forklift yard)', mult: 10, note: 'Paths only leave walkways for the last stretch to a working space. Off-walkway metres are reported as exposure.' }
 ];
 const GOALS = { auto: 'Auto', walk: 'Minimise walking', balanced: 'Balanced', space: 'Maximise open space' };
 const FILL_CAP = 200;
@@ -2365,7 +2365,7 @@ const WHY = {
   overlap: 'it overlaps another object',
   wall: 'its wall side isn’t flush against a wall',
   zone: 'it has to stay inside its named area',
-  access: 'it would block an operator space',
+  access: 'it would block a working space',
   danger: 'an exclusion zone is in the way',
   room: 'there is not the space to keep clear around it'
 };
@@ -3464,7 +3464,7 @@ function renderGuides() {
       const a = ro.cells.concat(ro.access),
         xs = a.map(c => c[0]),
         ys = a.map(c => c[1]);
-      sizeLabel(`${fmtM((Math.max(...xs) - Math.min(...xs) + 1) * cs)} × ${fmtM((Math.max(...ys) - Math.min(...ys) + 1) * cs)} m with ${(typeOf(it).clearancePurpose || 'access').toLowerCase()}`, x, (it.y + ro.h) * ui.px + 6);
+      sizeLabel(`${fmtM((Math.max(...xs) - Math.min(...xs) + 1) * cs)} × ${fmtM((Math.max(...ys) - Math.min(...ys) + 1) * cs)} m with ${(typeOf(it).clearancePurpose ? purposeWord(typeOf(it)) : 'access')}`, x, (it.y + ro.h) * ui.px + 6);
     }
     g.restore();
   }
@@ -4099,13 +4099,13 @@ function renderStatsBase() {
   h += row('Jobs measured', `${measurable} / ${state.jobs.length}`) + row('Objects placed', `${placed} / ${total}`);
   const sp = ev.space, L = sp.largest;
   h += `<div class="stat" style="margin-top:4px"><span>Largest clear area</span><b style="font-size:13px">${L.area ? `${fmtM(L.w * cs)} × ${fmtM(L.h * cs)} m (${fmtM(L.area * cs * cs)} m²)` : '–'}</b></div>`;
-  h += row('Dead space', fmtM(sp.dead * cs * cs) + ' m²', sp.dead ? 'amber' : '') + row('Floor used', Math.round(sp.usedPct * 100) + '%');
+  h += row('Gaps too narrow to use', fmtM(sp.dead * cs * cs) + ' m²', sp.dead ? 'amber' : '') + row('Floor used', Math.round(sp.usedPct * 100) + '%');
   $('#stats').innerHTML = h;
   const w = [], wIds = [];
   if (ev.unreachable && ev.unreachable.length) {
     const cnt = new Map();
     ev.unreachable.forEach(i => { const nm = ev.P.types[ev.P.instances[i].t].name; cnt.set(nm, (cnt.get(nm) || 0) + 1); });
-    w.push(`Can’t reach: ${[...cnt].map(([nm, c]) => c > 1 ? `${nm} ×${c}` : nm).join(', ')}. Every object’s operator space needs a walkable route${walkK() > 1 ? ` at least ${fmtM(walkK() * cs)} m wide` : ''}.`);
+    w.push(`Can’t reach: ${[...cnt].map(([nm, c]) => c > 1 ? `${nm} ×${c}` : nm).join(', ')}. Every object’s working space needs a walkable route${walkK() > 1 ? ` at least ${fmtM(walkK() * cs)} m wide` : ''}.`);
     wIds[w.length - 1] = ev.unreachable.map(i => ev.P.ids[i]);
   }
   if (ev.walkNarrow && ev.walkNarrow.length) w.push(`${fmtM(ev.walkNarrow.length * cs * cs)} m² of green walkway is narrower than the ${fmtM(walkK() * cs)} m minimum walkway, so people can’t use it.`);
@@ -4338,9 +4338,9 @@ function resultLines(r, R) {
     if (r.dang > 1e-9) lines.push(`<span class="bad">${fmtM(r.dang * cs)} m through exclusion zones per shift</span>`);
   }
   if (R.goal !== 'walk') {
-    const bits = [chg(L.area, B.clear, 'clear area', true), chg(r.space.dead, B.dead, 'dead space')].filter(Boolean);
+    const bits = [chg(L.area, B.clear, 'clear area', true), chg(r.space.dead, B.dead, 'gaps too narrow to use')].filter(Boolean);
     if (bits.length) lines.push(bits.join(' · ') + ' <span class="muted">compared with before the search</span>');
-    lines.push(`<span class="muted">${clearTxt} · dead space ${fmtM(r.space.dead * a)} m²</span>`);
+    lines.push(`<span class="muted">${clearTxt} · gaps too narrow to use ${fmtM(r.space.dead * a)} m²</span>`);
   }
   state.types.forEach((t, ti) => { if (t.fill && r.fill[ti] != null) lines.push(`Fits <b>${r.fill[ti]} × ${esc(t.name)}</b> <span class="muted">(you asked for ${t.qty})</span>`); });
   if (r.outside) lines.push(`<span class="amber">${r.outside} object${r.outside > 1 ? 's' : ''} outside preferred area</span>`);
@@ -4521,7 +4521,7 @@ function causeWords(m, N) {
     floor: `There is no clear patch of floor big enough for ${name}.`,
     zone: `${name} must stay inside ‘${areaName(t)}’, and there is no room for it there.`,
     wall: `${name} must have one side against a wall, and no stretch of wall has room for it.`,
-    access: `There is nowhere ${name} can go with room left for its operator space.`,
+    access: `There is nowhere ${name} can go with room left for its working space.`,
     room: `There is nowhere ${name} can go with ${roomShort(state.types[t].clear)} kept clear.`,
     reach: `Nobody could get to ${name}: there is no way to it${width}.`,
     fixed: `Pinned objects and building parts take up every spot where ${name} could go.`,
@@ -5102,7 +5102,7 @@ function openEditor(t, asNew) {
 // the side buttons add 1, 2 or 3 squares; on 0.1 m squares that is next to nothing, so offer metres
 function depthChoices(cs) {
   const fine = cs < 0.25;
-  $('#edDepth').innerHTML = [1, 2, 3].map(n => { const k = fine ? cellsUp(n * 0.5, cs) : n; return `<option value="${k}"${n === 2 ? ' selected' : ''}>${fine ? `${n * 0.5} m` : `${n} cell${n > 1 ? 's' : ''}`}</option>`; }).join('');
+  $('#edDepth').innerHTML = [1, 2, 3].map(n => { const k = fine ? cellsUp(n * 0.5, cs) : n; return `<option value="${k}"${n === 2 ? ' selected' : ''}>${fine ? `${n * 0.5} m` : `${n} square${n > 1 ? 's' : ''}`}</option>`; }).join('');
 }
 function syncZoneRule() { $('#edZoneRule').disabled = !$('#edZone').value; }
 function sizeEditor() {
@@ -5166,11 +5166,11 @@ function dangerEnclosed() {
     q.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
   }
   const reached = k => { const [x, y] = unkey(k); return seen[(y - y0) * W + (x - x0)]; };
-  if (ed.access.size) return [...ed.access].every(reached) ? '' : 'The exclusion zone surrounds the operator space, so the operator would have to walk through it. Leave the operator side open.';
+  if (ed.access.size) return [...ed.access].every(reached) ? '' : 'The exclusion zone surrounds the working space, so the operator would have to walk through it. Leave the operator side open.';
   // No painted work zone: some free side must be left outside the danger zone
   const sides = [];
   ed.body.forEach(k => { const [x, y] = unkey(k); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = key(x + dx, y + dy); if (!ed.body.has(n) && !ed.wall.has(n)) sides.push(n); } });
-  return sides.some(k => !ed.danger.has(k) && reached(k)) ? '' : 'The exclusion zone covers every side, so nobody could use this object. Add an operator space or leave one side open.';
+  return sides.some(k => !ed.danger.has(k) && reached(k)) ? '' : 'The exclusion zone covers every side, so nobody could use this object. Add a working space or leave one side open.';
 }
 function renderEditor() {
   const c = $('#edCanvas').getContext('2d'), p = ed.epx, E = ed.E, col = $('#edColor').value, cs = state.grid.cellSize;
@@ -5212,16 +5212,16 @@ function renderEditor() {
     for (let d = -p; d < p; d += 5) { c.moveTo(x * p + Math.max(0, d), y * p + Math.max(0, -d)); c.lineTo(x * p + Math.min(p, p + d), y * p + Math.min(p, p - d)); }
     c.stroke();
   });
-  const cells = n => `${n} cell${n === 1 ? '' : 's'}`;
-  let info = `<b>${ed.body.size}</b> cell${ed.body.size === 1 ? '' : 's'}`;
+  const cells = n => `${n} square${n === 1 ? '' : 's'}`;
+  let info = `<b>${ed.body.size}</b> square${ed.body.size === 1 ? '' : 's'}`;
   if (ed.body.size) {
     let mx = Infinity, my = Infinity, Mx = -Infinity, My = -Infinity;
     ed.body.forEach(k => { const [x, y] = unkey(k); mx = Math.min(mx, x); my = Math.min(my, y); Mx = Math.max(Mx, x); My = Math.max(My, y); });
-    info += ` · footprint ${fmtM((Mx - mx + 1) * cs)} × ${fmtM((My - my + 1) * cs)} m (1 cell = ${cs} m)`;
+    info += ` · footprint ${fmtM((Mx - mx + 1) * cs)} × ${fmtM((My - my + 1) * cs)} m (1 square = ${cs} m)`;
     const real = realSize({ cells: [...ed.body].map(unkey).map(([x, y]) => [x - mx, y - my]), size: ed.size, placement: $('#placement').value }, cs);
     if (real && (differs(real.w, (Mx - mx + 1) * cs) || differs(real.d, (My - my + 1) * cs))) info += ` · real size ${sizeText(real.w, real.d)}`;
   }
-  info += ed.access.size ? ` · operator space ${cells(ed.access.size)}` : ' · no operator space (any free side)';
+  info += ed.access.size ? ` · working space ${cells(ed.access.size)}` : ' · no working space (any free side)';
   if (ed.wall.size) info += ` · wall side ${fmtM(ed.wall.size * cs)} m`;
   if (ed.danger.size) info += ` · exclusion zone ${fmtM(ed.danger.size * cs * cs)} m²`;
   const enc = dangerEnclosed();
@@ -5297,7 +5297,7 @@ function toggleDangerSide(dx, dy) {
   if (!ed.body.size) return toast('Paint the body first');
   if (!(+$('#edDDepth').value > 0)) { $('#edDDepth').focus(); return toast('Type a distance first'); }
   const add = sideStrip(dx, dy, dangerDepthCells());
-  if (!add.length) return toast('That side is taken by the operator space or wall side');
+  if (!add.length) return toast('That side is taken by the working space or wall side');
   const was = sideIsSet(dx, dy);
   sideStrip(dx, dy, dangerMaxCells()).forEach(([x, y]) => ed.danger.delete(key(x, y)));
   if (!was) {
@@ -5343,7 +5343,7 @@ function saveEditorBase() {
   lastStarterMessage = '';
   const name = $('#edName').value.trim();
   if (!name) { $('#edName').focus(); return toast('Give the object a name'); }
-  if (!ed.body.size) return toast('Paint at least one body cell');
+  if (!ed.body.size) return toast('Paint at least one body square');
   const acc = [...ed.access].map(unkey).filter(([x, y]) => !ed.body.has(key(x, y)) && nearBody(x, y, 3));
   const wal = [...ed.wall].map(unkey).filter(([x, y]) => !ed.body.has(key(x, y)) && adjacentToBody(x, y));
   const dm = dangerMaxCells();
@@ -5694,7 +5694,7 @@ function renderWalk() {
   ws.innerHTML = simpleOpts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
   ws.value = String(lv);
   $('#walkNote').textContent = WALK_LEVELS[lv].note + (hasWalkCells() ? '' : ' (No green walkway painted yet, so this has no effect.)');
-  $('#aisleNote').innerHTML = a ? `Walking paths must be at least <b>${k} cell${k > 1 ? 's' : ''} (${fmtM(k * cs)} m)</b> wide${Math.abs(k * cs - a) > 1e-6 ? ', rounded up to whole cells' : ''}. Gaps narrower than this show red.` : 'Paths can squeeze through any 1-cell gap.';
+  $('#aisleNote').innerHTML = a ? `Walking paths must be at least <b>${k} square${k > 1 ? 's' : ''} (${fmtM(k * cs)} m)</b> wide${Math.abs(k * cs - a) > 1e-6 ? ', rounded up to whole squares' : ''}. Gaps narrower than this show red.` : 'Paths can squeeze through any gap one square wide.';
 }
 function renderGoal() {
   const g0 = GOALS[state.settings.goal] ? state.settings.goal : 'auto';
@@ -6300,7 +6300,7 @@ function composeExportBase(o) {
   G.fillStyle = '#d1d5db'; G.font = '14px Segoe UI, Arial, sans-serif';
   const k = walkK();
   const hw = panels[0].ev.hasWalk, lvl = walkLevel();
-  G.fillText(`5S layout · ${new Date().toLocaleDateString()} · 1 grid cell = ${cs} m · walkways ≥ ${fmtM(k * cs)} m · ${state.settings.diagonal ? 'diagonal walking' : 'grid walking'}${hw ? ' · walkway rule: ' + WALK_LEVELS[lvl].name : ''}`, M, 68, W * 0.55);
+  G.fillText(`5S layout · ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} · 1 grid square = ${cs} m · walkways ≥ ${fmtM(k * cs)} m · ${state.settings.diagonal ? 'diagonal walking' : 'grid walking'}${hw ? ' · walkway rule: ' + WALK_LEVELS[lvl].name : ''}`, M, 68, W * 0.55);
   const onPct = ev => ev.total > 0 ? Math.round((1 - ev.offTotal / ev.total) * 100) + '%' : '–';
   const spaceHead = resolveGoal() === 'space' || panels.some(p => p.total == null);
   if (two && !o.noComparison) {
@@ -6315,7 +6315,7 @@ function composeExportBase(o) {
     } else {
       const c0 = b.ev.space.largest.area * b.cs * b.cs, c1 = a.ev.space.largest.area * a.cs * a.cs;
       if (c0 > 0) { const pct = (c1 - c0) / c0 * 100; good = pct >= 0; big = `Clear area ${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct).toFixed(0)}%`; }
-      small = `Largest clear area ${fmtM(c0)} → ${fmtM(c1)} m² · dead space ${fmtM(b.ev.space.dead * b.cs * b.cs)} → ${fmtM(a.ev.space.dead * a.cs * a.cs)} m²`;
+      small = `Largest clear area ${fmtM(c0)} → ${fmtM(c1)} m² · gaps too narrow to use ${fmtM(b.ev.space.dead * b.cs * b.cs)} → ${fmtM(a.ev.space.dead * a.cs * a.cs)} m²`;
     }
     G.textAlign = 'right';
     if (big) { G.fillStyle = good ? '#86efac' : '#fca5a5'; G.font = '700 28px Segoe UI, Arial, sans-serif'; G.fillText(big, W - M, 42); }
@@ -6336,7 +6336,7 @@ function composeExportBase(o) {
     let st = p.total != null ? `${fmtM(p.total * cs)} m walking per shift` : p.jobsLeftOut ? 'Walking figures left out: see the foot of the sheet' : state.jobs.length ? 'Walking not measurable (unplaced or blocked objects)' : 'No jobs';
     if (p.total != null && pe.hasWalk) st += ` · ${onPct(pe)} on walkways (${fmtM(pe.offTotal * cs)} m off)`;
     if (p.total != null && pe.dangTotal > 1e-9) st += ` · ${fmtM(pe.dangTotal * cs)} m through exclusion zones`;
-    let st2 = `Largest clear area ${L.area ? `${fmtM(L.w * cs)} × ${fmtM(L.h * cs)} m (${fmtM(L.area * a2)} m²)` : '–'} · dead space ${fmtM(pe.space.dead * a2)} m² · floor used ${Math.round(pe.space.usedPct * 100)}%`;
+    let st2 = `Largest clear area ${L.area ? `${fmtM(L.w * cs)} × ${fmtM(L.h * cs)} m (${fmtM(L.area * a2)} m²)` : '–'} · gaps too narrow to use ${fmtM(pe.space.dead * a2)} m² · floor used ${Math.round(pe.space.usedPct * 100)}%`;
     if (pe.rulesBroken) st2 += ` · ${pe.rulesBroken} rule${pe.rulesBroken > 1 ? 's' : ''} not met`;
     if (pe.invalid.length) st2 += ` · ${pe.invalid.length} object${pe.invalid.length > 1 ? 's' : ''} no longer fit`;
     if (pe.unreachable.length) st2 += ` · ${pe.unreachable.length} can’t be reached`;
@@ -6356,7 +6356,7 @@ function composeExportBase(o) {
   if (legend) { legend.draw(G, M, y + 8, W - 2 * M); y += legend.h + 16; }
   for (const t of tables) { drawSizeTable(G, M, y + 4, W - 2 * M, t.rows, t.head, o.gaps); y += t.h; }
   G.fillStyle = '#9ca3af'; G.font = '11px Segoe UI, Arial, sans-serif'; G.textAlign = 'left';
-  G.fillText('Generated with the 5S Layout Planner. Walking distances follow walkable paths between operator spaces, weighted by job frequency.', M, H - 14);
+  G.fillText('Generated with the 5S Layout Planner. Walking distances follow walkable paths between working spaces, weighted by job frequency.', M, H - 14);
   return c;
 }
 // The "What changed" list, in two columns. Long lines wrap rather than being squeezed
@@ -7364,7 +7364,7 @@ function updateStrip(ev, nMeas, placed, total, nWarn) {
 // things to fix open the check list; softer notes are with the figures
 function setCheckButton(fix, notes) {
   const b = $('#warnBtn');
-  b.innerHTML = fix ? `${icon('warn')}${fix} to fix` : notes ? `${icon('info')}${notes} note${notes > 1 ? 's' : ''}` : `${icon('check')}Everything fits`;
+  b.innerHTML = fix ? `${icon('warn')}${fix} to fix` : notes ? `${icon('info')}Fits · ${notes} note${notes > 1 ? 's' : ''}` : `${icon('check')}Everything fits`;
   b.classList.toggle('warnOn', !!fix);
   b.dataset.opens = fix || !notes ? 'review' : 'figures';
 }
@@ -7388,7 +7388,7 @@ function focusObjects(ids) {
 }
 /* ---------- object library ---------- */
 const LIBRARY = [
-  { key: 'bench', name: 'Workbench', color: '#4f86c6', w: 2, d: 1, op: 1, desc: 'Worked at from the front, with a 1 m operator space in front.' },
+  { key: 'bench', name: 'Workbench', color: '#4f86c6', w: 2, d: 1, op: 1, desc: 'Worked at from the front, with a 1 m working space in front.' },
   { key: 'rack', name: 'Racking', color: '#e07a5f', w: 3, d: 1, op: 1, wall: true, desc: 'Back sits flush against a wall. Accessed from the front.' },
   { key: 'shelf', name: 'Shelving', color: '#81b29a', w: 1.5, d: 0.5, op: 1, wall: true, desc: 'Back against a wall, accessed from the front.' },
   { key: 'cab', name: 'Tool cabinet', color: '#9b72cf', w: 1, d: 0.5, op: 1, wall: true, desc: 'Back against a wall, drawers open to the front.' },
@@ -7412,7 +7412,7 @@ const LIBRARY = [
   { key: 'compressor', name: 'Air compressor', color: '#c53030', w: 1, d: 0.5, op: 0, desc: 'Usable from any free side.' },
   { key: 'weld', name: 'Welding bench', color: '#6b4fa0', w: 1.5, d: 1, op: 1, ex: 1, exSides: 'noFront', desc: 'Worked from the front. 1 m exclusion zone on the back and sides for sparks.' },
   { key: 'bicycle', name: 'Bicycle', color: '#2b8ca3', w: 2, d: 0.5, op: 0, also: 'bike cycle', desc: 'Parked bicycle. Reached from any free side.' },
-  { key: 'door', name: 'Door', color: '#6b7280', door: true, desc: 'A 1-cell marker. Place it in a doorway and pin it (P) so jobs can start and finish there. The operator space is on the inside.' }
+  { key: 'door', name: 'Door', color: '#6b7280', door: true, desc: 'A marker one square in size. Place it in a doorway and pin it (P) so jobs can start and finish there. The working space is on the inside.' }
 ];
 // how the library is listed; anything not named here goes under Other
 const LIB_GROUPS = [
@@ -7675,7 +7675,7 @@ Object.assign(doorPreset, {
   placement: 'wall',
   passage: true,
   defaultFixed: true,
-  desc: 'Door opening: place directly on a wall. The original wall remains underneath. Front operator space faces inside.',
+  desc: 'Door opening: place directly on a wall. The original wall remains underneath. Front working space faces inside.',
 });
 function openQuickAdd() {
   editorInstance = null;
@@ -7820,15 +7820,15 @@ function makeLessonsBase(course) {
   return [
     { title: 'Lesson 1 · Make more usable space', info: true, text: () => 'Make a floor, add a few objects and find a layout with more clear floor. There are no jobs in this lesson.<br><br>Do each action, look at the result, then click Next. Your own project is set aside.<br><br>You can drag this guide by its header. Double-click the header to move it back beside the highlight.' },
     { title: 'Create the practice floor', enter: () => { goStep(1);$('#naL').value=10;$('#naW').value=7;$('#naM').value=2;$('#naWalls').checked=true; },
-      text: () => isOpen('#areaModal') ? 'Keep <b>10 × 7 m</b>, <b>0.5 m</b> cells and walls, then click <b>Create floor</b>.' : 'Click <b>From measurements…</b>. We have filled in a 10 × 7 m practice floor.',
+      text: () => isOpen('#areaModal') ? 'Keep <b>10 × 7 m</b>, <b>0.5 m</b> squares and walls, then click <b>Create floor</b>.' : 'Click <b>From measurements…</b>. We have filled in a 10 × 7 m practice floor.',
       target: () => isOpen('#areaModal') ? $('#naCreate') : $('#btnNewArea2'), check: () => state.grid.cells.includes(1),
       doit: () => { pushUndo();state.grid=makeRectArea(10,7,0.5,2,true);closeModals();fitZoom();refreshAll(); }
     },
     libLesson('bench',2), libLesson('rack'), libLesson('bin'),
     { title: 'Notice the working space', info: true, enter: () => { goStep(2);ui.showAccess=true;$('#optAccess').checked=true;render(); },
-      text: () => 'The shaded strip is <b>operator space</b>: floor kept free for someone using the object.<br><br>The dark edge on the racking is its <b>wall side</b>, which goes against a wall. Better layouts keep both rules.', target: () => $('#canvasWrap') },
+      text: () => 'The shaded strip is <b>working space</b>: floor kept free for someone using the object.<br><br>The dark edge on the racking is its <b>wall side</b>, which goes against a wall. Better layouts keep both rules.', target: () => $('#canvasWrap') },
     { title: 'Move an object', optional: true, enter: () => { goStep(3);setMode('arrange');tut.moveBaseline=ui.lastMoved; },
-      text: () => 'Drag a workbench to another spot. Its operator space moves with it. Press <b>R</b> while dragging to turn it.<br><br>An orange outline means it needs attention. This step is optional.',
+      text: () => 'Drag a workbench to another spot. Its working space moves with it. Press <b>R</b> while dragging to turn it.<br><br>An orange outline means it needs attention. This step is optional.',
       target: () => rectOfItem(placedOf(/workbench/i)),
       check: () => ui.lastMoved > tut.moveBaseline },
     { title: 'Save your Before layout', enter: () => goStep(3), text: () => 'Click <b>Save as ‘Before’</b>. This keeps the floor, objects and jobs as they are now, to compare against.', target: () => $('#btnSaveBefore'), check: () => state.snapshots.length > 0, doit: () => $('#btnSaveBefore').click() },
@@ -8294,7 +8294,7 @@ function checkLayout(posMap = null) {
         a.push(it.id);
         access.set(k, a);
       } else if (t.placement !== 'wall')
-        add('access-outside', [it.id], `${name}'s ${t.clearancePurpose || 'operator space'} extends outside the drawing.`);
+        add('access-outside', [it.id], `${name}'s ${purposeWord(t)} extends outside the drawing.`);
     }
     let onWalk = false,
       onClear = false;
@@ -8328,7 +8328,7 @@ function checkLayout(posMap = null) {
         if (other !== it.id && typeOf(instById(other)).placement !== 'wall')
           add('room', [other, it.id], `${nameOf(instById(other))} is in the space ${nameOf(it)} needs kept clear.`, 'error', [[x, y]]);
     }
-  const spaceName = id => (typeOf(instById(id)).clearancePurpose || 'operator space').toLowerCase();
+  const spaceName = id => purposeWord(typeOf(instById(id)));
   for (const [k, ids] of body) {
     const at = [[k % cols, (k - k % cols) / cols]];
     for (let a = 0; a < ids.length; a++)
@@ -8346,7 +8346,7 @@ function checkLayout(posMap = null) {
       if (cells[k] === 0 || cells[k] === 2) {
         const opening = placed.some(it => typeOf(it).passage && cellsOf(it, 'cells', posMap).some(([x, y]) => idx(x, y) === k));
         if (!opening)
-          add('access-wall', [id], `${nameOf(instById(id))}'s ${t.clearancePurpose || 'operator space'} ${cells[k] === 2 ? 'runs into a wall' : 'runs outside the floor'}. Turn it or move it.`, 'error', [[k % cols, (k - k % cols) / cols]]);
+          add('access-wall', [id], `${nameOf(instById(id))}'s ${purposeWord(t)} ${cells[k] === 2 ? 'runs into a wall' : 'runs outside the floor'}. Turn it or move it.`, 'error', [[k % cols, (k - k % cols) / cols]]);
       }
       for (const d of danger.get(k) || [])
         if (d !== id) add('danger-access', [id, d], `${nameOf(instById(id))}'s working space enters ${nameOf(instById(d))}'s exclusion zone.`, 'error', [[k % cols, (k - k % cols) / cols]]);
@@ -8421,6 +8421,8 @@ function prepareSearch(P, asItIs) {
   }
   return P;
 }
+// What the space round an object is for, in words. Projects store 'Operator space', which must stay as it is
+function purposeWord(t) { const p = (t.clearancePurpose || 'Operator space').toLowerCase(); return p === 'operator space' ? 'working space' : p; }
 let selection = new Set(),
   lastPlaced = null,
   reviewIssues = [],

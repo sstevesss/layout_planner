@@ -109,7 +109,7 @@ function composeExportBase(o) {
   G.fillStyle = '#d1d5db'; G.font = '14px Segoe UI, Arial, sans-serif';
   const k = walkK();
   const hw = panels[0].ev.hasWalk, lvl = walkLevel();
-  G.fillText(`5S layout · ${new Date().toLocaleDateString()} · 1 grid cell = ${cs} m · walkways ≥ ${fmtM(k * cs)} m · ${state.settings.diagonal ? 'diagonal walking' : 'grid walking'}${hw ? ' · walkway rule: ' + WALK_LEVELS[lvl].name : ''}`, M, 68, W * 0.55);
+  G.fillText(`5S layout · ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} · 1 grid square = ${cs} m · walkways ≥ ${fmtM(k * cs)} m · ${state.settings.diagonal ? 'diagonal walking' : 'grid walking'}${hw ? ' · walkway rule: ' + WALK_LEVELS[lvl].name : ''}`, M, 68, W * 0.55);
   const onPct = ev => ev.total > 0 ? Math.round((1 - ev.offTotal / ev.total) * 100) + '%' : '–';
   const spaceHead = resolveGoal() === 'space' || panels.some(p => p.total == null);
   if (two && !o.noComparison) {
@@ -124,7 +124,7 @@ function composeExportBase(o) {
     } else {
       const c0 = b.ev.space.largest.area * b.cs * b.cs, c1 = a.ev.space.largest.area * a.cs * a.cs;
       if (c0 > 0) { const pct = (c1 - c0) / c0 * 100; good = pct >= 0; big = `Clear area ${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct).toFixed(0)}%`; }
-      small = `Largest clear area ${fmtM(c0)} → ${fmtM(c1)} m² · dead space ${fmtM(b.ev.space.dead * b.cs * b.cs)} → ${fmtM(a.ev.space.dead * a.cs * a.cs)} m²`;
+      small = `Largest clear area ${fmtM(c0)} → ${fmtM(c1)} m² · gaps too narrow to use ${fmtM(b.ev.space.dead * b.cs * b.cs)} → ${fmtM(a.ev.space.dead * a.cs * a.cs)} m²`;
     }
     G.textAlign = 'right';
     if (big) { G.fillStyle = good ? '#86efac' : '#fca5a5'; G.font = '700 28px Segoe UI, Arial, sans-serif'; G.fillText(big, W - M, 42); }
@@ -145,7 +145,7 @@ function composeExportBase(o) {
     let st = p.total != null ? `${fmtM(p.total * cs)} m walking per shift` : p.jobsLeftOut ? 'Walking figures left out: see the foot of the sheet' : state.jobs.length ? 'Walking not measurable (unplaced or blocked objects)' : 'No jobs';
     if (p.total != null && pe.hasWalk) st += ` · ${onPct(pe)} on walkways (${fmtM(pe.offTotal * cs)} m off)`;
     if (p.total != null && pe.dangTotal > 1e-9) st += ` · ${fmtM(pe.dangTotal * cs)} m through exclusion zones`;
-    let st2 = `Largest clear area ${L.area ? `${fmtM(L.w * cs)} × ${fmtM(L.h * cs)} m (${fmtM(L.area * a2)} m²)` : '–'} · dead space ${fmtM(pe.space.dead * a2)} m² · floor used ${Math.round(pe.space.usedPct * 100)}%`;
+    let st2 = `Largest clear area ${L.area ? `${fmtM(L.w * cs)} × ${fmtM(L.h * cs)} m (${fmtM(L.area * a2)} m²)` : '–'} · gaps too narrow to use ${fmtM(pe.space.dead * a2)} m² · floor used ${Math.round(pe.space.usedPct * 100)}%`;
     if (pe.rulesBroken) st2 += ` · ${pe.rulesBroken} rule${pe.rulesBroken > 1 ? 's' : ''} not met`;
     if (pe.invalid.length) st2 += ` · ${pe.invalid.length} object${pe.invalid.length > 1 ? 's' : ''} no longer fit`;
     if (pe.unreachable.length) st2 += ` · ${pe.unreachable.length} can’t be reached`;
@@ -165,7 +165,7 @@ function composeExportBase(o) {
   if (legend) { legend.draw(G, M, y + 8, W - 2 * M); y += legend.h + 16; }
   for (const t of tables) { drawSizeTable(G, M, y + 4, W - 2 * M, t.rows, t.head, o.gaps); y += t.h; }
   G.fillStyle = '#9ca3af'; G.font = '11px Segoe UI, Arial, sans-serif'; G.textAlign = 'left';
-  G.fillText('Generated with the 5S Layout Planner. Walking distances follow walkable paths between operator spaces, weighted by job frequency.', M, H - 14);
+  G.fillText('Generated with the 5S Layout Planner. Walking distances follow walkable paths between working spaces, weighted by job frequency.', M, H - 14);
   return c;
 }
 // The "What changed" list, in two columns. Long lines wrap rather than being squeezed

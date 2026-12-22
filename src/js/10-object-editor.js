@@ -68,7 +68,7 @@ function openEditor(t, asNew) {
 // the side buttons add 1, 2 or 3 squares; on 0.1 m squares that is next to nothing, so offer metres
 function depthChoices(cs) {
   const fine = cs < 0.25;
-  $('#edDepth').innerHTML = [1, 2, 3].map(n => { const k = fine ? cellsUp(n * 0.5, cs) : n; return `<option value="${k}"${n === 2 ? ' selected' : ''}>${fine ? `${n * 0.5} m` : `${n} cell${n > 1 ? 's' : ''}`}</option>`; }).join('');
+  $('#edDepth').innerHTML = [1, 2, 3].map(n => { const k = fine ? cellsUp(n * 0.5, cs) : n; return `<option value="${k}"${n === 2 ? ' selected' : ''}>${fine ? `${n * 0.5} m` : `${n} square${n > 1 ? 's' : ''}`}</option>`; }).join('');
 }
 function syncZoneRule() { $('#edZoneRule').disabled = !$('#edZone').value; }
 function sizeEditor() {
@@ -132,11 +132,11 @@ function dangerEnclosed() {
     q.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
   }
   const reached = k => { const [x, y] = unkey(k); return seen[(y - y0) * W + (x - x0)]; };
-  if (ed.access.size) return [...ed.access].every(reached) ? '' : 'The exclusion zone surrounds the operator space, so the operator would have to walk through it. Leave the operator side open.';
+  if (ed.access.size) return [...ed.access].every(reached) ? '' : 'The exclusion zone surrounds the working space, so the operator would have to walk through it. Leave the operator side open.';
   // No painted work zone: some free side must be left outside the danger zone
   const sides = [];
   ed.body.forEach(k => { const [x, y] = unkey(k); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = key(x + dx, y + dy); if (!ed.body.has(n) && !ed.wall.has(n)) sides.push(n); } });
-  return sides.some(k => !ed.danger.has(k) && reached(k)) ? '' : 'The exclusion zone covers every side, so nobody could use this object. Add an operator space or leave one side open.';
+  return sides.some(k => !ed.danger.has(k) && reached(k)) ? '' : 'The exclusion zone covers every side, so nobody could use this object. Add a working space or leave one side open.';
 }
 function renderEditor() {
   const c = $('#edCanvas').getContext('2d'), p = ed.epx, E = ed.E, col = $('#edColor').value, cs = state.grid.cellSize;
@@ -178,16 +178,16 @@ function renderEditor() {
     for (let d = -p; d < p; d += 5) { c.moveTo(x * p + Math.max(0, d), y * p + Math.max(0, -d)); c.lineTo(x * p + Math.min(p, p + d), y * p + Math.min(p, p - d)); }
     c.stroke();
   });
-  const cells = n => `${n} cell${n === 1 ? '' : 's'}`;
-  let info = `<b>${ed.body.size}</b> cell${ed.body.size === 1 ? '' : 's'}`;
+  const cells = n => `${n} square${n === 1 ? '' : 's'}`;
+  let info = `<b>${ed.body.size}</b> square${ed.body.size === 1 ? '' : 's'}`;
   if (ed.body.size) {
     let mx = Infinity, my = Infinity, Mx = -Infinity, My = -Infinity;
     ed.body.forEach(k => { const [x, y] = unkey(k); mx = Math.min(mx, x); my = Math.min(my, y); Mx = Math.max(Mx, x); My = Math.max(My, y); });
-    info += ` · footprint ${fmtM((Mx - mx + 1) * cs)} × ${fmtM((My - my + 1) * cs)} m (1 cell = ${cs} m)`;
+    info += ` · footprint ${fmtM((Mx - mx + 1) * cs)} × ${fmtM((My - my + 1) * cs)} m (1 square = ${cs} m)`;
     const real = realSize({ cells: [...ed.body].map(unkey).map(([x, y]) => [x - mx, y - my]), size: ed.size, placement: $('#placement').value }, cs);
     if (real && (differs(real.w, (Mx - mx + 1) * cs) || differs(real.d, (My - my + 1) * cs))) info += ` · real size ${sizeText(real.w, real.d)}`;
   }
-  info += ed.access.size ? ` · operator space ${cells(ed.access.size)}` : ' · no operator space (any free side)';
+  info += ed.access.size ? ` · working space ${cells(ed.access.size)}` : ' · no working space (any free side)';
   if (ed.wall.size) info += ` · wall side ${fmtM(ed.wall.size * cs)} m`;
   if (ed.danger.size) info += ` · exclusion zone ${fmtM(ed.danger.size * cs * cs)} m²`;
   const enc = dangerEnclosed();
@@ -263,7 +263,7 @@ function toggleDangerSide(dx, dy) {
   if (!ed.body.size) return toast('Paint the body first');
   if (!(+$('#edDDepth').value > 0)) { $('#edDDepth').focus(); return toast('Type a distance first'); }
   const add = sideStrip(dx, dy, dangerDepthCells());
-  if (!add.length) return toast('That side is taken by the operator space or wall side');
+  if (!add.length) return toast('That side is taken by the working space or wall side');
   const was = sideIsSet(dx, dy);
   sideStrip(dx, dy, dangerMaxCells()).forEach(([x, y]) => ed.danger.delete(key(x, y)));
   if (!was) {
@@ -309,7 +309,7 @@ function saveEditorBase() {
   lastStarterMessage = '';
   const name = $('#edName').value.trim();
   if (!name) { $('#edName').focus(); return toast('Give the object a name'); }
-  if (!ed.body.size) return toast('Paint at least one body cell');
+  if (!ed.body.size) return toast('Paint at least one body square');
   const acc = [...ed.access].map(unkey).filter(([x, y]) => !ed.body.has(key(x, y)) && nearBody(x, y, 3));
   const wal = [...ed.wall].map(unkey).filter(([x, y]) => !ed.body.has(key(x, y)) && adjacentToBody(x, y));
   const dm = dangerMaxCells();

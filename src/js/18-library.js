@@ -1,6 +1,6 @@
 /* ---------- object library ---------- */
 const LIBRARY = [
-  { key: 'bench', name: 'Workbench', color: '#4f86c6', w: 2, d: 1, op: 1, desc: 'Worked at from the front, with a 1 m operator space in front.' },
+  { key: 'bench', name: 'Workbench', color: '#4f86c6', w: 2, d: 1, op: 1, desc: 'Worked at from the front, with a 1 m working space in front.' },
   { key: 'rack', name: 'Racking', color: '#e07a5f', w: 3, d: 1, op: 1, wall: true, desc: 'Back sits flush against a wall. Accessed from the front.' },
   { key: 'shelf', name: 'Shelving', color: '#81b29a', w: 1.5, d: 0.5, op: 1, wall: true, desc: 'Back against a wall, accessed from the front.' },
   { key: 'cab', name: 'Tool cabinet', color: '#9b72cf', w: 1, d: 0.5, op: 1, wall: true, desc: 'Back against a wall, drawers open to the front.' },
@@ -24,7 +24,7 @@ const LIBRARY = [
   { key: 'compressor', name: 'Air compressor', color: '#c53030', w: 1, d: 0.5, op: 0, desc: 'Usable from any free side.' },
   { key: 'weld', name: 'Welding bench', color: '#6b4fa0', w: 1.5, d: 1, op: 1, ex: 1, exSides: 'noFront', desc: 'Worked from the front. 1 m exclusion zone on the back and sides for sparks.' },
   { key: 'bicycle', name: 'Bicycle', color: '#2b8ca3', w: 2, d: 0.5, op: 0, also: 'bike cycle', desc: 'Parked bicycle. Reached from any free side.' },
-  { key: 'door', name: 'Door', color: '#6b7280', door: true, desc: 'A 1-cell marker. Place it in a doorway and pin it (P) so jobs can start and finish there. The operator space is on the inside.' }
+  { key: 'door', name: 'Door', color: '#6b7280', door: true, desc: 'A marker one square in size. Place it in a doorway and pin it (P) so jobs can start and finish there. The working space is on the inside.' }
 ];
 // how the library is listed; anything not named here goes under Other
 const LIB_GROUPS = [
@@ -287,7 +287,7 @@ Object.assign(doorPreset, {
   placement: 'wall',
   passage: true,
   defaultFixed: true,
-  desc: 'Door opening: place directly on a wall. The original wall remains underneath. Front operator space faces inside.',
+  desc: 'Door opening: place directly on a wall. The original wall remains underneath. Front working space faces inside.',
 });
 function openQuickAdd() {
   editorInstance = null;

@@ -139,7 +139,7 @@ function updateStrip(ev, nMeas, placed, total, nWarn) {
 // things to fix open the check list; softer notes are with the figures
 function setCheckButton(fix, notes) {
   const b = $('#warnBtn');
-  b.innerHTML = fix ? `${icon('warn')}${fix} to fix` : notes ? `${icon('info')}${notes} note${notes > 1 ? 's' : ''}` : `${icon('check')}Everything fits`;
+  b.innerHTML = fix ? `${icon('warn')}${fix} to fix` : notes ? `${icon('info')}Fits · ${notes} note${notes > 1 ? 's' : ''}` : `${icon('check')}Everything fits`;
   b.classList.toggle('warnOn', !!fix);
   b.dataset.opens = fix || !notes ? 'review' : 'figures';
 }

@@ -97,15 +97,15 @@ function makeLessonsBase(course) {
   return [
     { title: 'Lesson 1 · Make more usable space', info: true, text: () => 'Make a floor, add a few objects and find a layout with more clear floor. There are no jobs in this lesson.<br><br>Do each action, look at the result, then click Next. Your own project is set aside.<br><br>You can drag this guide by its header. Double-click the header to move it back beside the highlight.' },
     { title: 'Create the practice floor', enter: () => { goStep(1);$('#naL').value=10;$('#naW').value=7;$('#naM').value=2;$('#naWalls').checked=true; },
-      text: () => isOpen('#areaModal') ? 'Keep <b>10 × 7 m</b>, <b>0.5 m</b> cells and walls, then click <b>Create floor</b>.' : 'Click <b>From measurements…</b>. We have filled in a 10 × 7 m practice floor.',
+      text: () => isOpen('#areaModal') ? 'Keep <b>10 × 7 m</b>, <b>0.5 m</b> squares and walls, then click <b>Create floor</b>.' : 'Click <b>From measurements…</b>. We have filled in a 10 × 7 m practice floor.',
       target: () => isOpen('#areaModal') ? $('#naCreate') : $('#btnNewArea2'), check: () => state.grid.cells.includes(1),
       doit: () => { pushUndo();state.grid=makeRectArea(10,7,0.5,2,true);closeModals();fitZoom();refreshAll(); }
     },
     libLesson('bench',2), libLesson('rack'), libLesson('bin'),
     { title: 'Notice the working space', info: true, enter: () => { goStep(2);ui.showAccess=true;$('#optAccess').checked=true;render(); },
-      text: () => 'The shaded strip is <b>operator space</b>: floor kept free for someone using the object.<br><br>The dark edge on the racking is its <b>wall side</b>, which goes against a wall. Better layouts keep both rules.', target: () => $('#canvasWrap') },
+      text: () => 'The shaded strip is <b>working space</b>: floor kept free for someone using the object.<br><br>The dark edge on the racking is its <b>wall side</b>, which goes against a wall. Better layouts keep both rules.', target: () => $('#canvasWrap') },
     { title: 'Move an object', optional: true, enter: () => { goStep(3);setMode('arrange');tut.moveBaseline=ui.lastMoved; },
-      text: () => 'Drag a workbench to another spot. Its operator space moves with it. Press <b>R</b> while dragging to turn it.<br><br>An orange outline means it needs attention. This step is optional.',
+      text: () => 'Drag a workbench to another spot. Its working space moves with it. Press <b>R</b> while dragging to turn it.<br><br>An orange outline means it needs attention. This step is optional.',
       target: () => rectOfItem(placedOf(/workbench/i)),
       check: () => ui.lastMoved > tut.moveBaseline },
     { title: 'Save your Before layout', enter: () => goStep(3), text: () => 'Click <b>Save as ‘Before’</b>. This keeps the floor, objects and jobs as they are now, to compare against.', target: () => $('#btnSaveBefore'), check: () => state.snapshots.length > 0, doit: () => $('#btnSaveBefore').click() },

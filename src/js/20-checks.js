@@ -81,7 +81,7 @@ function checkLayout(posMap = null) {
         a.push(it.id);
         access.set(k, a);
       } else if (t.placement !== 'wall')
-        add('access-outside', [it.id], `${name}'s ${t.clearancePurpose || 'operator space'} extends outside the drawing.`);
+        add('access-outside', [it.id], `${name}'s ${purposeWord(t)} extends outside the drawing.`);
     }
     let onWalk = false,
       onClear = false;
@@ -115,7 +115,7 @@ function checkLayout(posMap = null) {
         if (other !== it.id && typeOf(instById(other)).placement !== 'wall')
           add('room', [other, it.id], `${nameOf(instById(other))} is in the space ${nameOf(it)} needs kept clear.`, 'error', [[x, y]]);
     }
-  const spaceName = id => (typeOf(instById(id)).clearancePurpose || 'operator space').toLowerCase();
+  const spaceName = id => purposeWord(typeOf(instById(id)));
   for (const [k, ids] of body) {
     const at = [[k % cols, (k - k % cols) / cols]];
     for (let a = 0; a < ids.length; a++)
@@ -133,7 +133,7 @@ function checkLayout(posMap = null) {
       if (cells[k] === 0 || cells[k] === 2) {
         const opening = placed.some(it => typeOf(it).passage && cellsOf(it, 'cells', posMap).some(([x, y]) => idx(x, y) === k));
         if (!opening)
-          add('access-wall', [id], `${nameOf(instById(id))}'s ${t.clearancePurpose || 'operator space'} ${cells[k] === 2 ? 'runs into a wall' : 'runs outside the floor'}. Turn it or move it.`, 'error', [[k % cols, (k - k % cols) / cols]]);
+          add('access-wall', [id], `${nameOf(instById(id))}'s ${purposeWord(t)} ${cells[k] === 2 ? 'runs into a wall' : 'runs outside the floor'}. Turn it or move it.`, 'error', [[k % cols, (k - k % cols) / cols]]);
       }
       for (const d of danger.get(k) || [])
         if (d !== id) add('danger-access', [id, d], `${nameOf(instById(id))}'s working space enters ${nameOf(instById(d))}'s exclusion zone.`, 'error', [[k % cols, (k - k % cols) / cols]]);
@@ -208,3 +208,5 @@ function prepareSearch(P, asItIs) {
   }
   return P;
 }
+// What the space round an object is for, in words. Projects store 'Operator space', which must stay as it is
+function purposeWord(t) { const p = (t.clearancePurpose || 'Operator space').toLowerCase(); return p === 'operator space' ? 'working space' : p; }

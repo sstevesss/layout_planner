@@ -79,13 +79,13 @@
         <button data-s="brush">Brush</button><button data-s="fill">Fill rect</button><button data-s="outline">Outline rect</button>
       </div>
       <div class="row" style="margin-top:8px"><span class="muted">Brush size</span>
-        <select id="brushSize" aria-label="Brush size"><option value="1">1 cell</option><option value="2">2 cells</option><option value="3">3 cells</option><option value="5">5 cells</option></select>
+        <select id="brushSize" aria-label="Brush size"><option value="1">1 square</option><option value="2">2 squares</option><option value="3">3 squares</option><option value="5">5 squares</option></select>
       </div>
       <p class="small muted" style="margin:8px 0 0"><b>Keep clear</b>: people can walk on it but nothing can be placed there (exits, extinguishers, forklift lanes). <b>Green walkway</b>: a marked pedestrian route, also kept free of objects.</p>
       <details class="adv">
-        <summary>Canvas size</summary>
+        <summary>Drawing size</summary>
         <div class="row" style="margin-top:6px">
-          <input type="number" id="rsCols" aria-label="Columns" min="5" max="220"> × <input type="number" id="rsRows" aria-label="Rows" min="5" max="220"> cells
+          <input type="number" id="rsCols" aria-label="Columns" min="5" max="220"> × <input type="number" id="rsRows" aria-label="Rows" min="5" max="220"> squares
           <button class="btn sm" id="btnResize">Resize</button>
         </div>
         <div class="small muted" style="margin-top:4px">Grows/shrinks from the bottom-right edge.</div>
@@ -107,7 +107,7 @@
       <div id="planNone" class="small muted">Load a floor plan, photo or screenshot (PNG/JPG), set its scale, then trace walls over it with the paint tools.</div>
       <div id="planCtl" class="hidden">
         <div class="row"><span class="muted">Fade</span><input type="range" id="planOp" aria-label="Fade the site plan" min="0.1" max="1" step="0.05"><label class="row small muted" style="cursor:pointer"><input type="checkbox" id="planShow">Show</label></div>
-        <div class="row" style="margin-top:6px"><button class="btn sm" id="btnPlanCal" title="Click two points a known distance apart"><svg class="ic"><use href="#i-ruler"/></svg>Set scale</button><button class="btn sm" id="btnPlanMove" title="Drag the plan into position"><svg class="ic"><use href="#i-move"/></svg>Move</button><button class="btn sm" id="btnPlanFit" title="Grow the canvas to cover the whole plan">Fit canvas</button><button class="iconbtn" id="btnPlanDel" title="Remove plan" aria-label="Remove plan"><svg class="ic"><use href="#i-trash"/></svg></button></div>
+        <div class="row" style="margin-top:6px"><button class="btn sm" id="btnPlanCal" title="Click two points a known distance apart"><svg class="ic"><use href="#i-ruler"/></svg>Set scale</button><button class="btn sm" id="btnPlanMove" title="Drag the plan into position"><svg class="ic"><use href="#i-move"/></svg>Move</button><button class="btn sm" id="btnPlanFit" title="Grow the drawing to cover the whole plan">Fit drawing to plan</button><button class="iconbtn" id="btnPlanDel" title="Remove plan" aria-label="Remove plan"><svg class="ic"><use href="#i-trash"/></svg></button></div>
         <div class="row adv" style="margin-top:6px"><span class="muted">Plan width</span><input type="number" id="planWm" aria-label="Plan width in metres" min="0.1" step="0.1" style="width:72px"><span class="muted">m</span></div>
         <div class="small muted" id="planInfo" style="margin-top:4px"></div>
       </div>
@@ -163,11 +163,11 @@
         <div class="row"><span class="muted">Effort</span>
           <select id="effort" aria-label="Effort"><option value="quick">Quick</option><option value="standard" selected>Standard</option><option value="thorough">Thorough</option></select>
         </div>
-        <div class="row" style="margin-top:6px"><span class="muted">Area preference</span>
-          <select id="zonePref" aria-label="Area preference"><option value="1">Gentle</option><option value="4" selected>Firm</option><option value="12">Strong</option></select>
+        <div class="row" style="margin-top:6px"><span class="muted">Pull towards areas</span>
+          <select id="zonePref" aria-label="Pull towards areas"><option value="1">Gentle</option><option value="4" selected>Firm</option><option value="12">Strong</option></select>
         </div>
         <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:8px;cursor:pointer"><input type="checkbox" id="fromCurrent" checked style="margin:0">Include current layout as a starting point</label>
-        <div class="small muted" style="margin-top:4px">“Area preference” sets how hard “prefer” objects are pulled into their named area.</div>
+        <div class="small muted" style="margin-top:4px">“Pull towards areas” sets how hard “prefer” objects are pulled into their named area.</div>
       </div>
       <div class="small muted" style="margin-top:6px">Pinned objects stay put. A small bay takes a few seconds.</div>
       <div id="optSummary"><div id="optCounts"></div>
@@ -230,7 +230,7 @@
           <label><input type="checkbox" id="optAccess"> Operator and clear space</label>
           <label title="The biggest empty rectangle of floor"><input type="checkbox" id="optClear"> Largest clear area</label>
           <label><input type="checkbox" id="optGrid" checked> Grid</label>
-          <label class="pick">Grid lines <select id="gridDensity"><option value="1">Every cell</option><option value="2">Every 2 cells</option><option value="5">Every 5 cells</option></select></label>
+          <label class="pick">Grid lines <select id="gridDensity"><option value="1">Every square</option><option value="2">Every 2 squares</option><option value="5">Every 5 squares</option></select></label>
           <hr><div class="ddh">Dragging</div>
           <label title="While one object is dragged, the clear gap to the next thing on each side"><input type="checkbox" id="optGaps" checked> Gaps while dragging</label>
           <label title="Lines objects up with walls and each other. Hold Alt to ignore it"><input type="checkbox" id="snap" checked> Snap into line</label>
@@ -278,7 +278,7 @@
       </div>
       <p class="small" id="libDesc" style="line-height:1.45"></p>
       <details class="roombox" id="libRoom"><summary>Space to keep clear</summary><div data-room="lib"></div></details>
-      <p class="small muted" style="line-height:1.45">Width runs along the front, depth is front to back. Sizes are rounded up to whole cells (1 cell = <span id="libCs"></span> m); doors and windows go to the nearest width. Use <b>Customise</b> to change the shape, operator space, wall side or exclusion zone.</p>
+      <p class="small muted" style="line-height:1.45">Width runs along the front, depth is front to back. Sizes are rounded up to whole squares (1 square = <span id="libCs"></span> m); doors and windows go to the nearest width. Use <b>Customise</b> to change the shape, working space, wall side or exclusion zone.</p>
     </div>
   </div>
   <div class="mf"><span class="libadded small good" id="libAdded" role="status"></span><button class="btn" id="libClose" data-close>Cancel</button><button class="btn" id="libCustom">Customise…</button><button class="btn primary" id="libAdd">Add to my objects</button></div>
@@ -302,8 +302,8 @@
     <div class="form">
       <label for="naL">Length (m)</label><input type="number" id="naL" value="12" min="0.5" step="0.1">
       <label for="naW">Width (m)</label><input type="number" id="naW" value="8" min="0.5" step="0.1">
-      <label for="naCS">Cell size</label><select id="naCS"><option value="0.1">0.1 m (very fine)</option><option value="0.25">0.25 m (fine)</option><option value="0.5" selected>0.5 m (recommended)</option><option value="1">1 m (coarse)</option></select>
-      <label>Spare margin</label><div class="row"><input type="number" id="naM" aria-label="Spare margin in cells" value="4" min="0" max="40"> <span class="muted small">cells around it, to extend later</span></div>
+      <label for="naCS">Square size</label><select id="naCS"><option value="0.1">0.1 m (very fine)</option><option value="0.25">0.25 m (fine)</option><option value="0.5" selected>0.5 m (recommended)</option><option value="1">1 m (coarse)</option></select>
+      <label>Spare margin</label><div class="row"><input type="number" id="naM" aria-label="Spare margin in squares" value="4" min="0" max="40"> <span class="muted small">squares around it, to extend later</span></div>
       <label></label><label class="row" style="color:var(--ink);cursor:pointer"><input type="checkbox" id="naWalls" checked> Enclose with walls</label>
     </div>
     <div class="btnrow" id="naExact"></div>
@@ -317,11 +317,11 @@
   <div class="mb edgrid">
     <div>
       <div class="row" style="margin-bottom:8px">
-        <div class="seg" id="edTools"><button data-t="body"><svg class="ic"><use href="#i-body"/></svg>Body</button><button data-t="access"><svg class="ic"><use href="#i-person"/></svg>Operator space</button><button data-t="wall"><svg class="ic"><use href="#i-wallside"/></svg>Wall side</button><button data-t="danger"><svg class="ic"><use href="#i-warn"/></svg>Exclusion zone</button><button data-t="erase">Erase</button></div>
+        <div class="seg" id="edTools"><button data-t="body"><svg class="ic"><use href="#i-body"/></svg>Body</button><button data-t="access"><svg class="ic"><use href="#i-person"/></svg>Working space</button><button data-t="wall"><svg class="ic"><use href="#i-wallside"/></svg>Wall side</button><button data-t="danger"><svg class="ic"><use href="#i-warn"/></svg>Exclusion zone</button><button data-t="erase">Erase</button></div>
         <button class="btn sm" id="edClear">Clear</button>
       </div>
       <canvas id="edCanvas"></canvas>
-      <div class="legend"><span><i id="lgBody"></i>Body</span><span><i id="lgZone"></i>Operator space (where someone stands to use it)</span><span><i style="background:#1f2937"></i>Wall side (must touch a wall)</span><span><i class="sw danger" style="width:12px;height:12px"></i>Exclusion zone (others kept out)</span></div>
+      <div class="legend"><span><i id="lgBody"></i>Body</span><span><i id="lgZone"></i>Working space (where someone stands to use it)</span><span><i style="background:#1f2937"></i>Wall side (must touch a wall)</span><span><i class="sw danger" style="width:12px;height:12px"></i>Exclusion zone (others kept out)</span></div>
       <div class="small muted" style="margin-top:6px" id="edInfo"></div>
     </div>
     <div>
@@ -337,18 +337,18 @@
         <label for="placement">Sits</label><select id="placement"><option value="floor">On the floor</option><option value="wall">In a wall (a door or window)</option><option value="attached">Against a wall</option></select>
         <label class="tick"><input type="checkbox" id="passage"> People can walk through it</label>
         <label class="tick"><input type="checkbox" id="defaultFixed"> Pin new ones in place</label>
-        <label for="purpose">The shaded space is for</label><select id="purpose"><option>Operator space</option><option>Maintenance access</option><option>Door approach / swing clearance</option></select>
+        <label for="purpose">The shaded space is for</label><select id="purpose"><option value="Operator space">Working space</option><option>Maintenance access</option><option>Door approach / swing clearance</option></select>
         <label for="typeNote">Notes</label><textarea id="typeNote" rows="2"></textarea>
         <p class="small muted">For a door swing, paint the area it sweeps as shaded space. Library sizes are examples, so check yours.</p></div>
       <div class="label">Quick rectangle</div>
       <div class="row"><input type="number" id="edW" aria-label="Width in metres" value="2" min="0.25" step="0.25"> × <input type="number" id="edD" aria-label="Depth in metres" value="1" min="0.25" step="0.25"> m <button class="btn sm" id="edFill">Fill</button></div>
-      <div class="label">Operator space (where someone stands to use it)</div>
+      <div class="label">Working space (where someone stands to use it)</div>
       <div class="row">
         <button class="btn sm" data-side="0,1">Front</button>
         <button class="btn sm" data-side="0,-1">Back</button>
         <button class="btn sm" data-side="-1,0">Left</button>
         <button class="btn sm" data-side="1,0">Right</button>
-        <select id="edDepth" aria-label="Operator space depth" title="Depth"><option value="1">1 cell</option><option value="2" selected>2 cells</option><option value="3">3 cells</option></select>
+        <select id="edDepth" aria-label="Working space depth" title="Depth"><option value="1">1 square</option><option value="2" selected>2 squares</option><option value="3">3 squares</option></select>
       </div>
       <p class="small muted">Leave empty to allow use from any free side.</p>
       <div class="label">Against a wall (shelving, racking, cabinets)</div>
@@ -370,7 +370,7 @@
         <button class="btn sm" id="edDangerAll">All round (except operator side)</button>
         <span class="row" style="flex-wrap:nowrap"><input type="number" id="edDDepth" aria-label="Exclusion zone distance in metres" value="1" min="0.1" max="5" step="0.1"><span class="muted">m</span></span>
       </div>
-      <p class="small muted">A side button sets that side to the distance; press it again to clear it. Other objects and operator spaces can’t go here, and paths avoid it. Up to 5 m.</p>
+      <p class="small muted">A side button sets that side to the distance; press it again to clear it. Other objects and working spaces can’t go here, and paths avoid it. Up to 5 m.</p>
       <div class="label">Space to keep clear</div>
       <p class="small muted">An exclusion zone is a hazard and keeps people out. This is just room, for long boards, doors or lifting, and people may walk through it. Front is the bottom of the drawing.</p>
       <div data-room="ed"></div>
@@ -389,7 +389,7 @@
     <p>Work left to right along the step bar. You can jump to any step at any time. <b>Simple</b> mode hides the fine-tuning settings; <b>Advanced</b> shows everything. Settings you’ve used still apply when hidden.</p>
     <h3>Words used in the app</h3>
     <ul>
-      <li><b>Operator space</b>: where someone stands to use an object (e.g. 1 m in front of a bench). It’s kept clear and walking is measured to it.</li>
+      <li><b>Working space</b>: where someone stands to use an object (e.g. 1 m in front of a bench). It’s kept clear and walking is measured to it.</li>
       <li><b>Exclusion zone</b>: the area round a press, grinder or charger that must stay clear. Nothing else can sit in it and paths avoid it.</li>
       <li><b>Space to keep clear</b>: room an object needs round it, for long boards, doors that swing or lifting. It must be floor with no other object in it, but people may walk through it.</li>
       <li><b>Keep clear</b>: floor people can walk on but nothing can be placed (exits, extinguishers, forklift lanes).</li>
@@ -401,13 +401,13 @@
       <li><b>Add a door</b> and <b>Add a window</b> put an object into the wall: add it, then click a wall. Don’t paint doors.</li>
       <li>For sizes such as 6.2 × 4.1 m, <b>From measurements…</b> offers the square size that draws them exactly. Very small squares make finding layouts slower.</li>
       <li><b>Green walkway</b> marks pedestrian routes. The walkway setting decides how hard paths stick to them: Off (shown only), Prefer, or Must (forklift yards). Advanced has six levels, a minimum walkway width and diagonal walking.</li>
-      <li><b>Site plan</b>: load an image (screenshot a PDF first), press <b>Set scale</b>, click two points a known distance apart and type the distance. <b>Move</b> drags it, <b>Fit canvas</b> grows the grid to cover it.</li>
+      <li><b>Site plan</b>: load an image (screenshot a PDF first), press <b>Set scale</b>, click two points a known distance apart and type the distance. <b>Move</b> drags it, <b>Fit drawing to plan</b> grows the grid to cover it.</li>
       <li><b>Named areas</b>: add one, press <b>Paint</b> and paint it on. Link objects to it in the object editor.</li>
     </ul>
     <h3>2 · Objects</h3>
     <ul>
-      <li><b>From library</b> adds common items (benches, racking, bins, press, charger, door…) with sensible operator spaces and exclusion zones. Search it, type the size and quantity, and add several before closing.</li>
-      <li><b>Draw your own</b> or <b>Customise…</b> opens the editor: paint the body, operator space, wall side and exclusion zone, or use the side buttons.</li>
+      <li><b>From library</b> adds common items (benches, racking, bins, press, charger, door…) with sensible working spaces and exclusion zones. Search it, type the size and quantity, and add several before closing.</li>
+      <li><b>Draw your own</b> or <b>Customise…</b> opens the editor: paint the body, working space, wall side and exclusion zone, or use the side buttons.</li>
       <li>To start or finish jobs at a doorway, add a <b>Door</b>, place it in the doorway and pin it.</li>
     </ul>
     <h3>3 · Current layout</h3>
@@ -450,7 +450,7 @@
       <li>You can drop things anywhere, even overlapping. An orange outline means it needs attention, and the check button above the floor says why. Nothing is ever removed for you.</li>
       <li><b>Put aside</b> (<kbd>B</kbd>) takes an object off the floor but keeps it in your project. <b>Delete</b> (<kbd>Delete</kbd>) removes it; <b>Undo</b> brings it back.</li>
       <li>Shift-click to select several, then <b>Group</b> to keep them together when you drag. Double-click a pile to choose one.</li>
-      <li>Arrow keys nudge by one cell, or five with Shift. Presses close together undo in one go. Hold Alt while dragging to ignore snapping.</li>
+      <li>Arrow keys nudge by one square, or five with Shift. Presses close together undo in one go. Hold Alt while dragging to ignore snapping.</li>
       <li>Objects stop at the edge of the drawing.</li>
       <li>Walking and space figures are held back while a draft has things to fix, because they would not be reliable.</li>
     </ul>
@@ -519,7 +519,7 @@
 <div class="mback hidden" id="lessonModal"><div class="modal" style="width:620px">
 <div class="mh">Learn the planner<button class="iconbtn" type="button" data-close aria-label="Close tutorials" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
 <div class="mb"><p style="margin-top:0;line-height:1.5">One skill at a time. Every lesson uses a separate practice project. Your own project is set aside, and every step waits for Next.</p>
-<button class="lesson-choice" type="button" data-lesson="space"><b>1 · Make more usable space</b><span>Create a floor, add objects, understand operator space and compare layouts for a larger clear area. No jobs needed.</span></button>
+<button class="lesson-choice" type="button" data-lesson="space"><b>1 · Make more usable space</b><span>Create a floor, add objects, understand working space and compare layouts for a larger clear area. No jobs needed.</span></button>
 <button class="lesson-choice" type="button" data-lesson="walk"><b>2 · Cut the walking</b><span>Start with a prepared workshop. Build a job route, set its frequency and compare walking before and after.</span></button>
 <button class="lesson-choice" type="button" data-lesson="building"><b>3 · Doors and windows</b><span>Put doors and windows into walls, and choose what people can walk through.</span></button>
 <button class="lesson-choice" type="button" data-lesson="draft"><b>4 · Rough drafts and groups</b><span>Put things aside, try rough ideas, copy objects and move several at once.</span></button>

@@ -25,7 +25,7 @@ Needs Python Playwright with Chromium. Build and commit `index.html` with every 
 People have saved work that depends on these:
 
 - Saved-file keys `o.v8` and each saved layout's `v8meta`. The file's `app` value (`APP_ID`) must also stay, or old files are refused.
-- localStorage `5s-layout-projects` (list of projects), `5s-layout-project-<id>` (one project each: `{rev, changed, data}`) and `5s-look` (light or dark). sessionStorage `5s-layout-open-project` (the one this tab has open).
+- localStorage `5s-layout-projects` (list of projects), `5s-layout-project-<id>` (one project each: `{rev, changed, data}`) and `5s-look` (light or dark), `layout-planner-view-v1` (the View switches). sessionStorage `5s-layout-open-project` (the one this tab has open).
 - localStorage `5s-layout-planner-autosave-v1`: the single save of earlier versions. It is copied into a project once. Never delete it.
 
 ## Design rules

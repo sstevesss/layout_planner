@@ -644,12 +644,21 @@ def download_picture(p, before, name):
     return path.read_bytes()
 
 
+# Four things on the sheet are worded differently on purpose. For the comparison only, they are drawn in v8.1's
+# words, and what was put back is noted, so everything else must still match to the pixel
+OLD_WORDS = """()=>{window.reworded=new Set();const now=new Date(),date=now.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  const swaps=[[date,now.toLocaleDateString(),'date'],['1 grid square =','1 grid cell =','grid square'],['gaps too narrow to use','dead space'],['between working spaces','between operator spaces','working spaces']];
+  const C=CanvasRenderingContext2D.prototype,back=s=>{s=String(s);for(const [a,b,name] of swaps)if(s.includes(a)){s=s.split(a).join(b);reworded.add(name||a);}return s;};
+  for(const f of ['fillText','measureText']){const was=C[f];C[f]=function(s,...r){return was.call(this,back(s),...r);};}}"""
+
+
 def compare_exports(t, cases, openings=None):
     old, new = t.page("reference/v8.1.html"), t.page()
     old.evaluate(NO_SYMBOLS)
     # new on purpose, and checked in results.py: exclusion zones over walkways (outlined, and said on the bottom line)
     new.evaluate("()=>{const all=checkLayout;checkLayout=m=>all(m).filter(i=>i.code!=='danger-walk');otherProblems=()=>'';}")   # the last is checked in newcomer.py
     old.evaluate(NEW_WORDS, new.evaluate("textOn.toString()"))
+    new.evaluate(OLD_WORDS)
     for kind, before in cases:
         name = f"{kind}{'-openings' if openings else ''}{'-before-after' if before else ''}"
         pics = []
@@ -657,6 +666,8 @@ def compare_exports(t, cases, openings=None):
             p.evaluate(BUILD, [kind, openings])
             settle(p, 300)
             pics.append(download_picture(p, before, f"{name}-{who}.png"))
+        said = new.evaluate("()=>{const s=[...reworded];reworded.clear();return s.sort();}")
+        t.same(said, ["date", "gaps too narrow to use", "grid square", "working spaces"], f"{name}: the new words are on it")
         size = png_size(pics[1])
         t.ok(size and size[0] >= 1100 and 500 <= size[1] <= 4000 and len(pics[1]) > 20000, f"{name}: a PNG of sensible size, {size}, {len(pics[1])} bytes")
         d = new.evaluate(DIFF, [base64.b64encode(x).decode() for x in pics])

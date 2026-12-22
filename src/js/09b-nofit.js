@@ -53,7 +53,7 @@ function causeWords(m, N) {
     floor: `There is no clear patch of floor big enough for ${name}.`,
     zone: `${name} must stay inside ‘${areaName(t)}’, and there is no room for it there.`,
     wall: `${name} must have one side against a wall, and no stretch of wall has room for it.`,
-    access: `There is nowhere ${name} can go with room left for its operator space.`,
+    access: `There is nowhere ${name} can go with room left for its working space.`,
     room: `There is nowhere ${name} can go with ${roomShort(state.types[t].clear)} kept clear.`,
     reach: `Nobody could get to ${name}: there is no way to it${width}.`,
     fixed: `Pinned objects and building parts take up every spot where ${name} could go.`,

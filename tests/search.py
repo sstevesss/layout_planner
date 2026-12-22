@@ -279,7 +279,7 @@ def search_object_that_cannot_stand(t):
     for boxes, size, name, words in (
             ([["Gantry", 14, 3, 1], ["Box", 2, 2, 1]], (6, 4), "Gantry", "Gantry is 7 × 1.5 m, which is bigger than the floor either way round."),
             ([["Bay rack", 2, 2, 1, wall], ["Box", 2, 2, 1]], (4, 3), "Bay rack", "Bay rack must have one side against a wall, and no stretch of wall has room for it."),
-            ([["Slab", 8, 4, 1], ["Box", 2, 2, 1]], (4, 2), "Slab", "There is nowhere Slab can go with room left for its operator space.")):
+            ([["Slab", 8, 4, 1], ["Box", 2, 2, 1]], (4, 2), "Slab", "There is nowhere Slab can go with room left for its working space.")):
         p = made(t, boxes, *size)
         t.ok(not p.evaluate(ANYWHERE, name), f"{name}: there really is nowhere")
         find(p)
