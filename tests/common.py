@@ -1,0 +1,48 @@
+"""Shared bits for the checks: a browser, a small web server, and one way to talk to both pages."""
+import contextlib, functools, http.server, pathlib, sys, threading
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+# v8.1 used other names for a few functions. The checks use the new names on both pages.
+OLD_NAMES = """
+const checkLayout=auditV8,cellsOf=v8cells,nameOf=v8name,nudge=v81Nudge,duplicateSelected=v8Duplicate,selectedItems=v8Selected;
+const groupSelected=v8Group,deleteItem=v8DeleteInstance;const pick=ids=>{v8Selection=new Set(ids);ui.selected=ids[ids.length-1]||null;};
+"""
+NEW_NAMES = "const pick=ids=>{selection=new Set(ids);ui.selected=ids[ids.length-1]||null;};\n"
+
+# the same "random" numbers every time, so two runs can be compared
+SEED = """
+(()=>{let s=1;const next=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+Math.random=next;window.reseed=n=>{s=n;};})();
+"""
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
+@contextlib.contextmanager
+def server():
+    s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(ROOT)))
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{s.server_address[1]}"
+    finally:
+        s.shutdown()
+
+
+def open_page(browser, base, path="index.html", width=1440, height=850, **kw):
+    """A fresh page with its own empty storage. `page.errors` collects anything that goes wrong in it."""
+    ctx = browser.new_context(viewport={"width": width, "height": height}, **kw)
+    page = ctx.new_page()
+    page.set_default_timeout(5000)
+    page.errors = []
+    page.on("pageerror", lambda e: page.errors.append(str(e)))
+    page.add_init_script(SEED)
+    page.goto(f"{base}/{path}")
+    page.add_script_tag(content=OLD_NAMES if "v8.1" in path else NEW_NAMES)
+    page.wait_for_timeout(350)
+    page.evaluate("closeModals()")
+    return page

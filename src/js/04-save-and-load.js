@@ -1,0 +1,177 @@
+/* ---------- save / load ---------- */
+function rowsOf(arr, cols, rows, enc) {
+  const out = [];
+  for (let y = 0; y < rows; y++) { let s = ''; for (let x = 0; x < cols; x++) s += enc(arr[y * cols + x]); out.push(s); }
+  return out;
+}
+function serializeBase(forUndo) {
+  const g = state.grid, bg = state.bg;
+  return {
+    app: APP_ID, version: FILE_VERSION, savedAt: new Date().toISOString(), name: state.name,
+    grid: { cols: g.cols, rows: g.rows, cellSize: g.cellSize, legend: '0 outside, 1 floor, 2 wall/blocked, 3 keep clear, 4 green walkway', data: rowsOf(g.cells, g.cols, g.rows, v => v),
+      zoneLegend: '0 no zone, 1-9/a-z = zone number in the zones list (base 36)', zoneData: rowsOf(g.zones, g.cols, g.rows, v => v.toString(36)) },
+    zones: state.zones.map(z => ({ id: z.id, name: z.name, color: z.color })),
+    types: state.types.map(t => ({ id: t.id, name: t.name, color: t.color, qty: t.qty, libraryKey: t.libraryKey || null, rotate: t.rotate !== false, cells: t.cells, access: t.access, wall: t.wall || [], danger: t.danger || [], fill: !!t.fill, zoneId: t.zoneId || null, zoneStrict: !!t.zoneStrict })),
+    instances: state.instances.map(i => ({ id: i.id, typeId: i.typeId, x: i.x, y: i.y, r: i.r, placed: !!i.placed, pinned: !!i.pinned })),
+    jobs: state.jobs.map(j => ({ id: j.id, name: j.name, color: j.color, freq: j.freq, loop: !!j.loop, visible: j.visible !== false, steps: j.steps.slice() })),
+    rules: state.rules.map(r => ({ id: r.id, a: r.a, b: r.b, kind: r.kind, dist: r.dist })),
+    snapshots: state.snapshots.map(x => ({ id: x.id, name: x.name, created: x.created, pos: x.pos })),
+    settings: { aisle: state.settings.aisle, diagonal: !!state.settings.diagonal, walkwayLevel: state.settings.walkwayLevel | 0, goal: state.settings.goal || 'auto', uiMode: state.settings.uiMode === 'advanced' ? 'advanced' : 'simple', starterCreated: Number.isFinite(state.settings.starterCreated) ? state.settings.starterCreated : state.instances.length },
+    sitePlan: bg ? { x: bg.x, y: bg.y, w: bg.w, h: bg.h, mpp: bg.mpp, opacity: bg.opacity, show: bg.show !== false, src: forUndo ? null : bg.src } : null
+  };
+}
+function serialize(...a) {
+  const o = serializeBase(...a);
+  o.version = 8;
+  o.v8 = true;
+  o.settings = {
+    ...o.settings,
+    strictDrops: !!state.settings.strictDrops,
+    snap: state.settings.snap !== false,
+    includeStaged: state.settings.includeStaged !== false,
+    moveWeight: +state.settings.moveWeight || 0,
+  };
+  o.types.forEach(t => {
+    const src = typeById(t.id);
+    Object.assign(t, extraProps(src));
+  });
+  o.instances.forEach(i => {
+    const src = instById(i.id);
+    Object.assign(i, { label: src.label || '', note: src.note || '', group: src.group || null });
+  });
+  o.jobs = state.jobs.map(j => ({ ...j, steps: j.steps.slice() }));
+  o.snapshots = state.snapshots.map(s => ({ ...s, v8meta: s.v8meta || null }));
+  return o;
+}
+
+function deserializeBase(o) {
+  if (!o || o.app !== APP_ID || !o.grid || !Array.isArray(o.grid.data)) throw new Error('This file is not a 5S Layout Planner save.');
+  const cols = +o.grid.cols, rows = +o.grid.rows;
+  if (!(cols > 0 && rows > 0) || o.grid.data.length !== rows) throw new Error('Grid data in the file is damaged.');
+  const cells = new Uint8Array(cols * rows), zl = new Uint8Array(cols * rows);
+  o.grid.data.forEach((s, y) => { for (let x = 0; x < cols; x++) { const v = +s[x]; cells[y * cols + x] = v >= 0 && v <= 4 ? v : 0; } });
+  const zones = (Array.isArray(o.zones) ? o.zones : []).slice(0, MAX_ZONES).map((z, k) => ({ id: String(z.id || uid()), name: String(z.name || 'Zone ' + (k + 1)), color: z.color || ZONE_COLOURS[k % ZONE_COLOURS.length] }));
+  if (Array.isArray(o.grid.zoneData) && o.grid.zoneData.length === rows)
+    o.grid.zoneData.forEach((s, y) => { for (let x = 0; x < cols; x++) { const v = parseInt(s[x] || '0', 36); zl[y * cols + x] = v > 0 && v <= zones.length ? v : 0; } });
+  const s = { name: o.name || 'Untitled work area', grid: { cols, rows, cellSize: +o.grid.cellSize || 0.5, cells, zones: zl }, zones, types: [], instances: [], jobs: [] };
+  const zids = new Set(zones.map(z => z.id));
+  s.types = (o.types || []).filter(t => Array.isArray(t.cells) && t.cells.length).map(t => ({
+    id: String(t.id || uid()), name: String(t.name || 'Object'), color: t.color || '#4f86c6', qty: Math.max(0, t.qty | 0),
+    libraryKey: t.libraryKey || null, rotate: t.rotate !== false, cells: t.cells, access: Array.isArray(t.access) ? t.access : [], wall: Array.isArray(t.wall) ? t.wall : [],
+    danger: Array.isArray(t.danger) ? t.danger : [], fill: !!t.fill,
+    zoneId: zids.has(t.zoneId) ? t.zoneId : null, zoneStrict: !!t.zoneStrict, rev: 0
+  }));
+  const tids = new Set(s.types.map(t => t.id));
+  s.instances = (o.instances || []).filter(i => tids.has(i.typeId)).map(i => ({ id: String(i.id || uid()), typeId: i.typeId, x: i.x | 0, y: i.y | 0, r: i.r | 0, placed: !!i.placed, pinned: !!i.pinned }));
+  s.jobs = (o.jobs || []).map((j, k) => ({ id: String(j.id || uid()), name: String(j.name || 'Job'), color: j.color || JOB_COLOURS[k % JOB_COLOURS.length], freq: +j.freq || 1, loop: !!j.loop, visible: j.visible !== false, steps: (j.steps || []).filter(x => tids.has(x)) }));
+  s.rules = (o.rules || []).filter(r => tids.has(r.a) && tids.has(r.b)).map(r => ({ id: String(r.id || uid()), a: r.a, b: r.b, kind: r.kind === 'apart' ? 'apart' : 'near', dist: Math.max(0, +r.dist || 0) }));
+  s.snapshots = (o.snapshots || []).filter(x => x && x.pos).map(x => ({ id: String(x.id || uid()), name: String(x.name || 'Saved layout'), created: x.created || new Date().toISOString(), pos: x.pos }));
+  // Files from before v3 walked 4-way with no walkway rule; keep them behaving the same
+  s.settings = o.settings ? { aisle: Math.max(0, +o.settings.aisle || 0), diagonal: !!o.settings.diagonal } : { aisle: 0, diagonal: false };
+  // v4 settings (older files have no walkways, so the level makes no difference to them)
+  const st = o.settings || {};
+  s.settings.walkwayLevel = st.walkwayLevel != null && +st.walkwayLevel >= 0 && +st.walkwayLevel <= 5 ? +st.walkwayLevel | 0 : 1;
+  s.settings.goal = GOALS[st.goal] ? st.goal : 'auto';
+  s.settings.starterCreated = Number.isFinite(+st.starterCreated) && +st.starterCreated >= 0 ? +st.starterCreated : s.instances.length;
+  s.settings.uiMode = st.uiMode === 'simple' ? 'simple' : 'advanced';   // pre-v5 files were built with everything visible
+  const sp = o.sitePlan;
+  s.bg = sp && +sp.w > 0 && +sp.h > 0 ? { src: sp.src || null, x: +sp.x || 0, y: +sp.y || 0, w: +sp.w, h: +sp.h, mpp: +sp.mpp || 0.01, opacity: Math.min(1, Math.max(0.05, +sp.opacity || 0.6)), show: sp.show !== false } : null;
+  return s;
+}
+function deserialize(o) {
+  // Preserve specific-instance steps while allowing the legacy parser to handle all older fields.
+  const source = clone(o),
+    refs = source.jobs?.map(j => j.steps.slice()) || [];
+  if (source.jobs)
+    source.jobs.forEach(
+      j => (j.steps = j.steps.map(st => (specificId(st) ? source.instances?.find(i => i.id === specificId(st))?.typeId : st)).filter(Boolean)),
+    );
+  const s = deserializeBase(source);
+  s.settings = {
+    ...s.settings,
+    strictDrops: !!o.settings?.strictDrops,
+    snap: o.settings?.snap !== false,
+    includeStaged: o.settings?.includeStaged !== false,
+    moveWeight: Math.max(0, Math.min(10000, +o.settings?.moveWeight || 0)),
+  };
+  s.types.forEach(t => {
+    const src = o.types?.find(x => x.id === t.id);
+    if (src) Object.assign(t, extraProps(src));
+  });
+  s.instances.forEach(i => {
+    const src = o.instances?.find(x => x.id === i.id);
+    if (src) Object.assign(i, { label: src.label || '', note: src.note || '', group: src.group || null });
+  });
+  s.jobs.forEach((j, k) => {
+    j.steps = (refs[k] || j.steps).filter(st =>
+      specificId(st) ? s.instances.some(i => i.id === specificId(st)) : s.types.some(t => t.id === st),
+    );
+  });
+  s.snapshots.forEach(sn => {
+    sn.v8meta = o.snapshots?.find(x => x.id === sn.id)?.v8meta || null;
+  });
+  return s;
+}
+
+function setBgImage() {
+  const src = state.bg && state.bg.src;
+  if (src === ui.bgSrc) return;
+  ui.bgSrc = src;
+  if (!src) { ui.bgImg = null; return; }
+  const img = new Image();
+  img.onload = () => { if (ui.bgSrc === src) { markBase(); render(); } };
+  img.src = src;
+  ui.bgImg = img;
+}
+function loadStateBase(s, opts = {}) {
+  state = s;
+  applyUiMode();
+  if (state.bg && !state.bg.src) state.bg = null;
+  setBgImage();
+  ui.bgTool = null; ui.calPts = [];
+  state.types.forEach(t => syncInstances(t, false));
+  lastStarterMessage = '';
+  ui.selected = null; ui.drag = null; ui.placing = null; ui.preview = null;
+  $('#previewBanner').classList.add('hidden');
+  if (ui.paintLayer === 'zone' && ui.zonePaint > state.zones.length) usePaint('cells', 1);
+  if (!opts.keepResults) ui.results = null;
+  validateLayout();
+  $('#projName').value = state.name;
+  if (opts.fit) fitZoom(); else sizeCanvas();
+  renderResults();
+  refreshAll();
+}
+function loadState(...a) {
+  loadingState = true;
+  selection.clear();
+  try {
+    return loadStateBase(...a);
+  } finally {
+    loadingState = false;
+  }
+}
+
+let saveTimer = null;
+function autosave() {
+  clearTimeout(saveTimer);
+  if (tut) { $('#stSave').textContent = 'Tutorial: practice project (not autosaved)'; return; }
+  saveTimer = setTimeout(() => {
+    if (tut) return;
+    const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    try { localStorage.setItem(LS_KEY, JSON.stringify(serialize())); $('#stSave').textContent = 'Autosaved in this browser ' + t + ' · use File › Save to keep a file'; }
+    catch (e) {
+      try { localStorage.setItem(LS_KEY, JSON.stringify(serialize(true))); $('#stSave').textContent = 'Autosaved ' + t + ' (site plan too big for autosave) · use File › Save'; }
+      catch (e2) { $('#stSave').textContent = 'Autosave unavailable · use File › Save'; }
+    }
+  }, 600);
+}
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(serialize(), null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  const d = new Date(), stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+  a.href = URL.createObjectURL(blob);
+  a.download = (state.name || '5S layout').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') + '_' + stamp + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('Saved ' + a.download);
+}

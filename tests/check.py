@@ -1,0 +1,171 @@
+"""Checks for the planner.   python tests/check.py          everything
+                            python tests/check.py save     only checks with that word in their name
+
+Needs Python with Playwright (pip install playwright, playwright install chromium).
+"""
+import json, os, sys, time
+from concurrent.futures import ProcessPoolExecutor
+from playwright.sync_api import sync_playwright
+from common import ROOT, open_page, server
+import build as builder
+
+CHECKS = []
+
+
+def check(fn):
+    CHECKS.append(fn)
+    return fn
+
+
+# what matters about a project: everything saved except the times
+SAVED = """()=>{const o=serialize();delete o.savedAt;delete o.version;o.snapshots.forEach(s=>delete s.created);return JSON.parse(JSON.stringify(o));}"""
+LOAD = """async kind=>{reseed(7);state.types=[];state.instances=[];state.jobs=[];state.rules=[];state.snapshots=[];await loadExample(kind);}"""
+EXAMPLES = ["workshop", "yard", "storage"]
+
+
+@check
+def built_page_matches_source(t):
+    t.same((ROOT / "index.html").read_bytes().decode("utf-8"), builder.build(), "index.html is a fresh build of src/")
+
+
+@check
+def same_as_v81_examples(t):
+    """The three examples load, measure and optimise exactly as they did in v8.1."""
+    old, new = t.page("reference/v8.1.html"), t.page()
+    for kind in EXAMPLES:
+        got = []
+        for p in (old, new):
+            p.evaluate(LOAD, kind)
+            saved = p.evaluate(SAVED)
+            measured = p.evaluate("""()=>{const e=core.evaluate(buildP());return {total:e.total,off:e.offTotal,dang:e.dangTotal,clear:e.space.largest,dead:e.space.dead,
+              unreachable:e.unreachable,checks:checkLayout().map(i=>[i.code,i.text])};}""")
+            best = p.evaluate("""()=>{const now=performance.now;performance.now=()=>0;try{reseed(3);const P=prepare();P.goal=resolveGoal();
+              const f=P.jobs.reduce((s,j)=>s+j.freq,0);P.params={moveWeight:0,...EFFORT.quick,fromCurrent:true,zoneW:f*4/state.grid.cellSize,ruleW:f*10,tidyW:.05*f,lambda:.5*f};
+              return core.optimise(P,null).results.map(r=>[[...r.X],[...r.Y],[...r.R],[...r.PL]]);}finally{performance.now=now;}}""")
+            got.append((saved, measured, best))
+        for i, what in enumerate(("saved project", "measurements", "optimiser results")):
+            t.same(got[1][i], got[0][i], f"{kind}: {what}")
+        t.ok(len(got[1][2]) > 0, f"{kind}: the optimiser found something to compare")
+
+
+@check
+def same_as_v81_draft_checks(t):
+    """Forty scrambled layouts get the same list of conflicts as in v8.1."""
+    lists = []
+    for path in ("reference/v8.1.html", "index.html"):
+        p = t.page(path)
+        p.evaluate(LOAD, "workshop")
+        lists.append(p.evaluate("""()=>{reseed(11);const out=[];for(let n=0;n<40;n++){state.instances.forEach(i=>{i.x=Math.floor(Math.random()*30);i.y=Math.floor(Math.random()*20);
+          i.r=Math.floor(Math.random()*getRots(typeById(i.typeId)).length);i.placed=true;});out.push(checkLayout().map(i=>i.code+':'+i.text));}return out;}"""))
+    t.same(lists[1], lists[0], "conflict lists")
+    t.ok(sum(map(len, lists[0])) > 100, f"{sum(map(len, lists[0]))} conflicts compared")
+
+
+@check
+def old_projects_open(t):
+    """A project saved by v8.1 opens here with nothing lost, and a second save is identical."""
+    old = t.page("reference/v8.1.html")
+    for kind in EXAMPLES:
+        old.evaluate(LOAD, kind)
+        old.evaluate("""()=>{const i=state.instances[0];i.label='Named';i.note='A note';i.group='g1';state.types[0].note='Type note';
+          if(state.jobs[0])state.jobs[0].steps.push('@'+i.id);state.settings.strictDrops=true;state.settings.moveWeight=20;}""")
+        text = old.evaluate("JSON.stringify(serialize())")
+        before = old.evaluate(SAVED)
+        new = t.page()
+        new.evaluate("s=>loadState(deserialize(JSON.parse(s)),{fit:true})", text)
+        t.same(new.evaluate(SAVED), before, f"{kind}: project from v8.1")
+        t.same(new.evaluate("()=>[state.instances[0].label,state.instances[0].note,state.instances[0].group]"), ["Named", "A note", "g1"], f"{kind}: names, notes, groups")
+
+
+@check
+def editing_and_undo(t):
+    p = t.page()
+    p.evaluate(LOAD, "workshop")
+    start = p.evaluate(SAVED)
+    p.evaluate("()=>{const i=state.instances.find(i=>typeById(i.typeId).name==='Workbench');setMode('arrange');pick([i.id]);rotateSelected();duplicateSelected();nudge(1,0);}")
+    t.same(p.evaluate("()=>state.instances.length"), len(start["instances"]) + 1, "duplicate adds one object")
+    for _ in range(3):
+        p.evaluate("undo()")
+    t.same(p.evaluate(SAVED), start, "three undos bring the project back")
+    p.evaluate("()=>{redo();redo();redo();}")
+    t.same(p.evaluate("()=>state.instances.length"), len(start["instances"]) + 1, "redo works too")
+    p.evaluate("()=>{const i=state.instances.find(i=>i.placed&&!i.pinned);pick([i.id]);removeSelected();}")
+    t.same(p.evaluate("()=>state.instances.filter(i=>!i.placed).length"), 1, "put aside keeps the object")
+
+
+@check
+def optimise_apply_and_reload(t):
+    """The real button, the real background worker, then a page reload."""
+    p = t.page()
+    p.evaluate(LOAD, "workshop")
+    before = p.evaluate("ui.currentTotal") or 0
+    p.evaluate("()=>{goStep(5);}")
+    p.click("#btnOptimise")
+    p.wait_for_function("ui.results&&!ui.worker", timeout=30000)
+    p.click("#pvApply")
+    p.wait_for_timeout(300)
+    after = p.evaluate("ui.currentTotal")
+    t.ok(0 < after < before / 2, f"walking falls from {before / 2:.0f} m to {after / 2:.0f} m")
+    t.same(p.evaluate("checkLayout().length"), 0, "no conflicts after applying")
+    p.wait_for_timeout(900)
+    saved = p.evaluate(SAVED)
+    p.reload()
+    p.wait_for_timeout(500)
+    t.same(p.evaluate(SAVED), saved, "a reload brings the same project back")
+
+
+class Tester:
+    def __init__(self, browser, base):
+        self.browser, self.base, self.good, self.bad, self.pages = browser, base, 0, [], []
+
+    def page(self, path="index.html", **kw):
+        p = open_page(self.browser, self.base, path, **kw)
+        p.evaluate("window.prepare=" + ("()=>v8PrepareSearch(buildP())" if "v8.1" in path else "()=>prepareSearch(buildP())"))
+        self.pages.append(p)
+        return p
+
+    def ok(self, passed, what):
+        if passed:
+            self.good += 1
+        else:
+            self.bad.append(what)
+
+    def same(self, got, want, what):
+        if got != want:
+            a, b = (x if isinstance(x, str) else json.dumps(x, sort_keys=True) for x in (got, want))
+            i = next((k for k, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+            what += f"\n      got  ...{a[max(0, i - 60):i + 60]!r}\n      want ...{b[max(0, i - 60):i + 60]!r}"
+        self.ok(got == want, what)
+
+
+def run_one(name):
+    """One check in its own process, with its own browser. Returns what to print."""
+    fn = next(f for f in CHECKS if f.__name__ == name)
+    t0 = time.time()
+    with server() as base, sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        t = Tester(browser, base)
+        try:
+            fn(t)
+        except Exception as e:
+            t.ok(False, "stopped: " + str(e)[:600])
+        for p in t.pages:
+            t.ok(not p.errors, f"no errors in the page: {p.errors[:2]}")
+        browser.close()
+    return name, t.good, t.bad, time.time() - t0
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    word = "_".join(sys.argv[1:]).lower()
+    names = [f.__name__ for f in CHECKS if word in f.__name__]
+    good, bad = 0, 0
+    # a few at a time: quick, without swamping the computer
+    with ProcessPoolExecutor(max_workers=max(1, min(4, (os.cpu_count() or 2) // 2))) as pool:
+        for name, g, b, secs in pool.map(run_one, names):
+            good, bad = good + g, bad + len(b)
+            print(f"{'FAIL' if b else 'ok  '} {name.replace('_', ' ')}  ({g} checks, {secs:.1f}s)")
+            for what in b:
+                print("     -", what)
+    print(f"\n{good} checks pass" + (f", {bad} FAIL" if bad else ""))
+    sys.exit(1 if bad or not names else 0)
