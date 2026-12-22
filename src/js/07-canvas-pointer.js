@@ -90,6 +90,7 @@ cv.addEventListener('pointerdown', e => {
   if (ui.bgTool === 'cal') { calClick(cellAtF(e)); return; }
   if (ui.bgTool === 'move') { const f = cellAtF(e); pushUndo(); ui.bgDrag = { sx: f.x, sy: f.y, ox: state.bg.x, oy: state.bg.y }; return; }
   if (ui.preview) return toast('You are viewing another layout. Apply it, or go back to yours, to edit.');
+  if (ui.picking) { pickStop(c); return; }
   if (ui.placing) {
     // Touch has no hover, so put the ghost where the finger lands first
     if (e.pointerType && e.pointerType !== 'mouse') { const p = ui.placing, gp = ghostFor(p.id, c, p.r); Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r), { hasPos: true, cell: c }); p.ok = canPlace(p.id, p.x, p.y, p.r); }
@@ -137,7 +138,7 @@ window.addEventListener('pointermove', e => {
     if (gpos.x !== p.x || gpos.y !== p.y || !p.hasPos) { p.x = gpos.x; p.y = gpos.y; p.hasPos = true; p.ok = canPlace(p.id, p.x, p.y, p.r); p.cell = c; render(); }
   } else if (ui.mode === 'arrange' && e.target === cv && !ui.preview) {
     const h = inBounds(c) ? instanceAt(c) : null;
-    if (h !== ui.hoverId) { ui.hoverId = h; cv.style.cursor = h ? 'grab' : 'default'; render(); }
+    if (h !== ui.hoverId) { ui.hoverId = h; cv.style.cursor = ui.picking ? (h ? 'pointer' : 'crosshair') : h ? 'grab' : 'default'; render(); }
   }
 });
 window.addEventListener('pointerup', () => {

@@ -5,7 +5,23 @@ let selection = new Set(),
   loadingState = false,
   altHeld = false;
 const clone = o => JSON.parse(JSON.stringify(o));
-const nameOf = it => (it ? it.label || typeById(it.typeId)?.name || 'Object' : 'Object');
+// A name the person gave. Otherwise the type's name, numbered when there is more than one of it
+const nameOf = it => (it ? it.label || (typeById(it.typeId)?.name || 'Object') + unitNumber(it) : 'Object');
+// Numbers go in the order things were added, and are remembered so that removing one leaves the others alone.
+// They are not saved: after a reload they count from 1 again
+const unitNumbers = new Map();
+function unitNumber(it) {
+  const same = state.instances.filter(i => i.typeId === it.typeId), key = i => i.typeId + ':' + i.id;
+  if (same.length < 2 || !same.some(i => i.id === it.id)) return '';
+  let top = Math.max(0, ...same.map(i => unitNumbers.get(key(i)) || 0));
+  for (const i of same) if (!unitNumbers.has(key(i))) unitNumbers.set(key(i), ++top);
+  return ' ' + unitNumbers.get(key(it));
+}
+// What is written on an object: a given name anywhere, numbers only on screen in the Jobs step
+function drawnName(it, onScreen) {
+  if (it.label) return { name: it.label };
+  return { num: onScreen && ui.step === 4 && typeById(it.typeId) ? unitNumber(it) : '' };
+}
 const typeOf = it => typeById(it.typeId);
 const extraProps = t => ({
   layer: t.layer || 'contents',
@@ -297,6 +313,7 @@ function openDetails(id) {
   if (!it) return;
   $('#metaId').value = id;
   $('#instanceName').value = it.label || '';
+  $('#instanceName').placeholder = it.label ? typeOf(it).name : nameOf(it);
   $('#instanceNote').value = it.note || '';
   $('#fixed').checked = it.pinned;
   const t = typeOf(it);
@@ -381,7 +398,7 @@ function wireDrafts() {
     }
   };
   cv.addEventListener('dblclick', e => {
-    if (ui.mode === 'arrange' && !ui.preview) pickStack(cellAt(e));
+    if (ui.mode === 'arrange' && !ui.preview && !ui.picking) pickStack(cellAt(e));
   });
   // dropping something on the "put aside" list puts it aside
   window.addEventListener('pointerup', e => {

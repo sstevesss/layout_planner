@@ -87,11 +87,16 @@ function drawShape(t, ro, x, y, o = {}) {
     const fs = Math.max(9, Math.min(13, px * 0.75));
     g.font = `600 ${fs}px Segoe UI, Arial, sans-serif`;
     const wpx = ro.w * px - 4, hpx = ro.h * px;
-    let label = t.name;
+    // a numbered name keeps its number however little room there is
+    const base = o.name || t.name, num = o.num || '';
+    let label = base + num;
     const vertical = g.measureText(label).width > wpx && hpx > wpx * 1.5;
     const room = vertical ? hpx - 4 : wpx;
-    while (label.length > 1 && g.measureText(label).width > room) label = label.slice(0, -1);
-    if (label.length < t.name.length && label.length > 2) label = label.slice(0, -1) + '…';
+    label = base;
+    while (label.length > 1 && g.measureText(label + num).width > room) label = label.slice(0, -1);
+    if (label.length < base.length && label.length > 2) label = label.slice(0, -1) + '…';
+    label += num;
+    if (num && g.measureText(label).width > room) label = num.trim();
     if (fs <= (vertical ? wpx : hpx) + 2 && label.length) {
       g.fillStyle = textOn(t.color); g.textAlign = 'center'; g.textBaseline = 'middle';
       g.save(); g.translate((x + ro.w / 2) * px, (y + ro.h / 2) * px);
@@ -266,13 +271,16 @@ function drawObjects(G, px, o) {
     for (const it of items) if (it.ro.danger.length) drawDanger(it.ro, it.x, it.y);
     if (o.access) for (const it of items) drawZone(it.ro, it.x, it.y, it.t.color);
     for (const it of items) {
+      const words = drawnName(it.it, o.interactive);
       const sel = o.interactive && it.it.id === ui.selected, hov = o.interactive && it.it.id === ui.hoverId && ui.mode === 'arrange' && !ui.preview;
       if (sel && !o.access) drawZone(it.ro, it.x, it.y, it.t.color);
-      drawShape(it.t, it.ro, it.x, it.y, { stroke: sel ? '#111827' : hov ? '#374151' : null, lw: sel ? 3 : hov ? 2.2 : 1.5 });
+      drawShape(it.t, it.ro, it.x, it.y, { ...words, stroke: sel ? '#111827' : hov ? '#374151' : null, lw: sel ? 3 : hov ? 2.2 : 1.5 });
       if (it.it.pinned && o.interactive) drawPin((it.x + it.ro.cells[0][0]) * px, (it.y + it.ro.cells[0][1]) * px, Math.max(11, Math.min(18, px)));
     }
     if (o.zones) drawZoneLabels(items);
-    if (o.paths && ev && ev.paths) drawPaths(ev.paths, ev);
+    const follow = o.interactive && followedJob();
+    if (follow) drawFollow(follow, ev);
+    else if (o.paths && ev && ev.paths) drawPaths(ev.paths, ev);
     if (o.clear && ev && ev.space) drawClearArea(ev.space);
     if (o.interactive) drawOverlays();
   } finally { g = sg; PX = sp; }
@@ -330,7 +338,7 @@ function drawOverlays() {
     const it = instById(gh.id), t = typeById(it.typeId), ro = getRots(t)[gh.r];
     if (ro.danger.length) drawDanger(ro, gh.x, gh.y);
     drawZone(ro, gh.x, gh.y, gh.ok ? '#16a34a' : '#dc2626');
-    drawShape(t, ro, gh.x, gh.y, { alpha: 0.65, stroke: gh.ok ? '#15803d' : '#dc2626', lw: 2.5, dash: [5, 3] });
+    drawShape(t, ro, gh.x, gh.y, { ...drawnName(it, true), alpha: 0.65, stroke: gh.ok ? '#15803d' : '#dc2626', lw: 2.5, dash: [5, 3] });
   }
   if (ui.rect) {
     const { a, b } = ui.rect, x0 = Math.min(a.x, b.x), y0 = Math.min(a.y, b.y), x1 = Math.max(a.x, b.x), y1 = Math.max(a.y, b.y);

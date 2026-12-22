@@ -112,157 +112,6 @@ function renderBank() {
   }
 }
 
-function renderJobsBase() {
-  const el = $('#jobs'); el.innerHTML = '';
-  if (!state.jobs.length) { el.innerHTML = '<div class="empty">No jobs yet. Add one, then choose what gets visited, in order.</div>'; return; }
-  state.jobs.forEach((j, idx) => {
-    const card = document.createElement('div'); card.className = 'card job'; card.style.borderLeftColor = j.color;
-    const chips = j.steps.map((s, k) => {
-      const t = typeById(s);
-      return (k ? `<span class="arr">${icon('right')}</span>` : '') + `<span class="chip" tabindex="0" style="background:${t.color};color:${textOn(t.color)}"><span class="n">${k + 1}</span>${esc(t.name)}<span class="cx"><button data-mv="${k},-1" title="Move earlier" aria-label="Move earlier">${icon('left')}</button><button data-mv="${k},1" title="Move later" aria-label="Move later">${icon('right')}</button><button data-rm="${k}" title="Remove" aria-label="Remove">${icon('x')}</button></span></span>`;
-    }).join('') + (j.loop && j.steps.length > 1 ? `<span class="arr" title="Goes back to the first one">${icon('loop')}</span>` : '');
-    const opts = state.types.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
-    card.innerHTML = `<div class="top"><input type="color" value="${j.color}" data-a="color" title="Path colour" aria-label="Path colour"><input type="text" value="${esc(j.name)}" data-a="name" aria-label="Job name">
-      <span class="jbtns"><button class="iconbtn" data-a="vis" title="Show or hide its path" aria-label="Show or hide its path">${icon(j.visible === false ? 'eyeoff' : 'eye')}</button><button class="iconbtn" data-a="dup" title="Copy this job" aria-label="Copy this job">${icon('copy')}</button><button class="iconbtn" data-a="del" title="Delete this job" aria-label="Delete this job">${icon('trash')}</button></span></div>
-      <div class="seq">${chips}${state.types.length ? `<select data-a="add" aria-label="Add a step"><option value="">Add a step…</option>${opts}</select>` : '<span class="small muted">Add some objects first (step 2)</span>'}</div>
-      <div class="row" style="justify-content:space-between"><span class="row small"><input type="number" min="0" step="1" value="${j.freq}" data-a="freq" aria-label="Times per shift" style="width:54px"> <span class="muted">times a shift</span>
-      <label class="row muted" style="cursor:pointer;margin-left:6px"><input type="checkbox" data-a="loop" ${j.loop ? 'checked' : ''}> and back to the start</label></span></div>
-      <div class="jobdist" id="jd-${j.id}" style="margin-top:4px"></div>`;
-    const q = s => card.querySelector(s);
-    q('[data-a=color]').onchange = e => { pushUndo(); j.color = e.target.value; refreshAll(); };
-    q('[data-a=name]').onchange = e => { pushUndo(); j.name = e.target.value || 'Job'; autosave(); };
-    q('[data-a=freq]').onchange = e => { pushUndo(); j.freq = Math.max(0, +e.target.value || 0); scheduleEval(); autosave(); };
-    q('[data-a=loop]').onchange = e => { pushUndo(); j.loop = e.target.checked; refreshAll(); };
-    q('[data-a=vis]').onclick = () => { j.visible = j.visible === false; renderJobs(); scheduleEval(); autosave(); };
-    q('[data-a=dup]').onclick = () => { pushUndo(); state.jobs.splice(idx + 1, 0, { ...JSON.parse(JSON.stringify(j)), id: uid(), name: j.name + ' (copy)', color: JOB_COLOURS[state.jobs.length % JOB_COLOURS.length] }); refreshAll(); };
-    q('[data-a=del]').onclick = async () => { if (!await ask(`Delete job “${j.name}”?`)) return; pushUndo(); state.jobs.splice(idx, 1); refreshAll(); };
-    const add = q('[data-a=add]');
-    if (add) add.onchange = e => { if (!e.target.value) return; pushUndo(); j.steps.push(e.target.value); refreshAll(); };
-    card.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { pushUndo(); j.steps.splice(+b.dataset.rm, 1); refreshAll(); });
-    card.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => {
-      const [k, d] = b.dataset.mv.split(',').map(Number), k2 = k + d;
-      if (k2 < 0 || k2 >= j.steps.length) return;
-      pushUndo(); [j.steps[k], j.steps[k2]] = [j.steps[k2], j.steps[k]]; refreshAll();
-    });
-    el.appendChild(card);
-  });
-  updateJobDistances();
-}
-function renderJobs() {
-  // Let the original renderer wire all controls, then replace specific-unit labels/options.
-  const saved = state.jobs;
-  state.jobs = saved.map(j => ({ ...j, steps: j.steps.map(st => (specificId(st) ? instById(specificId(st))?.typeId : st)).filter(Boolean) }));
-  try {
-    renderJobsBase();
-  } finally {
-    state.jobs = saved;
-  }
-  $$('#jobs .card.job').forEach((card, k) => {
-    const j = state.jobs[k];
-    if (!j) return;
-    const q = s => card.querySelector(s);
-    q('[data-a=color]').onchange = e => {
-      pushUndo();
-      j.color = e.target.value;
-      refreshAll();
-    };
-    q('[data-a=name]').onchange = e => {
-      pushUndo();
-      j.name = e.target.value || 'Job';
-      refreshAll();
-    };
-    q('[data-a=freq]').onchange = e => {
-      pushUndo();
-      j.freq = Math.max(0, Math.min(100000, +e.target.value || 0));
-      refreshAll();
-    };
-    q('[data-a=loop]').onchange = e => {
-      pushUndo();
-      j.loop = e.target.checked;
-      refreshAll();
-    };
-    q('[data-a=vis]').onclick = () => {
-      j.visible = j.visible === false;
-      refreshAll();
-    };
-    q('[data-a=dup]').onclick = () => {
-      pushUndo();
-      state.jobs.splice(k + 1, 0, { ...clone(j), id: uid(), name: j.name + ' copy' });
-      refreshAll();
-    };
-    q('[data-a=del]').onclick = async () => {
-      if (!(await ask('Delete this job?'))) return;
-      pushUndo();
-      state.jobs.splice(k, 1);
-      refreshAll();
-    };
-    card.querySelectorAll('[data-rm]').forEach(
-      b =>
-        (b.onclick = () => {
-          pushUndo();
-          j.steps.splice(+b.dataset.rm, 1);
-          refreshAll();
-        }),
-    );
-    card.querySelectorAll('[data-mv]').forEach(
-      b =>
-        (b.onclick = () => {
-          const [a, d] = b.dataset.mv.split(',').map(Number),
-            z = a + d;
-          if (z < 0 || z >= j.steps.length) return;
-          pushUndo();
-          [j.steps[a], j.steps[z]] = [j.steps[z], j.steps[a]];
-          refreshAll();
-        }),
-    );
-    const add = q('[data-a=add]');
-    if (add) {
-      add.innerHTML =
-        '<option value="">Add a step…</option><optgroup label="Whichever is nearest">' +
-        state.types.map(t => `<option value="${t.id}">Any ${esc(t.name)}</option>`).join('') +
-        '</optgroup><optgroup label="One in particular">' +
-        state.instances.map(i => `<option value="@${i.id}">${esc(nameOf(i))} · ${i.id.slice(-4)}${i.placed ? '' : ' (put aside)'}</option>`).join('') +
-        '</optgroup>';
-      add.onchange = e => {
-        if (!e.target.value) return;
-        pushUndo();
-        j.steps.push(e.target.value);
-        refreshAll();
-      };
-    }
-    const seq = q('.seq');
-    if (seq) {
-      let n = 0;
-      for (const chip of [...seq.children]) {
-        if (!chip.querySelector('[data-rm]')) continue;
-        const st = j.steps[n++];
-        const label = specificId(st) ? nameOf(instById(specificId(st))) + '' : 'Any ' + (typeById(st)?.name || 'missing');
-        for (const node of [...chip.childNodes]) if (node.nodeType === 3) node.textContent = '';
-        const span = document.createElement('span');
-        span.textContent = label;
-        chip.insertBefore(span, chip.querySelector('.cx'));
-      }
-    }
-  });
-}
-
-function updateJobDistances() {
-  const ev = ui.lastEval; if (!ev) return;
-  const cs = state.grid.cellSize;
-  state.jobs.forEach((j, k) => {
-    const el = document.getElementById('jd-' + j.id); if (!el) return;
-    const r = ev.jobs[k];
-    if (!r || r.empty) el.innerHTML = 'Add at least two steps to measure walking.';
-    else if (r.missing !== undefined) el.innerHTML = `Place a <b>${esc(state.types[r.missing].name)}</b> to measure this job.`;
-    else if (r.unreach) { const nm = i => ev.P.types[ev.P.instances[i].t].name; el.innerHTML = `<span class="bad">No walkable path: ${esc([...new Set((r.bad || []).map(([a, b]) => nm(a) + ' → ' + nm(b)))].join(', '))}</span>`; }
-    else {
-      let h = `<b>${fmtM(r.cost * cs)} m</b> per job · <b>${fmtM(r.total * cs)} m</b> per shift`;
-      if (ev.hasWalk) h += ` · ${fmtM(r.off * cs)} m off walkway`;
-      if (r.dang > 1e-9) h += ` · <span class="bad">${fmtM(r.dang * cs)} m in exclusion zones</span>`;
-      el.innerHTML = h;
-    }
-  });
-}
 function renderStatsBase() {
   const ev = ui.lastEval, cs = state.grid.cellSize;
   const all = instList(ui.preview ? ui.preview.map : null);
@@ -294,7 +143,10 @@ function renderStatsBase() {
     ev.jobs.forEach(j => (j.bad || []).forEach(([a, b]) => pairs.add(nm(a) + ' and ' + nm(b))));
     w.push(`No walkable path${walkK() > 1 ? ` at the ${fmtM(walkK() * state.grid.cellSize)} m minimum walkway` : ''}: ${[...pairs].slice(0, 4).join(', ')}${pairs.size > 4 ? '…' : ''}. Something is boxed in or its operator space is too tight.`);
   }
-  ev.jobs.forEach((r, k) => { if (r.missing !== undefined) w.push(`“${state.jobs[k].name}” needs a ${state.types[r.missing].name} that isn’t placed${state.types[r.missing].qty ? '' : ' (quantity is 0)'}.`); });
+  ev.jobs.forEach((r, k) => {
+    const t = r.missing !== undefined && ev.P.types[r.missing];
+    if (t) w.push(`“${state.jobs[k].name}” needs ${r.missing < state.types.length ? 'a ' : ''}${t.name}, which isn’t placed${state.types[r.missing]?.qty === 0 ? ' (quantity is 0)' : ''}.`);
+  });
   if (ev.zoneOut && ev.zoneOut.length) {
     const names = [...new Set(ev.zoneOut.map(i => ev.P.types[ev.P.instances[i].t].name))];
     w.push(`${ev.zoneOut.length} object${ev.zoneOut.length > 1 ? 's sit' : ' sits'} outside ${ev.zoneOut.length > 1 ? 'their' : 'its'} preferred area: ${names.join(', ')}.`);
