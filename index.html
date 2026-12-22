@@ -5172,7 +5172,8 @@ function dialog(o) {
     $('#dlgCancel').classList.toggle('hidden', o.cancelText === null);
     $('#dlgCancel').textContent = o.cancelText || 'Cancel';
     $('#dlgModal').classList.remove('hidden');
-    setTimeout(() => (o.input ? inp : $('#dlgOk')).focus(), 30);
+    // not if someone has already moved to Cancel: Enter would then do the thing they were backing out of
+    setTimeout(() => { if (!$('#dlgModal').contains(document.activeElement)) (o.input ? inp : $('#dlgOk')).focus(); }, 30);
   });
 }
 function dlgDone(ok) {
