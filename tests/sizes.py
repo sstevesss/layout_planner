@@ -26,6 +26,8 @@ def library(p, w, d, key="bench", add=True):
     p.fill("#libD", str(d))
     if add:
         p.click("#libAdd")
+        if p.is_visible("#libClose"):   # v8.1 shuts the library itself
+            p.click("#libClose")
         settle(p)
 
 
@@ -73,10 +75,10 @@ def too_small_in_v81_and_not_here(t):
 def every_library_item_is_big_enough(t):
     p = t.page()
     sizes = p.evaluate("$$('#naCS option').map(o=>+o.value)")
-    t.same(sizes, [0.25, 0.5, 1], "cell sizes offered")
+    t.same(sizes, [0.1, 0.25, 0.5, 1], "cell sizes offered")
     bad = p.evaluate("""sizes=>{const bad=[];for(const cs of sizes)for(const p of LIBRARY){const t=libType(p,p.w,p.d,1,p.name,cs);
       const w=(Math.max(...t.cells.map(c=>c[0]))+1)*cs,d=(Math.max(...t.cells.map(c=>c[1]))+1)*cs,at=p.name+' at '+cs;
-      if(p.placement==='wall'){if(w!==Math.max(1,Math.round(p.w/cs))*cs||d!==Math.max(1,Math.round(p.d/cs))*cs)bad.push(at+': opening');}
+      if(p.placement==='wall'){if(w!==Math.max(1,Math.round(p.w/cs))*cs||d!==cs)bad.push(at+': opening');}   // one square deep, as walls are
       else if(w<p.w-1e-9||d<p.d-1e-9)bad.push(at+': body');
       if(p.op&&t.access.length){const deep=(Math.max(...t.access.map(c=>c[1]))+1)*cs-d;if(deep<p.op-1e-9)bad.push(at+': operator space '+deep);}
       if(p.op&&p.key!=='window'&&!t.access.length)bad.push(at+': no operator space');
@@ -197,6 +199,7 @@ def size_survives_save_open_reload_copy_and_edit_one(t):
     library(p, 1.2, 0.7, add=False)
     p.fill("#libQty", "2")
     p.click("#libAdd")
+    p.click("#libClose")
     settle(p)
     p.click("#bank [data-a=dup]")
     settle(p)
@@ -275,7 +278,8 @@ def changing_cell_size(t):
     p.click("#edSave")
     settle(p)
     odd = p.evaluate("JSON.stringify([state.types[4].cells,state.types[4].access])")
-    for cs, cells in (("1", [[2, 1], [1, 1], [1, 1], [2, 1]]), ("0.25", [[5, 3], [4, 4], [5, 2], [5, 3]]), ("0.5", [[3, 2], [2, 2], [2, 1], [3, 2]])):
+    # (a door is one square deep, to match the wall, so it can be put in one on every grid)
+    for cs, cells in (("1", [[2, 1], [1, 1], [1, 1], [2, 1]]), ("0.25", [[5, 3], [4, 4], [5, 1], [5, 3]]), ("0.5", [[3, 2], [2, 2], [2, 1], [3, 2]])):
         note = new_floor(p, 12, 8, cs)
         got = p.evaluate(TYPES)
         t.same([g[1:3] for g in got[:4]], cells, f"at {cs} m the measured ones are redrawn from their real size")
