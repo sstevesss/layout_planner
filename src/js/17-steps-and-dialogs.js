@@ -123,6 +123,12 @@ function updateStrip(ev, nMeas, placed, total, nWarn) {
   $('#mWalk').textContent = nMeas ? fmtM(ev.total * cs) + ' m' : (state.jobs.length ? '–' : 'No jobs yet');
   $('#mClear').textContent = L.area ? `${fmtM(L.w * cs)} × ${fmtM(L.h * cs)} m` : '–';
   $('#mPlaced').textContent = `${placed} of ${total}`;
+  const waits = ui.preview ? 0 : total - placed, m = $('#mPlacedBtn');
+  m.disabled = !waits;
+  m.classList.toggle('waits', !!waits);
+  m.title = waits ? 'Show the ones that are waiting' : '';
+  if (waits) m.setAttribute('aria-label', `Objects placed ${placed} of ${total}. Show the ${waits} waiting`);
+  else m.removeAttribute('aria-label');
   setCheckButton((ev.unreachable || []).length, nWarn);
 }
 // things to fix open the check list; softer notes are with the figures
@@ -131,6 +137,14 @@ function setCheckButton(fix, notes) {
   b.innerHTML = fix ? `${icon('warn')}${fix} to fix` : notes ? `${icon('info')}${notes} note${notes > 1 ? 's' : ''}` : `${icon('check')}Everything fits`;
   b.classList.toggle('warnOn', !!fix);
   b.dataset.opens = fix || !notes ? 'review' : 'figures';
+}
+// From "Objects placed 10 of 12" to the ones that are waiting
+function showWaiting() {
+  if (ui.preview) exitPreview();
+  goStep(3);
+  const el = $('#stage');
+  el.scrollIntoView({ block: 'center' });
+  (el.querySelector('button') || el).focus({ preventScroll: true });
 }
 function focusObjects(ids) {
   $('#scorePop').classList.add('hidden');

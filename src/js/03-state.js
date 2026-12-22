@@ -66,19 +66,13 @@ function syncInstances(t, placeNew = true) {
 }
 function starterPlace(items) {
   if (!items.length) return;
-  let placed = 0,
-    waiting = 0;
+  const placed = [],
+    waiting = [];
   for (const it of items) {
-    const t = typeOf(it);
-    it.pinned = !!t.defaultFixed;
-    if (t.placement === 'wall' || t.layer === 'building') {
-      waiting++;
-      continue;
-    }
-    if (autoPlace(it.id)) placed++;
-    else waiting++;
+    it.pinned = !!typeOf(it).defaultFixed;
+    (!byHand(it) && smartPlace(it.id) ? placed : waiting).push(it);
   }
-  lastStarterMessage = `Added ${items.length}: ${placed} on the floor${waiting ? `, ${waiting} put aside` : ''}.`;
+  lastStarterMessage = showAdded(placed, waiting);
 }
 
 function renderStarterNote() {
@@ -88,6 +82,7 @@ function renderStarterNote() {
     (lastStarterMessage ? lastStarterMessage + ' ' : '') +
     'New objects go on the floor if there is room; otherwise they wait in Put aside. You place doors and windows yourself.';
   $('#placeWaiting').classList.toggle('hidden', !n);
+  renderPlaceNote();
 }
 
 // Walkway rule actually in force (no walkway cells means level 0)

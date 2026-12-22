@@ -125,13 +125,13 @@ function wire() {
     const todo = state.instances.filter(i => !i.placed);
     if (!todo.length) return toast('Everything is already placed');
     pushUndo();
-    const failed = new Set();
     const con = t => ((t.wall || []).length || (t.zoneId && t.zoneStrict)) ? 1 : 0;
     todo.sort((a, b) => { const ta = typeById(a.typeId), tb = typeById(b.typeId); return (con(tb) - con(ta)) || (tb.cells.length - ta.cells.length); })
-      .forEach(i => { if (!autoPlace(i.id)) failed.add(typeById(i.typeId).name); });
-    const fail = state.instances.filter(i => !i.placed).length;
+      .forEach(i => { smartPlace(i.id); });
+    const done = todo.filter(i => i.placed), failed = todo.filter(i => !i.placed);
+    showAdded(done, failed);
     refreshAll();
-    toast(fail ? `Placed ${todo.length - fail}; ${fail} didn’t fit (${[...failed].join(', ')}). Check floor space and any wall or area rules.` : `Placed ${todo.length} object${todo.length > 1 ? 's' : ''}. Drag things to tidy up.`);
+    toast(failed.length ? `Placed ${done.length}; ${failed.length} didn’t fit (${listNames(failed)}).` : `Placed ${todo.length} object${todo.length > 1 ? 's' : ''}. Drag things to tidy up.`);
   };
   $('#btnNewJob').onclick = () => {
     pushUndo();
@@ -140,7 +140,10 @@ function wire() {
   };
   $('#btnOptimise').onclick = startOptimise;
   $('#btnCancelOpt').onclick = () => { stopWorker(); toast('Search stopped'); };
-  $('#pvApply').onclick = () => ui.preview.kind === 'snap' ? restoreSnapshot(ui.preview.id) : applyResult(ui.preview.idx);
+  $('#pvApply').onclick = () => ui.preview.kind === 'snap' ? restoreSnapshot(ui.preview.id) : ui.preview.kind === 'part' ? applyPart() : applyResult(ui.preview.idx);
+  $('#placeByHand').onclick = placeByHand;
+  $('#placeNoteClose').onclick = () => { ui.addNote = null; renderPlaceNote(); };
+  $('#mPlacedBtn').onclick = showWaiting;
   $('#pvExit').onclick = () => exitPreview();
   $$('[data-close]').forEach(b => b.onclick = closeModals);
   $$('.mback').forEach(m => m.addEventListener('mousedown', e => { if (e.target === m && m.id !== 'objModal' && m.id !== 'dlgModal') closeModals(); }));
@@ -194,6 +197,22 @@ function wire() {
   }).observe($('#scorePop'), { attributes: true, attributeFilter: ['class'] });
   wireDrafts();
   wireLook();
+  wireView();
+}
+/* ---------- the View switches, as they were left ---------- */
+const VIEW_KEY = 'layout-planner-view-v1';
+const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optClear: 'showClear', optGrid: 'showGrid' };
+function wireView() {
+  let kept = {};
+  try { kept = JSON.parse(localStorage.getItem(VIEW_KEY)) || {}; } catch (e) {}
+  for (const [id, key] of Object.entries(VIEW_BOXES)) if (typeof kept[id] === 'boolean') $('#' + id).checked = ui[key] = kept[id];
+  if (['1', '2', '5'].includes(kept.gridDensity)) { $('#gridDensity').value = kept.gridDensity; ui.gridEvery = +kept.gridDensity; }
+  // only a real use of a switch is remembered: lessons and plan loading set these for themselves
+  [...Object.keys(VIEW_BOXES), 'gridDensity'].forEach(id => $('#' + id).addEventListener('change', () => {
+    const el = $('#' + id);
+    kept[id] = el.type === 'checkbox' ? el.checked : el.value;
+    try { localStorage.setItem(VIEW_KEY, JSON.stringify(kept)); } catch (e) {}
+  }));
 }
 /* ---------- light and dark: follows the device until one is chosen ---------- */
 const deviceDark = matchMedia('(prefers-color-scheme: dark)');

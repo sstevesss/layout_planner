@@ -166,8 +166,9 @@ function prepareSearch(P) {
   // The search keeps the exclusion zones of anything it moves off walkways and keep-clear areas
   P.keepWalksClear = true;
   // Excluding staged contents removes them from the problem, without deleting them from the project.
-  if (state.settings.includeStaged === false) {
-    const keep = P.instances.map((it, i) => (instById(P.ids[i])?.placed ? i : -1)).filter(i => i >= 0),
+  const out = new Set(leftOut()), all = state.settings.includeStaged !== false;
+  if (!all || out.size) {
+    const keep = P.instances.map((it, i) => (instById(P.ids[i])?.placed || (all && !out.has(P.ids[i])) ? i : -1)).filter(i => i >= 0),
       oldIds = P.ids.slice(),
       index = new Map(keep.map((old, k) => [old, k]));
     P.instances = keep.map(i => P.instances[i]);

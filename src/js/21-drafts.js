@@ -28,9 +28,10 @@ function focusItem(id) {
   setMode('arrange');
   ui.selected = id;
   selection = new Set([id]);
-  goStep(3);
+  renderZones();
   if (!it.placed) {
-    $('#stage').scrollIntoView({ block: 'nearest' });
+    if ($('#stage').offsetParent) $('#stage').scrollIntoView({ block: 'nearest' });
+    else toast(`${nameOf(it)} is under Put aside, on step 3 (Current layout).`);
   } else {
     const r = getRots(typeOf(it))[it.r],
       wrap = $('#canvasWrap');
@@ -209,8 +210,18 @@ function renderStage() {
     miniPreview(c, typeOf(it));
     row.appendChild(c);
     const span = document.createElement('span');
-    span.textContent = nameOf(it);
+    const out = leftOut().includes(it.id);
+    span.textContent = nameOf(it) + (out ? ' (left out of searches)' : '');
     row.appendChild(span);
+    if (out) {
+      const back = document.createElement('button');
+      back.type = 'button';
+      back.className = 'btn sm';
+      back.textContent = 'Include';
+      back.setAttribute('aria-label', `Include ${nameOf(it)} in searches again`);
+      back.onclick = () => { pushUndo(); state.settings.leftOut = leftOut().filter(id => id !== it.id); refreshAll(); };
+      row.appendChild(back);
+    }
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'btn sm';
@@ -231,6 +242,11 @@ function renderStage() {
   }
   if (!waiting.length) el.textContent = 'Nothing here. Drag something onto this box to take it off the floor for now.';
 }
+// Why something can't be reached, with the width actually in use (chosen or not) and where it is set
+function noWayWords(name) {
+  const w = walkK() > 1 ? ` at least ${fmtM(walkK() * state.grid.cellSize)} m wide` : '';
+  return `${name} can’t be reached: there is no way to it${w}.` + (w ? ' The walkway width is set on step 1 (Floor), under Walking, once Advanced is chosen in the Menu.' : '');
+}
 function openReview() {
   reviewIssues = checkLayout(ui.preview ? ui.preview.map : null);
   const ev = ui.current;
@@ -240,7 +256,7 @@ function openReview() {
       reviewIssues.push({
         code: 'route',
         ids: [id],
-        text: `${nameOf(instById(id))} can’t be reached at the walkway width you chose.`,
+        text: noWayWords(nameOf(instById(id))),
         severity: 'error',
       });
     }
@@ -276,7 +292,9 @@ function openReview() {
           () => {
             hideModal('reviewModal');
             focusItem(id);
+            const name = nameOf(instById(id));
             removeSelected();
+            toast(`${name} is put aside, listed on step 3 (Current layout). Undo brings it back.`);
           },
         ],
       ]) {

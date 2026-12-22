@@ -96,7 +96,7 @@ function renderBank() {
       <button class="btn sm" data-a="edit" title="Change size, shape and working space">Edit</button><button class="iconbtn" data-a="dup" title="Make a copy to change" aria-label="Copy">${icon('copy')}</button><button class="iconbtn" data-a="del" title="Delete all of these" aria-label="Delete">${icon('trash')}</button></div>`;
     miniPreview(card.querySelector('canvas'), t);
     const q = a => card.querySelector(`[data-a=${a}]`);
-    const setQty = v => { v = Math.max(0, Math.min(50, v | 0)); if (v === t.qty) return; pushUndo(); t.qty = v; syncInstances(t); if (ui.preview) exitPreview(true); refreshAll(); };
+    const setQty = v => { v = Math.max(0, Math.min(50, v | 0)); if (v === t.qty) return; const more = v > t.qty; pushUndo(); t.qty = v; syncInstances(t); if (ui.preview) exitPreview(true); refreshAll(); if (more) toast(lastStarterMessage); };
     q('dec').onclick = () => setQty(t.qty - 1);
     q('inc').onclick = () => setQty(t.qty + 1);
     q('qty').onchange = e => setQty(+e.target.value);
@@ -105,7 +105,7 @@ function renderBank() {
     q('dup').onclick = () => {
       pushUndo();
       const c = { ...clone(t), id: uid(), name: t.name + ' (copy)', rev: 0, color: OBJ_COLOURS[state.types.length % OBJ_COLOURS.length] };
-      state.types.push(c); syncInstances(c); refreshAll();
+      state.types.push(c); syncInstances(c); refreshAll(); toast(lastStarterMessage);
     };
     q('del').onclick = () => deleteType(t.id);
     el.appendChild(card);
@@ -266,7 +266,7 @@ function updateJobDistances() {
 function renderStatsBase() {
   const ev = ui.lastEval, cs = state.grid.cellSize;
   const all = instList(ui.preview ? ui.preview.map : null);
-  const total = all.length, placed = ui.preview ? total - ev.invalid.length : state.instances.filter(i => i.placed).length;
+  const total = all.length, placed = ui.preview ? all.filter(i => ui.preview.map[i.id]).length - ev.invalid.length : state.instances.filter(i => i.placed).length;
   const measurable = ev.jobs.filter(j => j.total !== undefined).length;
   const row = (l, v, cls) => `<div class="stat small"><span class="muted">${l}</span><span${cls ? ` class="${cls}"` : ''}>${v}</span></div>`;
   let h = `<div class="stat"><span>Walking per shift${ui.preview ? ' (preview)' : ''}</span><b>${measurable ? fmtM(ev.total * cs) + ' m' : '–'}</b></div>`;
@@ -288,7 +288,7 @@ function renderStatsBase() {
     wIds[w.length - 1] = ev.unreachable.map(i => ev.P.ids[i]);
   }
   if (ev.walkNarrow && ev.walkNarrow.length) w.push(`${fmtM(ev.walkNarrow.length * cs * cs)} m² of green walkway is narrower than the ${fmtM(walkK() * cs)} m minimum walkway, so people can’t use it.`);
-  if (placed < total) w.push(`${total - placed} object${total - placed > 1 ? 's are' : ' is'} not placed yet (Find better layouts will place ${total - placed > 1 ? 'them' : 'it'}).`);
+  if (placed < total) w.push(`${total - placed} object${total - placed > 1 ? 's are' : ' is'} not placed yet (Find better layouts will ${leftOut().length ? `try all but the ${leftOut().length} left out` : `place ${total - placed > 1 ? 'them' : 'it'}`}).`);
   if (ev.blocked) {
     const nm = i => ev.P.types[ev.P.instances[i].t].name, pairs = new Set();
     ev.jobs.forEach(j => (j.bad || []).forEach(([a, b]) => pairs.add(nm(a) + ' and ' + nm(b))));

@@ -4,6 +4,9 @@ function rowsOf(arr, cols, rows, enc) {
   for (let y = 0; y < rows; y++) { let s = ''; for (let x = 0; x < cols; x++) s += enc(arr[y * cols + x]); out.push(s); }
   return out;
 }
+// Objects someone chose to leave out of searches. Only while they are still put aside; nothing is saved if there are none
+function leftOut() { return (state.settings.leftOut || []).filter(id => state.instances.some(i => i.id === id && !i.placed)); }
+function leftOutSaved() { const ids = leftOut(); return ids.length ? { leftOut: ids } : {}; }
 function serializeBase(forUndo) {
   const g = state.grid, bg = state.bg;
   return {
@@ -16,7 +19,7 @@ function serializeBase(forUndo) {
     jobs: state.jobs.map(j => ({ id: j.id, name: j.name, color: j.color, freq: j.freq, loop: !!j.loop, visible: j.visible !== false, steps: j.steps.slice() })),
     rules: state.rules.map(r => ({ id: r.id, a: r.a, b: r.b, kind: r.kind, dist: r.dist })),
     snapshots: state.snapshots.map(x => ({ id: x.id, name: x.name, created: x.created, pos: x.pos })),
-    settings: { aisle: state.settings.aisle, diagonal: !!state.settings.diagonal, walkwayLevel: state.settings.walkwayLevel | 0, goal: state.settings.goal || 'auto', uiMode: state.settings.uiMode === 'advanced' ? 'advanced' : 'simple', starterCreated: Number.isFinite(state.settings.starterCreated) ? state.settings.starterCreated : state.instances.length },
+    settings: { aisle: state.settings.aisle, diagonal: !!state.settings.diagonal, walkwayLevel: state.settings.walkwayLevel | 0, goal: state.settings.goal || 'auto', uiMode: state.settings.uiMode === 'advanced' ? 'advanced' : 'simple', starterCreated: Number.isFinite(state.settings.starterCreated) ? state.settings.starterCreated : state.instances.length, ...leftOutSaved() },
     sitePlan: bg ? { x: bg.x, y: bg.y, w: bg.w, h: bg.h, mpp: bg.mpp, opacity: bg.opacity, show: bg.show !== false, src: forUndo ? null : bg.src } : null
   };
 }
@@ -74,6 +77,7 @@ function deserializeBase(o) {
   s.settings.walkwayLevel = st.walkwayLevel != null && +st.walkwayLevel >= 0 && +st.walkwayLevel <= 5 ? +st.walkwayLevel | 0 : 1;
   s.settings.goal = GOALS[st.goal] ? st.goal : 'auto';
   s.settings.starterCreated = Number.isFinite(+st.starterCreated) && +st.starterCreated >= 0 ? +st.starterCreated : s.instances.length;
+  if (Array.isArray(st.leftOut) && st.leftOut.length) s.settings.leftOut = st.leftOut.map(String);
   s.settings.uiMode = st.uiMode === 'simple' ? 'simple' : 'advanced';   // pre-v5 files were built with everything visible
   const sp = o.sitePlan;
   s.bg = sp && +sp.w > 0 && +sp.h > 0 ? { src: sp.src || null, x: +sp.x || 0, y: +sp.y || 0, w: +sp.w, h: +sp.h, mpp: +sp.mpp || 0.01, opacity: Math.min(1, Math.max(0.05, +sp.opacity || 0.6)), show: sp.show !== false } : null;
@@ -137,6 +141,8 @@ function loadStateBase(s, opts = {}) {
   ui.bgTool = null; ui.calPts = [];
   state.types.forEach(t => syncInstances(t, false));
   lastStarterMessage = '';
+  ui.addNote = ui.flash = null;
+  clearNone();
   ui.selected = null; ui.drag = null; ui.placing = null; ui.preview = null;
   $('#previewBanner').classList.add('hidden');
   if (ui.paintLayer === 'zone' && ui.zonePaint > state.zones.length) usePaint('cells', 1);
