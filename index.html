@@ -183,6 +183,9 @@ button.tag{border:1px solid var(--line);color:var(--ink);text-decoration:underli
 #editorProps{padding:12px 14px;background:var(--chip);border-radius:13px;margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:13px}#editorProps>p{margin:0}
 .legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:12.5px;color:var(--soft)}.legend span{display:inline-flex;align-items:center;gap:5px}.legend i{width:12px;height:12px;border-radius:4px;border:1px solid var(--soft);flex:none}.sw.danger{background:repeating-linear-gradient(45deg,#dc2626 0 2px,#fecaca 2px 5px)}
 .lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px;align-content:start;max-height:60vh;overflow:auto;padding:2px}
+.libpick{display:flex;flex-direction:column;gap:8px;min-width:0}.libpick input::placeholder{color:var(--soft)}.libpick input{width:100%;border:1px solid var(--line);border-radius:9px;padding:6px 9px;background:var(--field)}
+.libgroup{grid-column:1/-1;margin:6px 0 0;font-size:12.5px;color:var(--soft)}.libgroup:first-child{margin-top:0}#libNone{grid-column:1/-1}
+.libadded{margin-right:auto;align-self:center;min-width:0}
 .libitem{display:flex;gap:10px;align-items:center;border:1px solid transparent;border-radius:12px;padding:7px;background:var(--chip);text-align:left}.libitem:hover{border-color:var(--line)}.libitem.on{background:var(--plate);border-color:var(--on)}.libitem canvas{width:46px;height:46px;flex:none}
 .wgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:4px 0 16px}
 .wcard{display:flex;flex-direction:column;align-items:flex-start;gap:5px;border:1px solid transparent;border-radius:15px;padding:16px;background:var(--chip);text-align:left}
@@ -214,12 +217,12 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
 @media (max-width:900px){.edgrid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:1000px){.btnrow{gap:5px}.btnrow>.btn{padding-inline:6px;gap:5px;font-size:13px}.paints button{gap:7px;padding:8px;font-size:13px}.job .top input[type=text]{flex-basis:calc(100% - 44px)}main{grid-template-columns:300px minmax(0,1fr)}.wgrid,.shots{grid-template-columns:1fr 1fr}}
 @media (max-width:760px),(max-height:520px) and (max-width:900px){body{overflow:auto}main{display:flex;flex-direction:column;flex:none}.centre{order:-1}#canvasWrap{flex:none;height:46vh;min-height:280px}aside.left{overflow:visible}.pnav{position:sticky;bottom:0;background:var(--panel);border-radius:0 0 16px 16px}
-  .edgrid,#expModal .mb,#libModal .mb{grid-template-columns:minmax(0,1fr)!important}.wgrid,.shots{grid-template-columns:1fr}footer #stArea{display:none}.btn,.b{min-height:40px}.lib{max-height:none}.menu.up{position:static}footer .menu.up .dd{right:0}}
+  .edgrid,#expModal .mb,#libModal .mb{grid-template-columns:minmax(0,1fr)!important}.wgrid,.shots{grid-template-columns:1fr}footer #stArea{display:none}.btn,.b{min-height:40px}.lib{max-height:36vh}#libModal .mf{flex-wrap:wrap}.libadded:not(:empty){flex-basis:100%}.menu.up{position:static}footer .menu.up .dd{right:0}}
 /* phone: the name has its own line, and only the current step is spelled out */
 @media (max-width:600px){.brand{flex-basis:100%}.tools{flex:1;gap:2px}.tools .btn.primary{margin-left:auto}#steps{justify-content:space-between}.step{padding:6px}.step.on{padding-right:11px}.tools{position:relative}header .menu{position:static}.step.done .nn{display:inline}.step.done .num .ic{display:none}.step:not(.on) .sl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #printArea{display:none}
-@media print{@page{size:landscape;margin:8mm}body>*:not(#printArea){display:none!important}html,body{height:auto;background:#fff;display:block}#printArea{display:block!important}#printImg{width:100%;height:auto}}
+@media print{@page{size:landscape;margin:8mm}body>*:not(#printArea){display:none!important}html,body{height:auto;background:#fff;display:block}#printArea{display:block!important}#printImg{display:block;margin:0 auto;max-width:100%;max-height:190mm}}
 </style>
 </head>
 <body class="simple">
@@ -325,6 +328,8 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     <section data-steps="1">
       <h2>Floor <button class="btn sm primary" id="btnNewArea2">From measurements…</button></h2>
       <div class="small muted" id="areaInfo"></div>
+      <div class="btnrow" style="margin-top:9px"><button class="btn" id="btnAddDoor" type="button">Add a door</button><button class="btn" id="btnAddWindow" type="button">Add a window</button></div>
+      <div class="sub">Doors and windows are objects set into the wall, so don’t paint them.</div>
       <div class="label">Paint with</div>
       <div class="paints" id="paintTypes">
         <button data-v="1"><span class="sw floor"></span>Floor</button>
@@ -518,21 +523,24 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
 <div class="mback hidden" id="libModal"><div class="modal" style="width:780px">
   <div class="mh">Add from the library <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb" style="display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:16px">
-    <div class="lib" id="libGrid"></div>
+    <div class="libpick">
+      <input type="search" id="libSearch" aria-label="Search the library" placeholder="Search, for example saw or door" autocomplete="off">
+      <div class="lib" id="libGrid"></div>
+    </div>
     <div>
       <div class="form">
         <label for="libName">Name</label><input type="text" id="libName">
-        <label class="libsz" for="libW">Width (m)</label><input class="libsz" type="number" id="libW" min="0.25" step="0.25">
-        <label class="libsz" for="libD">Depth (m)</label><input class="libsz" type="number" id="libD" min="0.25" step="0.25">
+        <label class="libsz" for="libW">Width (m)</label><input class="libsz" type="number" id="libW" min="0.1" step="0.1">
+        <label class="libsz" for="libD">Depth (m)</label><input class="libsz" type="number" id="libD" min="0.1" step="0.1">
         <div class="libsz small takes" id="libTakes" aria-live="polite"></div>
         <label for="libQty">Quantity</label><input type="number" id="libQty" value="1" min="1" max="50">
       </div>
       <p class="small" id="libDesc" style="line-height:1.45"></p>
       <details class="roombox" id="libRoom"><summary>Space to keep clear</summary><div data-room="lib"></div></details>
-      <p class="small muted" style="line-height:1.45">Width runs along the front, depth is front to back. Sizes are rounded up to whole cells (1 cell = <span id="libCs"></span> m); doors and windows go to the nearest. Use <b>Customise</b> to change the shape, operator space, wall side or exclusion zone.</p>
+      <p class="small muted" style="line-height:1.45">Width runs along the front, depth is front to back. Sizes are rounded up to whole cells (1 cell = <span id="libCs"></span> m); doors and windows go to the nearest width. Use <b>Customise</b> to change the shape, operator space, wall side or exclusion zone.</p>
     </div>
   </div>
-  <div class="mf"><button class="btn" data-close>Cancel</button><button class="btn" id="libCustom">Customise…</button><button class="btn primary" id="libAdd">Add to my objects</button></div>
+  <div class="mf"><span class="libadded small good" id="libAdded" role="status"></span><button class="btn" id="libClose" data-close>Cancel</button><button class="btn" id="libCustom">Customise…</button><button class="btn primary" id="libAdd">Add to my objects</button></div>
 </div></div>
 <!-- Projects -->
 <div class="mback hidden" id="projModal"><div class="modal" style="width:560px">
@@ -551,13 +559,14 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
   <div class="mh">New floor <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb">
     <div class="form">
-      <label for="naL">Length (m)</label><input type="number" id="naL" value="12" min="0.5" step="0.5">
-      <label for="naW">Width (m)</label><input type="number" id="naW" value="8" min="0.5" step="0.5">
-      <label for="naCS">Cell size</label><select id="naCS"><option value="0.25">0.25 m (fine)</option><option value="0.5" selected>0.5 m (recommended)</option><option value="1">1 m (coarse)</option></select>
+      <label for="naL">Length (m)</label><input type="number" id="naL" value="12" min="0.5" step="0.1">
+      <label for="naW">Width (m)</label><input type="number" id="naW" value="8" min="0.5" step="0.1">
+      <label for="naCS">Cell size</label><select id="naCS"><option value="0.1">0.1 m (very fine)</option><option value="0.25">0.25 m (fine)</option><option value="0.5" selected>0.5 m (recommended)</option><option value="1">1 m (coarse)</option></select>
       <label>Spare margin</label><div class="row"><input type="number" id="naM" aria-label="Spare margin in cells" value="4" min="0" max="40"> <span class="muted small">cells around it, to extend later</span></div>
       <label></label><label class="row" style="color:var(--ink);cursor:pointer"><input type="checkbox" id="naWalls" checked> Enclose with walls</label>
     </div>
-    <p class="small muted" id="naNote"></p>
+    <div class="btnrow" id="naExact"></div>
+    <p class="small muted" id="naNote" aria-live="polite"></p>
   </div>
   <div class="mf"><button class="btn" data-close>Cancel</button><button class="btn primary" id="naCreate">Create floor</button></div>
 </div></div>
@@ -648,13 +657,15 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     <h3>1 · Floor</h3>
     <ul>
       <li><b>From measurements…</b> makes a walled rectangle. Paint over it to add doorways, pillars, alcoves or extensions. <b>Fill rect</b> and <b>Outline rect</b> are the fastest tools.</li>
+      <li><b>Add a door</b> and <b>Add a window</b> put an object into the wall: add it, then click a wall. Don’t paint doors.</li>
+      <li>For sizes such as 6.2 × 4.1 m, <b>From measurements…</b> offers the square size that draws them exactly. Very small squares make finding layouts slower.</li>
       <li><b>Green walkway</b> marks pedestrian routes. The walkway setting decides how hard paths stick to them: Off (shown only), Prefer, or Must (forklift yards). Advanced has six levels, a minimum walkway width and diagonal walking.</li>
       <li><b>Site plan</b>: load an image (screenshot a PDF first), press <b>Set scale</b>, click two points a known distance apart and type the distance. <b>Move</b> drags it, <b>Fit canvas</b> grows the grid to cover it.</li>
       <li><b>Named areas</b>: add one, press <b>Paint</b> and paint it on. Link objects to it in the object editor.</li>
     </ul>
     <h3>2 · Objects</h3>
     <ul>
-      <li><b>From library</b> adds common items (benches, racking, bins, press, charger, door…) with sensible operator spaces and exclusion zones. Type the size and quantity.</li>
+      <li><b>From library</b> adds common items (benches, racking, bins, press, charger, door…) with sensible operator spaces and exclusion zones. Search it, type the size and quantity, and add several before closing.</li>
       <li><b>Draw your own</b> or <b>Customise…</b> opens the editor: paint the body, operator space, wall side and exclusion zone, or use the side buttons.</li>
       <li>To start or finish jobs at a doorway, add a <b>Door</b>, place it in the doorway and pin it.</li>
     </ul>
@@ -675,7 +686,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     </ul>
     <h3>6 · Share</h3>
     <ul>
-      <li><b>Share</b> makes a one-page sheet with a legend, scale bar and walking figures. Pick a saved layout under <b>Compare with</b> for a before-and-after.</li>
+      <li><b>Share</b> makes a one-page sheet with a legend, scale bar, walking figures and the sizes of the room and objects. <b>Show gaps</b> adds the distances between things. Pick a saved layout under <b>Compare with</b> for a before-and-after.</li>
       <li><b>Save a project file</b> (Menu, or <kbd>Ctrl</kbd>+<kbd>S</kbd>) downloads everything. The browser also autosaves, but the file is your real backup.</li>
     </ul>
     <h3>Your projects</h3>
@@ -738,6 +749,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
       <div class="label" style="margin-top:0">Title</div><input type="text" id="exTitle" aria-label="Title" style="width:100%">
       <div class="label">Layout</div><select id="exMain" aria-label="Layout" style="width:100%"></select>
       <div class="label">Compare with (shown as “Before”)</div><select id="exBefore" aria-label="Compare with" style="width:100%"></select>
+      <div class="small amber" id="exWarn" role="status"></div>
       <div class="label">Show</div>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exPaths" checked> Walking paths</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exZones" checked> Named areas</label>
@@ -745,7 +757,9 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exPlan"> Site plan</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exLegend" checked> Legend</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exClear"> Largest clear area</label>
-      <p class="small muted">Tip: save the messy “before” layout in step 3, then compare it with the applied option.</p>
+      <label class="row" style="cursor:pointer"><input type="checkbox" id="exSizes" checked> Sizes of objects and room</label>
+      <label class="row" style="cursor:pointer"><input type="checkbox" id="exGaps"> Show gaps</label>
+      <p class="small muted">Tip: for a before-and-after, save your layout as a ‘Before’ in step 3, then change it.</p>
     </div>
     <div><div id="exPrevWrap"><canvas id="exPrev"></canvas></div><div class="small muted" id="exInfo" style="margin-top:6px"></div></div>
   </div>
@@ -3206,14 +3220,14 @@ function drawBase(o) {
     g.globalAlpha = 1;
   }
   if (o.zones) drawAreaZones('fill');
-  if (o.grid && px >= 5) {
-    const major = Math.max(1, Math.round(1 / cellSize));
+  const major = Math.max(1, Math.round(1 / cellSize)), fine = px >= 5;   // too small for every line: metre lines only
+  if (o.grid && (fine || px * major >= 20)) {
     g.lineWidth = 1;
     for (let pass = 0; pass < 2; pass++) {
       g.strokeStyle = pass ? 'rgba(107,114,128,.35)' : 'rgba(107,114,128,.14)';
       g.beginPath();
-      for (let x = 0; x <= cols; x += (ui.gridEvery || 1)) if ((x % major === 0) === !!pass) { g.moveTo(x * px + 0.5, 0); g.lineTo(x * px + 0.5, H); }
-      for (let y = 0; y <= rows; y += (ui.gridEvery || 1)) if ((y % major === 0) === !!pass) { g.moveTo(0, y * px + 0.5); g.lineTo(W, y * px + 0.5); }
+      for (let x = 0; x <= cols; x += (fine ? ui.gridEvery || 1 : major)) if ((x % major === 0) === !!pass) { g.moveTo(x * px + 0.5, 0); g.lineTo(x * px + 0.5, H); }
+      for (let y = 0; y <= rows; y += (fine ? ui.gridEvery || 1 : major)) if ((y % major === 0) === !!pass) { g.moveTo(0, y * px + 0.5); g.lineTo(W, y * px + 0.5); }
       g.stroke();
     }
   }
@@ -3606,7 +3620,7 @@ cv.addEventListener('pointerdown', e => {
   if (ui.preview) return toast('You are viewing another layout. Apply it, or go back to yours, to edit.');
   if (ui.placing) {
     // Touch has no hover, so put the ghost where the finger lands first
-    if (e.pointerType && e.pointerType !== 'mouse') { const p = ui.placing, gp = ghostFor(p.id, c, p.r); Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r), { hasPos: true, cell: c }); p.ok = canPlace(p.id, p.x, p.y, p.r); }
+    if (e.pointerType && e.pointerType !== 'mouse') { const p = ui.placing, gp = snapDraft(p.id, ghostFor(p.id, c, p.r).x, ghostFor(p.id, c, p.r).y, p.r); if (gp.r !== undefined) p.r = gp.r; Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r), { hasPos: true, cell: c }); p.ok = canPlace(p.id, p.x, p.y, p.r); }
     dropPlacing(); return;
   }
   if (ui.mode === 'paint') {
@@ -3641,7 +3655,9 @@ window.addEventListener('pointermove', e => {
     const d = ui.drag;
     if (!d.moved && (c.x !== d.start.x || c.y !== d.start.y)) d.moved = true;
     if (d.moved) {
-      const snapped = snapDraft(d.id,c.x-d.offX,c.y-d.offY,d.r,e.altKey); d.r=snapped.r; const { x: nx, y: ny } = dragTarget(d, snapped.x, snapped.y);
+      // a door turns as it moves, so it is held by its middle
+      const held = typeOf(instById(d.id)).placement === 'wall' ? ghostFor(d.id, c, d.r) : { x: c.x - d.offX, y: c.y - d.offY };
+      const snapped = snapDraft(d.id,held.x,held.y,d.r,e.altKey); d.r=snapped.r; const { x: nx, y: ny } = dragTarget(d, snapped.x, snapped.y);
       if (nx !== d.x || ny !== d.y || !d.fresh) { d.x = nx; d.y = ny; d.why = placeReason(d.id, nx, ny, d.r); d.ok = !d.why; d.fresh = true; }
       render();
     }
@@ -3693,11 +3709,13 @@ function dropPlacing() {
   if (!p.hasPos) return;
   if (!fitsDrawing(instById(p.id), p.r)) return toast('That is bigger than the drawing. Turn it, or make the drawing bigger.');
   Object.assign(p, onDrawing(instById(p.id), p.x, p.y, p.r));
+  if (!p.ok && p.wallOnly && !inWallAt(p.id, p.x, p.y, p.r)) return toast('Click on a wall, or close to one. Esc stops.');
   if (!p.ok && state.settings.strictDrops) return toast('Cannot place there: ' + whyText(placeReason(p.id, p.x, p.y, p.r)));
   pushUndo();
   const it = instById(p.id); it.x = p.x; it.y = p.y; it.r = p.r; it.placed = true;
   ui.selected=it.id; selection=new Set([it.id]); ui.placing=null;cv.style.cursor='default';lastPlaced=it.typeId;
   refreshAll();
+  if (p.wallOnly && state.instances.some(i => i.typeId === p.typeId && !i.placed)) placeInWall(p.typeId);
 }
 function stopPlacing() { ui.placing = null; cv.style.cursor = ui.mode === 'paint' ? 'crosshair' : 'default'; updateSelTools(); render(); }
 function rotateSelected() {
@@ -3757,7 +3775,7 @@ function updateSelTools() {
   const el = $('#selTools'), hint = t => { el.innerHTML = `<span class="hint">${t}</span>`; };
   if (!state || ui.bgTool || ui.mode === 'paint') return void (el.innerHTML = '');
   if (ui.preview) return hint('You’re looking at another layout. Go back to yours to move things.');
-  if (ui.placing) return hint(`Click the floor to place <b>${esc(typeById(ui.placing.typeId)?.name || 'it')}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
+  if (ui.placing) return hint(`Click ${typeById(ui.placing.typeId)?.placement === 'wall' ? 'a wall' : 'the floor'} to place <b>${esc(typeById(ui.placing.typeId)?.name || 'it')}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
   const its = (selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean)).filter(i => i.placed);
   if (!its.length) return hint('Click an object to see what you can do with it. Shift-click for more than one.');
   const one = its.length === 1, ids = new Set(its.map(i => i.id)), n = checkLayout().filter(x => x.ids.some(id => ids.has(id))).length;
@@ -3819,7 +3837,18 @@ function renderAreaInfo() {
   const a = gr.cellSize * gr.cellSize;
   $('#areaInfo').innerHTML = `1 cell = <b>${gr.cellSize} m</b> · canvas ${gr.cols}×${gr.rows} cells (${fmtM(gr.cols * gr.cellSize)} × ${fmtM(gr.rows * gr.cellSize)} m)<br>Floor ${fmtM(floor * a)} m² · keep clear ${fmtM(clear * a)} m²${walk ? ` · walkway ${fmtM(walk * a)} m²` : ''}`;
   $('#stArea').textContent = `One square is ${gr.cellSize} m`;
+  brushSizes(gr.cellSize);
   $('#rsCols').value = gr.cols; $('#rsRows').value = gr.rows;
+}
+// brushes are counted in squares, so say how wide each is, and offer wider ones where squares are small
+function brushSizes(cs) {
+  const el = $('#brushSize');
+  if (el.dataset.cs === String(cs)) return;
+  el.dataset.cs = cs;
+  el.innerHTML = [1, 2, 3, 5, ...(cs < 0.5 ? [10] : []), ...(cs < 0.25 ? [20] : [])]
+    .map(n => `<option value="${n}">${n} cell${n > 1 ? 's' : ''} (${fmtSize(n * cs)} m)</option>`).join('');
+  if (!el.querySelector(`option[value="${ui.brush}"]`)) ui.brush = 1;
+  el.value = ui.brush;
 }
 function renderZones() {
   const el = $('#zoneList'), gr = state.grid, a = gr.cellSize * gr.cellSize;
@@ -4639,6 +4668,7 @@ function openEditorBase(t, asNew) {
   ed.editing = asNew ? null : (t || null); ed.body = new Set(); ed.access = new Set(); ed.wall = new Set(); ed.danger = new Set(); ed.tool = 'body';
   $('#edTitle').textContent = ed.editing ? 'Edit object' : t ? 'Customise new object' : 'New object';
   $('#edName').value = t ? t.name : '';
+  depthChoices(state.grid.cellSize);
   $('#edColor').value = t ? t.color : OBJ_COLOURS[state.types.length % OBJ_COLOURS.length];
   $('#edQty').value = t ? t.qty : 1;
   $('#edRot').checked = t ? t.rotate !== false : true;
@@ -4684,6 +4714,11 @@ function openEditor(t, asNew) {
   renderEditor();   // the real size depends on where it sits
 }
 
+// the side buttons add 1, 2 or 3 squares; on 0.1 m squares that is next to nothing, so offer metres
+function depthChoices(cs) {
+  const fine = cs < 0.25;
+  $('#edDepth').innerHTML = [1, 2, 3].map(n => { const k = fine ? cellsUp(n * 0.5, cs) : n; return `<option value="${k}"${n === 2 ? ' selected' : ''}>${fine ? `${n * 0.5} m` : `${n} cell${n > 1 ? 's' : ''}`}</option>`; }).join('');
+}
 function syncZoneRule() { $('#edZoneRule').disabled = !$('#edZone').value; }
 function sizeEditor() {
   const c = $('#edCanvas'), dpr = window.devicePixelRatio || 1;
@@ -4708,6 +4743,8 @@ function nearBody(x, y, depth) {
   return false;
 }
 // Within d cells (Chebyshev, i.e. including diagonals) of the body
+// how far from the body operator space can be painted: 3 squares, or 1.5 m where squares are small
+const accessReach = () => Math.max(3, state.grid.cellSize < 0.25 ? cellsUp(1.5, state.grid.cellSize) : 3);
 function chebNear(x, y, d) {
   for (let dy = -d; dy <= d; dy++) for (let dx = -d; dx <= d; dx++) if (ed.body.has(key(x + dx, y + dy))) return true;
   return false;
@@ -4761,7 +4798,7 @@ function renderEditor() {
     const dm = dangerMaxCells();
     for (let y = 0; y < E; y++) for (let x = 0; x < E; x++) {
       if (ed.body.has(key(x, y))) continue;
-      const ok = ed.tool === 'access' ? nearBody(x, y, 3) : ed.tool === 'wall' ? adjacentToBody(x, y) : chebNear(x, y, dm);
+      const ok = ed.tool === 'access' ? nearBody(x, y, accessReach()) : ed.tool === 'wall' ? adjacentToBody(x, y) : chebNear(x, y, dm);
       if (ok) c.fillRect(x * p, y * p, p, p);
     }
   }
@@ -4815,7 +4852,7 @@ function edPaint(e) {
   if (x < 0 || y < 0 || x >= ed.E || y >= ed.E) return;
   const k = key(x, y);
   if (ed.tool === 'body') { ed.body.add(k); ed.access.delete(k); ed.wall.delete(k); ed.danger.delete(k); }
-  else if (ed.tool === 'access') { if (!ed.body.has(k) && nearBody(x, y, 3)) { ed.access.add(k); ed.wall.delete(k); ed.danger.delete(k); } }
+  else if (ed.tool === 'access') { if (!ed.body.has(k) && nearBody(x, y, accessReach())) { ed.access.add(k); ed.wall.delete(k); ed.danger.delete(k); } }
   else if (ed.tool === 'wall') { if (!ed.body.has(k) && adjacentToBody(x, y)) { ed.wall.add(k); ed.access.delete(k); ed.danger.delete(k); } }
   else if (ed.tool === 'danger') { if (!ed.body.has(k) && chebNear(x, y, dangerMaxCells())) { ed.danger.add(k); ed.access.delete(k); ed.wall.delete(k); } }
   else { ed.body.delete(k); ed.access.delete(k); ed.wall.delete(k); ed.danger.delete(k); }
@@ -5413,7 +5450,7 @@ function restoreSnapshot(id) {
 function exportSources() {
   const o = [{ key: 'current', label: 'Current layout' }];
   if (ui.results && !resultsStale()) ui.results.list.forEach((r, i) => o.push({ key: 'opt:' + i, label: 'Option ' + (i + 1) }));
-  state.snapshots.forEach(sn => o.push({ key: 'snap:' + sn.id, label: 'Saved: ' + sn.name }));
+  state.snapshots.forEach(sn => o.push({ key: 'snap:' + sn.id, label: autoSaved(sn) ? `Saved by the planner before a change, ${whenText(sn.created)}` : 'Saved: ' + sn.name }));
   return o;
 }
 function mapFor(key) {
@@ -5436,7 +5473,8 @@ function openExport() {
   const opt = (sel) => src.map(o => `<option value="${o.key}" ${o.key === sel ? 'selected' : ''}>${esc(o.label)}</option>`).join('');
   let main = 'current';
   if (ui.preview && ui.preview.kind === 'opt') main = 'opt:' + ui.preview.idx;
-  const befores = state.snapshots.filter(sn => mapKey(snapMap(sn)) !== mapKey(mapFor(main)));
+  // only ever compared with something of their own choosing
+  const befores = state.snapshots.filter(sn => ownBefore(sn) && mapKey(snapMap(sn)) !== mapKey(mapFor(main)));
   const before = befores.length ? 'snap:' + befores[befores.length - 1].id : '';
   $('#exMain').innerHTML = opt(main);
   $('#exBefore').innerHTML = '<option value="">Nothing (single layout)</option>' + opt(before);
@@ -5447,7 +5485,7 @@ function openExport() {
 }
 function exportOpts() {
   return { main: $('#exMain').value, before: $('#exBefore').value || null, title: $('#exTitle').value.trim() || state.name,
-    paths: $('#exPaths').checked, zones: $('#exZones').checked, grid: $('#exGrid').checked, plan: $('#exPlan').checked, legend: $('#exLegend').checked, clear: $('#exClear').checked };
+    paths: $('#exPaths').checked, zones: $('#exZones').checked, grid: $('#exGrid').checked, plan: $('#exPlan').checked, legend: $('#exLegend').checked, clear: $('#exClear').checked, sizes: $('#exSizes').checked, gaps: $('#exGaps').checked };
 }
 let exTimer = null;
 function updateExportPreview() {
@@ -5455,6 +5493,7 @@ function updateExportPreview() {
   exTimer = setTimeout(() => {
     const o = exportOpts();
     if (o.before === o.main) { $('#exInfo').innerHTML = '<span class="amber">“Compare with” is the same layout. Pick another, or choose Nothing.</span>'; }
+    $('#exWarn').textContent = exportWarning(o);
     const c = composeExport(o), p = $('#exPrev');
     p.width = c.width; p.height = c.height;
     p.getContext('2d').drawImage(c, 0, 0);
@@ -5467,11 +5506,12 @@ function composeExportBase(o) {
   const panels = keys.map((k, i) => { const map = mapFor(k), ev = evalFor(map); return { key: k, map, ev, label: labelFor(k), role: keys.length > 1 ? (i ? 'After' : 'Before') : '', total: measurable(ev) ? ev.total : null }; });
   const bb = contentBBox(), bw = bb.x1 - bb.x0 + 1, bh = bb.y1 - bb.y0 + 1;
   const px = Math.max(6, Math.min(40, Math.floor((keys.length > 1 ? 820 : 1400) / bw)));
-  const pw = bw * px, ph = bh * px, M = 36, GAP = 40, HEAD = 88, PT = 72, SB = 40;
+  const pw = bw * px, ph = bh * px, M = 36, GAP = 40, HEAD = 88, PT = o.sizes ? 94 : 72, SB = 40;
   const W = Math.max(1100, M * 2 + pw * keys.length + GAP * (keys.length - 1));
   const tmp = document.createElement('canvas').getContext('2d');
   const legend = o.legend ? buildLegend(panels, tmp) : null;
-  const H = HEAD + 20 + PT + ph + SB + (legend ? legend.h + 16 : 0) + 34;
+  const sizes = o.sizes ? sizeRows(panels[panels.length - 1].map) : null, table = sizes?.length ? sizeTableHeight(sizes) : 0;
+  const H = HEAD + 20 + PT + ph + SB + (legend ? legend.h + 16 : 0) + table + 34;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const G = c.getContext('2d');
   G.fillStyle = '#fff'; G.fillRect(0, 0, W, H);
@@ -5525,12 +5565,16 @@ function composeExportBase(o) {
     G.fillText(st2, x, y0 + 58, pw);
     G.save(); G.translate(x, y0 + PT); G.beginPath(); G.rect(0, 0, pw, ph); G.clip(); G.translate(-bb.x0 * px, -bb.y0 * px);
     drawScene(G, px, { items: itemsFor(p.map, false), ev: p.ev, paths: o.paths, zones: o.zones, grid: o.grid, plan: o.plan, clear: o.clear });
+    if (o.gaps) drawGaps(G, px, itemsFor(p.map, false));
     G.restore();
+    if (o.sizes) drawRoomSize(G, x, y0 + PT, px, bb);
     G.strokeStyle = '#9ca3af'; G.lineWidth = 1; G.strokeRect(x + 0.5, y0 + PT + 0.5, pw - 1, ph - 1);
     scaleBar(G, x, y0 + PT + ph + 22, px, pw);
     x += pw + GAP;
   }
   if (legend) legend.draw(G, M, y0 + PT + ph + SB + 8, W - 2 * M);
+  if (table) drawSizeTable(G, M, y0 + PT + ph + SB + (legend ? legend.h + 16 : 0) + 4, W - 2 * M, sizes,
+    'SIZES AND NUMBERS' + (keys.length > 1 ? ` (${panels[1].label})` : ''), o.gaps);
   G.fillStyle = '#9ca3af'; G.font = '11px Segoe UI, Arial, sans-serif'; G.textAlign = 'left';
   G.fillText('Generated with the 5S Layout Planner. Walking distances follow walkable paths between operator spaces, weighted by job frequency.', M, H - 14);
   return c;
@@ -5680,6 +5724,163 @@ function printExport() {
   img.onload = () => { img.onload = null; setTimeout(() => window.print(), 50); };
   img.src = c.toDataURL('image/png');
 }
+/* ---------- sizes and gaps on the sheet. Both can be switched off, which leaves the sheet as it was ---------- */
+const FLOORISH = v => v === 1 || v === 3 || v === 4;
+// a ‘Before’ the person saved themselves: not one the planner or an example saved for them
+const autoSaved = sn => /^Before optimise/.test(sn.name);
+const ownBefore = sn => /before/i.test(sn.name) && !autoSaved(sn) && sn.name !== 'Current state (before 5S)';
+const whenText = iso => { const d = new Date(iso); return `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`; };
+
+// inside the walls: the box round everything that is floor
+function roomBox() {
+  const { cols, cells } = state.grid;
+  let x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
+  cells.forEach((v, i) => { if (!FLOORISH(v)) return; const x = i % cols, y = (i - x) / cols; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+  return x1 < 0 ? null : { x0, y0, x1, y1 };
+}
+// one row for each kind of object: its size, how many are drawn, and how many are put aside
+function sizeRows(map) {
+  const cs = state.grid.cellSize, drawn = instList(map).filter(i => map[i.id]);
+  return state.types.map(t => {
+    const on = drawn.filter(i => i.typeId === t.id).length, aside = state.instances.filter(i => i.typeId === t.id && !map[i.id]).length;
+    if (!on && !aside) return null;
+    const s = realSize(t), w = Math.max(...t.cells.map(c => c[0])) - Math.min(...t.cells.map(c => c[0])) + 1,
+      d = Math.max(...t.cells.map(c => c[1])) - Math.min(...t.cells.map(c => c[1])) + 1;
+    let size = s ? sizeText(s.w, s.d) : sizeText(w * cs, d * cs) + (t.cells.length === w * d ? '' : ' overall');
+    if (t.placement === 'wall') size = `${fmtSize(s ? s.w : w * cs)} m wide`;
+    return { name: t.name, color: t.color, size, on, aside };
+  }).filter(Boolean);
+}
+const SIZE_COLS = 3, SIZE_ROW = 20;
+const sizeTableHeight = rows => 52 + Math.ceil(rows.length / SIZE_COLS) * SIZE_ROW;
+function drawSizeTable(G, x, y, w, rows, heading, gaps) {
+  const col = w / SIZE_COLS;
+  G.textBaseline = 'middle'; G.textAlign = 'left';
+  G.fillStyle = '#4b5563'; G.font = '700 12px Segoe UI, Arial, sans-serif';
+  G.fillText(heading, x, y + 6);
+  rows.forEach((r, i) => {
+    const cx = x + (i % SIZE_COLS) * col, cy = y + 28 + Math.floor(i / SIZE_COLS) * SIZE_ROW;
+    G.fillStyle = r.color; G.fillRect(cx, cy - 6, 12, 12); G.strokeStyle = '#111827'; G.lineWidth = 1; G.strokeRect(cx + 0.5, cy - 5.5, 11, 11);
+    G.fillStyle = '#111827'; G.font = '13px Segoe UI, Arial, sans-serif';
+    G.textAlign = 'left'; G.fillText(r.name, cx + 18, cy, col * 0.42);
+    G.fillText(r.size, cx + 24 + col * 0.42, cy, col * 0.32);
+    G.textAlign = 'right'; G.fillText(`×${r.on}` + (r.aside ? ` (+${r.aside} put aside)` : ''), cx + col - 16, cy, col * 0.26 - 24);
+  });
+  G.textAlign = 'left'; G.fillStyle = '#4b5563'; G.font = '12px Segoe UI, Arial, sans-serif';
+  G.fillText('Sizes are width × depth. The drawing rounds them up to whole squares.' + (gaps ? ' Gaps are measured between the drawn squares.' : ''), x, y + 34 + Math.ceil(rows.length / SIZE_COLS) * SIZE_ROW, w);
+  G.textBaseline = 'alphabetic';
+}
+// the room's overall length above its picture, and width down the left
+function drawRoomSize(G, x, y, px, bb) {
+  const r = roomBox(); if (!r) return;
+  const cs = state.grid.cellSize, a = x + (r.x0 - bb.x0) * px, b = x + (r.x1 + 1 - bb.x0) * px, c = y + (r.y0 - bb.y0) * px, d = y + (r.y1 + 1 - bb.y0) * px;
+  const ty = y - 8, lx = x - 9;
+  G.strokeStyle = '#111827'; G.lineWidth = 1.5;
+  G.beginPath();
+  G.moveTo(a, ty); G.lineTo(b, ty); G.moveTo(a, ty - 5); G.lineTo(a, ty + 5); G.moveTo(b, ty - 5); G.lineTo(b, ty + 5);
+  G.moveTo(lx, c); G.lineTo(lx, d); G.moveTo(lx - 5, c); G.lineTo(lx + 5, c); G.moveTo(lx - 5, d); G.lineTo(lx + 5, d);
+  G.stroke();
+  G.fillStyle = '#111827'; G.font = '700 13px Segoe UI, Arial, sans-serif'; G.textAlign = 'center'; G.textBaseline = 'alphabetic';
+  G.fillText(`${fmtSize((r.x1 - r.x0 + 1) * cs)} m`, (a + b) / 2, ty - 5);
+  G.save(); G.translate(lx - 6, (c + d) / 2); G.rotate(-Math.PI / 2); G.fillText(`${fmtSize((r.y1 - r.y0 + 1) * cs)} m`, 0, 0); G.restore();
+  G.textAlign = 'left';
+}
+
+// The clear distance from each side of each object to the next thing that way: a wall, the edge of the floor
+// or another object. Measured in whole squares, as drawn. Openings in walls are part of the wall.
+const GAP_MAX_M = 3;
+function gapMap(items) {
+  const { cols, rows, cells } = state.grid, occ = new Int32Array(cols * rows).fill(-1);
+  const solid = items.filter(o => o.t.placement !== 'wall' && !o.t.door);
+  solid.forEach((o, n) => o.ro.cells.forEach(([dx, dy]) => { const x = o.x + dx, y = o.y + dy; if (x >= 0 && y >= 0 && x < cols && y < rows) occ[y * cols + x] = n; }));
+  const blocked = (x, y) => x < 0 || y < 0 || x >= cols || y >= rows || !FLOORISH(cells[y * cols + x]) || occ[y * cols + x] >= 0;
+  return { solid, blocked };
+}
+function findGaps(items) {
+  const cs = state.grid.cellSize, { solid, blocked } = gapMap(items), found = new Map();
+  solid.forEach(o => {
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const across = dx !== 0, edge = new Map();   // for each row (or column) of the object, its outermost square that way
+      for (const [cx, cy] of o.ro.cells) {
+        const x = o.x + cx, y = o.y + cy, line = across ? y : x, at = across ? x : y, way = across ? dx : dy;
+        if (!edge.has(line) || (at - edge.get(line)) * way > 0) edge.set(line, at);
+      }
+      let best = Infinity, lines = [];
+      for (const [line, at] of edge) {
+        let n = 0;
+        const way = across ? dx : dy;
+        while (n * cs < GAP_MAX_M && !blocked(across ? at + way * (n + 1) : line, across ? line : at + way * (n + 1))) n++;
+        if (n < best) { best = n; lines = []; }
+        if (n === best) lines.push({ line, at });
+      }
+      if (!best || best * cs >= GAP_MAX_M - 1e-9) continue;
+      const way = across ? dx : dy, from = way > 0 ? lines[0].at + 1 : lines[0].at - best;
+      lines = lines.filter(l => (way > 0 ? l.at + 1 : l.at - best) === from).map(l => l.line).sort((a, b) => a - b);
+      const id = `${across ? 'h' : 'v'}:${from}:${best}:`;
+      // the same space seen from the object on the other side is one gap
+      if (![...found.keys()].some(k => k.startsWith(id) && found.get(k).lines.some(l => lines.includes(l))))
+        found.set(id + lines[0], { across, from, n: best, m: best * cs, lines });
+    }
+  });
+  return [...found.values()].sort((a, b) => a.m - b.m || a.from - b.from || a.lines[0] - b.lines[0]);
+}
+// Draws the gaps over a picture whose top left square is (0, 0) at x, y. The smallest go first, and one whose
+// number has no clear space to sit in, or would run into another, is left out. Returns those drawn
+function drawGaps(G, px, items) {
+  const { blocked } = gapMap(items), used = [], drawn = [];
+  const hits = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  const clear = box => {
+    for (let y = Math.floor((box.y + 1) / px); y <= Math.floor((box.y + box.h - 1) / px); y++)
+      for (let x = Math.floor((box.x + 1) / px); x <= Math.floor((box.x + box.w - 1) / px); x++) if (blocked(x, y)) return false;
+    return !used.some(u => hits(u, box));
+  };
+  G.save();
+  G.font = '700 12px Segoe UI, Arial, sans-serif'; G.textAlign = 'center'; G.textBaseline = 'middle';
+  for (const g of findGaps(items)) {
+    const text = `${fmtSize(g.m)} m`, long = Math.ceil(G.measureText(text).width) + 6, short = 15;
+    const mid = (g.lines[0] + g.lines[g.lines.length - 1]) / 2;
+    let at = null;
+    for (const line of [...g.lines].sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))) {
+      const u = (g.from + g.n / 2) * px, v = (line + 0.5) * px;
+      const a = g.from * px, b = (g.from + g.n) * px;
+      const rule = g.across ? { x: a, y: v - 1, w: b - a, h: 2 } : { x: v - 1, y: a, w: 2, h: b - a };
+      if (used.some(o => hits(o, rule))) continue;
+      // upright across a narrow gap when flat would not fit
+      for (const turned of g.across ? [false, true] : [false]) {
+        const w = turned ? short : long, h = turned ? long : short;
+        const box = g.across ? { x: u - w / 2, y: v - h / 2, w, h } : { x: v - w / 2, y: u - h / 2, w, h };
+        if ((g.across ? w : h) + 4 <= b - a && clear(box)) { at = { box, turned, a, b, v }; break; }
+      }
+      if (at) break;
+    }
+    if (!at) continue;
+    const { box, turned, a, b, v } = at, t = Math.min(4, px / 2);
+    G.strokeStyle = '#111827'; G.lineWidth = 1;
+    G.beginPath();
+    if (g.across) { G.moveTo(a, v); G.lineTo(b, v); G.moveTo(a + 0.5, v - t); G.lineTo(a + 0.5, v + t); G.moveTo(b - 0.5, v - t); G.lineTo(b - 0.5, v + t); }
+    else { G.moveTo(v, a); G.lineTo(v, b); G.moveTo(v - t, a + 0.5); G.lineTo(v + t, a + 0.5); G.moveTo(v - t, b - 0.5); G.lineTo(v + t, b - 0.5); }
+    G.stroke();
+    G.fillStyle = '#fff'; G.fillRect(box.x, box.y, box.w, box.h);
+    G.fillStyle = '#111827';
+    G.save(); G.translate(box.x + box.w / 2, box.y + box.h / 2); if (turned) G.rotate(-Math.PI / 2); G.fillText(text, 0, 1); G.restore();
+    used.push(box, g.across ? { x: a, y: v - 1, w: b - a, h: 2 } : { x: v - 1, y: a, w: 2, h: b - a });
+    drawn.push({ ...g, text, box });
+  }
+  G.restore();
+  return drawn;
+}
+// Shown in the Share window before anything is downloaded: why a sheet will be a rough draft
+function exportWarning(o) {
+  const out = [], two = o.before && o.before !== o.main;
+  const things = k => errorsOf(mapIssues(k)).length, many = n => `${n} thing${n > 1 ? 's' : ''} to fix`;
+  const a = two ? things(o.before) : 0, b = things(o.main);
+  if (a) out.push(`The ‘Before’ has ${many(a)}.`);
+  if (b) out.push(`This layout has ${many(b)}.`);
+  const stale = [o.main, ...(two ? [o.before] : [])].some(k => { const sn = state.snapshots.find(s => 'snap:' + s.id === k); return sn?.v8meta && !sameModel(sn.v8meta); });
+  if (a || b) out.push('The sheet will be marked as a rough draft, without walking figures.');
+  else if (stale) out.push('The objects or jobs have changed since a layout was saved, so the sheet leaves out the walking figures.');
+  return out.join(' ');
+}
 /* ---------- misc UI ---------- */
 let toastTimer = null;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; placeToast(t); t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), Math.min(9000, Math.max(3500, String(msg).length * 60))); }
@@ -5752,7 +5953,7 @@ function wire() {
   $('#btnSnap').onclick = () => saveSnapshot(null, false);
   // export / print
   $('#btnExportImg').onclick = openExport;
-  ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exPlan', '#exLegend', '#exClear'].forEach(id => $(id).onchange = updateExportPreview);
+  ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exPlan', '#exLegend', '#exClear', '#exSizes', '#exGaps'].forEach(id => $(id).onchange = updateExportPreview);
   $('#exTitle').oninput = updateExportPreview;
   $('#exPng').onclick = downloadPNG;
   $('#exPrint').onclick = printExport;
@@ -5787,7 +5988,8 @@ function wire() {
     if (!(L > 0 && W > 0)) return toast('Enter a length and width');
     const across = cellsDown(L, cs), down = cellsDown(W, cs);
     if (!across || !down) return toast(`The floor needs to be at least one ${cs} m square each way.`);
-    if (across + 2 * m > 220 || down + 2 * m > 220) return toast('That’s too big for this cell size. Try a bigger cell size.');
+    const walls = $('#naWalls').checked;
+    if (squaresNeeded(L, cs, m, walls) > MAX_SQUARES || squaresNeeded(W, cs, m, walls) > MAX_SQUARES) return toast('That’s too big for this cell size. Try a bigger cell size.');
     pushUndo();
     resizeTypes(cs);
     state.grid = makeRectArea(L, W, cs, m, $('#naWalls').checked);
@@ -5864,7 +6066,7 @@ function wire() {
     if (k === 'escape') { if (ui.bgTool) setBgTool(null); else if (ui.placing) stopPlacing(); else if (ui.preview) exitPreview(); else { ui.selected = null; selection.clear(); updateSelTools(); render(); } }
     else if (k === 'r') {
       if (ui.drag && ui.drag.moved) { const n = getRots(typeById(instById(ui.drag.id).typeId)).length; ui.drag.r = (ui.drag.r + 1) % n; Object.assign(ui.drag, dragTarget(ui.drag, ui.drag.x, ui.drag.y)); ui.drag.ok = canPlace(ui.drag.id, ui.drag.x, ui.drag.y, ui.drag.r); render(); }
-      else if (ui.placing) { const p = ui.placing, n = getRots(typeById(p.typeId)).length; p.r = (p.r + 1) % n; if (p.cell) { const gp = ghostFor(p.id, p.cell, p.r); Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r)); p.ok = canPlace(p.id, p.x, p.y, p.r); } render(); }
+      else if (ui.placing) { const p = ui.placing, n = getRots(typeById(p.typeId)).length; p.r = (p.r + 1) % n; if (p.cell) { const gp = typeById(p.typeId).placement === 'wall' ? snapDraft(p.id, ghostFor(p.id, p.cell, p.r).x, ghostFor(p.id, p.cell, p.r).y, p.r) : ghostFor(p.id, p.cell, p.r); if (gp.r !== undefined) p.r = gp.r; Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r)); p.ok = canPlace(p.id, p.x, p.y, p.r); } render(); }
       else if (ui.selected) rotateSelected();
     }
     else if (k === 'p' && ui.selected) togglePin();
@@ -6081,11 +6283,35 @@ const LIBRARY = [
   { key: 'grinder', name: 'Bench grinder', color: '#0f766e', w: 1, d: 0.5, op: 1, ex: 1, exSides: 'noFront', desc: 'Operator at the front. 1 m exclusion zone on the back and sides for sparks.' },
   { key: 'washer', name: 'Parts washer', color: '#f2a541', w: 1.5, d: 1, op: 1, desc: 'Worked at from the front.' },
   { key: 'charger', name: 'Charging station', color: '#f59e0b', w: 1, d: 0.5, op: 1, ex: 1, exSides: 'all', desc: '1 m exclusion zone all round, with the approach to the front left open.' },
+  { key: 'chest', name: 'Tool chest', color: '#be4b7a', w: 1, d: 0.5, op: 1, wall: true, desc: 'Back against a wall, drawers open to the front.' },
+  { key: 'timber', name: 'Timber rack', color: '#a1662f', w: 2.5, d: 0.5, op: 1, wall: true, also: 'wood lumber boards', desc: 'For long boards. Back against a wall, boards lifted off from the front.' },
+  { key: 'tablesaw', name: 'Table saw', color: '#d9822b', w: 1, d: 1, op: 1, clear: { front: 2.4, back: 2.4 }, desc: 'Worked from the front. Long boards need about 2.4 m clear in front and behind.' },
+  { key: 'bandsaw', name: 'Bandsaw', color: '#c2571a', w: 1, d: 1, op: 1, clear: { front: 1.5, back: 1.5 }, desc: 'Worked from the front. Allow about 1.5 m in front and behind for long pieces.' },
+  { key: 'drill', name: 'Pillar drill', color: '#5b6abf', w: 0.5, d: 0.5, op: 1, also: 'drill press', desc: 'Floor or bench drill, worked from the front.' },
+  { key: 'lathe', name: 'Small lathe', color: '#2f855a', w: 1.5, d: 0.5, op: 1, wall: true, desc: 'Back against a wall, worked from the front.' },
+  { key: 'mitre', name: 'Mitre saw stand', color: '#b7791f', w: 1.5, d: 0.5, op: 1, wall: true, clear: { left: 2, right: 2 }, also: 'chop saw miter', desc: 'Back against a wall. Long boards need about 2 m clear to the left and right.' },
+  { key: 'planer', name: 'Planer', color: '#8b5e3c', w: 1, d: 0.5, op: 1, clear: { left: 2, right: 2 }, also: 'thicknesser jointer', desc: 'Boards feed through side to side, so allow about 2 m to the left and right.' },
+  { key: 'extractor', name: 'Dust extractor', color: '#64808f', w: 0.5, d: 0.5, op: 0, also: 'vacuum', desc: 'Usable from any free side. Keep it near the machines it serves.' },
+  { key: 'compressor', name: 'Air compressor', color: '#c53030', w: 1, d: 0.5, op: 0, desc: 'Usable from any free side.' },
+  { key: 'weld', name: 'Welding bench', color: '#6b4fa0', w: 1.5, d: 1, op: 1, ex: 1, exSides: 'noFront', desc: 'Worked from the front. 1 m exclusion zone on the back and sides for sparks.' },
+  { key: 'bicycle', name: 'Bicycle', color: '#2b8ca3', w: 2, d: 0.5, op: 0, also: 'bike cycle', desc: 'Parked bicycle. Reached from any free side.' },
   { key: 'door', name: 'Door', color: '#6b7280', door: true, desc: 'A 1-cell marker. Place it in a doorway and pin it (P) so jobs can start and finish there. The operator space is on the inside.' }
 ];
+// how the library is listed; anything not named here goes under Other
+const LIB_GROUPS = [
+  ['Benches and storage', ['bench', 'rack', 'shelf', 'cab', 'chest', 'timber', 'pallet']],
+  ['Machines', ['tablesaw', 'bandsaw', 'drill', 'lathe', 'mitre', 'planer', 'extractor', 'compressor', 'grinder', 'press', 'weld', 'washer', 'charger']],
+  ['Safety and waste', ['ext', 'spill', 'bin']],
+  ['Doors and windows', ['door', 'pedestrian', 'doubleDoor', 'roller', 'window']],
+  ['Other', []],
+];
+const libGroup = p => (LIB_GROUPS.find(g => g[1].includes(p.key)) || LIB_GROUPS[LIB_GROUPS.length - 1])[0];
+// A thing in a wall goes one square deep, to match the walls the planner draws, or it could never go in
+// one on a fine grid. A depth typed larger than usual is kept, for a thicker wall
+const wallCells = (dm, usual, cs) => (dm > usual + 1e-9 ? cellsNear(dm, cs) : 1);
 function libTypeBase(p, wm, dm, qty, name, cs = state.grid.cellSize) {
-  const fit = p.placement === 'wall' ? cellsNear : cellsUp;
-  const w = p.door ? 1 : fit(wm, cs), h = p.door ? 1 : fit(dm, cs);
+  const inWall = p.placement === 'wall';
+  const w = p.door ? 1 : (inWall ? cellsNear : cellsUp)(wm, cs), h = p.door ? 1 : inWall ? wallCells(dm, p.d, cs) : cellsUp(dm, cs);
   const opc = p.op ? cellsUp(p.op, cs) : 0, exc = p.ex ? cellsUp(p.ex, cs) : 0;
   return { id: uid(), name, color: p.color, qty, ...(p.door ? {} : { size: { w: wm, d: dm } }), libraryKey: p.key, rotate: !p.door, cells: rectCells(w, h),
     access: p.door ? [[0, -1]] : opc ? frontCells(w, h, opc) : [], wall: p.wall ? backCells(w) : [],
@@ -6102,29 +6328,62 @@ function libType(p, w, d, qty, name, cs) {
   return t;
 }
 
-let libSel = null;
+let libSel = null, libFrom = null;
 function uniqueName(n) { let k = 1, s = n; while (state.types.some(t => t.name === s)) s = `${n} ${++k}`; return s; }
-function openLibrary() {
+// group: open with that part of the list in view. from: 'floor' when step 1 asked for a door or window
+function openLibrary({ group = null, from = null } = {}) {
   if (ui.preview) exitPreview();
   const el = $('#libGrid'); el.innerHTML = '';
+  libFrom = from;
   $('#libCs').textContent = state.grid.cellSize;
-  LIBRARY.forEach(p => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'libitem'; b.dataset.k = p.key;
-    b.innerHTML = `<canvas></canvas><div><b>${esc(p.name)}</b><div class="small muted">${p.door ? '1 cell' : `${p.w} × ${p.d} m`}</div></div>`;
-    miniPreview(b.querySelector('canvas'), libType(p, p.w, p.d, 1, p.name));
-    b.onclick = () => selectLib(p.key);
-    el.appendChild(b);
-  });
-  selectLib(LIBRARY[0].key);
+  $('#libSearch').value = '';
+  $('#libAdded').textContent = '';
+  $('#libClose').textContent = 'Cancel';
+  for (const [title] of LIB_GROUPS) {
+    const h = document.createElement('h3');
+    h.className = 'libgroup'; h.textContent = title; h.dataset.g = title;
+    el.appendChild(h);
+    const keys = LIB_GROUPS.find(g => g[0] === title)[1], at = p => (keys.indexOf(p.key) + 1) || 99;
+    LIBRARY.filter(p => libGroup(p) === title).sort((a, b) => at(a) - at(b)).forEach(p => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'libitem'; b.dataset.k = p.key;
+      const size = p.door ? '1 cell' : p.placement === 'wall' ? `${p.w} m wide` : `${p.w} × ${p.d} m`;
+      b.innerHTML = `<canvas></canvas><div><b>${esc(p.name)}</b><div class="small muted">${size}</div></div>`;
+      miniPreview(b.querySelector('canvas'), libType(p, p.w, p.d, 1, p.name));
+      b.onclick = () => selectLib(p.key);
+      el.appendChild(b);
+    });
+  }
+  const none = document.createElement('p');
+  none.id = 'libNone'; none.className = 'muted small hidden';
+  none.textContent = 'Nothing in the library matches. Try another word, or use Simple box to add your own.';
+  el.appendChild(none);
+  filterLib();
   openModal('#libModal');
+  const head = group && el.querySelector(`[data-g="${group}"]`);
+  selectLib(group ? LIB_GROUPS.find(g => g[0] === group)[1][0] : LIBRARY[0].key);
+  el.scrollTop = head ? head.offsetTop - el.offsetTop : 0;
+}
+// hides what doesn't match the search, and headings with nothing under them
+function filterLib() {
+  const words = $('#libSearch').value.toLowerCase().split(/\s+/).filter(Boolean), shown = [];
+  $$('#libGrid .libitem').forEach(b => {
+    const p = LIBRARY.find(p => p.key === b.dataset.k), text = `${p.name} ${p.also || ''} ${libGroup(p)}`.toLowerCase();
+    const hit = words.every(w => text.includes(w));
+    b.classList.toggle('hidden', !hit);
+    if (hit) shown.push(p.key);
+  });
+  $$('#libGrid .libgroup').forEach(h => h.classList.toggle('hidden', !shown.some(k => libGroup(LIBRARY.find(p => p.key === k)) === h.dataset.g)));
+  $('#libNone').classList.toggle('hidden', !!shown.length);
+  $('#libAdd').disabled = $('#libCustom').disabled = !shown.length;
+  return shown;
 }
 function selectLib(k) {
   libSel = LIBRARY.find(p => p.key === k);
   $$('#libGrid .libitem').forEach(b => b.classList.toggle('on', b.dataset.k === k));
   $('#libName').value = uniqueName(libSel.name);
   $('#libW').value = libSel.w || ''; $('#libD').value = libSel.d || ''; $('#libQty').value = 1;
-  $('#libDesc').textContent = libSel.desc;
+  $('#libDesc').textContent = libSel.desc + (libSel.placement === 'wall' ? ' It goes one square deep, to match the wall.' : '');
   setRoom('lib', libSel.clear);
   $$('#libModal .libsz').forEach(e => e.classList.toggle('hidden', !!libSel.door));
   libNote();
@@ -6138,6 +6397,27 @@ function libFromForm() {
   const t = libType(libSel, w, d, q, name);
   if (room) t.clear = room; else delete t.clear;
   return t;
+}
+// Add what is chosen. The library stays open for the next thing; from step 1 it shuts, ready to click a wall
+function addFromLibrary() {
+  const t = libFromForm(); if (!t) return;
+  pushUndo(); state.types.push(t); syncInstances(t);
+  const inWall = t.placement === 'wall';
+  if (inWall && libFrom === 'floor') { ui.addNote = null; closeModals(); refreshAll(); placeInWall(t.id); return; }
+  refreshAll();
+  // the message says where it went; amber when some of it is still waiting
+  const mine = state.instances.filter(i => i.typeId === t.id), waits = mine.some(i => !i.placed);
+  $('#libAdded').textContent = inWall ? `Added ${t.qty} × ${t.name}. Click Done, then Place, then a wall.` : noRoomNote(t) || lastStarterMessage;
+  $('#libAdded').classList.toggle('amber', waits && !inWall);
+  $('#libAdded').classList.toggle('good', !waits || inWall);
+  $('#libClose').textContent = 'Done';
+  $('#libName').value = uniqueName(libSel.name); $('#libQty').value = 1;
+}
+function placeInWall(typeId) {
+  startPlacing(typeId);
+  if (!ui.placing) return;
+  ui.placing.wallOnly = true;
+  toast('Now click a wall. It turns to fit, with the side you use it from inside.');
 }
 function closeMenus() {
   const open = $$('.menu.open');
@@ -6174,14 +6454,13 @@ function wireV5() {
   $('#btnScore').onclick = figures;
   $('#warnBtn').onclick = e => $('#warnBtn').dataset.opens === 'figures' ? figures(e) : openReview();
   $('#btnSaveBefore').onclick = () => { if (saveSnapshot('Current state (before)', false)) ui.askedBefore = true; };
-  $('#btnLib').onclick = openLibrary;
+  $('#btnLib').onclick = () => openLibrary();
+  $('#btnAddDoor').onclick = () => openLibrary({ group: 'Doors and windows', from: 'floor' });
+  $('#btnAddWindow').onclick = () => { openLibrary({ group: 'Doors and windows', from: 'floor' }); selectLib('window'); };
+  $('#libSearch').oninput = () => { const shown = filterLib(); if (shown.length && !shown.includes(libSel.key)) selectLib(shown[0]); $('#libGrid').scrollTop = 0; };
+  $('#libSearch').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const shown = filterLib(); if (shown.length) { selectLib(shown[0]); $('#libQty').focus(); } } };
   $('#placeWaiting').onclick = () => { lastStarterMessage = ''; $('#btnPlaceAll').click(); };
-  $('#libAdd').onclick = () => {
-    const t = libFromForm(); if (!t) return;
-    pushUndo(); state.types.push(t); syncInstances(t);
-    closeModals(); refreshAll();
-    toast(noRoomNote(t) || lastStarterMessage || `Added ${t.qty} × ${t.name} to Your objects.`);
-  };
+  $('#libAdd').onclick = addFromLibrary;
   $('#libCustom').onclick = () => { const t = libFromForm(); if (!t) return; closeModals(); openEditor(t, true); };
   $('#dlgOk').onclick = () => dlgDone(true);
   $('#dlgCancel').onclick = () => dlgDone(false);
@@ -6347,9 +6626,10 @@ const LIB_WORDS = { bench: ['a workbench', '2 workbenches'], rack: ['racking'], 
 function libLesson(key, qty = 1) {
   const p = LIBRARY.find(p => p.key === key), what = LIB_WORDS[key][qty > 1 ? 1 : 0];
   const have = () => state.types.filter(t => t.libraryKey === key).reduce((n, t) => n + t.qty, 0);
+  const done = () => 'Added. The library stays open for adding more. Click <b>Done</b> to close it.';
   return { title: `Add ${what}`, enter: () => goStep(2),
-    text: () => !isOpen('#libModal') ? (have() >= qty ? `Added. Look at the floor, then click Next.` : `Click <b>From library</b> to add ${what}. New things go on the floor if there is room. Doors, and anything that does not fit, wait in <b>Put aside</b>.`) : libSel.key !== key ? `Choose <b>${p.name}</b> in the library.` : +$('#libQty').value < qty ? `Set <b>Quantity</b> to <b>${qty}</b>.` : `Click <b>Add to my objects</b>.`,
-    target: () => !isOpen('#libModal') ? $('#btnLib') : libSel.key !== key ? tq(`.libitem[data-k="${key}"]`) : +$('#libQty').value < qty ? $('#libQty') : $('#libAdd'),
+    text: () => isOpen('#libModal') && have() >= qty ? done() : !isOpen('#libModal') ? (have() >= qty ? `Added. Look at the floor, then click Next.` : `Click <b>From library</b> to add ${what}. New things go on the floor if there is room. Doors, and anything that does not fit, wait in <b>Put aside</b>.`) : libSel.key !== key ? `Choose <b>${p.name}</b> in the library.` : +$('#libQty').value < qty ? `Set <b>Quantity</b> to <b>${qty}</b>.` : `Click <b>Add to my objects</b>.`,
+    target: () => isOpen('#libModal') && have() >= qty ? $('#libClose') : !isOpen('#libModal') ? $('#btnLib') : libSel.key !== key ? tq(`.libitem[data-k="${key}"]`) : +$('#libQty').value < qty ? $('#libQty') : $('#libAdd'),
     check: () => !isOpen('#libModal') && have() >= qty,
     doit: () => { if (have() < qty) lessonAdd(key, qty - have()); }
   };
@@ -6658,7 +6938,7 @@ function advancedLesson(course) {
       ),
       {
         ...libLesson('pedestrian'),
-        text: () => !isOpen('#libModal') ? (door() ? 'Added. It waits in <b>Put aside</b>, because the planner doesn’t guess where doors go. Click Next.' : 'Click <b>From library</b> to add a pedestrian door.') : libSel.key !== 'pedestrian' ? 'Choose <b>Pedestrian door</b> in the library.' : 'Click <b>Add to my objects</b>.',
+        text: () => isOpen('#libModal') && door() ? 'Added. Click <b>Done</b> to close the library.' : !isOpen('#libModal') ? (door() ? 'Added. It waits in <b>Put aside</b>, because the planner doesn’t guess where doors go. Click Next.' : 'Click <b>From library</b> to add a pedestrian door.') : libSel.key !== 'pedestrian' ? 'Choose <b>Pedestrian door</b> in the library.' : 'Click <b>Add to my objects</b>.',
       },
       {
         title: 'Put the door in a wall',
@@ -7057,33 +7337,39 @@ function focusItem(id) {
   updateSelTools();
   render();
 }
+// is every square of this opening on a wall?
+function inWallAt(id, x, y, r) {
+  const g = state.grid;
+  return getRots(typeOf(instById(id)))[r].cells.every(([dx, dy]) => x + dx >= 0 && y + dy >= 0 && x + dx < g.cols && y + dy < g.rows && g.cells[(y + dy) * g.cols + x + dx] === 2);
+}
+// The closest place, within about 1.2 m (two squares on coarse grids), where the whole of a door or window is in wall. It turns to suit
+// the wall, with the side it is used from on the floor rather than outside
+function nearestWall(t, x, y, r) {
+  const g = state.grid, rots = getRots(t), limit = Math.max(2, 1.2 / g.cellSize) + 0.5, reach = Math.ceil(limit), from = rots[r] || rots[0];
+  const cx = x + from.w / 2, cy = y + from.h / 2;
+  const at = (x, y) => (x >= 0 && y >= 0 && x < g.cols && y < g.rows ? g.cells[y * g.cols + x] : 0);
+  let best = null;
+  rots.forEach((ro, rr) => {
+    const x0 = Math.round(cx - ro.w / 2), y0 = Math.round(cy - ro.h / 2);
+    for (let yy = y0 - reach; yy <= y0 + reach; yy++)
+      for (let xx = x0 - reach; xx <= x0 + reach; xx++) {
+        if (!ro.cells.every(([dx, dy]) => at(xx + dx, yy + dy) === 2)) continue;
+        const away = Math.abs(xx + ro.w / 2 - cx) + Math.abs(yy + ro.h / 2 - cy);
+        if (away > limit) continue;
+        let cost = away + (rr === r ? 0 : 0.3);
+        if (ro.explicit) cost += 1000 * ro.access.filter(([dx, dy]) => { const v = at(xx + dx, yy + dy); return v === 0 || v === 2; }).length / ro.access.length;
+        if (!best || cost < best.cost) best = { x: xx, y: yy, r: rr, cost };
+      }
+  });
+  return best;
+}
 function snapDraft(id, x, y, r, bypass = false) {
   const it = instById(id),
     t = it && typeOf(it);
   if (!t) return { x, y, r };
   if (bypass || state.settings.snap === false) return { x, y, r };
   if (t.placement === 'wall') {
-    let best = null;
-    const rots = getRots(t);
-    for (let rr = 0; rr < rots.length; rr++) {
-      const ro = rots[rr];
-      for (let yy = y - 2; yy <= y + 2; yy++)
-        for (let xx = x - 2; xx <= x + 2; xx++) {
-          if (
-            !ro.cells.every(
-              ([dx, dy]) =>
-                xx + dx >= 0 &&
-                yy + dy >= 0 &&
-                xx + dx < state.grid.cols &&
-                yy + dy < state.grid.rows &&
-                state.grid.cells[(yy + dy) * state.grid.cols + xx + dx] === 2,
-            )
-          )
-            continue;
-          const cost = Math.abs(xx - x) + Math.abs(yy - y) + (rr === r ? 0 : 0.3);
-          if (!best || cost < best.cost) best = { x: xx, y: yy, r: rr, cost };
-        }
-    }
+    const best = nearestWall(t, x, y, r);
     if (best) return best;
   } else {
     // Gentle edge alignment, at most one grid cell. Alt bypasses it.
@@ -7466,7 +7752,8 @@ function realSize(t, cs = state.grid.cellSize) {
   const rectangle = t.cells.length === w * h && new Set(t.cells.map(c => c.join())).size === w * h &&
     t.cells.every(([x, y]) => Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0);
   const fits = (n, m) => n === cellsUp(m, cs) || (t.placement === 'wall' && n === cellsNear(m, cs));
-  return rectangle && fits(w, s.w) && fits(h, s.d) ? s : null;
+  // a thing in a wall is as deep as the wall: usually one square
+  return rectangle && fits(w, s.w) && (fits(h, s.d) || (t.placement === 'wall' && h === 1)) ? s : null;
 }
 
 // The size on an object card: the real one first when the grid takes something else
@@ -7484,7 +7771,8 @@ function floorSize(t, it, ro) {
 function takesNote(w, d, inWall) {
   const cs = state.grid.cellSize, f = inWall ? cellsNear : cellsUp;
   if (!(w > 0 && d > 0)) return '';
-  const gw = f(w, cs) * cs, gd = f(d, cs) * cs;
+  const gw = f(w, cs) * cs, gd = inWall ? wallCells(d, libSel.d, cs) * cs : f(d, cs) * cs;
+  if (inWall) return differs(w, gw) ? `Takes ${fmtSize(gw)} m of wall on the ${cs} m grid` : '';
   return differs(w, gw) || differs(d, gd) ? `Takes ${sizeText(gw, gd)} on the ${cs} m grid` : '';
 }
 function libNote() {
@@ -7499,7 +7787,9 @@ function rebuilt(t, cs) {
   if (!s) return null;
   const p = LIBRARY.find(p => p.key === t.libraryKey) || { key: 'custom', op: t.access.length ? 1 : 0 };
   const shape = x => JSON.stringify(['cells', 'access', 'wall', 'danger'].map(k => (x[k] || []).map(c => c.join()).sort()));
-  if (shape(libType(p, s.w, s.d, 1, '', old)) !== shape(t)) return null;
+  // (an opening saved before they were made one square deep was as deep as its depth)
+  const made = [p, ...(p.placement === 'wall' ? [{ ...p, d: 0 }] : [])];
+  if (!made.some(q => shape(libType(q, s.w, s.d, 1, '', old)) === shape(t))) return null;
   const n = libType(p, s.w, s.d, 1, '', cs);
   return realSize({ ...t, cells: n.cells }, cs) ? n : null;
 }
@@ -7515,13 +7805,44 @@ function resizeTypes(cs) {
   }
 }
 
+// ---------- square sizes for a new floor ----------
+const MAX_SQUARES = 220, SQUARE_SIZES = [1, 0.5, 0.25, 0.1];
+// squares across the drawing: the floor, its walls and the spare squares round them
+const squaresNeeded = (m, cs, margin, walls) => cellsDown(m, cs) + 2 * margin + (walls ? 2 : 0);
+const floorFields = () => ({ L: +$('#naL').value, W: +$('#naW').value, cs: +$('#naCS').value, margin: Math.max(0, +$('#naM').value | 0), walls: $('#naWalls').checked });
+// the largest square size that draws both lengths exactly, if there is one
+const exactSize = (L, W) => SQUARE_SIZES.find(cs => [L, W].every(v => !differs(v, cellsDown(v, cs) * cs)));
+// The spare margin is counted in squares, and four 0.1 m squares are not much: keep it about a metre,
+// or less where that would not fit. A margin someone has typed is left alone
+function floorMargin() {
+  const el = $('#naM');
+  if (el.dataset.typed) return;
+  const { L, W, cs, walls } = floorFields();
+  let m = cs < 0.25 ? 10 : 4;
+  while (m > 0 && cs < 0.25 && squaresNeeded(Math.max(L, W), cs, m, walls) > MAX_SQUARES) m--;
+  el.value = m;
+}
+// 0.1 m squares are only offered for a floor they can hold
+function offerFine() {
+  const { L, W, walls } = floorFields(), o = $('#naCS option[value="0.1"]'), big = squaresNeeded(Math.max(L || 0, W || 0), 0.1, 0, walls) > MAX_SQUARES;
+  o.disabled = big;
+  o.textContent = big ? `0.1 m (only up to ${fmtSize((MAX_SQUARES - (walls ? 2 : 0)) * 0.1)} m)` : '0.1 m (very fine)';
+  if (big && $('#naCS').value === '0.1') $('#naCS').value = '0.25';
+}
+
 // The words under the New floor fields
 function floorNote() {
+  offerFine();
+  floorMargin();
   const L = +$('#naL').value, W = +$('#naW').value, cs = +$('#naCS').value, lines = [];
   const cut = [L, W].filter((v, i, a) => v >= cs && differs(v, cellsDown(v, cs) * cs) && a.indexOf(v) === i);
   if (cut.length) lines.push(cut.map((v, i) => `${fmtSize(v)} m ${i ? '' : 'is drawn '}as ${fmtSize(cellsDown(v, cs) * cs)} m`).join(' and ') +
     ', so nothing looks like it fits when it doesn’t.');
+  const exact = L >= 0.5 && W >= 0.5 ? exactSize(L, W) : null;
+  const offer = cut.length && exact && !$(`#naCS option[value="${exact}"]`).disabled ? exact : null;
+  $('#naExact').innerHTML = offer ? `<button type="button" class="btn sm" id="naUseExact" data-cs="${offer}">Use ${offer} m squares: exact</button>` : '';
   if (cs > 0.25) lines.push('Smaller squares follow real sizes more closely.');
+  if (cs < 0.25) lines.push('0.1 m squares take more work: moving things, checking and finding better layouts are slower' + (L * W > 40 ? ', noticeably so in a room this size.' : '.'));
   lines.push('This replaces the current floor and clears painted named areas (the list of areas is kept). Your objects and jobs are kept; placed objects go back to your objects list.');
   let html = lines.join('<br>');
   if (cs !== state.grid.cellSize && state.types.length) {
@@ -7537,6 +7858,12 @@ function wireSizes() {
   ['libW', 'libD'].forEach(id => $('#' + id).addEventListener('input', libNote));
   ['qw', 'qd'].forEach(id => $('#' + id).addEventListener('input', quickNote));
   ['naL', 'naW'].forEach(id => $('#' + id).addEventListener('input', floorNote));
+  $('#naM').addEventListener('input', e => { e.target.dataset.typed = '1'; });
+  $('#naWalls').addEventListener('change', floorNote);
+  $('#naExact').addEventListener('click', e => {
+    const cs = e.target.closest('[data-cs]')?.dataset.cs;
+    if (cs) { $('#naCS').value = cs; floorNote(); $('#naCS').focus(); }
+  });
 }
 /* ---------- projects: each one is kept on its own in this browser ---------- */
 // INDEX_KEY: a short list of the projects, made again from the entries whenever the two disagree.

@@ -38,6 +38,7 @@ def open_page(browser, base, path="index.html", width=1440, height=850, **kw):
     ctx = browser.new_context(viewport={"width": width, "height": height}, **kw)
     page = ctx.new_page()
     page.set_default_timeout(5000)
+    page.set_default_navigation_timeout(20000)   # loading only: slow on a busy computer
     page.errors = []
     page.on("pageerror", lambda e: page.errors.append(str(e)))
     page.add_init_script(SEED)

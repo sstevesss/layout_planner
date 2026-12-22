@@ -150,6 +150,10 @@ class Lesson:
         self.names("Add to my objects")
         self.spot("#libAdd")
         self.p.click("#libAdd")
+        self.p.wait_for_timeout(300)
+        self.names("Done")
+        self.spot("#libClose")
+        self.p.click("#libClose")
 
     def finish(self, title, restore):
         p = self.p

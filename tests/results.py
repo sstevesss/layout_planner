@@ -57,8 +57,8 @@ def sheet(p, before=False):
     """Every line written on the picture that Share makes."""
     p.click("#btnExportImg")
     p.wait_for_selector("#exPng", state="visible")
-    if not before:
-        p.select_option("#exBefore", "")
+    # nothing is compared unless it is chosen, so choose the last saved layout when one is wanted
+    p.select_option("#exBefore", p.evaluate("()=>[...document.querySelector('#exBefore').options].map(o=>o.value).filter(Boolean).pop()") if before else "")
     settle(p, 200)
     words = p.evaluate("""()=>{const out=[],f=CanvasRenderingContext2D.prototype.fillText;
       CanvasRenderingContext2D.prototype.fillText=function(s,...r){out.push(String(s));return f.call(this,s,...r);};

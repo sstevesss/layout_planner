@@ -92,7 +92,7 @@ cv.addEventListener('pointerdown', e => {
   if (ui.preview) return toast('You are viewing another layout. Apply it, or go back to yours, to edit.');
   if (ui.placing) {
     // Touch has no hover, so put the ghost where the finger lands first
-    if (e.pointerType && e.pointerType !== 'mouse') { const p = ui.placing, gp = ghostFor(p.id, c, p.r); Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r), { hasPos: true, cell: c }); p.ok = canPlace(p.id, p.x, p.y, p.r); }
+    if (e.pointerType && e.pointerType !== 'mouse') { const p = ui.placing, gp = snapDraft(p.id, ghostFor(p.id, c, p.r).x, ghostFor(p.id, c, p.r).y, p.r); if (gp.r !== undefined) p.r = gp.r; Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r), { hasPos: true, cell: c }); p.ok = canPlace(p.id, p.x, p.y, p.r); }
     dropPlacing(); return;
   }
   if (ui.mode === 'paint') {
@@ -127,7 +127,9 @@ window.addEventListener('pointermove', e => {
     const d = ui.drag;
     if (!d.moved && (c.x !== d.start.x || c.y !== d.start.y)) d.moved = true;
     if (d.moved) {
-      const snapped = snapDraft(d.id,c.x-d.offX,c.y-d.offY,d.r,e.altKey); d.r=snapped.r; const { x: nx, y: ny } = dragTarget(d, snapped.x, snapped.y);
+      // a door turns as it moves, so it is held by its middle
+      const held = typeOf(instById(d.id)).placement === 'wall' ? ghostFor(d.id, c, d.r) : { x: c.x - d.offX, y: c.y - d.offY };
+      const snapped = snapDraft(d.id,held.x,held.y,d.r,e.altKey); d.r=snapped.r; const { x: nx, y: ny } = dragTarget(d, snapped.x, snapped.y);
       if (nx !== d.x || ny !== d.y || !d.fresh) { d.x = nx; d.y = ny; d.why = placeReason(d.id, nx, ny, d.r); d.ok = !d.why; d.fresh = true; }
       render();
     }
@@ -179,11 +181,13 @@ function dropPlacing() {
   if (!p.hasPos) return;
   if (!fitsDrawing(instById(p.id), p.r)) return toast('That is bigger than the drawing. Turn it, or make the drawing bigger.');
   Object.assign(p, onDrawing(instById(p.id), p.x, p.y, p.r));
+  if (!p.ok && p.wallOnly && !inWallAt(p.id, p.x, p.y, p.r)) return toast('Click on a wall, or close to one. Esc stops.');
   if (!p.ok && state.settings.strictDrops) return toast('Cannot place there: ' + whyText(placeReason(p.id, p.x, p.y, p.r)));
   pushUndo();
   const it = instById(p.id); it.x = p.x; it.y = p.y; it.r = p.r; it.placed = true;
   ui.selected=it.id; selection=new Set([it.id]); ui.placing=null;cv.style.cursor='default';lastPlaced=it.typeId;
   refreshAll();
+  if (p.wallOnly && state.instances.some(i => i.typeId === p.typeId && !i.placed)) placeInWall(p.typeId);
 }
 function stopPlacing() { ui.placing = null; cv.style.cursor = ui.mode === 'paint' ? 'crosshair' : 'default'; updateSelTools(); render(); }
 function rotateSelected() {
@@ -243,7 +247,7 @@ function updateSelTools() {
   const el = $('#selTools'), hint = t => { el.innerHTML = `<span class="hint">${t}</span>`; };
   if (!state || ui.bgTool || ui.mode === 'paint') return void (el.innerHTML = '');
   if (ui.preview) return hint('You’re looking at another layout. Go back to yours to move things.');
-  if (ui.placing) return hint(`Click the floor to place <b>${esc(typeById(ui.placing.typeId)?.name || 'it')}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
+  if (ui.placing) return hint(`Click ${typeById(ui.placing.typeId)?.placement === 'wall' ? 'a wall' : 'the floor'} to place <b>${esc(typeById(ui.placing.typeId)?.name || 'it')}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
   const its = (selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean)).filter(i => i.placed);
   if (!its.length) return hint('Click an object to see what you can do with it. Shift-click for more than one.');
   const one = its.length === 1, ids = new Set(its.map(i => i.id)), n = checkLayout().filter(x => x.ids.some(id => ids.has(id))).length;

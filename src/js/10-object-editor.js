@@ -19,6 +19,7 @@ function openEditorBase(t, asNew) {
   ed.editing = asNew ? null : (t || null); ed.body = new Set(); ed.access = new Set(); ed.wall = new Set(); ed.danger = new Set(); ed.tool = 'body';
   $('#edTitle').textContent = ed.editing ? 'Edit object' : t ? 'Customise new object' : 'New object';
   $('#edName').value = t ? t.name : '';
+  depthChoices(state.grid.cellSize);
   $('#edColor').value = t ? t.color : OBJ_COLOURS[state.types.length % OBJ_COLOURS.length];
   $('#edQty').value = t ? t.qty : 1;
   $('#edRot').checked = t ? t.rotate !== false : true;
@@ -64,6 +65,11 @@ function openEditor(t, asNew) {
   renderEditor();   // the real size depends on where it sits
 }
 
+// the side buttons add 1, 2 or 3 squares; on 0.1 m squares that is next to nothing, so offer metres
+function depthChoices(cs) {
+  const fine = cs < 0.25;
+  $('#edDepth').innerHTML = [1, 2, 3].map(n => { const k = fine ? cellsUp(n * 0.5, cs) : n; return `<option value="${k}"${n === 2 ? ' selected' : ''}>${fine ? `${n * 0.5} m` : `${n} cell${n > 1 ? 's' : ''}`}</option>`; }).join('');
+}
 function syncZoneRule() { $('#edZoneRule').disabled = !$('#edZone').value; }
 function sizeEditor() {
   const c = $('#edCanvas'), dpr = window.devicePixelRatio || 1;
@@ -88,6 +94,8 @@ function nearBody(x, y, depth) {
   return false;
 }
 // Within d cells (Chebyshev, i.e. including diagonals) of the body
+// how far from the body operator space can be painted: 3 squares, or 1.5 m where squares are small
+const accessReach = () => Math.max(3, state.grid.cellSize < 0.25 ? cellsUp(1.5, state.grid.cellSize) : 3);
 function chebNear(x, y, d) {
   for (let dy = -d; dy <= d; dy++) for (let dx = -d; dx <= d; dx++) if (ed.body.has(key(x + dx, y + dy))) return true;
   return false;
@@ -141,7 +149,7 @@ function renderEditor() {
     const dm = dangerMaxCells();
     for (let y = 0; y < E; y++) for (let x = 0; x < E; x++) {
       if (ed.body.has(key(x, y))) continue;
-      const ok = ed.tool === 'access' ? nearBody(x, y, 3) : ed.tool === 'wall' ? adjacentToBody(x, y) : chebNear(x, y, dm);
+      const ok = ed.tool === 'access' ? nearBody(x, y, accessReach()) : ed.tool === 'wall' ? adjacentToBody(x, y) : chebNear(x, y, dm);
       if (ok) c.fillRect(x * p, y * p, p, p);
     }
   }
@@ -195,7 +203,7 @@ function edPaint(e) {
   if (x < 0 || y < 0 || x >= ed.E || y >= ed.E) return;
   const k = key(x, y);
   if (ed.tool === 'body') { ed.body.add(k); ed.access.delete(k); ed.wall.delete(k); ed.danger.delete(k); }
-  else if (ed.tool === 'access') { if (!ed.body.has(k) && nearBody(x, y, 3)) { ed.access.add(k); ed.wall.delete(k); ed.danger.delete(k); } }
+  else if (ed.tool === 'access') { if (!ed.body.has(k) && nearBody(x, y, accessReach())) { ed.access.add(k); ed.wall.delete(k); ed.danger.delete(k); } }
   else if (ed.tool === 'wall') { if (!ed.body.has(k) && adjacentToBody(x, y)) { ed.wall.add(k); ed.access.delete(k); ed.danger.delete(k); } }
   else if (ed.tool === 'danger') { if (!ed.body.has(k) && chebNear(x, y, dangerMaxCells())) { ed.danger.add(k); ed.access.delete(k); ed.wall.delete(k); } }
   else { ed.body.delete(k); ed.access.delete(k); ed.wall.delete(k); ed.danger.delete(k); }

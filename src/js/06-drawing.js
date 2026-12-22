@@ -253,14 +253,14 @@ function drawBase(o) {
     g.globalAlpha = 1;
   }
   if (o.zones) drawAreaZones('fill');
-  if (o.grid && px >= 5) {
-    const major = Math.max(1, Math.round(1 / cellSize));
+  const major = Math.max(1, Math.round(1 / cellSize)), fine = px >= 5;   // too small for every line: metre lines only
+  if (o.grid && (fine || px * major >= 20)) {
     g.lineWidth = 1;
     for (let pass = 0; pass < 2; pass++) {
       g.strokeStyle = pass ? 'rgba(107,114,128,.35)' : 'rgba(107,114,128,.14)';
       g.beginPath();
-      for (let x = 0; x <= cols; x += (ui.gridEvery || 1)) if ((x % major === 0) === !!pass) { g.moveTo(x * px + 0.5, 0); g.lineTo(x * px + 0.5, H); }
-      for (let y = 0; y <= rows; y += (ui.gridEvery || 1)) if ((y % major === 0) === !!pass) { g.moveTo(0, y * px + 0.5); g.lineTo(W, y * px + 0.5); }
+      for (let x = 0; x <= cols; x += (fine ? ui.gridEvery || 1 : major)) if ((x % major === 0) === !!pass) { g.moveTo(x * px + 0.5, 0); g.lineTo(x * px + 0.5, H); }
+      for (let y = 0; y <= rows; y += (fine ? ui.gridEvery || 1 : major)) if ((y % major === 0) === !!pass) { g.moveTo(0, y * px + 0.5); g.lineTo(W, y * px + 0.5); }
       g.stroke();
     }
   }

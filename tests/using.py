@@ -359,6 +359,7 @@ def add_from_library_and_simple_box(t):
     p.click('#libGrid [data-k="bench"]')
     p.fill("#libQty", "2")
     p.click("#libAdd")
+    p.click("#libClose")
     settle(p)
     got = p.evaluate("()=>[state.types.map(t=>[t.name,t.qty]),state.instances.filter(i=>i.placed).length]")
     t.same(got, [[["Workbench", 2]], 2], "two benches from the library, on the floor")
@@ -634,6 +635,8 @@ DIFF = """async([a,b])=>{const load=async s=>{const i=new Image();i.src='data:im
 def download_picture(p, before, name):
     p.click("#btnExportImg")
     p.wait_for_selector("#exPng", state="visible")
+    if p.locator("#exSizes").count():   # new on purpose, and checked in library.py: v8.1 has no sizes on its sheet
+        p.uncheck("#exSizes")
     if before:
         value = p.evaluate("()=>[...document.querySelector('#exBefore').options].map(o=>o.value).filter(Boolean).pop()||''")
         p.select_option("#exBefore", value)

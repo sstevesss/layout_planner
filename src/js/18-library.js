@@ -12,11 +12,35 @@ const LIBRARY = [
   { key: 'grinder', name: 'Bench grinder', color: '#0f766e', w: 1, d: 0.5, op: 1, ex: 1, exSides: 'noFront', desc: 'Operator at the front. 1 m exclusion zone on the back and sides for sparks.' },
   { key: 'washer', name: 'Parts washer', color: '#f2a541', w: 1.5, d: 1, op: 1, desc: 'Worked at from the front.' },
   { key: 'charger', name: 'Charging station', color: '#f59e0b', w: 1, d: 0.5, op: 1, ex: 1, exSides: 'all', desc: '1 m exclusion zone all round, with the approach to the front left open.' },
+  { key: 'chest', name: 'Tool chest', color: '#be4b7a', w: 1, d: 0.5, op: 1, wall: true, desc: 'Back against a wall, drawers open to the front.' },
+  { key: 'timber', name: 'Timber rack', color: '#a1662f', w: 2.5, d: 0.5, op: 1, wall: true, also: 'wood lumber boards', desc: 'For long boards. Back against a wall, boards lifted off from the front.' },
+  { key: 'tablesaw', name: 'Table saw', color: '#d9822b', w: 1, d: 1, op: 1, clear: { front: 2.4, back: 2.4 }, desc: 'Worked from the front. Long boards need about 2.4 m clear in front and behind.' },
+  { key: 'bandsaw', name: 'Bandsaw', color: '#c2571a', w: 1, d: 1, op: 1, clear: { front: 1.5, back: 1.5 }, desc: 'Worked from the front. Allow about 1.5 m in front and behind for long pieces.' },
+  { key: 'drill', name: 'Pillar drill', color: '#5b6abf', w: 0.5, d: 0.5, op: 1, also: 'drill press', desc: 'Floor or bench drill, worked from the front.' },
+  { key: 'lathe', name: 'Small lathe', color: '#2f855a', w: 1.5, d: 0.5, op: 1, wall: true, desc: 'Back against a wall, worked from the front.' },
+  { key: 'mitre', name: 'Mitre saw stand', color: '#b7791f', w: 1.5, d: 0.5, op: 1, wall: true, clear: { left: 2, right: 2 }, also: 'chop saw miter', desc: 'Back against a wall. Long boards need about 2 m clear to the left and right.' },
+  { key: 'planer', name: 'Planer', color: '#8b5e3c', w: 1, d: 0.5, op: 1, clear: { left: 2, right: 2 }, also: 'thicknesser jointer', desc: 'Boards feed through side to side, so allow about 2 m to the left and right.' },
+  { key: 'extractor', name: 'Dust extractor', color: '#64808f', w: 0.5, d: 0.5, op: 0, also: 'vacuum', desc: 'Usable from any free side. Keep it near the machines it serves.' },
+  { key: 'compressor', name: 'Air compressor', color: '#c53030', w: 1, d: 0.5, op: 0, desc: 'Usable from any free side.' },
+  { key: 'weld', name: 'Welding bench', color: '#6b4fa0', w: 1.5, d: 1, op: 1, ex: 1, exSides: 'noFront', desc: 'Worked from the front. 1 m exclusion zone on the back and sides for sparks.' },
+  { key: 'bicycle', name: 'Bicycle', color: '#2b8ca3', w: 2, d: 0.5, op: 0, also: 'bike cycle', desc: 'Parked bicycle. Reached from any free side.' },
   { key: 'door', name: 'Door', color: '#6b7280', door: true, desc: 'A 1-cell marker. Place it in a doorway and pin it (P) so jobs can start and finish there. The operator space is on the inside.' }
 ];
+// how the library is listed; anything not named here goes under Other
+const LIB_GROUPS = [
+  ['Benches and storage', ['bench', 'rack', 'shelf', 'cab', 'chest', 'timber', 'pallet']],
+  ['Machines', ['tablesaw', 'bandsaw', 'drill', 'lathe', 'mitre', 'planer', 'extractor', 'compressor', 'grinder', 'press', 'weld', 'washer', 'charger']],
+  ['Safety and waste', ['ext', 'spill', 'bin']],
+  ['Doors and windows', ['door', 'pedestrian', 'doubleDoor', 'roller', 'window']],
+  ['Other', []],
+];
+const libGroup = p => (LIB_GROUPS.find(g => g[1].includes(p.key)) || LIB_GROUPS[LIB_GROUPS.length - 1])[0];
+// A thing in a wall goes one square deep, to match the walls the planner draws, or it could never go in
+// one on a fine grid. A depth typed larger than usual is kept, for a thicker wall
+const wallCells = (dm, usual, cs) => (dm > usual + 1e-9 ? cellsNear(dm, cs) : 1);
 function libTypeBase(p, wm, dm, qty, name, cs = state.grid.cellSize) {
-  const fit = p.placement === 'wall' ? cellsNear : cellsUp;
-  const w = p.door ? 1 : fit(wm, cs), h = p.door ? 1 : fit(dm, cs);
+  const inWall = p.placement === 'wall';
+  const w = p.door ? 1 : (inWall ? cellsNear : cellsUp)(wm, cs), h = p.door ? 1 : inWall ? wallCells(dm, p.d, cs) : cellsUp(dm, cs);
   const opc = p.op ? cellsUp(p.op, cs) : 0, exc = p.ex ? cellsUp(p.ex, cs) : 0;
   return { id: uid(), name, color: p.color, qty, ...(p.door ? {} : { size: { w: wm, d: dm } }), libraryKey: p.key, rotate: !p.door, cells: rectCells(w, h),
     access: p.door ? [[0, -1]] : opc ? frontCells(w, h, opc) : [], wall: p.wall ? backCells(w) : [],
@@ -33,29 +57,62 @@ function libType(p, w, d, qty, name, cs) {
   return t;
 }
 
-let libSel = null;
+let libSel = null, libFrom = null;
 function uniqueName(n) { let k = 1, s = n; while (state.types.some(t => t.name === s)) s = `${n} ${++k}`; return s; }
-function openLibrary() {
+// group: open with that part of the list in view. from: 'floor' when step 1 asked for a door or window
+function openLibrary({ group = null, from = null } = {}) {
   if (ui.preview) exitPreview();
   const el = $('#libGrid'); el.innerHTML = '';
+  libFrom = from;
   $('#libCs').textContent = state.grid.cellSize;
-  LIBRARY.forEach(p => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'libitem'; b.dataset.k = p.key;
-    b.innerHTML = `<canvas></canvas><div><b>${esc(p.name)}</b><div class="small muted">${p.door ? '1 cell' : `${p.w} × ${p.d} m`}</div></div>`;
-    miniPreview(b.querySelector('canvas'), libType(p, p.w, p.d, 1, p.name));
-    b.onclick = () => selectLib(p.key);
-    el.appendChild(b);
-  });
-  selectLib(LIBRARY[0].key);
+  $('#libSearch').value = '';
+  $('#libAdded').textContent = '';
+  $('#libClose').textContent = 'Cancel';
+  for (const [title] of LIB_GROUPS) {
+    const h = document.createElement('h3');
+    h.className = 'libgroup'; h.textContent = title; h.dataset.g = title;
+    el.appendChild(h);
+    const keys = LIB_GROUPS.find(g => g[0] === title)[1], at = p => (keys.indexOf(p.key) + 1) || 99;
+    LIBRARY.filter(p => libGroup(p) === title).sort((a, b) => at(a) - at(b)).forEach(p => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'libitem'; b.dataset.k = p.key;
+      const size = p.door ? '1 cell' : p.placement === 'wall' ? `${p.w} m wide` : `${p.w} × ${p.d} m`;
+      b.innerHTML = `<canvas></canvas><div><b>${esc(p.name)}</b><div class="small muted">${size}</div></div>`;
+      miniPreview(b.querySelector('canvas'), libType(p, p.w, p.d, 1, p.name));
+      b.onclick = () => selectLib(p.key);
+      el.appendChild(b);
+    });
+  }
+  const none = document.createElement('p');
+  none.id = 'libNone'; none.className = 'muted small hidden';
+  none.textContent = 'Nothing in the library matches. Try another word, or use Simple box to add your own.';
+  el.appendChild(none);
+  filterLib();
   openModal('#libModal');
+  const head = group && el.querySelector(`[data-g="${group}"]`);
+  selectLib(group ? LIB_GROUPS.find(g => g[0] === group)[1][0] : LIBRARY[0].key);
+  el.scrollTop = head ? head.offsetTop - el.offsetTop : 0;
+}
+// hides what doesn't match the search, and headings with nothing under them
+function filterLib() {
+  const words = $('#libSearch').value.toLowerCase().split(/\s+/).filter(Boolean), shown = [];
+  $$('#libGrid .libitem').forEach(b => {
+    const p = LIBRARY.find(p => p.key === b.dataset.k), text = `${p.name} ${p.also || ''} ${libGroup(p)}`.toLowerCase();
+    const hit = words.every(w => text.includes(w));
+    b.classList.toggle('hidden', !hit);
+    if (hit) shown.push(p.key);
+  });
+  $$('#libGrid .libgroup').forEach(h => h.classList.toggle('hidden', !shown.some(k => libGroup(LIBRARY.find(p => p.key === k)) === h.dataset.g)));
+  $('#libNone').classList.toggle('hidden', !!shown.length);
+  $('#libAdd').disabled = $('#libCustom').disabled = !shown.length;
+  return shown;
 }
 function selectLib(k) {
   libSel = LIBRARY.find(p => p.key === k);
   $$('#libGrid .libitem').forEach(b => b.classList.toggle('on', b.dataset.k === k));
   $('#libName').value = uniqueName(libSel.name);
   $('#libW').value = libSel.w || ''; $('#libD').value = libSel.d || ''; $('#libQty').value = 1;
-  $('#libDesc').textContent = libSel.desc;
+  $('#libDesc').textContent = libSel.desc + (libSel.placement === 'wall' ? ' It goes one square deep, to match the wall.' : '');
   setRoom('lib', libSel.clear);
   $$('#libModal .libsz').forEach(e => e.classList.toggle('hidden', !!libSel.door));
   libNote();
@@ -69,6 +126,27 @@ function libFromForm() {
   const t = libType(libSel, w, d, q, name);
   if (room) t.clear = room; else delete t.clear;
   return t;
+}
+// Add what is chosen. The library stays open for the next thing; from step 1 it shuts, ready to click a wall
+function addFromLibrary() {
+  const t = libFromForm(); if (!t) return;
+  pushUndo(); state.types.push(t); syncInstances(t);
+  const inWall = t.placement === 'wall';
+  if (inWall && libFrom === 'floor') { ui.addNote = null; closeModals(); refreshAll(); placeInWall(t.id); return; }
+  refreshAll();
+  // the message says where it went; amber when some of it is still waiting
+  const mine = state.instances.filter(i => i.typeId === t.id), waits = mine.some(i => !i.placed);
+  $('#libAdded').textContent = inWall ? `Added ${t.qty} × ${t.name}. Click Done, then Place, then a wall.` : noRoomNote(t) || lastStarterMessage;
+  $('#libAdded').classList.toggle('amber', waits && !inWall);
+  $('#libAdded').classList.toggle('good', !waits || inWall);
+  $('#libClose').textContent = 'Done';
+  $('#libName').value = uniqueName(libSel.name); $('#libQty').value = 1;
+}
+function placeInWall(typeId) {
+  startPlacing(typeId);
+  if (!ui.placing) return;
+  ui.placing.wallOnly = true;
+  toast('Now click a wall. It turns to fit, with the side you use it from inside.');
 }
 function closeMenus() {
   const open = $$('.menu.open');
@@ -105,14 +183,13 @@ function wireV5() {
   $('#btnScore').onclick = figures;
   $('#warnBtn').onclick = e => $('#warnBtn').dataset.opens === 'figures' ? figures(e) : openReview();
   $('#btnSaveBefore').onclick = () => { if (saveSnapshot('Current state (before)', false)) ui.askedBefore = true; };
-  $('#btnLib').onclick = openLibrary;
+  $('#btnLib').onclick = () => openLibrary();
+  $('#btnAddDoor').onclick = () => openLibrary({ group: 'Doors and windows', from: 'floor' });
+  $('#btnAddWindow').onclick = () => { openLibrary({ group: 'Doors and windows', from: 'floor' }); selectLib('window'); };
+  $('#libSearch').oninput = () => { const shown = filterLib(); if (shown.length && !shown.includes(libSel.key)) selectLib(shown[0]); $('#libGrid').scrollTop = 0; };
+  $('#libSearch').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const shown = filterLib(); if (shown.length) { selectLib(shown[0]); $('#libQty').focus(); } } };
   $('#placeWaiting').onclick = () => { lastStarterMessage = ''; $('#btnPlaceAll').click(); };
-  $('#libAdd').onclick = () => {
-    const t = libFromForm(); if (!t) return;
-    pushUndo(); state.types.push(t); syncInstances(t);
-    closeModals(); refreshAll();
-    toast(noRoomNote(t) || lastStarterMessage || `Added ${t.qty} × ${t.name} to Your objects.`);
-  };
+  $('#libAdd').onclick = addFromLibrary;
   $('#libCustom').onclick = () => { const t = libFromForm(); if (!t) return; closeModals(); openEditor(t, true); };
   $('#dlgOk').onclick = () => dlgDone(true);
   $('#dlgCancel').onclick = () => dlgDone(false);

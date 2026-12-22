@@ -132,6 +132,7 @@ def search_keeps_doorways_and_rules(t):
     p.click("#btnLib")
     p.click("#libModal .libitem:has-text('Pedestrian door')")
     p.click("#libAdd")
+    p.click("#libClose")
     said = p.inner_text("#placeNoteText")
     t.ok("Pedestrian door is waiting under Put aside: you place doors" in said, f"doors are left to the person: {said!r}")
     p.evaluate("""()=>{const d=state.instances.find(i=>nameOf(i)==='Pedestrian door'),g=state.grid,ro=getRots(typeOf(d));
