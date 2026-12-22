@@ -32,6 +32,8 @@ function renderGoal() {
 /* ---------- placement rules ---------- */
 function renderRules() {
   const el = $('#rules'); el.innerHTML = '';
+  // Rules are an Advanced thing, but once there are any they show in Simple too, so they can be changed or removed
+  el.closest('section').classList.toggle('adv', !state.rules.length);
   if (!state.rules.length) { el.innerHTML = '<div class="empty">No rules yet.</div>'; return; }
   const opts = sel => state.types.map(t => `<option value="${t.id}" ${t.id === sel ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
   state.rules.forEach((r, k) => {

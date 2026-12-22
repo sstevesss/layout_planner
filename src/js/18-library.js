@@ -56,6 +56,7 @@ function selectLib(k) {
   $('#libName').value = uniqueName(libSel.name);
   $('#libW').value = libSel.w || ''; $('#libD').value = libSel.d || ''; $('#libQty').value = 1;
   $('#libDesc').textContent = libSel.desc;
+  setRoom('lib', libSel.clear);
   $$('#libModal .libsz').forEach(e => e.classList.toggle('hidden', !!libSel.door));
   libNote();
 }
@@ -63,7 +64,11 @@ function libFromForm() {
   const name = $('#libName').value.trim() || libSel.name, w = +$('#libW').value, d = +$('#libD').value;
   const q = Math.max(1, Math.min(50, +$('#libQty').value | 0));
   if (!libSel.door && !(w > 0 && d > 0)) { toast('Enter a width and depth'); return null; }
-  return libType(libSel, w, d, q, name);
+  const room = readRoom('lib');
+  if (room === false) return null;
+  const t = libType(libSel, w, d, q, name);
+  if (room) t.clear = room; else delete t.clear;
+  return t;
 }
 function closeMenus() {
   const open = $$('.menu.open');
@@ -106,7 +111,7 @@ function wireV5() {
     const t = libFromForm(); if (!t) return;
     pushUndo(); state.types.push(t); syncInstances(t);
     closeModals(); refreshAll();
-    toast(lastStarterMessage || `Added ${t.qty} × ${t.name} to Your objects.`);
+    toast(noRoomNote(t) || lastStarterMessage || `Added ${t.qty} × ${t.name} to Your objects.`);
   };
   $('#libCustom').onclick = () => { const t = libFromForm(); if (!t) return; closeModals(); openEditor(t, true); };
   $('#dlgOk').onclick = () => dlgDone(true);
@@ -214,6 +219,7 @@ function openQuickAdd() {
   $('#qd').value = 1;
   $('#qqty').value = 1;
   $('#qside').value = 'front';
+  resetQuickPlace();
   quickNote();
   openModal('#quickModal');
   $('#qname').focus();
@@ -229,16 +235,24 @@ function makeQuick(customise) {
     name: $('#qname').value.trim() || 'Custom object',
     color: OBJ_COLOURS[state.types.length % OBJ_COLOURS.length],
     op: $('#qside').value === 'front' ? 1 : 0,
+    ...($('#qwhere').value === 'wall' ? { wall: true, placement: 'attached' } : {}),
   };
+  const room = readRoom('q');
+  if (room === false) return;
+  if (room) p.clear = room;
+  const near = quickNear();
+  if (near === false) return;
   const t = libType(p, w, d, Math.floor(qty), p.name);
   hideModal('quickModal');
   if (customise) {
     openEditor(t, true);
+    ed.near = near;
     return;
   }
   pushUndo();
   state.types.push(t);
+  if (near) state.rules.push({ id: uid(), a: t.id, b: near.b, kind: 'near', dist: near.dist });
   syncInstances(t);
   refreshAll();
-  toast(lastStarterMessage);
+  toast(noRoomNote(t) || lastStarterMessage);
 }

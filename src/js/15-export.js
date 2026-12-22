@@ -195,6 +195,7 @@ function buildLegend(panels, M) {
   const hw = hasWalkCells(), anyDanger = state.types.some(t => t.qty > 0 && (t.danger || []).length);
   if (hw) key.push(['walk', 'Green walkway']);
   if (anyDanger) key.push(['danger', 'Exclusion zone']);
+  if (state.types.some(t => t.qty > 0 && t.clear)) key.push(['room', 'Space to keep clear']);
   if (walkK() > 1 || hw) key.push(['narrow', `Too narrow to walk (< ${fmtM(walkK() * cs)} m)`]);
   key.push(['path', 'Walking path (thicker = more often)']);
   if (hw && walkLevel() > 0) key.push(['offdash', 'Off walkway (dashed)']);
@@ -243,6 +244,7 @@ function buildLegend(panels, M) {
       else if (kd === 'wallside') { G.fillStyle = '#e07a5f'; G.fillRect(cx[2], yy - 4, 14, 10); G.fillStyle = '#111827'; G.fillRect(cx[2], yy - 7, 14, 4); }
       else if (kd === 'walk') { G.fillStyle = '#bbf7d0'; G.fillRect(cx[2], yy - 7, 14, 14); G.strokeStyle = '#16a34a'; G.lineWidth = 1.5; G.strokeRect(cx[2] + 0.75, yy - 6.25, 12.5, 12.5); }
       else if (kd === 'danger') { G.fillStyle = patternFor(G, 'danger'); G.fillRect(cx[2], yy - 7, 14, 14); G.strokeStyle = '#dc2626'; G.lineWidth = 1.5; G.setLineDash([3, 2]); G.strokeRect(cx[2] + 0.75, yy - 6.25, 12.5, 12.5); G.setLineDash([]); }
+      else if (kd === 'room') { G.fillStyle = ROOM_FILL; G.fillRect(cx[2], yy - 7, 14, 14); G.strokeStyle = ROOM_LINE; G.lineWidth = 1.5; G.setLineDash([3, 2]); G.strokeRect(cx[2] + 0.75, yy - 6.25, 12.5, 12.5); G.setLineDash([]); }
       else if (kd === 'offdash' || kd === 'dangpath') { G.strokeStyle = kd === 'offdash' ? '#e11d48' : '#dc2626'; G.lineWidth = 3; G.setLineDash([5, 4]); G.beginPath(); G.moveTo(cx[2], yy); G.lineTo(cx[2] + 16, yy); G.stroke(); G.setLineDash([]); }
       else { G.strokeStyle = '#e11d48'; G.lineWidth = 3; G.beginPath(); G.moveTo(cx[2], yy + 4); G.lineTo(cx[2] + 7, yy + 4); G.lineTo(cx[2] + 7, yy - 4); G.lineTo(cx[2] + 13, yy - 4); G.stroke(); }
       G.fillStyle = '#111827'; G.fillText(label, cx[2] + 22, yy, cw[2] - 30);

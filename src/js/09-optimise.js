@@ -119,7 +119,7 @@ function searchStamp() {
   const hash = a => { let h = 2166136261; for (let i = 0; i < a.length; i++) h = Math.imul(h ^ a[i], 16777619); return h >>> 0; };
   return JSON.stringify([g.cols, g.rows, g.cellSize, hash(g.cells), hash(g.zones), state.zones.map(z => z.id),
     state.types.map(t => [t.id, t.cells, t.access || [], t.wall || [], t.danger || [], t.qty, !!t.fill, t.rotate !== false,
-      t.zoneId || '', !!(t.zoneId && t.zoneStrict), t.layer === 'building', t.placement === 'wall', !!t.passage]),
+      t.zoneId || '', !!(t.zoneId && t.zoneStrict), t.layer === 'building', t.placement === 'wall', !!t.passage, t.clear || 0]),
     state.jobs.map(j => [j.steps, +j.freq || 0, !!j.loop]),
     (state.rules || []).map(r => [r.a, r.b, r.kind, +r.dist]),
     +s.aisle || 0, !!s.diagonal, +s.walkwayLevel || 0, s.goal || 'auto', +s.moveWeight || 0, staged,

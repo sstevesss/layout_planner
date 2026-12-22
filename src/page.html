@@ -220,7 +220,7 @@
           <label><input type="checkbox" id="optPaths" checked> Walking paths</label>
           <label><input type="checkbox" id="optZones" checked> Named areas</label>
           <label><input type="checkbox" id="optPlan" checked> Site plan picture</label>
-          <label><input type="checkbox" id="optAccess"> Operator spaces</label>
+          <label><input type="checkbox" id="optAccess"> Operator and clear space</label>
           <label title="The biggest empty rectangle of floor"><input type="checkbox" id="optClear"> Largest clear area</label>
           <label><input type="checkbox" id="optGrid" checked> Grid</label>
           <label class="pick">Grid lines <select id="gridDensity"><option value="1">Every cell</option><option value="2">Every 2 cells</option><option value="5">Every 5 cells</option></select></label>
@@ -266,6 +266,7 @@
         <label for="libQty">Quantity</label><input type="number" id="libQty" value="1" min="1" max="50">
       </div>
       <p class="small" id="libDesc" style="line-height:1.45"></p>
+      <details class="roombox" id="libRoom"><summary>Space to keep clear</summary><div data-room="lib"></div></details>
       <p class="small muted" style="line-height:1.45">Width runs along the front, depth is front to back. Sizes are rounded up to whole cells (1 cell = <span id="libCs"></span> m); doors and windows go to the nearest. Use <b>Customise</b> to change the shape, operator space, wall side or exclusion zone.</p>
     </div>
   </div>
@@ -355,9 +356,12 @@
       </div>
       <div class="row" style="margin-top:5px">
         <button class="btn sm" id="edDangerAll">All round (except operator side)</button>
-        <select id="edDDepth" aria-label="Exclusion zone depth" title="Depth"><option value="0.5">0.5 m</option><option value="1" selected>1 m</option><option value="1.5">1.5 m</option><option value="2">2 m</option><option value="3">3 m</option><option value="4">4 m</option><option value="5">5 m</option></select>
+        <span class="row" style="flex-wrap:nowrap"><input type="number" id="edDDepth" aria-label="Exclusion zone distance in metres" value="1" min="0.1" max="5" step="0.1"><span class="muted">m</span></span>
       </div>
-      <p class="small muted">Other objects and operator spaces can’t go here, and paths avoid it. It moves with the object. Up to 5 m from the body.</p>
+      <p class="small muted">A side button sets that side to the distance; press it again to clear it. Other objects and operator spaces can’t go here, and paths avoid it. Up to 5 m.</p>
+      <div class="label">Space to keep clear</div>
+      <p class="small muted">An exclusion zone is a hazard and keeps people out. This is just room, for long boards, doors or lifting, and people may walk through it. Front is the bottom of the drawing.</p>
+      <div data-room="ed"></div>
       <div class="label">Named area</div>
       <div class="row"><select id="edZone" aria-label="Named area" style="flex:1;min-width:0"></select><select id="edZoneRule" aria-label="Area rule" class="adv"><option value="prefer">Prefer</option><option value="must">Must stay inside</option></select></div>
       <p class="small muted" id="edZoneNote">Create named areas in step 1 first.</p>
@@ -375,6 +379,7 @@
     <ul>
       <li><b>Operator space</b>: where someone stands to use an object (e.g. 1 m in front of a bench). It’s kept clear and walking is measured to it.</li>
       <li><b>Exclusion zone</b>: the area round a press, grinder or charger that must stay clear. Nothing else can sit in it and paths avoid it.</li>
+      <li><b>Space to keep clear</b>: room an object needs round it, for long boards, doors that swing or lifting. It must be floor with no other object in it, but people may walk through it.</li>
       <li><b>Keep clear</b>: floor people can walk on but nothing can be placed (exits, extinguishers, forklift lanes).</li>
       <li><b>Named area</b>: a part of the floor where certain objects belong, like Storage or Wash bay.</li>
     </ul>
@@ -451,7 +456,12 @@
 </div></div>
 <div class="mback hidden" id="quickModal"><div class="modal" style="width:460px">
   <div class="mh">Add a simple box<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-  <div class="mb"><div class="form"><label for="qname">Name</label><input id="qname" type="text" maxlength="100"><label for="qw">Width (m)</label><input id="qw" type="number" min="0.1" max="50" step="0.1"><label for="qd">Depth (m)</label><input id="qd" type="number" min="0.1" max="50" step="0.1"><div class="small takes" id="qTakes" aria-live="polite"></div><label for="qqty">How many</label><input id="qqty" type="number" min="1" max="50"><label for="qside">Used from</label><select id="qside"><option value="front">The front (keeps 1 m clear)</option><option value="any">Any free side</option></select></div><p class="small muted">Sizes are rounded up to whole squares.</p></div>
+  <div class="mb"><div class="form"><label for="qname">Name</label><input id="qname" type="text" maxlength="100"><label for="qw">Width (m)</label><input id="qw" type="number" min="0.1" max="50" step="0.1"><label for="qd">Depth (m)</label><input id="qd" type="number" min="0.1" max="50" step="0.1"><div class="small takes" id="qTakes" aria-live="polite"></div><label for="qqty">How many</label><input id="qqty" type="number" min="1" max="50"><label for="qside">Used from</label><select id="qside"><option value="front">The front (keeps 1 m clear)</option><option value="any">Any free side</option></select>
+    <label for="qwhere">Where does it go?</label><select id="qwhere"><option value="any">Anywhere</option><option value="wall">Against a wall (its back)</option></select>
+    <label for="qnear" class="qnear">Keep near</label><select id="qnear" class="qnear"></select>
+    <label for="qndist" class="qndist">Within (m)</label><input id="qndist" class="qndist" type="number" min="0" step="0.5"></div>
+    <details class="roombox" id="qRoom"><summary>Needs extra space around it?</summary><div data-room="q"></div></details>
+    <p class="small muted">Sizes are rounded up to whole squares.</p></div>
   <div class="mf"><button class="btn" type="button" id="qcustom">Change the shape…</button><button class="btn primary" type="button" id="qadd">Add</button></div>
 </div></div>
 <div class="mback hidden" id="stackModal"><div class="modal" style="width:380px">

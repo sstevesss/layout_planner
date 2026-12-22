@@ -21,22 +21,27 @@ const instById = id => state.instances.find(i => i.id === id);
 const walkK = () => { const a = +state.settings.aisle || 0; return a > 0 ? Math.max(1, Math.ceil(a / state.grid.cellSize - 1e-9)) : 1; };
 const zoneIndex = id => { const i = state.zones.findIndex(z => z.id === id); return i < 0 ? 0 : i + 1; };
 const rotCache = new Map();
+function edgesOf(cells) {
+  const set = new Set(cells.map(([x, y]) => x + ',' + y)), out = [];
+  for (const [x, y] of cells) {
+    if (!set.has(x + ',' + (y - 1))) out.push([x, y, x + 1, y]);
+    if (!set.has(x + ',' + (y + 1))) out.push([x, y + 1, x + 1, y + 1]);
+    if (!set.has((x - 1) + ',' + y)) out.push([x, y, x, y + 1]);
+    if (!set.has((x + 1) + ',' + y)) out.push([x + 1, y, x + 1, y + 1]);
+  }
+  return out;
+}
 function getRots(t) {
-  const key = t.id + ':' + (t.rev || 0) + ':' + (t.rotate !== false);
+  const c = t.clear;   // metres, so the cells depend on the cell size too
+  const key = t.id + ':' + (t.rev || 0) + ':' + (t.rotate !== false) + (c ? ':' + [state.grid.cellSize, c.front, c.back, c.left, c.right] : '');
   let r = rotCache.get(key);
   if (!r) {
-    r = core.buildRots(t.cells, t.access, t.rotate !== false, t.wall || [], t.danger || []);
+    r = core.buildRots(t.cells, t.access, t.rotate !== false, t.wall || [], t.danger || [], roomCells(t.cells, c, state.grid.cellSize));
     r.forEach(ro => {
       ro.set = new Set(ro.cells.map(([x, y]) => x + ',' + y));
-      // Outline of the danger zone (drawn dashed red)
-      const ds = new Set(ro.danger.map(([x, y]) => x + ',' + y));
-      ro.dangerEdges = [];
-      for (const [x, y] of ro.danger) {
-        if (!ds.has(x + ',' + (y - 1))) ro.dangerEdges.push([x, y, x + 1, y]);
-        if (!ds.has(x + ',' + (y + 1))) ro.dangerEdges.push([x, y + 1, x + 1, y + 1]);
-        if (!ds.has((x - 1) + ',' + y)) ro.dangerEdges.push([x, y, x, y + 1]);
-        if (!ds.has((x + 1) + ',' + y)) ro.dangerEdges.push([x + 1, y, x + 1, y + 1]);
-      }
+      // Outlines of the danger zone (drawn dashed red) and of the space to keep clear
+      ro.dangerEdges = edgesOf(ro.danger);
+      ro.roomEdges = edgesOf(ro.room);
       // Edges between the body and its wall side (drawn as a thick dark line)
       ro.wallEdges = [];
       for (const [wx, wy] of ro.wall) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -105,7 +110,7 @@ function buildPBase(posMap) {
   const types = state.types.map(t => {
     const z = zoneIndex(t.zoneId);
     return { name: t.name, zone: z, zoneMust: !!(z && t.zoneStrict),
-      rots: getRots(t).map(r => ({ cells: r.cells, access: r.access, w: r.w, h: r.h, explicit: r.explicit, stand: r.stand, wall: r.wall, danger: r.danger, dbox: r.dbox })) };
+      rots: getRots(t).map(r => ({ cells: r.cells, access: r.access, w: r.w, h: r.h, explicit: r.explicit, stand: r.stand, wall: r.wall, danger: r.danger, dbox: r.dbox, room: r.room })) };
   });
   const ids = [], instances = [];
   for (const it of instList(posMap)) {

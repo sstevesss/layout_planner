@@ -44,6 +44,8 @@ function openEditorBase(t, asNew) {
     ed.E = 16;
     fillRectEditor(2, 1);
   }
+  ed.near = null;
+  setRoom('ed', t && t.clear);
   setEdTool('body'); sizeEditor();
   openModal('#objModal');   // so focus goes back to where it came from
   // start in the name field, unless someone is already typing in another one
@@ -181,6 +183,10 @@ function renderEditor() {
   if (ed.wall.size) info += ` · wall side ${fmtM(ed.wall.size * cs)} m`;
   if (ed.danger.size) info += ` · exclusion zone ${fmtM(ed.danger.size * cs * cs)} m²`;
   const enc = dangerEnclosed();
+  $$('#objModal [data-danger]').forEach(b => {
+    const on = sideIsSet(...b.dataset.danger.split(',').map(Number));
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+  });
   if (enc) info += `<div class="bad" style="margin-top:4px">${esc(enc)}</div>`;
   $('#edInfo').innerHTML = info;
 }
@@ -222,10 +228,9 @@ function toggleWallSide(dx, dy) {
   renderEditor();
 }
 const dangerDepthCells = () => Math.min(dangerMaxCells(), Math.max(1, Math.ceil(+$('#edDDepth').value / state.grid.cellSize - 1e-9)));
-// Toggle a danger band of the chosen depth on one side (never over the body, wall side or work zone)
-function toggleDangerSide(dx, dy) {
-  if (!ed.body.size) return toast('Paint the body first');
-  const depth = dangerDepthCells(), add = [], seen = new Set();
+// The squares out from one side of the body, `depth` deep (never over the body, wall side or work zone)
+function sideStrip(dx, dy, depth) {
+  const add = [], seen = new Set();
   ed.body.forEach(k => {
     const [x, y] = unkey(k);
     if (ed.body.has(key(x + dx, y + dy))) return;
@@ -236,10 +241,27 @@ function toggleDangerSide(dx, dy) {
       seen.add(nk); add.push([nx, ny]);
     }
   });
+  return add;
+}
+// Is this side's exclusion zone exactly the distance in the box?
+function sideIsSet(dx, dy) {
+  if (!(+$('#edDDepth').value > 0)) return false;
+  const want = sideStrip(dx, dy, dangerDepthCells());
+  return want.length > 0 && sideStrip(dx, dy, dangerMaxCells()).filter(([x, y]) => ed.danger.has(key(x, y))).length === want.length &&
+    want.every(([x, y]) => ed.danger.has(key(x, y)));
+}
+// Sets one side to the distance in the box, whatever it was. Pressed again at that distance, it clears the side.
+function toggleDangerSide(dx, dy) {
+  if (!ed.body.size) return toast('Paint the body first');
+  if (!(+$('#edDDepth').value > 0)) { $('#edDDepth').focus(); return toast('Type a distance first'); }
+  const add = sideStrip(dx, dy, dangerDepthCells());
   if (!add.length) return toast('That side is taken by the operator space or wall side');
-  if (add.every(([x, y]) => ed.danger.has(key(x, y)))) { add.forEach(([x, y]) => ed.danger.delete(key(x, y))); renderEditor(); return; }
-  ensureFits(add);
-  add.forEach(([x, y]) => ed.danger.add(key(x, y)));
+  const was = sideIsSet(dx, dy);
+  sideStrip(dx, dy, dangerMaxCells()).forEach(([x, y]) => ed.danger.delete(key(x, y)));
+  if (!was) {
+    ensureFits(add);
+    add.forEach(([x, y]) => ed.danger.add(key(x, y)));
+  }
   renderEditor();
 }
 // Danger zone all round the body, leaving the work zone and the approach in line with it open
@@ -285,6 +307,8 @@ function saveEditorBase() {
   const dm = dangerMaxCells();
   const dan = [...ed.danger].map(unkey).filter(([x, y]) => { const k = key(x, y); return !ed.body.has(k) && !ed.access.has(k) && !ed.wall.has(k) && chebNear(x, y, dm); });
   const enclosed = dangerEnclosed();
+  const room = readRoom('ed');
+  if (room === false) return;
   const body = [...ed.body].map(unkey);
   let mx = Infinity, my = Infinity;
   body.forEach(([x, y]) => { mx = Math.min(mx, x); my = Math.min(my, y); });
@@ -297,6 +321,8 @@ function saveEditorBase() {
   let t = ed.editing;
   if (t) Object.assign(t, props, { rev: (t.rev || 0) + 1 });
   else { t = { id: uid(), ...props, rev: 0 }; state.types.push(t); }
+  if (room) t.clear = room; else delete t.clear;
+  if (!ed.editing && ed.near && typeById(ed.near.b)) state.rules.push({ id: uid(), a: t.id, b: ed.near.b, kind: 'near', dist: ed.near.dist });
   // keep the real size only while the shape is still the rectangle made from it
   t.size = ed.size;
   if (!realSize({ ...t, placement: $('#placement').value })) delete t.size;
@@ -309,7 +335,7 @@ function saveEditorBase() {
   refreshAll();
   if (enclosed) toast('Saved, but check it: ' + enclosed);
   else if (legalSpots(t.id) === 0) {
-    const bits = [wall.length ? 'its wall side' : '', zoneStrict ? 'its “must stay inside” area' : ''].filter(Boolean).join(' and ');
+    const bits = [wall.length ? 'its wall side' : '', zoneStrict ? 'its “must stay inside” area' : '', room ? 'its space to keep clear' : ''].filter(Boolean).join(' and ');
     toast(`Heads up: there’s no checked position on the current floor “${name}” can fit with ${bits}. Check the area touches a wall, or loosen a rule.`);
   } else toast(n ? `Saved. ${n} placed unit${n > 1 ? 's' : ''} no longer fit the new rules and went back to your objects list.` : lastStarterMessage || `“${name}” saved to your objects`);
 }

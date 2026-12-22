@@ -129,6 +129,23 @@ function drawDanger(ro, x, y) {
   for (const [a, b, c, d] of ro.dangerEdges) { g.moveTo((x + a) * px, (y + b) * px); g.lineTo((x + c) * px, (y + d) * px); }
   g.stroke(); g.setLineDash([]);
 }
+// Space to keep clear: a light fill and a thin dashed blue-grey line. The floor is white in both looks.
+const ROOM_LINE = '#4d6d8f', ROOM_FILL = 'rgba(95,128,166,.13)';
+function drawRoom(ro, x, y) {
+  if (!ro.room.length) return;
+  const px = PX, { cols, rows } = state.grid;
+  g.fillStyle = ROOM_FILL;
+  for (const [dx, dy] of ro.room) {
+    const ax = x + dx, ay = y + dy;
+    if (ax >= 0 && ay >= 0 && ax < cols && ay < rows) g.fillRect(ax * px, ay * px, px, px);
+  }
+  g.beginPath();
+  for (const [a, b, c, d] of ro.roomEdges) { g.moveTo((x + a) * px, (y + b) * px); g.lineTo((x + c) * px, (y + d) * px); }
+  // a pale line under the dashes keeps it visible where it runs over a wall
+  g.lineWidth = Math.max(2.5, px / 7); g.strokeStyle = 'rgba(255,255,255,.75)'; g.stroke();
+  g.lineWidth = Math.max(1.2, px / 14); g.strokeStyle = ROOM_LINE; g.setLineDash([Math.max(4, px / 3), Math.max(3, px / 4)]); g.stroke();
+  g.setLineDash([]);
+}
 // Largest clear rectangle (dashed blue) and, when zones exist, the largest in each zone (zone colour)
 function drawClearArea(sp) {
   const px = PX, cs = state.grid.cellSize;
@@ -263,6 +280,8 @@ function drawObjects(G, px, o) {
       for (const c of list) { const x = c % cols; g.fillRect(x * px, (c - x) / cols * px, px, px); }
     }
     const items = o.items;
+    // on screen for what is selected, or everything with the View switch; on the sheet always
+    for (const it of items) if (o.access || !o.interactive || it.it.id === ui.selected || selection.has(it.it.id)) drawRoom(it.ro, it.x, it.y);
     for (const it of items) if (it.ro.danger.length) drawDanger(it.ro, it.x, it.y);
     if (o.access) for (const it of items) drawZone(it.ro, it.x, it.y, it.t.color);
     for (const it of items) {
@@ -328,6 +347,7 @@ function drawOverlays() {
   const gh = ui.drag && ui.drag.moved ? ui.drag : ui.placing && ui.placing.hasPos ? ui.placing : null;
   if (gh) {
     const it = instById(gh.id), t = typeById(it.typeId), ro = getRots(t)[gh.r];
+    drawRoom(ro, gh.x, gh.y);
     if (ro.danger.length) drawDanger(ro, gh.x, gh.y);
     drawZone(ro, gh.x, gh.y, gh.ok ? '#16a34a' : '#dc2626');
     drawShape(t, ro, gh.x, gh.y, { alpha: 0.65, stroke: gh.ok ? '#15803d' : '#dc2626', lw: 2.5, dash: [5, 3] });

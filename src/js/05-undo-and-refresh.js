@@ -90,7 +90,7 @@ function evalFor(map) {
 
 const measurable = ev => !ev.isDraft && ev.jobs.some(j => j.total !== undefined) && !ev.blocked && ev.jobs.every(j => j.empty || j.total !== undefined);
 // Everything except object positions that changes an evaluation (used to cache saved-layout figures)
-const modelKey = () => ui.baseVer + JSON.stringify([state.types.map(t => [t.id, t.rev, t.qty, t.rotate, t.zoneId, t.zoneStrict]),
+const modelKey = () => ui.baseVer + JSON.stringify([state.types.map(t => [t.id, t.rev, t.qty, t.rotate, t.zoneId, t.zoneStrict, t.clear]),
   state.jobs.map(j => [j.freq, j.loop, j.steps]), state.rules, state.settings, state.zones.length]);
 const snapCache = new Map();
 function evalNow() {

@@ -21,14 +21,15 @@ function CORE() {
     return out;
   }
   // Unique rotations of a shape (+ its work zone, wall-side and danger cells), normalised so the body starts at 0,0
-  function buildRots(cells, access, allowRotate, wall, danger) {
+  // `room` is space to keep clear (boards, doors, lifting): just floor, not a hazard, so people may walk through it
+  function buildRots(cells, access, allowRotate, wall, danger, room) {
     const out = [], seen = new Set();
-    let c = cells.map(p => p.slice()), a = access.map(p => p.slice()), w = (wall || []).map(p => p.slice()), d = (danger || []).map(p => p.slice());
+    let c = cells.map(p => p.slice()), a = access.map(p => p.slice()), w = (wall || []).map(p => p.slice()), d = (danger || []).map(p => p.slice()), m = (room || []).map(p => p.slice());
     const nRot = allowRotate ? 4 : 1;
     for (let r = 0; r < nRot; r++) {
       if (r > 0) {
         c = c.map(([x, y]) => [-y, x]); a = a.map(([x, y]) => [-y, x]);
-        w = w.map(([x, y]) => [-y, x]); d = d.map(([x, y]) => [-y, x]);
+        w = w.map(([x, y]) => [-y, x]); d = d.map(([x, y]) => [-y, x]); m = m.map(([x, y]) => [-y, x]);
       }
       let mx = Infinity, my = Infinity;
       for (const [x, y] of c) { if (x < mx) mx = x; if (y < my) my = y; }
@@ -40,7 +41,8 @@ function CORE() {
       const block = new Set(cc.concat(ww, explicit ? aa : []).map(([x, y]) => x + ',' + y));
       const dd = d.map(([x, y]) => [x - mx, y - my]).filter(([x, y]) => !block.has(x + ',' + y));
       if (!explicit) aa = perimeter(cc);
-      const key = JSON.stringify([cc.slice().sort(cmp), aa.slice().sort(cmp), ww.slice().sort(cmp), dd.slice().sort(cmp)]);
+      const mm = m.map(([x, y]) => [x - mx, y - my]);
+      const key = JSON.stringify([cc.slice().sort(cmp), aa.slice().sort(cmp), ww.slice().sort(cmp), dd.slice().sort(cmp), mm.slice().sort(cmp)]);
       if (seen.has(key)) continue;
       seen.add(key);
       let wd = 0, ht = 0;
@@ -61,7 +63,7 @@ function CORE() {
         for (const [x, y] of dd) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
         dbox = [x0, y0, x1 + 1, y1 + 1];
       }
-      out.push({ cells: cc, access: aa, w: wd, h: ht, explicit, stand, wall: ww, danger: dd, dbox });
+      out.push({ cells: cc, access: aa, w: wd, h: ht, explicit, stand, wall: ww, danger: dd, dbox, room: mm });
     }
     return out;
   }
@@ -81,6 +83,24 @@ function CORE() {
     const occ = new Int32Array(N).fill(-1);
     const dcnt = new Int32Array(N);          // how many placed objects' danger zones cover each cell
     const ST = new Uint8Array(n);            // stamped flag (keeps danger counts balanced)
+    // Space to keep clear. Nothing is counted when no object has any, so those searches run as they always did.
+    const anyRoom = P.types.some(t => t.rots.some(r => r.room && r.room.length));
+    const rcnt = new Int32Array(anyRoom ? N : 0);     // how many placed objects need each cell kept clear
+    const bodies = new Int32Array(anyRoom ? N : 0);   // how many placed bodies are on each cell (doors aside)
+    // Real floor, inside the room. A door in a wall counts, a window or a closed door does not.
+    const isFloor = k => {
+      const v = (P.baseCells || P.cells)[k];
+      if (v === 1 || v === 3 || v === 4) return true;
+      const o = P.openOwner ? P.openOwner[k] : -1;
+      return o >= 0 && !!P.types[P.instances[o].t].passage;
+    };
+    function roomOnFloor(ro, x, y) {
+      for (const [dx, dy] of ro.room) {
+        const ax = x + dx, ay = y + dy;
+        if (ax < 0 || ay < 0 || ax >= cols || ay >= rows || !isFloor(ay * cols + ax)) return false;
+      }
+      return true;
+    }
     const X = new Int32Array(n), Y = new Int32Array(n), R = new Int32Array(n);
     const PL = new Uint8Array(n), PIN = new Uint8Array(n);
     inst.forEach((it, i) => {
@@ -102,7 +122,7 @@ function CORE() {
       const ty = P.types[inst[i].t], ro = ty.rots[r];
       if (!ro || x < 0 || y < 0 || x + ro.w > cols || y + ro.h > rows) return 'bounds';
       const zm = ty.zoneMust ? ty.zone : 0;
-      let inDanger = false;
+      let inDanger = false, inRoom = false;
       // Only for a search: keepWalksClear stops anything it may move putting its exclusion zone on a walkway (4) or
       // keep-clear area (3). Pinned objects stay where they are, so they are let off.
       const clearOfWalks = P.keepWalksClear && !(inst[i].pinned && inst[i].placed);
@@ -114,9 +134,15 @@ function CORE() {
         const o = occ[k];
         if (o !== -1 && o !== i) return 'overlap';
         if (dcnt[k]) inDanger = true;
+        if (anyRoom && !ty.inWall && rcnt[k]) inRoom = true;
       }
       if (ro.wall.length && !wallOK(ro, x, y)) return 'wall';
       if (inDanger) return 'danger';
+      if (inRoom) return 'room';
+      if (anyRoom && ro.room.length) {
+        if (!roomOnFloor(ro, x, y)) return 'room';
+        for (const [dx, dy] of ro.room) if (bodies[(y + dy) * cols + x + dx]) return 'room';
+      }
       for (const [dx, dy] of ro.danger) {
         const ax = x + dx, ay = y + dy;
         if (ax < 0 || ay < 0 || ax >= cols || ay >= rows) continue;
@@ -140,12 +166,13 @@ function CORE() {
             if ((ty.inWall ? !P.baseCells || P.baseCells[k] !== 2 : !placeable[k]) || (P.openOwner && P.openOwner[k] >= 0 && P.instances[P.openOwner[k]].t !== t) || (zm && zl[k] !== zm)) { ok = false; break; }
           }
           if (ok && ro.wall.length && !wallOK(ro, x, y)) ok = false;
+          if (ok && anyRoom && ro.room.length && !roomOnFloor(ro, x, y)) ok = false;
           if (ok) list.push(x, y, r);
         }
       });
       return (anc[t] = list);
     }
-    const constrained = t => { const ty = P.types[t]; return !!((ty.zoneMust && ty.zone) || ty.rots[0].wall.length); };
+    const constrained = t => { const ty = P.types[t]; return !!((ty.zoneMust && ty.zone) || ty.rots[0].wall.length || (anyRoom && ty.rots[0].room.length)); };
     // Fraction of a "prefer zone" object's body sitting outside its zone
     function zoneOut(i) {
       const ty = P.types[inst[i].t];
@@ -161,8 +188,18 @@ function CORE() {
       const on = val !== -1;
       if (on === !!ST[i]) return;
       ST[i] = on ? 1 : 0;
-      if (!ro.danger.length) return;
       const d = on ? 1 : -1;
+      if (anyRoom) {
+        const add = (list, cnt) => {
+          for (const [dx, dy] of list) {
+            const ax = x + dx, ay = y + dy;
+            if (ax >= 0 && ay >= 0 && ax < cols && ay < rows) cnt[ay * cols + ax] += d;
+          }
+        };
+        add(ro.room, rcnt);
+        if (!P.types[inst[i].t].inWall) add(ro.cells, bodies);
+      }
+      if (!ro.danger.length) return;
       for (const [dx, dy] of ro.danger) {
         const ax = x + dx, ay = y + dy;
         if (ax >= 0 && ay >= 0 && ax < cols && ay < rows) dcnt[ay * cols + ax] += d;
@@ -204,7 +241,7 @@ function CORE() {
       for (let i = 0; i < n; i++) if (PL[i] && !hasAccess(i)) { if (hasAccess(i, true)) return 'danger'; why = 'access'; }
       return why;
     }
-    function clearOcc() { occ.fill(-1); dcnt.fill(0); ST.fill(0); }
+    function clearOcc() { occ.fill(-1); dcnt.fill(0); ST.fill(0); rcnt.fill(0); bodies.fill(0); }
     function rebuildOcc() {
       clearOcc();
       for (let i = 0; i < n; i++) if (PL[i]) stamp(i, i);
@@ -1087,7 +1124,8 @@ function CORE() {
       for (let a = order.length - 1; a > 0; a--) { const b = rnd(a + 1); [order[a], order[b]] = [order[b], order[a]]; }
       // Most constrained first (fewest legal spots), then largest first
       const spots = i => isCon[i] ? ctx.anchors(ctx.inst[i].t).length : Infinity;
-      order.sort((a, b) => (spots(a) - spots(b)) || (rot(b, 0).cells.length - rot(a, 0).cells.length));
+      const size = i => rot(i, 0).cells.length + (rot(i, 0).room || []).length;
+      order.sort((a, b) => (spots(a) - spots(b)) || (size(b) - size(a)));
       for (const i of order) if (!placeOne(i)) return i;
       return -1;
     }
