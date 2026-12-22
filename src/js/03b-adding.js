@@ -1,0 +1,101 @@
+/* ---------- where a new object goes, and telling people where it went ---------- */
+// What SPOTS needs to know on top of buildP: which objects are doorways, and how much room to leave by one
+function doorFacts(P) {
+  P.doorReach = Math.max(1, Math.round(1 / state.grid.cellSize));
+  state.types.forEach((t, k) => (P.types[k].doorway = t.placement === 'wall' && (!!t.passage || !!(t.access || []).length)));
+  return P;
+}
+// Puts one waiting object in a sensible free spot. autoPlace (first free spot) is left for the examples and lessons
+function smartPlace(id) {
+  const P = doorFacts(buildP()), at = spots().spot(P, P.ids.indexOf(id));
+  if (!at) return false;
+  Object.assign(instById(id), at, { placed: true });
+  return true;
+}
+// "against the top wall", "in the bottom left corner", "near the middle of the floor"
+function spotWords(it) {
+  const ro = getRots(typeOf(it))[it.r], { cols, rows, cells } = state.grid;
+  const wall = (x, y) => x < 0 || y < 0 || x >= cols || y >= rows || cells[y * cols + x] === 0 || cells[y * cols + x] === 2;
+  const touches = (dx, dy) => ro.cells.some(([x, y]) => !ro.set.has((x + dx) + ',' + (y + dy)) && wall(it.x + x + dx, it.y + y + dy));
+  const v = touches(0, -1) ? 'top' : touches(0, 1) ? 'bottom' : '', h = touches(-1, 0) ? 'left' : touches(1, 0) ? 'right' : '';
+  if (v && h) return `in the ${v} ${h} corner`;
+  if (v || h) return `against the ${v || h} wall`;
+  let x0 = cols, x1 = 0, y0 = rows, y1 = 0;
+  cells.forEach((c, k) => { if (c === 1) { const x = k % cols, y = (k - x) / cols; x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); } });
+  const third = (at, lo, hi, a, b) => at < lo + (hi - lo) / 3 ? a : at > hi - (hi - lo) / 3 ? b : '';
+  const where = [third(it.y + ro.h / 2, y0, y1, 'top', 'bottom'), third(it.x + ro.w / 2, x0, x1, 'left', 'right')].filter(Boolean).join(' ');
+  return where ? `near the ${where} of the floor` : 'in the middle of the floor';
+}
+const byHand = it => typeOf(it).placement === 'wall' || typeOf(it).layer === 'building';
+const listNames = items => [...new Set(items.map(i => nameOf(i)))].map(n => { const k = items.filter(i => nameOf(i) === n).length; return k > 1 ? `${k} × ${n}` : n; }).join(', ');
+// Why these are waiting under Put aside
+function waitingWords(items) {
+  const own = items.filter(byHand), full = items.filter(i => !byHand(i)), out = [];
+  if (full.length) out.push(`${listNames(full)} did not fit on the floor, so ${full.length > 1 ? 'they are' : 'it is'} waiting under Put aside.`);
+  if (own.length) out.push(`${listNames(own)} ${own.length > 1 ? 'are' : 'is'} waiting under Put aside: you place doors, windows and other building parts yourself.`);
+  return out.join(' ');
+}
+// Select and light up what has just gone on the floor, and say where. Returns the words for the message
+function showAdded(placed, waiting) {
+  // anything still waiting from before stays in the note
+  const ids = [...new Set((ui.addNote ? ui.addNote.ids : []).concat(waiting.map(i => i.id)))].filter(id => instById(id) && !instById(id).placed);
+  ui.addNote = ids.length ? { ids } : null;
+  if (placed.length) {
+    const last = placed[placed.length - 1];
+    if (ui.mode === 'arrange' && !ui.preview) { ui.selected = last.id; selection = new Set([last.id]); }
+    flashItems(placed.map(i => i.id));
+  }
+  if (!placed.length) return waitingWords(waiting);
+  const where = [...new Set(placed.map(spotWords))], one = placed.length === 1;
+  // "1 of 2 Bike added" when the rest of the same kind are waiting
+  const same = waiting.filter(i => nameOf(i) === nameOf(placed[0])).length,
+    what = same && placed.every(i => nameOf(i) === nameOf(placed[0])) ? `${placed.length} of ${placed.length + same} ${nameOf(placed[0])}` : listNames(placed);
+  // it passed the same checks as a drag would, but walking there is a separate one: say so at once
+  const P = buildP(), shut = core.evaluate(P).unreachable.map(i => instById(P.ids[i])).filter(i => placed.includes(i));
+  return (shut.length ? `Nobody can walk to ${listNames(shut)} there: move it, or check the list. ` : '') + `${what} added${where.length === 1 ? ' ' + where[0] : ', now highlighted'}. Drag ${one ? 'it' : 'them'} to move ${one ? 'it' : 'them'}.`
+    + (waiting.length ? ' ' + waitingWords(waiting) : '');
+}
+let flashTimer = null;
+function flashItems(ids) {
+  ui.flash = ids;
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => { ui.flash = null; render(); }, 3000);
+  // after the caller has drawn: bring the last one into view if the floor is zoomed in past it
+  setTimeout(() => {
+    const it = instById(ids[ids.length - 1]), wrap = $('#canvasWrap');
+    if (!it || !it.placed) return;
+    const ro = getRots(typeOf(it))[it.r], x = it.x * ui.px, y = it.y * ui.px;
+    if (x < wrap.scrollLeft || y < wrap.scrollTop || x + ro.w * ui.px > wrap.scrollLeft + wrap.clientWidth || y + ro.h * ui.px > wrap.scrollTop + wrap.clientHeight)
+      wrap.scrollTo({ left: Math.max(0, x + ro.w * ui.px / 2 - wrap.clientWidth / 2), top: Math.max(0, y + ro.h * ui.px / 2 - wrap.clientHeight / 2) });
+  }, 0);
+}
+function drawFlash() {
+  if (!ui.flash || ui.preview) return;
+  g.save();
+  g.setLineDash([]);
+  g.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--on').trim();
+  for (const it of state.instances) {
+    if (!it.placed || !ui.flash.includes(it.id)) continue;
+    const ro = getRots(typeOf(it))[it.r], at = [it.x * ui.px - 6, it.y * ui.px - 6, ro.w * ui.px + 12, ro.h * ui.px + 12];
+    g.globalAlpha = 0.3; g.lineWidth = 9; g.strokeRect(...at);
+    g.globalAlpha = 1; g.lineWidth = 2; g.strokeRect(...at);
+  }
+  g.restore();
+}
+// The amber note above the floor for things that are waiting. It goes when they have been placed or it is closed
+function renderPlaceNote() {
+  const el = $('#placeNote'), note = ui.addNote;
+  const left = note ? note.ids.map(instById).filter(i => i && !i.placed) : [];
+  if (note && !left.length) ui.addNote = null;
+  el.classList.toggle('hidden', !left.length || !!ui.preview);
+  if (!left.length) return;
+  $('#placeNoteText').textContent = waitingWords(left);
+  $('#placeByHand').textContent = left.length > 1 ? `Place ${nameOf(left[0])} by hand` : 'Place it by hand';
+}
+function placeByHand() {
+  const it = ui.addNote && ui.addNote.ids.map(instById).find(i => i && !i.placed);
+  if (!it) return;
+  ui.selected = it.id;
+  startPlacing(it.typeId);
+  if (ui.placing) { ui.placing.id = it.id; toast(`Click the floor to put ${nameOf(it)} down. R turns it.`); }
+}

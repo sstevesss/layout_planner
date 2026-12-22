@@ -124,7 +124,7 @@
         <li>Drag to move. <kbd>R</kbd> rotates, <kbd>P</kbd> pins it in place, <kbd>Delete</kbd> puts it aside.</li>
         <li>Pin fixed things like doors so they stay where they are.</li>
       </ol>
-      <div class="btnrow"><button class="btn" id="btnPlaceAll" title="Drop every unplaced object into the first valid spot">Place all for me</button><button class="btn primary" id="btnSaveBefore"><svg class="ic"><use href="#i-camera"/></svg>Save as ‘Before’</button></div>
+      <div class="btnrow"><button class="btn" id="btnPlaceAll" title="Put every waiting object in a free spot, against the walls first">Place all for me</button><button class="btn primary" id="btnSaveBefore"><svg class="ic"><use href="#i-camera"/></svg>Save as ‘Before’</button></div>
       <div class="sub">Saving a ‘Before’ lets you print a before-and-after later. Starting from scratch? Use Place all, then skip to Improve.</div>
     </section>
     <!-- ===== Step 2/3: Objects ===== -->
@@ -196,7 +196,7 @@
     <div id="scoreStrip" class="plate">
       <div class="metric"><span id="mWalkL">Walking per shift</span><b id="mWalk">–</b></div>
       <div class="metric"><span>Largest clear area</span><b id="mClear">–</b></div>
-      <div class="metric"><span>Objects placed</span><b id="mPlaced">–</b></div>
+      <button class="metric" id="mPlacedBtn" type="button" disabled><span>Objects placed</span><b id="mPlaced">–</b></button>
       <div class="stripacts">
       <button class="btn" id="warnBtn" type="button" title="See what was checked, and anything to fix"></button>
       <button class="btn" id="btnScore" type="button" title="All the figures for this layout" aria-haspopup="true">Figures<svg class="ic"><use href="#i-caret"/></svg></button>
@@ -204,6 +204,7 @@
       <div id="scorePop" class="hidden"><h3>Figures for this layout</h3><div id="stats"></div><div class="warns" id="warns"></div></div>
     </div>
     <div id="tabBar" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="tabText"></span><div class="spacer"></div><button class="btn" id="tabUse" type="button">Use that version</button><button class="btn primary" id="tabCopy" type="button">Keep mine as a copy</button></div>
+    <div id="placeNote" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="placeNoteText"></span><div class="spacer"></div><button class="btn sm" id="placeByHand" type="button">Place it by hand</button><button class="iconbtn" id="placeNoteClose" type="button" aria-label="Close this note" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button></div>
     <div id="toolbar" class="plate">
       <div class="seg" id="modeSeg"><button data-mode="arrange" type="button" title="Select, drag and turn objects"><svg class="ic"><use href="#i-move"/></svg><span>Move objects</span></button><button data-mode="paint" type="button" title="Paint floor, walls and walkways"><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button></div>

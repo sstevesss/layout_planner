@@ -100,6 +100,12 @@ details summary{cursor:pointer;color:var(--soft);font-size:13px;margin-top:10px}
 #scorePop{position:absolute;right:8px;top:calc(100% + 6px);width:370px;max-width:calc(100vw - 30px);max-height:60vh;overflow:auto;background:var(--panel);border:1px solid var(--line);box-shadow:var(--lift);z-index:30;padding:14px 16px;border-radius:14px}
 .stat{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
 .warns{margin-top:8px}.warns>*{display:block;width:100%;text-align:left;border:0;background:var(--warnbg);color:var(--warn);border-radius:9px;padding:7px 10px;margin-top:5px;font-size:12.5px}.warns .click{cursor:pointer}.warns u{margin-left:5px;font-weight:600}
+#placeNote{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 9px 8px 16px;border-radius:14px;background:var(--warnbg);color:var(--warn);border:1px solid var(--warnline)}
+#placeNote>span{flex:1 1 220px}#placeNote>.spacer{display:none}#placeNote .btn{color:var(--ink)}#placeNote .iconbtn{color:var(--warn)}
+button.metric{border:0;background:none;padding:0;margin:0;text-align:left;border-radius:6px}button.metric:disabled{opacity:1;cursor:default}
+button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.waits b{text-decoration:underline}
+#previewBanner.part{background:var(--warnbg);border-color:var(--warnline)}
+#persistent .row{margin-top:8px}#persistent .btn{color:var(--ink)}#persistent p{margin:0 0 6px}
 #previewBanner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 9px 8px 16px;border-radius:14px;background:var(--plate);border:1px solid var(--on)}
 /* it takes the toolbar's place, so the floor keeps its size */
 #previewBanner:not(.hidden){min-height:50px}#previewBanner:not(.hidden)+#toolbar{display:none}
@@ -379,7 +385,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
         <li>Drag to move. <kbd>R</kbd> rotates, <kbd>P</kbd> pins it in place, <kbd>Delete</kbd> puts it aside.</li>
         <li>Pin fixed things like doors so they stay where they are.</li>
       </ol>
-      <div class="btnrow"><button class="btn" id="btnPlaceAll" title="Drop every unplaced object into the first valid spot">Place all for me</button><button class="btn primary" id="btnSaveBefore"><svg class="ic"><use href="#i-camera"/></svg>Save as ‘Before’</button></div>
+      <div class="btnrow"><button class="btn" id="btnPlaceAll" title="Put every waiting object in a free spot, against the walls first">Place all for me</button><button class="btn primary" id="btnSaveBefore"><svg class="ic"><use href="#i-camera"/></svg>Save as ‘Before’</button></div>
       <div class="sub">Saving a ‘Before’ lets you print a before-and-after later. Starting from scratch? Use Place all, then skip to Improve.</div>
     </section>
     <!-- ===== Step 2/3: Objects ===== -->
@@ -451,7 +457,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     <div id="scoreStrip" class="plate">
       <div class="metric"><span id="mWalkL">Walking per shift</span><b id="mWalk">–</b></div>
       <div class="metric"><span>Largest clear area</span><b id="mClear">–</b></div>
-      <div class="metric"><span>Objects placed</span><b id="mPlaced">–</b></div>
+      <button class="metric" id="mPlacedBtn" type="button" disabled><span>Objects placed</span><b id="mPlaced">–</b></button>
       <div class="stripacts">
       <button class="btn" id="warnBtn" type="button" title="See what was checked, and anything to fix"></button>
       <button class="btn" id="btnScore" type="button" title="All the figures for this layout" aria-haspopup="true">Figures<svg class="ic"><use href="#i-caret"/></svg></button>
@@ -459,6 +465,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
       <div id="scorePop" class="hidden"><h3>Figures for this layout</h3><div id="stats"></div><div class="warns" id="warns"></div></div>
     </div>
     <div id="tabBar" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="tabText"></span><div class="spacer"></div><button class="btn" id="tabUse" type="button">Use that version</button><button class="btn primary" id="tabCopy" type="button">Keep mine as a copy</button></div>
+    <div id="placeNote" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="placeNoteText"></span><div class="spacer"></div><button class="btn sm" id="placeByHand" type="button">Place it by hand</button><button class="iconbtn" id="placeNoteClose" type="button" aria-label="Close this note" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button></div>
     <div id="toolbar" class="plate">
       <div class="seg" id="modeSeg"><button data-mode="arrange" type="button" title="Select, drag and turn objects"><svg class="ic"><use href="#i-move"/></svg><span>Move objects</span></button><button data-mode="paint" type="button" title="Paint floor, walls and walkways"><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button></div>
@@ -2029,6 +2036,255 @@ function CORE() {
   }
   return { UNREACH, buildRots, makeCtx, validate, evaluate, pathsFrom, optimise, legsOf, walkModel, trueDist, dial, agentValid, reachCheck, spaceEval, largestRect };
 }
+/* ===================== WHERE THINGS GO, AND WHAT IS IN THE WAY =====================
+   Like CORE, self-contained: its source is also used in the Web Worker. Everything here gives the same answer
+   every time (no Math.random). It only asks CORE whether a spot is allowed; it has no rules of its own about that. */
+function SPOTS(core) {
+  const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  // How far each square is from a wall (1 = next to one), and which squares are in front of or beside a doorway
+  function terrain(ctx) {
+    const { cols, rows, N, isWall, P } = ctx;
+    const dist = new Int32Array(N).fill(-1), q = [];
+    for (let i = 0; i < N; i++) {
+      if (isWall[i]) continue;
+      const x = i % cols, y = (i - x) / cols;
+      if (SIDES.some(([dx, dy]) => { const a = x + dx, b = y + dy; return a < 0 || b < 0 || a >= cols || b >= rows || isWall[b * cols + a]; })) { dist[i] = 1; q.push(i); }
+    }
+    for (let h = 0; h < q.length; h++) {
+      const i = q[h], x = i % cols, y = (i - x) / cols;
+      for (const [dx, dy] of SIDES) {
+        const a = x + dx, b = y + dy, k = b * cols + a;
+        if (a >= 0 && b >= 0 && a < cols && b < rows && !isWall[k] && dist[k] < 0) { dist[k] = dist[i] + 1; q.push(k); }
+      }
+    }
+    // doorways: door objects, and gaps painted in a wall
+    const reach = Math.max(1, P.doorReach | 0), door = new Uint8Array(N);
+    const mark = (x, y) => { for (let b = Math.max(0, y - reach); b <= Math.min(rows - 1, y + reach); b++) for (let a = Math.max(0, x - reach); a <= Math.min(cols - 1, x + reach); a++) door[b * cols + a] = 1; };
+    for (let i = 0; i < ctx.n; i++) if (ctx.PL[i] && P.types[ctx.inst[i].t].doorway) for (const [dx, dy] of ctx.rotOf(i).cells) mark(ctx.X[i] + dx, ctx.Y[i] + dy);
+    for (let y = 1; y + 1 < rows; y++) for (let x = 1; x + 1 < cols; x++) {
+      const k = y * cols + x;
+      if (!isWall[k] && ((isWall[k - 1] && isWall[k + 1]) || (isWall[k - cols] && isWall[k + cols]))) mark(x, y);
+    }
+    return { dist, door };
+  }
+  // The side people use it from, as one step [dx,dy], or null when any side will do
+  function front(ro) {
+    if (!ro.explicit) return null;
+    const mid = list => list.reduce((s, p) => [s[0] + p[0] / list.length, s[1] + p[1] / list.length], [0, 0]);
+    const a = mid(ro.access), b = mid(ro.cells), dx = a[0] - b[0], dy = a[1] - b[1];
+    if (Math.abs(dx) < 1e-9 && Math.abs(dy) < 1e-9) return null;
+    return Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
+  }
+  // Every spot CORE allows object i (which must not be stamped), best first. `shake` varies the order between attempts
+  function candidates(ctx, i, ground, shake) {
+    const { cols, rows, P, occ, isWall, zl, X, Y } = ctx, t = ctx.inst[i].t, ty = P.types[t];
+    const gap = Math.max(1, (P.walk && P.walk.k) | 0), out = [];
+    const near = [];
+    for (const r of P.rules || []) {
+      const other = r.a === t ? r.b : r.b === t ? r.a : -1;
+      if (other < 0) continue;
+      const list = [];
+      for (let j = 0; j < ctx.n; j++) if (j !== i && ctx.PL[j] && ctx.inst[j].t === other) list.push(j);
+      if (list.length) near.push({ kind: r.kind, d: r.d, list });
+    }
+    const solid = (x, y) => x < 0 || y < 0 || x >= cols || y >= rows || isWall[y * cols + x] ? 2 : occ[y * cols + x] !== -1 ? 1 : 0;
+    ty.rots.forEach((ro, r) => {
+      const body = new Set(ro.cells.map(([x, y]) => x + ',' + y)), f = front(ro), edges = [];
+      for (const [x, y] of ro.cells) for (const [dx, dy] of SIDES) if (!body.has((x + dx) + ',' + (y + dy)))
+        edges.push({ x, y, dx, dy, back: !!f && dx === -f[0] && dy === -f[1], front: !!f && dx === f[0] && dy === f[1] });
+      for (let y = 0; y + ro.h <= rows; y++) for (let x = 0; x + ro.w <= cols; x++) {
+        if (!ctx.fits(i, x, y, r)) continue;
+        let score = 0;
+        // backs and sides against walls and each other; no slivers too narrow to walk down
+        for (const e of edges) {
+          if (e.front) continue;
+          let ax = x + e.x + e.dx, ay = y + e.y + e.dy;
+          const at = solid(ax, ay);
+          if (at === 2) score += e.back ? 6 : 3;
+          else if (at === 1) score += 2;
+          else for (let k = 1; k < gap; k++) if (solid(ax + e.dx * k, ay + e.dy * k)) { score -= 2; break; }
+        }
+        // operator space looks into the room
+        if (f) {
+          let room = 0;
+          for (let k = 1; k <= 8; k++) { const [ax, ay] = ro.access[0]; if (solid(x + ax + f[0] * k, y + ay + f[1] * k)) break; room++; }
+          score += room * 0.25;
+        }
+        let far = 0, out1 = 0, door = 0;
+        for (const [dx, dy] of ro.cells) {
+          const k = (y + dy) * cols + x + dx;
+          far += Math.max(0, ground.dist[k] - 1);
+          if (ty.zone && zl[k] !== ty.zone) out1++;
+          if (ground.door[k]) door = 1;
+        }
+        score -= 4 * far / ro.cells.length;
+        score -= 100 * out1 / ro.cells.length + 200 * door;
+        for (const rule of near) {
+          let best = Infinity;
+          for (const j of rule.list) {
+            const o = ctx.rotOf(j);
+            const gx = Math.max(0, x - (X[j] + o.w), X[j] - (x + ro.w)), gy = Math.max(0, y - (Y[j] + o.h), Y[j] - (y + ro.h));
+            best = Math.min(best, Math.hypot(gx, gy));
+          }
+          if (rule.kind === 'near') score -= 2 * best + 20 * Math.max(0, best - rule.d);
+          else score -= 20 * Math.max(0, rule.d - best);
+        }
+        if (shake) score += shake() * 6;
+        out.push([score, x, y, r]);
+      }
+    });
+    return out.sort((a, b) => b[0] - a[0] || a[3] - b[3] || a[2] - b[2] || a[1] - b[1]);
+  }
+  const model = ctx => core.walkModel(ctx);
+  const stuck = ctx => new Set(core.reachCheck(ctx, model(ctx)).unreachable);
+  /* Puts object i on the best spot that leaves it, and everything that could be used before, still usable.
+     Returns false (and places nothing) if there is none. strict: it must also be possible to walk there. */
+  function put(ctx, i, ground, strict, shake) {
+    const ok = [];
+    for (let j = 0; j < ctx.n; j++) if (j !== i && ctx.PL[j] && ctx.hasAccess(j)) ok.push(j);
+    const was = stuck(ctx);
+    let fallback = null, tried = 0;
+    for (const [, x, y, r] of candidates(ctx, i, ground, shake)) {
+      ctx.X[i] = x; ctx.Y[i] = y; ctx.R[i] = r; ctx.PL[i] = 1; ctx.stamp(i, i);
+      if (ctx.hasAccess(i) && ok.every(j => ctx.hasAccess(j))) {
+        if ([...stuck(ctx)].every(j => was.has(j))) return true;
+        if (!fallback) fallback = [x, y, r];
+        tried++;
+      }
+      ctx.stamp(i, -1); ctx.PL[i] = 0;
+      if (tried >= (strict ? 40 : 60)) break;
+    }
+    if (strict || !fallback) return false;
+    [ctx.X[i], ctx.Y[i], ctx.R[i]] = fallback; ctx.PL[i] = 1; ctx.stamp(i, i);
+    return true;
+  }
+  // The spot for one new object. Nothing else moves
+  function spot(P, i) {
+    for (const keep of [true, false]) {
+      const Q = { ...P, keepWalksClear: keep, instances: P.instances.map((it, k) => k === i ? { ...it, placed: false } : it) };
+      const ctx = core.makeCtx(Q);
+      if (put(ctx, i, terrain(ctx), false)) return { x: ctx.X[i], y: ctx.Y[i], r: ctx.R[i] };
+    }
+    return null;
+  }
+
+  /* ---------- what is in the way, after a search has found nothing ---------- */
+  const held = it => it.pinned && it.placed;
+  const toPlace = P => P.instances.map((it, i) => i).filter(i => !P.instances[i].optional && !held(P.instances[i]));
+  // the same problem with everything that may move taken off the floor
+  const cleared = P => ({ ...P, instances: P.instances.map(it => held(it) ? it : { ...it, placed: false }) });
+  // Is there any spot at all for object i with nothing but the fixed things on the floor?
+  function canStand(P, i) {
+    const ctx = core.makeCtx(cleared(P));
+    return put(ctx, i, terrain(ctx), true);
+  }
+  // Why there is none: the first requirement, added one at a time, that leaves no spot
+  function whyNot(P, i) {
+    const bare = { ...P, instances: [{ ...P.instances[i], placed: false, pinned: false }], rules: [], openOwner: null, cells: P.baseCells || P.cells };
+    const t = P.instances[i].t, ty = P.types[t];
+    const found = (patch, needWall, needAccess, needReach, needRoom) => {
+      // `room` (space to keep clear round it) is only asked for once everything before it has been met
+      const type = { ...ty, ...patch, rots: ty.rots.map(ro => ({ ...ro, wall: needWall ? ro.wall : [], room: needRoom ? ro.room : [] })) };
+      const Q = { ...bare, types: P.types.map((x, k) => k === t ? type : x) }, ctx = core.makeCtx(Q);
+      for (let r = 0; r < type.rots.length; r++) for (let y = 0; y < ctx.rows; y++) for (let x = 0; x < ctx.cols; x++) {
+        if (!ctx.fits(0, x, y, r)) continue;
+        if (!needAccess) return true;
+        ctx.X[0] = x; ctx.Y[0] = y; ctx.R[0] = r; ctx.PL[0] = 1; ctx.stamp(0, 0);
+        const good = ctx.hasAccess(0) && (!needReach || !core.reachCheck(ctx, model(ctx)).unreachable.length);
+        ctx.stamp(0, -1); ctx.PL[0] = 0;
+        if (good) return true;
+      }
+      return false;
+    };
+    const anywhere = { zoneMust: false };
+    if (!found(anywhere, false, false, false)) {
+      let x0 = P.cols, y0 = P.rows, x1 = -1, y1 = -1;
+      for (let k = 0; k < P.cells.length; k++) if (P.cells[k] === 1) { const x = k % P.cols, y = (k - x) / P.cols; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      return ty.inWall || ty.rots.some(ro => ro.w <= x1 - x0 + 1 && ro.h <= y1 - y0 + 1) ? 'floor' : 'bigger';
+    }
+    if (!found({}, false, false, false)) return 'zone';
+    if (!found({}, true, false, false)) return 'wall';
+    if (!found({}, true, true, false)) return 'access';
+    if (!found({}, true, true, false, true)) return 'room';
+    if (!found({}, true, true, true, true)) return 'reach';
+    return 'fixed';
+  }
+  /* Tries to get everything in, packing against the walls, for up to `ms`. Returns the best attempt:
+     the most objects, then the most floor covered. Each new attempt puts what was left out first.
+     The first attempt is finished however long it takes, unless `limit` says when to give up altogether. */
+  function pack(P, ms, limit) {
+    const t0 = Date.now(), want = toPlace(P), base = cleared(P), ctx = core.makeCtx(base);
+    let seed = 1;
+    const rnd = () => ((seed = (seed * 48271) % 2147483647) / 2147483647);
+    const size = i => ctx.P.types[ctx.inst[i].t].rots[0].cells.length;
+    const hard = i => { const ty = P.types[ctx.inst[i].t]; return (ty.zoneMust ? 1 : 0) + (ty.rots[0].wall.length ? 1 : 0) + ((ty.rots[0].room || []).length ? 1 : 0); };
+    let order = want.slice().sort((a, b) => hard(b) - hard(a) || size(b) - size(a) || a - b), best = null;
+    for (let attempt = 0; attempt < 500; attempt++) {
+      ctx.clearOcc();
+      for (let i = 0; i < ctx.n; i++) { ctx.PL[i] = held(base.instances[i]) ? 1 : 0; if (ctx.PL[i]) ctx.stamp(i, i); }
+      const ground = terrain(ctx), left = [];
+      let area = 0, cut = false;
+      for (const i of order) {
+        if (Date.now() - t0 > (best ? ms : limit || Infinity)) { cut = true; break; }
+        if (put(ctx, i, ground, true, attempt ? rnd : null)) area += size(i);
+        else left.push(i);
+      }
+      if (cut) break;
+      const n = want.length - left.length;
+      if (!best || n > best.n || (n === best.n && area > best.area))
+        best = { n, area, total: want.length, left: left.slice(), X: Array.from(ctx.X), Y: Array.from(ctx.Y), R: Array.from(ctx.R), PL: Array.from(ctx.PL) };
+      if (!left.length || Date.now() - t0 > ms) break;
+      const rest = order.filter(i => !left.includes(i));
+      // what didn't fit goes first next time, and the others change places now and then
+      for (let k = rest.length - 1; k > 0; k--) if (rnd() < 0.3) { const j = Math.floor(rnd() * (k + 1)); [rest[k], rest[j]] = [rest[j], rest[k]]; }
+      order = left.concat(rest);
+    }
+    return best;
+  }
+  /* The changes that would let everything in. `tries` come from the page: { id, patch } where patch is
+     { k } a narrower walkway, { free: [type] } areas no longer "must", { unpin: [instance] }, { paint: true },
+     { bare: [type] } without the space they keep clear */
+  function relax(P, patch) {
+    return {
+      ...P,
+      walk: patch.k ? { ...P.walk, k: patch.k } : P.walk,
+      types: patch.free ? P.types.map((ty, t) => patch.free.includes(t) ? { ...ty, zoneMust: false } : ty)
+        : patch.bare ? P.types.map((ty, t) => patch.bare.includes(t) ? { ...ty, rots: ty.rots.map(ro => ({ ...ro, room: [] })) } : ty) : P.types,
+      instances: patch.unpin ? P.instances.map((it, i) => patch.unpin.includes(i) ? { ...it, pinned: false, placed: false } : it) : P.instances,
+      cells: patch.paint ? P.cells.map(v => v === 3 ? 1 : v) : P.cells,
+      baseCells: patch.paint && P.baseCells ? P.baseCells.map(v => v === 3 ? 1 : v) : P.baseCells,
+    };
+  }
+  // Looks, in order: objects that can't go anywhere; how many can be got in; a setting that keeps the rest out
+  function explain(P, tries, ms) {
+    const t0 = Date.now(), budget = ms || 2600, want = toPlace(P);
+    const impossible = [], seen = new Set();
+    for (const i of want) {
+      const t = P.instances[i].t;
+      if (seen.has(t)) continue;
+      seen.add(t);
+      if (canStand(P, i)) continue;
+      const why = whyNot(P, i), mine = { i, why, fixes: [] };
+      for (const fix of tries) {
+        if (Date.now() - t0 > budget) break;
+        if (canStand(relax(P, fix.patch), i)) { mine.fixes.push(fix.id); break; }
+      }
+      impossible.push(mine);
+    }
+    if (impossible.length) return { impossible };
+    const best = pack(P, budget * 0.45), fixes = [];
+    if (best && best.left.length) for (const fix of tries) {
+      const spare = budget - (Date.now() - t0);
+      if (spare < 150 || fixes.length === 2) break;
+      const got = pack(relax(P, fix.patch), Math.min(350, spare), spare);
+      if (got && !got.left.length) fixes.push(fix.id);
+    }
+    return { impossible, best, fixes };
+  }
+  return { spot, explain, pack, canStand, whyNot, relax, terrain, candidates };
+}
+let spotsLib = null;
+const spots = () => spotsLib || (spotsLib = SPOTS(core));
 /* ===================== APP / UI ===================== */
 'use strict';
 const core = CORE();
@@ -2080,7 +2336,7 @@ const ui = {
   showPlan: true, selected: null, hoverId: null, drag: null, placing: null, painting: null, rect: null,
   preview: null, results: null, worker: null, lastEval: null, baseVer: 0,
   bgTool: null, calPts: [], calMouse: null, bgDrag: null, bgImg: null, bgSrc: null, snapStats: {}, currentTotal: null,
-  showClear: false, current: null, step: 1, askedBefore: false, lastApplied: 0, lastMoved: 0
+  showClear: false, flash: null, addNote: null, none: null, effortOnce: null, current: null, step: 1, askedBefore: false, lastApplied: 0, lastMoved: 0
 };
 const AISLES = [0, 0.5, 0.6, 0.75, 0.9, 1, 1.2, 1.5, 1.8, 2, 2.5, 3];
 /* ---------- state helpers ---------- */
@@ -2156,19 +2412,13 @@ function syncInstances(t, placeNew = true) {
 }
 function starterPlace(items) {
   if (!items.length) return;
-  let placed = 0,
-    waiting = 0;
+  const placed = [],
+    waiting = [];
   for (const it of items) {
-    const t = typeOf(it);
-    it.pinned = !!t.defaultFixed;
-    if (t.placement === 'wall' || t.layer === 'building') {
-      waiting++;
-      continue;
-    }
-    if (autoPlace(it.id)) placed++;
-    else waiting++;
+    it.pinned = !!typeOf(it).defaultFixed;
+    (!byHand(it) && smartPlace(it.id) ? placed : waiting).push(it);
   }
-  lastStarterMessage = `Added ${items.length}: ${placed} on the floor${waiting ? `, ${waiting} put aside` : ''}.`;
+  lastStarterMessage = showAdded(placed, waiting);
 }
 
 function renderStarterNote() {
@@ -2178,6 +2428,7 @@ function renderStarterNote() {
     (lastStarterMessage ? lastStarterMessage + ' ' : '') +
     'New objects go on the floor if there is room; otherwise they wait in Put aside. You place doors and windows yourself.';
   $('#placeWaiting').classList.toggle('hidden', !n);
+  renderPlaceNote();
 }
 
 // Walkway rule actually in force (no walkway cells means level 0)
@@ -2307,12 +2558,116 @@ function autoPlace(id) {
       }
   return false;
 }
+/* ---------- where a new object goes, and telling people where it went ---------- */
+// What SPOTS needs to know on top of buildP: which objects are doorways, and how much room to leave by one
+function doorFacts(P) {
+  P.doorReach = Math.max(1, Math.round(1 / state.grid.cellSize));
+  state.types.forEach((t, k) => (P.types[k].doorway = t.placement === 'wall' && (!!t.passage || !!(t.access || []).length)));
+  return P;
+}
+// Puts one waiting object in a sensible free spot. autoPlace (first free spot) is left for the examples and lessons
+function smartPlace(id) {
+  const P = doorFacts(buildP()), at = spots().spot(P, P.ids.indexOf(id));
+  if (!at) return false;
+  Object.assign(instById(id), at, { placed: true });
+  return true;
+}
+// "against the top wall", "in the bottom left corner", "near the middle of the floor"
+function spotWords(it) {
+  const ro = getRots(typeOf(it))[it.r], { cols, rows, cells } = state.grid;
+  const wall = (x, y) => x < 0 || y < 0 || x >= cols || y >= rows || cells[y * cols + x] === 0 || cells[y * cols + x] === 2;
+  const touches = (dx, dy) => ro.cells.some(([x, y]) => !ro.set.has((x + dx) + ',' + (y + dy)) && wall(it.x + x + dx, it.y + y + dy));
+  const v = touches(0, -1) ? 'top' : touches(0, 1) ? 'bottom' : '', h = touches(-1, 0) ? 'left' : touches(1, 0) ? 'right' : '';
+  if (v && h) return `in the ${v} ${h} corner`;
+  if (v || h) return `against the ${v || h} wall`;
+  let x0 = cols, x1 = 0, y0 = rows, y1 = 0;
+  cells.forEach((c, k) => { if (c === 1) { const x = k % cols, y = (k - x) / cols; x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); } });
+  const third = (at, lo, hi, a, b) => at < lo + (hi - lo) / 3 ? a : at > hi - (hi - lo) / 3 ? b : '';
+  const where = [third(it.y + ro.h / 2, y0, y1, 'top', 'bottom'), third(it.x + ro.w / 2, x0, x1, 'left', 'right')].filter(Boolean).join(' ');
+  return where ? `near the ${where} of the floor` : 'in the middle of the floor';
+}
+const byHand = it => typeOf(it).placement === 'wall' || typeOf(it).layer === 'building';
+const listNames = items => [...new Set(items.map(i => nameOf(i)))].map(n => { const k = items.filter(i => nameOf(i) === n).length; return k > 1 ? `${k} × ${n}` : n; }).join(', ');
+// Why these are waiting under Put aside
+function waitingWords(items) {
+  const own = items.filter(byHand), full = items.filter(i => !byHand(i)), out = [];
+  if (full.length) out.push(`${listNames(full)} did not fit on the floor, so ${full.length > 1 ? 'they are' : 'it is'} waiting under Put aside.`);
+  if (own.length) out.push(`${listNames(own)} ${own.length > 1 ? 'are' : 'is'} waiting under Put aside: you place doors, windows and other building parts yourself.`);
+  return out.join(' ');
+}
+// Select and light up what has just gone on the floor, and say where. Returns the words for the message
+function showAdded(placed, waiting) {
+  // anything still waiting from before stays in the note
+  const ids = [...new Set((ui.addNote ? ui.addNote.ids : []).concat(waiting.map(i => i.id)))].filter(id => instById(id) && !instById(id).placed);
+  ui.addNote = ids.length ? { ids } : null;
+  if (placed.length) {
+    const last = placed[placed.length - 1];
+    if (ui.mode === 'arrange' && !ui.preview) { ui.selected = last.id; selection = new Set([last.id]); }
+    flashItems(placed.map(i => i.id));
+  }
+  if (!placed.length) return waitingWords(waiting);
+  const where = [...new Set(placed.map(spotWords))], one = placed.length === 1;
+  // "1 of 2 Bike added" when the rest of the same kind are waiting
+  const same = waiting.filter(i => nameOf(i) === nameOf(placed[0])).length,
+    what = same && placed.every(i => nameOf(i) === nameOf(placed[0])) ? `${placed.length} of ${placed.length + same} ${nameOf(placed[0])}` : listNames(placed);
+  // it passed the same checks as a drag would, but walking there is a separate one: say so at once
+  const P = buildP(), shut = core.evaluate(P).unreachable.map(i => instById(P.ids[i])).filter(i => placed.includes(i));
+  return (shut.length ? `Nobody can walk to ${listNames(shut)} there: move it, or check the list. ` : '') + `${what} added${where.length === 1 ? ' ' + where[0] : ', now highlighted'}. Drag ${one ? 'it' : 'them'} to move ${one ? 'it' : 'them'}.`
+    + (waiting.length ? ' ' + waitingWords(waiting) : '');
+}
+let flashTimer = null;
+function flashItems(ids) {
+  ui.flash = ids;
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => { ui.flash = null; render(); }, 3000);
+  // after the caller has drawn: bring the last one into view if the floor is zoomed in past it
+  setTimeout(() => {
+    const it = instById(ids[ids.length - 1]), wrap = $('#canvasWrap');
+    if (!it || !it.placed) return;
+    const ro = getRots(typeOf(it))[it.r], x = it.x * ui.px, y = it.y * ui.px;
+    if (x < wrap.scrollLeft || y < wrap.scrollTop || x + ro.w * ui.px > wrap.scrollLeft + wrap.clientWidth || y + ro.h * ui.px > wrap.scrollTop + wrap.clientHeight)
+      wrap.scrollTo({ left: Math.max(0, x + ro.w * ui.px / 2 - wrap.clientWidth / 2), top: Math.max(0, y + ro.h * ui.px / 2 - wrap.clientHeight / 2) });
+  }, 0);
+}
+function drawFlash() {
+  if (!ui.flash || ui.preview) return;
+  g.save();
+  g.setLineDash([]);
+  g.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--on').trim();
+  for (const it of state.instances) {
+    if (!it.placed || !ui.flash.includes(it.id)) continue;
+    const ro = getRots(typeOf(it))[it.r], at = [it.x * ui.px - 6, it.y * ui.px - 6, ro.w * ui.px + 12, ro.h * ui.px + 12];
+    g.globalAlpha = 0.3; g.lineWidth = 9; g.strokeRect(...at);
+    g.globalAlpha = 1; g.lineWidth = 2; g.strokeRect(...at);
+  }
+  g.restore();
+}
+// The amber note above the floor for things that are waiting. It goes when they have been placed or it is closed
+function renderPlaceNote() {
+  const el = $('#placeNote'), note = ui.addNote;
+  const left = note ? note.ids.map(instById).filter(i => i && !i.placed) : [];
+  if (note && !left.length) ui.addNote = null;
+  el.classList.toggle('hidden', !left.length || !!ui.preview);
+  if (!left.length) return;
+  $('#placeNoteText').textContent = waitingWords(left);
+  $('#placeByHand').textContent = left.length > 1 ? `Place ${nameOf(left[0])} by hand` : 'Place it by hand';
+}
+function placeByHand() {
+  const it = ui.addNote && ui.addNote.ids.map(instById).find(i => i && !i.placed);
+  if (!it) return;
+  ui.selected = it.id;
+  startPlacing(it.typeId);
+  if (ui.placing) { ui.placing.id = it.id; toast(`Click the floor to put ${nameOf(it)} down. R turns it.`); }
+}
 /* ---------- save / load ---------- */
 function rowsOf(arr, cols, rows, enc) {
   const out = [];
   for (let y = 0; y < rows; y++) { let s = ''; for (let x = 0; x < cols; x++) s += enc(arr[y * cols + x]); out.push(s); }
   return out;
 }
+// Objects someone chose to leave out of searches. Only while they are still put aside; nothing is saved if there are none
+function leftOut() { return (state.settings.leftOut || []).filter(id => state.instances.some(i => i.id === id && !i.placed)); }
+function leftOutSaved() { const ids = leftOut(); return ids.length ? { leftOut: ids } : {}; }
 function serializeBase(forUndo) {
   const g = state.grid, bg = state.bg;
   return {
@@ -2325,7 +2680,7 @@ function serializeBase(forUndo) {
     jobs: state.jobs.map(j => ({ id: j.id, name: j.name, color: j.color, freq: j.freq, loop: !!j.loop, visible: j.visible !== false, steps: j.steps.slice() })),
     rules: state.rules.map(r => ({ id: r.id, a: r.a, b: r.b, kind: r.kind, dist: r.dist })),
     snapshots: state.snapshots.map(x => ({ id: x.id, name: x.name, created: x.created, pos: x.pos })),
-    settings: { aisle: state.settings.aisle, diagonal: !!state.settings.diagonal, walkwayLevel: state.settings.walkwayLevel | 0, goal: state.settings.goal || 'auto', uiMode: state.settings.uiMode === 'advanced' ? 'advanced' : 'simple', starterCreated: Number.isFinite(state.settings.starterCreated) ? state.settings.starterCreated : state.instances.length },
+    settings: { aisle: state.settings.aisle, diagonal: !!state.settings.diagonal, walkwayLevel: state.settings.walkwayLevel | 0, goal: state.settings.goal || 'auto', uiMode: state.settings.uiMode === 'advanced' ? 'advanced' : 'simple', starterCreated: Number.isFinite(state.settings.starterCreated) ? state.settings.starterCreated : state.instances.length, ...leftOutSaved() },
     sitePlan: bg ? { x: bg.x, y: bg.y, w: bg.w, h: bg.h, mpp: bg.mpp, opacity: bg.opacity, show: bg.show !== false, src: forUndo ? null : bg.src } : null
   };
 }
@@ -2383,6 +2738,7 @@ function deserializeBase(o) {
   s.settings.walkwayLevel = st.walkwayLevel != null && +st.walkwayLevel >= 0 && +st.walkwayLevel <= 5 ? +st.walkwayLevel | 0 : 1;
   s.settings.goal = GOALS[st.goal] ? st.goal : 'auto';
   s.settings.starterCreated = Number.isFinite(+st.starterCreated) && +st.starterCreated >= 0 ? +st.starterCreated : s.instances.length;
+  if (Array.isArray(st.leftOut) && st.leftOut.length) s.settings.leftOut = st.leftOut.map(String);
   s.settings.uiMode = st.uiMode === 'simple' ? 'simple' : 'advanced';   // pre-v5 files were built with everything visible
   const sp = o.sitePlan;
   s.bg = sp && +sp.w > 0 && +sp.h > 0 ? { src: sp.src || null, x: +sp.x || 0, y: +sp.y || 0, w: +sp.w, h: +sp.h, mpp: +sp.mpp || 0.01, opacity: Math.min(1, Math.max(0.05, +sp.opacity || 0.6)), show: sp.show !== false } : null;
@@ -2446,6 +2802,8 @@ function loadStateBase(s, opts = {}) {
   ui.bgTool = null; ui.calPts = [];
   state.types.forEach(t => syncInstances(t, false));
   lastStarterMessage = '';
+  ui.addNote = ui.flash = null;
+  clearNone();
   ui.selected = null; ui.drag = null; ui.placing = null; ui.preview = null;
   $('#previewBanner').classList.add('hidden');
   if (ui.paintLayer === 'zone' && ui.zonePaint > state.zones.length) usePaint('cells', 1);
@@ -3056,6 +3414,7 @@ function render() {
     g.strokeRect(it.x * ui.px - 2, it.y * ui.px - 2, ro.w * ui.px + 4, ro.h * ui.px + 4);
   }
   g.restore();
+  drawFlash();
 }
 
 // Paths: solid on walkways, dashed (job colour) off walkways when the walkway rule is on, red dashed through danger zones
@@ -3552,7 +3911,7 @@ function renderBank() {
       <button class="btn sm" data-a="edit" title="Change size, shape and working space">Edit</button><button class="iconbtn" data-a="dup" title="Make a copy to change" aria-label="Copy">${icon('copy')}</button><button class="iconbtn" data-a="del" title="Delete all of these" aria-label="Delete">${icon('trash')}</button></div>`;
     miniPreview(card.querySelector('canvas'), t);
     const q = a => card.querySelector(`[data-a=${a}]`);
-    const setQty = v => { v = Math.max(0, Math.min(50, v | 0)); if (v === t.qty) return; pushUndo(); t.qty = v; syncInstances(t); if (ui.preview) exitPreview(true); refreshAll(); };
+    const setQty = v => { v = Math.max(0, Math.min(50, v | 0)); if (v === t.qty) return; const more = v > t.qty; pushUndo(); t.qty = v; syncInstances(t); if (ui.preview) exitPreview(true); refreshAll(); if (more) toast(lastStarterMessage); };
     q('dec').onclick = () => setQty(t.qty - 1);
     q('inc').onclick = () => setQty(t.qty + 1);
     q('qty').onchange = e => setQty(+e.target.value);
@@ -3561,7 +3920,7 @@ function renderBank() {
     q('dup').onclick = () => {
       pushUndo();
       const c = { ...clone(t), id: uid(), name: t.name + ' (copy)', rev: 0, color: OBJ_COLOURS[state.types.length % OBJ_COLOURS.length] };
-      state.types.push(c); syncInstances(c); refreshAll();
+      state.types.push(c); syncInstances(c); refreshAll(); toast(lastStarterMessage);
     };
     q('del').onclick = () => deleteType(t.id);
     card.querySelectorAll('[data-a=rule]').forEach(b => (b.onclick = () => showRules(b.dataset.rule)));
@@ -3723,7 +4082,7 @@ function updateJobDistances() {
 function renderStatsBase() {
   const ev = ui.lastEval, cs = state.grid.cellSize;
   const all = instList(ui.preview ? ui.preview.map : null);
-  const total = all.length, placed = ui.preview ? total - ev.invalid.length : state.instances.filter(i => i.placed).length;
+  const total = all.length, placed = ui.preview ? all.filter(i => ui.preview.map[i.id]).length - ev.invalid.length : state.instances.filter(i => i.placed).length;
   const measurable = ev.jobs.filter(j => j.total !== undefined).length;
   const row = (l, v, cls) => `<div class="stat small"><span class="muted">${l}</span><span${cls ? ` class="${cls}"` : ''}>${v}</span></div>`;
   let h = `<div class="stat"><span>Walking per shift${ui.preview ? ' (preview)' : ''}</span><b>${measurable ? fmtM(ev.total * cs) + ' m' : '–'}</b></div>`;
@@ -3745,7 +4104,7 @@ function renderStatsBase() {
     wIds[w.length - 1] = ev.unreachable.map(i => ev.P.ids[i]);
   }
   if (ev.walkNarrow && ev.walkNarrow.length) w.push(`${fmtM(ev.walkNarrow.length * cs * cs)} m² of green walkway is narrower than the ${fmtM(walkK() * cs)} m minimum walkway, so people can’t use it.`);
-  if (placed < total) w.push(`${total - placed} object${total - placed > 1 ? 's are' : ' is'} not placed yet (Find better layouts will place ${total - placed > 1 ? 'them' : 'it'}).`);
+  if (placed < total) w.push(`${total - placed} object${total - placed > 1 ? 's are' : ' is'} not placed yet (Find better layouts will ${leftOut().length ? `try all but the ${leftOut().length} left out` : `place ${total - placed > 1 ? 'them' : 'it'}`}).`);
   if (ev.blocked) {
     const nm = i => ev.P.types[ev.P.instances[i].t].name, pairs = new Set();
     ev.jobs.forEach(j => (j.bad || []).forEach(([a, b]) => pairs.add(nm(a) + ' and ' + nm(b))));
@@ -3780,8 +4139,8 @@ function renderStats() {
 }
 /* ---------- optimise ---------- */
 function workerSource() {
-  return `const core=(${CORE.toString()})();
-onmessage=e=>{try{const res=core.optimise(e.data,p=>postMessage({type:'progress',p}));postMessage({type:'done',res});}
+  return `const core=(${CORE.toString()})(),spots=(${SPOTS.toString()})(core);
+onmessage=e=>{try{const d=e.data,res=d.explain?spots.explain(d.explain,d.tries):core.optimise(d,p=>postMessage({type:'progress',p}));postMessage({type:'done',res});}
 catch(err){postMessage({type:'error',message:String(err&&err.message||err)});}};`;
 }
 // Jobs the optimiser can use (2+ steps and a frequency above 0)
@@ -3827,7 +4186,10 @@ function startOptimiseBase() {
   // Space mode has no walking to compare with, so penalties are set against the space score (cells) instead.
   const zoneW = goal === 'space' ? zp * 30 : totalF * zp / cs;
   const ruleW = goal === 'space' ? 50 : totalF * 10;
-  P.params = { moveWeight: +state.settings.moveWeight || 0, ...EFFORT[$('#effort').value], fromCurrent: $('#fromCurrent').checked, zoneW, ruleW, tidyW: 0.05 * totalF, lambda: 0.5 * totalF };
+  const effort = ui.effortOnce || $('#effort').value;
+  ui.effortOnce = null;
+  clearNone();
+  P.params = { moveWeight: +state.settings.moveWeight || 0, ...EFFORT[effort], fromCurrent: $('#fromCurrent').checked, zoneW, ruleW, tidyW: 0.05 * totalF, lambda: 0.5 * totalF };
   const ids = P.ids.slice(), stamp = searchStamp(), draftBaseline = !!errorsOf(checkLayout()).length;
   const t0 = performance.now();
   const finish = res => {
@@ -3836,12 +4198,7 @@ function startOptimiseBase() {
     // Nothing keeps the exclusion zones off the walkways: search again without that rule, and say so
     if (!res.results.length && P.keepWalksClear && P.types.some(t => t.rots.some(r => r.danger.length))) { P.keepWalksClear = false; return search(); }
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
-    if (!res.results.length) {
-      const nm = res.fails[0], t = nm && state.types.find(x => x.name === nm);
-      const hint = t && ((t.wall || []).length || (t.zoneId && t.zoneStrict)) ? ' It has a wall or “must stay inside” area rule, so check there’s a valid spot for it.' : ' Add floor area or reduce quantities.';
-      const msg='No layout found that fits everything. There may still be one.'+(nm?' Check '+nm+', and what it needs around it.':' Try a longer search, unpin something, or add floor.');toast(msg);$('#persistent').textContent=msg;$('#persistent').classList.remove('hidden');
-      ui.results = null; renderResults(); return;
-    }
+    if (!res.results.length) { ui.results = null; renderResults(); return lookForCause(P, res, { stamp, effort, baseline, ids }); }
     ui.results = { list: res.results, ids, stamp, temp, goal, baseline, secs, fails: res.fails, draftBaseline, walksUnmet: !P.keepWalksClear };
     renderResults();
     if (!resultsStale()) previewResult(0);   // something may have changed while it was searching
@@ -3850,6 +4207,34 @@ function startOptimiseBase() {
   const runInline = () => {
     $('#optMsg').textContent = 'Running (the page may pause briefly)…';
     setTimeout(() => { try { finish(core.optimise(P, null)); } catch (e) { fail(e.message); } }, 60);
+  };
+  let seeded = false;
+  // Nothing was found: work out why, in the background, where Cancel still stops it
+  const lookForCause = (P, res, about) => {
+    doorFacts(P);
+    const tries = causeTries(P);
+    const done = why => {
+      stopWorker();
+      // The second look got everything in where the search did not: search again, starting from there
+      const b = why.best;
+      if (b && !b.left.length && !seeded && !P.params.moveWeight && about.stamp === searchStamp()) {
+        seeded = true;
+        P.instances = P.instances.map((it, i) => b.PL[i] ? { ...it, x: b.X[i], y: b.Y[i], r: b.R[i], placed: true } : it);
+        P.params = { ...P.params, fromCurrent: true };
+        return search();
+      }
+      showNone(P, why, about);
+    };
+    const inline = () => setTimeout(() => { if (ui.worker !== mine) return; try { done(spots().explain(P, tries)); } catch (e) { fail(e.message); } }, 60);
+    $('#optRun').classList.remove('hidden'); $('#btnOptimise').disabled = true; $('#optBar').style.width = '100%';
+    $('#optMsg').textContent = 'Nothing fitted everything. Working out what is in the way…';
+    let mine = null;
+    try { mine = new Worker(URL.createObjectURL(new Blob([workerSource()], { type: 'text/javascript' }))); } catch (e) { mine = null; }
+    if (!mine) { mine = ui.worker = { terminate() {} }; inline(); return; }
+    ui.worker = mine;
+    mine.onmessage = e => { const m = e.data; if (m.type === 'done') done(m.res); else if (m.type === 'error') fail(m.message); };
+    mine.onerror = e => { e.preventDefault(); mine.terminate(); inline(); };
+    mine.postMessage({ explain: P, tries });
   };
   const search = () => {
   $('#optRun').classList.remove('hidden'); $('#btnOptimise').disabled = true; $('#optBar').style.width = '0%'; $('#optMsg').textContent = 'Starting…';
@@ -3902,7 +4287,7 @@ function searchStamp() {
       t.zoneId || '', !!(t.zoneId && t.zoneStrict), t.layer === 'building', t.placement === 'wall', !!t.passage, t.clear || 0]),
     state.jobs.map(j => [j.steps, +j.freq || 0, !!j.loop]),
     (state.rules || []).map(r => [r.a, r.b, r.kind, +r.dist]),
-    +s.aisle || 0, !!s.diagonal, +s.walkwayLevel || 0, s.goal || 'auto', +s.moveWeight || 0, staged,
+    +s.aisle || 0, !!s.diagonal, +s.walkwayLevel || 0, s.goal || 'auto', +s.moveWeight || 0, staged, leftOut(),
     state.instances.map(i => {
       const fixed = i.pinned || (typeById(i.typeId) || {}).placement === 'wall';
       return [i.id, i.typeId, !!i.pinned, !staged && !!i.placed, fixed && i.placed ? [i.x, i.y, i.r] : 0];
@@ -3911,6 +4296,7 @@ function searchStamp() {
 function resultsStale() { return !ui.results || ui.results.stamp !== searchStamp(); }
 // Called after every change. Redraws the options only when they go out of date, or come back.
 function syncStale() {
+  if (ui.none && ui.none.stamp !== searchStamp()) clearNone();
   const R = ui.results;
   if (!R || resultsStale() === !!R.stale) return;
   if (!R.stale && ui.preview && ui.preview.kind === 'opt') { exitPreview(); updateSelTools(); }
@@ -4012,9 +4398,10 @@ function previewResult(i) {
   updateSelTools(); renderResults(); renderSnapshots(); scheduleEval(); render();
 }
 function exitPreview(silent) {
-  ui.preview = null; $('#previewBanner').classList.add('hidden');
+  ui.preview = null; $('#previewBanner').classList.add('hidden'); $('#previewBanner').classList.remove('part');
   renderSnapshots();
   updateSelTools();
+  renderPlaceNote();
   renderResults(); if (!silent) { scheduleEval(); render(); }
 }
 function applyResultBase(i) {
@@ -4058,11 +4445,178 @@ function applyResult(i) {
 }
 function renderOptSummary() {
   const staged = state.instances.filter(i => !i.placed).length,
-    fixed = state.instances.filter(i => i.placed && (i.pinned || typeOf(i).placement === 'wall')).length;
+    fixed = state.instances.filter(i => i.placed && (i.pinned || typeOf(i).placement === 'wall')).length,
+    out = leftOut().length;
   $('#optCounts').textContent =
-    `${state.instances.filter(i => i.placed).length} on the floor, ${state.instances.filter(i => i.placed && !i.pinned && typeOf(i).placement !== 'wall').length} can move. ${fixed ? fixed + ' pinned or in a wall. ' : ''}${staged ? staged + ' put aside.' : ''}`;
+    `${state.instances.filter(i => i.placed).length} on the floor, ${state.instances.filter(i => i.placed && !i.pinned && typeOf(i).placement !== 'wall').length} can move. ${fixed ? fixed + ' pinned or in a wall. ' : ''}${staged ? staged + ' put aside' + (out ? ` (${out} left out of searches)` : '') + '.' : ''}`;
   $('#includeStaged').checked = state.settings.includeStaged !== false;
   $('#moveWeight').value = String(state.settings.moveWeight || 0);
+}
+/* ---------- when a search finds nothing: what is in the way, and what to do next ---------- */
+// The settings that could be keeping things out, each as a change SPOTS can try (and a way to make it for real)
+function causeTries(P) {
+  const tries = [], cs = state.grid.cellSize;
+  if (P.walk.k > 1) {
+    const cells = v => v ? Math.max(1, Math.ceil(v / cs - 1e-9)) : 1;
+    const v = [...AISLES].reverse().find(a => cells(a) < P.walk.k);
+    if (v !== undefined) tries.push({ id: 'walk', kind: 'walk', v, patch: { k: cells(v) } });
+  }
+  const must = state.types.map((t, k) => k).filter(k => P.types[k].zoneMust && P.instances.some(i => i.t === k));
+  must.slice(0, 3).forEach(t => tries.push({ id: 'zone' + t, kind: 'zone', types: [t], patch: { free: [t] } }));
+  if (must.length > 1) tries.push({ id: 'zones', kind: 'zone', types: must, patch: { free: must } });
+  const roomy = state.types.map((t, k) => k).filter(k => cleanClear(state.types[k].clear) && P.instances.some(i => i.t === k));
+  roomy.slice(0, 3).forEach(t => tries.push({ id: 'room' + t, kind: 'room', types: [t], patch: { bare: [t] } }));
+  if (roomy.length > 1) tries.push({ id: 'rooms', kind: 'room', types: roomy, patch: { bare: roomy } });
+  // only pins people chose: building parts stay where they are
+  const pins = P.instances.map((it, i) => i).filter(i => { const it = instById(P.ids[i]); return it && it.placed && it.pinned && !byHand(it); });
+  pins.slice(0, 3).forEach(i => tries.push({ id: 'pin' + i, kind: 'pin', at: [i], patch: { unpin: [i] } }));
+  if (pins.length > 1) tries.push({ id: 'pins', kind: 'pin', at: pins, patch: { unpin: pins } });
+  if (state.grid.cells.includes(3)) tries.push({ id: 'paint', kind: 'paint', patch: { paint: true } });
+  return tries;
+}
+function showNone(P, why, about) {
+  if (about.stamp !== searchStamp()) return toast(STALE_SAY);
+  const tries = causeTries(P), fix = id => tries.find(t => t.id === id);
+  const N = { stamp: about.stamp, ids: P.ids, effort: about.effort, P,
+    impossible: why.impossible.map(m => ({ ...m, fixes: m.fixes.map(fix) })), fixes: (why.fixes || []).map(fix), best: null };
+  const b = why.best;
+  if (b) {
+    const map = {};
+    P.ids.forEach((id, i) => { if (b.PL[i]) map[id] = { x: b.X[i], y: b.Y[i], r: b.R[i] }; });
+    // only offer to look at it if it passes the same test as any other option, apart from what it leaves out
+    const Q = { ...P, instances: P.instances.map((it, i) => b.PL[i] ? it : { ...it, placed: false, pinned: false }) };
+    N.best = { n: b.n, total: b.total, left: b.left.map(i => P.ids[i]), map: resultValid(Q, b) ? map : null };
+  }
+  ui.none = N;
+  renderNone();
+  $('#persistent').scrollIntoView({ block: 'nearest' });
+}
+function clearNone() {
+  if (!ui.none) return;
+  ui.none = null;
+  $('#persistent').classList.add('hidden');
+  $('#persistent').textContent = '';
+  if (ui.preview && ui.preview.kind === 'part') exitPreview(true);
+}
+const areaName = t => { const id = state.types[t] && state.types[t].zoneId, z = state.zones.find(z => z.id === id); return z ? z.name : 'its area'; };
+function causeWords(m, N) {
+  const name = nameOf(instById(N.ids[m.i])), t = N.P.instances[m.i].t, cs = state.grid.cellSize, ro = N.P.types[t].rots[0];
+  const width = N.P.walk.k > 1 ? ` at least ${fmtM(N.P.walk.k * cs)} m wide` : '';
+  return {
+    bigger: `${name} is ${fmtM(ro.w * cs)} × ${fmtM(ro.h * cs)} m, which is bigger than the floor either way round.`,
+    floor: `There is no clear patch of floor big enough for ${name}.`,
+    zone: `${name} must stay inside ‘${areaName(t)}’, and there is no room for it there.`,
+    wall: `${name} must have one side against a wall, and no stretch of wall has room for it.`,
+    access: `There is nowhere ${name} can go with room left for its operator space.`,
+    room: `There is nowhere ${name} can go with ${roomShort(state.types[t].clear)} kept clear.`,
+    reach: `Nobody could get to ${name}: there is no way to it${width}.`,
+    fixed: `Pinned objects and building parts take up every spot where ${name} could go.`,
+  }[m.why] || `There is nowhere ${name} can go as things stand.`;
+}
+// What was tried and did work. `all` = everything fits with it, otherwise just the one object has a spot
+function fixWords(f, N, all) {
+  const then = all ? 'a layout with everything in was found' : 'there is a spot for it';
+  const who = f.at && f.at.map(i => nameOf(instById(N.ids[i]))).join(', ');
+  if (f.kind === 'walk') return `With ${f.v ? `a walkway width of ${fmtM(f.v)} m` : 'no minimum walkway width'} instead of ${fmtM(N.P.walk.k * state.grid.cellSize)} m, ${then}. The width is set on step 1 (Floor), under Walking, once Advanced is chosen in the Menu.`;
+  if (f.kind === 'zone') return `If ${f.types.map(t => `${state.types[t].name} may go outside ‘${areaName(t)}’`).join(' and ')}, ${then}.`;
+  if (f.kind === 'room') return `Without the space to keep clear around ${f.types.map(t => state.types[t].name).join(' and ')}, ${then}. A smaller space may be enough.`;
+  if (f.kind === 'pin') return `With ${who} unpinned, ${then}.`;
+  return `If objects may stand on the floor painted keep clear, ${then}.`;
+}
+function fixButton(f, N) {
+  if (f.kind === 'walk') return [f.v ? `Use ${fmtM(f.v)} m and search again` : 'Drop the minimum width and search again', () => changeAndSearch(() => { state.settings.aisle = f.v; })];
+  if (f.kind === 'zone') return [f.types.length > 1 ? 'Let them go outside and search again' : `Let ${state.types[f.types[0]].name} go outside and search again`,
+    () => changeAndSearch(() => f.types.forEach(t => { state.types[t].zoneStrict = false; }))];
+  // how much less is for the person to say, so this opens it rather than changing it
+  if (f.kind === 'room') return [`Change the space ${state.types[f.types[0]].name} needs`, () => editScope(N.ids[N.P.instances.findIndex(i => i.t === f.types[0])])];
+  if (f.kind === 'pin') return [`Unpin ${f.at.length > 1 ? 'them' : nameOf(instById(N.ids[f.at[0]]))} and search again`,
+    () => changeAndSearch(() => f.at.forEach(i => { instById(N.ids[i]).pinned = false; }))];
+  return ['Go to the floor painting', () => goStep(1)];
+}
+function changeAndSearch(change) {
+  pushUndo();
+  change();
+  clearNone();
+  refreshAll();
+  startOptimise();
+}
+function leaveOut(id) {
+  const name = nameOf(instById(id));
+  toast(`${name} is put aside and left out of the search. Undo brings it back.`);
+  changeAndSearch(() => { instById(id).placed = false; state.settings.leftOut = leftOut().concat(id); });
+}
+function renderNone() {
+  const N = ui.none, el = $('#persistent'), buttons = [], lines = [];
+  const stuck = N.impossible, best = N.best;
+  if (stuck.length) {
+    for (const m of stuck.slice(0, 4)) lines.push(causeWords(m, N) + (m.fixes.length ? ' ' + fixWords(m.fixes[0], N, false) : ''));
+    if (stuck.length > 4) lines.push(`${stuck.length - 4} more can’t go anywhere either.`);
+    lines.push('Trying longer will not help with this.');
+  } else if (best && best.left.length) {
+    lines.push(`The best try got ${best.n} of ${best.total} in. It could not fit: ${listNames(best.left.map(instById))}.`);
+    for (const f of N.fixes) lines.push(fixWords(f, N, true));
+    if (!N.fixes.length) lines.push('The floor looks too full or too broken up for all of it.');
+    lines.push('Not finding a layout is not proof that there is none.');
+  } else {
+    lines.push('A second look did find room for everything. It has not been improved for walking or space.');
+  }
+  if (!stuck.length && N.effort !== 'thorough') buttons.push(['Try for longer', () => { ui.effortOnce = 'thorough'; clearNone(); startOptimise(); }]);
+  if (best && best.map && best.left.length <= Math.max(2, Math.ceil(best.total / 4)))
+    buttons.push([best.left.length ? `Look at the one with ${best.n} of ${best.total}` : 'Look at it', previewPart]);
+  for (const f of stuck.length ? stuck.flatMap(m => m.fixes).slice(0, 2) : N.fixes) buttons.push(fixButton(f, N));
+  // the objects in question: one of each name, the first two
+  const about = (stuck.length ? stuck.map(m => N.ids[m.i]) : best ? best.left : []).map(instById);
+  for (const it of about.filter((it, k) => about.findIndex(o => nameOf(o) === nameOf(it)) === k).slice(0, 2)) {
+    const many = state.instances.filter(i => i.typeId === it.typeId).length > 1;
+    buttons.push([`Leave out ${many ? 'one ' : ''}${nameOf(it)}`, () => leaveOut(it.id)]);
+    if (it.placed) buttons.push([`Show ${nameOf(it)}`, () => focusItem(it.id)]);
+    else if (stuck.length && !stuck.some(m => m.fixes.some(f => f.kind === 'room'))) buttons.push([`Change ${nameOf(it)}`, () => editScope(it.id)]);
+  }
+  el.innerHTML = `<p><b>No layout found with everything in.</b></p>` + lines.map(t => `<p>${esc(t)}</p>`).join('') + '<div class="row"></div>';
+  const row = el.querySelector('.row');
+  for (const [label, act] of buttons) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn sm';
+    b.textContent = label;
+    b.onclick = act;
+    row.appendChild(b);
+  }
+  el.classList.remove('hidden');
+}
+/* ---------- looking at, and using, the layout that leaves some things out ---------- */
+function previewPart() {
+  const b = ui.none && ui.none.best;
+  if (!b || !b.map) return;
+  if (ui.bgTool) setBgTool(null);
+  ui.preview = { kind: 'part', map: b.map };
+  ui.selected = null; ui.placing = null; selection.clear();
+  $('#pvApply').textContent = 'Use this layout';
+  $('#previewText').innerHTML = b.left.length
+    ? `Looking at a layout that leaves things out: <b>${b.n} of ${b.total} placed</b>. Left out: ${esc(listNames(b.left.map(instById)))}.`
+    : `Looking at a layout with <b>everything placed</b>.`;
+  $('#previewBanner').classList.toggle('part', !!b.left.length);
+  $('#previewBanner').classList.remove('hidden');
+  updateSelTools(); renderPlaceNote(); renderSnapshots(); scheduleEval(); render();
+}
+function applyPart() {
+  if (!ui.none || ui.none.stamp !== searchStamp()) { exitPreview(); return toast(STALE_SAY); }
+  const { map, left } = ui.none.best, ids = ui.none.ids;
+  pushUndo();
+  const curK = mapKey(currentMap());
+  if (Object.keys(currentMap()).length && !state.snapshots.some(sn => mapKey(snapMap(sn)) === curK))
+    saveSnapshot('Before optimise ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), true);
+  for (const id of ids) {
+    const it = instById(id);
+    if (map[id]) Object.assign(it, map[id], { placed: true });
+    else it.placed = false;
+  }
+  exitPreview(true);
+  ui.addNote = left.length ? { ids: left.slice() } : null;
+  selection.clear();
+  clearNone();
+  refreshAll();
+  toast('This is now your layout. Undo brings the old one back.');
 }
 /* ---------- object editor ---------- */
 const ed = { E: 16, body: new Set(), access: new Set(), wall: new Set(), danger: new Set(), tool: 'body', editing: null, painting: false, epx: 22 };
@@ -5253,13 +5807,13 @@ function wire() {
     const todo = state.instances.filter(i => !i.placed);
     if (!todo.length) return toast('Everything is already placed');
     pushUndo();
-    const failed = new Set();
     const con = t => ((t.wall || []).length || (t.zoneId && t.zoneStrict)) ? 1 : 0;
     todo.sort((a, b) => { const ta = typeById(a.typeId), tb = typeById(b.typeId); return (con(tb) - con(ta)) || (tb.cells.length - ta.cells.length); })
-      .forEach(i => { if (!autoPlace(i.id)) failed.add(typeById(i.typeId).name); });
-    const fail = state.instances.filter(i => !i.placed).length;
+      .forEach(i => { smartPlace(i.id); });
+    const done = todo.filter(i => i.placed), failed = todo.filter(i => !i.placed);
+    showAdded(done, failed);
     refreshAll();
-    toast(fail ? `Placed ${todo.length - fail}; ${fail} didn’t fit (${[...failed].join(', ')}). Check floor space and any wall or area rules.` : `Placed ${todo.length} object${todo.length > 1 ? 's' : ''}. Drag things to tidy up.`);
+    toast(failed.length ? `Placed ${done.length}; ${failed.length} didn’t fit (${listNames(failed)}).` : `Placed ${todo.length} object${todo.length > 1 ? 's' : ''}. Drag things to tidy up.`);
   };
   $('#btnNewJob').onclick = () => {
     pushUndo();
@@ -5268,7 +5822,10 @@ function wire() {
   };
   $('#btnOptimise').onclick = startOptimise;
   $('#btnCancelOpt').onclick = () => { stopWorker(); toast('Search stopped'); };
-  $('#pvApply').onclick = () => ui.preview.kind === 'snap' ? restoreSnapshot(ui.preview.id) : applyResult(ui.preview.idx);
+  $('#pvApply').onclick = () => ui.preview.kind === 'snap' ? restoreSnapshot(ui.preview.id) : ui.preview.kind === 'part' ? applyPart() : applyResult(ui.preview.idx);
+  $('#placeByHand').onclick = placeByHand;
+  $('#placeNoteClose').onclick = () => { ui.addNote = null; renderPlaceNote(); };
+  $('#mPlacedBtn').onclick = showWaiting;
   $('#pvExit').onclick = () => exitPreview();
   $$('[data-close]').forEach(b => b.onclick = closeModals);
   $$('.mback').forEach(m => m.addEventListener('mousedown', e => { if (e.target === m && m.id !== 'objModal' && m.id !== 'dlgModal') closeModals(); }));
@@ -5322,6 +5879,22 @@ function wire() {
   }).observe($('#scorePop'), { attributes: true, attributeFilter: ['class'] });
   wireDrafts();
   wireLook();
+  wireView();
+}
+/* ---------- the View switches, as they were left ---------- */
+const VIEW_KEY = 'layout-planner-view-v1';
+const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optClear: 'showClear', optGrid: 'showGrid' };
+function wireView() {
+  let kept = {};
+  try { kept = JSON.parse(localStorage.getItem(VIEW_KEY)) || {}; } catch (e) {}
+  for (const [id, key] of Object.entries(VIEW_BOXES)) if (typeof kept[id] === 'boolean') $('#' + id).checked = ui[key] = kept[id];
+  if (['1', '2', '5'].includes(kept.gridDensity)) { $('#gridDensity').value = kept.gridDensity; ui.gridEvery = +kept.gridDensity; }
+  // only a real use of a switch is remembered: lessons and plan loading set these for themselves
+  [...Object.keys(VIEW_BOXES), 'gridDensity'].forEach(id => $('#' + id).addEventListener('change', () => {
+    const el = $('#' + id);
+    kept[id] = el.type === 'checkbox' ? el.checked : el.value;
+    try { localStorage.setItem(VIEW_KEY, JSON.stringify(kept)); } catch (e) {}
+  }));
 }
 /* ---------- light and dark: follows the device until one is chosen ---------- */
 const deviceDark = matchMedia('(prefers-color-scheme: dark)');
@@ -5461,6 +6034,12 @@ function updateStrip(ev, nMeas, placed, total, nWarn) {
   $('#mWalk').textContent = nMeas ? fmtM(ev.total * cs) + ' m' : (state.jobs.length ? '–' : 'No jobs yet');
   $('#mClear').textContent = L.area ? `${fmtM(L.w * cs)} × ${fmtM(L.h * cs)} m` : '–';
   $('#mPlaced').textContent = `${placed} of ${total}`;
+  const waits = ui.preview ? 0 : total - placed, m = $('#mPlacedBtn');
+  m.disabled = !waits;
+  m.classList.toggle('waits', !!waits);
+  m.title = waits ? 'Show the ones that are waiting' : '';
+  if (waits) m.setAttribute('aria-label', `Objects placed ${placed} of ${total}. Show the ${waits} waiting`);
+  else m.removeAttribute('aria-label');
   setCheckButton((ev.unreachable || []).length, nWarn);
 }
 // things to fix open the check list; softer notes are with the figures
@@ -5469,6 +6048,14 @@ function setCheckButton(fix, notes) {
   b.innerHTML = fix ? `${icon('warn')}${fix} to fix` : notes ? `${icon('info')}${notes} note${notes > 1 ? 's' : ''}` : `${icon('check')}Everything fits`;
   b.classList.toggle('warnOn', !!fix);
   b.dataset.opens = fix || !notes ? 'review' : 'figures';
+}
+// From "Objects placed 10 of 12" to the ones that are waiting
+function showWaiting() {
+  if (ui.preview) exitPreview();
+  goStep(3);
+  const el = $('#stage');
+  el.scrollIntoView({ block: 'center' });
+  (el.querySelector('button') || el).focus({ preventScroll: true });
 }
 function focusObjects(ids) {
   $('#scorePop').classList.add('hidden');
@@ -6410,8 +6997,9 @@ function prepareSearch(P) {
   // The search keeps the exclusion zones of anything it moves off walkways and keep-clear areas
   P.keepWalksClear = true;
   // Excluding staged contents removes them from the problem, without deleting them from the project.
-  if (state.settings.includeStaged === false) {
-    const keep = P.instances.map((it, i) => (instById(P.ids[i])?.placed ? i : -1)).filter(i => i >= 0),
+  const out = new Set(leftOut()), all = state.settings.includeStaged !== false;
+  if (!all || out.size) {
+    const keep = P.instances.map((it, i) => (instById(P.ids[i])?.placed || (all && !out.has(P.ids[i])) ? i : -1)).filter(i => i >= 0),
       oldIds = P.ids.slice(),
       index = new Map(keep.map((old, k) => [old, k]));
     P.instances = keep.map(i => P.instances[i]);
@@ -6453,9 +7041,10 @@ function focusItem(id) {
   setMode('arrange');
   ui.selected = id;
   selection = new Set([id]);
-  goStep(3);
+  renderZones();
   if (!it.placed) {
-    $('#stage').scrollIntoView({ block: 'nearest' });
+    if ($('#stage').offsetParent) $('#stage').scrollIntoView({ block: 'nearest' });
+    else toast(`${nameOf(it)} is under Put aside, on step 3 (Current layout).`);
   } else {
     const r = getRots(typeOf(it))[it.r],
       wrap = $('#canvasWrap');
@@ -6634,8 +7223,18 @@ function renderStage() {
     miniPreview(c, typeOf(it));
     row.appendChild(c);
     const span = document.createElement('span');
-    span.textContent = nameOf(it);
+    const out = leftOut().includes(it.id);
+    span.textContent = nameOf(it) + (out ? ' (left out of searches)' : '');
     row.appendChild(span);
+    if (out) {
+      const back = document.createElement('button');
+      back.type = 'button';
+      back.className = 'btn sm';
+      back.textContent = 'Include';
+      back.setAttribute('aria-label', `Include ${nameOf(it)} in searches again`);
+      back.onclick = () => { pushUndo(); state.settings.leftOut = leftOut().filter(id => id !== it.id); refreshAll(); };
+      row.appendChild(back);
+    }
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'btn sm';
@@ -6656,6 +7255,11 @@ function renderStage() {
   }
   if (!waiting.length) el.textContent = 'Nothing here. Drag something onto this box to take it off the floor for now.';
 }
+// Why something can't be reached, with the width actually in use (chosen or not) and where it is set
+function noWayWords(name) {
+  const w = walkK() > 1 ? ` at least ${fmtM(walkK() * state.grid.cellSize)} m wide` : '';
+  return `${name} can’t be reached: there is no way to it${w}.` + (w ? ' The walkway width is set on step 1 (Floor), under Walking, once Advanced is chosen in the Menu.' : '');
+}
 function openReview() {
   reviewIssues = checkLayout(ui.preview ? ui.preview.map : null);
   const ev = ui.current;
@@ -6665,7 +7269,7 @@ function openReview() {
       reviewIssues.push({
         code: 'route',
         ids: [id],
-        text: `${nameOf(instById(id))} can’t be reached at the walkway width you chose.`,
+        text: noWayWords(nameOf(instById(id))),
         severity: 'error',
       });
     }
@@ -6701,7 +7305,9 @@ function openReview() {
           () => {
             hideModal('reviewModal');
             focusItem(id);
+            const name = nameOf(instById(id));
             removeSelected();
+            toast(`${name} is put aside, listed on step 3 (Current layout). Undo brings it back.`);
           },
         ],
       ]) {

@@ -399,3 +399,62 @@ def space_leaves_old_work_alone(t):
     t.ok('"clear"' not in p.evaluate("JSON.stringify(serialize())") + p.evaluate("fingerprint()"), "nothing new is written")
     t.same(p.evaluate("state.types.map(t=>Object.keys(extraProps(t)))[0]"),
            ["layer", "placement", "passage", "defaultFixed", "clearancePurpose", "note"], "the fingerprinted properties are the old ones")
+
+
+# ---------- together with "what is in the way" and where new objects go ----------
+def find(p):
+    p.evaluate("ui.askedBefore=true")
+    p.click(STEP % 5)
+    p.click("#btnOptimise")
+    p.wait_for_function("!ui.worker&&(!!ui.results||!!ui.none)", timeout=60000)
+    settle(p)
+
+
+def free_of(p, name, sides):
+    """Take the space away with the button offered, by typing."""
+    p.click(f"#persistent button:text-is('Change the space {name} needs')")
+    for s in sides:
+        p.fill(f"#ed-room-{s}", "")
+    p.click("#edSave")
+    settle(p)
+
+
+@check
+def space_is_named_when_it_is_in_the_way(t):
+    # nowhere on an empty floor
+    p = t.page()
+    floor(p, 4, 3)
+    box(p, "Table saw", 1, 1, front=2.4, back=2.4)
+    box(p, "Bin", .5, .5)
+    t.ok(p.is_visible("#placeNote") and "Table saw" in p.inner_text("#placeNote"), "a saw with nowhere to go is said to be waiting")
+    find(p)
+    said = p.inner_text("#persistent")
+    t.ok("There is nowhere Table saw can go with 2.4 m in front and behind kept clear." in said, f"the space is the reason: {said!r}")
+    t.ok("Without the space to keep clear around Table saw, there is a spot for it. A smaller space may be enough." in said, "and what would help")
+    free_of(p, "Table saw", ("front", "back"))
+    find(p)
+    t.ok(p.evaluate("!!ui.results&&!ui.none"), "with less space there are options, so the reason was true")
+    # room for each on its own, but the bench fills one half and the saw's space the other, so the chest has nowhere
+    p = t.page()
+    floor(p, 5, 2)
+    box(p, "Bench", 5, 1, used="any")
+    box(p, "Table saw", 1, 1, front=2, back=2, used="any")
+    box(p, "Chest", 1, 1, used="any")
+    find(p)
+    said = p.inner_text("#persistent")
+    t.ok("The best try got 2 of 3 in." in said, f"together: {said!r}")
+    t.ok("Without the space to keep clear around Table saw, a layout with everything in was found." in said, "together: the space is the reason")
+    free_of(p, "Table saw", ("front", "back"))
+    find(p)
+    t.ok(p.evaluate("!!ui.results&&!ui.none"), "together: options once it needs none")
+
+
+@check
+def space_new_objects_respect_it(t):
+    p = t.page()
+    floor(p, 6, 4)
+    box(p, "Table saw", 1, 1, front=2, back=2)
+    for k in range(6):
+        box(p, f"Box {k}", 1, .5)
+    t.same(p.evaluate(SAID), [], "nothing was put in the saw's space")
+    t.same(p.evaluate(STRIPS, [None, "Table saw", 2, 2]), [], "worked out separately too")

@@ -1,7 +1,7 @@
 /* ---------- optimise ---------- */
 function workerSource() {
-  return `const core=(${CORE.toString()})();
-onmessage=e=>{try{const res=core.optimise(e.data,p=>postMessage({type:'progress',p}));postMessage({type:'done',res});}
+  return `const core=(${CORE.toString()})(),spots=(${SPOTS.toString()})(core);
+onmessage=e=>{try{const d=e.data,res=d.explain?spots.explain(d.explain,d.tries):core.optimise(d,p=>postMessage({type:'progress',p}));postMessage({type:'done',res});}
 catch(err){postMessage({type:'error',message:String(err&&err.message||err)});}};`;
 }
 // Jobs the optimiser can use (2+ steps and a frequency above 0)
@@ -47,7 +47,10 @@ function startOptimiseBase() {
   // Space mode has no walking to compare with, so penalties are set against the space score (cells) instead.
   const zoneW = goal === 'space' ? zp * 30 : totalF * zp / cs;
   const ruleW = goal === 'space' ? 50 : totalF * 10;
-  P.params = { moveWeight: +state.settings.moveWeight || 0, ...EFFORT[$('#effort').value], fromCurrent: $('#fromCurrent').checked, zoneW, ruleW, tidyW: 0.05 * totalF, lambda: 0.5 * totalF };
+  const effort = ui.effortOnce || $('#effort').value;
+  ui.effortOnce = null;
+  clearNone();
+  P.params = { moveWeight: +state.settings.moveWeight || 0, ...EFFORT[effort], fromCurrent: $('#fromCurrent').checked, zoneW, ruleW, tidyW: 0.05 * totalF, lambda: 0.5 * totalF };
   const ids = P.ids.slice(), stamp = searchStamp(), draftBaseline = !!errorsOf(checkLayout()).length;
   const t0 = performance.now();
   const finish = res => {
@@ -56,12 +59,7 @@ function startOptimiseBase() {
     // Nothing keeps the exclusion zones off the walkways: search again without that rule, and say so
     if (!res.results.length && P.keepWalksClear && P.types.some(t => t.rots.some(r => r.danger.length))) { P.keepWalksClear = false; return search(); }
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
-    if (!res.results.length) {
-      const nm = res.fails[0], t = nm && state.types.find(x => x.name === nm);
-      const hint = t && ((t.wall || []).length || (t.zoneId && t.zoneStrict)) ? ' It has a wall or “must stay inside” area rule, so check there’s a valid spot for it.' : ' Add floor area or reduce quantities.';
-      const msg='No layout found that fits everything. There may still be one.'+(nm?' Check '+nm+', and what it needs around it.':' Try a longer search, unpin something, or add floor.');toast(msg);$('#persistent').textContent=msg;$('#persistent').classList.remove('hidden');
-      ui.results = null; renderResults(); return;
-    }
+    if (!res.results.length) { ui.results = null; renderResults(); return lookForCause(P, res, { stamp, effort, baseline, ids }); }
     ui.results = { list: res.results, ids, stamp, temp, goal, baseline, secs, fails: res.fails, draftBaseline, walksUnmet: !P.keepWalksClear };
     renderResults();
     if (!resultsStale()) previewResult(0);   // something may have changed while it was searching
@@ -70,6 +68,34 @@ function startOptimiseBase() {
   const runInline = () => {
     $('#optMsg').textContent = 'Running (the page may pause briefly)…';
     setTimeout(() => { try { finish(core.optimise(P, null)); } catch (e) { fail(e.message); } }, 60);
+  };
+  let seeded = false;
+  // Nothing was found: work out why, in the background, where Cancel still stops it
+  const lookForCause = (P, res, about) => {
+    doorFacts(P);
+    const tries = causeTries(P);
+    const done = why => {
+      stopWorker();
+      // The second look got everything in where the search did not: search again, starting from there
+      const b = why.best;
+      if (b && !b.left.length && !seeded && !P.params.moveWeight && about.stamp === searchStamp()) {
+        seeded = true;
+        P.instances = P.instances.map((it, i) => b.PL[i] ? { ...it, x: b.X[i], y: b.Y[i], r: b.R[i], placed: true } : it);
+        P.params = { ...P.params, fromCurrent: true };
+        return search();
+      }
+      showNone(P, why, about);
+    };
+    const inline = () => setTimeout(() => { if (ui.worker !== mine) return; try { done(spots().explain(P, tries)); } catch (e) { fail(e.message); } }, 60);
+    $('#optRun').classList.remove('hidden'); $('#btnOptimise').disabled = true; $('#optBar').style.width = '100%';
+    $('#optMsg').textContent = 'Nothing fitted everything. Working out what is in the way…';
+    let mine = null;
+    try { mine = new Worker(URL.createObjectURL(new Blob([workerSource()], { type: 'text/javascript' }))); } catch (e) { mine = null; }
+    if (!mine) { mine = ui.worker = { terminate() {} }; inline(); return; }
+    ui.worker = mine;
+    mine.onmessage = e => { const m = e.data; if (m.type === 'done') done(m.res); else if (m.type === 'error') fail(m.message); };
+    mine.onerror = e => { e.preventDefault(); mine.terminate(); inline(); };
+    mine.postMessage({ explain: P, tries });
   };
   const search = () => {
   $('#optRun').classList.remove('hidden'); $('#btnOptimise').disabled = true; $('#optBar').style.width = '0%'; $('#optMsg').textContent = 'Starting…';
@@ -122,7 +148,7 @@ function searchStamp() {
       t.zoneId || '', !!(t.zoneId && t.zoneStrict), t.layer === 'building', t.placement === 'wall', !!t.passage, t.clear || 0]),
     state.jobs.map(j => [j.steps, +j.freq || 0, !!j.loop]),
     (state.rules || []).map(r => [r.a, r.b, r.kind, +r.dist]),
-    +s.aisle || 0, !!s.diagonal, +s.walkwayLevel || 0, s.goal || 'auto', +s.moveWeight || 0, staged,
+    +s.aisle || 0, !!s.diagonal, +s.walkwayLevel || 0, s.goal || 'auto', +s.moveWeight || 0, staged, leftOut(),
     state.instances.map(i => {
       const fixed = i.pinned || (typeById(i.typeId) || {}).placement === 'wall';
       return [i.id, i.typeId, !!i.pinned, !staged && !!i.placed, fixed && i.placed ? [i.x, i.y, i.r] : 0];
@@ -131,6 +157,7 @@ function searchStamp() {
 function resultsStale() { return !ui.results || ui.results.stamp !== searchStamp(); }
 // Called after every change. Redraws the options only when they go out of date, or come back.
 function syncStale() {
+  if (ui.none && ui.none.stamp !== searchStamp()) clearNone();
   const R = ui.results;
   if (!R || resultsStale() === !!R.stale) return;
   if (!R.stale && ui.preview && ui.preview.kind === 'opt') { exitPreview(); updateSelTools(); }
@@ -232,9 +259,10 @@ function previewResult(i) {
   updateSelTools(); renderResults(); renderSnapshots(); scheduleEval(); render();
 }
 function exitPreview(silent) {
-  ui.preview = null; $('#previewBanner').classList.add('hidden');
+  ui.preview = null; $('#previewBanner').classList.add('hidden'); $('#previewBanner').classList.remove('part');
   renderSnapshots();
   updateSelTools();
+  renderPlaceNote();
   renderResults(); if (!silent) { scheduleEval(); render(); }
 }
 function applyResultBase(i) {
@@ -278,9 +306,10 @@ function applyResult(i) {
 }
 function renderOptSummary() {
   const staged = state.instances.filter(i => !i.placed).length,
-    fixed = state.instances.filter(i => i.placed && (i.pinned || typeOf(i).placement === 'wall')).length;
+    fixed = state.instances.filter(i => i.placed && (i.pinned || typeOf(i).placement === 'wall')).length,
+    out = leftOut().length;
   $('#optCounts').textContent =
-    `${state.instances.filter(i => i.placed).length} on the floor, ${state.instances.filter(i => i.placed && !i.pinned && typeOf(i).placement !== 'wall').length} can move. ${fixed ? fixed + ' pinned or in a wall. ' : ''}${staged ? staged + ' put aside.' : ''}`;
+    `${state.instances.filter(i => i.placed).length} on the floor, ${state.instances.filter(i => i.placed && !i.pinned && typeOf(i).placement !== 'wall').length} can move. ${fixed ? fixed + ' pinned or in a wall. ' : ''}${staged ? staged + ' put aside' + (out ? ` (${out} left out of searches)` : '') + '.' : ''}`;
   $('#includeStaged').checked = state.settings.includeStaged !== false;
   $('#moveWeight').value = String(state.settings.moveWeight || 0);
 }
