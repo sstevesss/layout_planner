@@ -63,6 +63,16 @@ About 5,100 lines sit in one file. Versions 8 and 8.1 replace around 30 earlier 
 
 **Done when:** every problem from 1 to 7 has a test that fails on v8.1 and passes here.
 
+### Next: Watch someone new use it
+Do this before building more, and again after each big change.
+- A fresh agent gets the page and a reason to use it (planning their own workshop), and nothing about how it works. It does not see the code, this plan or the README.
+- It uses the page as a person would: looking at the screen, clicking and typing. It notes what it expected before each step and what happened.
+- Collect: where it got stuck, what was not intuitive, what did not work as expected, and what it looked for that is not there.
+- Check each finding by hand before acting on it, then use the list to reorder the phases below.
+- An agent is patient and reads everything, so it will miss some of what stops real people. Follow up with two or three colleagues.
+
+**Done when:** there is a checked, ranked list of findings, and the phases below have been updated from it.
+
 ### Phase 3: Make it easy to use (partly done with the new look: fixed toolbar, one help guide, plainer words, named controls, small screens)
 - Replace the floating box with one fixed toolbar and a selection panel that never covers the floor (8, 9).
 - Show only the controls the current step needs.
