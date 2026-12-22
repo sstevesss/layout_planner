@@ -73,6 +73,58 @@ Do this before building more, and again after each big change.
 
 **Done when:** there is a checked, ranked list of findings, and the phases below have been updated from it.
 
+#### First try-out, 23 December 2026
+The task: a 6.2 × 4.1 m garage with a table saw, bench, ten other things and two bikes. **It did not get a plan it would use.** It got through the floor and adding objects, then lost trust while arranging them.
+
+"Confirmed" means reproduced in a clean browser or found in the code. "Reported" means only the newcomer saw it.
+
+**Faults**
+
+| | What happens | Checked |
+|---|---|---|
+| A | Anything that breaks a rule is not drawn on the floor, and neither is its amber outline. The newcomer once had seven of twelve objects invisible and thought they were deleted. | Confirmed, also in v8.1 |
+| B | After an Undo, an object can be checked with the shape it had before it was edited, until the page is reloaded. A rack that must be against a wall then passes when it isn't. | Confirmed, also in v8.1 |
+| C | An exclusion zone can run through a wall or outside the building and still get "Everything fits". Right for a hazard, wrong for "I need clear space here". | Confirmed |
+| D | The printed sheet can say "Everything fits" at the bottom and "1 rule not met, 1 can't be reached" at the top. | Confirmed in the code |
+| E | "You're looking at another layout" stays up after Back to mine. | Confirmed |
+| F | Ctrl+A selects the words on the page, not the objects. | Confirmed |
+
+**Where it got stuck**
+
+| | What happened |
+|---|---|
+| G | Could not say "keep 2.4 m clear in front and behind". Simple box offers only 1 m; the shape editor jumps from 2 m to 3 m, and its side buttons add and remove squares where a setting was expected. |
+| H | "No layout found" did not say which object was the problem, and suggested a longer search that only shows in Advanced. |
+| I | New objects land anywhere, or go to Put aside without it being noticed: the timber rack mid-floor, the bikes at the wrong end. |
+| J | "Against a wall" is buried in the shape editor. No way was found to say "near the roller door". |
+| K | Doors were painted as keep-clear patches, because step 1 doesn't mention that doors are objects. |
+| L | 6.2 × 4.1 m became 6 × 4 m even on the finest grid. |
+| M | "Put aside" and "Show" in the check list jump to step 3. Operator spaces turn off again after a reload. (Reported) |
+| N | Unclear words: operator space, exclusion zone, dead space, cells, per shift, area preference, "the walkway width you chose" (it never chose one), "1 note" against "1 to fix". |
+| O | Printing compares with "Before optimise" by default, which it didn't know it had. |
+
+**Looked for and missing**
+- Needed: table saw, pillar drill, bandsaw, lathe, dust extractor, timber rack and bikes in the library; clear space for long boards; sizes and gaps on the printed sheet.
+- Would be nice: sockets, two layouts side by side on screen, put everything aside at once.
+
+**What helped:** the notes about rounding, painting with Fill rect, Undo, Look and Back to mine, and finding the project still there after a reload.
+
+**Limits:** one agent, one task. Drop-down lists did not show in its browser, so its jobs and rules are not a fair test.
+
+### Phase 2b: Fix what the first try-out found
+1. Always draw every placed object, with the amber outline on those that need attention (A). Use the current shape after Undo (B).
+2. Make the screen and the sheet agree (D, E), and make Ctrl+A select the objects (F).
+3. One plain "Space to keep clear" setting: type a distance for front, back, left and right. It must be inside the room, and it is separate from a hazard zone (C, G).
+4. When nothing is found, name the objects that would not go in and offer the next step as a button (H).
+5. Ask where a new object goes, or put it somewhere sensible, and say when it was put aside (I). Put "against a wall" and "near…" on the simple box (J).
+6. Add home and small-workshop machines to the library, and offer doors in step 1 (K).
+7. Put sizes and gaps on the printed sheet, and choose the comparison openly (O).
+8. Go through the words (N), then exact room sizes (L).
+
+Each fault gets a test that fails on the version before. Then repeat the try-out with a new agent and the same garage.
+
+**Done when:** a new agent gets a garage plan it would print, and nothing in A to H comes up again.
+
 ### Phase 3: Make it easy to use (partly done with the new look: fixed toolbar, one help guide, plainer words, named controls, small screens)
 - Replace the floating box with one fixed toolbar and a selection panel that never covers the floor (8, 9).
 - Show only the controls the current step needs.
