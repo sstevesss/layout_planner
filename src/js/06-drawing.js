@@ -143,7 +143,7 @@ function drawClearArea(sp) {
   };
   if (sp.zones && sp.zones.length > 1) sp.zones.forEach((r, z) => { if (z && state.zones[z - 1] && r.area) box(r, state.zones[z - 1].color, 2, ''); });
   const L = sp.largest;
-  box(L, '#2563eb', 3, `Clear ${fmtM(L.w * cs)} × ${fmtM(L.h * cs)} m (${fmtM(L.area * cs * cs)} m²)`);
+  box(L, '#2e5eaa', 3, `Clear ${fmtM(L.w * cs)} × ${fmtM(L.h * cs)} m (${fmtM(L.area * cs * cs)} m²)`);
 }
 function drawAreaZones(pass) {
   const { cols, rows, zones } = state.grid, px = PX;
@@ -208,7 +208,7 @@ function drawBase(o) {
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
     const v = cells[y * cols + x];
     if (v === 4) anyWalk = true;
-    g.fillStyle = v === 0 ? '#e9ebef' : v === 1 ? '#ffffff' : v === 2 ? '#4b5563' : v === 4 ? '#bbf7d0' : clr;
+    g.fillStyle = v === 0 ? o.outside || '#e9ebef' : v === 1 ? '#ffffff' : v === 2 ? '#4b5563' : v === 4 ? '#bbf7d0' : clr;
     g.fillRect(x * px, y * px, px, px);
   }
   if (anyWalk) {
@@ -248,7 +248,7 @@ function drawBase(o) {
   if (o.zones) drawAreaZones('edge');
 }
 // Draw a full scene into context G at px pixels per cell. Used for the screen and for exports.
-function drawSceneBase(G, px, o) {
+function drawObjects(G, px, o) {
   const sg = g, sp = PX;
   g = G; PX = px;
   try {
@@ -267,7 +267,7 @@ function drawSceneBase(G, px, o) {
       const sel = o.interactive && it.it.id === ui.selected, hov = o.interactive && it.it.id === ui.hoverId && ui.mode === 'arrange' && !ui.preview;
       if (sel && !o.access) drawZone(it.ro, it.x, it.y, it.t.color);
       drawShape(it.t, it.ro, it.x, it.y, { stroke: sel ? '#111827' : hov ? '#374151' : null, lw: sel ? 3 : hov ? 2.2 : 1.5 });
-      if (it.it.pinned && o.interactive) { g.font = `${Math.max(9, Math.min(14, px * 0.8))}px Segoe UI Emoji, Apple Color Emoji, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText('📌', (it.x + it.ro.cells[0][0]) * px, (it.y + it.ro.cells[0][1]) * px); }
+      if (it.it.pinned && o.interactive) drawPin((it.x + it.ro.cells[0][0]) * px, (it.y + it.ro.cells[0][1]) * px, Math.max(11, Math.min(18, px)));
     }
     if (o.zones) drawZoneLabels(items);
     if (o.paths && ev && ev.paths) drawPaths(ev.paths, ev);
@@ -275,8 +275,7 @@ function drawSceneBase(G, px, o) {
     if (o.interactive) drawOverlays();
   } finally { g = sg; PX = sp; }
 }
-function drawSceneDrafts(G, px, o = {}) {
-  drawSceneBase(G, px, o);
+function drawOpenings(G, px, o) {
   const live = Object.fromEntries(
     (o.items || []).map(item => [item.it.id, { x: item.x, y: item.y, r: Math.max(0, getRots(item.t).indexOf(item.ro)) }]),
   );
@@ -294,19 +293,34 @@ function drawSceneDrafts(G, px, o = {}) {
         G.fillRect((p.x + dx) * px, (p.y + dy) * px, px, px);
         G.strokeRect((p.x + dx) * px + 1, (p.y + dy) * px + 1, px - 2, px - 2);
       }
-      G.fillStyle = '#0c4a6e';
-      G.font = `bold ${Math.max(9, Math.min(13, px * 0.5))}px Arial`;
-      G.fillText(t.passage ? '↔' : '▧', p.x * px + 2, p.y * px + Math.min(px - 2, 13));
+      // a window gets a line of glass along it
+      if (!t.passage) {
+        G.beginPath();
+        if (ro.w >= ro.h) { G.moveTo(p.x * px, (p.y + ro.h / 2) * px); G.lineTo((p.x + ro.w) * px, (p.y + ro.h / 2) * px); }
+        else { G.moveTo((p.x + ro.w / 2) * px, p.y * px); G.lineTo((p.x + ro.w / 2) * px, (p.y + ro.h) * px); }
+        G.stroke();
+      }
     }
   }
   G.restore();
 }
 function drawScene(G, px, o = {}) {
-  drawSceneDrafts(G, px, o);
+  drawObjects(G, px, o);
+  drawOpenings(G, px, o);
   const map = o.items ? Object.fromEntries(o.items.map(x => [x.it.id, { x: x.x, y: x.y, r: Math.max(0, getRots(x.t).indexOf(x.ro)) }])) : null;
   drawConflicts(G, px, map);
 }
 
+const PIN = new Path2D('M17 6H31L29 19L36 27H12L19 19Z'), PIN_NEEDLE = new Path2D('M22.5 27H25.5L24 43Z');
+function drawPin(x, y, size) {
+  g.save();
+  g.translate(x + 1, y + 1);
+  g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 1;
+  g.beginPath(); g.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.translate(size * 0.14, size * 0.12); g.scale(size * 0.72 / 48, size * 0.72 / 48);
+  g.fillStyle = '#dd7f1e'; g.fill(PIN); g.fillStyle = '#8a6f3f'; g.fill(PIN_NEEDLE);
+  g.restore();
+}
 function drawOverlays() {
   const px = PX, cs = state.grid.cellSize;
   const gh = ui.drag && ui.drag.moved ? ui.drag : ui.placing && ui.placing.hasPos ? ui.placing : null;
@@ -318,7 +332,7 @@ function drawOverlays() {
   }
   if (ui.rect) {
     const { a, b } = ui.rect, x0 = Math.min(a.x, b.x), y0 = Math.min(a.y, b.y), x1 = Math.max(a.x, b.x), y1 = Math.max(a.y, b.y);
-    g.fillStyle = 'rgba(37,99,235,.15)'; g.strokeStyle = '#2563eb'; g.lineWidth = 2;
+    g.fillStyle = 'rgba(46,94,170,.15)'; g.strokeStyle = '#2e5eaa'; g.lineWidth = 2;
     g.fillRect(x0 * px, y0 * px, (x1 - x0 + 1) * px, (y1 - y0 + 1) * px);
     g.strokeRect(x0 * px + 1, y0 * px + 1, (x1 - x0 + 1) * px - 2, (y1 - y0 + 1) * px - 2);
     tagLabel(`${fmtM((x1 - x0 + 1) * cs)} × ${fmtM((y1 - y0 + 1) * cs)} m`, x0 * px, y0 * px);
@@ -332,45 +346,38 @@ function drawOverlays() {
     if (b) tagLabel(`${fmtM(Math.hypot(b.x - a.x, b.y - a.y) * cs)} m on current scale`, b.x * px + 8, b.y * px);
   }
 }
+function sizeLabel(text, x, y, strong) {
+  g.font = '600 12px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  const w = g.measureText(text).width + 14;
+  x = Math.max(2, Math.min(state.grid.cols * ui.px - w - 2, x)); y = Math.max(2, Math.min(state.grid.rows * ui.px - 21, y));
+  g.fillStyle = strong ? '#2e5eaa' : '#fff'; g.strokeStyle = strong ? '#2e5eaa' : '#cfd4dd'; g.lineWidth = 1;
+  g.beginPath(); g.roundRect(x, y, w, 19, 6); g.fill(); g.stroke();
+  g.fillStyle = strong ? '#fff' : '#3d424c'; g.fillText(text, x + 7, y + 10);
+}
 function tagLabel(lbl, x, y) {
   g.font = '600 12px Segoe UI, Arial'; g.textAlign = 'left'; g.textBaseline = 'bottom';
   const tw = g.measureText(lbl).width;
-  g.fillStyle = '#1e3a8a'; g.fillRect(x, y - 18, tw + 8, 17);
+  g.fillStyle = '#2e5eaa'; g.fillRect(x, y - 18, tw + 8, 17);
   g.fillStyle = '#fff'; g.fillText(lbl, x + 4, y - 3);
 }
-function renderBase() {
+function renderFloor() {
   if (!state) return;
   const { cols, rows } = state.grid, px = ui.px, W = cols * px, H = rows * px, dpr = window.devicePixelRatio || 1;
-  const key = [ui.baseVer, px, cols, rows, dpr, ui.showGrid, ui.showZones, ui.showPlan].join('|');
+  const key = [ui.baseVer, px, cols, rows, dpr, ui.showGrid, ui.showZones, ui.showPlan, lookNow()].join('|');
   if (key !== baseKey) {
     baseCanvas.width = Math.round(W * dpr); baseCanvas.height = Math.round(H * dpr);
     const bgc = baseCanvas.getContext('2d');
     bgc.setTransform(dpr, 0, 0, dpr, 0, 0);
     const sg = g, sp = PX; g = bgc; PX = px;
-    try { drawBase({ zones: ui.showZones, grid: ui.showGrid, plan: ui.showPlan }); } finally { g = sg; PX = sp; }
+    try { drawBase({ zones: ui.showZones, grid: ui.showGrid, plan: ui.showPlan, outside: getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim() }); } finally { g = sg; PX = sp; }
     baseKey = key;
   }
   mainG.clearRect(0, 0, W, H);
   drawScene(mainG, px, { base: baseCanvas, W, H, items: itemsFor(ui.preview ? ui.preview.map : null, true, ui.lastEval), ev: ui.lastEval,
     paths: ui.showPaths, access: ui.showAccess, zones: ui.showZones, clear: ui.showClear, interactive: true });
 }
-function renderDrafts() {
-  renderBase();
-  if (!uiReady || !state) return;
-  const issues = checkLayout(ui.preview?.map || null),
-    bad = new Set(issues.flatMap(i => i.ids));
-  g.save();
-  g.setLineDash([5, 3]);
-  for (const it of state.instances) {
-    if (!it.placed || ui.preview) continue;
-    const ro = getRots(typeOf(it))[it.r];
-    if (bad.has(it.id) || selection.has(it.id)) {
-      g.strokeStyle = bad.has(it.id) ? '#ea580c' : '#2563eb';
-      g.lineWidth = 3;
-      g.strokeRect(it.x * ui.px - 2, it.y * ui.px - 2, ro.w * ui.px + 4, ro.h * ui.px + 4);
-    }
-  }
-  g.restore();
+function renderGuides() {
+  if (!state) return;
   const it = instById(ui.selected);
   if (it && it.placed && !ui.preview) {
     const ro = getRots(typeOf(it))[it.r],
@@ -379,23 +386,13 @@ function renderDrafts() {
     g.font = '12px Arial';
     g.textAlign = 'left';
     g.textBaseline = 'bottom';
-    const text = `${fmtM(ro.w * cs)} × ${fmtM(ro.h * cs)} m footprint`;
-    const x = it.x * ui.px,
-      y = it.y * ui.px - 7;
-    g.fillStyle = '#fff';
-    g.fillRect(x - 2, y - 15, g.measureText(text).width + 8, 18);
-    g.fillStyle = '#1e3a8a';
-    g.fillText(text, x + 2, y);
+    const x = it.x * ui.px;
+    sizeLabel(`${fmtM(ro.w * cs)} × ${fmtM(ro.h * cs)} m`, x, it.y * ui.px - 25, true);
     if (typeOf(it).access.length) {
       const a = ro.cells.concat(ro.access),
         xs = a.map(c => c[0]),
         ys = a.map(c => c[1]);
-      const total = `Including ${typeOf(it).clearancePurpose || 'access'}: ${fmtM((Math.max(...xs) - Math.min(...xs) + 1) * cs)} × ${fmtM((Math.max(...ys) - Math.min(...ys) + 1) * cs)} m`;
-      g.fillStyle = '#fff';
-      g.fillRect(x - 2, (it.y + ro.h) * ui.px + 3, g.measureText(total).width + 8, 18);
-      g.fillStyle = '#475569';
-      g.textBaseline = 'top';
-      g.fillText(total, x + 2, (it.y + ro.h) * ui.px + 5);
+      sizeLabel(`${fmtM((Math.max(...xs) - Math.min(...xs) + 1) * cs)} × ${fmtM((Math.max(...ys) - Math.min(...ys) + 1) * cs)} m with ${(typeOf(it).clearancePurpose || 'access').toLowerCase()}`, x, (it.y + ro.h) * ui.px + 6);
     }
     g.restore();
   }
@@ -426,23 +423,22 @@ function renderDrafts() {
     }
     g.restore();
   }
-  renderStatus();
-  placeQuickBar();
 }
+// The whole floor: base, objects and paths, then what is selected
 function render() {
-  renderDrafts();
   if (!state) return;
+  renderFloor();
+  renderGuides();
   g.save();
   g.setLineDash([]);
   for (const it of state.instances) {
     if (!it.placed || ui.preview || !selection.has(it.id)) continue;
     const ro = getRots(typeOf(it))[it.r];
-    g.strokeStyle = '#2563eb';
+    g.strokeStyle = '#2e5eaa';
     g.lineWidth = 3;
     g.strokeRect(it.x * ui.px - 2, it.y * ui.px - 2, ro.w * ui.px + 4, ro.h * ui.px + 4);
   }
   g.restore();
-  renderSelection();
 }
 
 // Paths: solid on walkways, dashed (job colour) off walkways when the walkway rule is on, red dashed through danger zones

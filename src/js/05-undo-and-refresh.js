@@ -9,21 +9,27 @@ function undo() {
   toast('Undone');
 }
 /* ---------- refresh pipeline ---------- */
-function refreshAllBase() { markBase(); renderBank(); renderJobs(); renderRules(); renderZones(); renderAreaInfo(); renderPlan(); renderWalk(); renderGoal(); renderSnapshots(); updateSelTools(); updatePaintBadge(); renderSteps(); updateUndoBtns(); scheduleEval(); render(); autosave(); }
-function refreshAllDrafts(...a) {
-  const r = refreshAllBase(...a);
-  if (uiReady) {
-    renderStatus();
-    renderOptSummary();
-    $('#strict').checked = !!state.settings.strictDrops;
-    $('#snap').checked = state.settings.snap !== false;
-  }
-  return r;
-}
-function refreshAll(...a) {
-  const r = refreshAllDrafts(...a);
-  renderSelection();
-  return r;
+function refreshAll() {
+  markBase();
+  renderBank();
+  renderJobs();
+  renderRules();
+  renderZones();
+  renderAreaInfo();
+  renderPlan();
+  renderWalk();
+  renderGoal();
+  renderSnapshots();
+  updateSelTools();
+  updatePaintBadge();
+  renderSteps();
+  updateUndoBtns();
+  scheduleEval();
+  render();
+  autosave();
+  renderOptSummary();
+  $('#strict').checked = !!state.settings.strictDrops;
+  $('#snap').checked = state.settings.snap !== false;
 }
 
 let evalTimer = null;

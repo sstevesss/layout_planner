@@ -36,10 +36,10 @@ function renderRules() {
   const opts = sel => state.types.map(t => `<option value="${t.id}" ${t.id === sel ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
   state.rules.forEach((r, k) => {
     const card = document.createElement('div'); card.className = 'card rule';
-    card.innerHTML = `<div class="row"><select data-a="a" style="flex:1;min-width:0">${opts(r.a)}</select>
-      <select data-a="kind"><option value="near" ${r.kind === 'near' ? 'selected' : ''}>within</option><option value="apart" ${r.kind === 'apart' ? 'selected' : ''}>at least</option></select></div>
-      <div class="row" style="margin-top:5px"><input type="number" min="0" step="0.5" value="${r.dist}" data-a="dist" style="width:58px"><span class="muted">m ${r.kind === 'near' ? 'of' : 'from'}</span>
-      <select data-a="b" style="flex:1;min-width:0">${opts(r.b)}</select><button class="iconbtn" data-a="del" title="Delete rule">🗑</button></div>
+    card.innerHTML = `<div class="row"><select data-a="a" aria-label="First object" style="flex:1;min-width:0">${opts(r.a)}</select>
+      <select data-a="kind" aria-label="Rule"><option value="near" ${r.kind === 'near' ? 'selected' : ''}>within</option><option value="apart" ${r.kind === 'apart' ? 'selected' : ''}>at least</option></select></div>
+      <div class="row" style="margin-top:5px"><input type="number" min="0" step="0.5" value="${r.dist}" data-a="dist" aria-label="Distance in metres" style="width:58px"><span class="muted">m ${r.kind === 'near' ? 'of' : 'from'}</span>
+      <select data-a="b" aria-label="Second object" style="flex:1;min-width:0">${opts(r.b)}</select><button class="iconbtn" data-a="del" title="Delete rule" aria-label="Delete rule">${icon('trash')}</button></div>
       <div class="rstat small" id="rs-${r.id}"></div>`;
     const q = x => card.querySelector(x);
     const upd = f => e => { pushUndo(); f(e.target.value); ui.results = null; renderResults(); refreshAll(); };
@@ -61,8 +61,8 @@ function updateRuleStatus() {
     const el = document.getElementById('rs-' + r.id), st = ev.rules[k]; if (!el || !st) return;
     const same = r.a === r.b;
     if (st.na) el.innerHTML = `<span class="muted">${same ? 'Place at least two of these' : 'Place both objects'} to check this rule.</span>`;
-    else if (r.kind === 'near') el.innerHTML = st.ok ? `<span class="good">✓ Met</span> <span class="muted">· furthest is ${fmtM(st.worst * cs)} m</span>` : `<span class="bad">✗ Not met · furthest is ${fmtM(st.worst * cs)} m (limit ${fmtM(r.dist)} m)</span>`;
-    else el.innerHTML = st.ok ? `<span class="good">✓ Met</span> <span class="muted">· closest is ${fmtM(st.worst * cs)} m</span>` : `<span class="bad">✗ Not met · closest is ${fmtM(st.worst * cs)} m (needs ${fmtM(r.dist)} m)</span>`;
+    else if (r.kind === 'near') el.innerHTML = st.ok ? `<span class="good">Met</span> <span class="muted">· furthest is ${fmtM(st.worst * cs)} m</span>` : `<span class="bad">Not met · furthest is ${fmtM(st.worst * cs)} m (limit ${fmtM(r.dist)} m)</span>`;
+    else el.innerHTML = st.ok ? `<span class="good">Met</span> <span class="muted">· closest is ${fmtM(st.worst * cs)} m</span>` : `<span class="bad">Not met · closest is ${fmtM(st.worst * cs)} m (needs ${fmtM(r.dist)} m)</span>`;
   });
 }
 function addRule() {

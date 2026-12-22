@@ -1,8 +1,16 @@
 /* ---------- misc UI ---------- */
 let toastTimer = null;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), Math.min(12000, Math.max(4000, String(msg).length * 70))); }
-function openModal(id) { $(id).classList.remove('hidden'); }
-function closeModals() { if (dlgOpen()) dlgDone(false); $$('.mback').forEach(m => m.classList.add('hidden')); ed.painting = false; }
+let openedFrom = null;
+function openModal(id) {
+  const m = $(id);
+  if (!modalOpen()) openedFrom = document.activeElement;
+  m.classList.remove('hidden');
+  const box = m.querySelector('.modal');
+  box.tabIndex = -1; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', m.querySelector('.mh').textContent.trim());
+  box.style.outline = 'none'; box.focus({ preventScroll: true });
+}
+function closeModals() { if (dlgOpen()) dlgDone(false); $$('.mback').forEach(m => m.classList.add('hidden')); ed.painting = false; openedFrom?.focus?.({ preventScroll: true }); openedFrom = null; }
 const modalOpen = () => $$('.mback').some(m => !m.classList.contains('hidden'));
 function wire() {
   $$('#paintTypes button').forEach(b => b.onclick = () => usePaint('cells', +b.dataset.v));
@@ -38,8 +46,9 @@ function wire() {
   $('#exPrint').onclick = printExport;
   $('#optAccess').onchange = e => { ui.showAccess = e.target.checked; render(); };
   $('#optGrid').onchange = e => { ui.showGrid = e.target.checked; render(); };
+  $('#gridDensity').onchange = e => { ui.gridEvery = +e.target.value; markBase(); render(); };
+  $('#layerSelect').onchange = e => { ui.layer = e.target.value; ui.selected = null; selection.clear(); updateSelTools(); render(); };
   $('#zoomIn').onclick = () => zoom(1.25); $('#zoomOut').onclick = () => zoom(0.8); $('#zoomFit').onclick = fitZoom;
-  $('#selRot').onclick = rotateSelected; $('#selPin').onclick = togglePin; $('#selRemove').onclick = removeSelected;
   $('#projName').onchange = e => { state.name = e.target.value.trim() || 'Untitled work area'; autosave(); };
   $('#btnExport').onclick = exportJSON;
   $('#btnImport').onclick = () => $('#fileInput').click();
@@ -59,7 +68,7 @@ function wire() {
   $('#btnNewZone').onclick = addZone;
   const updateNaNote = () => {
     const changed = +$('#naCS').value !== state.grid.cellSize && state.types.length;
-    $('#naNote').innerHTML = 'This replaces the current floor and clears painted named areas (the list of areas is kept). Your objects and jobs are kept; placed objects go back to your objects list.' + (changed ? '<br><b class="bad">Heads up:</b> objects are drawn in cells, so changing the cell size changes their real-world size. Re-check them in the bank.' : '');
+    $('#naNote').innerHTML = 'This replaces the current floor and clears painted named areas (the list of areas is kept). Your objects and jobs are kept; placed objects go back to your objects list.' + (changed ? '<br><b class="bad">Heads up:</b> objects are drawn in cells, so changing the cell size changes their real-world size. Check them in step 2.' : '');
   };
   $('#btnNewArea').onclick = () => { $('#naCS').value = String(state.grid.cellSize); openModal('#areaModal'); updateNaNote(); };
   $('#naCS').onchange = updateNaNote;
@@ -73,14 +82,14 @@ function wire() {
     ui.results = null; renderResults(); if (ui.preview) exitPreview(true);
     closeModals(); fitZoom(); refreshAll();
     goStep(1);
-    toast(`Floor created: ${L} × ${W} m. Paint in doorways, pillars and walkways, then hit Next.`);
+    toast(`Floor created: ${L} × ${W} m. Now paint in pillars and walkways.`);
   };
   $('#btnResize').onclick = () => {
     const nc = Math.max(5, Math.min(220, +$('#rsCols').value | 0)), nr = Math.max(5, Math.min(220, +$('#rsRows').value | 0));
     if (nc === state.grid.cols && nr === state.grid.rows) return;
     pushUndo(); resizeGrid(nc, nr);
   };
-  $('#btnNewObj').onclick = () => openEditor(null);
+  $('#btnNewObj').onclick = () => { editorInstance = null; openEditor(null); };
   $('#btnPlaceAll').onclick = () => {
     const todo = state.instances.filter(i => !i.placed);
     if (!todo.length) return toast('Everything is already placed');
@@ -91,7 +100,7 @@ function wire() {
       .forEach(i => { if (!autoPlace(i.id)) failed.add(typeById(i.typeId).name); });
     const fail = state.instances.filter(i => !i.placed).length;
     refreshAll();
-    toast(fail ? `Placed ${todo.length - fail}; ${fail} didn’t fit (${[...failed].join(', ')}). Check floor space and any wall or area rules.` : `Placed ${todo.length} object${todo.length > 1 ? 's' : ''}. Drag to tidy, or Optimise.`);
+    toast(fail ? `Placed ${todo.length - fail}; ${fail} didn’t fit (${[...failed].join(', ')}). Check floor space and any wall or area rules.` : `Placed ${todo.length} object${todo.length > 1 ? 's' : ''}. Drag things to tidy up.`);
   };
   $('#btnNewJob').onclick = () => {
     pushUndo();
@@ -99,7 +108,7 @@ function wire() {
     refreshAll();
   };
   $('#btnOptimise').onclick = startOptimise;
-  $('#btnCancelOpt').onclick = () => { stopWorker(); toast('Optimisation cancelled'); };
+  $('#btnCancelOpt').onclick = () => { stopWorker(); toast('Search stopped'); };
   $('#pvApply').onclick = () => ui.preview.kind === 'snap' ? restoreSnapshot(ui.preview.id) : applyResult(ui.preview.idx);
   $('#pvExit').onclick = () => exitPreview();
   $$('[data-close]').forEach(b => b.onclick = closeModals);
@@ -127,8 +136,12 @@ function wire() {
     if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); redo(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); exportJSON(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelected(); return; }
+    if (e.ctrlKey || e.metaKey) return;
+    const d = e.shiftKey ? 5 : 1, by = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
+    if (by) { if (nudge(...by)) e.preventDefault(); return; }
     const k = e.key.toLowerCase();
-    if (k === 'escape') { if (ui.bgTool) setBgTool(null); else if (ui.placing) stopPlacing(); else if (ui.preview) exitPreview(); else { ui.selected = null; updateSelTools(); render(); } }
+    if (k === 'escape') { if (closeMenus()) return; if (ui.bgTool) setBgTool(null); else if (ui.placing) stopPlacing(); else if (ui.preview) exitPreview(); else { ui.selected = null; selection.clear(); updateSelTools(); render(); } }
     else if (k === 'r') {
       if (ui.drag && ui.drag.moved) { const n = getRots(typeById(instById(ui.drag.id).typeId)).length; ui.drag.r = (ui.drag.r + 1) % n; ui.drag.ok = canPlace(ui.drag.id, ui.drag.x, ui.drag.y, ui.drag.r); render(); }
       else if (ui.placing) { const p = ui.placing, n = getRots(typeById(p.typeId)).length; p.r = (p.r + 1) % n; if (p.cell) { Object.assign(p, ghostFor(p.id, p.cell, p.r)); p.ok = canPlace(p.id, p.x, p.y, p.r); } render(); }
@@ -138,4 +151,19 @@ function wire() {
     else if (k === 'delete' && ui.selected) { e.preventDefault(); removeSelected(); }
   });
   window.addEventListener('resize', () => render());
+  wireDrafts();
+  wireLook();
+}
+/* ---------- light and dark: follows the device until one is chosen ---------- */
+const deviceDark = matchMedia('(prefers-color-scheme: dark)');
+const lookNow = () => document.documentElement.dataset.look || (deviceDark.matches ? 'dark' : 'light');
+function showLook() { $$('#lookSeg button').forEach(b => b.classList.toggle('on', b.dataset.look === lookNow())); render(); }
+function wireLook() {
+  $$('#lookSeg button').forEach(b => b.onclick = () => {
+    document.documentElement.dataset.look = b.dataset.look;
+    try { localStorage.setItem('5s-look', b.dataset.look); } catch (e) {}
+    showLook();
+  });
+  deviceDark.addEventListener('change', showLook);
+  showLook();
 }

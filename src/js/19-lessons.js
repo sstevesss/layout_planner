@@ -15,7 +15,7 @@ function lessonAdd(key, qty = 1) {
 function libLesson(key, qty = 1) {
   const p = LIBRARY.find(p => p.key === key);
   return { title: `Add ${qty > 1 ? qty + ' ' : ''}${p.name}${qty > 1 ? 's' : ''}`, enter: () => goStep(2),
-    text: () => !isOpen('#libModal') ? `Click <b>+ From library</b>. Add ${qty > 1 ? qty + ' ' : ''}<b>${p.name}</b>${qty > 1 ? 's' : ''}. Contents appear on the floor if a checked spot exists; building features and objects that do not fit wait in Staging.<br><br>After adding, inspect the canvas before clicking Next.` : libSel.key !== key ? `Choose <b>${p.name}</b> in the library.` : +$('#libQty').value < qty ? `Set <b>Quantity</b> to <b>${qty}</b>.` : `Click <b>Add to my objects</b>. Watch the object${qty > 1 ? 's' : ''} appear on the floor.`,
+    text: () => !isOpen('#libModal') ? `Click <b>From library</b>. Add ${qty > 1 ? qty + ' ' : ''}<b>${p.name}</b>${qty > 1 ? 's' : ''}. Things go on the floor if there is room. Doors, and anything that does not fit, wait in <b>Put aside</b>.<br><br>After adding, inspect the canvas before clicking Next.` : libSel.key !== key ? `Choose <b>${p.name}</b> in the library.` : +$('#libQty').value < qty ? `Set <b>Quantity</b> to <b>${qty}</b>.` : `Click <b>Add to my objects</b>. Watch the object${qty > 1 ? 's' : ''} appear on the floor.`,
     target: () => !isOpen('#libModal') ? $('#btnLib') : libSel.key !== key ? tq(`.libitem[data-k="${key}"]`) : +$('#libQty').value < qty ? $('#libQty') : $('#libAdd'),
     check: () => !isOpen('#libModal') && state.types.filter(t => t.libraryKey === key).reduce((n, t) => n + t.qty, 0) >= qty,
     doit: () => { const have = state.types.filter(t => t.libraryKey === key).reduce((n,t) => n+t.qty,0); if (have < qty) lessonAdd(key, qty-have); }
@@ -30,14 +30,14 @@ function goalLesson(goal) {
 }
 function optimiseLesson() {
   return { title: 'Run the optimiser', enter: () => { tut.resultBaseline = ui.results; },
-    text: () => ui.worker ? 'The optimiser is running. This guide stays on this step. When options appear, take a look before clicking Next.' : 'Click <b>Optimise layout</b>. The planner searches for alternatives. It will show a preview when the search finishes, but this guide will not move on by itself.',
+    text: () => ui.worker ? 'The optimiser is running. This guide stays on this step. When options appear, take a look before clicking Next.' : 'Click <b>Find better layouts</b>. The planner searches for alternatives. It will show a preview when the search finishes, but this guide will not move on by itself.',
     target: () => $('#btnOptimise'), check: () => !!ui.results && ui.results !== tut.resultBaseline && ui.results.list.length > 0,
     doit: () => { if (!ui.worker) startOptimise(); }
   };
 }
 function previewLesson() {
   return { title: 'Inspect a preview', enter: () => { tut.previewBaseline = ui.preview; },
-    text: () => 'Click an option’s <b>Preview</b> button. Look at the floor and the score.<br><br>You can preview other options before continuing. Previewing does not replace your current layout.',
+    text: () => 'Click <b>Look</b> on an option. Look at the floor and the score.<br><br>You can preview other options before continuing. Looking does not replace your current layout.',
     target: () => tq('#results [data-pv]'), check: () => !!ui.preview && ui.preview.kind === 'opt' && ui.preview !== tut.previewBaseline,
     doit: () => { if (ui.results) previewResult(0); }
   };
@@ -51,7 +51,7 @@ function applyLesson() {
 }
 function exportLesson() {
   return { title: 'Inspect the before-and-after sheet', enter: () => goStep(6),
-    text: () => isOpen('#expModal') ? 'Check <b>Compare with</b> shows your Before layout. Download or print if you want.<br><br>When you have finished looking, click Next in this guide. Opening the export window does not advance the lesson.' : 'Click <b>Export / print a one-page sheet</b>. The sheet can compare the Before and After layouts.',
+    text: () => isOpen('#expModal') ? 'Check <b>Compare with</b> shows your Before layout. Download or print if you want.<br><br>When you have finished looking, click Next in this guide. Opening the export window does not advance the lesson.' : 'Click <b>Picture or print…</b>. The sheet can compare the Before and After layouts.',
     target: () => isOpen('#expModal') ? $('#exBefore') : $('#btnExportImg2'), check: () => isOpen('#expModal'), doit: openExport
   };
 }
@@ -72,11 +72,11 @@ function makeLessonsBase(course) {
       { title: 'Lesson 2 · Cut the walking', info: true, text: () => 'Start with a prepared workshop and a pinned door. You will describe a job and compare walking layouts.<br><br>Your original project is set aside. <b>Every step waits for Next.</b> Drag this guide by its header if you want to move it.' },
       { title: 'Add a job', enter: () => goStep(4), text: () => 'Click <b>+ New job</b>. A job describes a sequence of visits, not another physical object.', target: () => $('#btnNewJob'), check: () => state.jobs.length > 0, doit: () => $('#btnNewJob').click() },
       ...route.map((name, k) => ({ title: `Route visit ${k+1} · ${name}`, enter: () => goStep(4),
-        text: () => `Use <b>+ add step…</b> and choose <b>${name}</b>${k === 3 ? ' again to finish back at the door' : ''}.<br><br>The full route is <b>Door → Racking → Workbench → Door</b>.`,
+        text: () => `Use <b>Add a step…</b> and choose <b>${name}</b>${k === 3 ? ' again to finish back at the door' : ''}.<br><br>The full route is <b>Door → Racking → Workbench → Door</b>.`,
         target: () => tq('#jobs select[data-a=add]'), check: () => state.jobs.some(j => j.steps.length >= k+1 && route.slice(0,k+1).every((n,i) => typeById(j.steps[i])?.name === n)),
         doit: () => { const j=state.jobs[0]; if(!j)return; pushUndo(); j.steps=route.slice(0,k+1).map(n=>state.types.find(t=>t.name===n).id);refreshAll(); }
       })),
-      { title: 'Set how often the job happens', text: () => 'Set the frequency to <b>10 × per shift</b>, then click outside the field.<br><br>The walking total counts the complete route ten times. Look at the path and metres per shift before continuing.', target: () => tq('#jobs input[data-a=freq]'), check: () => state.jobs.some(j => j.steps.length >= 4 && +j.freq === 10), doit: () => { pushUndo(); state.jobs[0].freq=10;refreshAll(); } },
+      { title: 'Set how often the job happens', text: () => 'Set the frequency to <b>10 times a shift</b>, then click outside the field.<br><br>The walking total counts the complete route ten times. Look at the path and metres per shift before continuing.', target: () => tq('#jobs input[data-a=freq]'), check: () => state.jobs.some(j => j.steps.length >= 4 && +j.freq === 10), doit: () => { pushUndo(); state.jobs[0].freq=10;refreshAll(); } },
       { title: 'Save the walking baseline', enter: () => goStep(3), text: () => 'Click <b>Save as ‘Before’</b>. This preserves the current positions for the comparison using your job.', target: () => $('#btnSaveBefore'), check: () => state.snapshots.length > 0, doit: () => $('#btnSaveBefore').click() },
       ...tail
     ];
@@ -109,7 +109,7 @@ function makeLessons(course) {
         title: 'Put something aside',
         enter: () => goStep(3),
         text: () =>
-          '<b>Put aside</b> removes an instance from the floor, not from your project. Select a bench, then Put aside. It appears visibly in Staging.',
+          '<b>Put aside</b> takes an object off the floor but keeps it in your project. Click a bench, then <b>Put aside</b> in the bar above the floor.',
         target: () => $('#selTools'),
         check: () => state.instances.some(i => !i.placed),
         doit: () => {
@@ -124,7 +124,7 @@ function makeLessons(course) {
       {
         title: 'Place a rough draft',
         text: () =>
-          'Use <b>Place</b> in Staging. You can drop the object even on a conflicting spot. Orange outlines mean it needs attention, not that your work has disappeared. Use <b>Review</b> to see why.',
+          'Use <b>Place</b> in the Put aside list. You can drop it anywhere, even where it doesn’t fit. An orange outline means it needs attention, and the button above the floor says why.',
         target: () => $('#stage'),
         check: () => state.instances.every(i => i.placed),
         doit: () => {
@@ -138,11 +138,11 @@ function makeLessons(course) {
         },
       },
       {
-        title: 'Review without losing positions',
+        title: 'See what needs attention',
         info: true,
         text: () =>
-          'Click <b>Review</b> whenever you want to inspect conflicts. Checking never removes objects. You can keep arranging, save a draft, or ask the optimiser to resolve movable conflicts. Fixed conflicts need your decision first.',
-        target: () => $('#review'),
+          'This button says what needs attention. Click it whenever you like. Checking never removes objects. You can keep arranging, save a draft, or ask the optimiser to resolve movable conflicts. Fixed conflicts need your decision first.',
+        target: () => $('#warnBtn'),
       },
     );
   }
@@ -207,19 +207,14 @@ function tutGo(i) {
 }
 function tutCheck(s) { try{return !!(s.check&&s.check());}catch(e){return false;} }
 function tutTick() { if(!tut)return;const s=TUT[tut.i];if(tutCheck(s))tut.complete=true;renderCoach(s,tut.complete);placeSpot(s); }
-function renderCoachBase(s,ok) {
+function renderCoach(s,ok) {
   let text=s.text?s.text():'';let foot='';
   if(tut.quit){text='Leave this lesson? Keep the practice project or restore your original project.';foot='<button class="btn sm" type="button" data-t="stay">Keep going</button><button class="btn sm" type="button" data-t="keep">Keep practice</button><button class="btn sm primary" type="button" data-t="home">Restore my project</button>';}
   else if(s.final){foot='<button class="btn sm" type="button" data-t="keep">Keep practice</button><button class="btn sm primary" type="button" data-t="home">Restore my project</button>';}
-  else{foot=`<button class="btn sm" type="button" data-t="back" ${tut.i?'':'disabled'}>Back</button><span class="spacer"></span>${s.optional?'<button class="btn sm" type="button" data-t="skip">Skip</button>':s.doit&&!ok?'<button class="btn sm" type="button" data-t="do">Do it for me</button>':''}<button class="btn sm primary" type="button" data-t="next" ${s.info||ok?'':'disabled'}>Next →</button>`;}
-  const html=`<div class="tbody"><div class="ttitle">${tut.quit?'Before you go':s.title}</div><div class="ttext">${text}</div>${!s.info&&!s.final&&!tut.quit?`<div class="${ok?'tok':'step-wait'}" role="status">${ok?'✓ Done. Take a look, then click Next.':'Complete the action to enable Next.'}</div>`:''}</div><div class="tfoot">${foot}</div>`;
-  $('#tutCount').textContent=`${tut.course==='space'?'Space':'Walking'} · ${tut.i+1}/${TUT.length}`;$('#tutBar').style.width=((tut.i+1)/TUT.length*100)+'%';
+  else{foot=`<button class="btn sm" type="button" data-t="back" ${tut.i?'':'disabled'}>Back</button><span class="spacer"></span>${s.optional?'<button class="btn sm" type="button" data-t="skip">Skip</button>':s.doit&&!ok?'<button class="btn sm" type="button" data-t="do">Do it for me</button>':''}<button class="btn sm primary" type="button" data-t="next" ${s.info||ok?'':'disabled'}>Next</button>`;}
+  const html=`<div class="tbody"><div class="ttitle">${tut.quit?'Before you go':s.title}</div><div class="ttext">${text}</div>${!s.info&&!s.final&&!tut.quit?`<div class="${ok?'tok':'step-wait'}" role="status">${ok?'Done. Take a look, then click Next.':'Do this to carry on.'}</div>`:''}</div><div class="tfoot">${foot}</div>`;
+  $('#tutCount').textContent=`${tut.i+1} of ${TUT.length}`;$('#tutBar').style.width=((tut.i+1)/TUT.length*100)+'%';
   if(html!==tut.html){tut.html=html;$('#tutMain').innerHTML=html;}
-}
-function renderCoach(s, ok) {
-  renderCoachBase(s, ok);
-  const names = { space: 'Space', walk: 'Walking', building: 'Building', draft: 'Drafts', areas: 'Areas', plan: 'Site plan' };
-  $('#tutCount').textContent = `${names[tut.course] || 'Lesson'} · ${tut.i + 1}/${TUT.length}`;
 }
 
 function rectOf(t) { if(!t)return null;if(t.cell)return t;if(!t.getClientRects().length)return null;const r=t.getBoundingClientRect();return r.width&&r.height?r:null; }
@@ -271,7 +266,6 @@ function wireTutorial() {
   head.addEventListener('pointermove',e=>{if(drag&&tut){tut.pos=[e.clientX-drag[0],e.clientY-drag[1]];dockCoach(null);}});
   head.addEventListener('pointerup',()=>drag=null);head.addEventListener('pointercancel',()=>drag=null);head.addEventListener('dblclick',()=>{if(tut){tut.pos=null;tutTick();}});
   ['#wcTut','#btnTutMenu','#btnTutHelp'].forEach(id=>$(id).onclick=lessonChooser);
-  $('#btnTutMenu').textContent='🎓 Tutorials';$('#btnTutHelp').textContent='🎓 Choose a lesson';
   $$('[data-lesson]').forEach(b=>b.onclick=()=>tutStart(b.dataset.lesson));
   document.addEventListener('click',e=>{
     if(!tut)return;const b=e.target.closest('#btnImport,[data-example],#btnWelcome,#wcMeasure,#wcPlan,#wcTut,#btnTutHelp,#btnTutMenu');
@@ -303,7 +297,7 @@ function advancedLesson(course) {
   const done = {
     title: 'Practice complete',
     final: true,
-    text: () => 'Keep this practice project, or restore your original project. You can return to the other lessons from Tutorials.',
+    text: () => 'Keep this practice project, or restore your original project. You can return to the other lessons from the Menu.',
   };
   if (course === 'building')
     return [
@@ -314,13 +308,13 @@ function advancedLesson(course) {
       {
         ...libLesson('pedestrian'),
         title: 'Add a pedestrian door',
-        text: () => 'From the library, add a <b>Pedestrian door</b>. It waits in Staging because building positions should not be guessed.',
+        text: () => 'From the library, add a <b>Pedestrian door</b>. It waits in Put aside because building positions should not be guessed.',
       },
       {
         title: 'Snap the door into a wall',
         enter: () => goStep(3),
         text: () =>
-          'Place the staged door onto the top wall. Snapping finds the wall and orientation. Its approach space should face inside. Alt bypasses snapping.',
+          'Place the door onto the top wall. Snapping finds the wall and orientation. Its approach space should face inside. Hold Alt to ignore snapping.',
         target: () => $('#stage'),
         check: () => state.instances.some(i => typeOf(i).placement === 'wall' && i.placed && !checkLayout().some(a => a.ids.includes(i.id))),
         doit: () => {
@@ -334,14 +328,14 @@ function advancedLesson(course) {
         title: 'Inspect placement and passage',
         info: true,
         text: () =>
-          'Select the door and choose <b>Details / why?</b> or <b>Edit</b>. In-wall placement and pedestrian passage are separate. A window is in a wall but blocks passage. Roller-door passage is off by default.',
-        target: () => $('#quick'),
+          'Click the door, then <b>Name</b> or <b>Edit</b>. In-wall placement and pedestrian passage are separate. A window is in a wall but blocks passage. Roller-door passage is off by default.',
+        target: () => $('#selTools'),
       },
       {
         title: 'Move or put it aside',
         info: true,
         text: () =>
-          'Move the door along the wall, or Put aside. The original wall reappears automatically. Openings stay fixed during optimisation; manually move them when considering building changes.',
+          'Move the door along the wall, or put it aside. The original wall reappears automatically. Openings stay fixed during optimisation; manually move them when considering building changes.',
         target: () => $('#canvasWrap'),
       },
       done,
@@ -349,8 +343,8 @@ function advancedLesson(course) {
   if (course === 'draft')
     return [
       intro(
-        'Drafts, staging and groups',
-        'Use the floor as a thinking surface. Temporary conflicts are allowed; Review explains them. Saving a draft does not imply it is a checked layout.',
+        'Rough drafts and groups',
+        'Use the floor as a thinking surface. Things may overlap for now. The button above the floor explains what needs attention. Saving a draft does not imply it is a checked layout.',
       ),
       libLesson('bench', 2),
       {
@@ -370,15 +364,15 @@ function advancedLesson(course) {
         title: 'Read the conflict',
         info: true,
         text: () =>
-          'Click Review. Show highlights the affected object. Edit clearance changes its definition; Put aside keeps it in staging. None of these happens automatically.',
-        target: () => $('#review'),
+          'Click the button. <b>Show</b> finds the object, <b>Edit it</b> changes its size or space, and <b>Put aside</b> takes it off the floor. Nothing happens by itself.',
+        target: () => $('#warnBtn'),
       },
       {
         title: 'Duplicate and group',
         info: true,
         text: () =>
-          'Select an object and Duplicate, or press Ctrl+D. Shift-click another, then Group. Dragging one group member moves the group. Grouping helps manual editing; it is not a rigid optimiser constraint.',
-        target: () => $('#quick'),
+          'Click an object and choose <b>Copy</b>, or press Ctrl+D. Shift-click another, then Group. Dragging one group member moves the group. Grouping helps manual editing; it is not a rigid optimiser constraint.',
+        target: () => $('#selTools'),
       },
       done,
     ];
@@ -449,8 +443,8 @@ function advancedLesson(course) {
       title: 'Check before optimising',
       info: true,
       text: () =>
-        'Verify dimensions, opening widths and working spaces. Use Review and save a project JSON. Image precision and grid resolution limit the accuracy of the model.',
-      target: () => $('#review'),
+        'Verify dimensions, opening widths and working spaces. Check what needs attention, and save a project JSON. Image precision and grid resolution limit the accuracy of the model.',
+      target: () => $('#warnBtn'),
     },
     done,
   ];

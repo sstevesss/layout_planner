@@ -54,7 +54,7 @@ cv.addEventListener('pointerdown', e => {
   const c = cellAt(e);
   if (ui.bgTool === 'cal') { calClick(cellAtF(e)); return; }
   if (ui.bgTool === 'move') { const f = cellAtF(e); pushUndo(); ui.bgDrag = { sx: f.x, sy: f.y, ox: state.bg.x, oy: state.bg.y }; return; }
-  if (ui.preview) return toast('You are viewing another layout. Apply or restore it, or go back to current, to edit.');
+  if (ui.preview) return toast('You are viewing another layout. Apply it, or go back to yours, to edit.');
   if (ui.placing) {
     // Touch has no hover, so put the ghost where the finger lands first
     if (e.pointerType && e.pointerType !== 'mouse') { const p = ui.placing, gp = ghostFor(p.id, c, p.r); Object.assign(p, gp, { hasPos: true, cell: c }); p.ok = canPlace(p.id, p.x, p.y, p.r); }
@@ -120,13 +120,13 @@ window.addEventListener('pointerup', () => {
 });
 function updateHover(c) {
   const g0 = state.grid;
-  if (!inBounds(c)) { $('#stHover').textContent = '–'; return; }
+  if (!inBounds(c)) { $('#stHover').textContent = ''; return; }
   const k = c.y * g0.cols + c.x, v = g0.cells[k], z = g0.zones[k];
-  const id = instanceAt(c), nm = id ? ' · ' + typeById(instById(id).typeId).name : '';
+  const id = instanceAt(c), nm = id ? ' · ' + nameOf(instById(id)) : '';
   const zn = z && state.zones[z - 1] ? ' · area: ' + state.zones[z - 1].name : '';
-  $('#stHover').textContent = `x ${fmtM(c.x * g0.cellSize)} m, y ${fmtM(c.y * g0.cellSize)} m · ${CELL_NAMES[v]}${zn}${nm}`;
+  $('#stHover').textContent = `${fmtM(c.x * g0.cellSize)} m across, ${fmtM(c.y * g0.cellSize)} m down · ${CELL_NAMES[v]}${zn}${nm}`;
 }
-cv.addEventListener('pointerleave', e => { $('#stHover').textContent = '–'; if (ui.placing && (!e.pointerType || e.pointerType === 'mouse')) { ui.placing.hasPos = false; render(); } });
+cv.addEventListener('pointerleave', e => { $('#stHover').textContent = ''; if (ui.placing && (!e.pointerType || e.pointerType === 'mouse')) { ui.placing.hasPos = false; render(); } });
 function startPlacing(typeId) {
   if (ui.preview) exitPreview();
   const it = state.instances.find(i => i.typeId === typeId && !i.placed);
@@ -135,7 +135,8 @@ function startPlacing(typeId) {
   ui.placing = { id: it.id, typeId, r: 0, hasPos: false, ok: false };
   cv.style.cursor = 'copy';
   const t = typeById(typeId);
-  toast('Click on the grid to place · R rotates · Esc stops' + ((t.wall || []).length ? ' · the dark edge must touch a wall' : ''));
+  updateSelTools();
+  if ((t.wall || []).length) toast('Its dark edge has to touch a wall');
 }
 function dropPlacing() {
   const p = ui.placing;
@@ -146,7 +147,7 @@ function dropPlacing() {
   ui.selected=it.id; selection=new Set([it.id]); ui.placing=null;cv.style.cursor='default';lastPlaced=it.typeId;
   refreshAll();
 }
-function stopPlacing() { ui.placing = null; cv.style.cursor = ui.mode === 'paint' ? 'crosshair' : 'default'; render(); }
+function stopPlacing() { ui.placing = null; cv.style.cursor = ui.mode === 'paint' ? 'crosshair' : 'default'; updateSelTools(); render(); }
 function rotateSelected() {
   const items = selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean);
   if (!items.length) return;
@@ -159,7 +160,15 @@ function rotateSelected() {
   refreshAll();
 }
 
-function togglePin() { const it = instById(ui.selected); if (!it) return; pushUndo(); it.pinned = !it.pinned; refreshAll(); toast(it.pinned ? 'Pinned: the optimiser won’t move it' : 'Unpinned'); }
+function togglePin() {
+  const items = selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean);
+  if (!items.length) return;
+  pushUndo();
+  const on = !items.every(i => i.pinned);
+  items.forEach(i => (i.pinned = on));
+  refreshAll();
+  toast(on ? 'Pinned: the optimiser won’t move it' : 'Unpinned');
+}
 function removeSelected() {
   const items = selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean);
   if (!items.length) return;
@@ -172,13 +181,42 @@ function removeSelected() {
   refreshAll();
 }
 
+// What you can do with the selected objects. [action, icon, words, tooltip]
+const SEL_ACTIONS = {
+  rotate: rotateSelected, pin: togglePin, duplicate: duplicateSelected, group: groupSelected, ungroup: ungroupSelected, aside: removeSelected,
+  edit: () => editScope(ui.selected), details: () => openDetails(ui.selected), delete: () => deleteItem(ui.selected),
+};
 function updateSelTools() {
-  const it = ui.selected && instById(ui.selected);
-  if (!it || !it.placed || ui.mode !== 'arrange' || ui.preview) { $('#selTools').classList.add('hidden'); return; }
-  $('#selTools').classList.remove('hidden');
-  $('#selName').textContent = typeById(it.typeId).name;
-  $('#selPin').textContent = it.pinned ? '📌 Unpin' : '📌 Pin';
+  const el = $('#selTools'), hint = t => { el.innerHTML = `<span class="hint">${t}</span>`; };
+  if (!state || ui.bgTool || ui.mode === 'paint') return void (el.innerHTML = '');
+  if (ui.preview) return hint('You’re looking at another layout. Go back to yours to move things.');
+  if (ui.placing) return hint(`Click the floor to place <b>${esc(typeById(ui.placing.typeId)?.name || 'it')}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
+  const its = (selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean)).filter(i => i.placed);
+  if (!its.length) return hint('Click an object to see what you can do with it. Shift-click for more than one.');
+  const one = its.length === 1, ids = new Set(its.map(i => i.id)), n = checkLayout().filter(x => x.ids.some(id => ids.has(id))).length;
+  const pinned = its.every(i => i.pinned), grouped = its.some(i => i.group);
+  const acts = [
+    ['rotate', 'rotate', 'Turn', 'Turn a quarter (R)'],
+    ['pin', 'pin', pinned ? 'Pinned' : 'Pin', pinned ? 'Pinned: the optimiser leaves it here. Click to unpin (P)' : 'Keep it here when looking for better layouts (P)', pinned],
+    ['duplicate', 'copy', 'Copy', 'Make another one (Ctrl+D)'],
+    one && ['edit', 'edit', 'Edit', 'Change its size, shape and working space'],
+    one && ['details', 'info', 'Name', 'Give this one its own name and notes'],
+    !one && !grouped && ['group', 'group', 'Group', 'Keep these together when you drag one of them'],
+    grouped && ['ungroup', 'ungroup', 'Ungroup', 'Let these move separately again'],
+    ['aside', 'aside', 'Put aside', 'Take it off the floor but keep it in your project (Delete)'],
+    one && ['delete', 'trash', 'Delete', 'Remove it from the project. Undo brings it back'],
+  ].filter(Boolean);
+  const held = el.contains(document.activeElement) && document.activeElement.dataset.a;
+  el.innerHTML = `<span class="name">${esc(one ? nameOf(its[0]) : its.length + ' objects')}</span>` +
+    (n ? `<button class="flag" data-a="review" type="button" title="See what needs attention">${icon('warn')}${n}</button>` : '') +
+    acts.map(([a, i, words, tip, on]) => `<button class="b" type="button" data-a="${a}" title="${tip}" aria-label="${words}"${a === 'pin' ? ` aria-pressed="${!!on}"` : ''}>${icon(i)}<span>${words}</span></button>`).join('');
+  if (held) el.querySelector(`[data-a="${held}"]`)?.focus();
 }
+$('#selTools').addEventListener('click', e => {
+  const a = e.target.closest('[data-a]')?.dataset.a;
+  if (a === 'review') openReview();
+  else if (a) SEL_ACTIONS[a]();
+});
 function setMode(m) {
   ui.mode = m;
   if (ui.bgTool) setBgTool(null);
@@ -197,7 +235,7 @@ function updatePaintBadge() {
   const b = $('#paintBadge');
   if (ui.bgTool) {
     b.classList.remove('hidden');
-    b.innerHTML = ui.bgTool === 'cal' ? '📏 Click two points a known distance apart on the plan · <kbd>Esc</kbd> cancels' : '✥ Drag to move the site plan · <kbd>Esc</kbd> when done';
+    b.innerHTML = ui.bgTool === 'cal' ? 'Click two points a known distance apart on the plan · <kbd>Esc</kbd> cancels' : 'Drag to move the site plan · <kbd>Esc</kbd> when done';
     return;
   }
   if (ui.mode !== 'paint') { b.classList.add('hidden'); return; }
@@ -205,5 +243,5 @@ function updatePaintBadge() {
   if (ui.paintLayer === 'zone') {
     const z = state.zones[ui.zonePaint - 1];
     b.innerHTML = z ? `Painting area: <b>${esc(z.name)}</b>` : 'Erasing named areas';
-  } else b.innerHTML = `Painting: <b>${PAINT_NAMES[ui.paintVal]}</b>`;
+  } else b.innerHTML = `Painting <b>${PAINT_NAMES[ui.paintVal]}</b>. Pick another in step 1`;
 }

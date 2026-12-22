@@ -4,6 +4,7 @@
 
 src/page.html  the page: panels, buttons, windows
 src/style.css  how it looks
+src/icons.svg  the icons (made by tools/make_icons.py)
 src/js/*.js    the code, joined in file-name order into one <script>
 
 All the code shares one script on purpose (pieces use each other's names directly), so there are no
@@ -13,6 +14,7 @@ import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent
 CSS_MARK = "/* build.py puts src/style.css here */\n"
+ICON_MARK = "<!-- build.py puts src/icons.svg here -->\n"
 JS_MARK = "// build.py puts src/js here\n"
 
 
@@ -23,11 +25,12 @@ def read(path):
 def build():
     """The finished page as text."""
     page = read(ROOT / "src" / "page.html")
-    for mark in (CSS_MARK, JS_MARK):
+    for mark in (CSS_MARK, ICON_MARK, JS_MARK):
         assert page.count(mark) == 1, f"src/page.html must contain this once: {mark.strip()}"
     code = "".join(read(p).rstrip("\n") + "\n" for p in sorted((ROOT / "src" / "js").glob("*.js")))
     assert "</script" not in code.lower(), "the code must not contain a closing script tag"
-    return page.replace(CSS_MARK, read(ROOT / "src" / "style.css")).replace(JS_MARK, code)
+    page = page.replace(CSS_MARK, read(ROOT / "src" / "style.css")).replace(ICON_MARK, read(ROOT / "src" / "icons.svg"))
+    return page.replace(JS_MARK, code)
 
 
 if __name__ == "__main__":

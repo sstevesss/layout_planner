@@ -1,11 +1,11 @@
 /* ===================== v5: steps, simple mode, library, dialogs, score strip ===================== */
 const STEPS = [
-  { name: 'Floor', intro: 'Set up the floor. Start <b>from measurements</b> (or trace a site plan), then paint doorways, walls, keep-clear spots and green walkways. Named areas are optional.' },
-  { name: 'Objects', intro: 'Add the things that live in this space. Pick from the <b>library</b> and type the size, or draw your own. Each object knows where the operator stands and whether it needs a wall behind it.' },
-  { name: 'Current layout', intro: 'Set out how the area looks <b>today</b>, then save it as your ‘Before’. Starting from scratch? Hit <b>Place all for me</b> and move on.' },
-  { name: 'Jobs', intro: 'Optional. Tell the planner how people move: each job is the order things are visited and how often per shift. Skip this if you just want the most open floor.' },
-  { name: 'Improve', intro: 'Let the optimiser suggest better layouts. <b>Preview</b> an option, then <b>Apply</b> it if you like it. Your old layout is kept.' },
-  { name: 'Share', intro: 'Export a before-and-after sheet for toolbox talks, and save the project file so you can come back to it.' }
+  { name: 'Floor', intro: 'Type in the size of your area, or trace a site plan. Then paint in pillars, keep-clear spots and walkways.' },
+  { name: 'Objects', intro: 'Add everything that lives in this space: benches, racking, bins, doors.' },
+  { name: 'Current layout', intro: 'Drag things to where they are <b>today</b> and save that as your ‘Before’. Starting from scratch? Skip this.' },
+  { name: 'Jobs', intro: 'Optional. Say what people walk between, and how often, to cut the walking. Skip it if you just want open floor.' },
+  { name: 'Improve', intro: 'Get suggestions for better layouts. Look at each one, then apply the one you like. Your old layout is kept.' },
+  { name: 'Share', intro: 'Make a before-and-after sheet, and save a file you can come back to.' }
 ];
 function renderSteps() {
   if (!state) return;
@@ -17,7 +17,9 @@ function renderSteps() {
   $$('#steps .step').forEach(b => {
     const n = +b.dataset.step, on = n === ui.step, d = !!done[n] && !on;
     b.classList.toggle('on', on); b.classList.toggle('done', d);
-    b.querySelector('.num').textContent = d ? '✓' : n;
+    b.querySelector('.num').innerHTML = d ? icon('check') : n;
+    b.title = d ? 'Done' : '';
+    if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
   });
 }
 function goStep(n) {
@@ -29,15 +31,15 @@ function goStep(n) {
   }
   ui.step = n;
   const s = STEPS[n - 1];
-  $('#stepTitle').textContent = `Step ${n} of 6 · ${s.name}`;
+  $('#stepTitle').textContent = s.name;
   $('#stepIntro').innerHTML = s.intro;
   $$('aside.left [data-steps]').forEach(el => el.classList.toggle('hidden', !el.dataset.steps.split(',').includes(String(n))));
   $('#navBack').disabled = n === 1;
-  $('#navBack').textContent = n > 1 ? '← ' + STEPS[n - 2].name : '←';
+  $('#navBack').innerHTML = icon('left') + 'Back';
   $('#navNext').classList.toggle('hidden', n === 6);
-  if (n < 6) $('#navNext').textContent = `Next: ${STEPS[n].name} →`;
+  if (n < 6) $('#navNext').innerHTML = `Next: ${STEPS[n].name}${icon('right')}`;
   if (n !== 1) { if (ui.bgTool) setBgTool(null); if (ui.mode === 'paint') setMode('arrange'); }
-  $('aside.left').scrollTop = 0;
+  $('.pbody').scrollTop = 0;
   renderSteps(); renderZones();
 }
 /* ---------- simple / advanced ---------- */
@@ -109,13 +111,18 @@ function updateUndoBtns() {
 /* ---------- score strip ---------- */
 function updateStrip(ev, nMeas, placed, total, nWarn) {
   const cs = state.grid.cellSize, L = ev.space.largest;
-  $('#mWalkL').textContent = 'Walking per shift' + (ui.preview ? ' (preview)' : '');
-  $('#mWalk').textContent = nMeas ? fmtM(ev.total * cs) + ' m' : (state.jobs.length ? '–' : 'no jobs');
+  $('#mWalkL').textContent = 'Walking per shift' + (ui.preview ? ', this option' : '');
+  $('#mWalk').textContent = nMeas ? fmtM(ev.total * cs) + ' m' : (state.jobs.length ? '–' : 'No jobs yet');
   $('#mClear').textContent = L.area ? `${fmtM(L.w * cs)} × ${fmtM(L.h * cs)} m` : '–';
-  $('#mPlaced').textContent = `${placed} / ${total}`;
+  $('#mPlaced').textContent = `${placed} of ${total}`;
+  setCheckButton((ev.unreachable || []).length, nWarn);
+}
+// things to fix open the check list; softer notes are with the figures
+function setCheckButton(fix, notes) {
   const b = $('#warnBtn');
-  b.textContent = nWarn ? `⚠ ${nWarn} issue${nWarn > 1 ? 's' : ''} ▾` : '✓ No modelled conflicts ▾';
-  b.className = 'btn sm ' + (nWarn ? 'warnOn' : 'okOn');
+  b.innerHTML = fix ? `${icon('warn')}${fix} to fix` : notes ? `${icon('info')}${notes} note${notes > 1 ? 's' : ''}` : `${icon('check')}Everything fits`;
+  b.classList.toggle('warnOn', !!fix);
+  b.dataset.opens = fix || !notes ? 'review' : 'figures';
 }
 function focusObjects(ids) {
   $('#scorePop').classList.add('hidden');

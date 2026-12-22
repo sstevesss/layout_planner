@@ -152,16 +152,22 @@ function loadState(...a) {
 }
 
 let saveTimer = null;
+function saveNote(text, failed) {
+  const e = $('#stSave');
+  e.textContent = text;
+  e.classList.toggle('failed', !!failed);
+  e.title = 'Kept in this browser on this computer only. Save a project file (Ctrl+S) for a copy you can move or share';
+}
 function autosave() {
   clearTimeout(saveTimer);
-  if (tut) { $('#stSave').textContent = 'Tutorial: practice project (not autosaved)'; return; }
+  if (tut) return saveNote('Practice project, not saved');
   saveTimer = setTimeout(() => {
     if (tut) return;
     const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    try { localStorage.setItem(LS_KEY, JSON.stringify(serialize())); $('#stSave').textContent = 'Autosaved in this browser ' + t + ' · use File › Save to keep a file'; }
+    try { localStorage.setItem(LS_KEY, JSON.stringify(serialize())); saveNote('Saved in this browser at ' + t); }
     catch (e) {
-      try { localStorage.setItem(LS_KEY, JSON.stringify(serialize(true))); $('#stSave').textContent = 'Autosaved ' + t + ' (site plan too big for autosave) · use File › Save'; }
-      catch (e2) { $('#stSave').textContent = 'Autosave unavailable · use File › Save'; }
+      try { localStorage.setItem(LS_KEY, JSON.stringify(serialize(true))); saveNote('Saved at ' + t + ', but not the site plan picture', true); }
+      catch (e2) { saveNote('Not saved. Use Menu, Save a project file', true); }
     }
   }, 600);
 }

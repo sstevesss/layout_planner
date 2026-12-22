@@ -58,7 +58,7 @@ function startOptimiseBase() {
     if (!res.results.length) {
       const nm = res.fails[0], t = nm && state.types.find(x => x.name === nm);
       const hint = t && ((t.wall || []).length || (t.zoneId && t.zoneStrict)) ? ' It has a wall or “must stay inside” area rule, so check there’s a valid spot for it.' : ' Add floor area or reduce quantities.';
-      const msg='No valid layout found in this search. This is not proof that the layout is impossible.'+(nm?' Check '+nm+' and its constraints.':' Try a longer search or review fixed positions, access spaces and available floor.');toast(msg);$('#persistent').textContent=msg;$('#persistent').classList.remove('hidden');
+      const msg='No layout found that fits everything. There may still be one.'+(nm?' Check '+nm+', and what it needs around it.':' Try a longer search, unpin something, or add floor.');toast(msg);$('#persistent').textContent=msg;$('#persistent').classList.remove('hidden');
       ui.results = null; renderResults(); return;
     }
     ui.results = { list: res.results, ids, stamp, temp, goal, baseline, secs, fails: res.fails, draftBaseline: !!checkLayout().length, fullStamp: JSON.stringify(buildP().ids) };
@@ -76,7 +76,7 @@ function startOptimiseBase() {
   ui.worker = w;
   w.onmessage = e => {
     const m = e.data;
-    if (m.type === 'progress') { $('#optBar').style.width = Math.round(m.p.frac * 100) + '%'; $('#optMsg').textContent = `Search ${m.p.restart} of ${m.p.restarts}…`; }
+    if (m.type === 'progress') { $('#optBar').style.width = Math.round(m.p.frac * 100) + '%'; $('#optMsg').textContent = `Trying ideas, round ${m.p.restart} of ${m.p.restarts}…`; }
     else if (m.type === 'done') finish(m.res);
     else if (m.type === 'error') fail(m.message);
   };
@@ -91,8 +91,8 @@ function startOptimise() {
   const stagedBuildings = state.instances.filter(i => !i.placed && typeOf(i).layer === 'building');
   if (blocked.length || stagedBuildings.length) {
     $('#persistent').textContent = stagedBuildings.length
-      ? 'Place or remove staged building features before optimising. Building positions are not guessed.'
-      : 'Fixed objects conflict. Review the highlighted objects, move them manually or unfix movable contents.';
+      ? 'Some doors, windows or other building parts are put aside. Place them first, because the search won’t guess where they go.'
+      : 'Some pinned objects are in each other’s way. Move or unpin them first.';
     $('#persistent').classList.remove('hidden');
     openReview();
     return;
@@ -122,7 +122,7 @@ function resultLines(r, R) {
   const walkGoal = R.goal !== 'space';
   const clearTxt = L.area ? `${fmtM(L.w * cs)} × ${fmtM(L.h * cs)} m clear (${fmtM(L.area * a)} m²)` : 'no clear area';
   if (r.unreach) {
-    lines.push(`<span class="bad">⚠ ${r.unreachObjs ? `can’t reach ${r.unreachObjs} object${r.unreachObjs > 1 ? 's' : ''}` : `${r.unreach} blocked leg${r.unreach > 1 ? 's' : ''}`}</span>`);
+    lines.push(`<span class="bad">${r.unreachObjs ? `can’t reach ${r.unreachObjs} object${r.unreachObjs > 1 ? 's' : ''}` : `${r.unreach} blocked leg${r.unreach > 1 ? 's' : ''}`}</span>`);
   }
   if (walkGoal) {
     const bits = [chg(r.cost, B.walk, 'walking'), B.hasWalk ? chg(r.off, B.off, 'off walkway') : ''].filter(Boolean);
@@ -154,7 +154,7 @@ function renderResultsBase() {
   if (R.fails.length) h += `<div class="small bad">Some searches couldn’t fit everything (${esc(R.fails[0])}).</div>`;
   R.list.forEach((r, i) => {
     h += `<div class="res ${ui.preview && ui.preview.kind === 'opt' && ui.preview.idx === i ? 'on' : ''}"><div class="t"><span>Option ${i + 1}</span><span>${resultHead(r, R)}</span></div>
-      ${resultLines(r, R).map(x => `<div class="small">${x}</div>`).join('')}<div class="row" style="margin-top:5px"><button class="btn sm" data-pv="${i}">Preview</button><button class="btn sm primary" data-ap="${i}">Apply</button></div></div>`;
+      ${resultLines(r, R).map(x => `<div class="small">${x}</div>`).join('')}<div class="row" style="margin-top:5px"><button class="btn sm" data-pv="${i}">Look</button><button class="btn sm primary" data-ap="${i}">Apply</button></div></div>`;
   });
   if (R.list.length > 1 && R.goal !== 'space' && R.baseline.hasWalk) h += `<div class="small muted" style="margin-top:6px">Options are ranked by walking with the walkway rule applied, so one with slightly more walking can rank higher if much less of it is off walkways.</div>`;
   el.innerHTML = h;
@@ -163,24 +163,22 @@ function renderResultsBase() {
 }
 function renderResults() {
   renderResultsBase();
-  if (!uiReady || !ui.results) return;
+  if (!ui.results) return;
   const R = ui.results;
   $$('#results .res').forEach((e, k) => {
     const map = resultMap(k),
-      ev = core.evaluate(buildP(map)),
-      issues = checkLayout(map);
+      n = checkLayout(map).length,
+      moved = movedCount(map),
+      L = core.evaluate(buildP(map)).space.largest.area * state.grid.cellSize ** 2;
     const line = document.createElement('div');
-    line.className = 'small';
-    line.style.marginTop = '6px';
-    line.textContent =
-      `${issues.length} geometric conflicts · ${movedCount(map)} existing objects moved · ${fmtM(ev.space.largest.area * state.grid.cellSize ** 2)} m² largest clear area` +
-      (state.jobs.length && !ev.blocked ? ` · ${fmtM(ev.total * state.grid.cellSize)} m/shift` : '');
-    e.appendChild(line);
+    line.className = 'small muted';
+    line.textContent = `Moves ${moved} object${moved === 1 ? '' : 's'}` + (R.goal === 'walk' ? ` · ${fmtM(L)} m² largest clear area` : '') + (n ? ` · ${n} to fix` : '');
+    e.querySelector('.row').before(line);
   });
   if (R.draftBaseline)
     $('#results').insertAdjacentHTML(
       'afterbegin',
-      '<div class="d-banner">Before layout has unresolved issues. Improvement percentages are withheld; compare the proposed layout itself.</div>',
+      '<div class="d-banner">Your current layout has things to fix, so these can’t be compared with it.</div>',
     );
 }
 
@@ -190,14 +188,14 @@ function resultMap(i) {
   return map;
 }
 function previewResult(i) {
-  if (resultsStale()) { ui.results = null; renderResults(); return toast('Your objects changed since this run. Optimise again.'); }
+  if (resultsStale()) { ui.results = null; renderResults(); return toast('Your objects changed since this run. Search again.'); }
   if (ui.bgTool) setBgTool(null);
   ui.preview = { kind: 'opt', idx: i, map: resultMap(i) };
   ui.selected = null; ui.placing = null;
   $('#pvApply').textContent = 'Apply this layout';
   const r = ui.results.list[i], cs = state.grid.cellSize;
   const what = ui.results.goal === 'space' ? `largest clear area ${fmtM(r.space.largest.area * cs * cs)} m²` : r.blocked ? 'has blocked legs' : fmtM(r.cost * cs) + ' m walking per shift';
-  $('#previewText').innerHTML = `Previewing <b>Option ${i + 1}</b> · ${what}`;
+  $('#previewText').innerHTML = `Looking at <b>option ${i + 1}</b> · ${what}`;
   $('#previewBanner').classList.remove('hidden');
   updateSelTools(); renderResults(); renderSnapshots(); scheduleEval(); render();
 }
@@ -207,7 +205,7 @@ function exitPreview(silent) {
   renderResults(); if (!silent) { scheduleEval(); render(); }
 }
 function applyResultBase(i) {
-  if (resultsStale()) { ui.results = null; renderResults(); return toast('Your objects changed since this run. Optimise again.'); }
+  if (resultsStale()) { ui.results = null; renderResults(); return toast('Your objects changed since this run. Search again.'); }
   pushUndo();
   // Keep the "before" layout so the improvement can be shown and reversed later
   const curK = mapKey(currentMap());
@@ -231,14 +229,14 @@ function applyResultBase(i) {
   ui.preview = null; $('#previewBanner').classList.add('hidden');
   ui.lastApplied = Date.now();
   validateLayout(); renderResults(); refreshAll();
-  toast(`Option ${i + 1} applied` + (saved ? `. Your previous layout is kept as “${saved.name}” in Saved layouts.` : '') + ' · Ctrl+Z to undo');
+  toast(`Option ${i + 1} is now your layout` + (saved ? ``+ `. The old one is in Saved layouts as “${saved.name}”.` : '') + ' · Ctrl+Z to undo');
 }
 function applyResult(i) {
   if (!ui.results) return;
   const map = resultMap(i),
     issues = checkLayout(map);
   if (issues.length) {
-    $('#persistent').textContent = 'This option no longer satisfies the current geometry. Run the optimiser again.';
+    $('#persistent').textContent = 'This option no longer fits, because something changed. Search again.';
     $('#persistent').classList.remove('hidden');
     return;
   }
@@ -246,11 +244,10 @@ function applyResult(i) {
   selection.clear();
 }
 function renderOptSummary() {
-  if (!uiReady) return;
   const staged = state.instances.filter(i => !i.placed).length,
     fixed = state.instances.filter(i => i.placed && (i.pinned || typeOf(i).placement === 'wall')).length;
   $('#optCounts').textContent =
-    `${state.instances.filter(i => i.placed).length} on floor · ${staged} staged · ${fixed} fixed · ${state.instances.filter(i => i.placed && !i.pinned && typeOf(i).placement !== 'wall').length} movable. Openings stay fixed; other building features can be unfixed in Details.`;
+    `${state.instances.filter(i => i.placed).length} on the floor, ${state.instances.filter(i => i.placed && !i.pinned && typeOf(i).placement !== 'wall').length} can move. ${fixed ? fixed + ' pinned or in a wall. ' : ''}${staged ? staged + ' put aside.' : ''}`;
   $('#includeStaged').checked = state.settings.includeStaged !== false;
   $('#moveWeight').value = String(state.settings.moveWeight || 0);
 }

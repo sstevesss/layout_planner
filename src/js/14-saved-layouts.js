@@ -34,12 +34,12 @@ function renderSnapshots() {
       const pct = (ui.currentTotal - st.total) / st.total * 100;
       val += ` <span class="small ${pct <= 0 ? 'good' : 'bad'}" title="Current layout compared with this one">now ${pct <= 0 ? '▼' : '▲'}${Math.abs(pct).toFixed(0)}%</span>`;
     }
-    if(st.isDraft)val='<span class="amber">Draft or changed assumptions: comparison withheld</span>';
+    if(st.isDraft)val='<span class="amber">Can’t be compared: it has things to fix, or the objects or jobs have changed since</span>';
     const d = new Date(sn.created);
     const row = document.createElement('div');
     row.className = 'snap' + (ui.preview && ui.preview.kind === 'snap' && ui.preview.id === sn.id ? ' on' : '');
-    row.innerHTML = `<div class="row" style="flex-wrap:nowrap"><input type="text" value="${esc(sn.name)}" data-snapname="1" style="flex:1;min-width:0">
-      <button class="btn sm" data-a="view" title="View this layout">👁</button><button class="btn sm" data-a="restore" title="Make this the current layout">↺ Restore</button><button class="iconbtn" data-a="del" title="Delete">🗑</button></div>
+    row.innerHTML = `<div class="row" style="flex-wrap:nowrap"><input type="text" value="${esc(sn.name)}" data-snapname="1" aria-label="Layout name" style="flex:1;min-width:0">
+      <button class="btn sm" data-a="view" title="Look at this layout" aria-label="Look at this layout">${icon('eye')}</button><button class="btn sm" data-a="restore" title="Make this the current layout">Restore</button><button class="iconbtn" data-a="del" title="Delete" aria-label="Delete">${icon('trash')}</button></div>
       <div class="small muted" style="margin-top:3px">${val} <span class="muted">${val ? '/shift · ' : ''}${d.toLocaleDateString()} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>${isCur ? ' · <span class="good">same as current</span>' : ''}${st.isDraft ? '' : snapExtra(st)}${st.invalid ? ` · <span class="amber">${st.invalid} no longer fit</span>` : ''}</div>`;
     const inp = row.querySelector('input');
     inp.onchange = () => { pushUndo(); sn.name = inp.value.trim() || 'Saved layout'; autosave(); renderSnapshots(); };

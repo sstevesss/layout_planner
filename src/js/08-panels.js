@@ -4,7 +4,7 @@ function renderAreaInfo() {
   for (const v of gr.cells) { if (v === 1) floor++; else if (v === 3) clear++; else if (v === 4) walk++; }
   const a = gr.cellSize * gr.cellSize;
   $('#areaInfo').innerHTML = `1 cell = <b>${gr.cellSize} m</b> · canvas ${gr.cols}×${gr.rows} cells (${fmtM(gr.cols * gr.cellSize)} × ${fmtM(gr.rows * gr.cellSize)} m)<br>Floor ${fmtM(floor * a)} m² · keep clear ${fmtM(clear * a)} m²${walk ? ` · walkway ${fmtM(walk * a)} m²` : ''}`;
-  $('#stArea').textContent = `Grid lines: thin = ${gr.cellSize} m cell, bold = 1 m`;
+  $('#stArea').textContent = `One square is ${gr.cellSize} m`;
   $('#rsCols').value = gr.cols; $('#rsRows').value = gr.rows;
 }
 function renderZones() {
@@ -17,9 +17,9 @@ function renderZones() {
     const users = state.types.filter(t => t.zoneId === z.id).length;
     const row = document.createElement('div');
     row.className = 'zrow' + (ui.mode === 'paint' && ui.paintLayer === 'zone' && ui.zonePaint === i + 1 ? ' on' : '');
-    row.innerHTML = `<input type="color" value="${z.color}" title="Area colour"><div style="flex:1;min-width:0"><input type="text" value="${esc(z.name)}" style="width:100%">
+    row.innerHTML = `<input type="color" value="${z.color}" title="Area colour" aria-label="Area colour"><div style="flex:1;min-width:0"><input type="text" value="${esc(z.name)}" style="width:100%" aria-label="Area name">
       <div class="za" title="${users} object type${users === 1 ? '' : 's'} linked to this area">${fmtM(cnt[i + 1] * a)} m²${users ? ' · ' + users + ' linked' : ''}</div></div>
-      <button class="btn sm" data-a="paint">✎ Paint</button><button class="iconbtn" data-a="del" title="Delete area">🗑</button>`;
+      <button class="btn sm" data-a="paint">${icon('brush')}Paint</button><button class="iconbtn" data-a="del" title="Delete area" aria-label="Delete area">${icon('trash')}</button>`;
     row.querySelector('input[type=color]').onchange = e => { pushUndo(); z.color = e.target.value; render(); autosave(); };
     row.querySelector('input[type=text]').onchange = e => { pushUndo(); z.name = e.target.value.trim() || 'Area'; renderBank(); render(); updatePaintBadge(); autosave(); };
     row.querySelector('[data-a=paint]').onclick = () => usePaint('zone', i + 1);
@@ -28,7 +28,7 @@ function renderZones() {
   });
   const er = document.createElement('div');
   er.className = 'row'; er.style.marginTop = '6px';
-  er.innerHTML = `<button class="btn sm ${ui.mode === 'paint' && ui.paintLayer === 'zone' && ui.zonePaint === 0 ? 'on' : ''}">⌫ Erase areas</button>`;
+  er.innerHTML = `<button class="btn sm ${ui.mode === 'paint' && ui.paintLayer === 'zone' && ui.zonePaint === 0 ? 'on' : ''}">${icon('erase')}Erase areas</button>`;
   er.querySelector('button').onclick = () => usePaint('zone', 0);
   el.appendChild(er);
 }
@@ -70,97 +70,63 @@ function miniPreview(canvas, t) {
   c.fillStyle = '#1f2937';
   for (const [x, y] of wall) c.fillRect(ox + (x - mx) * s, oy + (y - my) * s, s, s);
 }
-function renderBankBase() {
+function renderBank() {
   renderStarterNote();
+  renderStage();
   const el = $('#bank'); el.innerHTML = '';
-  if (!state.types.length) { el.innerHTML = '<div class="empty">No objects yet. Use <b>+ From library</b> for common items, or <b>✎ Draw your own</b>.</div>'; return; }
+  if (!state.types.length) { el.innerHTML = '<div class="empty">Nothing here yet. Pick common things <b>From library</b>, or add a <b>Simple box</b>.</div>'; return; }
   const cs = state.grid.cellSize;
   for (const t of state.types) {
     const mine = state.instances.filter(i => i.typeId === t.id), placed = mine.filter(i => i.placed).length;
-    const ro = getRots(t)[0], z = state.zones[zoneIndex(t.zoneId) - 1];
-    const tags = [ro.explicit ? 'operator space' : 'any side'];
-    if ((t.wall || []).length) tags.push('▮ against wall');
-    if ((t.danger || []).length) tags.push(`⚠ exclusion ${fmtM(dangerDepth(t) * cs)} m`);
-    if (t.fill) tags.push(`fit as many (min ${t.qty})`);
+    const ro = getRots(t)[0], z = state.zones[zoneIndex(t.zoneId) - 1], tags = [];
+    if (t.layer === 'building') tags.push('building');
+    if (t.placement === 'wall') tags.push(t.passage ? 'in a wall, walk through' : 'in a wall');
+    if ((t.wall || []).length || t.placement === 'attached') tags.push('against a wall');
+    if ((t.danger || []).length) tags.push(`${fmtM(dangerDepth(t) * cs)} m exclusion zone`);
+    if (t.fill) tags.push(`fit as many (at least ${t.qty})`);
     if (z) tags.push(`${t.zoneStrict ? 'must be in' : 'prefers'} ${esc(z.name)}`);
-    if (t.rotate === false) tags.push('no rotate');
+    if (t.rotate === false) tags.push('can’t turn');
     const card = document.createElement('div'); card.className = 'card obj';
     card.innerHTML = `<canvas></canvas><div>
-      <div class="row" style="justify-content:space-between"><span class="name">${esc(t.name)}</span><span class="badge ${t.qty && placed === t.qty ? 'ok' : placed < t.qty ? 'warn' : ''}">${placed}/${t.qty} placed</span></div>
-      <div class="small muted">${fmtM(ro.w * cs)} × ${fmtM(ro.h * cs)} m · ${t.cells.length} cells</div>
-      <div>${tags.map(x => `<span class="tag">${x}</span>`).join('')}</div>
-      <div class="acts"><span class="qty"><button data-a="dec">−</button><input value="${t.qty}" data-a="qty"><button data-a="inc">+</button></span>
-      <button class="btn sm" data-a="place" ${placed >= t.qty ? 'disabled' : ''}>Place</button>
-      <button class="btn sm" data-a="edit">Edit</button><button class="btn sm" data-a="dup" title="Duplicate">⧉</button><button class="btn sm danger" data-a="del" title="Delete">🗑</button></div></div>`;
+      <div class="row" style="justify-content:space-between"><span class="name">${esc(t.name)}</span><span class="badge ${t.qty && placed === t.qty ? 'ok' : placed < t.qty ? 'warn' : ''}">${placed} of ${t.qty} placed</span></div>
+      <div class="small muted">${fmtM(ro.w * cs)} × ${fmtM(ro.h * cs)} m${ro.explicit ? ' plus working space' : ''}</div>
+      <div>${tags.map(x => `<span class="tag">${x}</span>`).join('')}</div></div>
+      <div class="acts"><span class="qty"><button data-a="dec" title="One fewer" aria-label="One fewer">−</button><input value="${t.qty}" data-a="qty" inputmode="numeric" aria-label="How many"><button data-a="inc" title="One more" aria-label="One more">+</button></span>
+      <button class="btn sm" data-a="place" title="${placed >= t.qty ? 'All of these are on the floor' : 'Click the floor to place one'}" ${placed >= t.qty ? 'disabled' : ''}>Place</button>
+      <button class="btn sm" data-a="edit" title="Change size, shape and working space">Edit</button><button class="iconbtn" data-a="dup" title="Make a copy to change" aria-label="Copy">${icon('copy')}</button><button class="iconbtn" data-a="del" title="Delete all of these" aria-label="Delete">${icon('trash')}</button></div>`;
     miniPreview(card.querySelector('canvas'), t);
+    const q = a => card.querySelector(`[data-a=${a}]`);
     const setQty = v => { v = Math.max(0, Math.min(50, v | 0)); if (v === t.qty) return; pushUndo(); t.qty = v; syncInstances(t); if (ui.preview) exitPreview(true); refreshAll(); };
-    card.querySelector('[data-a=dec]').onclick = () => setQty(t.qty - 1);
-    card.querySelector('[data-a=inc]').onclick = () => setQty(t.qty + 1);
-    card.querySelector('[data-a=qty]').onchange = e => setQty(+e.target.value);
-    card.querySelector('[data-a=place]').onclick = () => startPlacing(t.id);
-    card.querySelector('[data-a=edit]').onclick = () => openEditor(t);
-    card.querySelector('[data-a=dup]').onclick = () => {
+    q('dec').onclick = () => setQty(t.qty - 1);
+    q('inc').onclick = () => setQty(t.qty + 1);
+    q('qty').onchange = e => setQty(+e.target.value);
+    q('place').onclick = () => startPlacing(t.id);
+    q('edit').onclick = () => { editorInstance = null; openEditor(t); };
+    q('dup').onclick = () => {
       pushUndo();
-      const c = { ...JSON.parse(JSON.stringify(t)), id: uid(), name: t.name + ' (copy)', rev: 0, color: OBJ_COLOURS[state.types.length % OBJ_COLOURS.length] };
+      const c = { ...clone(t), id: uid(), name: t.name + ' (copy)', rev: 0, color: OBJ_COLOURS[state.types.length % OBJ_COLOURS.length] };
       state.types.push(c); syncInstances(c); refreshAll();
     };
-    card.querySelector('[data-a=del]').onclick = async () => {
-      const usedIn = state.jobs.filter(j => j.steps.includes(t.id)).length + state.rules.filter(r => r.a === t.id || r.b === t.id).length;
-      if (!await ask(`Delete “${t.name}”?` + (usedIn ? ` It will also be removed from ${usedIn} job${usedIn > 1 ? 's' : ''}/rule${usedIn > 1 ? 's' : ''}.` : ''))) return;
-      pushUndo();
-      state.types = state.types.filter(x => x.id !== t.id);
-      state.instances = state.instances.filter(i => i.typeId !== t.id);
-      state.jobs.forEach(j => { j.steps = j.steps.filter(s => s !== t.id); });
-      state.rules = state.rules.filter(r => r.a !== t.id && r.b !== t.id);
-      if (ui.preview) exitPreview(true);
-      ui.results = null; renderResults();
-      refreshAll();
-    };
+    q('del').onclick = () => deleteType(t.id);
     el.appendChild(card);
   }
-}
-function renderBank() {
-  renderBankBase();
-  if (!uiReady) return;
-  renderStage();
-  const cards = $$('#bank .card.obj');
-  cards.forEach((c, k) => {
-    const t = state.types[k];
-    if (!t) return;
-    const del = c.querySelector('[data-a=del]');
-    if (del) del.onclick = () => deleteType(t.id);
-    const edit = c.querySelector('[data-a=edit]');
-    if (edit)
-      edit.onclick = () => {
-        editorInstance = null;
-        openEditor(t);
-      };
-    const badge = document.createElement('div');
-    badge.className = 'small muted';
-    badge.textContent =
-      (t.layer === 'building' ? 'Building' : 'Contents') +
-      ' · ' +
-      (t.placement === 'wall' ? 'in wall' : t.placement === 'attached' ? 'against wall' : 'on floor') +
-      (t.passage ? ' · passage' : '');
-    c.appendChild(badge);
-  });
 }
 
 function renderJobsBase() {
   const el = $('#jobs'); el.innerHTML = '';
-  if (!state.jobs.length) { el.innerHTML = '<div class="empty">No jobs yet. Add one, then build its sequence from your objects.</div>'; return; }
+  if (!state.jobs.length) { el.innerHTML = '<div class="empty">No jobs yet. Add one, then choose what gets visited, in order.</div>'; return; }
   state.jobs.forEach((j, idx) => {
     const card = document.createElement('div'); card.className = 'card job'; card.style.borderLeftColor = j.color;
     const chips = j.steps.map((s, k) => {
       const t = typeById(s);
-      return (k ? '<span class="arr">→</span>' : '') + `<span class="chip" style="background:${t.color};color:${textOn(t.color)}"><span class="n">${k + 1}</span>${esc(t.name)}<span class="cx"><button data-mv="${k},-1" title="Move earlier">◀</button><button data-mv="${k},1" title="Move later">▶</button><button data-rm="${k}" title="Remove">✕</button></span></span>`;
-    }).join('') + (j.loop && j.steps.length > 1 ? '<span class="arr" title="Returns to the first object">↩</span>' : '');
+      return (k ? `<span class="arr">${icon('right')}</span>` : '') + `<span class="chip" tabindex="0" style="background:${t.color};color:${textOn(t.color)}"><span class="n">${k + 1}</span>${esc(t.name)}<span class="cx"><button data-mv="${k},-1" title="Move earlier" aria-label="Move earlier">${icon('left')}</button><button data-mv="${k},1" title="Move later" aria-label="Move later">${icon('right')}</button><button data-rm="${k}" title="Remove" aria-label="Remove">${icon('x')}</button></span></span>`;
+    }).join('') + (j.loop && j.steps.length > 1 ? `<span class="arr" title="Goes back to the first one">${icon('loop')}</span>` : '');
     const opts = state.types.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
-    card.innerHTML = `<div class="top"><input type="color" value="${j.color}" data-a="color" title="Path colour"><input type="text" value="${esc(j.name)}" data-a="name">
-      <button class="iconbtn" data-a="vis" title="Show/hide path">${j.visible === false ? '🙈' : '👁'}</button><button class="iconbtn" data-a="dup" title="Duplicate">⧉</button><button class="iconbtn" data-a="del" title="Delete">🗑</button></div>
-      <div class="seq">${chips}${state.types.length ? `<select data-a="add"><option value="">+ add step…</option>${opts}</select>` : '<span class="small muted">Add objects to the bank first</span>'}</div>
-      <div class="row" style="justify-content:space-between"><span class="row small"><input type="number" min="0" step="1" value="${j.freq}" data-a="freq" style="width:54px"> <span class="muted">× per shift</span>
-      <label class="row muted" style="cursor:pointer;margin-left:6px"><input type="checkbox" data-a="loop" ${j.loop ? 'checked' : ''}> return to start</label></span></div>
+    card.innerHTML = `<div class="top"><input type="color" value="${j.color}" data-a="color" title="Path colour" aria-label="Path colour"><input type="text" value="${esc(j.name)}" data-a="name" aria-label="Job name">
+      <button class="iconbtn" data-a="vis" title="Show or hide its path" aria-label="Show or hide its path">${icon(j.visible === false ? 'eyeoff' : 'eye')}</button><button class="iconbtn" data-a="dup" title="Copy this job" aria-label="Copy this job">${icon('copy')}</button><button class="iconbtn" data-a="del" title="Delete this job" aria-label="Delete this job">${icon('trash')}</button></div>
+      <div class="seq">${chips}${state.types.length ? `<select data-a="add" aria-label="Add a step"><option value="">Add a step…</option>${opts}</select>` : '<span class="small muted">Add some objects first (step 2)</span>'}</div>
+      <div class="row" style="justify-content:space-between"><span class="row small"><input type="number" min="0" step="1" value="${j.freq}" data-a="freq" aria-label="Times per shift" style="width:54px"> <span class="muted">times a shift</span>
+      <label class="row muted" style="cursor:pointer;margin-left:6px"><input type="checkbox" data-a="loop" ${j.loop ? 'checked' : ''}> and back to the start</label></span></div>
       <div class="jobdist" id="jd-${j.id}" style="margin-top:4px"></div>`;
     const q = s => card.querySelector(s);
     q('[data-a=color]').onchange = e => { pushUndo(); j.color = e.target.value; refreshAll(); };
@@ -252,10 +218,10 @@ function renderJobs() {
     const add = q('[data-a=add]');
     if (add) {
       add.innerHTML =
-        '<option value="">+ add step…</option><optgroup label="Any suitable unit">' +
+        '<option value="">Add a step…</option><optgroup label="Whichever is nearest">' +
         state.types.map(t => `<option value="${t.id}">Any ${esc(t.name)}</option>`).join('') +
-        '</optgroup><optgroup label="Specific unit">' +
-        state.instances.map(i => `<option value="@${i.id}">${esc(nameOf(i))} · ${i.id.slice(-4)}${i.placed ? '' : ' (staged)'}</option>`).join('') +
+        '</optgroup><optgroup label="One in particular">' +
+        state.instances.map(i => `<option value="@${i.id}">${esc(nameOf(i))} · ${i.id.slice(-4)}${i.placed ? '' : ' (put aside)'}</option>`).join('') +
         '</optgroup>';
       add.onchange = e => {
         if (!e.target.value) return;
@@ -270,7 +236,7 @@ function renderJobs() {
       for (const chip of [...seq.children]) {
         if (!chip.querySelector('[data-rm]')) continue;
         const st = j.steps[n++];
-        const label = specificId(st) ? nameOf(instById(specificId(st))) + ' (specific)' : 'Any ' + (typeById(st)?.name || 'missing');
+        const label = specificId(st) ? nameOf(instById(specificId(st))) + '' : 'Any ' + (typeById(st)?.name || 'missing');
         for (const node of [...chip.childNodes]) if (node.nodeType === 3) node.textContent = '';
         const span = document.createElement('span');
         span.textContent = label;
@@ -287,8 +253,8 @@ function updateJobDistances() {
     const el = document.getElementById('jd-' + j.id); if (!el) return;
     const r = ev.jobs[k];
     if (!r || r.empty) el.innerHTML = 'Add at least two steps to measure walking.';
-    else if (r.missing !== undefined) el.innerHTML = `⚠ Place a <b>${esc(state.types[r.missing].name)}</b> to measure this job.`;
-    else if (r.unreach) { const nm = i => ev.P.types[ev.P.instances[i].t].name; el.innerHTML = `<span class="bad">⚠ No walkable path: ${esc([...new Set((r.bad || []).map(([a, b]) => nm(a) + ' → ' + nm(b)))].join(', '))}</span>`; }
+    else if (r.missing !== undefined) el.innerHTML = `Place a <b>${esc(state.types[r.missing].name)}</b> to measure this job.`;
+    else if (r.unreach) { const nm = i => ev.P.types[ev.P.instances[i].t].name; el.innerHTML = `<span class="bad">No walkable path: ${esc([...new Set((r.bad || []).map(([a, b]) => nm(a) + ' → ' + nm(b)))].join(', '))}</span>`; }
     else {
       let h = `<b>${fmtM(r.cost * cs)} m</b> per job · <b>${fmtM(r.total * cs)} m</b> per shift`;
       if (ev.hasWalk) h += ` · ${fmtM(r.off * cs)} m off walkway`;
@@ -325,7 +291,7 @@ function renderStatsBase() {
   if (placed < total) w.push(`${total - placed} object${total - placed > 1 ? 's are' : ' is'} not placed yet (the optimiser will place ${total - placed > 1 ? 'them' : 'it'}).`);
   if (ev.blocked) {
     const nm = i => ev.P.types[ev.P.instances[i].t].name, pairs = new Set();
-    ev.jobs.forEach(j => (j.bad || []).forEach(([a, b]) => pairs.add(nm(a) + ' ↔ ' + nm(b))));
+    ev.jobs.forEach(j => (j.bad || []).forEach(([a, b]) => pairs.add(nm(a) + ' and ' + nm(b))));
     w.push(`No walkable path${walkK() > 1 ? ` at the ${fmtM(walkK() * state.grid.cellSize)} m minimum walkway` : ''}: ${[...pairs].slice(0, 4).join(', ')}${pairs.size > 4 ? '…' : ''}. Something is boxed in or its operator space is too tight.`);
   }
   ev.jobs.forEach((r, k) => { if (r.missing !== undefined) w.push(`“${state.jobs[k].name}” needs a ${state.types[r.missing].name} that isn’t placed${state.types[r.missing].qty ? '' : ' (quantity is 0)'}.`); });
@@ -342,17 +308,14 @@ function renderStatsBase() {
 }
 function renderStats() {
   renderStatsBase();
-  if (!uiReady) return;
   const issues = checkLayout(ui.preview?.map || null);
   if (issues.length) {
-    $('#mWalk').textContent = 'Draft · needs attention';
-    $('#mClear').textContent = 'Draft';
-    $('#warnBtn').textContent = `⚠ ${issues.length} need attention ▾`;
-    $('[id=stats]').insertAdjacentHTML(
+    $('#mWalk').textContent = $('#mClear').textContent = 'After fixes';
+    setCheckButton(issues.length, 0);
+    $('#stats').insertAdjacentHTML(
       'afterbegin',
-      '<div class="d-banner">Draft geometry contains conflicts. Walking and clear-area figures are withheld until these are resolved.</div>',
+      '<div class="d-banner">Some things don’t fit yet, so these figures can’t be relied on. Fix what needs attention first.</div>',
     );
-    $$('.jobdist').forEach(e => (e.textContent = 'Draft layout: resolve geometry conflicts before relying on distances.'));
-  } else if (!ui.lastEval?.unreachable?.length) $('#warnBtn').textContent = '✓ No modelled conflicts ▾';
-  renderStatus();
+    $$('.jobdist').forEach(e => (e.textContent = 'Fix what needs attention to see the distance.'));
+  }
 }

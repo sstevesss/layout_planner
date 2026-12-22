@@ -64,18 +64,24 @@ function libFromForm() {
   if (!libSel.door && !(w > 0 && d > 0)) { toast('Enter a width and depth'); return null; }
   return libType(libSel, w, d, q, name);
 }
+function closeMenus() {
+  const open = $$('.menu.open');
+  open.forEach(m => { m.classList.remove('open'); m.firstElementChild.setAttribute('aria-expanded', 'false'); });
+  return open.length > 0;
+}
 function wireV5() {
   $$('.menu > button').forEach(b => b.addEventListener('click', e => {
     e.stopPropagation();
     const m = b.parentElement, open = !m.classList.contains('open');
-    $$('.menu.open').forEach(x => x.classList.remove('open'));
-    if (open) m.classList.add('open');
+    closeMenus();
+    $('#scorePop').classList.add('hidden');
+    if (open) { m.classList.add('open'); b.setAttribute('aria-expanded', 'true'); }
   }));
   document.addEventListener('click', e => {
-    if (!e.target.closest('.menu')) $$('.menu.open').forEach(x => x.classList.remove('open'));
-    if (!e.target.closest('#scorePop') && !e.target.closest('#warnBtn')) $('#scorePop').classList.add('hidden');
+    if (!e.target.closest('.menu')) closeMenus();
+    if (!e.target.closest('#scorePop,#warnBtn,#btnScore')) $('#scorePop').classList.add('hidden');
   });
-  $$('.dd button').forEach(b => b.addEventListener('click', () => $$('.menu.open').forEach(x => x.classList.remove('open'))));
+  $$('.dd > button').forEach(b => b.addEventListener('click', closeMenus));
   $$('[data-example]').forEach(b => b.addEventListener('click', () => { closeModals(); loadExample(b.dataset.example); }));
   $('#btnWelcome').onclick = () => openModal('#welcomeModal');
   $('#wcMeasure').onclick = () => { closeModals(); goStep(1); $('#btnNewArea').click(); };
@@ -89,7 +95,9 @@ function wireV5() {
   $('#navNext').onclick = () => goStep(ui.step + 1);
   $$('#uiModeSeg button').forEach(b => b.onclick = () => setUiMode(b.dataset.ui));
   $('#walkSimple').onchange = e => { pushUndo(); state.settings.walkwayLevel = +e.target.value; ui.results = null; renderResults(); refreshAll(); };
-  $('#warnBtn').onclick = e => { e.stopPropagation(); $('#scorePop').classList.toggle('hidden'); };
+  const figures = e => { e.stopPropagation(); closeMenus(); $('#scorePop').classList.toggle('hidden'); };
+  $('#btnScore').onclick = figures;
+  $('#warnBtn').onclick = e => $('#warnBtn').dataset.opens === 'figures' ? figures(e) : openReview();
   $('#btnSaveBefore').onclick = () => { if (saveSnapshot('Current state (before)', false)) ui.askedBefore = true; };
   $('#btnLib').onclick = openLibrary;
   $('#placeWaiting').onclick = () => { lastStarterMessage = ''; $('#btnPlaceAll').click(); };
@@ -206,7 +214,8 @@ function openQuickAdd() {
   $('#qd').value = 1;
   $('#qqty').value = 1;
   $('#qside').value = 'front';
-  showModal('quickModal');
+  openModal('#quickModal');
+  $('#qname').focus();
 }
 function makeQuick(customise) {
   const w = +$('#qw').value,

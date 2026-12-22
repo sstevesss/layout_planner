@@ -175,7 +175,7 @@ function renderEditor() {
   if (ed.wall.size) info += ` · wall side ${fmtM(ed.wall.size * cs)} m`;
   if (ed.danger.size) info += ` · exclusion zone ${fmtM(ed.danger.size * cs * cs)} m²`;
   const enc = dangerEnclosed();
-  if (enc) info += `<div class="bad" style="margin-top:4px">⚠ ${esc(enc)}</div>`;
+  if (enc) info += `<div class="bad" style="margin-top:4px">${esc(enc)}</div>`;
   $('#edInfo').innerHTML = info;
 }
 function edPaint(e) {

@@ -3,6 +3,7 @@
 const core = CORE();
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
+const icon = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
 const APP_ID = '5S Layout Planner', FILE_VERSION = 4, LS_KEY = '5s-layout-planner-autosave-v1';
 const EFFORT = {
   quick: { iters: 15000, restarts: 3, polish: 120 },

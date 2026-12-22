@@ -98,6 +98,7 @@ def optimise_apply_and_reload(t):
     """The real button, the real background worker, then a page reload."""
     p = t.page()
     p.evaluate(LOAD, "workshop")
+    p.evaluate("evalNow()")
     before = p.evaluate("ui.currentTotal") or 0
     p.evaluate("()=>{goStep(5);}")
     p.click("#btnOptimise")
