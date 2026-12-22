@@ -45,7 +45,7 @@ About 5,100 lines sit in one file. Versions 8 and 8.1 replace around 30 earlier 
 
 ## The plan
 
-### Phase 1: Make it safe to change
+### Phase 1: Make it safe to change (built, waiting for the first push so the tests run there)
 - Put the original v8.1 in the repo untouched, as the reference copy.
 - Split the code into modules: optimiser, project data, checks, drawing, panels, tutorials.
 - Fold the v8 and v8.1 patches into the functions they replace.
@@ -63,7 +63,7 @@ About 5,100 lines sit in one file. Versions 8 and 8.1 replace around 30 earlier 
 
 **Done when:** every problem from 1 to 7 has a test that fails on v8.1 and passes here.
 
-### Phase 3: Make it easy to use
+### Phase 3: Make it easy to use (partly done with the new look: fixed toolbar, one help guide, plainer words, named controls, small screens)
 - Replace the floating box with one fixed toolbar and a selection panel that never covers the floor (8, 9).
 - Show only the controls the current step needs.
 - Use one word for each idea, and merge the two guides (10).
