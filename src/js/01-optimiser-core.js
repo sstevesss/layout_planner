@@ -103,6 +103,9 @@ function CORE() {
       if (!ro || x < 0 || y < 0 || x + ro.w > cols || y + ro.h > rows) return 'bounds';
       const zm = ty.zoneMust ? ty.zone : 0;
       let inDanger = false;
+      // Only for a search: keepWalksClear stops anything it may move putting its exclusion zone on a walkway (4) or
+      // keep-clear area (3). Pinned objects stay where they are, so they are let off.
+      const clearOfWalks = P.keepWalksClear && !(inst[i].pinned && inst[i].placed);
       for (const [dx, dy] of ro.cells) {
         const k = (y + dy) * cols + x + dx;
         if (ty.inWall ? !P.baseCells || P.baseCells[k] !== 2 : !placeable[k]) return 'floor';
@@ -117,6 +120,7 @@ function CORE() {
       for (const [dx, dy] of ro.danger) {
         const ax = x + dx, ay = y + dy;
         if (ax < 0 || ay < 0 || ax >= cols || ay >= rows) continue;
+        if (clearOfWalks && (P.baseCells[ay * cols + ax] === 3 || P.baseCells[ay * cols + ax] === 4)) return 'walkzone';
         const o = occ[ay * cols + ax];
         if (o !== -1 && o !== i) return 'danger';
       }
@@ -800,6 +804,8 @@ function CORE() {
     const reqMovable = [];
     for (let i = 0; i < n; i++) if (!fixed[i] && !OPT[i]) reqMovable.push(i);
     let movable = reqMovable.slice();
+    // A current layout that only breaks the walkway rule can still be the starting point, with those objects moved
+    const mend = !!P.keepWalksClear && reqMovable.every(i => ctx.inst[i].placed);
     const hasReq = types.map(() => false);
     for (let i = 0; i < n; i++) if (!OPT[i]) hasReq[ctx.inst[i].t] = true;
     for (const [t,ids] of Object.entries(P.aliases || {})) hasReq[+t]=ids.some(i=>!OPT[i]);
@@ -1131,8 +1137,9 @@ function CORE() {
     for (let rs = 0; rs < restarts; rs++) {
       const base = rs / restarts, span = 1 / restarts;
       movable = reqMovable.slice();
-      if (rs === 0 && prm.fromCurrent && allCur) restore(cur);
-      else {
+      let started = false;
+      if (rs === 0 && prm.fromCurrent && (allCur || mend)) { restore(cur); started = reqMovable.every(i => PL[i] || placeOne(i)); }
+      if (!started) {
         let f = -1;
         for (let tries = 0; tries < 8; tries++) { f = initRandom(); if (f < 0) break; }
         if (f >= 0) { fails.push(types[ctx.inst[f].t].name); continue; }

@@ -221,7 +221,7 @@ function renderStage() {
 function openReview() {
   reviewIssues = checkLayout(ui.preview ? ui.preview.map : null);
   const ev = ui.current;
-  if (!ui.preview && ev?.unreachable?.length && !reviewIssues.length) {
+  if (!ui.preview && ev?.unreachable?.length && !errorsOf(reviewIssues).length) {
     for (const i of ev.unreachable) {
       const id = ev.P.ids[i];
       reviewIssues.push({

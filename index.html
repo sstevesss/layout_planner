@@ -149,7 +149,7 @@ footer{display:flex;position:relative;align-items:center;gap:2px;font-size:12.5p
 #optSummary{font-size:13px;margin:10px 0}#optSummary label{display:flex;gap:8px;align-items:center;margin-top:8px}#optCounts{color:var(--soft)}
 #persistent,.d-banner{padding:9px 12px;background:var(--warnbg);color:var(--warn);border-radius:10px;margin:8px 0;font-size:13px}
 .progress{height:8px;background:var(--chip);border-radius:99px;overflow:hidden;margin:12px 0 6px}.progress div{height:100%;width:0;background:var(--on);border-radius:99px;transition:width .2s}
-.res,.snap{border:1px solid var(--line);border-radius:13px;padding:11px;margin-top:9px}.res.on,.snap.on{border-color:var(--on);box-shadow:0 0 0 1px var(--on)}
+.res,.snap{border:1px solid var(--line);border-radius:13px;padding:11px;margin-top:9px}.res.on,.snap.on{border-color:var(--on);box-shadow:0 0 0 1px var(--on)}.res.stale{opacity:.55}
 .res .t{display:flex;justify-content:space-between;font-weight:680;font-size:15px}
 .snap input[type=text]{width:100%;font-weight:600;border-color:transparent;background:none;padding:3px 5px;margin:-3px 0 0 -6px}.snap .acts{margin-top:8px}.snap .acts .iconbtn{margin-left:auto}.snap input[type=text]:hover{background:var(--chip)}
 .rule .rstat{margin-top:6px}
@@ -826,6 +826,9 @@ function CORE() {
       if (!ro || x < 0 || y < 0 || x + ro.w > cols || y + ro.h > rows) return 'bounds';
       const zm = ty.zoneMust ? ty.zone : 0;
       let inDanger = false;
+      // Only for a search: keepWalksClear stops anything it may move putting its exclusion zone on a walkway (4) or
+      // keep-clear area (3). Pinned objects stay where they are, so they are let off.
+      const clearOfWalks = P.keepWalksClear && !(inst[i].pinned && inst[i].placed);
       for (const [dx, dy] of ro.cells) {
         const k = (y + dy) * cols + x + dx;
         if (ty.inWall ? !P.baseCells || P.baseCells[k] !== 2 : !placeable[k]) return 'floor';
@@ -840,6 +843,7 @@ function CORE() {
       for (const [dx, dy] of ro.danger) {
         const ax = x + dx, ay = y + dy;
         if (ax < 0 || ay < 0 || ax >= cols || ay >= rows) continue;
+        if (clearOfWalks && (P.baseCells[ay * cols + ax] === 3 || P.baseCells[ay * cols + ax] === 4)) return 'walkzone';
         const o = occ[ay * cols + ax];
         if (o !== -1 && o !== i) return 'danger';
       }
@@ -1523,6 +1527,8 @@ function CORE() {
     const reqMovable = [];
     for (let i = 0; i < n; i++) if (!fixed[i] && !OPT[i]) reqMovable.push(i);
     let movable = reqMovable.slice();
+    // A current layout that only breaks the walkway rule can still be the starting point, with those objects moved
+    const mend = !!P.keepWalksClear && reqMovable.every(i => ctx.inst[i].placed);
     const hasReq = types.map(() => false);
     for (let i = 0; i < n; i++) if (!OPT[i]) hasReq[ctx.inst[i].t] = true;
     for (const [t,ids] of Object.entries(P.aliases || {})) hasReq[+t]=ids.some(i=>!OPT[i]);
@@ -1854,8 +1860,9 @@ function CORE() {
     for (let rs = 0; rs < restarts; rs++) {
       const base = rs / restarts, span = 1 / restarts;
       movable = reqMovable.slice();
-      if (rs === 0 && prm.fromCurrent && allCur) restore(cur);
-      else {
+      let started = false;
+      if (rs === 0 && prm.fromCurrent && (allCur || mend)) { restore(cur); started = reqMovable.every(i => PL[i] || placeOne(i)); }
+      if (!started) {
         let f = -1;
         for (let tries = 0; tries < 8; tries++) { f = initRandom(); if (f < 0) break; }
         if (f >= 0) { fails.push(types[ctx.inst[f].t].name); continue; }
@@ -2372,6 +2379,7 @@ function saveNote(text, failed) {
   e.title = 'Kept in this browser on this computer only. Save a project file (Ctrl+S) for a copy you can move or share';
 }
 function autosave() {
+  syncStale();   // everything that changes the project ends up here
   clearTimeout(saveTimer);
   if (tut) return saveNote('Practice project, not saved');
   saveTimer = setTimeout(() => {
@@ -2455,7 +2463,7 @@ function evalForBase(map) {
 function evalFor(map) {
   const ev = evalForBase(map);
   ev.issues = checkLayout(map);
-  if (ev.issues.length) {
+  if (errorsOf(ev.issues).length) {
     ev.paths = [];
     ev.isDraft = true;
   }
@@ -2484,7 +2492,7 @@ function evalNow() {
         invalid: ev.invalid.length, placed: Object.keys(map).length - ev.invalid.length };
       snapCache.set(key, st);
     }
-    if (checkLayout(map).length || (sn.v8meta && sn.v8meta.fingerprint !== fingerprint())) st={...st,total:null,isDraft:true};
+    if (errorsOf(checkLayout(map)).length || (sn.v8meta && sn.v8meta.fingerprint !== fingerprint())) st={...st,total:null,isDraft:true};
     ui.snapStats[sn.id] = st;
   }
   renderStats(); updateJobDistances(); updateRuleStatus(); renderSnapshots(); render();
@@ -3589,7 +3597,9 @@ function renderStatsBase() {
 function renderStats() {
   renderStatsBase();
   const issues = checkLayout(ui.preview?.map || null);
-  if (issues.length) {
+  // warnings alone count as things to fix, but the figures stay
+  if (issues.length && !errorsOf(issues).length) setCheckButton(issues.length + (ui.lastEval.unreachable || []).length, 0);
+  else if (issues.length) {
     $('#mWalk').textContent = $('#mClear').textContent = 'After fixes';
     setCheckButton(issues.length, 0);
     $('#stats').insertAdjacentHTML(
@@ -3622,7 +3632,7 @@ function startOptimiseBase() {
   if (goal !== 'space' && !usable.length) return toast('Add a job with two or more steps and a frequency above 0, or set the goal to Maximise open space');
   const ev = core.evaluate(buildP());   // the live layout (ui.lastEval may still be a preview)
   const allPlaced = state.instances.every(i => i.placed);
-  const baseOK = allPlaced && ev && !ev.invalid.length && !checkLayout().length;
+  const baseOK = allPlaced && ev && !ev.invalid.length && !errorsOf(checkLayout()).length;
   const walkOK = baseOK && !ev.blocked && ev.jobs.every(j => j.empty || j.total !== undefined) && ev.jobs.some(j => j.total !== undefined);
   const baseline = {
     walk: walkOK ? ev.total : null, off: walkOK ? ev.offTotal : null, dang: walkOK ? ev.dangTotal : null,
@@ -3649,12 +3659,13 @@ function startOptimiseBase() {
   const zoneW = goal === 'space' ? zp * 30 : totalF * zp / cs;
   const ruleW = goal === 'space' ? 50 : totalF * 10;
   P.params = { moveWeight: +state.settings.moveWeight || 0, ...EFFORT[$('#effort').value], fromCurrent: $('#fromCurrent').checked, zoneW, ruleW, tidyW: 0.05 * totalF, lambda: 0.5 * totalF };
-  const realIds = P.ids.filter(id => !id.startsWith('tmp-')), ids = P.ids.slice(), stamp = JSON.stringify(realIds);
-  $('#optRun').classList.remove('hidden'); $('#btnOptimise').disabled = true; $('#optBar').style.width = '0%'; $('#optMsg').textContent = 'Starting…';
+  const ids = P.ids.slice(), stamp = searchStamp(), draftBaseline = !!errorsOf(checkLayout()).length;
   const t0 = performance.now();
   const finish = res => {
     res.results = res.results.filter(r => resultValid(P,r));
     stopWorker();
+    // Nothing keeps the exclusion zones off the walkways: search again without that rule, and say so
+    if (!res.results.length && P.keepWalksClear && P.types.some(t => t.rots.some(r => r.danger.length))) { P.keepWalksClear = false; return search(); }
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
     if (!res.results.length) {
       const nm = res.fails[0], t = nm && state.types.find(x => x.name === nm);
@@ -3662,15 +3673,17 @@ function startOptimiseBase() {
       const msg='No layout found that fits everything. There may still be one.'+(nm?' Check '+nm+', and what it needs around it.':' Try a longer search, unpin something, or add floor.');toast(msg);$('#persistent').textContent=msg;$('#persistent').classList.remove('hidden');
       ui.results = null; renderResults(); return;
     }
-    ui.results = { list: res.results, ids, stamp, temp, goal, baseline, secs, fails: res.fails, draftBaseline: !!checkLayout().length, fullStamp: JSON.stringify(buildP().ids) };
+    ui.results = { list: res.results, ids, stamp, temp, goal, baseline, secs, fails: res.fails, draftBaseline, walksUnmet: !P.keepWalksClear };
     renderResults();
-    previewResult(0);
+    if (!resultsStale()) previewResult(0);   // something may have changed while it was searching
   };
   const fail = msg => { stopWorker(); toast('The search stopped: ' + msg); };
   const runInline = () => {
     $('#optMsg').textContent = 'Running (the page may pause briefly)…';
     setTimeout(() => { try { finish(core.optimise(P, null)); } catch (e) { fail(e.message); } }, 60);
   };
+  const search = () => {
+  $('#optRun').classList.remove('hidden'); $('#btnOptimise').disabled = true; $('#optBar').style.width = '0%'; $('#optMsg').textContent = 'Starting…';
   let w = null;
   try { w = new Worker(URL.createObjectURL(new Blob([workerSource()], { type: 'text/javascript' }))); } catch (e) { w = null; }
   if (!w) { ui.worker = { terminate() {} }; runInline(); return; }
@@ -3683,10 +3696,12 @@ function startOptimiseBase() {
   };
   w.onerror = ev2 => { ev2.preventDefault(); w.terminate(); runInline(); };
   w.postMessage(P);
+  };
+  search();
 }
 function startOptimise() {
   if (ui.worker) return;
-  const issues = checkLayout(),
+  const issues = errorsOf(checkLayout()),
     fixed = it => it && (it.pinned || typeOf(it).placement === 'wall');
   const blocked = issues.filter(i => i.ids.every(id => fixed(instById(id))));
   const stagedBuildings = state.instances.filter(i => !i.placed && typeOf(i).layer === 'building');
@@ -3707,7 +3722,31 @@ function stopWorker() {
   ui.worker = null;
   $('#optRun').classList.add('hidden'); $('#btnOptimise').disabled = false;
 }
-function resultsStale() { return !ui.results || (ui.results.fullStamp || ui.results.stamp) !== JSON.stringify(buildP().ids); }
+// Everything a set of options depends on. Not where the movable objects are: after applying one option
+// the others can still be looked at.
+function searchStamp() {
+  const g = state.grid, s = state.settings, staged = s.includeStaged !== false;
+  // the floor and area layers can be 220 x 220 cells, so keep a short number (FNV-1a) instead of the cells
+  const hash = a => { let h = 2166136261; for (let i = 0; i < a.length; i++) h = Math.imul(h ^ a[i], 16777619); return h >>> 0; };
+  return JSON.stringify([g.cols, g.rows, g.cellSize, hash(g.cells), hash(g.zones), state.zones.map(z => z.id),
+    state.types.map(t => [t.id, t.cells, t.access || [], t.wall || [], t.danger || [], t.qty, !!t.fill, t.rotate !== false,
+      t.zoneId || '', !!(t.zoneId && t.zoneStrict), t.layer === 'building', t.placement === 'wall', !!t.passage]),
+    state.jobs.map(j => [j.steps, +j.freq || 0, !!j.loop]),
+    (state.rules || []).map(r => [r.a, r.b, r.kind, +r.dist]),
+    +s.aisle || 0, !!s.diagonal, +s.walkwayLevel || 0, s.goal || 'auto', +s.moveWeight || 0, staged,
+    state.instances.map(i => {
+      const fixed = i.pinned || (typeById(i.typeId) || {}).placement === 'wall';
+      return [i.id, i.typeId, !!i.pinned, !staged && !!i.placed, fixed && i.placed ? [i.x, i.y, i.r] : 0];
+    })]);
+}
+function resultsStale() { return !ui.results || ui.results.stamp !== searchStamp(); }
+// Called after every change. Redraws the options only when they go out of date, or come back.
+function syncStale() {
+  const R = ui.results;
+  if (!R || resultsStale() === !!R.stale) return;
+  if (!R.stale && ui.preview && ui.preview.kind === 'opt') { exitPreview(); updateSelTools(); }
+  else renderResults();
+}
 // "▼ 12%" style change (lower is better unless up=true), or '' when there's nothing to compare with
 function chg(now, before, label, upGood) {
   if (before == null || now == null) return '';
@@ -3727,14 +3766,14 @@ function resultLines(r, R) {
   }
   if (walkGoal) {
     const bits = [chg(r.cost, B.walk, 'walking'), B.hasWalk ? chg(r.off, B.off, 'off walkway') : ''].filter(Boolean);
-    if (bits.length) lines.push(bits.join(' · ') + (B.walk != null ? ` <span class="muted">vs current</span>` : ''));
+    if (bits.length) lines.push(bits.join(' · ') + (B.walk != null ? ` <span class="muted">compared with before the search</span>` : ''));
     if (B.hasWalk) lines.push(`<span class="muted">${fmtM(r.off * cs)} m off walkway per shift</span>`);
     if (B.walk != null && B.hasWalk && r.cost > B.walk + 1e-9 && r.off < B.off - 1e-9) lines.push('<span class="muted">Walks a little further to stay on walkways.</span>');
     if (r.dang > 1e-9) lines.push(`<span class="bad">${fmtM(r.dang * cs)} m through exclusion zones per shift</span>`);
   }
   if (R.goal !== 'walk') {
     const bits = [chg(L.area, B.clear, 'clear area', true), chg(r.space.dead, B.dead, 'dead space')].filter(Boolean);
-    if (bits.length) lines.push(bits.join(' · ') + ' <span class="muted">vs current</span>');
+    if (bits.length) lines.push(bits.join(' · ') + ' <span class="muted">compared with before the search</span>');
     lines.push(`<span class="muted">${clearTxt} · dead space ${fmtM(r.space.dead * a)} m²</span>`);
   }
   state.types.forEach((t, ti) => { if (t.fill && r.fill[ti] != null) lines.push(`Fits <b>${r.fill[ti]} × ${esc(t.name)}</b> <span class="muted">(you asked for ${t.qty})</span>`); });
@@ -3747,40 +3786,42 @@ function resultHead(r, R) {
   if (R.goal === 'space') return r.space.largest.area ? `${fmtM(r.space.largest.area * cs * cs)} m² clear` : '–';
   return r.blocked ? '–' : fmtM(r.cost * cs) + ' m/shift';
 }
-function renderResultsBase() {
+// The figures on each card, worked out while the options still match the project
+function resultCards(R) {
+  let unmet = false;
+  const cards = R.list.map((r, k) => {
+    const map = resultMap(k), issues = checkLayout(map), n = issues.length, moved = movedCount(map),
+      L = core.evaluate(buildP(map)).space.largest.area * state.grid.cellSize ** 2;
+    if (issues.some(i => i.code === 'danger-walk')) unmet = true;
+    return { head: resultHead(r, R), lines: resultLines(r, R),
+      moves: `Moves ${moved} object${moved === 1 ? '' : 's'}` + (R.goal === 'walk' ? ` · ${fmtM(L)} m² largest clear area` : '') + (n ? ` · ${n} to fix` : '') };
+  });
+  return { cards, unmet: R.walksUnmet && unmet };
+}
+function renderResults() {
   const el = $('#results'), R = ui.results;
   if (!R) { el.innerHTML = ''; return; }
+  const stale = (R.stale = resultsStale());
+  // once out of date the old figures are kept: the project they were worked out from has gone
+  if (!stale) R.shown = resultCards(R);
+  const shown = R.shown || { cards: R.list.map(r => ({ head: resultHead(r, R), lines: resultLines(r, R), moves: '' })) };
   const noBase = R.goal === 'space' ? R.baseline.clear == null : R.baseline.walk == null;
-  let h = `<div class="small muted" style="margin-top:10px">${R.list.length} option${R.list.length > 1 ? 's' : ''} found in ${R.secs}s · goal: ${GOALS[R.goal]}${noBase ? ' · set out a complete current layout to see a before/after comparison' : ''}</div>`;
+  let h = '';
+  if (stale) h += `<div class="d-banner" id="staleNote">Something has changed since this search, so these may no longer fit.<div class="row" style="margin-top:6px"><button class="btn sm" type="button" id="searchAgain">Search again</button></div></div>`;
+  if (R.draftBaseline) h += '<div class="d-banner">Your layout had things to fix before the search, so these can’t be compared with it.</div>';
+  if (shown.unmet) h += '<div class="d-banner">No layout keeps every exclusion zone off the walkways, so check these.</div>';
+  h += `<div class="small muted" style="margin-top:10px">${R.list.length} option${R.list.length > 1 ? 's' : ''} found in ${R.secs}s · goal: ${GOALS[R.goal]}${noBase ? ' · set out a complete current layout to see a before/after comparison' : ''}</div>`;
   if (R.fails.length) h += `<div class="small bad">Some searches couldn’t fit everything (${esc(R.fails[0])}).</div>`;
-  R.list.forEach((r, i) => {
-    h += `<div class="res ${ui.preview && ui.preview.kind === 'opt' && ui.preview.idx === i ? 'on' : ''}"><div class="t"><span>Option ${i + 1}</span><span>${resultHead(r, R)}</span></div>
-      ${resultLines(r, R).map(x => `<div class="small">${x}</div>`).join('')}<div class="row" style="margin-top:5px"><button class="btn sm" data-pv="${i}">Look</button><button class="btn sm primary" data-ap="${i}">Apply</button></div></div>`;
+  const off = stale ? 'disabled' : '';
+  shown.cards.forEach((c, i) => {
+    h += `<div class="res ${stale ? 'stale' : ''} ${ui.preview && ui.preview.kind === 'opt' && ui.preview.idx === i ? 'on' : ''}"><div class="t"><span>Option ${i + 1}</span><span>${c.head}</span></div>
+      ${c.lines.map(x => `<div class="small">${x}</div>`).join('')}<div class="small muted">${c.moves}</div><div class="row" style="margin-top:5px"><button class="btn sm" data-pv="${i}" ${off}>Look</button><button class="btn sm primary" data-ap="${i}" ${off}>Apply</button></div></div>`;
   });
   if (R.list.length > 1 && R.goal !== 'space' && R.baseline.hasWalk) h += `<div class="small muted" style="margin-top:6px">Options are ranked by walking with the walkway rule applied, so one with slightly more walking can rank higher if much less of it is off walkways.</div>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => previewResult(+b.dataset.pv));
   el.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => applyResult(+b.dataset.ap));
-}
-function renderResults() {
-  renderResultsBase();
-  if (!ui.results) return;
-  const R = ui.results;
-  $$('#results .res').forEach((e, k) => {
-    const map = resultMap(k),
-      n = checkLayout(map).length,
-      moved = movedCount(map),
-      L = core.evaluate(buildP(map)).space.largest.area * state.grid.cellSize ** 2;
-    const line = document.createElement('div');
-    line.className = 'small muted';
-    line.textContent = `Moves ${moved} object${moved === 1 ? '' : 's'}` + (R.goal === 'walk' ? ` · ${fmtM(L)} m² largest clear area` : '') + (n ? ` · ${n} to fix` : '');
-    e.querySelector('.row').before(line);
-  });
-  if (R.draftBaseline)
-    $('#results').insertAdjacentHTML(
-      'afterbegin',
-      '<div class="d-banner">Your current layout has things to fix, so these can’t be compared with it.</div>',
-    );
+  if (stale) $('#searchAgain').onclick = startOptimise;
 }
 
 function resultMap(i) {
@@ -3788,8 +3829,9 @@ function resultMap(i) {
   ui.results.ids.forEach((id, k) => { if (r.PL[k]) map[id] = { x: r.X[k], y: r.Y[k], r: r.R[k] }; });
   return map;
 }
+const STALE_SAY = 'Something has changed since this search. Search again.';
 function previewResult(i) {
-  if (resultsStale()) { ui.results = null; renderResults(); return toast('Your objects changed since this run. Search again.'); }
+  if (resultsStale()) { syncStale(); return toast(STALE_SAY); }
   if (ui.bgTool) setBgTool(null);
   ui.preview = { kind: 'opt', idx: i, map: resultMap(i) };
   ui.selected = null; ui.placing = null;
@@ -3806,7 +3848,6 @@ function exitPreview(silent) {
   renderResults(); if (!silent) { scheduleEval(); render(); }
 }
 function applyResultBase(i) {
-  if (resultsStale()) { ui.results = null; renderResults(); return toast('Your objects changed since this run. Search again.'); }
   pushUndo();
   // Keep the "before" layout so the improvement can be shown and reversed later
   const curK = mapKey(currentMap());
@@ -3834,8 +3875,9 @@ function applyResultBase(i) {
 }
 function applyResult(i) {
   if (!ui.results) return;
+  if (resultsStale()) { syncStale(); return toast(STALE_SAY); }
   const map = resultMap(i),
-    issues = checkLayout(map);
+    issues = errorsOf(checkLayout(map));
   if (issues.length) {
     $('#persistent').textContent = 'This option no longer fits, because something changed. Search again.';
     $('#persistent').classList.remove('hidden');
@@ -4151,7 +4193,6 @@ function saveEditorBase() {
   state.instances.forEach(i => { if (i.typeId === t.id && i.r >= nr) i.r = 0; });
   const n = validateLayout();
   if (ui.preview) exitPreview(true);
-  ui.results = null; renderResults();
   closeModals();
   refreshAll();
   if (enclosed) toast('Saved, but check it: ' + enclosed);
@@ -4498,12 +4539,12 @@ function renderRules() {
       <select data-a="b" aria-label="Second object" style="flex:1;min-width:0">${opts(r.b)}</select><button class="iconbtn" data-a="del" title="Delete rule" aria-label="Delete rule">${icon('trash')}</button></div>
       <div class="rstat small" id="rs-${r.id}"></div>`;
     const q = x => card.querySelector(x);
-    const upd = f => e => { pushUndo(); f(e.target.value); ui.results = null; renderResults(); refreshAll(); };
+    const upd = f => e => { pushUndo(); f(e.target.value); refreshAll(); };
     q('[data-a=a]').onchange = upd(v => r.a = v);
     q('[data-a=b]').onchange = upd(v => r.b = v);
     q('[data-a=kind]').onchange = upd(v => r.kind = v);
     q('[data-a=dist]').onchange = upd(v => r.dist = Math.max(0, +v || 0));
-    q('[data-a=del]').onclick = () => { pushUndo(); state.rules.splice(k, 1); ui.results = null; renderResults(); refreshAll(); };
+    q('[data-a=del]').onclick = () => { pushUndo(); state.rules.splice(k, 1); refreshAll(); };
     el.appendChild(card);
   });
   updateRuleStatus();
@@ -4526,7 +4567,7 @@ function addRule() {
   pushUndo();
   const a = state.types[0].id, b = (state.types[1] || state.types[0]).id;
   state.rules.push({ id: uid(), a, b, kind: 'near', dist: 5 });
-  ui.results = null; renderResults(); refreshAll();
+  refreshAll();
 }
 /* ---------- saved layouts (snapshots) ---------- */
 function currentMap() { const m = {}; state.instances.forEach(i => { if (i.placed) m[i.id] = { x: i.x, y: i.y, r: i.r }; }); return m; }
@@ -4544,7 +4585,7 @@ function saveSnapshotBase(name, silent) {
 function saveSnapshot(name, silent) {
   const r = saveSnapshotBase(name, silent);
   if (r) {
-    r.v8meta = { fingerprint: fingerprint(), issues: checkLayout().length };
+    r.v8meta = { fingerprint: fingerprint(), issues: errorsOf(checkLayout()).length };
     autosave();
   }
   return r;
@@ -4736,7 +4777,14 @@ function composeExportBase(o) {
 }
 function composeExport(o) {
   const keys = o.before && o.before !== o.main ? [o.before, o.main] : [o.main];
-  const issues = keys.flatMap(k => mapIssues(k));
+  const found = keys.map(k => mapIssues(k)), all = found.flat();
+  const issues = errorsOf(all).length ? all : [];
+  // exclusion zones on walkways don't spoil the figures, but the sheet says so
+  const zones = found.map(list => list.filter(i => i.code === 'danger-walk').length);
+  const sayZones = n => n ? `${n} exclusion zone${n > 1 ? 's cover' : ' covers'} a walkway or keep-clear area` : 'no exclusion zone covers a walkway or keep-clear area';
+  const warning = !zones.some(n => n) ? ''
+    : zones.length > 1 ? `Before: ${sayZones(zones[0])}. After: ${sayZones(zones[1])}.` : `${sayZones(zones[0])}. Sort this out before using the layout.`;
+  const stale = 'The objects or jobs have changed since a layout was saved, so the walking figures are left out.';
   const changed = keys.some(k => {
     if (!k.startsWith('snap:')) return false;
     const sn = state.snapshots.find(s => 'snap:' + s.id === k);
@@ -4756,21 +4804,19 @@ function composeExport(o) {
   out.height = base.height + 70;
   const G = out.getContext('2d');
   G.drawImage(base, 0, 0);
-  G.fillStyle = issues.length ? '#fff7ed' : '#f1f5f9';
+  G.fillStyle = issues.length || warning ? '#fff7ed' : '#f1f5f9';
   G.fillRect(0, base.height, out.width, 70);
-  G.fillStyle = issues.length ? '#9a3412' : '#334155';
+  G.fillStyle = issues.length || warning ? '#9a3412' : '#334155';
   G.font = 'bold 15px Arial';
   G.fillText(
     issues.length
       ? `ROUGH DRAFT · ${issues.length} thing${issues.length > 1 ? 's' : ''} to fix, so the walking figures are left out.`
-      : changed
-        ? 'The objects or jobs have changed since a layout was saved, so the walking figures are left out.'
-        : 'Everything fits on the drawing. Check real sizes and site rules.',
+      : warning || (changed ? stale : 'Everything fits on the drawing. Check real sizes and site rules.'),
     24,
     base.height + 27,
   );
   G.font = '12px Arial';
-  G.fillText('A planning aid, not a safety check. Objects that are put aside are not shown.', 24, base.height + 50);
+  G.fillText((!issues.length && warning && changed ? stale + ' ' : '') + 'A planning aid, not a safety check. Objects that are put aside are not shown.', 24, base.height + 50);
   return out;
 }
 
@@ -4919,8 +4965,8 @@ function wire() {
   $('#optZones').onchange = e => { ui.showZones = e.target.checked; render(); };
   $('#optPlan').onchange = e => { ui.showPlan = e.target.checked; renderPlan(); render(); };
   // walking
-  $('#aisle').onchange = e => { pushUndo(); state.settings.aisle = +e.target.value; ui.results = null; renderResults(); refreshAll(); };
-  $('#diag').onchange = e => { pushUndo(); state.settings.diagonal = e.target.checked; ui.results = null; renderResults(); refreshAll(); };
+  $('#aisle').onchange = e => { pushUndo(); state.settings.aisle = +e.target.value; refreshAll(); };
+  $('#diag').onchange = e => { pushUndo(); state.settings.diagonal = e.target.checked; refreshAll(); };
   // site plan
   $('#btnPlanLoad').onclick = () => $('#planFile').click();
   $('#planFile').onchange = e => { loadPlanFile(e.target.files[0]); e.target.value = ''; };
@@ -4959,8 +5005,8 @@ function wire() {
   };
   $('#btnUndo').onclick = undo;
   $('#btnHelp').onclick = () => openModal('#helpModal');
-  $('#walkLevel').onchange = e => { pushUndo(); state.settings.walkwayLevel = +e.target.value; ui.results = null; renderResults(); refreshAll(); };
-  $('#goal').onchange = e => { pushUndo(); state.settings.goal = e.target.value; ui.results = null; renderResults(); refreshAll(); };
+  $('#walkLevel').onchange = e => { pushUndo(); state.settings.walkwayLevel = +e.target.value; refreshAll(); };
+  $('#goal').onchange = e => { pushUndo(); state.settings.goal = e.target.value; refreshAll(); };
   $('#optClear').onchange = e => { ui.showClear = e.target.checked; render(); };
   $$('[data-danger]').forEach(b => b.onclick = () => { const [dx, dy] = b.dataset.danger.split(',').map(Number); toggleDangerSide(dx, dy); });
   $('#edDangerAll').onclick = dangerAllRound;
@@ -4978,7 +5024,7 @@ function wire() {
     pushUndo();
     state.grid = makeRectArea(L, W, cs, m, $('#naWalls').checked);
     state.instances.forEach(i => { i.placed = false; });
-    ui.results = null; renderResults(); if (ui.preview) exitPreview(true);
+    if (ui.preview) exitPreview(true);
     closeModals(); fitZoom(); refreshAll();
     goStep(1);
     toast(`Floor created: ${L} × ${W} m. Now paint in pillars and walkways.`);
@@ -5312,7 +5358,7 @@ function wireV5() {
   $('#navBack').onclick = () => goStep(ui.step - 1);
   $('#navNext').onclick = () => goStep(ui.step + 1);
   $$('#uiModeSeg button').forEach(b => b.onclick = () => setUiMode(b.dataset.ui));
-  $('#walkSimple').onchange = e => { pushUndo(); state.settings.walkwayLevel = +e.target.value; ui.results = null; renderResults(); refreshAll(); };
+  $('#walkSimple').onchange = e => { pushUndo(); state.settings.walkwayLevel = +e.target.value; refreshAll(); };
   const figures = e => { e.stopPropagation(); closeMenus(); $('#scorePop').classList.toggle('hidden'); };
   $('#btnScore').onclick = figures;
   $('#warnBtn').onclick = e => $('#warnBtn').dataset.opens === 'figures' ? figures(e) : openReview();
@@ -5491,7 +5537,7 @@ function goalLesson(goal) {
   return { title: 'Choose ' + GOALS[goal], enter: () => goStep(5),
     text: () => `Choose <b>${GOALS[goal]}</b> in Goal.<br><br>${goal === 'space' ? 'This looks for more clear floor. You do not need jobs for this goal.' : 'This uses the job you just described. The pinned door stays where it is.'}`,
     target: () => $('#goal'), check: () => state.settings.goal === goal,
-    doit: () => { pushUndo(); state.settings.goal = goal; ui.results = null; renderResults(); refreshAll(); }
+    doit: () => { pushUndo(); state.settings.goal = goal; refreshAll(); }
   };
 }
 function optimiseLesson() {
@@ -5956,6 +6002,8 @@ function cellsOf(it, kind = 'cells', posMap) {
   const ro = getRots(typeOf(it))[p.r] || getRots(typeOf(it))[0];
   return (ro[kind] || []).map(([x, y]) => [x + p.x, y + p.y]);
 }
+// 'error': it doesn't fit. 'warning': it fits, but needs attention; the figures are still right.
+const errorsOf = issues => issues.filter(i => i.severity === 'error');
 function checkLayout(posMap = null) {
   const issues = [],
     seen = new Set(),
@@ -6018,14 +6066,20 @@ function checkLayout(posMap = null) {
       } else if (t.placement !== 'wall')
         add('access-outside', [it.id], `${name}'s ${t.clearancePurpose || 'operator space'} extends outside the drawing.`);
     }
+    let onWalk = false,
+      onClear = false;
     for (const [x, y] of cellsOf(it, 'danger', posMap)) {
       if (x >= 0 && y >= 0 && x < cols && y < rows) {
         const k = idx(x, y),
           a = danger.get(k) || [];
         a.push(it.id);
         danger.set(k, a);
+        if (cells[k] === 4) onWalk = true;
+        if (cells[k] === 3) onClear = true;
       }
     }
+    if (onWalk || onClear)
+      add('danger-walk', [it.id], `${name}'s exclusion zone covers ${[onWalk && 'a walkway', onClear && 'a keep-clear area'].filter(Boolean).join(' and ')}.`, 'warning');
   }
   for (const [k, ids] of body) {
     for (let a = 0; a < ids.length; a++)
@@ -6087,7 +6141,7 @@ function resultValid(P, r) {
   return true;
 }
 function prepareSearch(P) {
-  const issues = checkLayout(),
+  const issues = errorsOf(checkLayout()),
     fixed = new Set(state.instances.filter(i => i.pinned || typeOf(i).placement === 'wall').map(i => i.id));
   for (const it of P.instances) {
     const id = P.ids[P.instances.indexOf(it)],
@@ -6097,6 +6151,8 @@ function prepareSearch(P) {
   if (issues.length) {
     for (let i = 0; i < P.instances.length; i++) if (!P.instances[i].pinned) P.instances[i].placed = false;
   }
+  // The search keeps the exclusion zones of anything it moves off walkways and keep-clear areas
+  P.keepWalksClear = true;
   // Excluding staged contents removes them from the problem, without deleting them from the project.
   if (state.settings.includeStaged === false) {
     const keep = P.instances.map((it, i) => (instById(P.ids[i])?.placed ? i : -1)).filter(i => i >= 0),
@@ -6332,7 +6388,7 @@ function renderStage() {
 function openReview() {
   reviewIssues = checkLayout(ui.preview ? ui.preview.map : null);
   const ev = ui.current;
-  if (!ui.preview && ev?.unreachable?.length && !reviewIssues.length) {
+  if (!ui.preview && ev?.unreachable?.length && !errorsOf(reviewIssues).length) {
     for (const i of ev.unreachable) {
       const id = ev.P.ids[i];
       reviewIssues.push({

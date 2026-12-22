@@ -309,7 +309,9 @@ function renderStatsBase() {
 function renderStats() {
   renderStatsBase();
   const issues = checkLayout(ui.preview?.map || null);
-  if (issues.length) {
+  // warnings alone count as things to fix, but the figures stay
+  if (issues.length && !errorsOf(issues).length) setCheckButton(issues.length + (ui.lastEval.unreachable || []).length, 0);
+  else if (issues.length) {
     $('#mWalk').textContent = $('#mClear').textContent = 'After fixes';
     setCheckButton(issues.length, 0);
     $('#stats').insertAdjacentHTML(

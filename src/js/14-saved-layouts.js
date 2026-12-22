@@ -14,7 +14,7 @@ function saveSnapshotBase(name, silent) {
 function saveSnapshot(name, silent) {
   const r = saveSnapshotBase(name, silent);
   if (r) {
-    r.v8meta = { fingerprint: fingerprint(), issues: checkLayout().length };
+    r.v8meta = { fingerprint: fingerprint(), issues: errorsOf(checkLayout()).length };
     autosave();
   }
   return r;

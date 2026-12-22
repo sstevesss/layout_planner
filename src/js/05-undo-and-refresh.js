@@ -59,7 +59,7 @@ function evalForBase(map) {
 function evalFor(map) {
   const ev = evalForBase(map);
   ev.issues = checkLayout(map);
-  if (ev.issues.length) {
+  if (errorsOf(ev.issues).length) {
     ev.paths = [];
     ev.isDraft = true;
   }
@@ -88,7 +88,7 @@ function evalNow() {
         invalid: ev.invalid.length, placed: Object.keys(map).length - ev.invalid.length };
       snapCache.set(key, st);
     }
-    if (checkLayout(map).length || (sn.v8meta && sn.v8meta.fingerprint !== fingerprint())) st={...st,total:null,isDraft:true};
+    if (errorsOf(checkLayout(map)).length || (sn.v8meta && sn.v8meta.fingerprint !== fingerprint())) st={...st,total:null,isDraft:true};
     ui.snapStats[sn.id] = st;
   }
   renderStats(); updateJobDistances(); updateRuleStatus(); renderSnapshots(); render();

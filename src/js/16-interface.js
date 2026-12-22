@@ -52,8 +52,8 @@ function wire() {
   $('#optZones').onchange = e => { ui.showZones = e.target.checked; render(); };
   $('#optPlan').onchange = e => { ui.showPlan = e.target.checked; renderPlan(); render(); };
   // walking
-  $('#aisle').onchange = e => { pushUndo(); state.settings.aisle = +e.target.value; ui.results = null; renderResults(); refreshAll(); };
-  $('#diag').onchange = e => { pushUndo(); state.settings.diagonal = e.target.checked; ui.results = null; renderResults(); refreshAll(); };
+  $('#aisle').onchange = e => { pushUndo(); state.settings.aisle = +e.target.value; refreshAll(); };
+  $('#diag').onchange = e => { pushUndo(); state.settings.diagonal = e.target.checked; refreshAll(); };
   // site plan
   $('#btnPlanLoad').onclick = () => $('#planFile').click();
   $('#planFile').onchange = e => { loadPlanFile(e.target.files[0]); e.target.value = ''; };
@@ -92,8 +92,8 @@ function wire() {
   };
   $('#btnUndo').onclick = undo;
   $('#btnHelp').onclick = () => openModal('#helpModal');
-  $('#walkLevel').onchange = e => { pushUndo(); state.settings.walkwayLevel = +e.target.value; ui.results = null; renderResults(); refreshAll(); };
-  $('#goal').onchange = e => { pushUndo(); state.settings.goal = e.target.value; ui.results = null; renderResults(); refreshAll(); };
+  $('#walkLevel').onchange = e => { pushUndo(); state.settings.walkwayLevel = +e.target.value; refreshAll(); };
+  $('#goal').onchange = e => { pushUndo(); state.settings.goal = e.target.value; refreshAll(); };
   $('#optClear').onchange = e => { ui.showClear = e.target.checked; render(); };
   $$('[data-danger]').forEach(b => b.onclick = () => { const [dx, dy] = b.dataset.danger.split(',').map(Number); toggleDangerSide(dx, dy); });
   $('#edDangerAll').onclick = dangerAllRound;
@@ -111,7 +111,7 @@ function wire() {
     pushUndo();
     state.grid = makeRectArea(L, W, cs, m, $('#naWalls').checked);
     state.instances.forEach(i => { i.placed = false; });
-    ui.results = null; renderResults(); if (ui.preview) exitPreview(true);
+    if (ui.preview) exitPreview(true);
     closeModals(); fitZoom(); refreshAll();
     goStep(1);
     toast(`Floor created: ${L} × ${W} m. Now paint in pillars and walkways.`);

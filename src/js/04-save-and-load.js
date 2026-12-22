@@ -159,6 +159,7 @@ function saveNote(text, failed) {
   e.title = 'Kept in this browser on this computer only. Save a project file (Ctrl+S) for a copy you can move or share';
 }
 function autosave() {
+  syncStale();   // everything that changes the project ends up here
   clearTimeout(saveTimer);
   if (tut) return saveNote('Practice project, not saved');
   saveTimer = setTimeout(() => {

@@ -297,7 +297,6 @@ function saveEditorBase() {
   state.instances.forEach(i => { if (i.typeId === t.id && i.r >= nr) i.r = 0; });
   const n = validateLayout();
   if (ui.preview) exitPreview(true);
-  ui.results = null; renderResults();
   closeModals();
   refreshAll();
   if (enclosed) toast('Saved, but check it: ' + enclosed);

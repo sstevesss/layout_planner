@@ -126,7 +126,14 @@ function composeExportBase(o) {
 }
 function composeExport(o) {
   const keys = o.before && o.before !== o.main ? [o.before, o.main] : [o.main];
-  const issues = keys.flatMap(k => mapIssues(k));
+  const found = keys.map(k => mapIssues(k)), all = found.flat();
+  const issues = errorsOf(all).length ? all : [];
+  // exclusion zones on walkways don't spoil the figures, but the sheet says so
+  const zones = found.map(list => list.filter(i => i.code === 'danger-walk').length);
+  const sayZones = n => n ? `${n} exclusion zone${n > 1 ? 's cover' : ' covers'} a walkway or keep-clear area` : 'no exclusion zone covers a walkway or keep-clear area';
+  const warning = !zones.some(n => n) ? ''
+    : zones.length > 1 ? `Before: ${sayZones(zones[0])}. After: ${sayZones(zones[1])}.` : `${sayZones(zones[0])}. Sort this out before using the layout.`;
+  const stale = 'The objects or jobs have changed since a layout was saved, so the walking figures are left out.';
   const changed = keys.some(k => {
     if (!k.startsWith('snap:')) return false;
     const sn = state.snapshots.find(s => 'snap:' + s.id === k);
@@ -146,21 +153,19 @@ function composeExport(o) {
   out.height = base.height + 70;
   const G = out.getContext('2d');
   G.drawImage(base, 0, 0);
-  G.fillStyle = issues.length ? '#fff7ed' : '#f1f5f9';
+  G.fillStyle = issues.length || warning ? '#fff7ed' : '#f1f5f9';
   G.fillRect(0, base.height, out.width, 70);
-  G.fillStyle = issues.length ? '#9a3412' : '#334155';
+  G.fillStyle = issues.length || warning ? '#9a3412' : '#334155';
   G.font = 'bold 15px Arial';
   G.fillText(
     issues.length
       ? `ROUGH DRAFT · ${issues.length} thing${issues.length > 1 ? 's' : ''} to fix, so the walking figures are left out.`
-      : changed
-        ? 'The objects or jobs have changed since a layout was saved, so the walking figures are left out.'
-        : 'Everything fits on the drawing. Check real sizes and site rules.',
+      : warning || (changed ? stale : 'Everything fits on the drawing. Check real sizes and site rules.'),
     24,
     base.height + 27,
   );
   G.font = '12px Arial';
-  G.fillText('A planning aid, not a safety check. Objects that are put aside are not shown.', 24, base.height + 50);
+  G.fillText((!issues.length && warning && changed ? stale + ' ' : '') + 'A planning aid, not a safety check. Objects that are put aside are not shown.', 24, base.height + 50);
   return out;
 }
 

@@ -94,7 +94,7 @@ function wireV5() {
   $('#navBack').onclick = () => goStep(ui.step - 1);
   $('#navNext').onclick = () => goStep(ui.step + 1);
   $$('#uiModeSeg button').forEach(b => b.onclick = () => setUiMode(b.dataset.ui));
-  $('#walkSimple').onchange = e => { pushUndo(); state.settings.walkwayLevel = +e.target.value; ui.results = null; renderResults(); refreshAll(); };
+  $('#walkSimple').onchange = e => { pushUndo(); state.settings.walkwayLevel = +e.target.value; refreshAll(); };
   const figures = e => { e.stopPropagation(); closeMenus(); $('#scorePop').classList.toggle('hidden'); };
   $('#btnScore').onclick = figures;
   $('#warnBtn').onclick = e => $('#warnBtn').dataset.opens === 'figures' ? figures(e) : openReview();

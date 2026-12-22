@@ -38,8 +38,8 @@ def same_as_v81_examples(t):
             p.evaluate(LOAD, kind)
             saved = p.evaluate(SAVED)
             measured = p.evaluate("""()=>{const e=core.evaluate(buildP());return {total:e.total,off:e.offTotal,dang:e.dangTotal,clear:e.space.largest,dead:e.space.dead,
-              unreachable:e.unreachable,checks:checkLayout().map(i=>[i.code,i.text])};}""")
-            best = p.evaluate("""()=>{const now=performance.now;performance.now=()=>0;try{reseed(3);const P=prepare();P.goal=resolveGoal();
+              unreachable:e.unreachable,checks:checkLayout().filter(i=>i.code!=='danger-walk').map(i=>[i.code,i.text])};}""")
+            best = p.evaluate("""()=>{const now=performance.now;performance.now=()=>0;try{reseed(3);const P=prepare();P.keepWalksClear=false;P.goal=resolveGoal();
               const f=P.jobs.reduce((s,j)=>s+j.freq,0);P.params={moveWeight:0,...EFFORT.quick,fromCurrent:true,zoneW:f*4/state.grid.cellSize,ruleW:f*10,tidyW:.05*f,lambda:.5*f};
               return core.optimise(P,null).results.map(r=>[[...r.X],[...r.Y],[...r.R],[...r.PL]]);}finally{performance.now=now;}}""")
             got.append((saved, measured, best))
@@ -56,7 +56,7 @@ def same_as_v81_draft_checks(t):
         p = t.page(path)
         p.evaluate(LOAD, "workshop")
         lists.append(p.evaluate("""()=>{reseed(11);const out=[];for(let n=0;n<40;n++){state.instances.forEach(i=>{i.x=Math.floor(Math.random()*30);i.y=Math.floor(Math.random()*20);
-          i.r=Math.floor(Math.random()*getRots(typeById(i.typeId)).length);i.placed=true;});out.push(checkLayout().map(i=>i.code+':'+i.text));}return out;}"""))
+          i.r=Math.floor(Math.random()*getRots(typeById(i.typeId)).length);i.placed=true;});out.push(checkLayout().filter(i=>i.code!=='danger-walk').map(i=>i.code+':'+i.text));}return out;}"""))
     t.same(lists[1], lists[0], "conflict lists")
     t.ok(sum(map(len, lists[0])) > 100, f"{sum(map(len, lists[0]))} conflicts compared")
 

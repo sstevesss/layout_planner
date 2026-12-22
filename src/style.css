@@ -139,7 +139,7 @@ footer{display:flex;position:relative;align-items:center;gap:2px;font-size:12.5p
 #optSummary{font-size:13px;margin:10px 0}#optSummary label{display:flex;gap:8px;align-items:center;margin-top:8px}#optCounts{color:var(--soft)}
 #persistent,.d-banner{padding:9px 12px;background:var(--warnbg);color:var(--warn);border-radius:10px;margin:8px 0;font-size:13px}
 .progress{height:8px;background:var(--chip);border-radius:99px;overflow:hidden;margin:12px 0 6px}.progress div{height:100%;width:0;background:var(--on);border-radius:99px;transition:width .2s}
-.res,.snap{border:1px solid var(--line);border-radius:13px;padding:11px;margin-top:9px}.res.on,.snap.on{border-color:var(--on);box-shadow:0 0 0 1px var(--on)}
+.res,.snap{border:1px solid var(--line);border-radius:13px;padding:11px;margin-top:9px}.res.on,.snap.on{border-color:var(--on);box-shadow:0 0 0 1px var(--on)}.res.stale{opacity:.55}
 .res .t{display:flex;justify-content:space-between;font-weight:680;font-size:15px}
 .snap input[type=text]{width:100%;font-weight:600;border-color:transparent;background:none;padding:3px 5px;margin:-3px 0 0 -6px}.snap .acts{margin-top:8px}.snap .acts .iconbtn{margin-left:auto}.snap input[type=text]:hover{background:var(--chip)}
 .rule .rstat{margin-top:6px}

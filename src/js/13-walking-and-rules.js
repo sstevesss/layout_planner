@@ -42,12 +42,12 @@ function renderRules() {
       <select data-a="b" aria-label="Second object" style="flex:1;min-width:0">${opts(r.b)}</select><button class="iconbtn" data-a="del" title="Delete rule" aria-label="Delete rule">${icon('trash')}</button></div>
       <div class="rstat small" id="rs-${r.id}"></div>`;
     const q = x => card.querySelector(x);
-    const upd = f => e => { pushUndo(); f(e.target.value); ui.results = null; renderResults(); refreshAll(); };
+    const upd = f => e => { pushUndo(); f(e.target.value); refreshAll(); };
     q('[data-a=a]').onchange = upd(v => r.a = v);
     q('[data-a=b]').onchange = upd(v => r.b = v);
     q('[data-a=kind]').onchange = upd(v => r.kind = v);
     q('[data-a=dist]').onchange = upd(v => r.dist = Math.max(0, +v || 0));
-    q('[data-a=del]').onclick = () => { pushUndo(); state.rules.splice(k, 1); ui.results = null; renderResults(); refreshAll(); };
+    q('[data-a=del]').onclick = () => { pushUndo(); state.rules.splice(k, 1); refreshAll(); };
     el.appendChild(card);
   });
   updateRuleStatus();
@@ -70,5 +70,5 @@ function addRule() {
   pushUndo();
   const a = state.types[0].id, b = (state.types[1] || state.types[0]).id;
   state.rules.push({ id: uid(), a, b, kind: 'near', dist: 5 });
-  ui.results = null; renderResults(); refreshAll();
+  refreshAll();
 }

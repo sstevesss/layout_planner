@@ -21,7 +21,7 @@ function startOptimiseBase() {
   if (goal !== 'space' && !usable.length) return toast('Add a job with two or more steps and a frequency above 0, or set the goal to Maximise open space');
   const ev = core.evaluate(buildP());   // the live layout (ui.lastEval may still be a preview)
   const allPlaced = state.instances.every(i => i.placed);
-  const baseOK = allPlaced && ev && !ev.invalid.length && !checkLayout().length;
+  const baseOK = allPlaced && ev && !ev.invalid.length && !errorsOf(checkLayout()).length;
   const walkOK = baseOK && !ev.blocked && ev.jobs.every(j => j.empty || j.total !== undefined) && ev.jobs.some(j => j.total !== undefined);
   const baseline = {
     walk: walkOK ? ev.total : null, off: walkOK ? ev.offTotal : null, dang: walkOK ? ev.dangTotal : null,
@@ -48,12 +48,13 @@ function startOptimiseBase() {
   const zoneW = goal === 'space' ? zp * 30 : totalF * zp / cs;
   const ruleW = goal === 'space' ? 50 : totalF * 10;
   P.params = { moveWeight: +state.settings.moveWeight || 0, ...EFFORT[$('#effort').value], fromCurrent: $('#fromCurrent').checked, zoneW, ruleW, tidyW: 0.05 * totalF, lambda: 0.5 * totalF };
-  const realIds = P.ids.filter(id => !id.startsWith('tmp-')), ids = P.ids.slice(), stamp = JSON.stringify(realIds);
-  $('#optRun').classList.remove('hidden'); $('#btnOptimise').disabled = true; $('#optBar').style.width = '0%'; $('#optMsg').textContent = 'Starting…';
+  const ids = P.ids.slice(), stamp = searchStamp(), draftBaseline = !!errorsOf(checkLayout()).length;
   const t0 = performance.now();
   const finish = res => {
     res.results = res.results.filter(r => resultValid(P,r));
     stopWorker();
+    // Nothing keeps the exclusion zones off the walkways: search again without that rule, and say so
+    if (!res.results.length && P.keepWalksClear && P.types.some(t => t.rots.some(r => r.danger.length))) { P.keepWalksClear = false; return search(); }
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
     if (!res.results.length) {
       const nm = res.fails[0], t = nm && state.types.find(x => x.name === nm);
@@ -61,15 +62,17 @@ function startOptimiseBase() {
       const msg='No layout found that fits everything. There may still be one.'+(nm?' Check '+nm+', and what it needs around it.':' Try a longer search, unpin something, or add floor.');toast(msg);$('#persistent').textContent=msg;$('#persistent').classList.remove('hidden');
       ui.results = null; renderResults(); return;
     }
-    ui.results = { list: res.results, ids, stamp, temp, goal, baseline, secs, fails: res.fails, draftBaseline: !!checkLayout().length, fullStamp: JSON.stringify(buildP().ids) };
+    ui.results = { list: res.results, ids, stamp, temp, goal, baseline, secs, fails: res.fails, draftBaseline, walksUnmet: !P.keepWalksClear };
     renderResults();
-    previewResult(0);
+    if (!resultsStale()) previewResult(0);   // something may have changed while it was searching
   };
   const fail = msg => { stopWorker(); toast('The search stopped: ' + msg); };
   const runInline = () => {
     $('#optMsg').textContent = 'Running (the page may pause briefly)…';
     setTimeout(() => { try { finish(core.optimise(P, null)); } catch (e) { fail(e.message); } }, 60);
   };
+  const search = () => {
+  $('#optRun').classList.remove('hidden'); $('#btnOptimise').disabled = true; $('#optBar').style.width = '0%'; $('#optMsg').textContent = 'Starting…';
   let w = null;
   try { w = new Worker(URL.createObjectURL(new Blob([workerSource()], { type: 'text/javascript' }))); } catch (e) { w = null; }
   if (!w) { ui.worker = { terminate() {} }; runInline(); return; }
@@ -82,10 +85,12 @@ function startOptimiseBase() {
   };
   w.onerror = ev2 => { ev2.preventDefault(); w.terminate(); runInline(); };
   w.postMessage(P);
+  };
+  search();
 }
 function startOptimise() {
   if (ui.worker) return;
-  const issues = checkLayout(),
+  const issues = errorsOf(checkLayout()),
     fixed = it => it && (it.pinned || typeOf(it).placement === 'wall');
   const blocked = issues.filter(i => i.ids.every(id => fixed(instById(id))));
   const stagedBuildings = state.instances.filter(i => !i.placed && typeOf(i).layer === 'building');
@@ -106,7 +111,31 @@ function stopWorker() {
   ui.worker = null;
   $('#optRun').classList.add('hidden'); $('#btnOptimise').disabled = false;
 }
-function resultsStale() { return !ui.results || (ui.results.fullStamp || ui.results.stamp) !== JSON.stringify(buildP().ids); }
+// Everything a set of options depends on. Not where the movable objects are: after applying one option
+// the others can still be looked at.
+function searchStamp() {
+  const g = state.grid, s = state.settings, staged = s.includeStaged !== false;
+  // the floor and area layers can be 220 x 220 cells, so keep a short number (FNV-1a) instead of the cells
+  const hash = a => { let h = 2166136261; for (let i = 0; i < a.length; i++) h = Math.imul(h ^ a[i], 16777619); return h >>> 0; };
+  return JSON.stringify([g.cols, g.rows, g.cellSize, hash(g.cells), hash(g.zones), state.zones.map(z => z.id),
+    state.types.map(t => [t.id, t.cells, t.access || [], t.wall || [], t.danger || [], t.qty, !!t.fill, t.rotate !== false,
+      t.zoneId || '', !!(t.zoneId && t.zoneStrict), t.layer === 'building', t.placement === 'wall', !!t.passage]),
+    state.jobs.map(j => [j.steps, +j.freq || 0, !!j.loop]),
+    (state.rules || []).map(r => [r.a, r.b, r.kind, +r.dist]),
+    +s.aisle || 0, !!s.diagonal, +s.walkwayLevel || 0, s.goal || 'auto', +s.moveWeight || 0, staged,
+    state.instances.map(i => {
+      const fixed = i.pinned || (typeById(i.typeId) || {}).placement === 'wall';
+      return [i.id, i.typeId, !!i.pinned, !staged && !!i.placed, fixed && i.placed ? [i.x, i.y, i.r] : 0];
+    })]);
+}
+function resultsStale() { return !ui.results || ui.results.stamp !== searchStamp(); }
+// Called after every change. Redraws the options only when they go out of date, or come back.
+function syncStale() {
+  const R = ui.results;
+  if (!R || resultsStale() === !!R.stale) return;
+  if (!R.stale && ui.preview && ui.preview.kind === 'opt') { exitPreview(); updateSelTools(); }
+  else renderResults();
+}
 // "▼ 12%" style change (lower is better unless up=true), or '' when there's nothing to compare with
 function chg(now, before, label, upGood) {
   if (before == null || now == null) return '';
@@ -126,14 +155,14 @@ function resultLines(r, R) {
   }
   if (walkGoal) {
     const bits = [chg(r.cost, B.walk, 'walking'), B.hasWalk ? chg(r.off, B.off, 'off walkway') : ''].filter(Boolean);
-    if (bits.length) lines.push(bits.join(' · ') + (B.walk != null ? ` <span class="muted">vs current</span>` : ''));
+    if (bits.length) lines.push(bits.join(' · ') + (B.walk != null ? ` <span class="muted">compared with before the search</span>` : ''));
     if (B.hasWalk) lines.push(`<span class="muted">${fmtM(r.off * cs)} m off walkway per shift</span>`);
     if (B.walk != null && B.hasWalk && r.cost > B.walk + 1e-9 && r.off < B.off - 1e-9) lines.push('<span class="muted">Walks a little further to stay on walkways.</span>');
     if (r.dang > 1e-9) lines.push(`<span class="bad">${fmtM(r.dang * cs)} m through exclusion zones per shift</span>`);
   }
   if (R.goal !== 'walk') {
     const bits = [chg(L.area, B.clear, 'clear area', true), chg(r.space.dead, B.dead, 'dead space')].filter(Boolean);
-    if (bits.length) lines.push(bits.join(' · ') + ' <span class="muted">vs current</span>');
+    if (bits.length) lines.push(bits.join(' · ') + ' <span class="muted">compared with before the search</span>');
     lines.push(`<span class="muted">${clearTxt} · dead space ${fmtM(r.space.dead * a)} m²</span>`);
   }
   state.types.forEach((t, ti) => { if (t.fill && r.fill[ti] != null) lines.push(`Fits <b>${r.fill[ti]} × ${esc(t.name)}</b> <span class="muted">(you asked for ${t.qty})</span>`); });
@@ -146,40 +175,42 @@ function resultHead(r, R) {
   if (R.goal === 'space') return r.space.largest.area ? `${fmtM(r.space.largest.area * cs * cs)} m² clear` : '–';
   return r.blocked ? '–' : fmtM(r.cost * cs) + ' m/shift';
 }
-function renderResultsBase() {
+// The figures on each card, worked out while the options still match the project
+function resultCards(R) {
+  let unmet = false;
+  const cards = R.list.map((r, k) => {
+    const map = resultMap(k), issues = checkLayout(map), n = issues.length, moved = movedCount(map),
+      L = core.evaluate(buildP(map)).space.largest.area * state.grid.cellSize ** 2;
+    if (issues.some(i => i.code === 'danger-walk')) unmet = true;
+    return { head: resultHead(r, R), lines: resultLines(r, R),
+      moves: `Moves ${moved} object${moved === 1 ? '' : 's'}` + (R.goal === 'walk' ? ` · ${fmtM(L)} m² largest clear area` : '') + (n ? ` · ${n} to fix` : '') };
+  });
+  return { cards, unmet: R.walksUnmet && unmet };
+}
+function renderResults() {
   const el = $('#results'), R = ui.results;
   if (!R) { el.innerHTML = ''; return; }
+  const stale = (R.stale = resultsStale());
+  // once out of date the old figures are kept: the project they were worked out from has gone
+  if (!stale) R.shown = resultCards(R);
+  const shown = R.shown || { cards: R.list.map(r => ({ head: resultHead(r, R), lines: resultLines(r, R), moves: '' })) };
   const noBase = R.goal === 'space' ? R.baseline.clear == null : R.baseline.walk == null;
-  let h = `<div class="small muted" style="margin-top:10px">${R.list.length} option${R.list.length > 1 ? 's' : ''} found in ${R.secs}s · goal: ${GOALS[R.goal]}${noBase ? ' · set out a complete current layout to see a before/after comparison' : ''}</div>`;
+  let h = '';
+  if (stale) h += `<div class="d-banner" id="staleNote">Something has changed since this search, so these may no longer fit.<div class="row" style="margin-top:6px"><button class="btn sm" type="button" id="searchAgain">Search again</button></div></div>`;
+  if (R.draftBaseline) h += '<div class="d-banner">Your layout had things to fix before the search, so these can’t be compared with it.</div>';
+  if (shown.unmet) h += '<div class="d-banner">No layout keeps every exclusion zone off the walkways, so check these.</div>';
+  h += `<div class="small muted" style="margin-top:10px">${R.list.length} option${R.list.length > 1 ? 's' : ''} found in ${R.secs}s · goal: ${GOALS[R.goal]}${noBase ? ' · set out a complete current layout to see a before/after comparison' : ''}</div>`;
   if (R.fails.length) h += `<div class="small bad">Some searches couldn’t fit everything (${esc(R.fails[0])}).</div>`;
-  R.list.forEach((r, i) => {
-    h += `<div class="res ${ui.preview && ui.preview.kind === 'opt' && ui.preview.idx === i ? 'on' : ''}"><div class="t"><span>Option ${i + 1}</span><span>${resultHead(r, R)}</span></div>
-      ${resultLines(r, R).map(x => `<div class="small">${x}</div>`).join('')}<div class="row" style="margin-top:5px"><button class="btn sm" data-pv="${i}">Look</button><button class="btn sm primary" data-ap="${i}">Apply</button></div></div>`;
+  const off = stale ? 'disabled' : '';
+  shown.cards.forEach((c, i) => {
+    h += `<div class="res ${stale ? 'stale' : ''} ${ui.preview && ui.preview.kind === 'opt' && ui.preview.idx === i ? 'on' : ''}"><div class="t"><span>Option ${i + 1}</span><span>${c.head}</span></div>
+      ${c.lines.map(x => `<div class="small">${x}</div>`).join('')}<div class="small muted">${c.moves}</div><div class="row" style="margin-top:5px"><button class="btn sm" data-pv="${i}" ${off}>Look</button><button class="btn sm primary" data-ap="${i}" ${off}>Apply</button></div></div>`;
   });
   if (R.list.length > 1 && R.goal !== 'space' && R.baseline.hasWalk) h += `<div class="small muted" style="margin-top:6px">Options are ranked by walking with the walkway rule applied, so one with slightly more walking can rank higher if much less of it is off walkways.</div>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => previewResult(+b.dataset.pv));
   el.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => applyResult(+b.dataset.ap));
-}
-function renderResults() {
-  renderResultsBase();
-  if (!ui.results) return;
-  const R = ui.results;
-  $$('#results .res').forEach((e, k) => {
-    const map = resultMap(k),
-      n = checkLayout(map).length,
-      moved = movedCount(map),
-      L = core.evaluate(buildP(map)).space.largest.area * state.grid.cellSize ** 2;
-    const line = document.createElement('div');
-    line.className = 'small muted';
-    line.textContent = `Moves ${moved} object${moved === 1 ? '' : 's'}` + (R.goal === 'walk' ? ` · ${fmtM(L)} m² largest clear area` : '') + (n ? ` · ${n} to fix` : '');
-    e.querySelector('.row').before(line);
-  });
-  if (R.draftBaseline)
-    $('#results').insertAdjacentHTML(
-      'afterbegin',
-      '<div class="d-banner">Your current layout has things to fix, so these can’t be compared with it.</div>',
-    );
+  if (stale) $('#searchAgain').onclick = startOptimise;
 }
 
 function resultMap(i) {
@@ -187,8 +218,9 @@ function resultMap(i) {
   ui.results.ids.forEach((id, k) => { if (r.PL[k]) map[id] = { x: r.X[k], y: r.Y[k], r: r.R[k] }; });
   return map;
 }
+const STALE_SAY = 'Something has changed since this search. Search again.';
 function previewResult(i) {
-  if (resultsStale()) { ui.results = null; renderResults(); return toast('Your objects changed since this run. Search again.'); }
+  if (resultsStale()) { syncStale(); return toast(STALE_SAY); }
   if (ui.bgTool) setBgTool(null);
   ui.preview = { kind: 'opt', idx: i, map: resultMap(i) };
   ui.selected = null; ui.placing = null;
@@ -205,7 +237,6 @@ function exitPreview(silent) {
   renderResults(); if (!silent) { scheduleEval(); render(); }
 }
 function applyResultBase(i) {
-  if (resultsStale()) { ui.results = null; renderResults(); return toast('Your objects changed since this run. Search again.'); }
   pushUndo();
   // Keep the "before" layout so the improvement can be shown and reversed later
   const curK = mapKey(currentMap());
@@ -233,8 +264,9 @@ function applyResultBase(i) {
 }
 function applyResult(i) {
   if (!ui.results) return;
+  if (resultsStale()) { syncStale(); return toast(STALE_SAY); }
   const map = resultMap(i),
-    issues = checkLayout(map);
+    issues = errorsOf(checkLayout(map));
   if (issues.length) {
     $('#persistent').textContent = 'This option no longer fits, because something changed. Search again.';
     $('#persistent').classList.remove('hidden');

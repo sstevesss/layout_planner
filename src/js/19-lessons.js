@@ -31,7 +31,7 @@ function goalLesson(goal) {
   return { title: 'Choose ' + GOALS[goal], enter: () => goStep(5),
     text: () => `Choose <b>${GOALS[goal]}</b> in Goal.<br><br>${goal === 'space' ? 'This looks for more clear floor. You do not need jobs for this goal.' : 'This uses the job you just described. The pinned door stays where it is.'}`,
     target: () => $('#goal'), check: () => state.settings.goal === goal,
-    doit: () => { pushUndo(); state.settings.goal = goal; ui.results = null; renderResults(); refreshAll(); }
+    doit: () => { pushUndo(); state.settings.goal = goal; refreshAll(); }
   };
 }
 function optimiseLesson() {

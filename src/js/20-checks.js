@@ -8,6 +8,8 @@ function cellsOf(it, kind = 'cells', posMap) {
   const ro = getRots(typeOf(it))[p.r] || getRots(typeOf(it))[0];
   return (ro[kind] || []).map(([x, y]) => [x + p.x, y + p.y]);
 }
+// 'error': it doesn't fit. 'warning': it fits, but needs attention; the figures are still right.
+const errorsOf = issues => issues.filter(i => i.severity === 'error');
 function checkLayout(posMap = null) {
   const issues = [],
     seen = new Set(),
@@ -70,14 +72,20 @@ function checkLayout(posMap = null) {
       } else if (t.placement !== 'wall')
         add('access-outside', [it.id], `${name}'s ${t.clearancePurpose || 'operator space'} extends outside the drawing.`);
     }
+    let onWalk = false,
+      onClear = false;
     for (const [x, y] of cellsOf(it, 'danger', posMap)) {
       if (x >= 0 && y >= 0 && x < cols && y < rows) {
         const k = idx(x, y),
           a = danger.get(k) || [];
         a.push(it.id);
         danger.set(k, a);
+        if (cells[k] === 4) onWalk = true;
+        if (cells[k] === 3) onClear = true;
       }
     }
+    if (onWalk || onClear)
+      add('danger-walk', [it.id], `${name}'s exclusion zone covers ${[onWalk && 'a walkway', onClear && 'a keep-clear area'].filter(Boolean).join(' and ')}.`, 'warning');
   }
   for (const [k, ids] of body) {
     for (let a = 0; a < ids.length; a++)
@@ -139,7 +147,7 @@ function resultValid(P, r) {
   return true;
 }
 function prepareSearch(P) {
-  const issues = checkLayout(),
+  const issues = errorsOf(checkLayout()),
     fixed = new Set(state.instances.filter(i => i.pinned || typeOf(i).placement === 'wall').map(i => i.id));
   for (const it of P.instances) {
     const id = P.ids[P.instances.indexOf(it)],
@@ -149,6 +157,8 @@ function prepareSearch(P) {
   if (issues.length) {
     for (let i = 0; i < P.instances.length; i++) if (!P.instances[i].pinned) P.instances[i].placed = false;
   }
+  // The search keeps the exclusion zones of anything it moves off walkways and keep-clear areas
+  P.keepWalksClear = true;
   // Excluding staged contents removes them from the problem, without deleting them from the project.
   if (state.settings.includeStaged === false) {
     const keep = P.instances.map((it, i) => (instById(P.ids[i])?.placed ? i : -1)).filter(i => i >= 0),

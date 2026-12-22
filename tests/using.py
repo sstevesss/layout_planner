@@ -579,7 +579,7 @@ def view_switches_and_look(t):
         p.keyboard.press("Escape")
         p.click(STEP % 3)
     settle(p, 400)
-    t.same(p.evaluate("checkLayout().length"), 0, "the layout used here has no conflicts (they hide the paths)")
+    t.same(p.evaluate("errorsOf(checkLayout()).length"), 0, "the layout used here has no conflicts (they hide the paths)")
     p.click("footer .menu > button")
     for box, what in (("#optPaths", "Walking paths"), ("#optZones", "Named areas"), ("#optPlan", "Site plan picture"),
                       ("#optAccess", "Operator spaces"), ("#optClear", "Largest clear area"), ("#optGrid", "Grid")):
@@ -652,6 +652,8 @@ def download_picture(p, before, name):
 def compare_exports(t, cases, openings=None):
     old, new = t.page("reference/v8.1.html"), t.page()
     old.evaluate(NO_SYMBOLS)
+    # new on purpose, and checked in results.py: exclusion zones over walkways (outlined, and said on the bottom line)
+    new.evaluate("()=>{const all=checkLayout;checkLayout=m=>all(m).filter(i=>i.code!=='danger-walk');}")
     old.evaluate(NEW_WORDS, new.evaluate("textOn.toString()"))
     for kind, before in cases:
         name = f"{kind}{'-openings' if openings else ''}{'-before-after' if before else ''}"
