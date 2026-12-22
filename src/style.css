@@ -95,7 +95,7 @@ details summary{cursor:pointer;color:var(--soft);font-size:13px;margin-top:10px}
 button.metric{border:0;background:none;padding:0;margin:0;text-align:left;border-radius:6px}button.metric:disabled{opacity:1;cursor:default}
 button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.waits b{text-decoration:underline}
 #pvChanges{display:none;flex-basis:100%;max-height:92px;overflow:auto;font-size:12.5px;line-height:1.4;padding-right:8px}#previewBanner.saved #pvChanges{display:block}#pvChanges ul{margin:2px 0;padding-left:18px;columns:2 260px}#dlgMsg{white-space:pre-line;max-height:52vh;overflow:auto}
-#toast button{margin-left:10px}#toast.show:has(button){pointer-events:auto}
+#toast button{margin-left:10px;background:none;color:#fff;border-color:rgba(255,255,255,.55)}#toast button:hover{background:rgba(255,255,255,.14)}#toast.show:has(button){pointer-events:auto}
 #previewBanner.part{background:var(--warnbg);border-color:var(--warnline)}
 #persistent .row{margin-top:8px}#persistent .btn{color:var(--ink)}#persistent p{margin:0 0 6px}
 #previewBanner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 9px 8px 16px;border-radius:14px;background:var(--plate);border:1px solid var(--on)}

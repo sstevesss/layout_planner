@@ -54,7 +54,7 @@ def look(p, k=0):
 def mess_about(p):
     p.evaluate("goStep(1)")
     p.evaluate("()=>{setMode('paint');ui.paintLayer='cells';ui.paintVal=3;ui.paintShape='rect';}")
-    drag_cells(p, (3, 8), (20, 10))
+    drag_cells(p, (3, 13), (20, 14))
     drag_cells(p, (26, 3), (29, 6))
     p.evaluate("goStep(3)")
     p.evaluate("""()=>{setMode('arrange');const i=state.instances.filter(i=>i.placed&&typeOf(i).placement!=='wall')[0];pick([i.id]);deleteItem(i.id);}""")
