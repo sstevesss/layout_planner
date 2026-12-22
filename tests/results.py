@@ -75,7 +75,7 @@ def zone_over_walkway_is_reported_and_figures_stay(t):
         for p in (old, new):
             t.same(p.evaluate(OVER, [None, False]), [name], f"{kind}: the floor really has this zone on a walkway or keep-clear area")
         said = f"{name}'s exclusion zone covers"
-        t.ok(said not in review(old, True) and "No geometric conflicts" in review(old, True), f"{kind}: v8.1 reports nothing wrong")
+        t.ok("No modelled conflicts found" in review(old, True) and old.evaluate("document.querySelector('#v8IssueCount').textContent") == "No geometric conflicts", f"{kind}: v8.1 reports nothing wrong")
         t.ok(said in review(new), f"{kind}: the check list names it")
         t.same(new.inner_text("#warnBtn").strip(), "1 to fix", f"{kind}: the check button counts it")
         t.ok(new.evaluate("document.querySelector('#warnBtn').classList.contains('warnOn')"), f"{kind}: the button is amber")
@@ -91,6 +91,10 @@ def zone_over_walkway_is_reported_and_figures_stay(t):
     text = sheet(p)
     t.ok("1 exclusion zone covers a walkway or keep-clear area." in text, "the picture's bottom line says so")
     t.ok("m walking per shift" in text and "ROUGH DRAFT" not in text and "Everything fits" not in text, "and it keeps the walking figures")
+    bin = inst(p, "Waste bin")
+    click_cell(p, *bin["grab"])
+    p.keyboard.press("ArrowLeft")   # so there is a saved layout to compare with that differs
+    settle(p)
     text = sheet(p, before=True)
     t.ok("Before: 1 exclusion zone covers" in text and "After: 1 exclusion zone covers" in text and "Walking" in text, f"before and after: {text[-300:]!r}")
 
@@ -272,8 +276,13 @@ def stale_by_hand_and_back_again(t):
     undo(p)
     current(t, p, "door put back")
 
-    # settings, each by its real control
+    # settings, each by its real control: the simple walkway choice, then the ones in Advanced
     p.click(STEP % 1)
+    p.select_option("#walkSimple", "5")
+    out_of_date(t, p, "green walkways")
+    p.select_option("#walkSimple", "1")
+    current(t, p, "green walkways back")
+    p.evaluate("setUiMode('advanced')")
     p.select_option("#aisle", index=p.evaluate("document.querySelector('#aisle').selectedIndex") + 1)
     out_of_date(t, p, "minimum walkway")
     undo(p)
