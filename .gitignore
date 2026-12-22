@@ -1,0 +1,5 @@
+__pycache__/
+tests/_tmp*
+process-archive/
+.claude/*
+!.claude/launch.json
