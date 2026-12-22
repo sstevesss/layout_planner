@@ -89,7 +89,7 @@ function renderBank() {
     const card = document.createElement('div'); card.className = 'card obj';
     card.innerHTML = `<canvas></canvas><div>
       <div class="row" style="justify-content:space-between"><span class="name">${esc(t.name)}</span><span class="badge ${t.qty && placed === t.qty ? 'ok' : placed < t.qty ? 'warn' : ''}">${placed} of ${t.qty} placed</span></div>
-      <div class="small muted">${fmtM(ro.w * cs)} × ${fmtM(ro.h * cs)} m${ro.explicit ? ' plus working space' : ''}</div>
+      <div class="small muted objsize">${cardSize(t, ro.w * cs, ro.h * cs, ro.explicit)}</div>
       <div>${tags.map(x => `<span class="tag">${x}</span>`).join('')}</div></div>
       <div class="acts"><span class="qty"><button data-a="dec" title="One fewer" aria-label="One fewer">−</button><input value="${t.qty}" data-a="qty" inputmode="numeric" aria-label="How many"><button data-a="inc" title="One more" aria-label="One more">+</button></span>
       <button class="btn sm" data-a="place" title="${placed >= t.qty ? 'All of these are on the floor' : 'Click the floor to place one'}" ${placed >= t.qty ? 'disabled' : ''}>Place</button>

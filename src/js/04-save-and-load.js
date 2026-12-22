@@ -34,6 +34,7 @@ function serialize(...a) {
   o.types.forEach(t => {
     const src = typeById(t.id);
     Object.assign(t, extraProps(src));
+    if (realSize(src)) t.size = { w: src.size.w, d: src.size.d };
   });
   o.instances.forEach(i => {
     const src = instById(i.id);
@@ -97,6 +98,10 @@ function deserialize(o) {
   s.types.forEach(t => {
     const src = o.types?.find(x => x.id === t.id);
     if (src) Object.assign(t, extraProps(src));
+    if (src && src.size) {
+      t.size = { w: src.size.w, d: src.size.d };
+      if (!realSize(t, s.grid.cellSize)) delete t.size;
+    }
   });
   s.instances.forEach(i => {
     const src = o.instances?.find(x => x.id === i.id);
