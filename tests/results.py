@@ -118,22 +118,45 @@ def zone_wording_and_drafts(t):
     t.ok(f"ROUGH DRAFT · {n} things to fix" in sheet(p), "the picture is a rough draft")
 
 
+def ten_searches(t, path, kind):
+    """The number of options with a movable zone on a walkway or keep-clear area, in 10 seeded searches."""
+    p, bad = example(t, path, kind), 0
+    p.evaluate(INLINE)
+    for seed in range(1, 11):
+        search(p, seed)
+        maps = p.evaluate(MAPS)
+        t.ok(len(maps) > 0, f"{kind} {path} seed {seed}: options found")
+        bad += sum(bool(p.evaluate(OVER, [m, True])) for m in maps)
+        if seed < 10:
+            p.evaluate("exitPreview()")
+    return p, bad
+
+
+def keeps_clear(t, kind):
+    p, bad = ten_searches(t, "index.html", kind)
+    t.same(bad, 0, f"{kind}: options with a movable zone on a walkway, in 10 searches")
+    t.ok("No layout keeps" not in p.inner_text("#results"), f"{kind}: no need to give up the rule")
+
+
+# one check each, so they can run side by side
 @check
-def zone_searches_keep_walkways_clear(t):
-    for kind in ("workshop", "yard"):
-        old, new = example(t, OLD, kind), example(t, "index.html", kind)
-        bad = {"v8.1": 0, "here": 0}
-        for who, p in (("v8.1", old), ("here", new)):
-            p.evaluate(INLINE)
-            for seed in range(1, 11):
-                search(p, seed)
-                maps = p.evaluate(MAPS)
-                t.ok(len(maps) > 0, f"{kind} {who} seed {seed}: options found")
-                bad[who] += sum(bool(p.evaluate(OVER, [m, True])) for m in maps)
-                p.evaluate("exitPreview()")
-        t.ok(bad["v8.1"] > 0, f"{kind}: v8.1 suggests zones on walkways ({bad['v8.1']} options in 10 searches)")
-        t.same(bad["here"], 0, f"{kind}: options with a movable zone on a walkway, in 10 searches")
-        t.ok("No layout keeps" not in new.inner_text("#results"), f"{kind}: no need to give up the rule")
+def zone_searches_workshop(t):
+    keeps_clear(t, "workshop")
+
+
+@check
+def zone_searches_yard(t):
+    keeps_clear(t, "yard")
+
+
+@check
+def zone_searches_v81_workshop(t):
+    t.ok(ten_searches(t, OLD, "workshop")[1] > 0, "v8.1 suggests zones on walkways in the workshop")
+
+
+@check
+def zone_searches_v81_yard(t):
+    t.ok(ten_searches(t, OLD, "yard")[1] > 0, "v8.1 suggests zones on walkways in the yard")
 
 
 @check

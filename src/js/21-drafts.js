@@ -99,8 +99,10 @@ function snapDraft(id, x, y, r, bypass = false) {
 function commitDraftDrag(d) {
   const it = instById(d.id),
     ids = selection.has(d.id) ? [...selection] : [d.id],
-    dx = d.x - it.x,
-    dy = d.y - it.y;
+    to = dragTarget(d, d.x, d.y),
+    dx = to.x - it.x,
+    dy = to.y - it.y;
+  if (!dx && !dy && d.r === it.r) return render();
   if (
     state.settings.strictDrops &&
     ids.some(id => {
@@ -128,15 +130,26 @@ function duplicateSelected() {
   if (!items.length) return;
   pushUndo();
   selection.clear();
+  const at = copyPlaces(items);
   for (const it of items) {
     const t = typeOf(it);
     t.qty++;
-    const n = { ...clone(it), id: uid(), x: it.x + 1, y: it.y + 1, pinned: false, group: null, label: it.label ? it.label + ' copy' : '' };
+    const n = { ...clone(it), id: uid(), ...at.get(it), pinned: false, group: null, label: it.label ? it.label + ' copy' : '' };
     state.instances.push(n);
     selection.add(n.id);
     ui.selected = n.id;
   }
   refreshAll();
+}
+// Where copies go: one square down and right, or up and left at the edge, together and on the drawing
+function copyPlaces(items) {
+  const on = items.filter(i => i.placed), { cols, rows } = state.grid;
+  const step = (lo, hi) => { const d = between(1, lo, hi); return d === 0 && lo <= -1 ? -1 : d; };
+  const boxes = on.map(it => ({ it, b: bodyBox(it, it.r) }));
+  const lx = Math.max(...boxes.map(({ it, b }) => -it.x - b.x0)), hx = Math.min(...boxes.map(({ it, b }) => cols - 1 - it.x - b.x1));
+  const ly = Math.max(...boxes.map(({ it, b }) => -it.y - b.y0)), hy = Math.min(...boxes.map(({ it, b }) => rows - 1 - it.y - b.y1));
+  const dx = step(lx, hx), dy = step(ly, hy);
+  return new Map(items.map(it => [it, it.placed ? onDrawing(it, it.x + dx, it.y + dy, it.r) : { x: it.x + 1, y: it.y + 1 }]));
 }
 function groupSelected() {
   const items = selectedItems();
@@ -340,6 +353,9 @@ function pickStack(c) {
   openModal('#stackModal');
 }
 function wireDrafts() {
+  // any click, or any other key, ends a run of arrow presses
+  window.addEventListener('pointerdown', () => (nudgeRun = null), true);
+  window.addEventListener('keydown', e => { if (!e.key.startsWith('Arrow') && e.key !== 'Shift') nudgeRun = null; }, true);
   const setting = (id, set) => ($(id).onchange = e => { set(e.target); autosave(); });
   setting('#strict', t => (state.settings.strictDrops = t.checked));
   setting('#snap', t => (state.settings.snap = t.checked));
@@ -381,16 +397,19 @@ function wireDrafts() {
 function nudge(dx, dy) {
   const its = selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean);
   if (!its.length || ui.mode !== 'arrange' || ui.preview) return false;
-  if (state.settings.strictDrops && its.some(i => !canPlace(i.id, i.x + dx, i.y + dy, i.r))) {
+  const on = its.filter(i => i.placed);
+  [dx, dy] = keepOnDrawing(on.map(it => ({ it })), dx, dy);
+  if (!on.length || (!dx && !dy)) return true;   // at the edge it simply stops
+  if (state.settings.strictDrops && on.some(i => !canPlace(i.id, i.x + dx, i.y + dy, i.r))) {
     toast('That doesn’t fit there, and View is set to only allow drops that fit');
     return true;
   }
-  pushUndo();
-  its.forEach(i => {
-    if (i.placed) {
-      i.x += dx;
-      i.y += dy;
-    }
+  const key = on.map(i => i.id).sort().join(), now = Date.now();
+  if (!(nudgeRun && nudgeRun.key === key && now - nudgeRun.at < 1500)) pushUndo();
+  nudgeRun = { key, at: now };
+  on.forEach(i => {
+    i.x += dx;
+    i.y += dy;
   });
   ui.lastMoved = Date.now();
   refreshAll();

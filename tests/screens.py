@@ -42,6 +42,7 @@ WINDOWS = [
     ("object editor", "()=>{editorInstance=null;openEditor(state.types[0]);}", "#objModal"),
     ("help", "()=>openModal('#helpModal')", "#helpModal"),
     ("lessons", "()=>lessonChooser()", "#lessonModal"),
+    ("projects", "()=>openProjects()", "#projModal"),
     ("share", "()=>openExport()", "#expModal"),
     ("layout check", "()=>openReview()", "#reviewModal"),
     ("name and notes", "()=>openDetails(state.instances[0].id)", "#metaModal"),

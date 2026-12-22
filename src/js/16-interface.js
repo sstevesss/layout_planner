@@ -87,7 +87,7 @@ function wire() {
     const rd = new FileReader();
     rd.onload = () => { try {
       let data; try { data = JSON.parse(rd.result); } catch (e) { throw new Error('It’s damaged, or it isn’t a Layout Planner project file. Your current project is unchanged.'); }
-      const s = deserialize(data); pushUndo(); loadState(s, { fit: true }); toast('Opened ' + f.name); } catch (err) { dialog({ title: 'Couldn’t open that file', msg: err.message, cancelText: null }); } };
+      const s = deserialize(data); makeRoom().then(ok => { if (!ok) return; showState(s, true); toast('Opened ' + f.name + ' as its own project'); }); } catch (err) { dialog({ title: 'Couldn’t open that file', msg: err.message, cancelText: null }); } };
     rd.readAsText(f); e.target.value = '';
   };
   $('#btnUndo').onclick = undo;
@@ -177,8 +177,8 @@ function wire() {
     const k = e.key.toLowerCase();
     if (k === 'escape') { if (ui.bgTool) setBgTool(null); else if (ui.placing) stopPlacing(); else if (ui.preview) exitPreview(); else { ui.selected = null; selection.clear(); updateSelTools(); render(); } }
     else if (k === 'r') {
-      if (ui.drag && ui.drag.moved) { const n = getRots(typeById(instById(ui.drag.id).typeId)).length; ui.drag.r = (ui.drag.r + 1) % n; ui.drag.ok = canPlace(ui.drag.id, ui.drag.x, ui.drag.y, ui.drag.r); render(); }
-      else if (ui.placing) { const p = ui.placing, n = getRots(typeById(p.typeId)).length; p.r = (p.r + 1) % n; if (p.cell) { Object.assign(p, ghostFor(p.id, p.cell, p.r)); p.ok = canPlace(p.id, p.x, p.y, p.r); } render(); }
+      if (ui.drag && ui.drag.moved) { const n = getRots(typeById(instById(ui.drag.id).typeId)).length; ui.drag.r = (ui.drag.r + 1) % n; Object.assign(ui.drag, dragTarget(ui.drag, ui.drag.x, ui.drag.y)); ui.drag.ok = canPlace(ui.drag.id, ui.drag.x, ui.drag.y, ui.drag.r); render(); }
+      else if (ui.placing) { const p = ui.placing, n = getRots(typeById(p.typeId)).length; p.r = (p.r + 1) % n; if (p.cell) { const gp = ghostFor(p.id, p.cell, p.r); Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r)); p.ok = canPlace(p.id, p.x, p.y, p.r); } render(); }
       else if (ui.selected) rotateSelected();
     }
     else if (k === 'p' && ui.selected) togglePin();

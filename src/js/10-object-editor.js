@@ -320,7 +320,7 @@ function saveEditor() {
   if (instance && was) {
     const it = instById(instance);
     if (!it) return;
-    const before = JSON.stringify(serialize(true));
+    const before = undoEntry();
     const t = detachItem(instance);
     ed.editing = t;
     $('#edQty').value = 1;

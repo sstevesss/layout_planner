@@ -45,7 +45,7 @@ About 5,100 lines sit in one file. Versions 8 and 8.1 replace around 30 earlier 
 
 ## The plan
 
-### Phase 1: Make it safe to change (built, waiting for the first push so the tests run there)
+### Phase 1: Make it safe to change (built)
 - Put the original v8.1 in the repo untouched, as the reference copy.
 - Split the code into modules: optimiser, project data, checks, drawing, panels, tutorials.
 - Fold the v8 and v8.1 patches into the functions they replace.
@@ -54,7 +54,7 @@ About 5,100 lines sit in one file. Versions 8 and 8.1 replace around 30 earlier 
 
 **Done when:** the built file behaves like v8.1, opens v8.1 projects, and tests run on every push.
 
-### Phase 2: Make the results trustworthy
+### Phase 2: Make the results trustworthy (built)
 - Flag exclusion zones over walkways and keep-clear areas, and stop the optimiser suggesting them (1).
 - Store the real measurements. Round up for checks, and show both sizes when they differ (2).
 - Mark results out of date when anything they depend on changes, and block Apply until rerun (3).

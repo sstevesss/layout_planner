@@ -74,7 +74,7 @@ header{display:flex;align-items:center;gap:8px 14px;padding:10px 14px;flex:none;
 /* ---------- pop-up menus ---------- */
 .menu{position:relative;display:inline-block}
 .dd{display:none;position:absolute;top:calc(100% + 6px);left:0;min-width:262px;padding:7px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--lift);z-index:45}
-.dd.right{left:auto;right:0}.menu.up .dd{top:auto;bottom:calc(100% + 6px)}.menu.open .dd{display:block}
+header .dd{max-height:calc(100vh - 66px);overflow:auto}.dd.right{left:auto;right:0}.menu.up .dd{top:auto;bottom:calc(100% + 6px)}.menu.open .dd{display:block}
 .dd>button,.dd>label{color:var(--ink);display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:7px 9px;border-radius:9px;cursor:pointer;white-space:nowrap}
 .dd>button:hover,.dd>label:hover{background:var(--chip)}.dd kbd{margin-left:auto}.dd .pick select{margin-left:auto;padding:3px 6px}
 .ddh{font-size:12px;font-weight:600;color:var(--soft);padding:5px 9px 3px}
@@ -103,6 +103,10 @@ details summary{cursor:pointer;color:var(--soft);font-size:13px;margin-top:10px}
 #previewBanner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 9px 8px 16px;border-radius:14px;background:var(--plate);border:1px solid var(--on)}
 /* it takes the toolbar's place, so the floor keeps its size */
 #previewBanner:not(.hidden){min-height:50px}#previewBanner:not(.hidden)+#toolbar{display:none}
+/* the project was changed in another tab: in the toolbar's place until you choose */
+#tabBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:50px;padding:8px 9px 8px 14px;border-radius:14px;background:var(--warnbg);border:1px solid var(--warnline);color:var(--warn);font-weight:600}
+#tabBar .btn{color:var(--ink);font-weight:400}#tabBar .btn.primary{color:var(--onink);font-weight:600}
+#tabBar:not(.hidden)~#toolbar{display:none}
 #toolbar{display:flex;align-items:center;gap:10px;padding:6px;min-height:50px;overflow-x:auto;scrollbar-width:none}
 #selTools{display:flex;flex:1;align-items:center;gap:2px;min-width:0}#selTools .name{font-weight:650;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:6px}#selTools .hint{color:var(--soft);font-size:13px;line-height:1.3}
 #selTools .b[aria-pressed=true]{background:linear-gradient(90deg,var(--on) 3px,var(--plate) 3px)}
@@ -180,6 +184,10 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
 #stackList{display:grid;gap:7px}.lesson-choice{width:100%;text-align:left;display:block;padding:13px 16px;margin:8px 0;background:var(--chip);border:1px solid transparent;border-radius:13px}.lesson-choice:hover{border-color:var(--on)}.lesson-choice b{display:block;font-size:15px}.lesson-choice span{color:var(--soft);font-size:13px}
 .help h3{margin:18px 0 4px}.help li{margin:4px 0}.help ul{padding-left:20px;margin:4px 0}.helpgo{background:var(--plate);border-radius:13px;padding:11px 14px;margin-bottom:10px}
 #exPrevWrap{background:var(--chip);max-height:62vh;overflow:auto;padding:12px;border-radius:13px}#exPrev{width:100%;height:auto;display:block;box-shadow:var(--shadow);background:#fff}
+/* My projects */
+.proj{border:1px solid var(--line);border-radius:13px;padding:11px;margin-top:9px}.proj.on{border-color:var(--on);box-shadow:0 0 0 1px var(--on)}
+.proj .pname{display:flex;align-items:center;gap:8px;justify-content:space-between}.proj .pname b{min-width:0;overflow-wrap:anywhere}.proj .pname .badge{flex:none}
+.proj .acts{margin-top:8px}.proj .acts .btn.danger{margin-left:auto}
 /* 16-interface.js puts it on the row under the floor */
 #toast{position:fixed;left:8px;bottom:6px;transform:translateY(6px);background:#2a2d34;color:#fff;font-size:12.5px;line-height:1.35;padding:6px 12px;border-radius:10px;box-shadow:var(--shadow);visibility:hidden;opacity:0;transition:opacity .25s,transform .25s,visibility .25s;pointer-events:none;z-index:60}#toast.show{visibility:visible;opacity:1;transform:none}
 
@@ -276,6 +284,9 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     <div class="menu">
       <button class="b" type="button" title="New, open, save, examples and settings" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-more"/></svg>Menu</button>
       <div class="dd right">
+        <button type="button" id="btnProjects"><svg class="ic"><use href="#i-library"/></svg>My projects…</button>
+        <button type="button" id="btnNewProject"><svg class="ic"><use href="#i-new"/></svg>New project</button>
+        <hr>
         <button type="button" id="btnNewArea"><svg class="ic"><use href="#i-new"/></svg>New floor from measurements…</button>
         <button type="button" id="btnImport"><svg class="ic"><use href="#i-open"/></svg>Open a project file…</button>
         <button type="button" id="btnExport"><svg class="ic"><use href="#i-save"/></svg>Save a project file <kbd>Ctrl+S</kbd></button>
@@ -443,6 +454,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
       </div>
       <div id="scorePop" class="hidden"><h3>Figures for this layout</h3><div id="stats"></div><div class="warns" id="warns"></div></div>
     </div>
+    <div id="tabBar" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="tabText"></span><div class="spacer"></div><button class="btn" id="tabUse" type="button">Use that version</button><button class="btn primary" id="tabCopy" type="button">Keep mine as a copy</button></div>
     <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button></div>
     <div id="toolbar" class="plate">
       <div class="seg" id="modeSeg"><button data-mode="arrange" type="button" title="Select, drag and turn objects"><svg class="ic"><use href="#i-move"/></svg><span>Move objects</span></button><button data-mode="paint" type="button" title="Paint floor, walls and walkways"><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button></div>
@@ -509,6 +521,12 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     </div>
   </div>
   <div class="mf"><button class="btn" data-close>Cancel</button><button class="btn" id="libCustom">Customise…</button><button class="btn primary" id="libAdd">Add to my objects</button></div>
+</div></div>
+<!-- Projects -->
+<div class="mback hidden" id="projModal"><div class="modal" style="width:560px">
+  <div class="mh">My projects <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mb"><p class="small muted">Kept in this browser on this computer only. To keep a copy elsewhere, save a project file.</p><div id="projList"></div></div>
+  <div class="mf"><button class="btn" id="projNew" type="button"><svg class="ic"><use href="#i-new"/></svg>New project</button><button class="btn" data-close>Close</button></div>
 </div></div>
 <!-- Dialog -->
 <div class="mback hidden" id="dlgModal" style="z-index:70"><div class="modal" style="width:440px">
@@ -644,12 +662,22 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
       <li><b>Share</b> makes a one-page sheet with a legend, scale bar and walking figures. Pick a saved layout under <b>Compare with</b> for a before-and-after.</li>
       <li><b>Save a project file</b> (Menu, or <kbd>Ctrl</kbd>+<kbd>S</kbd>) downloads everything. The browser also autosaves, but the file is your real backup.</li>
     </ul>
+    <h3>Your projects</h3>
+    <ul>
+      <li>The planner saves as you go, in this browser on this computer. The line under the project name says what was saved.</li>
+      <li><b>Menu, My projects</b> lists them all, to open, copy or delete. <b>New project</b> starts an empty one. Deleting cannot be undone.</li>
+      <li>Examples, opening a project file and keeping a lesson’s practice each start a new project, and leave the one before as it was. An empty project is reused.</li>
+      <li>Undo works within the open project, and starts again when you open another.</li>
+      <li>If the same project is changed in another tab, this tab stops saving and asks: <b>Use that version</b>, or <b>Keep mine as a copy</b>.</li>
+      <li>To move a project to another computer or send it to someone, save a project file.</li>
+    </ul>
     <h3>Rough drafts</h3>
     <ul>
       <li>You can drop things anywhere, even overlapping. An orange outline means it needs attention, and the check button above the floor says why. Nothing is ever removed for you.</li>
       <li><b>Put aside</b> takes an object off the floor but keeps it in your project. <b>Delete</b> removes it.</li>
       <li>Shift-click to select several, then <b>Group</b> to keep them together when you drag. Double-click a pile to choose one.</li>
-      <li>Arrow keys nudge by one cell, or five with Shift. Hold Alt while dragging to ignore snapping.</li>
+      <li>Arrow keys nudge by one cell, or five with Shift. Presses close together undo in one go. Hold Alt while dragging to ignore snapping.</li>
+      <li>Objects stop at the edge of the drawing.</li>
       <li>Walking and space figures are held back while a draft has things to fix, because they would not be reliable.</li>
     </ul>
     <h3>Doors and windows</h3>
@@ -2379,27 +2407,6 @@ function loadState(...a) {
   }
 }
 
-let saveTimer = null;
-function saveNote(text, failed) {
-  const e = $('#stSave');
-  e.textContent = text;
-  e.classList.toggle('failed', !!failed);
-  e.title = 'Kept in this browser on this computer only. Save a project file (Ctrl+S) for a copy you can move or share';
-}
-function autosave() {
-  syncStale();   // everything that changes the project ends up here
-  clearTimeout(saveTimer);
-  if (tut) return saveNote('Practice project, not saved');
-  saveTimer = setTimeout(() => {
-    if (tut) return;
-    const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    try { localStorage.setItem(LS_KEY, JSON.stringify(serialize())); saveNote('Saved in this browser at ' + t); }
-    catch (e) {
-      try { localStorage.setItem(LS_KEY, JSON.stringify(serialize(true))); saveNote('Saved at ' + t + ', but not the site plan picture', true); }
-      catch (e2) { saveNote('Not saved. Use Menu, Save a project file', true); }
-    }
-  }, 600);
-}
 function exportJSON() {
   const blob = new Blob([JSON.stringify(serialize(), null, 1)], { type: 'application/json' });
   const a = document.createElement('a');
@@ -2412,11 +2419,33 @@ function exportJSON() {
 }
 /* ---------- undo ---------- */
 const undoStack = [], redoStack = [];
-function pushUndo() { undoStack.push(JSON.stringify(serialize(true))); if (undoStack.length > 60) undoStack.shift(); redoStack.length = 0; updateUndoBtns(); }
+// Undo entries leave the site plan picture out. Each picture is kept here once, and entries name it
+const pictures = new Map(), pictureIds = new Map();
+let pictureNo = 0;
+let nudgeRun = null;   // arrow presses that share one undo step
+function undoEntry() {
+  const o = serialize(true), src = state.bg && state.bg.src;
+  if (src && o.sitePlan) {
+    let id = pictureIds.get(src);
+    if (!id) { id = 'p' + ++pictureNo; pictureIds.set(src, id); pictures.set(id, src); }
+    o.sitePlan.pic = id;
+  }
+  return JSON.stringify(o);
+}
+// forget pictures that no undo or redo entry names, counting those a lesson has set aside
+function prunePictures() {
+  const used = new Set();
+  for (const list of [undoStack, redoStack, tut?.undo || [], tut?.redo || []])
+    for (const s of list) { const at = s.lastIndexOf('"pic":"'); if (at >= 0) used.add(s.slice(at + 7, s.indexOf('"', at + 7))); }
+  for (const [id, src] of pictures) if (!used.has(id)) { pictures.delete(id); pictureIds.delete(src); }
+}
+function pushUndo() { undoStack.push(undoEntry()); if (undoStack.length > 60) undoStack.shift(); redoStack.length = 0; nudgeRun = null; prunePictures(); updateUndoBtns(); }
 function undo() {
   if (!undoStack.length) return toast('Nothing to undo');
-  redoStack.push(JSON.stringify(serialize(true)));
+  redoStack.push(undoEntry());
   restoreFrom(undoStack.pop());
+  nudgeRun = null;
+  prunePictures();
   updateUndoBtns();
   toast('Undone');
 }
@@ -3097,6 +3126,41 @@ function ghostFor(id, c, r) {
   const ro = getRots(typeById(instById(id).typeId))[r];
   return { x: c.x - Math.floor((ro.w - 1) / 2), y: c.y - Math.floor((ro.h - 1) / 2) };
 }
+/* ---------- staying on the drawing ---------- */
+const between = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+function bodyBox(it, r) {
+  const c = getRots(typeOf(it))[r].cells, xs = c.map(p => p[0]), ys = c.map(p => p[1]);
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+}
+const fitsDrawing = (it, r) => { const b = bodyBox(it, r); return b.x1 - b.x0 < state.grid.cols && b.y1 - b.y0 < state.grid.rows; };
+// the nearest square to x,y where the whole body is on the drawing
+function onDrawing(it, x, y, r) {
+  const b = bodyBox(it, r), g = state.grid;
+  return { x: between(x, -b.x0, g.cols - 1 - b.x1), y: between(y, -b.y0, g.rows - 1 - b.y1) };
+}
+// How much of the move dx,dy these can all make together, so a group keeps its shape. `r` is the turn each
+// will have. Something already outside (from an older file) may come in, but never go further out
+function keepOnDrawing(moves, dx, dy) {
+  const { cols, rows } = state.grid;
+  let left = -Infinity, right = Infinity, up = -Infinity, down = Infinity;
+  for (const { it, r = it.r } of moves) {
+    const now = bodyBox(it, it.r), then = bodyBox(it, r);
+    let l = -it.x - then.x0, rt = cols - 1 - it.x - then.x1, u = -it.y - then.y0, d = rows - 1 - it.y - then.y1;
+    if (it.x + now.x0 < 0) l = Math.min(l, 0);
+    if (it.x + now.x1 >= cols) rt = Math.max(rt, 0);
+    if (it.y + now.y0 < 0) u = Math.min(u, 0);
+    if (it.y + now.y1 >= rows) d = Math.max(d, 0);
+    left = Math.max(left, l); right = Math.min(right, rt); up = Math.max(up, u); down = Math.min(down, d);
+  }
+  return [between(dx, left, right) || 0, between(dy, up, down) || 0];
+}
+// where a drag would really end up
+function dragTarget(d, x, y) {
+  const it = instById(d.id), ids = selection.has(d.id) ? [...selection] : [d.id];
+  const moves = ids.map(instById).filter(o => o && o.placed).map(o => ({ it: o, r: o.id === d.id ? d.r : o.r }));
+  const [dx, dy] = keepOnDrawing(moves, x - it.x, y - it.y);
+  return { x: it.x + dx, y: it.y + dy };
+}
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
@@ -3106,7 +3170,7 @@ cv.addEventListener('pointerdown', e => {
   if (ui.preview) return toast('You are viewing another layout. Apply it, or go back to yours, to edit.');
   if (ui.placing) {
     // Touch has no hover, so put the ghost where the finger lands first
-    if (e.pointerType && e.pointerType !== 'mouse') { const p = ui.placing, gp = ghostFor(p.id, c, p.r); Object.assign(p, gp, { hasPos: true, cell: c }); p.ok = canPlace(p.id, p.x, p.y, p.r); }
+    if (e.pointerType && e.pointerType !== 'mouse') { const p = ui.placing, gp = ghostFor(p.id, c, p.r); Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r), { hasPos: true, cell: c }); p.ok = canPlace(p.id, p.x, p.y, p.r); }
     dropPlacing(); return;
   }
   if (ui.mode === 'paint') {
@@ -3141,12 +3205,13 @@ window.addEventListener('pointermove', e => {
     const d = ui.drag;
     if (!d.moved && (c.x !== d.start.x || c.y !== d.start.y)) d.moved = true;
     if (d.moved) {
-      const snapped = snapDraft(d.id,c.x-d.offX,c.y-d.offY,d.r,e.altKey); const nx=snapped.x,ny=snapped.y;d.r=snapped.r;
+      const snapped = snapDraft(d.id,c.x-d.offX,c.y-d.offY,d.r,e.altKey); d.r=snapped.r; const { x: nx, y: ny } = dragTarget(d, snapped.x, snapped.y);
       if (nx !== d.x || ny !== d.y || !d.fresh) { d.x = nx; d.y = ny; d.why = placeReason(d.id, nx, ny, d.r); d.ok = !d.why; d.fresh = true; }
       render();
     }
   } else if (ui.placing && e.target === cv) {
-    const p = ui.placing, gp0=ghostFor(p.id,c,p.r),gpos=snapDraft(p.id,gp0.x,gp0.y,p.r,e.altKey);p.r=gpos.r;
+    const p = ui.placing, gp0=ghostFor(p.id,c,p.r),gsnap=snapDraft(p.id,gp0.x,gp0.y,p.r,e.altKey);p.r=gsnap.r;
+    const gpos = onDrawing(instById(p.id), gsnap.x, gsnap.y, p.r);
     if (gpos.x !== p.x || gpos.y !== p.y || !p.hasPos) { p.x = gpos.x; p.y = gpos.y; p.hasPos = true; p.ok = canPlace(p.id, p.x, p.y, p.r); p.cell = c; render(); }
   } else if (ui.mode === 'arrange' && e.target === cv && !ui.preview) {
     const h = inBounds(c) ? instanceAt(c) : null;
@@ -3190,6 +3255,8 @@ function startPlacing(typeId) {
 function dropPlacing() {
   const p = ui.placing;
   if (!p.hasPos) return;
+  if (!fitsDrawing(instById(p.id), p.r)) return toast('That is bigger than the drawing. Turn it, or make the drawing bigger.');
+  Object.assign(p, onDrawing(instById(p.id), p.x, p.y, p.r));
   if (!p.ok && state.settings.strictDrops) return toast('Cannot place there: ' + whyText(placeReason(p.id, p.x, p.y, p.r)));
   pushUndo();
   const it = instById(p.id); it.x = p.x; it.y = p.y; it.r = p.r; it.placed = true;
@@ -3200,12 +3267,17 @@ function stopPlacing() { ui.placing = null; cv.style.cursor = ui.mode === 'paint
 function rotateSelected() {
   const items = selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean);
   if (!items.length) return;
-  pushUndo();
+  const turns = [];
   for (const it of items) {
-    const rots = getRots(typeOf(it));
-    const nr = (it.r + 1) % rots.length;
-    if (!state.settings.strictDrops || canPlace(it.id, it.x, it.y, nr)) it.r = nr;
+    const nr = (it.r + 1) % getRots(typeOf(it)).length;
+    if (nr === it.r || (it.placed && !fitsDrawing(it, nr))) continue;
+    // a turn near the edge slides the object back onto the drawing
+    const at = it.placed ? onDrawing(it, it.x, it.y, nr) : { x: it.x, y: it.y };
+    if (!state.settings.strictDrops || canPlace(it.id, at.x, at.y, nr)) turns.push([it, { ...at, r: nr }]);
   }
+  if (!turns.length) return;
+  pushUndo();
+  turns.forEach(([it, to]) => Object.assign(it, to));
   refreshAll();
 }
 
@@ -4224,7 +4296,7 @@ function saveEditor() {
   if (instance && was) {
     const it = instById(instance);
     if (!it) return;
-    const before = JSON.stringify(serialize(true));
+    const before = undoEntry();
     const t = detachItem(instance);
     ed.editing = t;
     $('#edQty').value = 1;
@@ -4409,11 +4481,10 @@ const EXAMPLES = { workshop: exampleWorkshop, yard: exampleYard, storage: exampl
 function exampleState() { return exampleWorkshop().s; }
 async function loadExample(kind) {
   const build = EXAMPLES[kind] || exampleWorkshop;
-  if (state.types.length && !await ask('Replace the current project with the example? To keep the current one, save a project file first (Menu).', { title: 'Load example', okText: 'Replace' })) return;
-  pushUndo();
+  if (!await makeRoom()) return;
   const { s, messy } = build();
   s.settings.uiMode = state.settings.uiMode;
-  loadState(s, { fit: true });
+  showState(s, true);
   // Deliberately naive "current" layout so the optimiser has something to beat
   const put = (name, k, x, y, r = 0) => { const t = state.types.find(t => t.name === name); const it = state.instances.filter(i => i.typeId === t.id)[k]; Object.assign(it, { x, y, r, placed: true }); };
   messy.forEach(m => put(...m));
@@ -4421,6 +4492,7 @@ async function loadExample(kind) {
   state.instances.filter(i => !i.placed).forEach(i => autoPlace(i.id));
   saveSnapshot('Current state (before 5S)', true);
   refreshAll();
+  flushSave();
   toast('Example loaded with a messy layout, also kept under Saved layouts. Click Find better layouts, apply one, then Share a before-and-after picture.');
   goStep(5);
 }
@@ -5016,7 +5088,7 @@ function wire() {
     const rd = new FileReader();
     rd.onload = () => { try {
       let data; try { data = JSON.parse(rd.result); } catch (e) { throw new Error('It’s damaged, or it isn’t a Layout Planner project file. Your current project is unchanged.'); }
-      const s = deserialize(data); pushUndo(); loadState(s, { fit: true }); toast('Opened ' + f.name); } catch (err) { dialog({ title: 'Couldn’t open that file', msg: err.message, cancelText: null }); } };
+      const s = deserialize(data); makeRoom().then(ok => { if (!ok) return; showState(s, true); toast('Opened ' + f.name + ' as its own project'); }); } catch (err) { dialog({ title: 'Couldn’t open that file', msg: err.message, cancelText: null }); } };
     rd.readAsText(f); e.target.value = '';
   };
   $('#btnUndo').onclick = undo;
@@ -5106,8 +5178,8 @@ function wire() {
     const k = e.key.toLowerCase();
     if (k === 'escape') { if (ui.bgTool) setBgTool(null); else if (ui.placing) stopPlacing(); else if (ui.preview) exitPreview(); else { ui.selected = null; selection.clear(); updateSelTools(); render(); } }
     else if (k === 'r') {
-      if (ui.drag && ui.drag.moved) { const n = getRots(typeById(instById(ui.drag.id).typeId)).length; ui.drag.r = (ui.drag.r + 1) % n; ui.drag.ok = canPlace(ui.drag.id, ui.drag.x, ui.drag.y, ui.drag.r); render(); }
-      else if (ui.placing) { const p = ui.placing, n = getRots(typeById(p.typeId)).length; p.r = (p.r + 1) % n; if (p.cell) { Object.assign(p, ghostFor(p.id, p.cell, p.r)); p.ok = canPlace(p.id, p.x, p.y, p.r); } render(); }
+      if (ui.drag && ui.drag.moved) { const n = getRots(typeById(instById(ui.drag.id).typeId)).length; ui.drag.r = (ui.drag.r + 1) % n; Object.assign(ui.drag, dragTarget(ui.drag, ui.drag.x, ui.drag.y)); ui.drag.ok = canPlace(ui.drag.id, ui.drag.x, ui.drag.y, ui.drag.r); render(); }
+      else if (ui.placing) { const p = ui.placing, n = getRots(typeById(p.typeId)).length; p.r = (p.r + 1) % n; if (p.cell) { const gp = ghostFor(p.id, p.cell, p.r); Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r)); p.ok = canPlace(p.id, p.x, p.y, p.r); } render(); }
       else if (ui.selected) rotateSelected();
     }
     else if (k === 'p' && ui.selected) togglePin();
@@ -5234,16 +5306,18 @@ const ask = (msg, o = {}) => dialog({ msg, ...o }).then(v => v !== null);
 /* ---------- redo ---------- */
 function restoreFrom(json) {
   const cols = state.grid.cols, rows = state.grid.rows, mode = state.settings.uiMode;
-  const s = deserialize(JSON.parse(json));
+  const o = JSON.parse(json), s = deserialize(o);
   s.settings.uiMode = mode;
-  if (s.bg && !s.bg.src) { if (state.bg && state.bg.src) s.bg.src = state.bg.src; else s.bg = null; }
+  if (s.bg) s.bg.src = pictures.get(o.sitePlan.pic) || null;
   loadState(s, { keepResults: true, fit: false });
   if (s.grid.cols !== cols || s.grid.rows !== rows) fitZoom();
 }
 function redo() {
   if (!redoStack.length) return toast('Nothing to redo');
-  undoStack.push(JSON.stringify(serialize(true)));
+  undoStack.push(undoEntry());
   restoreFrom(redoStack.pop());
+  nudgeRun = null;
+  prunePictures();
   updateUndoBtns();
   toast('Redone');
 }
@@ -5594,9 +5668,9 @@ function finishLesson() {
     return summary + (tut.course === 'space' ? 'You made more usable floor space without adding any jobs. The <b>Cut the walking</b> lesson covers jobs and how often they happen.' : 'You described a job, said how often it happens and compared layouts. Space and walking are separate goals: choose the one that suits you.') + '<br><br>' + endChoice();
   }};
 }
-// The two buttons under the last step. Keeping the practice project takes the place of your own, so say so.
+// The two buttons under the last step, and what each does with your own project.
 function endChoice() {
-  return 'Click <b>Restore my project</b> to get back what you had before.' + (tut.hadObjects ? ' <b>Keep practice</b> replaces your project with this practice one.' : ' <b>Keep practice</b> carries on with this practice one.');
+  return 'Click <b>Restore my project</b> to get back what you had before.' + (tut.wasEmpty ? ' <b>Keep practice</b> carries on with this practice one.' : ' <b>Keep practice</b> keeps this practice one as a new project. Yours stays under Menu, My projects.');
 }
 // what a job step visits, whether it was picked as "any" or as one in particular
 const stepName = s => typeById(specificId(s) ? instById(specificId(s))?.typeId : s)?.name;
@@ -5713,9 +5787,10 @@ function seedWalkingLesson() {
 
 function tutStartBase(course='space') {
   if(tut)return;
-  if(ui.worker)stopWorker();if(ui.placing)stopPlacing();if(ui.bgTool)setBgTool(null);closeModals();if(ui.preview)exitPreview(true);clearTimeout(saveTimer);
+  if(proj.stopped){closeModals();return toast('First choose what to do about the other tab.');}
+  if(ui.worker)stopWorker();if(ui.placing)stopPlacing();if(ui.bgTool)setBgTool(null);closeModals();if(ui.preview)exitPreview(true);flushSave();
   const saved=JSON.stringify(serialize());
-  tut={i:0,hadObjects:state.types.length>0,course:course==='walk'?'walk':'space',saved,step:ui.step,undo:undoStack.slice(),redo:redoStack.slice(),prefs:{showAccess:ui.showAccess,showClear:ui.showClear},html:'',pos:null,quit:false,complete:false};
+  tut={i:0,wasEmpty:projectEmpty(),course:course==='walk'?'walk':'space',saved,step:ui.step,undo:undoStack.slice(),redo:redoStack.slice(),prefs:{showAccess:ui.showAccess,showClear:ui.showClear},html:'',pos:null,quit:false,complete:false};
   try{sessionStorage.setItem(LESSON_RECOVERY,saved);}catch(e){}
   TUT.splice(0,TUT.length,...makeLessons(tut.course));undoStack.length=0;redoStack.length=0;
   const s=blankState();s.name=tut.course==='space'?'Space practice (tutorial)':'Walking practice (tutorial)';s.settings.starterCreated=0;
@@ -5787,9 +5862,9 @@ function dockCoach(r) {
 function tutEndBase(restore) {
   if(!tut)return;const old=tut;clearInterval(tutTimer);tutTimer=null;if(ui.worker)stopWorker();if(ui.placing)stopPlacing();closeModals();tut=null;
   $('#tutCoach').classList.add('hidden');$('#tutSpot').classList.add('hidden');
-  if(restore){loadState(deserialize(JSON.parse(old.saved)),{fit:true});ui.showAccess=old.prefs.showAccess;ui.showClear=old.prefs.showClear;$('#optAccess').checked=ui.showAccess;$('#optClear').checked=ui.showClear;undoStack.splice(0,undoStack.length,...old.undo);redoStack.splice(0,redoStack.length,...old.redo);goStep(old.step);toast('Your original project has been restored.');}
-  else{state.name=state.name.replace(' (tutorial)','');$('#projName').value=state.name;undoStack.length=0;redoStack.length=0;goStep(3);toast('Practice project kept. Save a project file for a separate copy.');}
-  try{sessionStorage.removeItem(LESSON_RECOVERY);}catch(e){}lastStarterMessage='';ui.askedBefore=false;updateUndoBtns();refreshAll();
+  if(restore){loadState(deserialize(JSON.parse(old.saved)),{fit:true});ui.showAccess=old.prefs.showAccess;ui.showClear=old.prefs.showClear;$('#optAccess').checked=ui.showAccess;$('#optClear').checked=ui.showClear;undoStack.splice(0,undoStack.length,...old.undo);redoStack.splice(0,redoStack.length,...old.redo);goStep(old.step);checkOtherTab();toast('Your original project has been restored.');}
+  else{state.name=state.name.replace(' (tutorial)','');$('#projName').value=state.name;undoStack.length=0;redoStack.length=0;if(!old.wasEmpty)freshProject();goStep(3);toast(old.wasEmpty?'Practice project kept.':'Practice project kept as a new project. Yours is under Menu, My projects.');}
+  try{sessionStorage.removeItem(LESSON_RECOVERY);}catch(e){}lastStarterMessage='';ui.askedBefore=false;updateUndoBtns();prunePictures();refreshAll();flushSave();
 }
 function tutEnd(...a) {
   const r = tutEndBase(...a);
@@ -5813,7 +5888,7 @@ function wireTutorial() {
   ['#wcTut','#btnTutMenu','#btnTutHelp'].forEach(id=>$(id).onclick=lessonChooser);
   $$('[data-lesson]').forEach(b=>b.onclick=()=>tutStart(b.dataset.lesson));
   document.addEventListener('click',e=>{
-    if(!tut)return;const b=e.target.closest('#btnImport,[data-example],#btnWelcome,#wcMeasure,#wcPlan,#wcTut,#btnTutHelp,#btnTutMenu');
+    if(!tut)return;const b=e.target.closest('#btnImport,#btnProjects,#btnNewProject,[data-example],#btnWelcome,#wcMeasure,#wcPlan,#wcTut,#btnTutHelp,#btnTutMenu');
     if(b){e.preventDefault();e.stopPropagation();toast('Finish or leave the lesson before changing projects.');}
   },true);
   window.addEventListener('resize',()=>{if(tut){tut.pos=null;tutTick();}});
@@ -6284,8 +6359,10 @@ function snapDraft(id, x, y, r, bypass = false) {
 function commitDraftDrag(d) {
   const it = instById(d.id),
     ids = selection.has(d.id) ? [...selection] : [d.id],
-    dx = d.x - it.x,
-    dy = d.y - it.y;
+    to = dragTarget(d, d.x, d.y),
+    dx = to.x - it.x,
+    dy = to.y - it.y;
+  if (!dx && !dy && d.r === it.r) return render();
   if (
     state.settings.strictDrops &&
     ids.some(id => {
@@ -6313,15 +6390,26 @@ function duplicateSelected() {
   if (!items.length) return;
   pushUndo();
   selection.clear();
+  const at = copyPlaces(items);
   for (const it of items) {
     const t = typeOf(it);
     t.qty++;
-    const n = { ...clone(it), id: uid(), x: it.x + 1, y: it.y + 1, pinned: false, group: null, label: it.label ? it.label + ' copy' : '' };
+    const n = { ...clone(it), id: uid(), ...at.get(it), pinned: false, group: null, label: it.label ? it.label + ' copy' : '' };
     state.instances.push(n);
     selection.add(n.id);
     ui.selected = n.id;
   }
   refreshAll();
+}
+// Where copies go: one square down and right, or up and left at the edge, together and on the drawing
+function copyPlaces(items) {
+  const on = items.filter(i => i.placed), { cols, rows } = state.grid;
+  const step = (lo, hi) => { const d = between(1, lo, hi); return d === 0 && lo <= -1 ? -1 : d; };
+  const boxes = on.map(it => ({ it, b: bodyBox(it, it.r) }));
+  const lx = Math.max(...boxes.map(({ it, b }) => -it.x - b.x0)), hx = Math.min(...boxes.map(({ it, b }) => cols - 1 - it.x - b.x1));
+  const ly = Math.max(...boxes.map(({ it, b }) => -it.y - b.y0)), hy = Math.min(...boxes.map(({ it, b }) => rows - 1 - it.y - b.y1));
+  const dx = step(lx, hx), dy = step(ly, hy);
+  return new Map(items.map(it => [it, it.placed ? onDrawing(it, it.x + dx, it.y + dy, it.r) : { x: it.x + 1, y: it.y + 1 }]));
 }
 function groupSelected() {
   const items = selectedItems();
@@ -6525,6 +6613,9 @@ function pickStack(c) {
   openModal('#stackModal');
 }
 function wireDrafts() {
+  // any click, or any other key, ends a run of arrow presses
+  window.addEventListener('pointerdown', () => (nudgeRun = null), true);
+  window.addEventListener('keydown', e => { if (!e.key.startsWith('Arrow') && e.key !== 'Shift') nudgeRun = null; }, true);
   const setting = (id, set) => ($(id).onchange = e => { set(e.target); autosave(); });
   setting('#strict', t => (state.settings.strictDrops = t.checked));
   setting('#snap', t => (state.settings.snap = t.checked));
@@ -6566,16 +6657,19 @@ function wireDrafts() {
 function nudge(dx, dy) {
   const its = selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean);
   if (!its.length || ui.mode !== 'arrange' || ui.preview) return false;
-  if (state.settings.strictDrops && its.some(i => !canPlace(i.id, i.x + dx, i.y + dy, i.r))) {
+  const on = its.filter(i => i.placed);
+  [dx, dy] = keepOnDrawing(on.map(it => ({ it })), dx, dy);
+  if (!on.length || (!dx && !dy)) return true;   // at the edge it simply stops
+  if (state.settings.strictDrops && on.some(i => !canPlace(i.id, i.x + dx, i.y + dy, i.r))) {
     toast('That doesn’t fit there, and View is set to only allow drops that fit');
     return true;
   }
-  pushUndo();
-  its.forEach(i => {
-    if (i.placed) {
-      i.x += dx;
-      i.y += dy;
-    }
+  const key = on.map(i => i.id).sort().join(), now = Date.now();
+  if (!(nudgeRun && nudgeRun.key === key && now - nudgeRun.at < 1500)) pushUndo();
+  nudgeRun = { key, at: now };
+  on.forEach(i => {
+    i.x += dx;
+    i.y += dy;
   });
   ui.lastMoved = Date.now();
   refreshAll();
@@ -6673,23 +6767,407 @@ function wireSizes() {
   ['qw', 'qd'].forEach(id => $('#' + id).addEventListener('input', quickNote));
   ['naL', 'naW'].forEach(id => $('#' + id).addEventListener('input', floorNote));
 }
+/* ---------- projects: each one is kept on its own in this browser ---------- */
+// INDEX_KEY: a short list of the projects, made again from the entries whenever the two disagree.
+// PROJECT_PREFIX + id: one project each, {rev, changed, data}. rev changes with every save.
+// LS_KEY: the single autosave of earlier versions. It is copied to a project once and then left alone.
+// OPEN_KEY (sessionStorage): the project this tab has open.
+const INDEX_KEY = '5s-layout-projects', PROJECT_PREFIX = '5s-layout-project-', OPEN_KEY = '5s-layout-open-project';
+const OLD_ID = 'old';     // LS_KEY itself, while it could not be copied
+const held = new Map();   // id -> what this browser could not keep in full. Lasts as long as the tab
+let proj = { id: null, rev: null, last: null, status: 'ok', at: '', stopped: '' };
+let saveTimer = null, savePending = false, oldCopied = false;
+
+// not uid(): the examples and checks rely on its sequence
+const newId = () => Date.now().toString(36) + crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
+const keyOf = id => (id === OLD_ID ? LS_KEY : PROJECT_PREFIX + id);
+const readKey = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const contentOf = data => JSON.stringify({ ...data, savedAt: undefined });
+const nameIn = data => data.name || 'Untitled work area';
+function readIndex() { try { const o = JSON.parse(readKey(INDEX_KEY)); return o && Array.isArray(o.projects) ? o : null; } catch (e) { return null; } }
+function writeIndex(projects) { try { localStorage.setItem(INDEX_KEY, JSON.stringify({ v: 1, oldCopied, projects })); } catch (e) {} }
+function entryIds() {
+  const ids = [];
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(PROJECT_PREFIX)) ids.push(k.slice(PROJECT_PREFIX.length)); } } catch (e) {}
+  return ids;
+}
+function readStored(id) {
+  const raw = readKey(keyOf(id));
+  if (raw === null) return null;
+  try {
+    const o = JSON.parse(raw), e = id === OLD_ID ? { rev: raw, changed: Date.parse(o.savedAt) || 0, data: o } : o;
+    if (!e.data.grid) throw 0;
+    return e;
+  } catch (e) { return { bad: true, rev: raw }; }
+}
+// the newest we have of a project: what is stored, unless this tab holds more than could be stored
+function getEntry(id) {
+  const stored = readStored(id), h = held.get(id);
+  return h && (!stored || stored.rev === h.base) ? h : stored;
+}
+function lineFor(id, e) {
+  if (!e || e.bad) return { id, bad: true, rev: '', name: 'A project that can’t be read', changed: 0, objects: 0 };
+  return { id, rev: e.rev, name: nameIn(e.data), changed: e.changed, objects: (e.data.instances || []).length };
+}
+function indexLine(id) {
+  const lines = (readIndex()?.projects || []).filter(p => p.id !== id);
+  if (id !== OLD_ID && readKey(keyOf(id)) !== null) lines.push(lineFor(id, readStored(id)));
+  writeIndex(lines);
+}
+function listProjects() {
+  const known = new Map((readIndex()?.projects || []).map(p => [p.id, p]));
+  const lines = entryIds().map(id => {
+    const p = known.get(id), raw = readKey(keyOf(id));
+    return p && p.rev && raw && raw.startsWith(`{"rev":"${p.rev}"`) ? p : lineFor(id, readStored(id));
+  });
+  writeIndex(lines);
+  const all = new Map(lines.map(p => [p.id, p]));
+  if (!oldCopied) { const e = readStored(OLD_ID); if (e && !e.bad) all.set(OLD_ID, lineFor(OLD_ID, e)); }
+  for (const [id, h] of held) if (getEntry(id) === h) all.set(id, { ...lineFor(id, h), notSaved: h.unsaved ? 'Not saved in this browser' : 'Saved without the site plan picture' });
+  return [...all.values()].sort((a, b) => b.changed - a.changed);
+}
+
+// Writes one project. Falls back to leaving out the site plan picture, and remembers what could not be kept
+function storeProject(id, data) {
+  const before = readStored(id);
+  const put = d => {
+    const e = { rev: newId(), changed: Date.now(), data: d };
+    localStorage.setItem(keyOf(id), JSON.stringify(id === OLD_ID ? d : e));
+    if (id === OLD_ID) e.rev = JSON.stringify(d);
+    return e;
+  };
+  let status = 'fail', rev = null;
+  try { rev = put(data).rev; status = 'ok'; held.delete(id); }
+  catch (err) {
+    if (data.sitePlan && data.sitePlan.src) try {
+      rev = put({ ...data, sitePlan: { ...data.sitePlan, src: null } }).rev; status = 'nopic';
+      held.set(id, { rev, base: rev, changed: Date.now(), data });
+    } catch (err2) {}
+  }
+  if (status === 'fail') held.set(id, { rev: newId(), base: before ? before.rev : null, changed: Date.now(), data, unsaved: true });
+  if (status !== 'fail') indexLine(id);
+  return { status, rev };
+}
+
+/* ---------- saving the open project ---------- */
+function saveNote(text, failed) {
+  const e = $('#stSave');
+  e.textContent = text;
+  e.classList.toggle('failed', !!failed);
+  e.title = 'Kept in this browser on this computer only. Save a project file (Ctrl+S) for a copy you can move or share';
+}
+function showSaveNote() {
+  if (tut) return saveNote('Practice project, not saved');
+  if (proj.stopped) return saveNote(`Not saved: ${proj.stopped} in another tab`, true);
+  const at = proj.at ? ' at ' + proj.at : '';
+  if (proj.status === 'ok') saveNote('Saved in this browser' + at);
+  else if (proj.status === 'nopic') saveNote(`Saved${at}, but not the site plan picture`, true);
+  else saveNote('Not saved. Use Menu, Save a project file', true);
+}
+function autosave() {
+  syncStale();   // everything that changes the project ends up here
+  clearTimeout(saveTimer);
+  savePending = false;
+  if (tut || proj.stopped) return showSaveNote();
+  savePending = true;
+  saveTimer = setTimeout(saveNow, 600);
+}
+function saveNow() {
+  clearTimeout(saveTimer);
+  savePending = false;
+  if (tut || proj.stopped || !proj.id) return showSaveNote();
+  // another tab copied the earlier autosave across while this one was still writing to it
+  if (proj.id === OLD_ID && readIndex()?.oldCopied) { oldCopied = true; proj.id = 'first'; proj.rev = null; remember(); }
+  const data = serialize(), content = contentOf(data), stored = readStored(proj.id);
+  if (proj.rev !== null && !stored) return stopSaving('deleted');
+  if (stored && stored.rev !== proj.rev) {
+    if (stored.bad || contentOf(stored.data) !== content) return stopSaving('changed');
+    Object.assign(proj, { rev: stored.rev, last: content, status: 'ok' });
+  }
+  if (content !== proj.last) {
+    const r = storeProject(proj.id, data);
+    Object.assign(proj, { last: content, status: r.status, at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+    if (r.rev) proj.rev = r.rev;
+  }
+  showSaveNote();
+}
+const flushSave = () => { if (savePending) saveNow(); };
+function retryHeld() {
+  for (const [id, h] of [...held]) if (id !== proj.id && getEntry(id) === h) storeProject(id, h.data);
+  if (proj.status !== 'ok' && !proj.stopped) { proj.last = null; saveNow(); }
+}
+
+/* ---------- two tabs on one project ---------- */
+function stopSaving(why) {
+  clearTimeout(saveTimer);
+  savePending = false;
+  proj.stopped = why;
+  showTabBar();
+  showSaveNote();
+}
+function showTabBar() {
+  const why = tut ? '' : proj.stopped;
+  $('#tabBar').classList.toggle('hidden', !why);
+  if (!why) return;
+  $('#tabText').textContent = why === 'deleted' ? 'This project was deleted in another tab.' : 'This project was also changed in another tab.';
+  $('#tabUse').textContent = why === 'deleted' ? 'Leave it deleted' : 'Use that version';
+}
+// is there anything in this tab that is in neither the stored project nor the other tab's?
+const ownChanges = () => !!proj.stopped && (proj.status !== 'ok' || contentOf(serialize()) !== proj.last);
+function checkOtherTab() {
+  if (tut || !proj.id) return;
+  const stored = readStored(proj.id);
+  if (!stored) { if (proj.rev !== null) stopSaving('deleted'); return; }
+  if (stored.rev === proj.rev) return;
+  if (!stored.bad && contentOf(stored.data) === contentOf(serialize())) { proj.rev = stored.rev; return; }
+  stopSaving('changed');
+}
+async function useOtherVersion() {
+  const deleted = proj.stopped === 'deleted';
+  if (ownChanges() && !await ask('The changes made in this tab have not been saved, and will be lost.', { title: deleted ? 'Leave it deleted?' : 'Use that version?', okText: deleted ? 'Leave it deleted' : 'Use that version', danger: true })) return;
+  held.delete(proj.id);
+  if (deleted) return showAnother(proj.id);
+  const e = readStored(proj.id);
+  if (!e || e.bad) return toast('That version can’t be read. Choose Keep mine as a copy.');
+  takeOn(proj.id);
+  showState(deserialize(e.data));
+}
+function keepMineAsCopy() {
+  held.delete(proj.id);
+  state.name += ' (copy)';
+  $('#projName').value = state.name;
+  freshProject();
+  showTabBar();
+  saveNow();
+  toast(`Your version is now “${state.name}”. The other one is under My projects.`);
+}
+
+/* ---------- changing project ---------- */
+function remember() { try { sessionStorage.setItem(OPEN_KEY, proj.id); } catch (e) {} }
+function freshProject(id = newId()) {
+  proj = { id, rev: null, last: null, status: 'ok', at: '', stopped: '' };
+  remember();
+}
+// undo belongs to one project
+function dropHistory() {
+  undoStack.length = redoStack.length = 0;
+  nudgeRun = null;
+  prunePictures();
+  updateUndoBtns();
+}
+function takeOn(id) {
+  dropHistory();
+  const stored = readStored(id), e = getEntry(id), h = held.get(id) === e ? e : null;
+  const noPicture = e.data.sitePlan && !e.data.sitePlan.src;
+  proj = { id, rev: stored ? stored.rev : null, last: null, status: h ? (h.unsaved ? 'fail' : 'nopic') : noPicture ? 'nopic' : 'ok', at: '', stopped: '' };
+  remember();
+}
+// Another project, or new contents, takes the screen. Options and tools belong to what was there before.
+// `write` saves it at once; otherwise it is only saved when something changes
+function showState(s, write) {
+  if (ui.worker) stopWorker();
+  if (ui.placing) stopPlacing();
+  if (ui.bgTool) setBgTool(null);
+  if (ui.preview) exitPreview(true);
+  ui.askedBefore = false; ui.lastApplied = 0; lastPlaced = null;
+  loadState(s, { fit: true });
+  showTabBar();
+  proj.last = write || held.get(proj.id)?.unsaved ? null : contentOf(serialize());
+  if (proj.last === null) saveNow(); else showSaveNote();
+}
+const stepFor = () => (!state.types.length ? 2 : state.instances.some(i => i.placed) ? 3 : 2);
+function blankProject() {
+  const s = blankState();
+  s.grid = makeRectArea(12, 8, 0.5, 4, true);
+  return s;
+}
+// nothing in it that anyone would miss
+function projectEmpty() {
+  const g = state.grid, d = blankProject().grid;
+  return !state.types.length && !state.instances.length && !state.jobs.length && !state.snapshots.length && !state.rules.length && !state.zones.length && !state.bg &&
+    g.cols === d.cols && g.rows === d.rows && g.cellSize === d.cellSize && g.cells.every((v, i) => v === d.cells[i]);
+}
+async function okToLeave() {
+  if (!ownChanges()) return true;
+  return ask('The changes made in this tab have not been saved, because the project was also changed in another tab. To keep them, press Cancel, then Keep mine as a copy.', { title: 'Leave without saving?', okText: 'Leave them', danger: true });
+}
+// Before something new arrives: keep the open project as it is, or reuse it if there is nothing in it
+async function makeRoom() {
+  flushSave();
+  if (projectEmpty() && !proj.stopped) { pushUndo(); return true; }   // the same project, so Undo still works
+  if (!await okToLeave()) return false;
+  freshProject();
+  dropHistory();
+  return true;
+}
+async function openProject(id) {
+  flushSave();
+  if (id === proj.id || !await okToLeave()) return;
+  const e = getEntry(id);
+  let s;
+  try { s = deserialize(e.data); } catch (err) { return toast('That project can’t be read. It has been left as it is.'); }
+  takeOn(id);
+  showState(s);
+  goStep(stepFor());
+  toast(`Opened “${state.name}”`);
+}
+// the open project has gone: show the newest of the others, or an empty one
+function showAnother(gone) {
+  clearTimeout(saveTimer);
+  savePending = false;
+  for (const p of listProjects()) {
+    if (p.id === gone || p.bad) continue;
+    let s;
+    try { s = deserialize(getEntry(p.id).data); } catch (e) { continue; }
+    takeOn(p.id);
+    showState(s);
+    return goStep(stepFor());
+  }
+  const s = blankProject();
+  s.settings.uiMode = state.settings.uiMode;
+  freshProject();
+  dropHistory();
+  showState(s, true);
+  goStep(1);
+}
+async function newProject() {
+  if (projectEmpty() && !proj.stopped) return toast('This project is still empty, so it is ready to use.');
+  if (!await makeRoom()) return;
+  const s = blankProject();
+  s.settings.uiMode = state.settings.uiMode;
+  showState(s, true);
+  goStep(1);
+  toast('New project. The one before is under Menu, My projects.');
+}
+
+/* ---------- the My projects window ---------- */
+function renderProjects() {
+  const el = $('#projList'), had = el.contains(document.activeElement) && [document.activeElement.dataset.a, document.activeElement.dataset.id];
+  flushSave();
+  const list = listProjects();
+  if (!list.some(p => p.id === proj.id) && !proj.stopped) list.unshift({ id: proj.id, name: state.name, changed: Date.now(), objects: state.instances.length, notSaved: 'Not saved in this browser' });
+  el.innerHTML = '';
+  for (const p of list) {
+    const mine = p.id === proj.id && !proj.stopped, name = mine ? state.name : p.name, d = new Date(p.changed);
+    const when = p.changed ? `Changed ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} · ${p.objects} object${p.objects === 1 ? '' : 's'}` : 'It has been left as it is.';
+    const b = (a, i, words, cls = '') => `<button class="btn sm ${cls}" type="button" data-a="${a}" data-id="${esc(p.id)}" aria-label="${words} ${esc(name)}">${icon(i)}${words}</button>`;
+    const row = document.createElement('div');
+    row.className = 'proj' + (mine ? ' on' : '');
+    row.innerHTML = `<div class="pname"><b>${esc(name)}</b>${mine ? '<span class="badge">Open now</span>' : ''}</div><div class="small muted">${when}</div>` +
+      (p.notSaved ? `<div class="small amber">${p.notSaved}</div>` : '') +
+      `<div class="row acts">${mine || p.bad ? '' : b('open', 'open', 'Open', 'primary')}${p.bad ? '' : b('copy', 'copy', 'Copy')}${p.id === OLD_ID ? '' : b('delete', 'trash', 'Delete', 'danger')}</div>`;
+    el.appendChild(row);
+  }
+  if (had) (el.querySelector(`[data-a="${had[0]}"][data-id="${had[1]}"]`) || $('#projModal .modal')).focus();
+}
+function openProjects() {
+  openModal('#projModal');
+  renderProjects();
+}
+function copyProject(id) {
+  flushSave();
+  const e = getEntry(id), mine = id === proj.id && !proj.stopped;
+  if (!mine && (!e || e.bad)) return renderProjects();
+  const data = mine ? serialize() : clone(e.data);
+  data.name = nameIn(data) + ' (copy)';
+  const r = storeProject(newId(), data);
+  renderProjects();
+  toast(r.status === 'ok' ? `Copied as “${data.name}”` : r.status === 'nopic' ? 'Copied, but there was no room to keep the site plan picture' : 'No room to keep the copy. It will be gone when this tab closes.');
+}
+async function deleteProject(id) {
+  // while the two-tabs bar is up, the stored project is the other tab's: this tab keeps what it has on screen
+  const mine = id === proj.id && !proj.stopped, name = mine ? state.name : listProjects().find(p => p.id === id)?.name;
+  if (name === undefined) return renderProjects();
+  if (!await ask(`“${name}” will be removed from this browser. This cannot be undone.`, { title: `Delete “${name}”?`, okText: 'Delete', danger: true })) return;
+  if (mine) { clearTimeout(saveTimer); savePending = false; }
+  try { localStorage.removeItem(keyOf(id)); } catch (e) {}
+  held.delete(id);
+  indexLine(id);
+  if (mine) showAnother(id);
+  else if (id === proj.id) stopSaving('deleted');
+  retryHeld();
+  renderProjects();
+  $('#projModal .modal').focus();
+  toast(`Deleted “${name}”`);
+}
+
+/* ---------- at the start ---------- */
+// copies the autosave of earlier versions into a project of its own. LS_KEY itself is only read
+function copyOldSave() {
+  const raw = readKey(LS_KEY);
+  if (raw === null) return 'none';
+  let data;
+  try { data = JSON.parse(raw); deserialize(data); } catch (e) { return 'bad'; }
+  try {
+    if (readKey(keyOf('first')) === null) localStorage.setItem(keyOf('first'), JSON.stringify({ rev: 'first', changed: Date.parse(data.savedAt) || Date.now(), data }));
+    return 'ok';
+  } catch (e) { return 'failed'; }
+}
+// Opens this tab's project, or the one changed last. Says what it found: 'opened', 'none' or 'unreadable'
+function startProjects() {
+  const index = readIndex();
+  oldCopied = index ? !!index.oldCopied : entryIds().length > 0;
+  let found = 'none';
+  if (!oldCopied) {
+    const r = copyOldSave();
+    oldCopied = r === 'ok' || r === 'none';
+    if (r === 'bad') found = 'unreadable';
+  }
+  let want = null;
+  try { want = sessionStorage.getItem(OPEN_KEY); } catch (e) {}
+  const list = listProjects();
+  list.sort((a, b) => (b.id === want) - (a.id === want));
+  for (const p of list) {
+    if (p.bad) { found = 'unreadable'; continue; }
+    let s;
+    try { s = deserialize(getEntry(p.id).data); } catch (e) { found = 'unreadable'; continue; }
+    takeOn(p.id);
+    showState(s);
+    return 'opened';
+  }
+  // a fixed name, so two tabs opened together on a new browser share one project
+  freshProject(readKey(keyOf('start')) === null ? 'start' : newId());
+  showState(blankProject(), true);
+  return found;
+}
+function wireProjects() {
+  $('#btnProjects').onclick = openProjects;
+  $('#btnNewProject').onclick = () => newProject();
+  $('#projNew').onclick = async () => { closeModals(); await newProject(); };
+  $('#projList').onclick = async e => {
+    const b = e.target.closest('[data-a]');
+    if (!b) return;
+    const { a, id } = b.dataset;
+    if (a === 'open') { closeModals(); await openProject(id); }
+    else if (a === 'copy') copyProject(id);
+    else await deleteProject(id);
+  };
+  $('#tabUse').onclick = useOtherVersion;
+  $('#tabCopy').onclick = keepMineAsCopy;
+  window.addEventListener('storage', e => {
+    if (e.key === null || (proj.id && e.key === keyOf(proj.id))) checkOtherTab();
+    if (!$('#projModal').classList.contains('hidden') && (e.key === null || e.key.startsWith(PROJECT_PREFIX))) renderProjects();
+  });
+  // a tab can be closed or put away before the short wait is over
+  window.addEventListener('pagehide', flushSave);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); else checkOtherTab(); });
+  window.addEventListener('pageshow', checkOtherTab);
+  window.addEventListener('beforeunload', e => {
+    flushSave();
+    if (ownChanges() || [...held].some(([id, h]) => getEntry(id) === h)) { e.preventDefault(); e.returnValue = ''; }
+  });
+}
 /* ---------- start ---------- */
 function boot() {
   wire();
   wireV5();
   wireSizes();
   wireTutorial();
-  let restored = false;
-  try {
-    const raw = localStorage.getItem(LS_KEY);
-    if (raw) { loadState(deserialize(JSON.parse(raw)), { fit: true }); restored = true; }
-  } catch (e) { restored = false; }
-  if (!restored) {
-    state = blankState();
-    state.grid = makeRectArea(12, 8, 0.5, 4, true);
-    loadState(state, { fit: true });
-    setTimeout(() => openModal('#welcomeModal'), 250);
-  } else setTimeout(() => toast('Welcome back. Your last project is open'), 300);
+  wireProjects();
+  const found = startProjects(), restored = found === 'opened';
+  if (found === 'unreadable') setTimeout(() => dialog({ title: 'Your last project could not be read', msg: 'It has been left where it is, untouched. You are starting with an empty floor.', cancelText: null }), 250);
+  else if (!restored) setTimeout(() => openModal('#welcomeModal'), 250);
+  else setTimeout(() => toast('Welcome back. Your last project is open'), 300);
   setMode('arrange');
   goStep(!restored || !state.types.length ? (restored ? 2 : 1) : state.instances.some(i => i.placed) ? 3 : 2);
   try {
@@ -6699,9 +7177,14 @@ function boot() {
       b.className = 'btn';
       b.type = 'button';
       b.textContent = 'Bring back the project you had before the lesson';
-      b.onclick = () => {
+      // it never takes the place of another project: it opens as its own if the open one differs
+      b.onclick = async () => {
         try {
-          loadState(deserialize(JSON.parse(saved)), { fit: true });
+          const data = JSON.parse(saved), s = deserialize(data);
+          flushSave();
+          if (contentOf(data) === contentOf(serialize())) toast('That project is already open');
+          else if (await makeRoom()) showState(s, true);
+          else return;
           sessionStorage.removeItem(LESSON_RECOVERY);
           b.remove();
         } catch (e) {

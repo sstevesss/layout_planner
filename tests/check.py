@@ -165,9 +165,10 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     word = "_".join(sys.argv[1:]).lower()
     names = [f.__name__ for f in CHECKS if word in f.__name__]
+    names.sort(key=lambda n: not n.startswith(("zone_searches", "lesson", "screens")))   # the long ones first
     good, bad = 0, 0
     # a few at a time: quick, without swamping the computer
-    with ProcessPoolExecutor(max_workers=max(1, min(6, (os.cpu_count() or 2) // 2))) as pool:
+    with ProcessPoolExecutor(max_workers=max(1, min(8, (os.cpu_count() or 2) // 2))) as pool:
         for name, g, b, secs in pool.map(run_one, names):
             good, bad = good + g, bad + len(b)
             print(f"{'FAIL' if b else 'ok  '} {name.replace('_', ' ')}  ({g} checks, {secs:.1f}s)")
