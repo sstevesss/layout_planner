@@ -5,7 +5,7 @@ const gapsOn = () => state.settings.gaps !== false && +state.settings.aisle > 0;
 // Something worked at or driven into that stands on the floor. Racks and shelves go side by side, and so do bins and pallets
 // Things that stand in rows when there are two or more of the same size. Storage goes side by side or back to back, with an aisle
 // in front; bays, benches and machines line up with room between them
-const STORED = ['rack', 'shelf', 'cupboard', 'cab', 'timber', 'partscage'], LINED = ['servicebay', 'bench', 'table', 'ute', 'truck', 'machine'];
+const STORED = ['rack', 'shelf', 'cupboard', 'cab', 'timber', 'partscage', 'palletrack'], LINED = ['servicebay', 'hoist', 'bench', 'packbench', 'weld', 'table', 'ute', 'truck', 'machine'];
 const ROW_PULL = [0.4, 0.2];   // how much one row fewer is worth: for walking or both, and for open space
 const rowsOn = () => state.settings.rows !== false;
 // things people drew themselves have no library key, so they go by their name
@@ -218,12 +218,16 @@ function cutOffCount(r, ids) { return (cutOff(optionMap(r, ids)) || []).length; 
 // options with everything reachable come first. With a goal they came from several searches, so then by that; otherwise in the search's own order
 // how far the goods spaces are from a door they could come through, in metres, all together
 function goodsWay(r, ids) { return goodsFar(optionMap(r, ids), 0).reduce((s, x) => s + x[1], 0); }
+// how many of the things that should be on the floor an option has not put there
+function leavesOut(P, r) { return (P.instances || []).reduce((s, it, i) => s + (it.optional || !r.PL || r.PL[i] ? 0 : 1), 0); }
 function bestOf(all, goal, ids, lambda, P, ruleW, keep = 3, before = null) {
   // Scored as the search scores: moving goods in to the racking only takes that walk out of the count, so it is charged for here
   const rowW = ROW_PULL[goal === 'space' ? 1 : 0] * ruleW, wayW = GOODS_PULL * ruleW / state.grid.cellSize, seen = new Set();
   const goalOf = r => goal === 'space' ? -r.space.largest.area : goal === 'balanced' ? r.cost + lambda * ((r.space.exposed || 0) - r.space.largest.area) : r.cost;
   const score = r => goalOf(r) + rowW * extraRows(P, r) + wayW * goodsWay(r, ids);
-  const list = all.map((r, i) => ({ r, i, n: cutOffCount(r, ids), b: (r.broken || 0) + (r.outside || 0), s: score(r) })).sort((a, b) => a.n - b.n || a.b - b.b || a.s - b.s || a.i - b.i);
+  // one with something left out has more clear floor for the wrong reason: it is never offered beside one with everything in
+  const out = all.map(r => leavesOut(P, r)), least = Math.min(...out);
+  const list = all.filter((r, i) => out[i] === least).map((r, i) => ({ r, i, n: cutOffCount(r, ids), b: (r.broken || 0) + (r.outside || 0), s: score(r) })).sort((a, b) => a.n - b.n || a.b - b.b || a.s - b.s || a.i - b.i);
   // the button was pressed again: neater rows alone do not push out what was found before. What takes its place first is at least as good on the goal, or fits better
   const was = before && list.find(x => x.r === before);
   if (was) { const k = list.findIndex(x => x.n < was.n || (x.n === was.n && x.b < was.b) || goalOf(x.r) <= goalOf(before) + 1e-6); list.unshift(...list.splice(k, 1)); }

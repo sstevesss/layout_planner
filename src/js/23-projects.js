@@ -36,9 +36,11 @@ function getEntry(id) {
   const stored = readStored(id), h = held.get(id);
   return h && (!stored || stored.rev === h.base) ? h : stored;
 }
+// everything in a project, inside its buildings too
+const objectsIn = d => [d, ...(d.places || []).flatMap(p => (p.storeys || []).map(f => f.s || f.floor))].reduce((n, f) => n + ((f && f.instances) || []).length, 0);
 function lineFor(id, e) {
   if (!e || e.bad) return { id, bad: true, rev: '', name: 'A project that can’t be read', changed: 0, objects: 0 };
-  return { id, rev: e.rev, name: nameIn(e.data), changed: e.changed, objects: (e.data.instances || []).length };
+  return { id, rev: e.rev, name: nameIn(e.data), changed: e.changed, objects: objectsIn(e.data) };
 }
 function indexLine(id) {
   const lines = (readIndex()?.projects || []).filter(p => p.id !== id);
@@ -283,7 +285,7 @@ function renderProjects() {
   const el = $('#projList'), had = el.contains(document.activeElement) && [document.activeElement.dataset.a, document.activeElement.dataset.id];
   flushSave();
   const list = listProjects();
-  if (!list.some(p => p.id === proj.id) && !proj.stopped) list.unshift({ id: proj.id, name: state.name, changed: Date.now(), objects: state.instances.length, notSaved: 'Not saved in this browser' });
+  if (!list.some(p => p.id === proj.id) && !proj.stopped) list.unshift({ id: proj.id, name: state.name, changed: Date.now(), objects: objectsIn(siteState()), notSaved: 'Not saved in this browser' });
   el.innerHTML = '';
   for (const p of list) {
     const mine = p.id === proj.id && !proj.stopped, name = mine ? state.name : p.name, d = new Date(p.changed);

@@ -47,7 +47,7 @@ function stopInfo(st, j) {
   if (area) return { label: area.name, color: area.color, area: true };
   const id = specificId(st), it = id && instById(id), t = it ? typeOf(it) : typeById(st);
   if (!t) return { label: 'Removed object', color: '#8a8f99', gone: true };
-  return { label: it ? nameOf(it) : (j && sharedIn(j, st) ? 'All ' : 'Any ') + t.name, color: t.color, aside: it ? !it.placed : !state.instances.some(i => i.typeId === t.id && i.placed) };
+  return { label: it ? nameOf(it) : (j && sharedIn(j, st) ? 'All ' + kinName(t) : 'Any ' + t.name), color: t.color, aside: it ? !it.placed : !state.instances.some(i => i.typeId === t.id && i.placed) };
 }
 
 /* ----- drawing the panel ----- */
@@ -109,7 +109,7 @@ function addSelect(j) {
   const first = p?.mode === 'change' ? 'Change it to…' : 'Add a step…';
   return `<select data-key="add" data-a="add" aria-label="${first.slice(0, -1)} from a list" title="Or choose from a list"><option value="">${first}</option><optgroup label="Whichever is nearest">` +
     state.types.map(t => `<option value="${t.id}">Any ${esc(t.name)}</option>`).join('') +
-    '</optgroup>' + (state.types.some(canShare) ? `<optgroup label="Shared evenly over all of them">${state.types.filter(canShare).map(t => `<option value="*${t.id}">All ${esc(t.name)}</option>`).join('')}</optgroup>` : '') +
+    '</optgroup>' + (state.types.some(canShare) ? `<optgroup label="Shared evenly over all of them">${state.types.filter(t => canShare(t) && kinOf(t)[0] === t).map(t => `<option value="*${t.id}">All ${esc(kinName(t))}</option>`).join('')}</optgroup>` : '') +
     '<optgroup label="One in particular">' +
     state.instances.map(i => `<option value="@${i.id}">${esc(nameOf(i))}${i.placed ? '' : ' (put aside)'}</option>`).join('') +
     '</optgroup>' + (state.zones.length ? `<optgroup label="Areas">${state.zones.map(z => `<option value="#${esc(z.id)}">${esc(z.name)}</option>`).join('')}</optgroup>` : '') +

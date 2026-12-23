@@ -4744,9 +4744,11 @@ function standFree(ids) {
   for (const [id, its] of byType) {
     let t = typeById(id);
     if (its.length < state.instances.filter(i => i.typeId === id).length) {   // the others stay against their walls
-      const old = t;
-      t = { ...clone(old), id: uid(), qty: its.length, fill: false, name: uniqueName(old.name + ' (freestanding)'), rev: 0 };
+      const old = t, same = state.types.find(x => x !== old && !(x.wall || []).length && !x.fill && kinName(x) === kinName(old) && JSON.stringify([x.cells, x.access, x.danger, x.clear]) === JSON.stringify([old.cells, old.access, old.danger, old.clear]));
       old.qty -= its.length;
+      // the ones that stood free before are the same thing: one kind, not two
+      if (same) { same.qty += its.length; its.forEach(i => (i.typeId = same.id)); continue; }
+      t = { ...clone(old), id: uid(), qty: its.length, fill: false, name: uniqueName(old.name + ' (freestanding)'), rev: 0 };
       state.types.push(t);
       its.forEach(i => (i.typeId = t.id));
     }
@@ -4781,14 +4783,15 @@ catch(err){postMessage({type:'error',message:String(err&&err.message||err)});}};
 }
 // How many searches to run at once. Each starts from its own luck, so the best of several varies far less than one.
 // About half of what the computer can do at once, so that it stays usable
-const crewSize = () => Math.max(1, Math.min(6, Math.floor((navigator.hardwareConcurrency || 2) / 2)));
+let noCrew = false;   // no background searches here: one at a time, and the page waits, so no extra looks either
+const crewSize = () => noCrew ? 1 : Math.max(1, Math.min(6, Math.floor((navigator.hardwareConcurrency || 2) / 2)));
 // One background search for each message. done(results of those that finished); inline() when there can be none in the background.
 // ui.worker stands for all of them, so Cancel stops them together
 function runCrew(msgs, { progress, done, inline, fail }) {
   const team = [], got = [], fracs = msgs.map(() => 0), t0 = performance.now();
   let left = msgs.length, late = 0, over = false, broke = '', url = '';
   const mine = { terminate() { over = true; clearTimeout(late); team.forEach(w => w.terminate()); URL.revokeObjectURL(url); } };
-  const alone = () => { mine.terminate(); inline(); };
+  const alone = () => { noCrew = true; mine.terminate(); inline(); };
   const end = () => { if (over) return; mine.terminate(); done(got); };
   const lost = why => { broke = broke || why; if (--left) return; if (got.length) end(); else if (!over) { mine.terminate(); fail(broke); } };
   ui.worker = mine;
@@ -5062,7 +5065,7 @@ function renderResults() {
   if (shown.unmet) h += '<div class="d-banner">No layout keeps every exclusion zone off the walkways, so check these.</div>';
   if (R.list.length) h += `<div class="small muted" style="margin-top:10px">${R.list.length} option${R.list.length > 1 ? 's' : ''} found in ${R.secs}s · goal: ${GOALS[R.goal]}${R.few ? ` · moving at most ${thingsWord(R.few.limit)}` : ''}${noBase ? ' · set out a complete current layout to see a before/after comparison' : ''}</div>`;
   if (R.list.length && !stale) h += assumedNote(R);
-  if (R.fails.length) h += `<div class="small muted">Some tries ran out of room for ${esc(R.fails[0])}. The options here have everything in.</div>`;
+  if (R.fails.length) h += `<div class="small muted">Some tries ran out of room for ${esc(R.fails[0])}.${R.list.some(r => { const m = optionMap(r, R.ids); return state.instances.some(i => !m[i.id]); }) ? ' Some of these leave things out.' : ' The options here have everything in.'}</div>`;
   const off = stale ? 'disabled' : '';
   shown.cards.forEach((c, i) => {
     h += `<div class="res ${stale ? 'stale' : ''} ${ui.preview && ui.preview.kind === 'opt' && ui.preview.idx === i ? 'on' : ''}"><div class="t"><span>Option ${i + 1}</span><span>${c.head}</span></div>
@@ -5735,7 +5738,7 @@ const gapsOn = () => state.settings.gaps !== false && +state.settings.aisle > 0;
 // Something worked at or driven into that stands on the floor. Racks and shelves go side by side, and so do bins and pallets
 // Things that stand in rows when there are two or more of the same size. Storage goes side by side or back to back, with an aisle
 // in front; bays, benches and machines line up with room between them
-const STORED = ['rack', 'shelf', 'cupboard', 'cab', 'timber', 'partscage'], LINED = ['servicebay', 'bench', 'table', 'ute', 'truck', 'machine'];
+const STORED = ['rack', 'shelf', 'cupboard', 'cab', 'timber', 'partscage', 'palletrack'], LINED = ['servicebay', 'hoist', 'bench', 'packbench', 'weld', 'table', 'ute', 'truck', 'machine'];
 const ROW_PULL = [0.4, 0.2];   // how much one row fewer is worth: for walking or both, and for open space
 const rowsOn = () => state.settings.rows !== false;
 // things people drew themselves have no library key, so they go by their name
@@ -5948,12 +5951,16 @@ function cutOffCount(r, ids) { return (cutOff(optionMap(r, ids)) || []).length; 
 // options with everything reachable come first. With a goal they came from several searches, so then by that; otherwise in the search's own order
 // how far the goods spaces are from a door they could come through, in metres, all together
 function goodsWay(r, ids) { return goodsFar(optionMap(r, ids), 0).reduce((s, x) => s + x[1], 0); }
+// how many of the things that should be on the floor an option has not put there
+function leavesOut(P, r) { return (P.instances || []).reduce((s, it, i) => s + (it.optional || !r.PL || r.PL[i] ? 0 : 1), 0); }
 function bestOf(all, goal, ids, lambda, P, ruleW, keep = 3, before = null) {
   // Scored as the search scores: moving goods in to the racking only takes that walk out of the count, so it is charged for here
   const rowW = ROW_PULL[goal === 'space' ? 1 : 0] * ruleW, wayW = GOODS_PULL * ruleW / state.grid.cellSize, seen = new Set();
   const goalOf = r => goal === 'space' ? -r.space.largest.area : goal === 'balanced' ? r.cost + lambda * ((r.space.exposed || 0) - r.space.largest.area) : r.cost;
   const score = r => goalOf(r) + rowW * extraRows(P, r) + wayW * goodsWay(r, ids);
-  const list = all.map((r, i) => ({ r, i, n: cutOffCount(r, ids), b: (r.broken || 0) + (r.outside || 0), s: score(r) })).sort((a, b) => a.n - b.n || a.b - b.b || a.s - b.s || a.i - b.i);
+  // one with something left out has more clear floor for the wrong reason: it is never offered beside one with everything in
+  const out = all.map(r => leavesOut(P, r)), least = Math.min(...out);
+  const list = all.filter((r, i) => out[i] === least).map((r, i) => ({ r, i, n: cutOffCount(r, ids), b: (r.broken || 0) + (r.outside || 0), s: score(r) })).sort((a, b) => a.n - b.n || a.b - b.b || a.s - b.s || a.i - b.i);
   // the button was pressed again: neater rows alone do not push out what was found before. What takes its place first is at least as good on the goal, or fits better
   const was = before && list.find(x => x.r === before);
   if (was) { const k = list.findIndex(x => x.n < was.n || (x.n === was.n && x.b < was.b) || goalOf(x.r) <= goalOf(before) + 1e-6); list.unshift(...list.splice(k, 1)); }
@@ -10219,9 +10226,11 @@ function getEntry(id) {
   const stored = readStored(id), h = held.get(id);
   return h && (!stored || stored.rev === h.base) ? h : stored;
 }
+// everything in a project, inside its buildings too
+const objectsIn = d => [d, ...(d.places || []).flatMap(p => (p.storeys || []).map(f => f.s || f.floor))].reduce((n, f) => n + ((f && f.instances) || []).length, 0);
 function lineFor(id, e) {
   if (!e || e.bad) return { id, bad: true, rev: '', name: 'A project that can’t be read', changed: 0, objects: 0 };
-  return { id, rev: e.rev, name: nameIn(e.data), changed: e.changed, objects: (e.data.instances || []).length };
+  return { id, rev: e.rev, name: nameIn(e.data), changed: e.changed, objects: objectsIn(e.data) };
 }
 function indexLine(id) {
   const lines = (readIndex()?.projects || []).filter(p => p.id !== id);
@@ -10466,7 +10475,7 @@ function renderProjects() {
   const el = $('#projList'), had = el.contains(document.activeElement) && [document.activeElement.dataset.a, document.activeElement.dataset.id];
   flushSave();
   const list = listProjects();
-  if (!list.some(p => p.id === proj.id) && !proj.stopped) list.unshift({ id: proj.id, name: state.name, changed: Date.now(), objects: state.instances.length, notSaved: 'Not saved in this browser' });
+  if (!list.some(p => p.id === proj.id) && !proj.stopped) list.unshift({ id: proj.id, name: state.name, changed: Date.now(), objects: objectsIn(siteState()), notSaved: 'Not saved in this browser' });
   el.innerHTML = '';
   for (const p of list) {
     const mine = p.id === proj.id && !proj.stopped, name = mine ? state.name : p.name, d = new Date(p.changed);
@@ -11182,7 +11191,7 @@ function stopInfo(st, j) {
   if (area) return { label: area.name, color: area.color, area: true };
   const id = specificId(st), it = id && instById(id), t = it ? typeOf(it) : typeById(st);
   if (!t) return { label: 'Removed object', color: '#8a8f99', gone: true };
-  return { label: it ? nameOf(it) : (j && sharedIn(j, st) ? 'All ' : 'Any ') + t.name, color: t.color, aside: it ? !it.placed : !state.instances.some(i => i.typeId === t.id && i.placed) };
+  return { label: it ? nameOf(it) : (j && sharedIn(j, st) ? 'All ' + kinName(t) : 'Any ' + t.name), color: t.color, aside: it ? !it.placed : !state.instances.some(i => i.typeId === t.id && i.placed) };
 }
 
 /* ----- drawing the panel ----- */
@@ -11244,7 +11253,7 @@ function addSelect(j) {
   const first = p?.mode === 'change' ? 'Change it to…' : 'Add a step…';
   return `<select data-key="add" data-a="add" aria-label="${first.slice(0, -1)} from a list" title="Or choose from a list"><option value="">${first}</option><optgroup label="Whichever is nearest">` +
     state.types.map(t => `<option value="${t.id}">Any ${esc(t.name)}</option>`).join('') +
-    '</optgroup>' + (state.types.some(canShare) ? `<optgroup label="Shared evenly over all of them">${state.types.filter(canShare).map(t => `<option value="*${t.id}">All ${esc(t.name)}</option>`).join('')}</optgroup>` : '') +
+    '</optgroup>' + (state.types.some(canShare) ? `<optgroup label="Shared evenly over all of them">${state.types.filter(t => canShare(t) && kinOf(t)[0] === t).map(t => `<option value="*${t.id}">All ${esc(kinName(t))}</option>`).join('')}</optgroup>` : '') +
     '<optgroup label="One in particular">' +
     state.instances.map(i => `<option value="@${i.id}">${esc(nameOf(i))}${i.placed ? '' : ' (put aside)'}</option>`).join('') +
     '</optgroup>' + (state.zones.length ? `<optgroup label="Areas">${state.zones.map(z => `<option value="#${esc(z.id)}">${esc(z.name)}</option>`).join('')}</optgroup>` : '') +
@@ -11923,7 +11932,11 @@ function showRules(id) {
    job for each, with an equal part of the trips; P.jobOf says which job each came from, and CORE puts the figures together again. */
 const MOST_SHARES = 240;
 const sharedIn = (j, st) => !!j.spread && j.spread.includes(st) && j.steps.includes(st);
-const canShare = t => !!t && !t.fill && t.placement !== 'wall' && state.instances.filter(i => i.typeId === t.id).length > 1;
+// some of a kind may stand free of the walls and be a type of their own. They are still the same thing to the person fetching from them
+const kinName = t => t.name.replace(/ \(freestanding\)( \d+)?$/, '');
+const kinOf = t => state.types.filter(x => x === t || (kinName(x) === kinName(t) && !x.fill && x.placement !== 'wall'));
+const allOf = t => { const ids = new Set(kinOf(t).map(x => x.id)); return state.instances.filter(i => ids.has(i.typeId)); };
+const canShare = t => !!t && !t.fill && t.placement !== 'wall' && allOf(t).length > 1;
 const cleanSpread = (list, steps, types) => { const out = [...new Set(Array.isArray(list) ? list : [])].filter(id => steps.includes(id) && types.some(t => t.id === id)); return out.length ? out : null; };
 // all: count the ones still to be put out as well, as a search puts them on the floor
 function spreadJobs(P, all) {
@@ -11940,7 +11953,7 @@ function spreadJobs(P, all) {
   plain.forEach((job, k) => {
     const kinds = [];
     for (const id of new Set((state.jobs[k].spread || []).filter(id => sharedIn(state.jobs[k], id)))) {
-      const t = state.types.findIndex(x => x.id === id), ids = P.instances.flatMap((it, i) => (it.t === t && !it.optional && (all || it.placed) ? [i] : []));
+      const t = state.types.findIndex(x => x.id === id), kin = new Set(kinOf(state.types[t]).map(x => state.types.indexOf(x))), ids = P.instances.flatMap((it, i) => (kin.has(it.t) && !it.optional && (all || it.placed) ? [i] : []));
       if (ids.length > 1) kinds.push({ t, ids });
     }
     const every = kinds.reduce((n, x) => n * x.ids.length, 1), some = every > MOST_SHARES, len = kinds.length ? kinds[0].ids.length : 1;
@@ -11974,7 +11987,7 @@ function oneOfMany(j) {
   if (j.steps.some(st => sharedIn(j, st))) return '';
   const k = j.steps.findIndex(st => { const it = specificId(st) && instById(specificId(st)), t = it ? typeOf(it) : typeById(st); return canShare(t) && STORED.includes(rowKind(t)); });
   if (k < 0) return '';
-  const it = specificId(j.steps[k]) && instById(specificId(j.steps[k])), t = it ? typeOf(it) : typeById(j.steps[k]), n = state.instances.filter(i => i.typeId === t.id).length;
+  const it = specificId(j.steps[k]) && instById(specificId(j.steps[k])), t = it ? typeOf(it) : typeById(j.steps[k]), n = allOf(t).length;
   return `<div>This counts ${it ? `${esc(nameOf(it))} only` : `only the nearest ${esc(t.name)}`}. <button type="button" class="link" data-a="share" data-k="${k}">Share the trips over all ${n}</button></div>`;
 }
 /* What a traffic plan can hold: kinds of vehicle, area, sign and written rule, and reading it safely from saved work.
@@ -12372,6 +12385,8 @@ function goesOn(r, p, t) {
   if (t.areas.some(a => (parked(a) || ['turning', 'reversing'].includes(a.kind) || (isPlant(r) && !SOLID_KINDS.includes(a.kind) && !['peopleonly', 'driver', 'muster', 'nogo'].includes(a.kind))) && near(a.x, a.y, a.w, a.h, Math.max(2, r.width)))) return true;
   if (t.signs.some(s => ['gatein', 'gateout', 'gateboth'].includes(s.type) && near(s.x, s.y, 0, 0, Math.max(3, r.width)))) return true;
   if (t.routes.some(o => o !== r && nearestRoute(px, py, [o]).d <= halfWidth(o) + 0.5)) return true;
+  // in through a building's own door, however far in it was drawn
+  if (!site.at && t.areas.some(a => inArea(a, px, py) && siteDoors(a).some(d => Math.abs(d.flat ? px - d.mid[0] : py - d.mid[1]) <= d.wide / 2 + 1))) return true;
   if (!site.at && allSiteDoors().some(d => (d.flat ? near(d.mid[0] - d.wide / 2, d.mid[1], d.wide, 0, 2) : near(d.mid[0], d.mid[1] - d.wide / 2, 0, d.wide, 2)))) return true;
   return itemsFor(null, false).some(o => isDoor(o.t) && o.ro.cells.some(([dx, dy]) => near(o.x + dx, o.y + dy, 1, 1, 1)));
 }

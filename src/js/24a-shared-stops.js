@@ -4,7 +4,11 @@
    job for each, with an equal part of the trips; P.jobOf says which job each came from, and CORE puts the figures together again. */
 const MOST_SHARES = 240;
 const sharedIn = (j, st) => !!j.spread && j.spread.includes(st) && j.steps.includes(st);
-const canShare = t => !!t && !t.fill && t.placement !== 'wall' && state.instances.filter(i => i.typeId === t.id).length > 1;
+// some of a kind may stand free of the walls and be a type of their own. They are still the same thing to the person fetching from them
+const kinName = t => t.name.replace(/ \(freestanding\)( \d+)?$/, '');
+const kinOf = t => state.types.filter(x => x === t || (kinName(x) === kinName(t) && !x.fill && x.placement !== 'wall'));
+const allOf = t => { const ids = new Set(kinOf(t).map(x => x.id)); return state.instances.filter(i => ids.has(i.typeId)); };
+const canShare = t => !!t && !t.fill && t.placement !== 'wall' && allOf(t).length > 1;
 const cleanSpread = (list, steps, types) => { const out = [...new Set(Array.isArray(list) ? list : [])].filter(id => steps.includes(id) && types.some(t => t.id === id)); return out.length ? out : null; };
 // all: count the ones still to be put out as well, as a search puts them on the floor
 function spreadJobs(P, all) {
@@ -21,7 +25,7 @@ function spreadJobs(P, all) {
   plain.forEach((job, k) => {
     const kinds = [];
     for (const id of new Set((state.jobs[k].spread || []).filter(id => sharedIn(state.jobs[k], id)))) {
-      const t = state.types.findIndex(x => x.id === id), ids = P.instances.flatMap((it, i) => (it.t === t && !it.optional && (all || it.placed) ? [i] : []));
+      const t = state.types.findIndex(x => x.id === id), kin = new Set(kinOf(state.types[t]).map(x => state.types.indexOf(x))), ids = P.instances.flatMap((it, i) => (kin.has(it.t) && !it.optional && (all || it.placed) ? [i] : []));
       if (ids.length > 1) kinds.push({ t, ids });
     }
     const every = kinds.reduce((n, x) => n * x.ids.length, 1), some = every > MOST_SHARES, len = kinds.length ? kinds[0].ids.length : 1;
@@ -55,6 +59,6 @@ function oneOfMany(j) {
   if (j.steps.some(st => sharedIn(j, st))) return '';
   const k = j.steps.findIndex(st => { const it = specificId(st) && instById(specificId(st)), t = it ? typeOf(it) : typeById(st); return canShare(t) && STORED.includes(rowKind(t)); });
   if (k < 0) return '';
-  const it = specificId(j.steps[k]) && instById(specificId(j.steps[k])), t = it ? typeOf(it) : typeById(j.steps[k]), n = state.instances.filter(i => i.typeId === t.id).length;
+  const it = specificId(j.steps[k]) && instById(specificId(j.steps[k])), t = it ? typeOf(it) : typeById(j.steps[k]), n = allOf(t).length;
   return `<div>This counts ${it ? `${esc(nameOf(it))} only` : `only the nearest ${esc(t.name)}`}. <button type="button" class="link" data-a="share" data-k="${k}">Share the trips over all ${n}</button></div>`;
 }

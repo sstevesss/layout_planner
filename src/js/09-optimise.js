@@ -6,14 +6,15 @@ catch(err){postMessage({type:'error',message:String(err&&err.message||err)});}};
 }
 // How many searches to run at once. Each starts from its own luck, so the best of several varies far less than one.
 // About half of what the computer can do at once, so that it stays usable
-const crewSize = () => Math.max(1, Math.min(6, Math.floor((navigator.hardwareConcurrency || 2) / 2)));
+let noCrew = false;   // no background searches here: one at a time, and the page waits, so no extra looks either
+const crewSize = () => noCrew ? 1 : Math.max(1, Math.min(6, Math.floor((navigator.hardwareConcurrency || 2) / 2)));
 // One background search for each message. done(results of those that finished); inline() when there can be none in the background.
 // ui.worker stands for all of them, so Cancel stops them together
 function runCrew(msgs, { progress, done, inline, fail }) {
   const team = [], got = [], fracs = msgs.map(() => 0), t0 = performance.now();
   let left = msgs.length, late = 0, over = false, broke = '', url = '';
   const mine = { terminate() { over = true; clearTimeout(late); team.forEach(w => w.terminate()); URL.revokeObjectURL(url); } };
-  const alone = () => { mine.terminate(); inline(); };
+  const alone = () => { noCrew = true; mine.terminate(); inline(); };
   const end = () => { if (over) return; mine.terminate(); done(got); };
   const lost = why => { broke = broke || why; if (--left) return; if (got.length) end(); else if (!over) { mine.terminate(); fail(broke); } };
   ui.worker = mine;
@@ -287,7 +288,7 @@ function renderResults() {
   if (shown.unmet) h += '<div class="d-banner">No layout keeps every exclusion zone off the walkways, so check these.</div>';
   if (R.list.length) h += `<div class="small muted" style="margin-top:10px">${R.list.length} option${R.list.length > 1 ? 's' : ''} found in ${R.secs}s · goal: ${GOALS[R.goal]}${R.few ? ` · moving at most ${thingsWord(R.few.limit)}` : ''}${noBase ? ' · set out a complete current layout to see a before/after comparison' : ''}</div>`;
   if (R.list.length && !stale) h += assumedNote(R);
-  if (R.fails.length) h += `<div class="small muted">Some tries ran out of room for ${esc(R.fails[0])}. The options here have everything in.</div>`;
+  if (R.fails.length) h += `<div class="small muted">Some tries ran out of room for ${esc(R.fails[0])}.${R.list.some(r => { const m = optionMap(r, R.ids); return state.instances.some(i => !m[i.id]); }) ? ' Some of these leave things out.' : ' The options here have everything in.'}</div>`;
   const off = stale ? 'disabled' : '';
   shown.cards.forEach((c, i) => {
     h += `<div class="res ${stale ? 'stale' : ''} ${ui.preview && ui.preview.kind === 'opt' && ui.preview.idx === i ? 'on' : ''}"><div class="t"><span>Option ${i + 1}</span><span>${c.head}</span></div>

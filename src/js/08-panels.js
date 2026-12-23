@@ -199,9 +199,11 @@ function standFree(ids) {
   for (const [id, its] of byType) {
     let t = typeById(id);
     if (its.length < state.instances.filter(i => i.typeId === id).length) {   // the others stay against their walls
-      const old = t;
-      t = { ...clone(old), id: uid(), qty: its.length, fill: false, name: uniqueName(old.name + ' (freestanding)'), rev: 0 };
+      const old = t, same = state.types.find(x => x !== old && !(x.wall || []).length && !x.fill && kinName(x) === kinName(old) && JSON.stringify([x.cells, x.access, x.danger, x.clear]) === JSON.stringify([old.cells, old.access, old.danger, old.clear]));
       old.qty -= its.length;
+      // the ones that stood free before are the same thing: one kind, not two
+      if (same) { same.qty += its.length; its.forEach(i => (i.typeId = same.id)); continue; }
+      t = { ...clone(old), id: uid(), qty: its.length, fill: false, name: uniqueName(old.name + ' (freestanding)'), rev: 0 };
       state.types.push(t);
       its.forEach(i => (i.typeId = t.id));
     }

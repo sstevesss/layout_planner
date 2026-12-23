@@ -44,6 +44,8 @@ def doors_let_routes_in(t):
     p.evaluate("()=>{pushUndo();trafficEdit().routes.push({id:'q',name:'Forklift',vehicle:'forklift',width:2,twoWay:true,often:20,pts:[[25,62],[25,30]]});refreshAll();}")
     got = p.evaluate(ISSUES)
     t.ok("solid" not in got and "deadend" not in got, f"a route may end at the door: {got}")
+    p.evaluate("()=>{state.traffic.routes[0].pts[1]=[25,25];refreshAll();}")
+    t.ok("deadend" not in p.evaluate(ISSUES), "nor is one drawn a little further in told it has nowhere to turn")
     p.evaluate("()=>{state.traffic.routes[0].pts[1]=[25,20];refreshAll();}")
     t.ok("solid" in p.evaluate(ISSUES), "but not drive on through the building")
     p.evaluate("()=>{state.traffic.routes[0].pts=[[35,62],[35,30]];refreshAll();}")

@@ -457,3 +457,55 @@ def tryouts_pick_charges_for_goods(t):
       const out=[f([o(404,0)]),f([o(404,0)],was),f([o(404,0),o(300,2)],was),f([o(404,0)],o(1,1)),f([o(404,0)],{...was}),bestOf([o(404,0),{...was,cut:0}],'walk',[],0,{},400,3,null).length];
       const shut=o(312,2,1);out.push(bestOf([shut,o(404,0)],'walk',[],0,{},400,3,shut)[0].cost);goodsWay=way;extraRows=rows;cutOffCount=cut;return out;}""")
     t.same(got, [404, 312, 300, 404, 404, 2, 404], "pressed again, only less walking or a better fit takes first place")
+
+
+@check
+def tryouts_nothing_left_out(t):
+    """A supervisor was offered layouts with a truck bay missing, because the floor was clearer without it."""
+    p = t.page()
+    p.evaluate(FLOOR % "30,20")
+    got = p.evaluate("""()=>{const way=goodsWay,rows=extraRows,cut=cutOffCount;goodsWay=()=>0;extraRows=()=>0;cutOffCount=r=>r.cut;
+      const o=(area,PL,cut)=>({cut,cost:0,PL,X:[area],Y:[0],R:[0],space:{largest:{area}}}),P={instances:[{},{},{optional:true}]},f=l=>bestOf(l,'space',[],0,P,1).map(r=>r.space.largest.area);
+      const out=[f([o(400,[1,0,0],0),o(200,[1,1,0],1),o(210,[1,1,1],1)]),f([o(400,[1,0,0],0),o(300,[1,0,1],0)])];goodsWay=way;extraRows=rows;cutOffCount=cut;return out;}""")
+    t.same(got, [[210, 200], [400, 300]], "one with a thing missing is not offered beside ones with everything in")
+    p.evaluate("""()=>{add('servicebay',5,8,3,'sb');add('bench',2,1,3,'wb');let n=0;for(const i of state.instances)if(n++<2)Object.assign(i,{x:4+n*12,y:4,r:0,placed:true});refreshAll();evalNow();goStep(5);}""")
+    search(p)
+    t.same(p.evaluate("ui.results.list.map((r,k)=>Object.keys(resultMap(k)).length)"), [6] * p.evaluate("ui.results.list.length"), "all six in every option, with four that were waiting")
+    said = p.evaluate("()=>{const f=ui.results.fails;ui.results.fails=['Service bay'];renderResults();const a=$('#results').innerText;ui.results.list[0].PL[0]=0;ui.results.shown=null;renderResults();const b=$('#results').innerText;ui.results.fails=f;return [a.includes('have everything in'),b.includes('have everything in'),b.includes('Some of these leave things out')];}")
+    t.same(said, [True, False, True], "and it only says so when it is true")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def tryouts_warehouse_things_line_up(t):
+    p = t.page()
+    p.evaluate(FLOOR % "24,16")
+    got = p.evaluate("""()=>['palletrack','packbench','weld','hoist','rack','bench'].map(k=>{state.types.length=state.instances.length=0;state.types.push({id:'a',name:'Thing',libraryKey:k,cells:[[0,0],[1,0]],access:[],wall:[],danger:[],qty:2,placement:'floor',rotate:true});
+      state.instances.push({id:'1',typeId:'a'},{id:'2',typeId:'a'});return rowFamilies().length;})""")
+    t.same(got, [1] * 6, "pallet racking, packing and welding benches and hoists line up as racking and benches do")
+
+
+@check
+def tryouts_freestanding_is_one_kind(t):
+    """Eight racks became three kinds, and sharing the trips over all of them counted three."""
+    p = t.page()
+    p.evaluate(FLOOR % "30,20")
+    p.evaluate("""()=>{add('bench',2,1,1,'wb');add('rack',3,1,6,'rk');typeById('rk').wall=[[0,-1]];const its=state.instances.filter(i=>i.typeId==='rk');Object.assign(state.instances[0],{x:20,y:20,r:0,placed:true});
+      its.forEach((i,k)=>Object.assign(i,{x:4+k*8,y:k<3?10:3,r:0,placed:true}));window.its=its.map(i=>i.id);refreshAll();}""")
+    p.evaluate("()=>{standFree([its[0]]);standFree([its[1],its[2]]);}")
+    t.same(p.evaluate("state.types.filter(x=>x.id!=='wb').map(x=>[x.name,x.qty,state.instances.filter(i=>i.typeId===x.id).length])"), [["Racking", 3, 3], ["Racking (freestanding)", 3, 3]] if p.evaluate("typeById('rk').name") == "Racking" else p.evaluate("[[typeById('rk').name,3,3],[typeById('rk').name+' (freestanding)',3,3]]"), "one free-standing kind, not two")
+    p.evaluate("()=>{state.jobs=[{id:'j',name:'Pick',color:'#2563eb',freq:30,visible:true,steps:['wb','@'+its[0]]}];refreshAll();evalNow();goStep(4);if(dlgOpen())dlgDone(false);}")
+    t.ok("over all 6" in p.inner_text(".jobodd"), "it offers all six")
+    p.click(".jobodd [data-a=share]")
+    t.same(p.evaluate("(evalNow(),[buildP().jobs.length,ui.lastEval.jobs[0].parts.length])"), [6, 6], "and all six are counted")
+    t.ok("freestanding" not in p.inner_text(".chip[data-k='1']"), "under the plain name")
+    t.same(p.evaluate("[...document.querySelectorAll('#jobs select[data-a=add] option')].filter(o=>o.value.startsWith('*')).length"), 1, "once in the list")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def tryouts_project_counts_inside(t):
+    p = t.page()
+    p.evaluate(FLOOR % "15,9")
+    got = p.evaluate("""()=>{const f=n=>({instances:Array(n).fill({})});return [objectsIn(f(2)),objectsIn({...f(1),places:[{storeys:[{floor:f(3)},{floor:f(4)}]},{storeys:[{s:f(5)}]}]}),objectsIn({})];}""")
+    t.same(got, [2, 13, 0], "objects inside buildings and upstairs are counted")

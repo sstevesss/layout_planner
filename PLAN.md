@@ -398,6 +398,88 @@ Nobody would let it design the floor yet; all of them would use it to measure, c
 - [ ] Undo of a door added from the site without going inside
 - [ ] An older copy of the page left open drops places when it saves: nothing can be changed in the old copy, but the live page could say when it is out of date
 
+### The main aim, set by the owner on 23 December 2026: a canvas for planning by hand
+The app is first of all a comfortable place to lay out a workshop, yard or worksite by hand, in place of drawing it in slides. People will want to move things themselves, and that must take no effort. "Find better layouts" stays as an experiment: something to be curious about, try and give feedback on, until it has been tested on real sites.
+
+- [x] Go through everything done by hand (add, move, turn, resize, copy, line up, label, undo) beside a slide program: count the clicks, note every refusal, jump and surprise, and fix the worst first
+- The aim in one line: slide-program habits with real measurements. Supervisors know that program, are not all confident with software, and plan by drawing rectangles and dragging them. What it can't give them is accuracy, so the grid stays and what changes is how it feels
+- [ ] Draw a rectangle straight on the floor, then say what it is, or leave it a plain box
+- [ ] Pull an edge or corner to resize, with the size in metres showing as it goes, or type the exact size
+- [ ] A finer grid for closer accuracy, that does not get in the way or slow anything down
+- [ ] Nothing refuses a move or jumps back: put it where it was dropped and say what is wrong
+- [ ] Better layouts is marked experimental and is off the main path; its results never read as advice
+- [ ] A way to give feedback on it, that works without an account (the owner to choose where it goes)
+- [ ] Setting up the place is part of it: the shell of a building, and the paths and features that are already fixed, go in without effort
+- [ ] Experiment: bring in a floor plan or a fire escape plan (a picture), set the scale from a known length, and have the walls and openings found. The person checks and corrects before it becomes the floor. Escape plans are not always to scale, so check a second length as well. The picture never leaves the computer
+  - One plan for each building on a site, and for each storey, each with its own scale: open the building and bring it in there. A plan of the whole site gives the yard and the outlines of the buildings
+- [ ] Experiment: start a site from an address or coordinates, with the building outlines taken from OpenStreetMap at true scale. First find out whether a few real industrial sites are drawn well enough to use, and read its rules on use and credit. It needs internet and sends the address to an outside service, so it is optional and says so; the rest of the app stays offline
+  - The person's own browser asks the map service and draws the outlines, so there is no server to run. Test first: does the free service accept requests from the published page and from a copy opened as a file, and do work networks block it
+- [ ] Bays in line with doors: first as help while dragging by hand, then in the search
+
+#### By hand beside a slide program: what was found (23 December 2026)
+Done with a real mouse and keyboard on a 30 × 20 m workshop. The slide program's side is from knowing how it works, not from timing it. "Nothing" means nothing happened and nothing was said.
+
+| Doing it | Slide program | This app today |
+|---|---|---|
+| Drag something a little | moves | under one square is refused; one square down snapped back; one square across and down only went across |
+| Resize by its corner | drag | the whole object moves instead |
+| Resize another way | type a size | Edit, then "one or all?", then the shape editor |
+| Copy, paste (Ctrl+C, Ctrl+V) | works | nothing (Ctrl+D and Copy work) |
+| Drag a box round several | selects them | nothing |
+| Backspace | deletes | nothing (Delete works) |
+| Right-click | menu | nothing |
+| Draw a rectangle on the floor | click and drag | only through a form |
+| Write words on the floor | text box | no way to |
+| Add three bays | copy and drag each | the app chose three scattered places, facing different ways, none in line with a door, under "Everything fits" |
+
+What is already good: a 30 × 20 m shell with walls took 3 clicks, three roller doors 7, an office's walls 2 clicks and a drag, a walkway the same. Real sizes are shown on what is selected.
+
+In this order:
+
+- [ ] 1. Dragging always goes where it is dropped. Lining up helps but never pulls back; fine moves work
+- [ ] 2. Pull edges and corners to resize, with the size in metres showing, and type an exact size; only this one unless asked
+- [ ] 3. Copy, paste, a box round several, Backspace, and a right-click menu
+- [ ] 4. Draw a rectangle on the floor, and write on it
+- [ ] 5. Things added go where the person puts them: they follow the pointer, side by side when there are several. "Place all for me" stays as a choice
+- [ ] 6. The search box in the library is ready to type in
+- [ ] 7. The six steps become places to go, not an order to follow, with better layouts to one side as an experiment
+
+### Round 3 of the try-outs (23 December 2026): what to do about it
+Four people who came back with last time's notes and four new ones, same tasks. The supervisor's points lead.
+
+First, things the app gets wrong:
+- [x] "The options here have everything in" is said when a bay is left out (seen: 10 of 11). It was worse than the words: the tidying could offer a layout with a bay missing, as the floor was clearer without it
+- [x] Pallet racking and the packing bench are not counted as racking and benches, so no rows and no word that a job uses only one rack. Go through the whole library
+- [x] Marking racks free-standing splits them into kinds, so "Share over all" leaves the rest out
+- [x] My projects says "0 objects" when everything is inside a building
+- [x] A route that ends in a building's own roller door is told it has nowhere to turn
+
+Then the workshop:
+- [ ] Bays nose in from the roller doors, side by side, each in line with a door of its own. Say so when a bay has none
+- [ ] A check that a truck can get from the yard into each bay. An option that can't be driven into comes only when there is no other, and says so at the top
+- [ ] With bays and no jobs, judge by getting in and out, not by the largest clear area
+- [ ] Forklift and goods in near the door, benches beside the bays; benches in one run also when the goal is open space
+- [ ] The space round a bay as front, back and sides in one small box. Look again at the 6 m in front
+- [ ] Adding a building stays in the layout. From Layout, a building has its name and can be gone into
+- [ ] A route carries on through the door to a bay
+- [ ] Stairs landing on something downstairs are pointed out
+
+Then believing the figures:
+- [ ] Each job's before and after on the option cards, with a word when one gets worse
+- [ ] What the number assumes, beside it, and the goods warning on the printed sheet as well
+- [ ] Hours as well as metres
+- [ ] "659 m per shift now, down 47%" on a saved card reads as if 659 is the new figure
+- [ ] "Compare with" puts the layout from before first, under the name it was saved with
+- [ ] Two options that read the same are not both shown; space a machine needs is drawn in an option
+
+Small ones:
+- [ ] Clicking the project name selects it; ask for a name at the start
+- [ ] The library's search box is ready for typing; nothing keeps the last pick when a search finds nothing; the box keeps its height
+- [ ] Toolbar buttons keep their places from one object to the next
+- [ ] Inside a building the step does not talk about the site
+- [ ] Chairs and a trestle table; letters on small objects stay upright
+- [ ] Share leads with one picture; the small print is bigger
+
 ## Not planned
 Accounts, a server, live collaboration and 3D. They would end the "one file, works offline" advantage.
 

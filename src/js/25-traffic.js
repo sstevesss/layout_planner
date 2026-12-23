@@ -183,6 +183,8 @@ function goesOn(r, p, t) {
   if (t.areas.some(a => (parked(a) || ['turning', 'reversing'].includes(a.kind) || (isPlant(r) && !SOLID_KINDS.includes(a.kind) && !['peopleonly', 'driver', 'muster', 'nogo'].includes(a.kind))) && near(a.x, a.y, a.w, a.h, Math.max(2, r.width)))) return true;
   if (t.signs.some(s => ['gatein', 'gateout', 'gateboth'].includes(s.type) && near(s.x, s.y, 0, 0, Math.max(3, r.width)))) return true;
   if (t.routes.some(o => o !== r && nearestRoute(px, py, [o]).d <= halfWidth(o) + 0.5)) return true;
+  // in through a building's own door, however far in it was drawn
+  if (!site.at && t.areas.some(a => inArea(a, px, py) && siteDoors(a).some(d => Math.abs(d.flat ? px - d.mid[0] : py - d.mid[1]) <= d.wide / 2 + 1))) return true;
   if (!site.at && allSiteDoors().some(d => (d.flat ? near(d.mid[0] - d.wide / 2, d.mid[1], d.wide, 0, 2) : near(d.mid[0], d.mid[1] - d.wide / 2, 0, d.wide, 2)))) return true;
   return itemsFor(null, false).some(o => isDoor(o.t) && o.ro.cells.some(([dx, dy]) => near(o.x + dx, o.y + dy, 1, 1, 1)));
 }
