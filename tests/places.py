@@ -122,3 +122,77 @@ def places_optimiser_sees_only_the_open_one(t):
     t.same(p.evaluate("(()=>{const P=prepareSearch(buildP());return [P.cols,P.rows,P.instances.length,P.jobs.length];})()"), p.evaluate("[state.grid.cols,state.grid.rows,1,0]"), "only this place's floor and objects")
     p.evaluate("backToSite()")
     t.same(p.evaluate("prepareSearch(buildP()).instances.length"), 0, "and the site has none of them")
+
+
+def on_shed(p):
+    return p.evaluate("()=>{const r=cv.getBoundingClientRect();return [r.left+25*ui.px,r.top+20*ui.px]}")
+
+
+@check
+def places_zoom_in_and_out(t):
+    p = t.page()
+    p.evaluate(SITE)
+    p.wait_for_timeout(200)
+    p.mouse.dblclick(*on_shed(p))
+    t.same(p.evaluate("[site.at&&site.at.area,!!document.querySelector('#zoomOver')]"), ["shed", True], "a double click goes in, with the movement playing")
+    p.wait_for_function("!document.querySelector('#zoomOver')")
+    p.keyboard.press("Escape")
+    t.same(p.evaluate("[site.at,!!document.querySelector('#zoomOver')]"), [None, True], "Escape comes back out")
+    p.wait_for_function("!document.querySelector('#zoomOver')")
+    # in the layout view too, and Escape first lets go of what is selected
+    p.evaluate("goLayout()")
+    p.evaluate("goStep(3)")
+    p.wait_for_timeout(200)
+    p.mouse.dblclick(*on_shed(p))
+    t.same(p.evaluate("site.at&&site.at.area"), "shed", "the same in the layout view")
+    p.wait_for_function("!document.querySelector('#zoomOver')")
+    p.evaluate(BENCH)
+    p.evaluate("()=>{goStep(3);ui.selected=state.instances[0].id;selection=new Set([ui.selected]);render();}")
+    p.keyboard.press("Escape")
+    t.same(p.evaluate("[!!site.at,ui.selected]"), [True, None], "Escape lets go of the bench first")
+    p.keyboard.press("Escape")
+    t.same(p.evaluate("site.at"), None, "then goes back to the site")
+    # a bay that was never opened is not opened by accident
+    p.wait_for_function("!document.querySelector('#zoomOver')")
+    p.mouse.dblclick(*p.evaluate("()=>{const r=cv.getBoundingClientRect();return [r.left+56*ui.px,r.top+14*ui.px]}"))
+    t.same(p.evaluate("[site.at,state.places.length]"), [None, 1], "a bay needs its button the first time")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def places_no_movement_if_asked(t):
+    p = t.page()
+    p.emulate_media(reduced_motion="reduce")
+    p.evaluate(SITE)
+    p.evaluate("openPlace('shed')")
+    t.same(p.evaluate("[site.at.area,!!document.querySelector('#zoomOver')]"), ["shed", False], "it jumps straight in")
+
+
+@check
+def places_roofs_and_insides(t):
+    p = t.page()
+    p.evaluate("loadExample('workshop')")
+    p.click("#btnView")
+    t.ok(not p.is_visible("#optRoofs"), "no roof switch without a building")
+    p.keyboard.press("Escape")
+    p.evaluate(SITE)
+    p.evaluate("openPlace('shed')")
+    p.evaluate(BENCH)
+    p.evaluate("()=>{endZoom();backToSite();endZoom();}")
+    # the colour in the middle of the bench, which is at 8,8 on 0.5 m squares: 2 m in from the corner of the shed
+    see = "()=>{const d=devicePixelRatio||1;render();return [...mainG.getImageData(Math.round((10+2.25)*ui.px*d),Math.round((10+2.25)*ui.px*d),1,1).data].slice(0,3);}"
+    roof = p.evaluate(see)
+    p.click("#btnView")
+    p.click("#optRoofs")
+    bare = p.evaluate(see)
+    t.ok(min(bare) > 200, f"roof off: plain floor {bare}")
+    p.click("#optInside")
+    inside = p.evaluate(see)
+    t.ok(inside != bare and inside != roof, f"and what is inside: the bench {inside}")
+    p.click("#optRoofs")
+    t.ok(p.evaluate(see) not in (roof, inside), "with the roof on, it shows through")
+    p.evaluate("openPlace('shed')")
+    p.evaluate("()=>{endZoom();pushUndo();state.instances[0].x=30;refreshAll();backToSite();endZoom();}")
+    p.click("#optRoofs")
+    t.ok(p.evaluate(see) != inside, "the picture keeps up with changes made inside")
+    t.same(p.errors, [], "no errors")

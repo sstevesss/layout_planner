@@ -405,13 +405,13 @@ function renderFloor() {
   // what is being painted is always shown, or it would look as if nothing happened
   const paint = ui.mode === 'paint', zones = ui.showZones || (paint && ui.paintLayer === 'zone'), walk = ui.showWalk || paint, keep = ui.showKeep || paint;
   showHidden();
-  const key = [ui.baseVer, ui.preview && ui.preview.id, px, cols, rows, dpr, ui.showGrid, zones, walk, keep, ui.showPlan, lookNow()].join('|');
+  const key = [ui.baseVer, ui.preview && ui.preview.id, px, cols, rows, dpr, ui.showGrid, zones, walk, keep, ui.showPlan, site.at && site.at.storey, lookNow()].join('|');
   if (key !== baseKey) {
     baseCanvas.width = Math.round(W * dpr); baseCanvas.height = Math.round(H * dpr);
     const bgc = baseCanvas.getContext('2d');
     bgc.setTransform(dpr, 0, 0, dpr, 0, 0);
     const sg = g, sp = PX; g = bgc; PX = px;
-    try { drawBase({ zones, walk, keep, grid: ui.showGrid, plan: ui.showPlan, outside: getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim() }); } finally { g = sg; PX = sp; }
+    try { drawBase({ zones, walk, keep, grid: ui.showGrid, plan: ui.showPlan, outside: getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim() }); if (site.at) drawSurroundings(px); } finally { g = sg; PX = sp; }
     baseKey = key;
   }
   mainG.clearRect(0, 0, W, H);

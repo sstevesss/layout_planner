@@ -53,7 +53,7 @@ function readPlaces(raw) {
 // Called as a floor takes the screen. A new project starts on its site; otherwise `s` takes the place of the open floor
 function takeFloor(s, same) {
   if (!same) site = { root: null, at: null };
-  else if (site.at) storeyAt(site.at).s = s;
+  else if (site.at) { storeyAt(site.at).s = s; }
   else s.places = state.places;
 }
 function goFloor(at) {
@@ -63,11 +63,12 @@ function goFloor(at) {
   if (ui.placing) stopPlacing();
   if (ui.bgTool) setBgTool(null);
   if (ui.preview) exitPreview(true);
-  const root = siteState(), { name, settings } = state, s = to.s;
+  const root = siteState(), { name, settings } = state, s = to.s, pic = at ? site.pic || keepSitePicture() : null;
+  forgetPictures(storeyAt(site.at));   // it may have changed while it was open
   root.name = s.name = name;
   s.settings.uiMode = settings.uiMode;
   if (settings.view) s.settings.view = settings.view; else delete s.settings.view;
-  site = { root: at ? root : null, at: at ? { ...at } : null };
+  site = { root: at ? root : null, at: at ? { ...at } : null, pic };
   ui.traffic.sel = ui.traffic.draft = null;
   ui.askedBefore = false;
   ui.lastApplied = 0;
@@ -93,9 +94,9 @@ function openPlace(area) {
   if (site.at || !a || !canOpen(a)) return false;
   let p = placeOf(area);
   if (!p) (root.places = root.places || []).push(p = { area, storeys: [makeStorey(a, 'Ground')] });
-  return goFloor({ area, storey: p.storeys[0].id });
+  return zoomWhile(a, p.storeys[0], () => goFloor({ area, storey: p.storeys[0].id }));
 }
-const backToSite = () => goFloor(null);
+const backToSite = () => !!site.at && zoomWhile(areaOnSite(site.at.area), storeyAt(site.at), () => goFloor(null));
 const placeName = a => a.name || AREA_KINDS[a.kind].name;
 
 /* ---------- undo knows which floor each step was on ---------- */
@@ -114,5 +115,10 @@ function renderPlaceBar() {
   el.classList.toggle('hidden', !a);
   if (a) $('#placeWhere').textContent = placeName(a);
   fitHeader();
+}
+// the View switches for roofs and insides, once there is something on the site they would change
+function renderPlaceSwitches() {
+  const some = !site.at && fullTraffic(state.traffic).areas.some(b => b.kind === 'building' || placeOf(b.id));
+  $$('#btnView ~ .dd .places').forEach(x => x.classList.toggle('hidden', !some));
 }
 function wirePlaces() { $('#placeBack').onclick = backToSite; }

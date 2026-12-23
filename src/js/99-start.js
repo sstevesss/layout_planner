@@ -8,6 +8,7 @@ function boot() {
   wireProjects();
   wireViews();
   wirePlaces();
+  wireZoom();
   fitHeader();   // before the floor is sized to the room that is left
   const found = startProjects(), restored = found === 'opened';
   if (found === 'unreadable') setTimeout(() => dialog({ title: 'Your last project could not be read', msg: 'It has been left where it is, untouched. You are starting with an empty floor.', cancelText: null }), 250);

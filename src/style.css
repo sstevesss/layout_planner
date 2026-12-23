@@ -111,6 +111,7 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 #previewBanner.part{background:var(--warnbg);border-color:var(--warnline)}
 #persistent .row{margin-top:8px}#persistent .btn{color:var(--ink)}#persistent p{margin:0 0 6px}
 #previewBanner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 9px 8px 16px;border-radius:14px;background:var(--plate);border:1px solid var(--on)}
+#zoomOver{position:fixed;z-index:30;border-radius:16px}
 #placeBar{display:flex;align-items:center;gap:10px;padding:5px 12px 5px 6px;border-radius:14px;background:var(--plate);border:1px solid var(--line)}
 /* it takes the toolbar's place, so the floor keeps its size */
 #previewBanner:not(.hidden){min-height:50px}#previewBanner:not(.hidden)+#toolbar{display:none}

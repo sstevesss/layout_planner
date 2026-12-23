@@ -592,8 +592,8 @@ function drawTraffic(G, px, o = {}) {
   G.save();
   G.globalAlpha = o.faint ? 0.45 : 1;
   // buildings and obstacles are part of the site, like walls: they always show
-  G.globalAlpha = 1; solidAreas(t).forEach(a => drawArea(G, px, a)); G.globalAlpha = o.faint ? 0.45 : 1;
-  if (signs) t.areas.filter(a => !SOLID_KINDS.includes(a.kind)).forEach(a => drawArea(G, px, a));
+  G.globalAlpha = 1; solidAreas(t).forEach(a => { drawArea(G, px, a); drawInside(G, px, a); }); G.globalAlpha = o.faint ? 0.45 : 1;
+  if (signs) t.areas.filter(a => !SOLID_KINDS.includes(a.kind)).forEach(a => { drawArea(G, px, a); drawInside(G, px, a); });
   if (routes) { t.routes.forEach(r => drawRoute(G, px, r)); t.crossings.forEach(c => drawCrossing(G, px, c)); }
   if (signs) t.barriers.forEach(b => drawBarrier(G, px, b));
   if (routes && !o.faint) t.routes.forEach(r => drawRouteName(G, px, r));
@@ -1028,6 +1028,7 @@ function trafficKeydown(e) {
     if (u.draft) cancelDraft();
     else if (u.sel || u.look) selectThing(null);
     else if (u.tool !== 'select') setTool('select');
+    else backToSite();
   } else if (k === 'enter') {
     if (button || !u.draft) return false;
     finishDraft();

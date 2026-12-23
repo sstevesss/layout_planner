@@ -245,7 +245,7 @@ How it would work:
 
 Order of work:
 - [x] Saving: a site that holds places, with old projects opening unchanged
-- [ ] Zoom into a place and back out, with roofs and the inside switched on and off
+- [x] Zoom into a place and back out, with roofs and the inside switched on and off (to tune: how much of the outside shows round a place)
 - [ ] Storeys, joined by stairs, lifts and ramps
 - [ ] Doors and gates shared by both levels
 - [ ] Routes and walking that carry on through a door, with trips counted across both

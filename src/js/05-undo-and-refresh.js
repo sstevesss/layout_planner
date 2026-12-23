@@ -72,6 +72,7 @@ function refreshAll() {
   autosave();
   renderOptSummary();
   renderTraffic();
+  renderPlaceSwitches();
   $('#strict').checked = !!state.settings.strictDrops;
   $('#snap').checked = state.settings.snap !== false;
 }
