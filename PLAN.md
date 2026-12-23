@@ -514,7 +514,10 @@ Going into a building or a bay changes what is on the screen, **never what is tr
 
 **The order for building screen 3 in the real app** (steps 5 and 6)
 - [x] a. Checks that see the whole site
-- [ ] b. The trail, and bays and rooms as views, with Esc and the wheel button. First in today's screen, so it can be used early
+- [x] b1. The trail in today's screen: Site > Shed, with the other buildings in a list to go straight to. Up a step by Esc, a click of the wheel, the Site button or a double-click outside the walls
+- [ ] b2. Bays and rooms as views of the floor they are on: a third step in the trail, the camera moves, the rest fades and every check still covers the whole floor. **Next.** First settle what happens to bays and yards on a site that already have a floor of their own saved
+- [ ] b3. The trail shown on the site too, with a Find box when there are more than eight buildings
+- [ ] The check `search cancel` missed its Cancel button once in a full run (24 December 2026) and passed four times out of four by itself. Probably the search ending first on a busy computer; make the check not depend on speed
 - [ ] c. The frame: tool strip, list, bar along the bottom, no panels over the floor
 - [ ] d. Handling: dragging never resizes, rooms as one thing, flush to walls, copies beside
 - [ ] e. True measurements and walls as lines, with old projects brought across

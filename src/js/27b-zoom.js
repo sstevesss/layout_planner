@@ -151,7 +151,15 @@ function wireZoom() {
     if (e.defaultPrevented || site.at || ui.preview || ui.picking || ui.placing || ui.bgTool || !['arrange', 'traffic'].includes(ui.mode) || (ui.mode === 'traffic' && ui.traffic.tool !== 'select')) return;
     const p = cellAt(e);
     if (ui.mode === 'arrange' && state.instances.some(i => i.placed && cellsOf(i).some(([x, y]) => x === p.x && y === p.y))) return;
-    const a = trafficNow().areas.filter(b => canOpen(b) && inArea(b, p.x, p.y) && (b.kind === 'building' || placeOf(b.id))).sort((b, c) => b.w * b.h - c.w * c.h)[0];
+    const a = trafficNow().areas.filter(b => goesIn(b) && inArea(b, p.x, p.y)).sort((b, c) => b.w * b.h - c.w * c.h)[0];
     if (a) { ui.traffic.drag = null; openPlace(a.id); }
+  });
+  // and one outside the walls goes back up to the site
+  $('#canvasWrap').addEventListener('dblclick', e => {
+    if (e.defaultPrevented || !site.at || ui.preview || ui.picking || ui.placing || ui.bgTool || !['arrange', 'traffic'].includes(ui.mode) || (ui.mode === 'traffic' && ui.traffic.tool !== 'select')) return;
+    const p = cellAt(e);
+    if (inBounds(p) && state.grid.cells[p.y * state.grid.cols + p.x]) return;
+    if (state.instances.some(i => i.placed && cellsOf(i).some(([x, y]) => x === p.x && y === p.y))) return;
+    backToSite();
   });
 }

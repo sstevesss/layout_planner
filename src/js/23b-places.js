@@ -93,14 +93,28 @@ function makeStorey(a, name) {
   s.settings.aisle = siteState().settings.aisle;
   return { id: newId(), name, ox: margin * cs, oy: margin * cs, s };
 }
+function placeMade(a) {
+  const root = siteState();
+  let p = placeOf(a.id);
+  if (!p) (root.places = root.places || []).push(p = { area: a.id, storeys: [makeStorey(a, 'Ground')] });
+  return p;
+}
 function openPlace(area) {
-  const a = areaOnSite(area), root = siteState();
+  const a = areaOnSite(area);
   if (site.at || !a || !canOpen(a)) return false;
-  let p = placeOf(area);
-  if (!p) (root.places = root.places || []).push(p = { area, storeys: [makeStorey(a, 'Ground')] });
+  const p = placeMade(a);
   return zoomWhile(a, p.storeys[0], () => goFloor({ area, storey: p.storeys[0].id }));
 }
 const backToSite = () => !!site.at && zoomWhile(areaOnSite(site.at.area), storeyAt(site.at), () => goFloor(null));
+// buildings, and other places that have an inside already
+const goesIn = a => canOpen(a) && (a.kind === 'building' || !!placeOf(a.id));
+// straight from one place to another, without going up first
+function hopTo(area) {
+  const a = areaOnSite(area);
+  if (!site.at || !a || !goesIn(a)) return false;
+  endZoom();
+  return goFloor({ area, storey: placeMade(a).storeys[0].id });
+}
 const placeName = a => a.name || AREA_KINDS[a.kind].name;
 
 /* ---------- undo knows which floor each step was on ---------- */
@@ -117,7 +131,13 @@ function goToStep(step) {
 function renderPlaceBar() {
   const a = site.at && areaOnSite(site.at.area), el = $('#placeBar');
   el.classList.toggle('hidden', !a);
-  if (a) $('#placeWhere').textContent = placeName(a);
+  if (a) {
+    const others = siteState().traffic.areas.filter(b => b.id === a.id || goesIn(b));
+    $('#placeWhere').textContent = placeName(a);
+    $('#placeWhere').classList.toggle('hidden', others.length > 1);
+    $('#placeGo').classList.toggle('hidden', others.length < 2);
+    $('#placeGo').replaceChildren(...others.map(b => new Option(placeName(b), b.id, false, b.id === a.id)));
+  }
   renderStoreys(a);
   fitHeader();
 }
@@ -130,4 +150,4 @@ function renderPlaceSwitches() {
 }
 function wirePlaces() {
   $('#btnDrawBuilding').onclick = () => { goTraffic(3); ui.traffic.area = 'building'; setTool('area'); };
-  $('#placeBack').onclick = backToSite; wireStoreys(); wireDoors(); wireBuildings(); }
+  $('#placeBack').onclick = backToSite; $('#placeGo').onchange = e => { if (hopTo(e.target.value)) $('#placeGo').focus(); }; wireStoreys(); wireDoors(); wireBuildings(); }

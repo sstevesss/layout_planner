@@ -124,7 +124,7 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 #previewBanner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 9px 8px 16px;border-radius:14px;background:var(--plate);border:1px solid var(--on)}
 #zoomOver{position:fixed;z-index:30;border-radius:16px;overflow:hidden}#zoomOver canvas{position:absolute}
 #storeyBits{display:flex;align-items:center;gap:6px;margin-left:auto;min-width:0}#storeySeg{overflow-x:auto;min-width:0}
-#placeWhere{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#trail{display:flex;align-items:center;gap:6px;min-width:0}#trail>.ic{color:var(--soft);flex:none}#placeGo{font-weight:600;min-width:0;max-width:260px;padding:6px 8px}#placeWhere{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #placeBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:5px 12px 5px 6px;border-radius:14px;background:var(--plate);border:1px solid var(--line)}
 /* it takes the toolbar's place, so the floor keeps its size */
 #previewBanner:not(.hidden){min-height:50px}#previewBanner:not(.hidden)+#toolbar{display:none}
@@ -656,7 +656,7 @@ body.traffic #selTools .b span{display:inline}
     <div id="pickBar" class="hidden"><span id="pickText" role="status"></span><div class="spacer"></div><button class="btn" id="pickArea" type="button" aria-pressed="false" title="Drag a box where the work is, and use it as the stop"><svg class="ic"><use href="#i-plus"/></svg>New work area</button><button class="btn" id="pickUndo" type="button">Undo last</button><button class="btn primary" id="pickDone" type="button">Done</button></div>
     <div id="tabBar" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="tabText"></span><div class="spacer"></div><button class="btn" id="tabUse" type="button">Use that version</button><button class="btn primary" id="tabCopy" type="button">Keep mine as a copy</button></div>
     <div id="placeNote" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="placeNoteText"></span><div class="spacer"></div><button class="btn sm" id="placeRoom" type="button" title="Move one or two other things so it fits. Undo puts them back">Make room</button><button class="btn sm" id="placeByHand" type="button">Place it by hand</button><button class="iconbtn" id="placeNoteClose" type="button" aria-label="Close this note" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-    <div id="placeBar" class="hidden"><button class="btn" id="placeBack" type="button" title="Back to the site (Esc)"><svg class="ic"><use href="#i-left"/></svg>Back to the site</button><b id="placeWhere"></b><div id="storeyBits"><div class="seg" id="storeySeg" role="group" aria-label="Storeys, lowest first" title="Page Up and Page Down go up and down"></div><button class="btn icon" id="storeyName" type="button" title="Rename this storey" aria-label="Rename this storey"><svg class="ic"><use href="#i-edit"/></svg></button><button class="btn icon" id="storeyDrop" type="button" title="Remove this storey" aria-label="Remove this storey"><svg class="ic"><use href="#i-trash"/></svg></button><button class="btn" id="storeyAdd" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add a storey</button></div></div>
+    <div id="placeBar" class="hidden"><nav id="trail" aria-label="Where you are"><button class="btn" id="placeBack" type="button" title="Up to the site (Esc, a click of the mouse wheel, or a double-click outside)"><svg class="ic"><use href="#i-up"/></svg>Site</button><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg><b id="placeWhere" aria-current="true"></b><select id="placeGo" aria-label="Go to another building or place" title="Go to another building or place"></select></nav><div id="storeyBits"><div class="seg" id="storeySeg" role="group" aria-label="Storeys, lowest first" title="Page Up and Page Down go up and down"></div><button class="btn icon" id="storeyName" type="button" title="Rename this storey" aria-label="Rename this storey"><svg class="ic"><use href="#i-edit"/></svg></button><button class="btn icon" id="storeyDrop" type="button" title="Remove this storey" aria-label="Remove this storey"><svg class="ic"><use href="#i-trash"/></svg></button><button class="btn" id="storeyAdd" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add a storey</button></div></div>
     <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button><div id="pvChanges" tabindex="0" role="region" aria-label="Changed since this layout was saved"></div></div>
     <div id="toolbar" class="plate">
       <div class="seg" id="modeSeg"><button data-mode="arrange" type="button" title="Select, drag and turn objects"><svg class="ic"><use href="#i-move"/></svg><span>Move objects</span></button><button data-mode="paint" type="button" title="Paint floor, walls and walkways"><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button><button data-mode="measure" type="button" title="Measure a distance"><svg class="ic"><use href="#i-ruler"/></svg><span>Measure</span></button></div>
@@ -11155,14 +11155,28 @@ function makeStorey(a, name) {
   s.settings.aisle = siteState().settings.aisle;
   return { id: newId(), name, ox: margin * cs, oy: margin * cs, s };
 }
+function placeMade(a) {
+  const root = siteState();
+  let p = placeOf(a.id);
+  if (!p) (root.places = root.places || []).push(p = { area: a.id, storeys: [makeStorey(a, 'Ground')] });
+  return p;
+}
 function openPlace(area) {
-  const a = areaOnSite(area), root = siteState();
+  const a = areaOnSite(area);
   if (site.at || !a || !canOpen(a)) return false;
-  let p = placeOf(area);
-  if (!p) (root.places = root.places || []).push(p = { area, storeys: [makeStorey(a, 'Ground')] });
+  const p = placeMade(a);
   return zoomWhile(a, p.storeys[0], () => goFloor({ area, storey: p.storeys[0].id }));
 }
 const backToSite = () => !!site.at && zoomWhile(areaOnSite(site.at.area), storeyAt(site.at), () => goFloor(null));
+// buildings, and other places that have an inside already
+const goesIn = a => canOpen(a) && (a.kind === 'building' || !!placeOf(a.id));
+// straight from one place to another, without going up first
+function hopTo(area) {
+  const a = areaOnSite(area);
+  if (!site.at || !a || !goesIn(a)) return false;
+  endZoom();
+  return goFloor({ area, storey: placeMade(a).storeys[0].id });
+}
 const placeName = a => a.name || AREA_KINDS[a.kind].name;
 
 /* ---------- undo knows which floor each step was on ---------- */
@@ -11179,7 +11193,13 @@ function goToStep(step) {
 function renderPlaceBar() {
   const a = site.at && areaOnSite(site.at.area), el = $('#placeBar');
   el.classList.toggle('hidden', !a);
-  if (a) $('#placeWhere').textContent = placeName(a);
+  if (a) {
+    const others = siteState().traffic.areas.filter(b => b.id === a.id || goesIn(b));
+    $('#placeWhere').textContent = placeName(a);
+    $('#placeWhere').classList.toggle('hidden', others.length > 1);
+    $('#placeGo').classList.toggle('hidden', others.length < 2);
+    $('#placeGo').replaceChildren(...others.map(b => new Option(placeName(b), b.id, false, b.id === a.id)));
+  }
   renderStoreys(a);
   fitHeader();
 }
@@ -11192,7 +11212,7 @@ function renderPlaceSwitches() {
 }
 function wirePlaces() {
   $('#btnDrawBuilding').onclick = () => { goTraffic(3); ui.traffic.area = 'building'; setTool('area'); };
-  $('#placeBack').onclick = backToSite; wireStoreys(); wireDoors(); wireBuildings(); }
+  $('#placeBack').onclick = backToSite; $('#placeGo').onchange = e => { if (hopTo(e.target.value)) $('#placeGo').focus(); }; wireStoreys(); wireDoors(); wireBuildings(); }
 /* ===================== STOREYS =====================
    A building can have several floors, each a storey of its place. Stairs, lifts and ramps go through all of them: they
    are ordinary objects with the same id on every storey, and the floor you are leaving passes them on to the others. */
@@ -15724,13 +15744,22 @@ function wireZoom() {
     if (e.defaultPrevented || site.at || ui.preview || ui.picking || ui.placing || ui.bgTool || !['arrange', 'traffic'].includes(ui.mode) || (ui.mode === 'traffic' && ui.traffic.tool !== 'select')) return;
     const p = cellAt(e);
     if (ui.mode === 'arrange' && state.instances.some(i => i.placed && cellsOf(i).some(([x, y]) => x === p.x && y === p.y))) return;
-    const a = trafficNow().areas.filter(b => canOpen(b) && inArea(b, p.x, p.y) && (b.kind === 'building' || placeOf(b.id))).sort((b, c) => b.w * b.h - c.w * c.h)[0];
+    const a = trafficNow().areas.filter(b => goesIn(b) && inArea(b, p.x, p.y)).sort((b, c) => b.w * b.h - c.w * c.h)[0];
     if (a) { ui.traffic.drag = null; openPlace(a.id); }
+  });
+  // and one outside the walls goes back up to the site
+  $('#canvasWrap').addEventListener('dblclick', e => {
+    if (e.defaultPrevented || !site.at || ui.preview || ui.picking || ui.placing || ui.bgTool || !['arrange', 'traffic'].includes(ui.mode) || (ui.mode === 'traffic' && ui.traffic.tool !== 'select')) return;
+    const p = cellAt(e);
+    if (inBounds(p) && state.grid.cells[p.y * state.grid.cols + p.x]) return;
+    if (state.instances.some(i => i.placed && cellsOf(i).some(([x, y]) => x === p.x && y === p.y))) return;
+    backToSite();
   });
 }
 /* ===================== GETTING AROUND WITH THE MOUSE =====================
    The wheel zooms towards the pointer. Holding the middle button takes hold of the floor and moves it. Both work
-   whatever tool is in use, and neither changes anything in the project. */
+   whatever tool is in use, and neither changes anything in the project. A click of it, without moving, is the same as Esc:
+   it puts down the tool or lets go of what is chosen, and with nothing in hand goes up to the site. */
 const NOTCH = Math.log(1.15) / 100;   // one click of a usual wheel is 100, and zooms by 15%
 let wheelAim = 0, wheelAt = 0, wheelDue = null, panning = null;
 
@@ -15761,16 +15790,22 @@ function wireGettingAround() {
     if (e.button !== 1) return;
     e.preventDefault();
     endZoom();
-    panning = { id: e.pointerId, x: e.clientX, y: e.clientY, left: w.scrollLeft, top: w.scrollTop };
+    panning = { id: e.pointerId, x: e.clientX, y: e.clientY, left: w.scrollLeft, top: w.scrollTop, far: 0, at: performance.now() };
     w.classList.add('panning');
     try { w.setPointerCapture(e.pointerId); } catch (err) { /* the pointer has already gone */ }
   }, true);
   w.addEventListener('pointermove', e => {
     if (!panning || e.pointerId !== panning.id) return;
+    panning.far = Math.max(panning.far, Math.hypot(e.clientX - panning.x, e.clientY - panning.y));
     w.scrollLeft = panning.left - (e.clientX - panning.x);
     w.scrollTop = panning.top - (e.clientY - panning.y);
   });
-  const stop = e => { if (panning && e.pointerId === panning.id) { panning = null; w.classList.remove('panning'); } };
+  const stop = e => {
+    if (!panning || e.pointerId !== panning.id) return;
+    const click = e.type === 'pointerup' && panning.far < 5 && performance.now() - panning.at < 400;
+    panning = null; w.classList.remove('panning');
+    if (click) cv.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  };
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) w.addEventListener(ev, stop);
 }
 // whole points for a sharp grid, quarters when far out

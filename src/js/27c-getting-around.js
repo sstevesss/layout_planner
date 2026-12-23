@@ -1,6 +1,7 @@
 /* ===================== GETTING AROUND WITH THE MOUSE =====================
    The wheel zooms towards the pointer. Holding the middle button takes hold of the floor and moves it. Both work
-   whatever tool is in use, and neither changes anything in the project. */
+   whatever tool is in use, and neither changes anything in the project. A click of it, without moving, is the same as Esc:
+   it puts down the tool or lets go of what is chosen, and with nothing in hand goes up to the site. */
 const NOTCH = Math.log(1.15) / 100;   // one click of a usual wheel is 100, and zooms by 15%
 let wheelAim = 0, wheelAt = 0, wheelDue = null, panning = null;
 
@@ -31,16 +32,22 @@ function wireGettingAround() {
     if (e.button !== 1) return;
     e.preventDefault();
     endZoom();
-    panning = { id: e.pointerId, x: e.clientX, y: e.clientY, left: w.scrollLeft, top: w.scrollTop };
+    panning = { id: e.pointerId, x: e.clientX, y: e.clientY, left: w.scrollLeft, top: w.scrollTop, far: 0, at: performance.now() };
     w.classList.add('panning');
     try { w.setPointerCapture(e.pointerId); } catch (err) { /* the pointer has already gone */ }
   }, true);
   w.addEventListener('pointermove', e => {
     if (!panning || e.pointerId !== panning.id) return;
+    panning.far = Math.max(panning.far, Math.hypot(e.clientX - panning.x, e.clientY - panning.y));
     w.scrollLeft = panning.left - (e.clientX - panning.x);
     w.scrollTop = panning.top - (e.clientY - panning.y);
   });
-  const stop = e => { if (panning && e.pointerId === panning.id) { panning = null; w.classList.remove('panning'); } };
+  const stop = e => {
+    if (!panning || e.pointerId !== panning.id) return;
+    const click = e.type === 'pointerup' && panning.far < 5 && performance.now() - panning.at < 400;
+    panning = null; w.classList.remove('panning');
+    if (click) cv.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  };
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) w.addEventListener(ev, stop);
 }
 // whole points for a sharp grid, quarters when far out
