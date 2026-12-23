@@ -148,6 +148,7 @@ function searchStamp() {
     state.types.map(t => [t.id, t.cells, t.access || [], t.wall || [], t.danger || [], t.qty, !!t.fill, t.rotate !== false,
       t.zoneId || '', !!(t.zoneId && t.zoneStrict), t.layer === 'building', t.placement === 'wall', !!t.passage, t.clear || 0]),
     state.jobs.map(j => [j.steps, +j.freq || 0, !!j.loop]),
+    trafficNow().routes.map(r => [r.pts, r.width]),
     (state.rules || []).map(r => [r.a, r.b, r.kind, +r.dist]),
     +s.aisle || 0, !!s.diagonal, +s.walkwayLevel || 0, s.goal || 'auto', +s.moveWeight || 0, staged, leftOut(), ui.mayMove,
     state.instances.map(i => {
@@ -211,7 +212,9 @@ function resultCards(R) {
     const map = resultMap(k), issues = checkLayout(map), n = issues.length, moved = movedCount(map),
       L = core.evaluate(buildP(map)).space.largest.area * state.grid.cellSize ** 2;
     if (issues.some(i => i.code === 'danger-walk')) unmet = true;
-    return { head: resultHead(r, R), lines: resultLines(r, R),
+    const lines = resultLines(r, R), stays = state.traffic ? leftOnRoutes(map) : [];
+    if (stays.length) lines.push(`<span class="amber">Leaves ${esc(andList(stays.map(nameOf)))} on a vehicle route</span>`);
+    return { head: resultHead(r, R), lines,
       moves: R.few ? esc(fewWords(map)) + (n ? ` · ${n} to fix` : '') : `Moves ${moved} object${moved === 1 ? '' : 's'}` + (R.goal === 'walk' ? ` · ${fmtM(L)} m² largest clear area` : '') + (n ? ` · ${n} to fix` : '') };
   });
   return { cards, unmet: R.walksUnmet && unmet };

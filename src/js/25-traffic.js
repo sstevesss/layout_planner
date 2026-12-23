@@ -152,6 +152,33 @@ function inFrame(x, y, f, pad) {
   return Math.abs(dx * f.ux + dy * f.uy) <= f.hl + pad && Math.abs(-dx * f.uy + dy * f.ux) <= f.hw + pad;
 }
 
+/* ---------- finding better layouts ---------- */
+// In the search's own copy of the floor, the squares under vehicle routes are keep clear: no object is put there
+// and people still walk over them. Where something fixed already stands, the square is left as it is
+function keepOffRoutes(P) {
+  const routes = trafficNow().routes;
+  if (!routes.length) return;
+  const fixed = new Set();
+  for (const id of P.ids) {
+    const it = instById(id);
+    if (it && it.placed && (it.pinned || typeOf(it).placement === 'wall')) for (const [x, y] of cellsOf(it)) fixed.add(x + ',' + y);
+  }
+  P.baseCells = P.baseCells.slice();
+  P.routeSquares = 0;
+  for (const r of routes) for (const [x, y] of routeSquares(r)) {
+    const k = y * P.cols + x;
+    if (x < 0 || y < 0 || x >= P.cols || y >= P.rows || fixed.has(x + ',' + y) || P.cells[k] !== 1 || P.baseCells[k] !== 1) continue;
+    P.cells[k] = P.baseCells[k] = 3;
+    P.routeSquares++;
+  }
+}
+
+// what an option still leaves standing on a route (only an option that moves a few things can)
+function leftOnRoutes(map) {
+  const covered = new Set(trafficNow().routes.flatMap(routeSquares).map(String));
+  return state.instances.filter(i => map[i.id] && !i.pinned && typeOf(i).placement !== 'wall' && cellsOf(i, 'cells', map).some(c => covered.has(String(c))));
+}
+
 /* ---------- things to look at ---------- */
 const onDrawingSquare = (x, y) => x >= 0 && y >= 0 && x < state.grid.cols && y < state.grid.rows;
 // squares that touch each other, corners too

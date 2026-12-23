@@ -4388,6 +4388,7 @@ function searchStamp() {
     state.types.map(t => [t.id, t.cells, t.access || [], t.wall || [], t.danger || [], t.qty, !!t.fill, t.rotate !== false,
       t.zoneId || '', !!(t.zoneId && t.zoneStrict), t.layer === 'building', t.placement === 'wall', !!t.passage, t.clear || 0]),
     state.jobs.map(j => [j.steps, +j.freq || 0, !!j.loop]),
+    trafficNow().routes.map(r => [r.pts, r.width]),
     (state.rules || []).map(r => [r.a, r.b, r.kind, +r.dist]),
     +s.aisle || 0, !!s.diagonal, +s.walkwayLevel || 0, s.goal || 'auto', +s.moveWeight || 0, staged, leftOut(), ui.mayMove,
     state.instances.map(i => {
@@ -4451,7 +4452,9 @@ function resultCards(R) {
     const map = resultMap(k), issues = checkLayout(map), n = issues.length, moved = movedCount(map),
       L = core.evaluate(buildP(map)).space.largest.area * state.grid.cellSize ** 2;
     if (issues.some(i => i.code === 'danger-walk')) unmet = true;
-    return { head: resultHead(r, R), lines: resultLines(r, R),
+    const lines = resultLines(r, R), stays = state.traffic ? leftOnRoutes(map) : [];
+    if (stays.length) lines.push(`<span class="amber">Leaves ${esc(andList(stays.map(nameOf)))} on a vehicle route</span>`);
+    return { head: resultHead(r, R), lines,
       moves: R.few ? esc(fewWords(map)) + (n ? ` · ${n} to fix` : '') : `Moves ${moved} object${moved === 1 ? '' : 's'}` + (R.goal === 'walk' ? ` · ${fmtM(L)} m² largest clear area` : '') + (n ? ` · ${n} to fix` : '') };
   });
   return { cards, unmet: R.walksUnmet && unmet };
@@ -4667,6 +4670,7 @@ function renderNone() {
   } else {
     lines.push('A second look did find room for everything. It has not been improved for walking or space.');
   }
+  if (N.P.routeSquares) lines.push('No object is put on a vehicle route (see the traffic plan).');
   if (!stuck.length && N.effort !== 'thorough') buttons.push(['Try for longer', () => { ui.effortOnce = 'thorough'; clearNone(); startOptimise(); }]);
   if (best && best.map && best.left.length <= Math.max(2, Math.ceil(best.total / 4)))
     buttons.push([best.left.length ? `Look at the one with ${best.n} of ${best.total}` : 'Look at it', previewPart]);
@@ -5050,7 +5054,9 @@ function searchFew({ goal, baseline, zoneW, ruleW, totalF }) {
       return errorsOf(checkLayout(map)).length <= wrong;
     });
     ui.results = { list, ids, stamp, temp: [], goal, baseline, secs: ((performance.now() - t0) / 1000).toFixed(1), fails: [], draftBaseline: !!wrong,
-      walksUnmet: false, few: { limit, from, wrongBefore: res.wrongBefore } };
+      walksUnmet: false,
+      // standing on a vehicle route is something the search moves away from, not something to fix
+      few: { limit, from, wrongBefore: P.routeSquares ? wrong : res.wrongBefore } };
     renderResults();
     if (list.length && !resultsStale()) previewResult(0);
   };
@@ -8531,6 +8537,7 @@ function prepareSearch(P, asItIs) {
       real = instById(id);
     if (real && typeOf(real).placement === 'wall') it.pinned = true;
   }
+  keepOffRoutes(P);
   if (issues.length && !asItIs) {
     for (let i = 0; i < P.instances.length; i++) if (!P.instances[i].pinned) P.instances[i].placed = false;
   }
@@ -10395,6 +10402,33 @@ function crossingFrame(c) {
 function inFrame(x, y, f, pad) {
   const dx = x - f.x, dy = y - f.y;
   return Math.abs(dx * f.ux + dy * f.uy) <= f.hl + pad && Math.abs(-dx * f.uy + dy * f.ux) <= f.hw + pad;
+}
+
+/* ---------- finding better layouts ---------- */
+// In the search's own copy of the floor, the squares under vehicle routes are keep clear: no object is put there
+// and people still walk over them. Where something fixed already stands, the square is left as it is
+function keepOffRoutes(P) {
+  const routes = trafficNow().routes;
+  if (!routes.length) return;
+  const fixed = new Set();
+  for (const id of P.ids) {
+    const it = instById(id);
+    if (it && it.placed && (it.pinned || typeOf(it).placement === 'wall')) for (const [x, y] of cellsOf(it)) fixed.add(x + ',' + y);
+  }
+  P.baseCells = P.baseCells.slice();
+  P.routeSquares = 0;
+  for (const r of routes) for (const [x, y] of routeSquares(r)) {
+    const k = y * P.cols + x;
+    if (x < 0 || y < 0 || x >= P.cols || y >= P.rows || fixed.has(x + ',' + y) || P.cells[k] !== 1 || P.baseCells[k] !== 1) continue;
+    P.cells[k] = P.baseCells[k] = 3;
+    P.routeSquares++;
+  }
+}
+
+// what an option still leaves standing on a route (only an option that moves a few things can)
+function leftOnRoutes(map) {
+  const covered = new Set(trafficNow().routes.flatMap(routeSquares).map(String));
+  return state.instances.filter(i => map[i.id] && !i.pinned && typeOf(i).placement !== 'wall' && cellsOf(i, 'cells', map).some(c => covered.has(String(c))));
 }
 
 /* ---------- things to look at ---------- */

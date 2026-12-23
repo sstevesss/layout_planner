@@ -324,7 +324,9 @@ function searchFew({ goal, baseline, zoneW, ruleW, totalF }) {
       return errorsOf(checkLayout(map)).length <= wrong;
     });
     ui.results = { list, ids, stamp, temp: [], goal, baseline, secs: ((performance.now() - t0) / 1000).toFixed(1), fails: [], draftBaseline: !!wrong,
-      walksUnmet: false, few: { limit, from, wrongBefore: res.wrongBefore } };
+      walksUnmet: false,
+      // standing on a vehicle route is something the search moves away from, not something to fix
+      few: { limit, from, wrongBefore: P.routeSquares ? wrong : res.wrongBefore } };
     renderResults();
     if (list.length && !resultsStale()) previewResult(0);
   };

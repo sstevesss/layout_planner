@@ -190,6 +190,7 @@ function prepareSearch(P, asItIs) {
       real = instById(id);
     if (real && typeOf(real).placement === 'wall') it.pinned = true;
   }
+  keepOffRoutes(P);
   if (issues.length && !asItIs) {
     for (let i = 0; i < P.instances.length; i++) if (!P.instances[i].pinned) P.instances[i].placed = false;
   }
