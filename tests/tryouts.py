@@ -402,3 +402,58 @@ def tryouts_shared_stop_many(t):
     t.same(got, [240, 30, 20, 1, 1, 30, 240], "240 different ways, all 30 racks and 20 benches used equally, the same trips in all")
     t.ok("240 of the 600 ways" in p.inner_text(".jobodd"), "the card says it")
     t.same(p.errors, [], "no errors")
+
+
+CREW = """()=>{const Real=Worker;window.made=[];window.how=[];
+  Worker=function(u){const w=new Real(u),n=made.length,how=window.how[n%Math.max(1,window.how.length)];made.push(w);w.stopped=false;
+    const end=w.terminate.bind(w);w.terminate=()=>{w.stopped=true;end();};
+    if(how==='none')throw new Error('no workers');
+    if(how==='hang')w.postMessage=()=>{};
+    if(how==='break')w.postMessage=()=>setTimeout(()=>w.onmessage({data:{type:'error',message:'broke'}}),20);
+    return w;};
+  window.cores=n=>Object.defineProperty(navigator,'hardwareConcurrency',{value:n,configurable:true});}"""
+
+
+@check
+def tryouts_several_searches(t):
+    """Several searches at once: how many, Cancel, one that breaks or hangs, and a browser that has none."""
+    p = t.page()
+    p.evaluate(CREW)
+    t.same(p.evaluate("[1,2,4,8,16,64,undefined].map(n=>{cores(n);return crewSize();})"), [1, 1, 2, 4, 6, 6, 1], "about half of what the computer has, six at most")
+    p.evaluate(FLOOR % "12,8")
+    p.evaluate("""()=>{cores(8);add('bench',2,1,2,'wb');add('rack',3,1,3,'rk');let n=0;for(const i of state.instances){Object.assign(i,{x:4+(n%3)*7,y:5+Math.floor(n/3)*5,r:0,placed:true});n++;}
+      state.jobs=[{id:'j',name:'Pick',color:'#2563eb',freq:30,visible:true,steps:['wb','rk']}];refreshAll();evalNow();goStep(5);}""")
+    p.evaluate("()=>{startOptimise();if(dlgOpen())dlgDone(false);}")
+    t.same(p.evaluate("made.length"), 4, "four at once here")
+    p.evaluate("stopWorker()")
+    t.same(p.evaluate("[made.every(w=>w.stopped),!!ui.worker,ui.results]"), [True, False, None], "Cancel stops all of them")
+    p.wait_for_timeout(700)
+    t.same(p.evaluate("[!!ui.worker,ui.results]"), [False, None], "and nothing turns up later")
+    for how, words in (([""], "one at a time, on a small computer"), (["", "break", "", ""], "one breaks"), (["", "", "", "hang"], "one hangs"), (["none"], "no background searches at all")):
+        p.evaluate("h=>{cores(h.length===1&&!h[0]?2:8);made.length=0;how=h;ui.results=null;lastFound=null;}", how)
+        search(p)
+        got = p.evaluate("ui.results.list.map((r,k)=>[r.cost,evalFor(resultMap(k)).total])")
+        t.ok(1 <= len(got) <= 3 and all(abs(a - b) < 0.05 for a, b in got), f"{words}: options all the same {got}")
+        t.same(p.evaluate("made.every(w=>w.stopped)||how[0]==='none'"), True, f"{words}: nothing left running")
+    p.evaluate("()=>{made.length=0;how=['break'];ui.results=null;lastFound=null;startOptimise();if(dlgOpen())dlgDone(false);}")
+    p.wait_for_function("!ui.worker")
+    t.ok("The search stopped" in p.inner_text("body"), "all of them break: it says so")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def tryouts_pick_charges_for_goods(t):
+    """An option is not thrown away for goods a little further from the door, nor does moving them hide walking."""
+    p = t.page()
+    p.evaluate(FLOOR % "30,20")
+    got = p.evaluate("""()=>{const way=goodsWay,rows=extraRows,cut=cutOffCount;goodsWay=r=>r.way;extraRows=()=>0;cutOffCount=()=>0;
+      const o=(cost,way)=>({cost,way,X:[cost],Y:[way],R:[0],space:{largest:{area:1}}}),P={},f=l=>bestOf(l,'walk',[],0,P,400).map(r=>[r.cost,r.way]);
+      const out=[f([o(1458,7.5),o(1062,11)]),f([o(1000,2),o(700,20)])];goodsWay=way;extraRows=rows;cutOffCount=cut;return out;}""")
+    t.same(got[0][0], [1062, 11], "far less walking wins over 3.5 m")
+    t.same(got[1][0], [1000, 2], "walking hidden by moving the goods 18 m does not")
+    # pressed again: 1 is neater but walks more, 2 walks less, "was" is what was found before
+    got = p.evaluate("""()=>{const way=goodsWay,rows=extraRows,cut=cutOffCount;goodsWay=()=>0;extraRows=(P,r)=>r.rows;cutOffCount=r=>r.cut||0;
+      const o=(cost,rows,cut)=>({cost,rows,cut,X:[cost],Y:[rows],R:[0],space:{largest:{area:1}}}),was=o(312,2),f=(l,b)=>bestOf([...l,was],'walk',[],0,{},400,3,b)[0].cost;
+      const out=[f([o(404,0)]),f([o(404,0)],was),f([o(404,0),o(300,2)],was),f([o(404,0)],o(1,1)),f([o(404,0)],{...was}),bestOf([o(404,0),{...was,cut:0}],'walk',[],0,{},400,3,null).length];
+      const shut=o(312,2,1);out.push(bestOf([shut,o(404,0)],'walk',[],0,{},400,3,shut)[0].cost);goodsWay=way;extraRows=rows;cutOffCount=cut;return out;}""")
+    t.same(got, [404, 312, 300, 404, 404, 2, 404], "pressed again, only less walking or a better fit takes first place")

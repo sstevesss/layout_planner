@@ -97,6 +97,7 @@ function dropGaps(P) {
 
 /* ---------- doors, and room for goods in and out ---------- */
 const GOODS = ['goodsin', 'goodsout'];
+const GOODS_PULL = 0.1;   // a tenth of what a broken rule costs: one square further from the door is one square more to walk each trip
 const bigDoor = t => isDoor(t) && Math.max(...getRots(t).map(r => Math.max(r.w, r.h))) * state.grid.cellSize >= 2;
 // the floor in front of a door people drive through, as deep as the door is wide: nothing is put there
 function wayIn(ro) {
@@ -110,7 +111,7 @@ function wayIn(ro) {
 function addGoodsPull(P) {
   const doors = state.types.flatMap((t, i) => (bigDoor(t) ? [i] : []));
   if (!doors.length) return;
-  const pulls = state.types.flatMap((t, i) => (GOODS.includes(t.libraryKey) ? [{ a: i, to: doors, kind: 'pull', d: walkK(), w: 0.1 }] : []));
+  const pulls = state.types.flatMap((t, i) => (GOODS.includes(t.libraryKey) ? [{ a: i, to: doors, kind: 'pull', d: walkK(), w: GOODS_PULL }] : []));
   if (pulls.length) P.rules = (P.rules || []).concat(pulls);
 }
 // offered where goods could come in and nothing is set aside for them
@@ -184,19 +185,16 @@ function believeLines(r, R, map) {
   if (pairs.length) lines.push(`<span class="muted">Counts no walking between ${esc(pairs[0])}${pairs.length > 1 ? `, and ${pairs.length - 1} other pair${pairs.length > 2 ? 's' : ''}` : ''}: they are used from the same spot</span>`);
   return lines;
 }
-// one run of the small-move search in the background: then(results), or then([]) if it can't
-function fewRun(P, words, then, fail) {
-  const done = res => { stopWorker(); then(res.results); };
-  const inline = () => setTimeout(() => { try { done(few().search(P, null)); } catch (e) { fail(e.message); } }, 0);
+// the small-move search in the background, from each of these floors at once: then(all they found)
+function fewRun(list, words, then, fail) {
+  const done = found => { stopWorker(); then(found.flatMap(r => r.results)); };
   $('#optRun').classList.remove('hidden'); $('#btnOptimise').disabled = true; $('#optBar').style.width = '100%'; $('#optMsg').textContent = words;
-  let w = null;
-  try { w = new Worker(URL.createObjectURL(new Blob([workerSource()], { type: 'text/javascript' }))); } catch (e) { w = null; }
-  if (!w) { ui.worker = { terminate() {} }; return inline(); }
-  ui.worker = w;
-  w.onmessage = e => { if (e.data.type === 'done') done(e.data.res); else if (e.data.type === 'error') fail(e.data.message); };
-  w.onerror = ev => { ev.preventDefault(); w.terminate(); inline(); };
-  w.postMessage({ few: P });
+  runCrew(list.slice(0, crewSize()).map(P => ({ few: P })), { done, fail,
+    // the page waits for these, so only two
+    inline: () => setTimeout(() => { try { done(list.slice(0, 2).map(P => few().search(P, null))); } catch (e) { fail(e.message); } }, 0) });
 }
+// with enough searches at once, today's floor and the best ones are tidied together, which leaves more time to look
+const tidyTogether = () => crewSize() > 3;
 // "Anything" must not lose to moving a few things. So the few-moves search is run from the layout there is now, and again from
 // the best that was found, and the best of all of them is what is offered
 function tidyUp(P, res, { ids, goal, baseline, again, params }, show, fail) {
@@ -205,25 +203,31 @@ function tidyUp(P, res, { ids, goal, baseline, again, params }, show, fail) {
   now.params = { ...params, limit: 5, ms: 3000, goal };
   addGaps(now);
   now.gapHome = true;
-  const finish = small => {
-    const best = bestOf([...res.results, ...small, ...again], goal, ids, lambda, P, ROW_PULL[goal === 'space' ? 1 : 0] * params.ruleW);
-    const from = { ...P, instances: P.instances.map((it, i) => ({ ...it, x: best[0].X[i], y: best[0].Y[i], r: best[0].R[i], placed: !!best[0].PL[i] })), params: { ...params, limit: 4, ms: 3000, goal }, gapHome: true };
-    fewRun(from, 'Tidying up the best one…', more => show({ ...res, results: bestOf([...best, ...more.filter(clean)], goal, ids, lambda, P, ROW_PULL[goal === 'space' ? 1 : 0] * params.ruleW) }), fail);
+  const pick = (list, keep, before) => bestOf(list, goal, ids, lambda, P, params.ruleW, keep, before), useNow = same && state.instances.some(i => i.placed);
+  const finish = (small, first = []) => {
+    const best = pick([...res.results, ...small, ...again], Math.max(3, crewSize() - first.length));
+    const from = best.map(b => ({ ...P, instances: P.instances.map((it, i) => ({ ...it, x: b.X[i], y: b.Y[i], r: b.R[i], placed: !!b.PL[i] })), params: { ...params, limit: 4, ms: 3000, goal }, gapHome: true }));
+    fewRun([...first, ...from], 'Tidying up the best ones…', more => show({ ...res, results: pick([...best, ...again, ...more.filter(clean)], 3, again[0]) }), fail);
   };
-  if (!same || !state.instances.some(i => i.placed)) return finish([]);
-  fewRun(now, 'Trying small changes to what you have…', list => finish(list.filter(clean)), fail);
+  if (!useNow) return finish([]);
+  if (tidyTogether()) return finish([], [now]);
+  fewRun([now], 'Trying small changes to what you have…', list => finish(list.filter(clean)), fail);
 }
 const optionMap = (r, ids) => Object.fromEntries(ids.flatMap((id, k) => (r.PL[k] ? [[id, { x: r.X[k], y: r.Y[k], r: r.R[k] }]] : [])));
-const cutOffCount = (r, ids) => (cutOff(optionMap(r, ids)) || []).length;
+function cutOffCount(r, ids) { return (cutOff(optionMap(r, ids)) || []).length; }
 // options with everything reachable come first. With a goal they came from several searches, so then by that; otherwise in the search's own order
 // how far the goods spaces are from a door they could come through, in metres, all together
-const goodsWay = (r, ids) => goodsFar(optionMap(r, ids), 0).reduce((s, x) => s + x[1], 0);
-function bestOf(all, goal, ids, lambda = 0, P = null, rowW = 0) {
-  // moving goods in to the racking only takes that walk out of the count, so options that do it are left out when others don't
-  const way = all.map(r => goodsWay(r, ids)), near = Math.min(...way) + 2, list = all.filter((r, i) => way[i] <= near);
-  const score = r => (goal === 'space' ? -r.space.largest.area : goal === 'balanced' ? r.cost + lambda * ((r.space.exposed || 0) - r.space.largest.area) : r.cost), seen = new Set();
-  return list.map((r, i) => ({ r, i, n: cutOffCount(r, ids), b: (r.broken || 0) + (r.outside || 0), s: score(r) + (P ? rowW * extraRows(P, r) : 0) })).sort((a, b) => a.n - b.n || a.b - b.b || a.s - b.s || a.i - b.i).map(x => x.r)
-    .filter(r => { const key = [r.X, r.Y, r.R].map(a => Array.from(a).join()).join('|'); return !seen.has(key) && seen.add(key); }).slice(0, 3);
+function goodsWay(r, ids) { return goodsFar(optionMap(r, ids), 0).reduce((s, x) => s + x[1], 0); }
+function bestOf(all, goal, ids, lambda, P, ruleW, keep = 3, before = null) {
+  // Scored as the search scores: moving goods in to the racking only takes that walk out of the count, so it is charged for here
+  const rowW = ROW_PULL[goal === 'space' ? 1 : 0] * ruleW, wayW = GOODS_PULL * ruleW / state.grid.cellSize, seen = new Set();
+  const goalOf = r => goal === 'space' ? -r.space.largest.area : goal === 'balanced' ? r.cost + lambda * ((r.space.exposed || 0) - r.space.largest.area) : r.cost;
+  const score = r => goalOf(r) + rowW * extraRows(P, r) + wayW * goodsWay(r, ids);
+  const list = all.map((r, i) => ({ r, i, n: cutOffCount(r, ids), b: (r.broken || 0) + (r.outside || 0), s: score(r) })).sort((a, b) => a.n - b.n || a.b - b.b || a.s - b.s || a.i - b.i);
+  // the button was pressed again: neater rows alone do not push out what was found before. What takes its place first is at least as good on the goal, or fits better
+  const was = before && list.find(x => x.r === before);
+  if (was) { const k = list.findIndex(x => x.n < was.n || (x.n === was.n && x.b < was.b) || goalOf(x.r) <= goalOf(before) + 1e-6); list.unshift(...list.splice(k, 1)); }
+  return list.map(x => x.r).filter(r => { const key = [r.X, r.Y, r.R].map(a => Array.from(a).join()).join('|'); return !seen.has(key) && seen.add(key); }).slice(0, keep);
 }
 function assumedNote(R) {
   if (R.few) return R.gaps ? `<div class="small muted" id="assumed" style="margin-top:6px">What it moves has ${fmtM(walkK() * state.grid.cellSize)} m round it. The rest stays as close together as it is now.</div>` : '';

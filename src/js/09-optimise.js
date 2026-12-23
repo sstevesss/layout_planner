@@ -4,6 +4,43 @@ function workerSource() {
 onmessage=e=>{try{const d=e.data,res=d.few?few.search(d.few,p=>postMessage({type:'progress',p})):d.explain?spots.explain(d.explain,d.tries):core.optimise(d,p=>postMessage({type:'progress',p}));postMessage({type:'done',res});}
 catch(err){postMessage({type:'error',message:String(err&&err.message||err)});}};`;
 }
+// How many searches to run at once. Each starts from its own luck, so the best of several varies far less than one.
+// About half of what the computer can do at once, so that it stays usable
+const crewSize = () => Math.max(1, Math.min(6, Math.floor((navigator.hardwareConcurrency || 2) / 2)));
+// One background search for each message. done(results of those that finished); inline() when there can be none in the background.
+// ui.worker stands for all of them, so Cancel stops them together
+function runCrew(msgs, { progress, done, inline, fail }) {
+  const team = [], got = [], fracs = msgs.map(() => 0), t0 = performance.now();
+  let left = msgs.length, late = 0, over = false, broke = '', url = '';
+  const mine = { terminate() { over = true; clearTimeout(late); team.forEach(w => w.terminate()); URL.revokeObjectURL(url); } };
+  const alone = () => { mine.terminate(); inline(); };
+  const end = () => { if (over) return; mine.terminate(); done(got); };
+  const lost = why => { broke = broke || why; if (--left) return; if (got.length) end(); else if (!over) { mine.terminate(); fail(broke); } };
+  ui.worker = mine;
+  try {
+    url = URL.createObjectURL(new Blob([workerSource()], { type: 'text/javascript' }));
+    msgs.forEach(() => team.push(new Worker(url)));
+  } catch (e) { if (!team.length) return alone(); left = team.length; }
+  team.forEach((w, i) => {
+    w.onmessage = e => {
+      if (over) return;
+      const m = e.data;
+      if (m.type === 'progress') { fracs[i] = m.p.frac; progress?.(m.p, fracs.reduce((a, b) => a + b, 0) / team.length); }
+      else if (m.type === 'error') lost(m.message);
+      else if (m.type === 'done') {
+        fracs[i] = 1;
+        got.push(m.res);
+        if (!--left) return end();
+        // one that is held up does not keep the rest waiting: it gets half as long again
+        if (!late && m.res.results.length) late = setTimeout(end, Math.max(500, (performance.now() - t0) / 2));
+      }
+    };
+    w.onerror = e => { e.preventDefault(); if (over) return; if (left === 1 && !got.length && !broke) return alone(); lost(''); };
+    w.postMessage(msgs[i]);
+  });
+}
+// what several searches found, as if one had, in the order the search itself uses
+const joinFound = list => list.length === 1 ? list[0] : { ...list[0], fails: list.flatMap(r => r.fails), results: list.flatMap(r => r.results).sort((a, b) => a.unreach - b.unreach || a.obj - b.obj) };
 // Jobs the optimiser can use (2+ steps and a frequency above 0)
 const usableJobs = () => state.jobs.filter(j => (+j.freq || 0) > 0 && j.steps.filter(s => areaOf(s) || typeById(specificId(s) ? instById(specificId(s))?.typeId : s)).length >= 2);
 function resolveGoal() {
@@ -72,10 +109,10 @@ function startOptimiseBase() {
       pool.push(...res.results.filter(r => noWorse(r, goal, baseline)));
       // one search can be unlucky, or leave a bay with no way to it: look again, unless each look is slow
       const quick = performance.now() - t0 < 15000, most = pool.length ? 8 : found ? 5 : 2;
-      if (++looks < most && quick && (!pool.length || performance.now() - t0 < 1500 || Math.min(...pool.map(r => cutOffCount(r, ids))) > 0)) return search();   // a quick one has time for several looks
+      if (++looks < most && quick && (!pool.length || performance.now() - t0 < (tidyTogether() ? 4000 : 1500) || Math.min(...pool.map(r => cutOffCount(r, ids))) > 0)) return search();   // a quick one has time for several looks
       // first the walking room goes, then the clear floor inside the doors
       if (!pool.length) { tight = tight || (found ? 'worse' : 'full'); dropGaps(P); P.keepWalksClear = true; looks = 0; found = false; return search(); }
-      res.results = looks > 1 ? bestOf(pool, goal, ids, 0.5 * totalF, P, ROW_PULL[goal === 'space' ? 1 : 0] * ruleW) : pool;
+      res.results = looks > 1 || pool.length > 3 ? bestOf(pool, goal, ids, 0.5 * totalF, P, ruleW, Math.max(3, crewSize() - 1)) : pool;
     }
     if (res.results.length && !temp.length) return tidyUp(P, res, { ids, goal, baseline, again, params: { zoneW, ruleW, lambda: 0.5 * totalF } }, show, fail);
     show(res);
@@ -84,8 +121,8 @@ function startOptimiseBase() {
     stopWorker();
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
     if (!res.results.length) { ui.results = null; renderResults(); return lookForCause(P, res, { stamp, effort, baseline, ids }); }
-    ui.results = { gaps: !!P.gaps && !tight, gapsDropped: tight, list: res.results, ids, stamp, temp, goal, baseline, secs, fails: res.fails, draftBaseline, walksUnmet: !P.keepWalksClear };
-    lastFound = temp.length ? null : { stamp, list: res.results };
+    ui.results = { gaps: !!P.gaps && !tight, gapsDropped: tight, list: res.results.slice(0, 3), ids, stamp, temp, goal, baseline, secs, fails: res.fails, draftBaseline, walksUnmet: !P.keepWalksClear };
+    lastFound = temp.length ? null : { stamp, list: res.results.slice(0, 3) };
     renderResults();
     if (!resultsStale()) previewResult(0);   // something may have changed while it was searching
   };
@@ -124,18 +161,9 @@ function startOptimiseBase() {
   };
   const search = () => {
   $('#optRun').classList.remove('hidden'); $('#btnOptimise').disabled = true; $('#optBar').style.width = '0%'; $('#optMsg').textContent = 'Starting…';
-  let w = null;
-  try { w = new Worker(URL.createObjectURL(new Blob([workerSource()], { type: 'text/javascript' }))); } catch (e) { w = null; }
-  if (!w) { ui.worker = { terminate() {} }; runInline(); return; }
-  ui.worker = w;
-  w.onmessage = e => {
-    const m = e.data;
-    if (m.type === 'progress') { $('#optBar').style.width = Math.round(m.p.frac * 100) + '%'; $('#optMsg').textContent = `Trying ideas, round ${m.p.restart} of ${m.p.restarts}…`; }
-    else if (m.type === 'done') finish(m.res);
-    else if (m.type === 'error') fail(m.message);
-  };
-  w.onerror = ev2 => { ev2.preventDefault(); w.terminate(); runInline(); };
-  w.postMessage(P);
+  runCrew(Array(crewSize()).fill(P), {
+    progress: (p, frac) => { $('#optBar').style.width = Math.round(frac * 100) + '%'; $('#optMsg').textContent = `Trying ideas, round ${p.restart} of ${p.restarts}…`; },
+    done: list => finish(joinFound(list)), inline: runInline, fail });
   };
   search();
 }

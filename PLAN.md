@@ -374,7 +374,8 @@ Nobody would let it design the floor yet; all of them would use it to measure, c
 - [ ] A painted shed with a gap left for its door is not seen as a room, so its things can still be moved out
 - [x] A job stop shared evenly over every rack (or bench, or bay), not only the nearest; the job says when it counts just one
 - [ ] A share of the picks for each rack, for fast and slow movers
-- [ ] Several searches at once on computers that can: the same warehouse floor gives answers from 476 to 732 m from one press to the next
+- [x] Several searches at once on computers that can, up to six, and the pick no longer throws out a good layout for goods a few metres further from the door
+- [ ] Answers still vary from press to press (about 500 to 700 m on the warehouse floor), as neat rows and goods near the door are traded against walking: show that trade on the option cards
 - [ ] The walk or drive from the door to goods in, counted; loads and trolleys weighted
 - [ ] What a walking figure assumes, beside the figure (one way, no walk back, nothing from the door)
 - [ ] Walking for each job on each option, and today's open space beside the new one
@@ -401,4 +402,6 @@ Nobody would let it design the floor yet; all of them would use it to measure, c
 Accounts, a server, live collaboration and 3D. They would end the "one file, works offline" advantage.
 
 ## Not tested yet
+Seen once and not explained: in the full garage check, a second search did not offer "Leave out Car". About 330 repeats were fine. The check now records what is on the screen.
+
 Paper printing, a real touchscreen (double-tap to go into a building too), Firefox and Safari, mouse dragging, the tutorials from start to finish, saving and reopening a project file through the menus, and whether your work computer's browser restricts anything.

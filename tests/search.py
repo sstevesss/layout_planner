@@ -237,6 +237,8 @@ def search_full_garage(t):
     t.same(p.evaluate(WHERE), before, "Undo brings the old layout back")
     # leave out
     find(p)
+    now = p.evaluate("ui.none?'nothing found':ui.results?'found '+ui.results.list.map((r,k)=>r.PL.filter(x=>x).length+' in, '+errorsOf(checkLayout(resultMap(k))).length+' errors').join('; '):'neither'")
+    t.ok("Leave out Car" in buttons(p), f"the second search ends the same way ({now}): {panel(p)!r} {buttons(p)}")
     press(p, "Leave out Car")
     p.wait_for_function("!ui.worker&&(!!ui.results||!!ui.none)", timeout=60000)
     settle(p)
