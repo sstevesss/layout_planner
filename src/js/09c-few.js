@@ -322,7 +322,7 @@ function searchFew({ goal, baseline, zoneW, ruleW, totalF }) {
   const wrong = errorsOf(checkLayout()).length;
   const finish = res => {
     stopWorker();
-    const list = res.results.filter(r => {
+    const list = res.results.filter(r => wrong || noWorse(r, goal, baseline)).filter(r => {
       const map = {};
       ids.forEach((id, k) => { if (r.PL[k]) map[id] = { x: r.X[k], y: r.Y[k], r: r.R[k] }; });
       return errorsOf(checkLayout(map)).length <= wrong;
@@ -404,5 +404,6 @@ function drawWas() {
   }
   g.restore();
 }
+$('#keepRows').onchange = e => { pushUndo(); if (e.target.checked) delete state.settings.rows; else state.settings.rows = false; autosave(); syncStale(); updateUndoBtns(); };
 $('#keepGaps').onchange = e => { pushUndo(); if (e.target.checked) delete state.settings.gaps; else state.settings.gaps = false; autosave(); syncStale(); updateUndoBtns(); };
 $('#mayMove').onchange = e => { ui.mayMove = +e.target.value; renderOptSummary(); syncStale(); };

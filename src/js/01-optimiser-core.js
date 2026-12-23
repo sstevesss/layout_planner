@@ -675,12 +675,35 @@ function CORE() {
     const dx = Math.max(0, ax0 - bx1, bx0 - ax1), dy = Math.max(0, ay0 - by1, by0 - ay1);
     return Math.sqrt(dx * dx + dy * dy);
   }
+  // For a search only: do i and j stand in one row? Turned the same way, fronts in line and no more than `gap` between them, or back to back
+  function inRow(ctx, i, j, gap) {
+    const a = ctx.rotOf(i), b = ctx.rotOf(j), dx = ctx.X[j] - ctx.X[i], dy = ctx.Y[j] - ctx.Y[i];
+    if (!a.front || !b.front || a.w !== b.w || a.h !== b.h) return false;
+    const flat = a.front[0] === 0;   // it faces up or down the drawing, so its row runs across
+    const along = flat ? dx : dy, off = flat ? dy : dx, long = flat ? a.w : a.h, deep = flat ? a.h : a.w;
+    if (a.front.join() === b.front.join()) return off === 0 && Math.abs(along) >= long && Math.abs(along) - long <= gap;
+    // backs touching: j is behind i, which faces the other way
+    return gap === 0 && along === 0 && a.front[0] === -b.front[0] && a.front[1] === -b.front[1] && off === -deep * (flat ? a.front[1] : a.front[0]);
+  }
+  // how many separate rows a family stands in
+  function rowCount(ctx, ids, gap) {
+    const up = ids.map((_, k) => k), root = k => { while (up[k] !== k) k = up[k] = up[up[k]]; return k; };
+    let n = ids.length;
+    for (let p = 0; p < ids.length; p++) for (let q = p + 1; q < ids.length; q++) if (inRow(ctx, ids[p], ids[q], gap)) { const u = root(p), v = root(q); if (u !== v) { up[u] = v; n--; } }
+    return n;
+  }
   // Returns total violation (cells) and per-rule status
   function ruleCheck(ctx, byPlaced, detail) {
     const rules = ctx.P.rules || [];
     let viol = 0, broken = 0;
     const status = detail ? [] : null;
     for (const r of rules) {
+      if (r.kind === 'row') {
+        const ids = r.of.flatMap(t => byPlaced[t] || []);
+        if (ids.length > 1) viol += r.w * (rowCount(ctx, ids, r.gap) - 1);
+        if (detail) status.push({ na: true });
+        continue;
+      }
       if (r.kind === 'pull') {   // towards the nearest of several kinds, for a search only
         const to = r.to.flatMap(t => byPlaced[t] || []);
         if (to.length) for (const i of byPlaced[r.a] || []) viol += r.w * Math.max(0, Math.min(...to.map(j => gapBetween(ctx, i, j))) - r.d);
@@ -1153,8 +1176,56 @@ function CORE() {
       ctx.stamp(i, i); ctx.stamp(j, j);
       return false;
     }
+    // where i would stand in a row with j: beside it either way, or behind it back to back. [x, y, r] for each
+    const families = (P.rules || []).filter(r => r.kind === 'row');
+    const familyOf = i => families.find(f => f.of.includes(ctx.inst[i].t));
+    function besides(f, i, j) {
+      const b = ctx.rotOf(j), out = [];
+      if (!b.front) return out;
+      const flat = b.front[0] === 0, turns = P.types[ctx.inst[i].t].rots;
+      const turned = (fx, fy) => turns.findIndex(a => a.front && a.front[0] === fx && a.front[1] === fy && a.w === b.w && a.h === b.h);
+      const r = turned(b.front[0], b.front[1]), step = (flat ? b.w : b.h) + f.space;
+      if (r >= 0) for (const by of [step, -step]) out.push([X[j] + (flat ? by : 0), Y[j] + (flat ? 0 : by), r]);
+      const q = f.gap === 0 ? turned(-b.front[0], -b.front[1]) : -1;
+      if (q >= 0) out.push([X[j] - b.front[0] * b.w, Y[j] - b.front[1] * b.h, q]);
+      return out;
+    }
+    const matesOf = (f, i) => { const all = []; for (let j = 0; j < n; j++) if (j !== i && PL[j] && f.of.includes(ctx.inst[j].t)) all.push(j); return all; };
+    function joinRow() {
+      const f = pick(families), mine = movable.filter(i => f.of.includes(ctx.inst[i].t));
+      if (!mine.length) return false;
+      const i = pick(mine), all = matesOf(f, i);
+      if (!all.length) return false;
+      const at = besides(f, i, pick(all));
+      if (!at.length) return false;
+      const [x, y, r] = pick(at);
+      return relocate(i, x, y, r);
+    }
+    // a whole row moves together: a few squares, or to anywhere on the floor
+    function shiftRow() {
+      const f = pick(families), mine = movable.filter(i => f.of.includes(ctx.inst[i].t));
+      if (mine.length < 2) return false;
+      const row = [pick(mine)];
+      for (let q = 0; q < row.length; q++) for (const j of mine) if (!row.includes(j) && inRow(ctx, row[q], j, f.gap)) row.push(j);
+      if (row.length < 2) return false;
+      const far = Math.random() < 0.35, dx = far ? rnd(cols) - X[row[0]] : rnd(7) - 3, dy = far ? rnd(rows) - Y[row[0]] : rnd(7) - 3;
+      if (!dx && !dy) return false;
+      const was = row.map(i => [i, X[i], Y[i], R[i]]), put = [];
+      for (const i of row) ctx.stamp(i, -1);
+      let ok = true;
+      for (const i of row) {
+        if (!ctx.fits(i, X[i] + dx, Y[i] + dy, R[i])) { ok = false; break; }
+        X[i] += dx; Y[i] += dy; ctx.stamp(i, i); put.push(i);
+      }
+      if (ok && ctx.allAccessOK()) { lastUndo = was; return true; }
+      for (const i of put) ctx.stamp(i, -1);
+      for (const e of was) { X[e[0]] = e[1]; Y[e[0]] = e[2]; }
+      for (const e of was) ctx.stamp(e[0], e[0]);
+      return false;
+    }
     function randomMove() {
       if (!movable.length) return false;
+      if (families.length) { const q = Math.random(); if (q < 0.2 ? joinRow() : q < 0.35 && shiftRow()) return true; }
       const m = Math.random();
       if (m < 0.18 && movable.length > 1) {
         for (let t = 0; t < 6; t++) {
@@ -1190,6 +1261,9 @@ function CORE() {
       return false;
     }
     function placeOne(i) {
+      // beside one of its kind that is already out, if it can be
+      const f = families.length && familyOf(i);
+      if (f && Math.random() < 0.85) for (const j of matesOf(f, i)) for (const [x, y, r] of besides(f, i, j)) if (tryPut(i, x, y, r)) return true;
       const nr = nrots(i);
       if (isCon[i]) {
         const A = ctx.anchors(ctx.inst[i].t);
@@ -1352,5 +1426,5 @@ function CORE() {
     }
     return { results: uniq.slice(0, 3), fails, goal };
   }
-  return { UNREACH, buildRots, makeCtx, validate, evaluate, pathsFrom, optimise, legsOf, walkModel, trueDist, dial, agentValid, reachCheck, spaceEval, largestRect, measureJobs, jobEval, ruleCheck, addAreas, areaShift };
+  return { UNREACH, buildRots, makeCtx, validate, evaluate, pathsFrom, optimise, legsOf, walkModel, trueDist, dial, agentValid, reachCheck, spaceEval, largestRect, measureJobs, jobEval, ruleCheck, rowCount, addAreas, areaShift };
 }

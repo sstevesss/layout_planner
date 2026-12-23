@@ -516,6 +516,7 @@ body.traffic #selTools .b span{display:inline}
         <select id="mayMove" style="flex:1;min-width:0"><option value="0">Anything</option><option value="1">At most 1 thing</option><option value="2">At most 2 things</option><option value="3">At most 3 things</option><option value="5">At most 5 things</option></select>
       </div>
       <label class="small" id="gapRow" style="display:flex;gap:6px;align-items:center;margin-bottom:8px;cursor:pointer"><input type="checkbox" id="keepGaps" checked style="margin:0"><span id="gapSays"></span></label>
+      <label class="small" id="rowRow" style="display:flex;gap:6px;align-items:center;margin-bottom:8px;cursor:pointer"><input type="checkbox" id="keepRows" checked style="margin:0">Line up racking, bays and benches in rows</label>
       <div class="small muted hidden" id="goodsHint" style="margin-bottom:8px">No floor is set aside for goods in and out. <button type="button" class="link" id="addGoods">Add some</button></div>
       <div class="adv">
         <div class="row"><span class="muted">Effort</span>
@@ -1719,12 +1720,35 @@ function CORE() {
     const dx = Math.max(0, ax0 - bx1, bx0 - ax1), dy = Math.max(0, ay0 - by1, by0 - ay1);
     return Math.sqrt(dx * dx + dy * dy);
   }
+  // For a search only: do i and j stand in one row? Turned the same way, fronts in line and no more than `gap` between them, or back to back
+  function inRow(ctx, i, j, gap) {
+    const a = ctx.rotOf(i), b = ctx.rotOf(j), dx = ctx.X[j] - ctx.X[i], dy = ctx.Y[j] - ctx.Y[i];
+    if (!a.front || !b.front || a.w !== b.w || a.h !== b.h) return false;
+    const flat = a.front[0] === 0;   // it faces up or down the drawing, so its row runs across
+    const along = flat ? dx : dy, off = flat ? dy : dx, long = flat ? a.w : a.h, deep = flat ? a.h : a.w;
+    if (a.front.join() === b.front.join()) return off === 0 && Math.abs(along) >= long && Math.abs(along) - long <= gap;
+    // backs touching: j is behind i, which faces the other way
+    return gap === 0 && along === 0 && a.front[0] === -b.front[0] && a.front[1] === -b.front[1] && off === -deep * (flat ? a.front[1] : a.front[0]);
+  }
+  // how many separate rows a family stands in
+  function rowCount(ctx, ids, gap) {
+    const up = ids.map((_, k) => k), root = k => { while (up[k] !== k) k = up[k] = up[up[k]]; return k; };
+    let n = ids.length;
+    for (let p = 0; p < ids.length; p++) for (let q = p + 1; q < ids.length; q++) if (inRow(ctx, ids[p], ids[q], gap)) { const u = root(p), v = root(q); if (u !== v) { up[u] = v; n--; } }
+    return n;
+  }
   // Returns total violation (cells) and per-rule status
   function ruleCheck(ctx, byPlaced, detail) {
     const rules = ctx.P.rules || [];
     let viol = 0, broken = 0;
     const status = detail ? [] : null;
     for (const r of rules) {
+      if (r.kind === 'row') {
+        const ids = r.of.flatMap(t => byPlaced[t] || []);
+        if (ids.length > 1) viol += r.w * (rowCount(ctx, ids, r.gap) - 1);
+        if (detail) status.push({ na: true });
+        continue;
+      }
       if (r.kind === 'pull') {   // towards the nearest of several kinds, for a search only
         const to = r.to.flatMap(t => byPlaced[t] || []);
         if (to.length) for (const i of byPlaced[r.a] || []) viol += r.w * Math.max(0, Math.min(...to.map(j => gapBetween(ctx, i, j))) - r.d);
@@ -2197,8 +2221,56 @@ function CORE() {
       ctx.stamp(i, i); ctx.stamp(j, j);
       return false;
     }
+    // where i would stand in a row with j: beside it either way, or behind it back to back. [x, y, r] for each
+    const families = (P.rules || []).filter(r => r.kind === 'row');
+    const familyOf = i => families.find(f => f.of.includes(ctx.inst[i].t));
+    function besides(f, i, j) {
+      const b = ctx.rotOf(j), out = [];
+      if (!b.front) return out;
+      const flat = b.front[0] === 0, turns = P.types[ctx.inst[i].t].rots;
+      const turned = (fx, fy) => turns.findIndex(a => a.front && a.front[0] === fx && a.front[1] === fy && a.w === b.w && a.h === b.h);
+      const r = turned(b.front[0], b.front[1]), step = (flat ? b.w : b.h) + f.space;
+      if (r >= 0) for (const by of [step, -step]) out.push([X[j] + (flat ? by : 0), Y[j] + (flat ? 0 : by), r]);
+      const q = f.gap === 0 ? turned(-b.front[0], -b.front[1]) : -1;
+      if (q >= 0) out.push([X[j] - b.front[0] * b.w, Y[j] - b.front[1] * b.h, q]);
+      return out;
+    }
+    const matesOf = (f, i) => { const all = []; for (let j = 0; j < n; j++) if (j !== i && PL[j] && f.of.includes(ctx.inst[j].t)) all.push(j); return all; };
+    function joinRow() {
+      const f = pick(families), mine = movable.filter(i => f.of.includes(ctx.inst[i].t));
+      if (!mine.length) return false;
+      const i = pick(mine), all = matesOf(f, i);
+      if (!all.length) return false;
+      const at = besides(f, i, pick(all));
+      if (!at.length) return false;
+      const [x, y, r] = pick(at);
+      return relocate(i, x, y, r);
+    }
+    // a whole row moves together: a few squares, or to anywhere on the floor
+    function shiftRow() {
+      const f = pick(families), mine = movable.filter(i => f.of.includes(ctx.inst[i].t));
+      if (mine.length < 2) return false;
+      const row = [pick(mine)];
+      for (let q = 0; q < row.length; q++) for (const j of mine) if (!row.includes(j) && inRow(ctx, row[q], j, f.gap)) row.push(j);
+      if (row.length < 2) return false;
+      const far = Math.random() < 0.35, dx = far ? rnd(cols) - X[row[0]] : rnd(7) - 3, dy = far ? rnd(rows) - Y[row[0]] : rnd(7) - 3;
+      if (!dx && !dy) return false;
+      const was = row.map(i => [i, X[i], Y[i], R[i]]), put = [];
+      for (const i of row) ctx.stamp(i, -1);
+      let ok = true;
+      for (const i of row) {
+        if (!ctx.fits(i, X[i] + dx, Y[i] + dy, R[i])) { ok = false; break; }
+        X[i] += dx; Y[i] += dy; ctx.stamp(i, i); put.push(i);
+      }
+      if (ok && ctx.allAccessOK()) { lastUndo = was; return true; }
+      for (const i of put) ctx.stamp(i, -1);
+      for (const e of was) { X[e[0]] = e[1]; Y[e[0]] = e[2]; }
+      for (const e of was) ctx.stamp(e[0], e[0]);
+      return false;
+    }
     function randomMove() {
       if (!movable.length) return false;
+      if (families.length) { const q = Math.random(); if (q < 0.2 ? joinRow() : q < 0.35 && shiftRow()) return true; }
       const m = Math.random();
       if (m < 0.18 && movable.length > 1) {
         for (let t = 0; t < 6; t++) {
@@ -2234,6 +2306,9 @@ function CORE() {
       return false;
     }
     function placeOne(i) {
+      // beside one of its kind that is already out, if it can be
+      const f = families.length && familyOf(i);
+      if (f && Math.random() < 0.85) for (const j of matesOf(f, i)) for (const [x, y, r] of besides(f, i, j)) if (tryPut(i, x, y, r)) return true;
       const nr = nrots(i);
       if (isCon[i]) {
         const A = ctx.anchors(ctx.inst[i].t);
@@ -2396,7 +2471,7 @@ function CORE() {
     }
     return { results: uniq.slice(0, 3), fails, goal };
   }
-  return { UNREACH, buildRots, makeCtx, validate, evaluate, pathsFrom, optimise, legsOf, walkModel, trueDist, dial, agentValid, reachCheck, spaceEval, largestRect, measureJobs, jobEval, ruleCheck, addAreas, areaShift };
+  return { UNREACH, buildRots, makeCtx, validate, evaluate, pathsFrom, optimise, legsOf, walkModel, trueDist, dial, agentValid, reachCheck, spaceEval, largestRect, measureJobs, jobEval, ruleCheck, rowCount, addAreas, areaShift };
 }
 /* ===================== WHERE THINGS GO, AND WHAT IS IN THE WAY =====================
    Like CORE, self-contained: its source is also used in the Web Worker. Everything here gives the same answer
@@ -3146,6 +3221,7 @@ function serialize(...a) {
     ...o.settings,
     ...(state.settings.view === 'traffic' ? { view: 'traffic' } : {}),
     ...(state.settings.gaps === false ? { gaps: false } : {}),
+    ...(state.settings.rows === false ? { rows: false } : {}),
     ...(state.settings.safeSkip?.length ? { safeSkip: state.settings.safeSkip } : {}),
     strictDrops: !!state.settings.strictDrops,
     snap: state.settings.snap !== false,
@@ -3220,6 +3296,7 @@ function deserialize(o) {
     ...s.settings,
     ...(o.settings?.view === 'traffic' ? { view: 'traffic' } : {}),
     ...(o.settings?.gaps === false ? { gaps: false } : {}),
+    ...(o.settings?.rows === false ? { rows: false } : {}),
     ...(Array.isArray(o.settings?.safeSkip) ? { safeSkip: o.settings.safeSkip.filter(k => typeof k === 'string').slice(0, 20) } : {}),
     strictDrops: !!o.settings?.strictDrops,
     snap: o.settings?.snap !== false,
@@ -4751,10 +4828,10 @@ function startOptimiseBase() {
       pool.push(...res.results.filter(r => noWorse(r, goal, baseline)));
       // one search can be unlucky, or leave a bay with no way to it: look again, unless each look is slow
       const quick = performance.now() - t0 < 15000, most = pool.length ? 8 : found ? 5 : 2;
-      if (++looks < most && quick && (!pool.length || Math.min(...pool.map(r => cutOffCount(r, ids))) > 0)) return search();
+      if (++looks < most && quick && (!pool.length || performance.now() - t0 < 1500 || Math.min(...pool.map(r => cutOffCount(r, ids))) > 0)) return search();   // a quick one has time for several looks
       // first the walking room goes, then the clear floor inside the doors
       if (!pool.length) { tight = tight || (found ? 'worse' : 'full'); dropGaps(P); P.keepWalksClear = true; looks = 0; found = false; return search(); }
-      res.results = looks > 1 ? bestOf(pool, goal, ids) : pool;
+      res.results = looks > 1 ? bestOf(pool, goal, ids, 0.5 * totalF, P, ROW_PULL[goal === 'space' ? 1 : 0] * ruleW) : pool;
     }
     if (res.results.length && !temp.length) return tidyUp(P, res, { ids, goal, baseline, again, params: { zoneW, ruleW, lambda: 0.5 * totalF } }, show, fail);
     show(res);
@@ -4853,7 +4930,7 @@ function searchStamp() {
     state.jobs.map(j => [j.steps, +j.freq || 0, !!j.loop]),
     trafficNow().routes.map(r => [r.pts, r.width]), keptAreas().map(a => [a.x, a.y, a.w, a.h]),
     (state.rules || []).map(r => [r.a, r.b, r.kind, +r.dist]),
-    +s.aisle || 0, !!s.diagonal, +s.walkwayLevel || 0, s.goal || 'auto', +s.moveWeight || 0, staged, leftOut(), ui.mayMove, s.gaps !== false,
+    +s.aisle || 0, !!s.diagonal, +s.walkwayLevel || 0, s.goal || 'auto', +s.moveWeight || 0, staged, leftOut(), ui.mayMove, s.gaps !== false, s.rows !== false,
     state.instances.map(i => {
       const fixed = i.pinned || (typeById(i.typeId) || {}).placement === 'wall';
       return [i.id, i.typeId, !!i.pinned, !staged && !!i.placed, fixed && i.placed ? [i.x, i.y, i.r] : 0];
@@ -4938,7 +5015,7 @@ function renderResults() {
   if (shown.unmet) h += '<div class="d-banner">No layout keeps every exclusion zone off the walkways, so check these.</div>';
   if (R.list.length) h += `<div class="small muted" style="margin-top:10px">${R.list.length} option${R.list.length > 1 ? 's' : ''} found in ${R.secs}s · goal: ${GOALS[R.goal]}${R.few ? ` · moving at most ${thingsWord(R.few.limit)}` : ''}${noBase ? ' · set out a complete current layout to see a before/after comparison' : ''}</div>`;
   if (R.list.length && !stale) h += assumedNote(R);
-  if (R.fails.length) h += `<div class="small bad">Some searches couldn’t fit everything (${esc(R.fails[0])}).</div>`;
+  if (R.fails.length) h += `<div class="small muted">Some tries ran out of room for ${esc(R.fails[0])}. The options here have everything in.</div>`;
   const off = stale ? 'disabled' : '';
   shown.cards.forEach((c, i) => {
     h += `<div class="res ${stale ? 'stale' : ''} ${ui.preview && ui.preview.kind === 'opt' && ui.preview.idx === i ? 'on' : ''}"><div class="t"><span>Option ${i + 1}</span><span>${c.head}</span></div>
@@ -5519,7 +5596,7 @@ function searchFew({ goal, baseline, zoneW, ruleW, totalF }) {
   const wrong = errorsOf(checkLayout()).length;
   const finish = res => {
     stopWorker();
-    const list = res.results.filter(r => {
+    const list = res.results.filter(r => wrong || noWorse(r, goal, baseline)).filter(r => {
       const map = {};
       ids.forEach((id, k) => { if (r.PL[k]) map[id] = { x: r.X[k], y: r.Y[k], r: r.R[k] }; });
       return errorsOf(checkLayout(map)).length <= wrong;
@@ -5601,6 +5678,7 @@ function drawWas() {
   }
   g.restore();
 }
+$('#keepRows').onchange = e => { pushUndo(); if (e.target.checked) delete state.settings.rows; else state.settings.rows = false; autosave(); syncStale(); updateUndoBtns(); };
 $('#keepGaps').onchange = e => { pushUndo(); if (e.target.checked) delete state.settings.gaps; else state.settings.gaps = false; autosave(); syncStale(); updateUndoBtns(); };
 $('#mayMove').onchange = e => { ui.mayMove = +e.target.value; renderOptSummary(); syncStale(); };
 /* ===================== SUGGESTIONS PEOPLE WOULD BELIEVE =====================
@@ -5608,6 +5686,52 @@ $('#mayMove').onchange = e => { ui.mayMove = +e.target.value; renderOptSummary()
    at or drive in, as wide as the walkways they set in step 1, and each option says what it assumed and what is wrong with it. */
 const gapsOn = () => state.settings.gaps !== false && +state.settings.aisle > 0;
 // Something worked at or driven into that stands on the floor. Racks and shelves go side by side, and so do bins and pallets
+// Things that stand in rows when there are two or more of the same size. Storage goes side by side or back to back, with an aisle
+// in front; bays, benches and machines line up with room between them
+const STORED = ['rack', 'shelf', 'cupboard', 'cab', 'timber', 'partscage'], LINED = ['servicebay', 'bench', 'table', 'ute', 'truck', 'machine'];
+const ROW_PULL = [0.4, 0.2];   // how much one row fewer is worth: for walking or both, and for open space
+const rowsOn = () => state.settings.rows !== false;
+// things people drew themselves have no library key, so they go by their name
+const rowKind = t => t.libraryKey || (/\b(racks?|racking|shelf|shelves|shelving)\b/i.test(t.name) ? 'rack' : /\b(work)?bench(es)?\b/i.test(t.name) ? 'bench' : /\bbays?\b/i.test(t.name) ? 'servicebay' : '');
+const goesInRow = t => t.placement !== 'wall' && !t.fill && (STORED.includes(rowKind(t)) || LINED.includes(rowKind(t)));
+// which way a turned shape faces: the side it is used from, or is driven in at. Null when it has no one side
+function facing(t, ro) {
+  const cells = rowKind(t) === 'servicebay' && (ro.room || []).length ? ro.room || [] : ro.access.filter(([x, y]) => x < 0 || y < 0 || x >= ro.w || y >= ro.h);
+  const n = { '0,-1': 0, '0,1': 0, '-1,0': 0, '1,0': 0 };
+  for (const [x, y] of cells) { if (y < 0) n['0,-1']++; if (y >= ro.h) n['0,1']++; if (x < 0) n['-1,0']++; if (x >= ro.w) n['1,0']++; }
+  const [a, b] = Object.entries(n).sort((p, q) => q[1] - p[1]);
+  // used from any side: along its length, so that a row is still a row
+  if (!a[1] || a[1] === b[1]) return ro.w >= ro.h ? [0, 1] : [1, 0];
+  return a[0].split(',').map(Number);
+}
+// the same kind and the same size: [{ of: [type numbers], stored }]
+function rowFamilies() {
+  const by = new Map();
+  state.types.forEach((t, i) => {
+    if (!goesInRow(t)) return;
+    const ro = getRots(t)[0], key = rowKind(t) + '|' + [ro.w, ro.h].sort((a, b) => a - b).join('x');
+    by.set(key, (by.get(key) || []).concat(i));
+  });
+  return [...by.values()].filter(of => state.instances.filter(i => of.some(k => state.types[k].id === i.typeId)).length > 1).map(of => ({ of, stored: STORED.includes(rowKind(state.types[of[0]])) }));
+}
+// for the search only, as rules that are drawn towards and never reported as not met
+function addRowRules(P) {
+  if (!rowsOn()) return;
+  const k = gapsOn() ? walkK() : 0;
+  for (const { of, stored } of rowFamilies()) {
+    for (const i of of) P.types[i] = { ...P.types[i], rots: P.types[i].rots.map(ro => ({ ...ro, front: facing(state.types[i], ro) })) };
+    const own = cleanClear(state.types[of[0]].clear), side = own ? Math.max(own.left || 0, own.right || 0) / state.grid.cellSize : 0;
+    const space = stored ? 0 : Math.max(k, Math.ceil(side - 1e-9));
+    P.rules = (P.rules || []).concat({ kind: 'row', of, gap: stored ? 0 : space + 1, space, w: ROW_PULL[resolveGoal() === 'space' ? 1 : 0] });
+  }
+}
+// rows in an option beyond one for each family
+function extraRows(P, r) {
+  const rows = (P.rules || []).filter(x => x.kind === 'row');
+  if (!rows.length) return 0;
+  const ctx = { X: r.X, Y: r.Y, rotOf: i => P.types[P.instances[i].t].rots[r.R[i]] };
+  return rows.reduce((s, x) => { const ids = P.instances.flatMap((it, i) => (r.PL[i] && x.of.includes(it.t) ? [i] : [])); return s + Math.max(0, core.rowCount(ctx, ids, x.gap) - 1); }, 0);
+}
 const wantsGap = t => t.placement !== 'wall' && t.placement !== 'attached' && t.layer !== 'building' && !(t.wall || []).length && !t.fill
   && ((t.access || []).length > 0 || t.cells.length * state.grid.cellSize ** 2 >= 4);
 // the squares within k of a shape
@@ -5619,9 +5743,16 @@ function ringOf(cells, k) {
   }
   return [...out.values()];
 }
+// the squares in front, as deep as the walkways are wide
+function aisleOf(ro, [fx, fy], k) {
+  const out = [];
+  for (let n = 1; n <= k; n++) for (let c = 0; c < (fx ? ro.h : ro.w); c++) out.push(fx ? [fx > 0 ? ro.w - 1 + n : -n, c] : [c, fy > 0 ? ro.h - 1 + n : -n]);
+  return out;
+}
 // for the search only: a layout someone drew with things closer together is still measured as it is
 function addGaps(P) {
   keepIndoors(P);
+  addRowRules(P);
   addGoodsPull(P);
   if (!gapsOn()) return;
   const k = walkK(), cs = state.grid.cellSize;
@@ -5629,7 +5760,9 @@ function addGaps(P) {
   const close = new Set((state.rules || []).filter(r => r.kind === 'near' && +r.dist < 2 * k * cs).flatMap(r => [r.a, r.b]));
   state.types.forEach((t, i) => {
     if (bigDoor(t)) P.types[i] = { ...P.types[i], rots: P.types[i].rots.map(ro => ({ ...ro, gap: wayIn(ro) })) };
-    if (wantsGap(t) && !close.has(t.id)) P.types[i] = { ...P.types[i], rots: P.types[i].rots.map(ro => ({ ...ro, gap: ringOf(ro.cells, k) })) };
+    // storage only needs its aisle in front, or two racks could never stand side by side
+    if (rowsOn() && STORED.includes(rowKind(t)) && !(t.wall || []).length && t.placement !== 'wall' && !close.has(t.id)) P.types[i] = { ...P.types[i], rots: P.types[i].rots.map(ro => ({ ...ro, gap: aisleOf(ro, facing(t, ro), k) })) };
+    else if (wantsGap(t) && !close.has(t.id)) P.types[i] = { ...P.types[i], rots: P.types[i].rots.map(ro => ({ ...ro, gap: ringOf(ro.cells, k) })) };
   });
   P.gaps = P.types.some(t => t.rots.some(r => r.gap));
 }
@@ -5756,9 +5889,9 @@ function tidyUp(P, res, { ids, goal, baseline, again, params }, show, fail) {
   addGaps(now);
   now.gapHome = true;
   const finish = small => {
-    const best = bestOf([...res.results, ...small, ...again], goal, ids, lambda);
+    const best = bestOf([...res.results, ...small, ...again], goal, ids, lambda, P, ROW_PULL[goal === 'space' ? 1 : 0] * params.ruleW);
     const from = { ...P, instances: P.instances.map((it, i) => ({ ...it, x: best[0].X[i], y: best[0].Y[i], r: best[0].R[i], placed: !!best[0].PL[i] })), params: { ...params, limit: 4, ms: 3000, goal }, gapHome: true };
-    fewRun(from, 'Tidying up the best one…', more => show({ ...res, results: bestOf([...best, ...more.filter(clean)], goal, ids, lambda) }), fail);
+    fewRun(from, 'Tidying up the best one…', more => show({ ...res, results: bestOf([...best, ...more.filter(clean)], goal, ids, lambda, P, ROW_PULL[goal === 'space' ? 1 : 0] * params.ruleW) }), fail);
   };
   if (!same || !state.instances.some(i => i.placed)) return finish([]);
   fewRun(now, 'Trying small changes to what you have…', list => finish(list.filter(clean)), fail);
@@ -5768,11 +5901,11 @@ const cutOffCount = (r, ids) => (cutOff(optionMap(r, ids)) || []).length;
 // options with everything reachable come first. With a goal they came from several searches, so then by that; otherwise in the search's own order
 // how far the goods spaces are from a door they could come through, in metres, all together
 const goodsWay = (r, ids) => goodsFar(optionMap(r, ids), 0).reduce((s, x) => s + x[1], 0);
-function bestOf(all, goal, ids, lambda = 0) {
+function bestOf(all, goal, ids, lambda = 0, P = null, rowW = 0) {
   // moving goods in to the racking only takes that walk out of the count, so options that do it are left out when others don't
   const way = all.map(r => goodsWay(r, ids)), near = Math.min(...way) + 2, list = all.filter((r, i) => way[i] <= near);
   const score = r => (goal === 'space' ? -r.space.largest.area : goal === 'balanced' ? r.cost + lambda * ((r.space.exposed || 0) - r.space.largest.area) : r.cost), seen = new Set();
-  return list.map((r, i) => ({ r, i, n: cutOffCount(r, ids), b: (r.broken || 0) + (r.outside || 0), s: score(r) })).sort((a, b) => a.n - b.n || a.b - b.b || a.s - b.s || a.i - b.i).map(x => x.r)
+  return list.map((r, i) => ({ r, i, n: cutOffCount(r, ids), b: (r.broken || 0) + (r.outside || 0), s: score(r) + (P ? rowW * extraRows(P, r) : 0) })).sort((a, b) => a.n - b.n || a.b - b.b || a.s - b.s || a.i - b.i).map(x => x.r)
     .filter(r => { const key = [r.X, r.Y, r.R].map(a => Array.from(a).join()).join('|'); return !seen.has(key) && seen.add(key); }).slice(0, 3);
 }
 function assumedNote(R) {
@@ -5781,13 +5914,16 @@ function assumedNote(R) {
   const said = R.gaps ? `These leave ${gap} round everything they move that people work at or drive in. What stays put keeps the room it has now.` : R.gapsDropped ? `${R.gapsDropped === 'full' ? `There was no room to leave ${gap} round everything` : `Leaving ${gap} round everything gave nothing better than you have now`}, so some things are closer together.` : '';
   const walls = state.instances.some(i => i.placed) && walledRooms() ? ' What is inside walls stays in the same room.' : '';
   const few = state.instances.filter(i => i.placed && !i.pinned).length > 2 ? ' These move a lot at once. <button type="button" class="link" id="tryFew">Try moving 2 things</button>' : '';
-  const costs = R.list.map(r => r.cost), first = R.goal === 'walk' && Math.min(...costs) < costs[0] - 1e-6 ? ' Options with a way in for everything come before shorter walking.' : '';
-  return said || few || first || walls ? `<div class="small muted" id="assumed" style="margin-top:6px">${said}${walls}${first}${few}</div>` : '';
+  const lined = rowsOn() && rowFamilies().length ? ' Things of the same kind are lined up where that costs little walking.' : '';
+  const costs = R.list.map(r => r.cost), first = R.goal === 'walk' && Math.min(...costs) < costs[0] - 1e-6 ? ' Options with a way in for everything, or in tidier rows, come before a little less walking.' : '';
+  return said || few || first || walls || lined ? `<div class="small muted" id="assumed" style="margin-top:6px">${said}${lined}${walls}${first}${few}</div>` : '';
 }
 function renderGapChoice() {
   renderGoodsHint();
   const on = +state.settings.aisle > 0;
   $('#gapRow').classList.toggle('hidden', !on);
+  $('#rowRow').classList.toggle('hidden', !rowFamilies().length);
+  $('#keepRows').checked = rowsOn();
   $('#keepGaps').checked = state.settings.gaps !== false;
   $('#gapSays').textContent = `Leave ${fmtM(walkK() * state.grid.cellSize)} m round what people work at or drive in`;
 }

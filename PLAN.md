@@ -340,7 +340,7 @@ After every three or four medium or bigger changes, four fresh testers use the p
 - [x] Each option says which bays can't be driven to from a door, and the ones that can come first
 - [x] Goods in and goods out in the library, pulled towards a door you can drive through, with the way in left open
 - [ ] Improve aims for a clear way to a door during the search, not only checks it afterwards
-- [ ] Bays lined up in a row, facing the same way
+- [x] Bays lined up in a row, facing the same way
 - [ ] An option that adds objects says so first ("adds 4 racks")
 - [ ] A result line on the sheet even when it is a rough draft, and what was assumed
 - [ ] "That is fine here" for a layout problem, such as a vehicle parked behind its own door
@@ -368,7 +368,8 @@ Nobody would let it design the floor yet; all of them would use it to measure, c
 - [x] An arrow at the drive-in end of a service bay; stairs offer to add a storey; a door added from the site asks which sort
 - [x] The Safety box is smaller on short screens; Open this place is at the top; a building's name shows as it is typed
 - [x] Deleting the last of something takes its card away; "stands on its own" is in the check list too; the library picks what was typed; a plain table and cupboard
-- [ ] Racking and benches in rows with an aisle, not scattered (with "bays lined up in a row" above), and a count of pallet positions
+- [x] Racking, bays and benches in rows, not scattered: storage side by side or back to back with an aisle in front, the rest in line with room between; a tick box turns it off
+- [ ] Rows that also line up with each other, with one straight main aisle from the door, and a count of pallet positions
 - [ ] New things added to a floor with a shed go inside it, not round the yard
 - [ ] A painted shed with a gap left for its door is not seen as a room, so its things can still be moved out
 - [ ] A job stop at "any rack", or a share of the picks for each

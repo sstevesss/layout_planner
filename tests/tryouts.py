@@ -294,3 +294,40 @@ def tryouts_small_finds(t):
     p.evaluate("closeModals();openExport()")
     t.ok(p.locator("#exBefore option[value=current]").count() == 0, "a layout is not compared with itself")
     t.same(p.errors, [], "no errors")
+
+
+@check
+def tryouts_rows(t):
+    """The testers' word for the first suggestions was "scattered"."""
+    p = t.page()
+    p.evaluate(FLOOR % "30,24")
+    p.evaluate(BAYS)
+    t.ok(p.is_visible("#rowRow") and p.is_checked("#keepRows"), "lining up is offered, and on")
+    rows = """k=>{const P=prepareSearch(buildP(),false);addRowRules(P);return P.rules.filter(r=>r.kind==='row').map(r=>{const m=resultMap(k),ids=P.ids.flatMap((id,i)=>r.of.includes(P.instances[i].t)&&m[id]?[i]:[]);
+      return core.rowCount({X:P.ids.map(i=>m[i]?.x),Y:P.ids.map(i=>m[i]?.y),rotOf:i=>P.types[P.instances[i].t].rots[m[P.ids[i]].r]},ids,r.gap);});}"""
+    search(p)
+    first = p.evaluate(rows, 0)
+    t.ok(sum(first) <= 6 and max(first) <= 3, f"10 things of three kinds stand in {first} rows")
+    t.ok("lined up" in p.inner_text("#assumed"), "and it says so")
+    t.ok("not met" not in p.inner_text("#results"), "a row is not reported as a rule")
+    p.uncheck("#keepRows")
+    saved = p.evaluate("JSON.stringify(serializeProject())")
+    p.evaluate("s=>showState(deserialize(JSON.parse(s)),true)", saved)
+    t.same(p.evaluate("[rowsOn(),(()=>{const P=buildP();addRowRules(P);return P.rules.length;})()]"), [False, 0], "turned off, and that is kept")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def tryouts_racks_back_to_back(t):
+    """Racking that stands on its own could not be put side by side."""
+    p = t.page()
+    p.evaluate(FLOOR % "24,16")
+    p.evaluate("""()=>{const [d]=add('roller',4,.5,1,'rd'),b=nearestWall(typeOf(d),2,14,1);Object.assign(d,{x:b.x,y:b.y,r:b.r,placed:true,pinned:true});add('rack',3,1,6,'rk');typeById('rk').wall=[];typeById('rk').rev=1;
+      let n=0;for(const i of state.instances)if(!i.placed){const at=[[8,6],[20,10],[32,5],[10,20],[24,24],[38,18]][n++];Object.assign(i,{x:at[0],y:at[1],r:n%2,placed:true});}refreshAll();evalNow();goStep(5);}""")
+    search(p)
+    n = p.evaluate("""()=>{const P=prepareSearch(buildP(),false);addGaps(P);return ui.results.list.map(r=>extraRows(P,r)+1);}""")
+    t.ok(n[0] <= 3, f"six scattered racks end up in {n} rows")
+    # an aisle as wide as the walkways in front of every rack
+    t.ok(p.evaluate("""()=>{const its=itemsFor(resultMap(0),false),racks=its.filter(o=>o.t.id==='rk'),on=new Set(its.flatMap(o=>o.ro.cells.map(([x,y])=>(o.x+x)+','+(o.y+y))));
+      return racks.every(o=>aisleOf(o.ro,facing(o.t,o.ro),walkK()).every(([x,y])=>!on.has((o.x+x)+','+(o.y+y))));}"""), "with an aisle in front of each")
+    t.same(p.errors, [], "no errors")

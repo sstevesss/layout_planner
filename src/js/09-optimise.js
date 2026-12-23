@@ -72,10 +72,10 @@ function startOptimiseBase() {
       pool.push(...res.results.filter(r => noWorse(r, goal, baseline)));
       // one search can be unlucky, or leave a bay with no way to it: look again, unless each look is slow
       const quick = performance.now() - t0 < 15000, most = pool.length ? 8 : found ? 5 : 2;
-      if (++looks < most && quick && (!pool.length || Math.min(...pool.map(r => cutOffCount(r, ids))) > 0)) return search();
+      if (++looks < most && quick && (!pool.length || performance.now() - t0 < 1500 || Math.min(...pool.map(r => cutOffCount(r, ids))) > 0)) return search();   // a quick one has time for several looks
       // first the walking room goes, then the clear floor inside the doors
       if (!pool.length) { tight = tight || (found ? 'worse' : 'full'); dropGaps(P); P.keepWalksClear = true; looks = 0; found = false; return search(); }
-      res.results = looks > 1 ? bestOf(pool, goal, ids) : pool;
+      res.results = looks > 1 ? bestOf(pool, goal, ids, 0.5 * totalF, P, ROW_PULL[goal === 'space' ? 1 : 0] * ruleW) : pool;
     }
     if (res.results.length && !temp.length) return tidyUp(P, res, { ids, goal, baseline, again, params: { zoneW, ruleW, lambda: 0.5 * totalF } }, show, fail);
     show(res);
@@ -174,7 +174,7 @@ function searchStamp() {
     state.jobs.map(j => [j.steps, +j.freq || 0, !!j.loop]),
     trafficNow().routes.map(r => [r.pts, r.width]), keptAreas().map(a => [a.x, a.y, a.w, a.h]),
     (state.rules || []).map(r => [r.a, r.b, r.kind, +r.dist]),
-    +s.aisle || 0, !!s.diagonal, +s.walkwayLevel || 0, s.goal || 'auto', +s.moveWeight || 0, staged, leftOut(), ui.mayMove, s.gaps !== false,
+    +s.aisle || 0, !!s.diagonal, +s.walkwayLevel || 0, s.goal || 'auto', +s.moveWeight || 0, staged, leftOut(), ui.mayMove, s.gaps !== false, s.rows !== false,
     state.instances.map(i => {
       const fixed = i.pinned || (typeById(i.typeId) || {}).placement === 'wall';
       return [i.id, i.typeId, !!i.pinned, !staged && !!i.placed, fixed && i.placed ? [i.x, i.y, i.r] : 0];
@@ -259,7 +259,7 @@ function renderResults() {
   if (shown.unmet) h += '<div class="d-banner">No layout keeps every exclusion zone off the walkways, so check these.</div>';
   if (R.list.length) h += `<div class="small muted" style="margin-top:10px">${R.list.length} option${R.list.length > 1 ? 's' : ''} found in ${R.secs}s · goal: ${GOALS[R.goal]}${R.few ? ` · moving at most ${thingsWord(R.few.limit)}` : ''}${noBase ? ' · set out a complete current layout to see a before/after comparison' : ''}</div>`;
   if (R.list.length && !stale) h += assumedNote(R);
-  if (R.fails.length) h += `<div class="small bad">Some searches couldn’t fit everything (${esc(R.fails[0])}).</div>`;
+  if (R.fails.length) h += `<div class="small muted">Some tries ran out of room for ${esc(R.fails[0])}. The options here have everything in.</div>`;
   const off = stale ? 'disabled' : '';
   shown.cards.forEach((c, i) => {
     h += `<div class="res ${stale ? 'stale' : ''} ${ui.preview && ui.preview.kind === 'opt' && ui.preview.idx === i ? 'on' : ''}"><div class="t"><span>Option ${i + 1}</span><span>${c.head}</span></div>
