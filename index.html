@@ -10190,7 +10190,7 @@ function wireJobs() {
     }
     if (ui.picking?.box && !typing && !e.ctrlKey && !e.metaKey) {
       if (e.key.startsWith('Arrow')) return stop(), boxKey(e);
-      if (e.key === 'Enter' && ui.picking.box.a) return stop(), boxDone();
+      if (e.key === 'Enter' && ui.picking.box.a && !e.target.closest('#pickDone,#pickUndo')) return stop(), boxDone();
     }
     const sel = ui.stepSel, j = sel && jobById(sel.jobId);
     if (j && !typing && e.target.closest('#jobs') && !e.ctrlKey && !e.metaKey) {
