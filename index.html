@@ -121,6 +121,7 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 #previewBanner.part{background:var(--warnbg);border-color:var(--warnline)}
 #persistent .row{margin-top:8px}#persistent .btn{color:var(--ink)}#persistent p{margin:0 0 6px}
 #previewBanner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 9px 8px 16px;border-radius:14px;background:var(--plate);border:1px solid var(--on)}
+#placeBar{display:flex;align-items:center;gap:10px;padding:5px 12px 5px 6px;border-radius:14px;background:var(--plate);border:1px solid var(--line)}
 /* it takes the toolbar's place, so the floor keeps its size */
 #previewBanner:not(.hidden){min-height:50px}#previewBanner:not(.hidden)+#toolbar{display:none}
 /* the project was changed in another tab: in the toolbar's place until you choose */
@@ -587,7 +588,7 @@ body.traffic #selTools .b span{display:inline}
         </div>
         <div id="tpSpeed" class="form"><label for="tpSpeedValue">Speed</label><span class="row"><input type="number" id="tpSpeedValue" min="1" max="99" step="1"><select id="tpSpeedUnit" aria-label="Speed unit"><option value="kmh">km/h</option><option value="mph">mph</option></select></span></div>
         <div id="tpTurn" class="btnrow"><button class="btn sm" id="tpTurnBtn" type="button"><svg class="ic"><use href="#i-rotate"/></svg>Turn the arrow</button></div>
-        <div id="tpSelActs" class="btnrow"><button class="btn sm" id="tpAddPoint" type="button">Add a point</button><button class="btn sm" id="tpRemovePoint" type="button">Remove point</button><button class="btn sm danger" id="tpDelete" type="button">Delete</button><button class="btn sm" id="tpDeselect" type="button">Deselect</button></div>
+        <div id="tpSelActs" class="btnrow"><button class="btn sm" id="tpOpen" type="button" title="Go inside and lay it out as a floor of its own">Open this place</button><button class="btn sm" id="tpAddPoint" type="button">Add a point</button><button class="btn sm" id="tpRemovePoint" type="button">Remove point</button><button class="btn sm danger" id="tpDelete" type="button">Delete</button><button class="btn sm" id="tpDeselect" type="button">Deselect</button></div>
       </section>
       <section data-tstep="2 3 4 6">
         <h2>Things to look at <span class="muted" id="tpLookCount"></span></h2>
@@ -637,6 +638,7 @@ body.traffic #selTools .b span{display:inline}
     <div id="pickBar" class="hidden"><span id="pickText" role="status"></span><div class="spacer"></div><button class="btn" id="pickArea" type="button" aria-pressed="false" title="Drag a box where the work is, and use it as the stop"><svg class="ic"><use href="#i-plus"/></svg>New work area</button><button class="btn" id="pickUndo" type="button">Undo last</button><button class="btn primary" id="pickDone" type="button">Done</button></div>
     <div id="tabBar" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="tabText"></span><div class="spacer"></div><button class="btn" id="tabUse" type="button">Use that version</button><button class="btn primary" id="tabCopy" type="button">Keep mine as a copy</button></div>
     <div id="placeNote" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="placeNoteText"></span><div class="spacer"></div><button class="btn sm" id="placeRoom" type="button" title="Move one or two other things so it fits. Undo puts them back">Make room</button><button class="btn sm" id="placeByHand" type="button">Place it by hand</button><button class="iconbtn" id="placeNoteClose" type="button" aria-label="Close this note" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div id="placeBar" class="hidden"><button class="btn" id="placeBack" type="button"><svg class="ic"><use href="#i-left"/></svg>Back to the site</button><b id="placeWhere"></b></div>
     <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button><div id="pvChanges" tabindex="0" role="region" aria-label="Changed since this layout was saved"></div></div>
     <div id="toolbar" class="plate">
       <div class="seg" id="modeSeg"><button data-mode="arrange" type="button" title="Select, drag and turn objects"><svg class="ic"><use href="#i-move"/></svg><span>Move objects</span></button><button data-mode="paint" type="button" title="Paint floor, walls and walkways"><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button><button data-mode="measure" type="button" title="Measure a distance"><svg class="ic"><use href="#i-ruler"/></svg><span>Measure</span></button></div>
@@ -1613,7 +1615,8 @@ function CORE() {
   function spaceEval(ctx, wm, rc, detail) {
     const { cols, rows, N, n, PL, occ, dcnt, placeable, zl } = ctx;
     const clear = new Uint8Array(N);
-    for (let c = 0; c < N; c++) clear[c] = placeable[c] && occ[c] === -1 && !dcnt[c] ? 1 : 0;
+    const kept = ctx.P.keptClear;   // squares under vehicle routes and kept areas: things may stand there, but it is not open space
+    for (let c = 0; c < N; c++) clear[c] = placeable[c] && occ[c] === -1 && !dcnt[c] && !(kept && kept[c]) ? 1 : 0;
     let exposed = 0;
     for (let i = 0; i < n; i++) {
       if (!PL[i]) continue;
@@ -2034,11 +2037,33 @@ function CORE() {
           const j = dBox[s];
           if (j === a || j === b) continue;
           if (segHits(x0, y0, x1, y1, dBox[s + 1], dBox[s + 2], dBox[s + 3], dBox[s + 4]))
-            v += Math.min(dBox[s + 3] - dBox[s + 1], dBox[s + 4] - dBox[s + 2]) * 19 * M;
+            v += roundBox(x0, y0, x1, y1, dBox[s + 1], dBox[s + 2], dBox[s + 3], dBox[s + 4]) * M;
         }
       }
       memo[key] = v; memo[b * points + a] = v;
       return v;
+    }
+    // The extra walk to get past an exclusion zone: round its nearest corner, or through it at DANGER_X if that is less
+    function roundBox(x0, y0, x1, y1, l, t, r, b) {
+      const len = (ax, ay, bx, by) => { const p = Math.abs(ax - bx), q = Math.abs(ay - by); return p > q ? p + 0.4142 * q : q + 0.4142 * p; };
+      const past = (cx, cy) => len(x0, y0, cx, cy) + len(cx, cy, x1, y1);
+      return Math.min(Math.min(r - l, b - t) * (DANGER_X - 1), Math.min(past(l, t), past(r, t), past(l, b), past(r, b)) - len(x0, y0, x1, y1));
+    }
+    // The largest clear rectangle as it stands, found the same way as in spaceEval
+    const clearMask = new Uint8Array(N);
+    function largestNow() {
+      const { occ, dcnt, placeable } = ctx;
+      for (let c = 0; c < N; c++) clearMask[c] = placeable[c] && occ[c] === -1 && !dcnt[c] ? 1 : 0;
+      for (let i = 0; i < n; i++) {
+        if (!PL[i]) continue;
+        const ro = ctx.rotOf(i);
+        if (!ro.explicit) continue;
+        for (const [dx, dy] of ro.access) {
+          const ax = X[i] + dx, ay = Y[i] + dy;
+          if (ax >= 0 && ay >= 0 && ax < cols && ay < rows) clearMask[ay * cols + ax] = 0;
+        }
+      }
+      return largestRect(clearMask, cols, rows).area;
     }
     const exposedSum = list => { let e = 0; for (const i of list) e += ctx.exposedOf(i); return e; };
     function disruption() { if (!prm.moveWeight) return 0;let m=0;for(let i=0;i<n;i++){const o=P.instances[i];if(o.placed&&PL[i]&&(X[i]!==o.x||Y[i]!==o.y||R[i]!==o.r))m++;}return m*prm.moveWeight; }
@@ -2050,7 +2075,7 @@ function CORE() {
         for (const j of jobs) s += j.freq * jobEval(j.steps, byType, Dm, j.loop).cost;
       }
       if (tidyW && tidyList.length) s += tidyW * exposedSum(tidyList);
-      if (lambda) s += lambda * exposedSum(placedList);
+      if (lambda) s += lambda * (exposedSum(placedList) - largestNow());
       return s;
     }
     // True model: exact walking (weighted), reachability, space
@@ -3134,6 +3159,8 @@ function deserialize(o) {
   const s = deserializeBase(source);
   const traffic = cleanTraffic(o.traffic, s.grid.cols, s.grid.rows);
   if (traffic) s.traffic = traffic;
+  if (o.places) s.places = readPlaces(o.places);
+  if (o.openPlace) s.openPlace = o.openPlace;
   s.settings = {
     ...s.settings,
     ...(o.settings?.view === 'traffic' ? { view: 'traffic' } : {}),
@@ -3185,6 +3212,7 @@ function setBgImage() {
   ui.bgImg = img;
 }
 function loadStateBase(s, opts = {}) {
+  if (!opts.going) takeFloor(s, opts.same);
   state = s;
   rotCache.clear();   // each type's edit count (rev) starts again, so shapes kept from before could be the wrong ones
   applyUiMode();
@@ -3204,6 +3232,7 @@ function loadStateBase(s, opts = {}) {
   if (!opts.keepResults) ui.results = null;
   validateLayout();
   $('#projName').value = state.name;
+  renderPlaceBar();
   if (opts.fit) fitZoom(); else sizeCanvas();
   renderResults();
   refreshAll();
@@ -3211,15 +3240,18 @@ function loadStateBase(s, opts = {}) {
 function loadState(...a) {
   loadingState = true;
   selection.clear();
+  const open = a[0].openPlace;
+  delete a[0].openPlace;
   try {
-    return loadStateBase(...a);
+    loadStateBase(...a);
   } finally {
     loadingState = false;
   }
+  if (open) goFloor(open);   // the place it was left in
 }
 
 function exportJSON() {
-  const blob = new Blob([JSON.stringify(serialize(), null, 1)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(serializeProject(), null, 1)], { type: 'application/json' });
   const a = document.createElement('a');
   const d = new Date(), stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
   a.href = URL.createObjectURL(blob);
@@ -3242,7 +3274,7 @@ function undoEntry() {
     if (!id) { id = 'p' + ++pictureNo; pictureIds.set(src, id); pictures.set(id, src); }
     o.sitePlan.pic = id;
   }
-  return JSON.stringify(o);
+  return JSON.stringify(site.at ? { onFloor: site.at, ...o } : o);
 }
 // forget pictures that no undo or redo entry names, counting those a lesson has set aside
 function prunePictures() {
@@ -3257,6 +3289,7 @@ function pushUndoEntry(entry) { undoStack.push(entry); if (undoStack.length > 60
 function undo() {
   if (!undoStack.length) return toast('Nothing to undo');
   const step = undoStack.pop();
+  if (!goToStep(step)) return updateUndoBtns();
   redoStack.push(reverseEntry(step));
   restoreFrom(step);
   nudgeRun = null;
@@ -4545,9 +4578,11 @@ function startOptimiseBase() {
   const allPlaced = state.instances.every(i => i.placed);
   const baseOK = allPlaced && ev && !ev.invalid.length && !errorsOf(checkLayout()).length;
   const walkOK = baseOK && !ev.blocked && ev.jobs.every(j => j.empty || j.total !== undefined) && ev.jobs.some(j => j.total !== undefined);
+  // open space is compared on the floor the search uses, where vehicle routes and areas are kept clear
+  const spaceNow = baseOK ? openSpace() : null;
   const baseline = {
     walk: walkOK ? ev.total : null, off: walkOK ? ev.offTotal : null, dang: walkOK ? ev.dangTotal : null,
-    clear: baseOK ? ev.space.largest.area : null, dead: baseOK ? ev.space.dead : null, hasWalk: ev ? ev.hasWalk : false,
+    clear: baseOK ? spaceNow.largest.area : null, dead: baseOK ? spaceNow.dead : null, hasWalk: ev ? ev.hasWalk : false,
     out: ev && ev.zoneOut ? ev.zoneOut.length : 0
   };
   const totalF = usable.reduce((s, j) => s + j.freq, 0), cs = state.grid.cellSize, zp = +$('#zonePref').value;
@@ -4567,7 +4602,8 @@ function startOptimiseBase() {
   // "Prefer zone" penalty: an object fully outside its zone costs this many metres of walking per job run.
   // Rules: each cell a rule is out by costs ~10 cells of walking per job run, so rules win unless impossible.
   // Space mode has no walking to compare with, so penalties are set against the space score (cells) instead.
-  const zoneW = goal === 'space' ? zp * 30 : totalF * zp / cs;
+  // Balanced sets them against both, or a bigger clear space would be bought by moving things out of their areas.
+  const zoneW = goal === 'space' ? zp * 30 : totalF * zp / cs + (goal === 'balanced' ? totalF * zp * 1.25 / (cs * cs) : 0);
   const ruleW = goal === 'space' ? 50 : totalF * 10;
   if (ui.mayMove) { clearNone(); return searchFew({ goal, baseline, zoneW, ruleW, totalF }); }
   const effort = ui.effortOnce || $('#effort').value;
@@ -4705,7 +4741,7 @@ function resultLines(r, R) {
   if (r.unreach) {
     lines.push(`<span class="bad">${r.unreachObjs ? `can’t reach ${r.unreachObjs} object${r.unreachObjs > 1 ? 's' : ''}` : `${r.unreach} blocked leg${r.unreach > 1 ? 's' : ''}`}</span>`);
   }
-  if (walkGoal) {
+  if (walkGoal || (B.walk != null && !r.blocked)) {
     const bits = [chg(r.cost, B.walk, 'walking'), B.hasWalk ? chg(r.off, B.off, 'off walkway') : ''].filter(Boolean);
     if (bits.length) lines.push(bits.join(' · ') + (B.walk != null ? ` <span class="muted">compared with before the search</span>` : ''));
     if (B.hasWalk) lines.push(`<span class="muted">${fmtM(r.off * cs)} m off walkway per shift</span>`);
@@ -4732,7 +4768,7 @@ function resultCards(R) {
   let unmet = false;
   const cards = R.list.map((r, k) => {
     const map = resultMap(k), issues = checkLayout(map), n = issues.length, moved = movedCount(map),
-      L = core.evaluate(buildP(map)).space.largest.area * state.grid.cellSize ** 2;
+      L = openSpace(map).largest.area * state.grid.cellSize ** 2;
     if (issues.some(i => i.code === 'danger-walk')) unmet = true;
     const lines = resultLines(r, R), stays = state.traffic ? leftOnRoutes(map) : [];
     if (stays.length) lines.push(`<span class="amber">Leaves ${esc(andList(stays.map(nameOf)))} on ${keptWords()}</span>`);
@@ -6576,7 +6612,7 @@ async function restoreSnapshot(id) {
   if (!sn.kept.traffic && state.traffic) s.traffic = scaledTraffic(state.traffic, k);
   const { aisle, diagonal, walkwayLevel, goal } = s.settings;
   s.settings = { ...state.settings, aisle, diagonal, walkwayLevel, goal };
-  loadState(s, { fit: was.cols !== s.grid.cols || was.rows !== s.grid.rows });
+  loadState(s, { same: true, fit: was.cols !== s.grid.cols || was.rows !== s.grid.rows });
   toast(`Restored “${sn.name}” as it was · Ctrl+Z to undo`);
 }
 // move what is still here back to where it stood. Things added since stay where they are
@@ -7780,12 +7816,13 @@ function restoreFrom(json) {
   s.settings.uiMode = mode;
   s.snapshots = state.snapshots;
   if (s.bg) s.bg.src = pictures.get(o.sitePlan.pic) || null;
-  loadState(s, { keepResults: true, fit: false });
+  loadState(s, { keepResults: true, fit: false, same: true });
   if (s.grid.cols !== cols || s.grid.rows !== rows) fitZoom();
 }
 function redo() {
   if (!redoStack.length) return toast('Nothing to redo');
   const step = redoStack.pop();
+  if (!goToStep(step)) return updateUndoBtns();
   undoStack.push(reverseEntry(step));
   restoreFrom(step);
   nudgeRun = null;
@@ -8388,7 +8425,7 @@ function tutStartBase(course='space') {
   if(tut)return;
   if(proj.stopped){closeModals();return toast('First choose what to do about the other tab.');}
   if(ui.worker)stopWorker();if(ui.placing)stopPlacing();if(ui.bgTool)setBgTool(null);closeModals();if(ui.preview)exitPreview(true);flushSave();
-  const saved=JSON.stringify(serialize());
+  const saved=JSON.stringify(serializeProject());
   tut={i:0,wasEmpty:projectEmpty(),course:course==='walk'?'walk':'space',saved,step:ui.step,undo:undoStack.slice(),redo:redoStack.slice(),prefs:{showAccess:ui.showAccess,showClear:ui.showClear},html:'',pos:null,quit:false,complete:false};
   try{sessionStorage.setItem(LESSON_RECOVERY,saved);}catch(e){}
   TUT.splice(0,TUT.length,...makeLessons(tut.course));undoStack.length=0;redoStack.length=0;
@@ -9652,8 +9689,12 @@ function storeProject(id, data) {
   let status = 'fail', rev = null;
   try { rev = put(data).rev; status = 'ok'; held.delete(id); }
   catch (err) {
-    if (data.sitePlan && data.sitePlan.src) try {
-      rev = put({ ...data, sitePlan: { ...data.sitePlan, src: null } }).rev; status = 'nopic';
+    const bare = d => (d.sitePlan ? { ...d, sitePlan: { ...d.sitePlan, src: null } } : d);
+    const floors = [data, ...(data.places || []).flatMap(p => p.storeys.map(f => f.floor))];
+    if (floors.some(d => d.sitePlan && d.sitePlan.src)) try {
+      const less = bare(data);
+      if (data.places) less.places = data.places.map(p => ({ ...p, storeys: p.storeys.map(f => ({ ...f, floor: bare(f.floor) })) }));
+      rev = put(less).rev; status = 'nopic';
       held.set(id, { rev, base: rev, changed: Date.now(), data });
     } catch (err2) {}
   }
@@ -9691,7 +9732,7 @@ function saveNow() {
   if (tut || proj.stopped || !proj.id) return showSaveNote();
   // another tab copied the earlier autosave across while this one was still writing to it
   if (proj.id === OLD_ID && readIndex()?.oldCopied) { oldCopied = true; proj.id = 'first'; proj.rev = null; remember(); }
-  const data = serialize(), content = contentOf(data), stored = readStored(proj.id);
+  const data = serializeProject(), content = contentOf(data), stored = readStored(proj.id);
   if (proj.rev !== null && !stored) return stopSaving('deleted');
   if (stored && stored.rev !== proj.rev) {
     if (stored.bad || contentOf(stored.data) !== content) return stopSaving('changed');
@@ -9726,13 +9767,13 @@ function showTabBar() {
   $('#tabUse').textContent = why === 'deleted' ? 'Leave it deleted' : 'Use that version';
 }
 // is there anything in this tab that is in neither the stored project nor the other tab's?
-const ownChanges = () => !!proj.stopped && (proj.status !== 'ok' || contentOf(serialize()) !== proj.last);
+const ownChanges = () => !!proj.stopped && (proj.status !== 'ok' || contentOf(serializeProject()) !== proj.last);
 function checkOtherTab() {
   if (tut || !proj.id) return;
   const stored = readStored(proj.id);
   if (!stored) { if (proj.rev !== null) stopSaving('deleted'); return; }
   if (stored.rev === proj.rev) return;
-  if (!stored.bad && contentOf(stored.data) === contentOf(serialize())) { proj.rev = stored.rev; return; }
+  if (!stored.bad && contentOf(stored.data) === contentOf(serializeProject())) { proj.rev = stored.rev; return; }
   stopSaving('changed');
 }
 async function useOtherVersion() {
@@ -9786,7 +9827,7 @@ function showState(s, write) {
   if (write) s.snapshots.forEach(sn => (sn.came = true));
   loadState(s, { fit: true });
   showTabBar();
-  proj.last = write || held.get(proj.id)?.unsaved ? null : contentOf(serialize());
+  proj.last = write || held.get(proj.id)?.unsaved ? null : contentOf(serializeProject());
   if (proj.last === null) saveNow(); else showSaveNote();
 }
 const stepFor = () => (!state.types.length ? 2 : state.instances.some(i => i.placed) ? 3 : 2);
@@ -9798,7 +9839,7 @@ function blankProject() {
 // nothing in it that anyone would miss
 function projectEmpty() {
   const g = state.grid, d = blankProject().grid;
-  return !state.types.length && !state.instances.length && !state.jobs.length && !state.snapshots.length && !state.rules.length && !state.zones.length && !state.bg && !hasTraffic() &&
+  return !state.types.length && !state.instances.length && !state.jobs.length && !state.snapshots.length && !state.rules.length && !state.zones.length && !state.bg && !hasTraffic() && !site.at && !state.places?.length &&
     g.cols === d.cols && g.rows === d.rows && g.cellSize === d.cellSize && g.cells.every((v, i) => v === d.cells[i]);
 }
 async function okToLeave() {
@@ -9884,7 +9925,7 @@ function copyProject(id) {
   flushSave();
   const e = getEntry(id), mine = id === proj.id && !proj.stopped;
   if (!mine && (!e || e.bad)) return renderProjects();
-  const data = mine ? serialize() : clone(e.data);
+  const data = mine ? serializeProject() : clone(e.data);
   data.name = nameIn(data) + ' (copy)';
   const r = storeProject(newId(), data);
   renderProjects();
@@ -9973,6 +10014,124 @@ function wireProjects() {
     if (ownChanges() || [...held].some(([id, h]) => getEntry(id) === h)) { e.preventDefault(); e.returnValue = ''; }
   });
 }
+/* ===================== A SITE WITH PLACES INSIDE IT =====================
+   `state` is always the one floor that is open, so every tool works on that floor only.
+   A building, yard or other area on the site can have an inside: its own floors, one for each storey.
+   The site's state keeps them in `places`: [{ area, storeys: [{ id, name, ox, oy, s }] }], where `area` is the id of the
+   area it is the inside of, `s` a floor like `state`, and ox, oy how many metres the area's corner is from that floor's corner.
+   Two levels only: a floor inside a place has no places of its own. */
+let site = { root: null, at: null };   // root: the site's state while a place is open. at: { area, storey }, or null on the site
+const NO_INSIDE = ['solid', 'overhead', 'nogo', 'danger', 'crane'];
+const siteState = () => site.root || state;
+const canOpen = a => !NO_INSIDE.includes(a.kind);
+const placeOf = area => (siteState().places || []).find(p => p.area === area);
+const storeyAt = at => { const p = at && placeOf(at.area); return (p && p.storeys.find(f => f.id === at.storey)) || null; };
+const areaOnSite = id => fullTraffic(siteState().traffic).areas.find(a => a.id === id);
+const sameSpot = (a, b) => (a ? a.area + '/' + a.storey : '') === (b ? b.area + '/' + b.storey : '');
+
+// run something with another floor in place of the open one
+function withFloor(s, fn) {
+  const was = state;
+  state = s;
+  try { return fn(); } finally { state = was; }
+}
+
+/* ---------- saving ---------- */
+// The whole project. With no places it is exactly the one floor, as it always was
+function serializeProject() {
+  const root = siteState(), o = withFloor(root, () => serialize());
+  o.name = state.name;   // the project's name can be changed from inside a place
+  const areas = new Set(fullTraffic(root.traffic).areas.map(a => a.id));
+  const places = (root.places || []).filter(p => areas.has(p.area)).map(p => ({ area: p.area,
+    storeys: p.storeys.map(f => { const floor = withFloor(f.s, () => serialize()); delete floor.savedAt; return { id: f.id, name: f.name, ox: f.ox, oy: f.oy, floor }; }) }));
+  if (places.length) o.places = places;
+  if (site.at && areas.has(site.at.area)) o.openPlace = { ...site.at };
+  return o;
+}
+// one that can't be read is left out and does not stop the rest from opening
+function readPlaces(raw) {
+  const seen = new Set(), out = [];
+  for (const p of Array.isArray(raw) ? raw : []) {
+    if (!p || typeof p.area !== 'string' || seen.has(p.area) || !Array.isArray(p.storeys)) continue;
+    const storeys = [];
+    for (const f of p.storeys) {
+      try {
+        const { places, openPlace, ...floor } = f.floor;
+        storeys.push({ id: String(f.id || newId()), name: String(f.name || 'Ground').slice(0, 40), ox: +f.ox || 0, oy: +f.oy || 0, s: deserialize(floor) });
+      } catch (e) {}
+    }
+    if (storeys.length) { seen.add(p.area); out.push({ area: p.area, storeys }); }
+  }
+  return out;
+}
+
+/* ---------- which floor is open ---------- */
+// Called as a floor takes the screen. A new project starts on its site; otherwise `s` takes the place of the open floor
+function takeFloor(s, same) {
+  if (!same) site = { root: null, at: null };
+  else if (site.at) storeyAt(site.at).s = s;
+  else s.places = state.places;
+}
+function goFloor(at) {
+  const to = at ? storeyAt(at) : { s: siteState() };
+  if (!to || sameSpot(at, site.at)) return false;
+  if (ui.worker) stopWorker();
+  if (ui.placing) stopPlacing();
+  if (ui.bgTool) setBgTool(null);
+  if (ui.preview) exitPreview(true);
+  const root = siteState(), { name, settings } = state, s = to.s;
+  root.name = s.name = name;
+  s.settings.uiMode = settings.uiMode;
+  if (settings.view) s.settings.view = settings.view; else delete s.settings.view;
+  site = { root: at ? root : null, at: at ? { ...at } : null };
+  ui.traffic.sel = ui.traffic.draft = null;
+  ui.askedBefore = false;
+  ui.lastApplied = 0;
+  lastPlaced = null;
+  const view = ui.view;
+  loadState(s, { fit: true, going: true });
+  ui.wantView = view;
+  goSaved();
+  return true;
+}
+// The first time a place is opened it gets an empty floor the size it is on the site. A building has walls all round
+function makeStorey(a, name) {
+  const cs0 = siteState().grid.cellSize, W = a.w * cs0, D = a.h * cs0, walls = a.kind === 'building', margin = 4;
+  const fits = cs => cs <= Math.max(0.5, Math.min(1, cs0)) && Math.max(W, D) / cs + 2 * margin <= MAX_SQUARES;
+  const cs = SQUARE_SIZES.find(c => c <= 0.5 && fits(c)) || Math.max(1, cs0), wall = walls ? 2 * cs : 0;
+  const s = blankState();
+  s.grid = makeRectArea(Math.max(cs, W - wall), Math.max(cs, D - wall), cs, margin, walls);
+  s.settings.aisle = siteState().settings.aisle;
+  return { id: newId(), name, ox: margin * cs, oy: margin * cs, s };
+}
+function openPlace(area) {
+  const a = areaOnSite(area), root = siteState();
+  if (site.at || !a || !canOpen(a)) return false;
+  let p = placeOf(area);
+  if (!p) (root.places = root.places || []).push(p = { area, storeys: [makeStorey(a, 'Ground')] });
+  return goFloor({ area, storey: p.storeys[0].id });
+}
+const backToSite = () => goFloor(null);
+const placeName = a => a.name || AREA_KINDS[a.kind].name;
+
+/* ---------- undo knows which floor each step was on ---------- */
+const spotOf = step => JSON.parse(step).onFloor || null;
+// go to where a step was made. If that floor can't be found the step must not land on another one
+function goToStep(step) {
+  const at = spotOf(step);
+  if (sameSpot(at, site.at) || goFloor(at)) return true;
+  toast('That change was in a place that is no longer here');
+  return false;
+}
+
+/* ---------- the way back ---------- */
+function renderPlaceBar() {
+  const a = site.at && areaOnSite(site.at.area), el = $('#placeBar');
+  el.classList.toggle('hidden', !a);
+  if (a) $('#placeWhere').textContent = placeName(a);
+  fitHeader();
+}
+function wirePlaces() { $('#placeBack').onclick = backToSite; }
 /* ---------- the Jobs step: stops clicked on the floor, their order, how often, and one job followed on the drawing ---------- */
 const PER = { shift: 'times a shift', day: 'times a day', week: 'times a week' };
 const SHIFTS = { day: 1, week: 5 };
@@ -11027,6 +11186,12 @@ const planAreaName = a => a.name || AREA_KINDS[a.kind].name;
 /* ---------- finding better layouts ---------- */
 const keptSquares = () => trafficNow().routes.flatMap(routeSquares).concat(keptAreas().flatMap(areaSquares));
 const keptWords = () => (keptAreas().length ? 'a vehicle route or an area kept clear' : 'a vehicle route');
+// For measuring open space as the search does, on the floor as it is. Unlike keepOffRoutes, what stands on a route stays there
+function openSpace(map) {
+  const P = buildP(map), kept = P.keptClear = new Uint8Array(P.cols * P.rows);
+  for (const [x, y] of keptSquares()) if (x >= 0 && y >= 0 && x < P.cols && y < P.rows) kept[y * P.cols + x] = 1;
+  return core.evaluate(P).space;
+}
 // In the search's own copy of the floor, the squares under vehicle routes and kept areas are keep clear: no object is
 // put there and people still walk over them. Where something fixed already stands, the square is left as it is
 function keepOffRoutes(P) {
@@ -12178,6 +12343,7 @@ function renderTraffic() {
   if (sign && sign.type === 'speed') { set('#tpSpeedValue', sign.value); set('#tpSpeedUnit', sign.unit); }
   if (!o && u.tool === 'sign') { show('#tpThing', true); $('#tpThingHead').textContent = 'The next sign or point'; }
   show('#tpSelActs', !!o);
+  show('#tpOpen', !!area && !site.at && canOpen(area));
   show('#tpAddPoint', !!(o && o.pts));
   show('#tpRemovePoint', !!(o && o.pts && u.sel.pt !== undefined && o.pts.length > 2));
 
@@ -12234,6 +12400,7 @@ function renderDrawn(t) {
 function wireTraffic() {
   $$('#trafficTools button').forEach(b => b.onclick = () => setTool(b.dataset.tool));
   $('#selTools').addEventListener('click', e => { const a = e.target.closest('[data-t]')?.dataset.t; if (a) TRAFFIC_ACTS[a](); });
+  $('#tpOpen').onclick = () => openPlace(selThing().id);
   $('#tpDelete').onclick = deleteSelected;
   $('#tpDeselect').onclick = () => selectThing(null);
   $('#tpAddPoint').onclick = addPoint;
@@ -13823,6 +13990,7 @@ function boot() {
   wireTutorial();
   wireProjects();
   wireViews();
+  wirePlaces();
   fitHeader();   // before the floor is sized to the room that is left
   const found = startProjects(), restored = found === 'opened';
   if (found === 'unreadable') setTimeout(() => dialog({ title: 'Your last project could not be read', msg: 'It has been left where it is, untouched. You are starting with an empty floor.', cancelText: null }), 250);
@@ -13842,7 +14010,7 @@ function boot() {
         try {
           const data = JSON.parse(saved), s = deserialize(data);
           flushSave();
-          if (contentOf(data) === contentOf(serialize())) toast('That project is already open');
+          if (contentOf(data) === contentOf(serializeProject())) toast('That project is already open');
           else if (await makeRoom()) showState(s, true);
           else return;
           sessionStorage.removeItem(LESSON_RECOVERY);

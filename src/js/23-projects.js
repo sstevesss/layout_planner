@@ -70,8 +70,12 @@ function storeProject(id, data) {
   let status = 'fail', rev = null;
   try { rev = put(data).rev; status = 'ok'; held.delete(id); }
   catch (err) {
-    if (data.sitePlan && data.sitePlan.src) try {
-      rev = put({ ...data, sitePlan: { ...data.sitePlan, src: null } }).rev; status = 'nopic';
+    const bare = d => (d.sitePlan ? { ...d, sitePlan: { ...d.sitePlan, src: null } } : d);
+    const floors = [data, ...(data.places || []).flatMap(p => p.storeys.map(f => f.floor))];
+    if (floors.some(d => d.sitePlan && d.sitePlan.src)) try {
+      const less = bare(data);
+      if (data.places) less.places = data.places.map(p => ({ ...p, storeys: p.storeys.map(f => ({ ...f, floor: bare(f.floor) })) }));
+      rev = put(less).rev; status = 'nopic';
       held.set(id, { rev, base: rev, changed: Date.now(), data });
     } catch (err2) {}
   }
@@ -109,7 +113,7 @@ function saveNow() {
   if (tut || proj.stopped || !proj.id) return showSaveNote();
   // another tab copied the earlier autosave across while this one was still writing to it
   if (proj.id === OLD_ID && readIndex()?.oldCopied) { oldCopied = true; proj.id = 'first'; proj.rev = null; remember(); }
-  const data = serialize(), content = contentOf(data), stored = readStored(proj.id);
+  const data = serializeProject(), content = contentOf(data), stored = readStored(proj.id);
   if (proj.rev !== null && !stored) return stopSaving('deleted');
   if (stored && stored.rev !== proj.rev) {
     if (stored.bad || contentOf(stored.data) !== content) return stopSaving('changed');
@@ -144,13 +148,13 @@ function showTabBar() {
   $('#tabUse').textContent = why === 'deleted' ? 'Leave it deleted' : 'Use that version';
 }
 // is there anything in this tab that is in neither the stored project nor the other tab's?
-const ownChanges = () => !!proj.stopped && (proj.status !== 'ok' || contentOf(serialize()) !== proj.last);
+const ownChanges = () => !!proj.stopped && (proj.status !== 'ok' || contentOf(serializeProject()) !== proj.last);
 function checkOtherTab() {
   if (tut || !proj.id) return;
   const stored = readStored(proj.id);
   if (!stored) { if (proj.rev !== null) stopSaving('deleted'); return; }
   if (stored.rev === proj.rev) return;
-  if (!stored.bad && contentOf(stored.data) === contentOf(serialize())) { proj.rev = stored.rev; return; }
+  if (!stored.bad && contentOf(stored.data) === contentOf(serializeProject())) { proj.rev = stored.rev; return; }
   stopSaving('changed');
 }
 async function useOtherVersion() {
@@ -204,7 +208,7 @@ function showState(s, write) {
   if (write) s.snapshots.forEach(sn => (sn.came = true));
   loadState(s, { fit: true });
   showTabBar();
-  proj.last = write || held.get(proj.id)?.unsaved ? null : contentOf(serialize());
+  proj.last = write || held.get(proj.id)?.unsaved ? null : contentOf(serializeProject());
   if (proj.last === null) saveNow(); else showSaveNote();
 }
 const stepFor = () => (!state.types.length ? 2 : state.instances.some(i => i.placed) ? 3 : 2);
@@ -216,7 +220,7 @@ function blankProject() {
 // nothing in it that anyone would miss
 function projectEmpty() {
   const g = state.grid, d = blankProject().grid;
-  return !state.types.length && !state.instances.length && !state.jobs.length && !state.snapshots.length && !state.rules.length && !state.zones.length && !state.bg && !hasTraffic() &&
+  return !state.types.length && !state.instances.length && !state.jobs.length && !state.snapshots.length && !state.rules.length && !state.zones.length && !state.bg && !hasTraffic() && !site.at && !state.places?.length &&
     g.cols === d.cols && g.rows === d.rows && g.cellSize === d.cellSize && g.cells.every((v, i) => v === d.cells[i]);
 }
 async function okToLeave() {
@@ -302,7 +306,7 @@ function copyProject(id) {
   flushSave();
   const e = getEntry(id), mine = id === proj.id && !proj.stopped;
   if (!mine && (!e || e.bad)) return renderProjects();
-  const data = mine ? serialize() : clone(e.data);
+  const data = mine ? serializeProject() : clone(e.data);
   data.name = nameIn(data) + ' (copy)';
   const r = storeProject(newId(), data);
   renderProjects();

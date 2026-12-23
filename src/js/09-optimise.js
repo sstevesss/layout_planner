@@ -23,9 +23,11 @@ function startOptimiseBase() {
   const allPlaced = state.instances.every(i => i.placed);
   const baseOK = allPlaced && ev && !ev.invalid.length && !errorsOf(checkLayout()).length;
   const walkOK = baseOK && !ev.blocked && ev.jobs.every(j => j.empty || j.total !== undefined) && ev.jobs.some(j => j.total !== undefined);
+  // open space is compared on the floor the search uses, where vehicle routes and areas are kept clear
+  const spaceNow = baseOK ? openSpace() : null;
   const baseline = {
     walk: walkOK ? ev.total : null, off: walkOK ? ev.offTotal : null, dang: walkOK ? ev.dangTotal : null,
-    clear: baseOK ? ev.space.largest.area : null, dead: baseOK ? ev.space.dead : null, hasWalk: ev ? ev.hasWalk : false,
+    clear: baseOK ? spaceNow.largest.area : null, dead: baseOK ? spaceNow.dead : null, hasWalk: ev ? ev.hasWalk : false,
     out: ev && ev.zoneOut ? ev.zoneOut.length : 0
   };
   const totalF = usable.reduce((s, j) => s + j.freq, 0), cs = state.grid.cellSize, zp = +$('#zonePref').value;
@@ -45,7 +47,8 @@ function startOptimiseBase() {
   // "Prefer zone" penalty: an object fully outside its zone costs this many metres of walking per job run.
   // Rules: each cell a rule is out by costs ~10 cells of walking per job run, so rules win unless impossible.
   // Space mode has no walking to compare with, so penalties are set against the space score (cells) instead.
-  const zoneW = goal === 'space' ? zp * 30 : totalF * zp / cs;
+  // Balanced sets them against both, or a bigger clear space would be bought by moving things out of their areas.
+  const zoneW = goal === 'space' ? zp * 30 : totalF * zp / cs + (goal === 'balanced' ? totalF * zp * 1.25 / (cs * cs) : 0);
   const ruleW = goal === 'space' ? 50 : totalF * 10;
   if (ui.mayMove) { clearNone(); return searchFew({ goal, baseline, zoneW, ruleW, totalF }); }
   const effort = ui.effortOnce || $('#effort').value;
@@ -183,7 +186,7 @@ function resultLines(r, R) {
   if (r.unreach) {
     lines.push(`<span class="bad">${r.unreachObjs ? `can’t reach ${r.unreachObjs} object${r.unreachObjs > 1 ? 's' : ''}` : `${r.unreach} blocked leg${r.unreach > 1 ? 's' : ''}`}</span>`);
   }
-  if (walkGoal) {
+  if (walkGoal || (B.walk != null && !r.blocked)) {
     const bits = [chg(r.cost, B.walk, 'walking'), B.hasWalk ? chg(r.off, B.off, 'off walkway') : ''].filter(Boolean);
     if (bits.length) lines.push(bits.join(' · ') + (B.walk != null ? ` <span class="muted">compared with before the search</span>` : ''));
     if (B.hasWalk) lines.push(`<span class="muted">${fmtM(r.off * cs)} m off walkway per shift</span>`);
@@ -210,7 +213,7 @@ function resultCards(R) {
   let unmet = false;
   const cards = R.list.map((r, k) => {
     const map = resultMap(k), issues = checkLayout(map), n = issues.length, moved = movedCount(map),
-      L = core.evaluate(buildP(map)).space.largest.area * state.grid.cellSize ** 2;
+      L = openSpace(map).largest.area * state.grid.cellSize ** 2;
     if (issues.some(i => i.code === 'danger-walk')) unmet = true;
     const lines = resultLines(r, R), stays = state.traffic ? leftOnRoutes(map) : [];
     if (stays.length) lines.push(`<span class="amber">Leaves ${esc(andList(stays.map(nameOf)))} on ${keptWords()}</span>`);

@@ -13,6 +13,8 @@ python tests/check.py        # checks; add a word to run only matching ones
 python tools/make_icons.py   # -> src/icons.svg, then build
 ```
 
+The optimiser's results on the examples are held to `tests/optimiser_results.json`. After a change meant to alter them, run `same_as_v81_examples` once with `STORE_RESULTS=1`, and say so in the commit.
+
 Needs Python Playwright with Chromium. Build and commit `index.html` with every change to `src/`.
 
 ## How the code fits together

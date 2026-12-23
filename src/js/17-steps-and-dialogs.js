@@ -112,12 +112,13 @@ function restoreFrom(json) {
   s.settings.uiMode = mode;
   s.snapshots = state.snapshots;
   if (s.bg) s.bg.src = pictures.get(o.sitePlan.pic) || null;
-  loadState(s, { keepResults: true, fit: false });
+  loadState(s, { keepResults: true, fit: false, same: true });
   if (s.grid.cols !== cols || s.grid.rows !== rows) fitZoom();
 }
 function redo() {
   if (!redoStack.length) return toast('Nothing to redo');
   const step = redoStack.pop();
+  if (!goToStep(step)) return updateUndoBtns();
   undoStack.push(reverseEntry(step));
   restoreFrom(step);
   nudgeRun = null;

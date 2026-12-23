@@ -601,7 +601,8 @@ function CORE() {
   function spaceEval(ctx, wm, rc, detail) {
     const { cols, rows, N, n, PL, occ, dcnt, placeable, zl } = ctx;
     const clear = new Uint8Array(N);
-    for (let c = 0; c < N; c++) clear[c] = placeable[c] && occ[c] === -1 && !dcnt[c] ? 1 : 0;
+    const kept = ctx.P.keptClear;   // squares under vehicle routes and kept areas: things may stand there, but it is not open space
+    for (let c = 0; c < N; c++) clear[c] = placeable[c] && occ[c] === -1 && !dcnt[c] && !(kept && kept[c]) ? 1 : 0;
     let exposed = 0;
     for (let i = 0; i < n; i++) {
       if (!PL[i]) continue;
@@ -1022,11 +1023,33 @@ function CORE() {
           const j = dBox[s];
           if (j === a || j === b) continue;
           if (segHits(x0, y0, x1, y1, dBox[s + 1], dBox[s + 2], dBox[s + 3], dBox[s + 4]))
-            v += Math.min(dBox[s + 3] - dBox[s + 1], dBox[s + 4] - dBox[s + 2]) * 19 * M;
+            v += roundBox(x0, y0, x1, y1, dBox[s + 1], dBox[s + 2], dBox[s + 3], dBox[s + 4]) * M;
         }
       }
       memo[key] = v; memo[b * points + a] = v;
       return v;
+    }
+    // The extra walk to get past an exclusion zone: round its nearest corner, or through it at DANGER_X if that is less
+    function roundBox(x0, y0, x1, y1, l, t, r, b) {
+      const len = (ax, ay, bx, by) => { const p = Math.abs(ax - bx), q = Math.abs(ay - by); return p > q ? p + 0.4142 * q : q + 0.4142 * p; };
+      const past = (cx, cy) => len(x0, y0, cx, cy) + len(cx, cy, x1, y1);
+      return Math.min(Math.min(r - l, b - t) * (DANGER_X - 1), Math.min(past(l, t), past(r, t), past(l, b), past(r, b)) - len(x0, y0, x1, y1));
+    }
+    // The largest clear rectangle as it stands, found the same way as in spaceEval
+    const clearMask = new Uint8Array(N);
+    function largestNow() {
+      const { occ, dcnt, placeable } = ctx;
+      for (let c = 0; c < N; c++) clearMask[c] = placeable[c] && occ[c] === -1 && !dcnt[c] ? 1 : 0;
+      for (let i = 0; i < n; i++) {
+        if (!PL[i]) continue;
+        const ro = ctx.rotOf(i);
+        if (!ro.explicit) continue;
+        for (const [dx, dy] of ro.access) {
+          const ax = X[i] + dx, ay = Y[i] + dy;
+          if (ax >= 0 && ay >= 0 && ax < cols && ay < rows) clearMask[ay * cols + ax] = 0;
+        }
+      }
+      return largestRect(clearMask, cols, rows).area;
     }
     const exposedSum = list => { let e = 0; for (const i of list) e += ctx.exposedOf(i); return e; };
     function disruption() { if (!prm.moveWeight) return 0;let m=0;for(let i=0;i<n;i++){const o=P.instances[i];if(o.placed&&PL[i]&&(X[i]!==o.x||Y[i]!==o.y||R[i]!==o.r))m++;}return m*prm.moveWeight; }
@@ -1038,7 +1061,7 @@ function CORE() {
         for (const j of jobs) s += j.freq * jobEval(j.steps, byType, Dm, j.loop).cost;
       }
       if (tidyW && tidyList.length) s += tidyW * exposedSum(tidyList);
-      if (lambda) s += lambda * exposedSum(placedList);
+      if (lambda) s += lambda * (exposedSum(placedList) - largestNow());
       return s;
     }
     // True model: exact walking (weighted), reachability, space

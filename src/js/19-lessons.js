@@ -192,7 +192,7 @@ function tutStartBase(course='space') {
   if(tut)return;
   if(proj.stopped){closeModals();return toast('First choose what to do about the other tab.');}
   if(ui.worker)stopWorker();if(ui.placing)stopPlacing();if(ui.bgTool)setBgTool(null);closeModals();if(ui.preview)exitPreview(true);flushSave();
-  const saved=JSON.stringify(serialize());
+  const saved=JSON.stringify(serializeProject());
   tut={i:0,wasEmpty:projectEmpty(),course:course==='walk'?'walk':'space',saved,step:ui.step,undo:undoStack.slice(),redo:redoStack.slice(),prefs:{showAccess:ui.showAccess,showClear:ui.showClear},html:'',pos:null,quit:false,complete:false};
   try{sessionStorage.setItem(LESSON_RECOVERY,saved);}catch(e){}
   TUT.splice(0,TUT.length,...makeLessons(tut.course));undoStack.length=0;redoStack.length=0;

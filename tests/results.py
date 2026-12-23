@@ -404,3 +404,55 @@ def stale_not_after_applying(t):
     t.same(got, second, "and applied")
     undo(p)
     current(t, p, "after undoing")
+
+
+@check
+def results_open_space_never_shrinks(t):
+    """Maximise open space used to offer less than there already was: the search never looked at the largest clear area."""
+    p = example(t, kind="yard")
+    p.evaluate(INLINE)
+    p.select_option("#goal", "space")
+    for seed in (1, 2, 3):
+        search(p, seed)
+        now, best = p.evaluate("[ui.results.baseline.clear,ui.results.list[0].space.largest.area]")
+        t.ok(best >= now, f"seed {seed}: {best} squares clear, {now} before")
+    t.ok(all("walking" in c for c in p.evaluate("resultCards(ui.results).cards.map(c=>c.lines.join())")), "each card says what happens to walking too")
+
+
+@check
+def results_compare_on_the_same_floor(t):
+    """Where vehicles go is kept clear in the search, so it does not count as open space before it either."""
+    p = example(t, kind="yard")
+    p.evaluate(INLINE)
+    p.evaluate("()=>{const g=state.grid;trafficEdit().routes.push({id:'r',name:'Way through',vehicle:'forklift',width:6,twoWay:false,pts:[[0,g.rows/2],[g.cols,g.rows/2]]});refreshAll();}")
+    p.select_option("#goal", "space")
+    search(p, 4)
+    got = p.evaluate("()=>ui.results.list.map((r,k)=>[r.space.largest.area,openSpace(resultMap(k)).largest.area])")
+    t.ok(got and all(a == b for a, b in got), f"the search and the page measure an option alike: {got}")
+    # one pinned on the route stays put, and must count as being there both before and after
+    on = p.evaluate("()=>{const s=openSpace(),all=core.evaluate(buildP()).space;return [ui.results.baseline.clear===s.largest.area,s.largest.area<all.largest.area,core.evaluate(buildP()).invalid.length];}")
+    t.same(on, [True, True, 0], "before the search: everything on the floor, routes not counted as open")
+
+
+@check
+def results_walk_round_exclusion_zones(t):
+    """The quick estimate charged the whole depth of a zone, though people walk round. The yard's best was rarely found."""
+    p = example(t, kind="yard")
+    p.evaluate(INLINE)
+    p.select_option("#goal", "walk")
+    found = []
+    for seed in (1, 2, 3):
+        search(p, seed)
+        found.append(p.evaluate("ui.results.list[0].cost*state.grid.cellSize"))
+    t.ok(max(found) - min(found) < 5, f"three searches agree: {[round(x, 1) for x in found]} m")
+
+
+@check
+def results_balanced_keeps_things_in_their_areas(t):
+    """More open space is not bought by moving things out of the areas they belong in."""
+    p = example(t, kind="workshop")
+    p.evaluate(INLINE)
+    p.select_option("#goal", "balanced")
+    for seed in (1, 2, 3):
+        search(p, seed)
+        t.same(p.evaluate("ui.results.list[0].outside"), 0, f"seed {seed}: nothing outside its area")

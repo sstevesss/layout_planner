@@ -236,16 +236,78 @@ How it would work:
 - The site shows a small, faded picture of what is inside each place. Inside, the edge shows what is just outside each door.
 - Moving or turning a building on the site leaves its inside as it was.
 - Layout, Traffic, the safety strip and printing work the same at both levels. Printing can be the site, one place, or all of it.
+- Going in is one movement, not a change of screen: the roof lifts off and the view zooms until the building fits. Zoom is then free inside, but moving about is held loosely to the place and a good strip around it, so nobody drifts off to another building. Further out is faint, not hidden. How far and how firm gets tuned once the real thing is built. A button and a key zoom back out. With reduced motion set on the device, it jumps instead.
+- Roofs can be switched on and off on the site. So can the smaller routes and objects inside each place.
+- A building can have several storeys, one shown at a time. Stairs, lifts and ramps join them as doors join the levels.
+- The whole project is held at once. Places not being worked on are drawn from a ready-made picture, and walking distances and better layouts are only worked out for the place that is open.
 - Two levels only: no places inside places.
 - A project made before this opens as it is, as a single place. It can be put into a site later.
 
 Order of work:
-- [ ] Saving: a site that holds places, with old projects opening unchanged
-- [ ] Open a place and come back, with its picture on the site
+- [x] Saving: a site that holds places, with old projects opening unchanged
+- [ ] Zoom into a place and back out, with roofs and the inside switched on and off
+- [ ] Storeys, joined by stairs, lifts and ramps
 - [ ] Doors and gates shared by both levels
 - [ ] Routes and walking that carry on through a door, with trips counted across both
 - [ ] Example: a site with a yard, a workshop and a warehouse
 - [ ] Print the site and its places together
+
+### Phase 2f: What the optimiser is for
+
+From the owner: walking and open space alone are too limited, and the optimiser works on the place that is open (an area, building or storey), not everything at once. At site level it arranges yards, parking, storage, gates and routes; buildings, doors and gates stay put unless someone releases them.
+
+Agreed by the foreman, lean and safety panel over four rounds (practical and then abstract, each blind first), 23 December 2026. It is their judgement, not a source.
+
+**What it lives by:** show people what their floor makes easy, what it makes hard and what else it could be, then let them decide.
+
+**Principles, from a bench to a whole site**
+1. Make the right way the easy way. People do what the floor makes easy, whatever the sign says.
+2. Put together what helps; keep apart what harms or gets in the way.
+3. Let everything come, go and get out without something else having to move.
+4. Leave room for the bad day and for changed minds.
+5. Let people see what is happening and what is coming. (A flat plan shows this poorly, so it is shown, not scored.)
+
+**Two aims under all the others**
+- **Work that is not stopped.** Count the places a trip may be stopped: a vehicle route crossed, a tight squeeze, an area that is usually full in the way. Each kind apart, never added up.
+- **Room to change.** Which named things would still fit, with a way in, moving nothing. Open space is a question until someone says what it is for.
+
+Walking stays, as one line among others. It stands in for interruption and strain, and is a real cost when a load is carried or the trip repeats all shift.
+
+**Order of work**
+1. **Limits first, honestly.** Working space, keep-out zones, vehicle routes, ways out. Never traded for shorter walking and never dropped quietly. A layout that breaks one is marked "doesn't meet your limits". Nothing marked reads "not checked", never as a pass. Results say what they rest on ("6 jobs and 2 vehicle routes you entered") and which things no job uses yet.
+2. **"Find room for..."** Pick a thing or a size. Shows every spot where it fits today with a way in, and the largest clear space, moving nothing. Picking a spot marks it as an area that is then kept clear. Needs no jobs.
+3. **Crossings** of job paths and vehicle routes, counted in the search and marked on the floor. Trips and vehicle times side by side, never multiplied, never called risk.
+4. **Blocked in.** One tick on an area: "Is this usually full?"
+5. **One question instead of the goal list:** "What is bothering you most here?" Too much walking or carrying / People and vehicles in each other's way / Things get blocked in / Work goes back and forth / Need room for something (what, how big, beside what) / A bit of everything. Then "How much can move?" Everything not chosen is guarded: if it gets worse, the card says so. Up to three clearly different layouts beside today's, fewest moves always among them, each with what gets better, what gets worse and the move list. Small differences say "about the same".
+6. **How the load moves** on a job step: nothing carried, by hand, trolley, forklift, crane. Unanswered is "not said". Carrying is shown apart from walking.
+7. **What if** on the finished layouts, not in the search: a bay is full, a door is shut, one job is much more common. Said by name: "This one still works with the side door shut; the other one blocks the wash bay."
+8. **"What's wrong with it?"** when a layout is turned down, with one tap to make the answer a rule or a pin.
+
+Later: the biggest thing that comes in, with its turn; doubling back and busy spots, shown only.
+
+**Never:** an overall, safety or risk score; money or time saved; floor used; tracking people; hidden weights; refusing to run until questions are answered.
+
+**Where they differed:** the foreman puts the crew first and visitors last; the safety specialist puts whoever is most exposed first. Common ground: the crew decides what suits the work, but nobody's convenience is paid for with someone else's exposure. In practice, who loses is said on the card.
+
+**What the engine review found, 23 December 2026** (one agent, measured on the three examples and made-up warehouses). The base is sound for small and medium places: only legal moves, true walking paths, options checked before they are offered. Not ready for more aims until the score lives in one place. A 100 x 60 m warehouse at 0.5 m squares takes minutes. Full report in the project archive.
+
+Fixed straight away:
+- [x] "Maximise open space" could offer less than there already was. The search now looks at the largest clear rectangle itself. Yard, eight runs: 115 m² every time (was 94.5 to 115).
+- [x] Exclusion zones were overcharged in the quick estimate, though people walk round them. Yard walking: 582 m in all eight runs (was 584 to 588).
+- [x] Before and after are measured on the same floor, with vehicle routes kept clear in both.
+- [x] A card for open space says what happens to walking.
+- [x] Balanced weighs "belongs in this area" against open space too. Without that, it bought space by moving things out of their areas.
+
+Engine work, in order, before or alongside the steps above:
+1. Stored results for the examples with fixed random numbers, so any later change shows.
+2. One list of what is measured (unit, how, quick estimate), used by both searches, the "before" figure and the cards. Results stay identical.
+3. Metres and square metres throughout: results shift with square size, painted areas count twice, walking reads up to a square or two short, and Balanced ignores the walkway level.
+4. Estimate distances round inner walls. Finish with the best single move, which still improved 10 of 10 results.
+5. Limits, then counted stops, then "what is bothering you most?" with everything else guarded: one main aim with limits, never hidden weights.
+6. Speed: work out only what a move touches, run rounds side by side, and make the few-moves search keep to its time.
+7. Spare units: say which are never used, or share trips across them.
+
+"What if" can come straight after "blocked in", as it is the same calculation on a finished layout. Crossings are shown and counted on finished layouts first, and go into the search after step 5. Arranging a whole site is a different problem: few large shapes, door-to-door routes, starting from the few-moves search.
 
 ### Phase 3: Make it easy to use (partly done with the new look: fixed toolbar, one help guide, plainer words, named controls, small screens)
 - Replace the floating box with one fixed toolbar and a selection panel that never covers the floor (8, 9).

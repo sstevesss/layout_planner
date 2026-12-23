@@ -1,0 +1,118 @@
+/* ===================== A SITE WITH PLACES INSIDE IT =====================
+   `state` is always the one floor that is open, so every tool works on that floor only.
+   A building, yard or other area on the site can have an inside: its own floors, one for each storey.
+   The site's state keeps them in `places`: [{ area, storeys: [{ id, name, ox, oy, s }] }], where `area` is the id of the
+   area it is the inside of, `s` a floor like `state`, and ox, oy how many metres the area's corner is from that floor's corner.
+   Two levels only: a floor inside a place has no places of its own. */
+let site = { root: null, at: null };   // root: the site's state while a place is open. at: { area, storey }, or null on the site
+const NO_INSIDE = ['solid', 'overhead', 'nogo', 'danger', 'crane'];
+const siteState = () => site.root || state;
+const canOpen = a => !NO_INSIDE.includes(a.kind);
+const placeOf = area => (siteState().places || []).find(p => p.area === area);
+const storeyAt = at => { const p = at && placeOf(at.area); return (p && p.storeys.find(f => f.id === at.storey)) || null; };
+const areaOnSite = id => fullTraffic(siteState().traffic).areas.find(a => a.id === id);
+const sameSpot = (a, b) => (a ? a.area + '/' + a.storey : '') === (b ? b.area + '/' + b.storey : '');
+
+// run something with another floor in place of the open one
+function withFloor(s, fn) {
+  const was = state;
+  state = s;
+  try { return fn(); } finally { state = was; }
+}
+
+/* ---------- saving ---------- */
+// The whole project. With no places it is exactly the one floor, as it always was
+function serializeProject() {
+  const root = siteState(), o = withFloor(root, () => serialize());
+  o.name = state.name;   // the project's name can be changed from inside a place
+  const areas = new Set(fullTraffic(root.traffic).areas.map(a => a.id));
+  const places = (root.places || []).filter(p => areas.has(p.area)).map(p => ({ area: p.area,
+    storeys: p.storeys.map(f => { const floor = withFloor(f.s, () => serialize()); delete floor.savedAt; return { id: f.id, name: f.name, ox: f.ox, oy: f.oy, floor }; }) }));
+  if (places.length) o.places = places;
+  if (site.at && areas.has(site.at.area)) o.openPlace = { ...site.at };
+  return o;
+}
+// one that can't be read is left out and does not stop the rest from opening
+function readPlaces(raw) {
+  const seen = new Set(), out = [];
+  for (const p of Array.isArray(raw) ? raw : []) {
+    if (!p || typeof p.area !== 'string' || seen.has(p.area) || !Array.isArray(p.storeys)) continue;
+    const storeys = [];
+    for (const f of p.storeys) {
+      try {
+        const { places, openPlace, ...floor } = f.floor;
+        storeys.push({ id: String(f.id || newId()), name: String(f.name || 'Ground').slice(0, 40), ox: +f.ox || 0, oy: +f.oy || 0, s: deserialize(floor) });
+      } catch (e) {}
+    }
+    if (storeys.length) { seen.add(p.area); out.push({ area: p.area, storeys }); }
+  }
+  return out;
+}
+
+/* ---------- which floor is open ---------- */
+// Called as a floor takes the screen. A new project starts on its site; otherwise `s` takes the place of the open floor
+function takeFloor(s, same) {
+  if (!same) site = { root: null, at: null };
+  else if (site.at) storeyAt(site.at).s = s;
+  else s.places = state.places;
+}
+function goFloor(at) {
+  const to = at ? storeyAt(at) : { s: siteState() };
+  if (!to || sameSpot(at, site.at)) return false;
+  if (ui.worker) stopWorker();
+  if (ui.placing) stopPlacing();
+  if (ui.bgTool) setBgTool(null);
+  if (ui.preview) exitPreview(true);
+  const root = siteState(), { name, settings } = state, s = to.s;
+  root.name = s.name = name;
+  s.settings.uiMode = settings.uiMode;
+  if (settings.view) s.settings.view = settings.view; else delete s.settings.view;
+  site = { root: at ? root : null, at: at ? { ...at } : null };
+  ui.traffic.sel = ui.traffic.draft = null;
+  ui.askedBefore = false;
+  ui.lastApplied = 0;
+  lastPlaced = null;
+  const view = ui.view;
+  loadState(s, { fit: true, going: true });
+  ui.wantView = view;
+  goSaved();
+  return true;
+}
+// The first time a place is opened it gets an empty floor the size it is on the site. A building has walls all round
+function makeStorey(a, name) {
+  const cs0 = siteState().grid.cellSize, W = a.w * cs0, D = a.h * cs0, walls = a.kind === 'building', margin = 4;
+  const fits = cs => cs <= Math.max(0.5, Math.min(1, cs0)) && Math.max(W, D) / cs + 2 * margin <= MAX_SQUARES;
+  const cs = SQUARE_SIZES.find(c => c <= 0.5 && fits(c)) || Math.max(1, cs0), wall = walls ? 2 * cs : 0;
+  const s = blankState();
+  s.grid = makeRectArea(Math.max(cs, W - wall), Math.max(cs, D - wall), cs, margin, walls);
+  s.settings.aisle = siteState().settings.aisle;
+  return { id: newId(), name, ox: margin * cs, oy: margin * cs, s };
+}
+function openPlace(area) {
+  const a = areaOnSite(area), root = siteState();
+  if (site.at || !a || !canOpen(a)) return false;
+  let p = placeOf(area);
+  if (!p) (root.places = root.places || []).push(p = { area, storeys: [makeStorey(a, 'Ground')] });
+  return goFloor({ area, storey: p.storeys[0].id });
+}
+const backToSite = () => goFloor(null);
+const placeName = a => a.name || AREA_KINDS[a.kind].name;
+
+/* ---------- undo knows which floor each step was on ---------- */
+const spotOf = step => JSON.parse(step).onFloor || null;
+// go to where a step was made. If that floor can't be found the step must not land on another one
+function goToStep(step) {
+  const at = spotOf(step);
+  if (sameSpot(at, site.at) || goFloor(at)) return true;
+  toast('That change was in a place that is no longer here');
+  return false;
+}
+
+/* ---------- the way back ---------- */
+function renderPlaceBar() {
+  const a = site.at && areaOnSite(site.at.area), el = $('#placeBar');
+  el.classList.toggle('hidden', !a);
+  if (a) $('#placeWhere').textContent = placeName(a);
+  fitHeader();
+}
+function wirePlaces() { $('#placeBack').onclick = backToSite; }

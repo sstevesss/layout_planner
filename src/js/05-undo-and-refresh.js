@@ -12,7 +12,7 @@ function undoEntry() {
     if (!id) { id = 'p' + ++pictureNo; pictureIds.set(src, id); pictures.set(id, src); }
     o.sitePlan.pic = id;
   }
-  return JSON.stringify(o);
+  return JSON.stringify(site.at ? { onFloor: site.at, ...o } : o);
 }
 // forget pictures that no undo or redo entry names, counting those a lesson has set aside
 function prunePictures() {
@@ -27,6 +27,7 @@ function pushUndoEntry(entry) { undoStack.push(entry); if (undoStack.length > 60
 function undo() {
   if (!undoStack.length) return toast('Nothing to undo');
   const step = undoStack.pop();
+  if (!goToStep(step)) return updateUndoBtns();
   redoStack.push(reverseEntry(step));
   restoreFrom(step);
   nudgeRun = null;

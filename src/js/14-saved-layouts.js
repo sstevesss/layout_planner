@@ -437,7 +437,7 @@ async function restoreSnapshot(id) {
   if (!sn.kept.traffic && state.traffic) s.traffic = scaledTraffic(state.traffic, k);
   const { aisle, diagonal, walkwayLevel, goal } = s.settings;
   s.settings = { ...state.settings, aisle, diagonal, walkwayLevel, goal };
-  loadState(s, { fit: was.cols !== s.grid.cols || was.rows !== s.grid.rows });
+  loadState(s, { same: true, fit: was.cols !== s.grid.cols || was.rows !== s.grid.rows });
   toast(`Restored “${sn.name}” as it was · Ctrl+Z to undo`);
 }
 // move what is still here back to where it stood. Things added since stay where they are

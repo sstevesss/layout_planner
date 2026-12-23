@@ -84,6 +84,12 @@ const planAreaName = a => a.name || AREA_KINDS[a.kind].name;
 /* ---------- finding better layouts ---------- */
 const keptSquares = () => trafficNow().routes.flatMap(routeSquares).concat(keptAreas().flatMap(areaSquares));
 const keptWords = () => (keptAreas().length ? 'a vehicle route or an area kept clear' : 'a vehicle route');
+// For measuring open space as the search does, on the floor as it is. Unlike keepOffRoutes, what stands on a route stays there
+function openSpace(map) {
+  const P = buildP(map), kept = P.keptClear = new Uint8Array(P.cols * P.rows);
+  for (const [x, y] of keptSquares()) if (x >= 0 && y >= 0 && x < P.cols && y < P.rows) kept[y * P.cols + x] = 1;
+  return core.evaluate(P).space;
+}
 // In the search's own copy of the floor, the squares under vehicle routes and kept areas are keep clear: no object is
 // put there and people still walk over them. Where something fixed already stands, the square is left as it is
 function keepOffRoutes(P) {
@@ -1235,6 +1241,7 @@ function renderTraffic() {
   if (sign && sign.type === 'speed') { set('#tpSpeedValue', sign.value); set('#tpSpeedUnit', sign.unit); }
   if (!o && u.tool === 'sign') { show('#tpThing', true); $('#tpThingHead').textContent = 'The next sign or point'; }
   show('#tpSelActs', !!o);
+  show('#tpOpen', !!area && !site.at && canOpen(area));
   show('#tpAddPoint', !!(o && o.pts));
   show('#tpRemovePoint', !!(o && o.pts && u.sel.pt !== undefined && o.pts.length > 2));
 
@@ -1291,6 +1298,7 @@ function renderDrawn(t) {
 function wireTraffic() {
   $$('#trafficTools button').forEach(b => b.onclick = () => setTool(b.dataset.tool));
   $('#selTools').addEventListener('click', e => { const a = e.target.closest('[data-t]')?.dataset.t; if (a) TRAFFIC_ACTS[a](); });
+  $('#tpOpen').onclick = () => openPlace(selThing().id);
   $('#tpDelete').onclick = deleteSelected;
   $('#tpDeselect').onclick = () => selectThing(null);
   $('#tpAddPoint').onclick = addPoint;

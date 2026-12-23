@@ -3,13 +3,15 @@
 
 Needs Python with Playwright (pip install playwright, playwright install chromium).
 """
-import importlib, json, os, re, sys, time
+import hashlib, importlib, json, os, re, sys, time
 from concurrent.futures import ProcessPoolExecutor
 from playwright.sync_api import sync_playwright
 from common import ROOT, open_page, server
 import build as builder
 
 CHECKS = []
+STORE = ROOT / "tests" / "optimiser_results.json"
+STORED = json.loads(STORE.read_text(encoding="utf-8")) if STORE.exists() else {}
 
 
 def check(fn):
@@ -30,7 +32,7 @@ def built_page_matches_source(t):
 
 @check
 def same_as_v81_examples(t):
-    """The three examples load, measure and optimise exactly as they did in v8.1."""
+    """The three examples load, and measure exactly as they did in v8.1, and optimise as they did last time."""
     old, new = t.page("reference/v8.1.html"), t.page()
     for kind in EXAMPLES:
         got = []
@@ -46,8 +48,15 @@ def same_as_v81_examples(t):
               const f=P.jobs.reduce((s,j)=>s+j.freq,0);P.params={moveWeight:0,...EFFORT.quick,fromCurrent:true,zoneW:f*4/state.grid.cellSize,ruleW:f*10,tidyW:.05*f,lambda:.5*f};
               return core.optimise(P,null).results.map(r=>[[...r.X],[...r.Y],[...r.R],[...r.PL]]);}finally{performance.now=now;}}""")
             got.append((saved, measured, best))
-        for i, what in enumerate(("saved project", "measurements", "optimiser results")):
+        for i, what in enumerate(("saved project", "measurements")):
             t.same(got[1][i], got[0][i], f"{kind}: {what}")
+        # The search has been better than v8.1's on purpose since 23 December 2026, so its results are held to stored ones.
+        # A change here means the optimiser behaves differently: if that was meant, run this check once with STORE_RESULTS=1 set
+        found = hashlib.sha256(json.dumps(got[1][2]).encode()).hexdigest()[:16]
+        if os.environ.get("STORE_RESULTS"):
+            STORED[kind] = found
+            STORE.write_text(json.dumps(STORED, indent=1) + "\n", encoding="utf-8")
+        t.same(found, STORED.get(kind), f"{kind}: optimiser results are the stored ones")
         t.ok(len(got[1][2]) > 0, f"{kind}: the optimiser found something to compare")
 
 

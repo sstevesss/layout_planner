@@ -98,6 +98,8 @@ function deserialize(o) {
   const s = deserializeBase(source);
   const traffic = cleanTraffic(o.traffic, s.grid.cols, s.grid.rows);
   if (traffic) s.traffic = traffic;
+  if (o.places) s.places = readPlaces(o.places);
+  if (o.openPlace) s.openPlace = o.openPlace;
   s.settings = {
     ...s.settings,
     ...(o.settings?.view === 'traffic' ? { view: 'traffic' } : {}),
@@ -149,6 +151,7 @@ function setBgImage() {
   ui.bgImg = img;
 }
 function loadStateBase(s, opts = {}) {
+  if (!opts.going) takeFloor(s, opts.same);
   state = s;
   rotCache.clear();   // each type's edit count (rev) starts again, so shapes kept from before could be the wrong ones
   applyUiMode();
@@ -168,6 +171,7 @@ function loadStateBase(s, opts = {}) {
   if (!opts.keepResults) ui.results = null;
   validateLayout();
   $('#projName').value = state.name;
+  renderPlaceBar();
   if (opts.fit) fitZoom(); else sizeCanvas();
   renderResults();
   refreshAll();
@@ -175,15 +179,18 @@ function loadStateBase(s, opts = {}) {
 function loadState(...a) {
   loadingState = true;
   selection.clear();
+  const open = a[0].openPlace;
+  delete a[0].openPlace;
   try {
-    return loadStateBase(...a);
+    loadStateBase(...a);
   } finally {
     loadingState = false;
   }
+  if (open) goFloor(open);   // the place it was left in
 }
 
 function exportJSON() {
-  const blob = new Blob([JSON.stringify(serialize(), null, 1)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(serializeProject(), null, 1)], { type: 'application/json' });
   const a = document.createElement('a');
   const d = new Date(), stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
   a.href = URL.createObjectURL(blob);
