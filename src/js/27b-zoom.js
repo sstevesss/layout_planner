@@ -28,6 +28,10 @@ function pictureBox(f, a, box) {
 }
 // On the site: the inside of a place, drawn on its area. A roof hides it, unless asked to show through
 function drawInside(G, px, a) {
+  drawInsideOnly(G, px, a);
+  if (a.kind === 'building') drawSiteDoors(G, px, a);
+}
+function drawInsideOnly(G, px, a) {
   const p = !site.at && placeOf(a.id);
   if (!p) return;
   const roofed = a.kind === 'building', box = { x: a.x * px, y: a.y * px, w: a.w * px, h: a.h * px };

@@ -122,6 +122,7 @@ function cleanTraffic(raw, cols, rows) {
     // times a day it is used, and whether vehicles reverse along it
     if (num(r.often) !== null && r.often > 0) o.often = Math.min(9999, Math.round(r.often));
     if (r.reverse === true) o.reverse = true;
+    if (typeof r.from === 'string' && /^[\w-]{1,40}$/.test(r.from)) Object.assign(o, { from: r.from, fromEnd: r.fromEnd ? 1 : 0 });   // carries on from a route on the site
     return o;
   }).filter(Boolean);
   const crossings = list(raw.crossings, TRAFFIC_MAX.crossings).filter(c => num(c.x) !== null && num(c.y) !== null)

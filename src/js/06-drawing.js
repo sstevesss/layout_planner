@@ -293,7 +293,7 @@ function drawObjects(G, px, o) {
     if (o.base) g.drawImage(o.base, 0, 0, o.W, o.H); else drawBase(o);
     // in the ordinary layout, routes lie faintly on the floor, under the objects
     if (o.traffic === 'faint') drawTraffic(g, px, { faint: true, small: px < 4, routes: ui.showRoutes, signs: ui.showSigns });
-    else if (!o.traffic) solidAreas().forEach(a => { drawArea(g, px, a); drawAreaName(g, px, a, px < 4); });   // part of the site on every picture
+    else if (!o.traffic) solidAreas().forEach(a => { drawArea(g, px, a); drawInside(g, px, a); drawAreaName(g, px, a, px < 4); });   // part of the site on every picture
     const ev = o.ev;
     const cols = state.grid.cols;
     if (o.narrow !== false) for (const list of [ev && ev.narrow, ev && ev.walkNarrow]) {

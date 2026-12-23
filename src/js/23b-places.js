@@ -64,7 +64,9 @@ function goFloor(at) {
   if (ui.bgTool) setBgTool(null);
   if (ui.preview) exitPreview(true);
   const root = siteState(), { name, settings } = state, s = to.s, pic = at ? site.pic || keepSitePicture() : null;
+  endSiteDoor();
   shareJoiners(site.at);
+  shareRoutes(site.at);
   forgetPictures(storeyAt(site.at));   // it may have changed while it was open
   root.name = s.name = name;
   s.settings.uiMode = settings.uiMode;
@@ -126,4 +128,4 @@ function renderPlaceSwitches() {
 }
 function wirePlaces() {
   $('#btnDrawBuilding').onclick = () => { goTraffic(3); ui.traffic.area = 'building'; setTool('area'); };
-  $('#placeBack').onclick = backToSite; wireStoreys(); }
+  $('#placeBack').onclick = backToSite; wireStoreys(); wireDoors(); }

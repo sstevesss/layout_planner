@@ -247,7 +247,7 @@ Order of work:
 - [x] Saving: a site that holds places, with old projects opening unchanged
 - [x] Zoom into a place and back out, with roofs and the inside switched on and off (to tune: how much of the outside shows round a place)
 - [x] Storeys, joined by stairs, lifts and ramps (still to do: ones that stop part way up, and jobs that go between storeys)
-- [ ] Doors and gates shared by both levels
+- [x] Doors and gates shared by both levels
 - [ ] Routes and walking that carry on through a door, with trips counted across both
 - [ ] Example: a site with a yard, a workshop and a warehouse
 - [ ] Print the site and its places together

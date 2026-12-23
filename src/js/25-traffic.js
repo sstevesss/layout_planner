@@ -183,17 +183,19 @@ function goesOn(r, p, t) {
   if (t.areas.some(a => (parked(a) || ['turning', 'reversing'].includes(a.kind) || (isPlant(r) && !SOLID_KINDS.includes(a.kind) && !['peopleonly', 'driver', 'muster', 'nogo'].includes(a.kind))) && near(a.x, a.y, a.w, a.h, Math.max(2, r.width)))) return true;
   if (t.signs.some(s => ['gatein', 'gateout', 'gateboth'].includes(s.type) && near(s.x, s.y, 0, 0, Math.max(3, r.width)))) return true;
   if (t.routes.some(o => o !== r && nearestRoute(px, py, [o]).d <= halfWidth(o) + 0.5)) return true;
-  return itemsFor(null, false).some(o => o.t.placement === 'wall' && o.t.passage && o.ro.cells.some(([dx, dy]) => near(o.x + dx, o.y + dy, 1, 1, 1)));
+  if (!site.at && allSiteDoors().some(d => (d.flat ? near(d.mid[0] - d.wide / 2, d.mid[1], d.wide, 0, 2) : near(d.mid[0], d.mid[1] - d.wide / 2, 0, d.wide, 2)))) return true;
+  return itemsFor(null, false).some(o => isDoor(o.t) && o.ro.cells.some(([dx, dy]) => near(o.x + dx, o.y + dy, 1, 1, 1)));
 }
 // Things worth a look, for the panel and the printed plan, the most serious first. `ev` carries the jobs' walking paths
 function allTrafficIssues(ev = ui.lastEval) {
   const t = trafficNow(), out = [], { cols, cells, cellSize } = state.grid;
-  if (!state.traffic || !trafficDrawn(t)) return out;
   const add = (rank, key, text, squares = [], fix = null, hint = '') => out.push({ rank, key, text, cells: squares, fix, hint });
+  for (const c of routesToCarryOn()) add(5, 'carry:' + c.route.id + c.end, `${quoted(c.route.name)} comes to ${c.door.name} on the site and stops there.`, [c.door.inside.map(Math.floor)], { label: 'Carry it on inside', run: () => carryOn(c) });
+  if (!state.traffic || !trafficDrawn(t)) return out;
   const items = itemsFor(null, false), body = new Map(), space = new Map(), doorway = new Set();
   const note = (map, x, y, it) => { const k = x + ',' + y; (map.get(k) || map.set(k, []).get(k)).push(it); };
   for (const o of items) {
-    const open = o.t.placement === 'wall' && o.t.passage;
+    const open = isDoor(o.t);
     for (const [dx, dy] of o.ro.cells) { if (open) doorway.add((o.x + dx) + ',' + (o.y + dy)); else note(body, o.x + dx, o.y + dy, o.it); }
     if (!open && o.t.access.length) for (const [dx, dy] of o.ro.access) note(space, o.x + dx, o.y + dy, o.it);
   }
@@ -234,8 +236,9 @@ function allTrafficIssues(ev = ui.lastEval) {
 
     const people = t.areas.filter(a => PEOPLE_ZONES[a.kind] && !PEOPLE_ZONES[a.kind].includes(r.vehicle) && on(r, a).length);
     if (people.length) add(1, 'through:' + r.id, `${q} goes through ${someOf(people.map(withKind))}.`, people.flatMap(a => on(r, a)));
-    const blocked = solidAreas(t).filter(a => on(r, a).length);
-    if (blocked.length) add(0, 'solid:' + r.id, `${q} runs into ${someOf(blocked.map(called))}. Nothing can drive through there.`, blocked.flatMap(a => on(r, a)));
+    const shut = a => { const d = site.at ? [] : siteDoors(a), all = on(r, a); return d.length ? all.filter(([x, y]) => !inSiteDoor(d, x, y)) : all; };
+    const blocked = solidAreas(t).filter(a => shut(a).length);
+    if (blocked.length) add(0, 'solid:' + r.id, `${q} runs into ${someOf(blocked.map(called))}. Nothing can drive through there.`, blocked.flatMap(shut));
     const only = VEHICLES[r.vehicle].plant ? [] : ofKind('plantonly').filter(a => on(r, a).length);
     if (only.length) add(3, 'plantonly:' + r.id, `${q} is not for mobile plant, but goes through ${someOf(only.map(called))} (mobile plant only).`, only.flatMap(a => on(r, a)));
     // parking is fine where a route goes to it, not where it passes through
@@ -721,7 +724,7 @@ function finishDraft() {
     let n = t.routes.length + 1;
     while (t.routes.some(r => r.name === 'Route ' + n)) n++;
     const x = ui.traffic.next;
-    t.routes.push({ id, name: 'Route ' + n, vehicle: x.vehicle, width: nextWidth(), twoWay: x.twoWay, pts: d.pts });
+    t.routes.push({ id, name: 'Route ' + n, vehicle: x.vehicle, width: nextWidth(), twoWay: x.twoWay, pts: d.pts, ...carriedFrom(d) });
   } else t.barriers.push({ id, pts: d.pts });
   Object.assign(ui.traffic, { draft: null, cursor: null, tool: 'select', sel: { kind: d.kind, id } });
   cv.style.cursor = 'default';
@@ -1243,6 +1246,7 @@ function renderTraffic() {
   if (!o && u.tool === 'sign') { show('#tpThing', true); $('#tpThingHead').textContent = 'The next sign or point'; }
   show('#tpSelActs', !!o);
   show('#tpOpen', !!area && !site.at && canOpen(area));
+  show('#tpDoor', !!area && !site.at && area.kind === 'building');
   show('#tpAddPoint', !!(o && o.pts));
   show('#tpRemovePoint', !!(o && o.pts && u.sel.pt !== undefined && o.pts.length > 2));
 
