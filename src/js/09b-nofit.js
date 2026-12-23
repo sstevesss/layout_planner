@@ -106,7 +106,7 @@ function renderNone() {
   } else {
     lines.push('A second look did find room for everything. It has not been improved for walking or space.');
   }
-  if (N.P.routeSquares) lines.push('No object is put on a vehicle route (see the traffic plan).');
+  if (N.P.routeSquares) lines.push(`No object is put on ${keptWords()} (see the traffic plan).`);
   if (!stuck.length && N.effort !== 'thorough') buttons.push(['Try for longer', () => { ui.effortOnce = 'thorough'; clearNone(); startOptimise(); }]);
   if (best && best.map && best.left.length <= Math.max(2, Math.ceil(best.total / 4)))
     buttons.push([best.left.length ? `Look at the one with ${best.n} of ${best.total}` : 'Look at it', previewPart]);

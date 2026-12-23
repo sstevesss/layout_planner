@@ -72,7 +72,7 @@ function resizeGrid(nc, nr) {
   state.grid = { cols: nc, rows: nr, cellSize: gr.cellSize, cells, zones };
   const lost = fitTraffic();
   const n = validateLayout(); fitZoom(); refreshAll();
-  if (lost) toast(`${lost} traffic route${lost > 1 ? 's or barriers were' : ' or barrier was'} outside the smaller drawing and ${lost > 1 ? 'have' : 'has'} been removed. Ctrl+Z brings ${lost > 1 ? 'them' : 'it'} back.`);
+  if (lost) toast(`${lost} traffic route${lost > 1 ? 's, barriers or areas were' : ', barrier or area was'} outside the smaller drawing and ${lost > 1 ? 'have' : 'has'} been removed. Ctrl+Z brings ${lost > 1 ? 'them' : 'it'} back.`);
   if (n) toast(`${n} object${n > 1 ? 's' : ''} went back to your objects list`);
 }
 function renderPlan() {
