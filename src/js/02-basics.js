@@ -49,6 +49,6 @@ const ui = {
   showPlan: true, selected: null, hoverId: null, drag: null, placing: null, painting: null, rect: null,
   preview: null, results: null, worker: null, lastEval: null, baseVer: 0,
   bgTool: null, calPts: [], calMouse: null, bgDrag: null, bgImg: null, bgSrc: null, snapStats: {}, currentTotal: null,
-  showClear: false, flash: null, addNote: null, none: null, effortOnce: null, current: null, step: 1, askedBefore: false, lastApplied: 0, lastMoved: 0
+  showClear: false, flash: null, addNote: null, none: null, effortOnce: null, current: null, step: 1, view: 'layout', tstep: 2, wantView: null, askedBefore: false, lastApplied: 0, lastMoved: 0
 };
 const AISLES = [0, 0.5, 0.6, 0.75, 0.9, 1, 1.2, 1.5, 1.8, 2, 2.5, 3];

@@ -240,7 +240,7 @@ async function openProject(id) {
   try { s = deserialize(e.data); } catch (err) { return toast('That project can’t be read. It has been left as it is.'); }
   takeOn(id);
   showState(s);
-  goStep(stepFor());
+  goSaved();
   toast(`Opened “${state.name}”`);
 }
 // the open project has gone: show the newest of the others, or an empty one
@@ -253,7 +253,7 @@ function showAnother(gone) {
     try { s = deserialize(getEntry(p.id).data); } catch (e) { continue; }
     takeOn(p.id);
     showState(s);
-    return goStep(stepFor());
+    return goSaved();
   }
   const s = blankProject();
   s.settings.uiMode = state.settings.uiMode;
@@ -263,12 +263,14 @@ function showAnother(gone) {
   goStep(1);
 }
 async function newProject() {
-  if (projectEmpty() && !proj.stopped) return toast('This project is still empty, so it is ready to use.');
+  if (projectEmpty() && !proj.stopped) return askStart();   // still empty, so it is ready to use
   if (!await makeRoom()) return;
   const s = blankProject();
   s.settings.uiMode = state.settings.uiMode;
   showState(s, true);
+  ui.view = 'layout';
   goStep(1);
+  askStart();
   toast('New project. The one before is under Menu, My projects.');
 }
 

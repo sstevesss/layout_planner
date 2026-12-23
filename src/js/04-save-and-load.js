@@ -29,6 +29,7 @@ function serialize(...a) {
   o.v8 = true;
   o.settings = {
     ...o.settings,
+    ...(state.settings.view === 'traffic' ? { view: 'traffic' } : {}),
     strictDrops: !!state.settings.strictDrops,
     snap: state.settings.snap !== false,
     includeStaged: state.settings.includeStaged !== false,
@@ -98,6 +99,7 @@ function deserialize(o) {
   if (traffic) s.traffic = traffic;
   s.settings = {
     ...s.settings,
+    ...(o.settings?.view === 'traffic' ? { view: 'traffic' } : {}),
     strictDrops: !!o.settings?.strictDrops,
     snap: o.settings?.snap !== false,
     includeStaged: o.settings?.includeStaged !== false,

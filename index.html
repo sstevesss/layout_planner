@@ -69,10 +69,10 @@ header{display:flex;align-items:center;gap:8px 14px;padding:10px 14px;flex:none;
 .step.done .num{background:var(--goodbg)}.step .num .ic{width:13px;height:13px}.step .nn{display:none}
 .step.on{background:var(--panel);color:var(--ink);font-weight:650;box-shadow:var(--shadow)}.step.on .num{background:var(--on);color:var(--onink)}
 .tools{display:flex;align-items:center;gap:3px;margin-left:auto}.tools .btn{margin-left:6px}
-@media (max-width:1320px){#steps{order:3;flex:1 1 calc(100% - 170px)}#btnTraffic{order:3}.brand{flex:1;width:auto}}
+@media (max-width:1320px){#steps{order:3;flex:1 1 calc(100% - 170px)}#viewSeg{order:3}.brand{flex:1;width:auto}}
 /* set by fitHeader() when the lettering is too wide for the rule above */
-header.tight #steps{order:3;flex:1 1 calc(100% - 170px)}header.tight #btnTraffic{order:3}header.tight .brand{flex:1;width:auto}header.tighter #steps{flex-basis:calc(100% - 60px)}header.tighter #btnTraffic{font-size:0;gap:0;padding-inline:10px}
-@media (max-width:760px){#steps,header.tight #steps{flex-basis:100%}#btnTraffic{display:none}}
+header.tight #steps{order:3;flex:1 1 calc(100% - 170px)}header.tight #viewSeg{order:3}header.tight .brand{flex:1;width:auto}header.tighter #steps{flex-basis:calc(100% - 60px)}header.tighter #viewSeg button{padding-inline:7px}
+@media (max-width:760px){#steps,header.tight #steps{flex-basis:100%}#viewSeg{display:none}}
 
 /* ---------- pop-up menus ---------- */
 .menu{position:relative;display:inline-block}
@@ -214,6 +214,7 @@ button.tag{border:1px solid var(--line);color:var(--ink);text-decoration:underli
 .wgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:4px 0 16px}
 .wcard{display:flex;flex-direction:column;align-items:flex-start;gap:5px;border:1px solid transparent;border-radius:15px;padding:16px;background:var(--chip);text-align:left}
 button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wcard b{font-size:15px}.wcard p{margin:0;color:var(--soft);font-size:13px}.wcard.rec{background:var(--plate)}
+.link{border:0;background:none;padding:0;color:var(--on);text-decoration:underline;font:inherit;cursor:pointer}#startBack{margin-right:auto}
 .wbtns{display:flex;flex-wrap:wrap;gap:6px}
 .wtag{font-size:12px;font-weight:600;color:var(--on)}
 .shots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 16px}.shot{padding:0;border:1px solid var(--line);background:var(--panel);border-radius:15px;overflow:hidden;text-align:left}.shot:hover{border-color:var(--on)}.shot canvas{display:block;width:100%;aspect-ratio:3/2;background:var(--canvas)}.shot b,.shot span{display:block;padding:0 13px}.shot b{padding-top:9px}.shot span{padding-bottom:11px;font-size:12.5px;color:var(--soft)}
@@ -239,9 +240,9 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
 #tutConfetti{position:fixed;inset:0;pointer-events:none;z-index:90}
 
 /* ---------- traffic plan: its panel takes the step panel's place ---------- */
-body.traffic aside.left>.pintro,body.traffic aside.left>.pbody,body.traffic aside.left>.pnav{display:none}
+body.traffic aside.left>.pintro,body.traffic aside.left>.pbody{display:none}.offstep{display:none!important}
 #trafficPanel{display:flex;flex-direction:column;flex:1;min-height:0}#trafficPanel.hidden{display:none}
-#trafficPanel .pintro>div{color:var(--soft)}#trafficPanel .pintro>.ptitle{color:var(--ink)}#tpBack{margin-top:10px}
+#trafficPanel .pintro>div{color:var(--soft)}#trafficPanel .pintro>.ptitle{color:var(--ink)}
 #trafficPanel section:first-child{border-top:0}
 #trafficPanel .form input,#trafficPanel .form textarea,#trafficPanel .form select{min-width:0;width:100%}#trafficPanel .form .row{flex-wrap:nowrap}#trafficPanel .form .takes{grid-column:1/-1}
 #tpThing>*+*{margin-top:8px}
@@ -249,7 +250,6 @@ body.traffic aside.left>.pintro,body.traffic aside.left>.pbody,body.traffic asid
 .tpissue.on{box-shadow:0 0 0 2px var(--warn)}.tpissue .where{display:block;width:100%;text-align:left;border:0;background:none;padding:0;color:inherit}.tpissue .btn{margin-top:6px;color:var(--ink)}
 #tpDrawn .btn{flex:0 1 auto;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #menuTraffic{display:none}
-#btnTraffic.on{background:var(--plate);border-color:var(--on)}
 body.traffic #selTools .b span{display:inline}
 @container (max-width:780px){#trafficTools span{display:none}}
 @container (max-width:520px){#trafficTools span{display:inline;font-size:13px}#trafficTools .ic{display:none}#trafficTools button{padding:6px 9px}}
@@ -331,7 +331,7 @@ body.traffic #selTools .b span{display:inline}
     <button class="step" data-step="5" type="button"><span class="num">5</span><span class="sl">Improve</span></button>
     <button class="step" data-step="6" type="button"><span class="num">6</span><span class="sl">Share</span></button>
   </nav>
-  <button class="btn" id="btnTraffic" type="button" aria-pressed="false" title="Draw how vehicles and people move, and print a traffic management plan"><svg class="ic"><use href="#i-route"/></svg>Traffic plan</button>
+  <div class="seg" id="viewSeg" role="group" aria-label="What to work on"><button id="btnLayout" type="button" title="Arrange objects, jobs and better layouts">Layout</button><button id="btnTraffic" type="button" title="Plan how vehicles and people move, and print a traffic management plan">Traffic</button></div>
   <div class="tools">
     <button class="b" id="btnUndo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="ic"><use href="#i-undo"/></svg></button>
     <button class="b" id="btnRedo" type="button" title="Redo (Ctrl+Y)" aria-label="Redo"><svg class="ic"><use href="#i-redo"/></svg></button>
@@ -341,7 +341,7 @@ body.traffic #selTools .b span{display:inline}
       <div class="dd right">
         <button type="button" id="btnProjects"><svg class="ic"><use href="#i-library"/></svg>My projects…</button>
         <button type="button" id="btnNewProject"><svg class="ic"><use href="#i-new"/></svg>New project</button>
-        <button type="button" id="menuTraffic"><svg class="ic"><use href="#i-route"/></svg>Traffic plan</button>
+        <button type="button" id="menuTraffic"><svg class="ic"><use href="#i-route"/></svg><span id="menuTrafficWords">Traffic plan</span></button>
         <hr>
         <button type="button" id="btnNewArea"><svg class="ic"><use href="#i-new"/></svg>New floor from measurements…</button>
         <button type="button" id="btnImport"><svg class="ic"><use href="#i-open"/></svg>Open a project file…</button>
@@ -502,11 +502,12 @@ body.traffic #selTools .b span{display:inline}
       <div id="snapList"></div>
     </section>
     </div>
-    <div class="pnav"><button class="btn" id="navBack" type="button"></button><button class="btn primary" id="navNext" type="button"></button></div>
     <div id="trafficPanel" class="hidden">
-      <div class="pintro"><div class="ptitle">Traffic plan</div><div>Draw how vehicles and people move, see where they meet, and print the plan. A planning aid: check it on site.</div>
-        <button class="btn primary big" id="tpBack" type="button"><svg class="ic"><use href="#i-left"/></svg>Back to layout</button></div>
+      <div class="pintro"><div class="ptitle" id="tpTitle">Routes</div><div id="tpIntro"></div></div>
       <div class="pbody">
+      <section data-tstep="2"><button class="btn primary big" data-pick="route" type="button"><svg class="ic"><use href="#i-plus"/></svg>Draw a vehicle route</button></section>
+      <section data-tstep="3"><button class="btn primary big" data-pick="area" type="button"><svg class="ic"><use href="#i-plus"/></svg>Draw an area</button></section>
+      <section data-tstep="4"><button class="btn primary big" data-pick="sign" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add a sign or point</button></section>
       <section id="tpThing" class="hidden">
         <h2 id="tpThingHead"></h2>
         <div id="tpRoute" class="form">
@@ -524,26 +525,27 @@ body.traffic #selTools .b span{display:inline}
         <div id="tpTurn" class="btnrow"><button class="btn sm" id="tpTurnBtn" type="button"><svg class="ic"><use href="#i-rotate"/></svg>Turn the arrow</button></div>
         <div id="tpSelActs" class="btnrow"><button class="btn sm" id="tpAddPoint" type="button">Add a point</button><button class="btn sm" id="tpRemovePoint" type="button">Remove point</button><button class="btn sm danger" id="tpDelete" type="button">Delete</button><button class="btn sm" id="tpDeselect" type="button">Deselect</button></div>
       </section>
-      <section>
+      <section data-tstep="2 3 4 6">
         <h2>Things to look at <span class="muted" id="tpLookCount"></span></h2>
         <div id="tpLook"></div>
       </section>
-      <section>
+      <section data-tstep="2 3 4">
         <h2>Drawn</h2>
         <div id="tpDrawn" class="btnrow"></div>
       </section>
-      <section>
+      <section data-tstep="2">
         <h2>Walkways</h2>
         <p class="small muted" style="margin:0 0 8px">People’s walkways are the green walkway squares painted on the floor. They are part of the plan.</p>
         <button class="btn" id="tpPaint" type="button"><svg class="ic"><use href="#i-brush"/></svg>Paint green walkways</button>
       </section>
-      <section>
+      <section data-tstep="5">
         <h2>For the printed plan</h2>
         <div class="form" id="tpInfo"></div>
       </section>
-      <section><button class="btn primary big" id="tpPrint" type="button"><svg class="ic"><use href="#i-export"/></svg>Print or share</button></section>
+      <section data-tstep="6"><button class="btn primary big" id="tpPrint" type="button"><svg class="ic"><use href="#i-export"/></svg>Print or share</button></section>
       </div>
     </div>
+    <div class="pnav"><button class="btn" id="navBack" type="button"></button><button class="btn primary" id="navNext" type="button"></button></div>
   </aside>
   <div class="centre">
     <div id="scoreStrip" class="plate">
@@ -604,8 +606,16 @@ body.traffic #selTools .b span{display:inline}
 </main>
 <!-- Welcome -->
 <div class="mback hidden" id="welcomeModal"><div class="modal" style="width:720px">
-  <div class="mh">Let’s sort out your space <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mh"><span id="startTitle">What are you planning?</span> <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb">
+   <div id="startAsk">
+    <div class="wgrid">
+      <button type="button" class="wcard rec" id="wqLayout"><svg class="ic"><use href="#i-floor"/></svg><b>A layout</b><p>Arrange benches, machines, racking and bins in a workshop or store, for less walking and more open floor.</p></button>
+      <button type="button" class="wcard rec" id="wqTraffic"><svg class="ic"><use href="#i-route"/></svg><b>A traffic management plan</b><p>Show how vehicles, mobile plant and people move, load and park on a site, and keep them apart.</p></button>
+    </div>
+    <p class="small muted" style="margin:0">You can do both on the same drawing. Switch between <b>Layout</b> and <b>Traffic</b> at the top at any time. <button class="link" id="wqOpen" type="button">Open a project you already have</button></p>
+   </div>
+   <div id="startLayout" class="hidden">
     <p style="margin:0 0 12px;line-height:1.5">Plan a tidier, safer work area. Draw the floor, add your benches, racking and bins, and the planner suggests layouts with less walking and more open floor. How do you want to start?</p>
     <div class="wgrid">
       <button type="button" class="wcard rec" id="wcTut"><svg class="ic"><use href="#i-learn"/></svg><b>Learn the planner</b><span class="wtag" id="wcTutTag">Six short lessons</span><p>Start with more usable floor space. Then try a separate lesson on jobs and walking distance.</p></button>
@@ -615,8 +625,17 @@ body.traffic #selTools .b span{display:inline}
       <button type="button" class="wcard" id="wcPlan"><svg class="ic"><use href="#i-image"/></svg><b>Trace a floor plan</b><p>Load a plan, photo or screenshot, set its scale and trace over it.</p></button>
     </div>
     <p class="small muted" style="margin:0">The step bar along the top walks you through it: Floor › Objects › Current layout › Jobs › Improve › Share. You’re in <b>Simple</b> mode, which hides the fine-tuning settings. Switch to <b>Advanced</b> in the Menu at any time.</p>
+   </div>
+   <div id="startTraffic" class="hidden">
+    <p style="margin:0 0 12px;line-height:1.5">Draw the site, add the routes, loading areas and signs, then fill in the rules that go with them. The planner points out things to look at and prints the plan. It is a planning aid, so check it on site and with the people who work there.</p>
+    <div class="wgrid">
+      <button type="button" class="wcard rec" id="wtMeasure"><svg class="ic"><use href="#i-ruler"/></svg><b>Start from measurements</b><p>Type the length and width of the site, then paint in buildings, fences and walkways.</p></button>
+      <button type="button" class="wcard" id="wtPlan"><svg class="ic"><use href="#i-image"/></svg><b>Trace a site plan or photo</b><p>Load a site plan or a photo from above, set its scale and draw over it.</p></button>
+      <button type="button" class="wcard" id="wtLayout"><svg class="ic"><use href="#i-library"/></svg><b>Use a layout you have</b><p>Open a project from this browser and add the traffic plan to it.</p></button>
+    </div>
+   </div>
   </div>
-  <div class="mf"><button class="btn" data-close>I’ll explore on my own</button></div>
+  <div class="mf hidden" id="startFoot"><button class="btn" id="startBack" type="button"><svg class="ic"><use href="#i-left"/></svg>Back</button><button class="btn" id="startClose" data-close>I’ll explore on my own</button></div>
 </div></div>
 <!-- Library -->
 <div class="mback hidden" id="libModal"><div class="modal" style="width:780px">
@@ -2543,7 +2562,7 @@ const ui = {
   showPlan: true, selected: null, hoverId: null, drag: null, placing: null, painting: null, rect: null,
   preview: null, results: null, worker: null, lastEval: null, baseVer: 0,
   bgTool: null, calPts: [], calMouse: null, bgDrag: null, bgImg: null, bgSrc: null, snapStats: {}, currentTotal: null,
-  showClear: false, flash: null, addNote: null, none: null, effortOnce: null, current: null, step: 1, askedBefore: false, lastApplied: 0, lastMoved: 0
+  showClear: false, flash: null, addNote: null, none: null, effortOnce: null, current: null, step: 1, view: 'layout', tstep: 2, wantView: null, askedBefore: false, lastApplied: 0, lastMoved: 0
 };
 const AISLES = [0, 0.5, 0.6, 0.75, 0.9, 1, 1.2, 1.5, 1.8, 2, 2.5, 3];
 /* ---------- state helpers ---------- */
@@ -2961,6 +2980,7 @@ function serialize(...a) {
   o.v8 = true;
   o.settings = {
     ...o.settings,
+    ...(state.settings.view === 'traffic' ? { view: 'traffic' } : {}),
     strictDrops: !!state.settings.strictDrops,
     snap: state.settings.snap !== false,
     includeStaged: state.settings.includeStaged !== false,
@@ -3030,6 +3050,7 @@ function deserialize(o) {
   if (traffic) s.traffic = traffic;
   s.settings = {
     ...s.settings,
+    ...(o.settings?.view === 'traffic' ? { view: 'traffic' } : {}),
     strictDrops: !!o.settings?.strictDrops,
     snap: o.settings?.snap !== false,
     includeStaged: o.settings?.includeStaged !== false,
@@ -7557,21 +7578,21 @@ const STEPS = [
 ];
 function renderSteps() {
   if (!state) return;
-  const done = {
+  const done = trafficView() ? trafficDone() : {
     1: state.grid.cells.includes(1), 2: state.types.length > 0,
     3: state.instances.length > 0 && state.instances.every(i => i.placed),
     4: usableJobs().length > 0, 5: state.snapshots.some(s => /^Before optimise/.test(s.name)) || (ui.lastApplied || 0) > 0, 6: false
   };
   $$('#steps .step').forEach(b => {
-    const n = +b.dataset.step, on = n === ui.step, d = !!done[n] && !on;
+    const n = +b.dataset.step, on = n === viewStep(), d = !!done[n] && !on;
     b.classList.toggle('on', on); b.classList.toggle('done', d);
     b.querySelector('.num').innerHTML = d ? `${icon('check')}<span class="nn">${n}</span>` : n;
-    b.title = STEPS[n - 1].name + (d ? ': done' : '');
+    b.title = (trafficView() ? TRAFFIC_STEPS : STEPS)[n - 1].name + (d ? ': done' : '');
     if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
   });
 }
 // Lettering is wider on some computers. When the steps do not fit beside the rest they get a row of their own,
-// and then the Traffic plan button shows only its picture
+// and then the Layout and Traffic switch gets smaller
 function fitHeader() {
   const h = document.querySelector('header'), steps = $('#steps');
   h.classList.remove('tight', 'tighter');
@@ -7584,19 +7605,18 @@ function goStep(n) {
     dialog({ title: 'Save a ‘Before’?', msg: 'Save this layout as your ‘Before’ so you can compare against it and print a before-and-after later?', okText: 'Save as Before', cancelText: 'Not now' })
       .then(v => { if (v !== null) saveSnapshot('Current state (before)', false); });
   }
+  // step 1 of the traffic plan is this same floor step
+  if (n !== 1 || ui.tstep !== 1 || tut) ui.view = 'layout';
   if (ui.mode === 'traffic') leaveTraffic();
   ui.step = n;
   const s = STEPS[n - 1];
   $('#stepTitle').textContent = s.name;
   $('#stepIntro').innerHTML = s.intro;
   $$('aside.left [data-steps]').forEach(el => el.classList.toggle('hidden', !el.dataset.steps.split(',').includes(String(n))));
-  $('#navBack').disabled = n === 1;
   $('#navBack').innerHTML = icon('left') + 'Back';
-  $('#navNext').classList.toggle('hidden', n === 6);
-  if (n < 6) $('#navNext').innerHTML = `Next: ${STEPS[n].name}${icon('right')}`;
   if (n !== 1) { if (ui.bgTool) setBgTool(null); if (ui.mode === 'paint') setMode('arrange'); }
   $('.pbody').scrollTop = 0;
-  renderSteps(); fitHeader(); renderZones(); jobsStepChanged(n);
+  viewChanged(); renderZones(); jobsStepChanged(n);
 }
 /* ---------- simple / advanced ---------- */
 function applyUiMode() {
@@ -7892,16 +7912,15 @@ function wireV5() {
   });
   $$('.dd > button').forEach(b => b.addEventListener('click', closeMenus));
   $$('[data-example]').forEach(b => b.addEventListener('click', () => { closeModals(); loadExample(b.dataset.example); }));
-  $('#btnWelcome').onclick = () => openModal('#welcomeModal');
   $('#wcMeasure').onclick = () => { closeModals(); goStep(1); $('#btnNewArea').click(); };
   $('#wcPlan').onclick = () => { closeModals(); goStep(1); $('#planFile').click(); };
   $('#btnNewArea2').onclick = () => $('#btnNewArea').click();
   $('#btnExport2').onclick = exportJSON;
   $('#btnExportImg2').onclick = openExport;
   $('#btnRedo').onclick = redo;
-  $$('#steps .step').forEach(b => b.onclick = () => goStep(+b.dataset.step));
-  $('#navBack').onclick = () => goStep(ui.step - 1);
-  $('#navNext').onclick = () => goStep(ui.step + 1);
+  $$('#steps .step').forEach(b => b.onclick = () => goViewStep(+b.dataset.step));
+  $('#navBack').onclick = () => goViewStep(viewStep() - 1);
+  $('#navNext').onclick = () => goViewStep(viewStep() + 1);
   $$('#uiModeSeg button').forEach(b => b.onclick = () => setUiMode(b.dataset.ui));
   $('#walkSimple').onchange = e => { pushUndo(); state.settings.walkwayLevel = +e.target.value; refreshAll(); };
   const figures = e => { e.stopPropagation(); closeMenus(); $('#scorePop').classList.toggle('hidden'); };
@@ -9686,7 +9705,7 @@ async function openProject(id) {
   try { s = deserialize(e.data); } catch (err) { return toast('That project can’t be read. It has been left as it is.'); }
   takeOn(id);
   showState(s);
-  goStep(stepFor());
+  goSaved();
   toast(`Opened “${state.name}”`);
 }
 // the open project has gone: show the newest of the others, or an empty one
@@ -9699,7 +9718,7 @@ function showAnother(gone) {
     try { s = deserialize(getEntry(p.id).data); } catch (e) { continue; }
     takeOn(p.id);
     showState(s);
-    return goStep(stepFor());
+    return goSaved();
   }
   const s = blankProject();
   s.settings.uiMode = state.settings.uiMode;
@@ -9709,12 +9728,14 @@ function showAnother(gone) {
   goStep(1);
 }
 async function newProject() {
-  if (projectEmpty() && !proj.stopped) return toast('This project is still empty, so it is ready to use.');
+  if (projectEmpty() && !proj.stopped) return askStart();   // still empty, so it is ready to use
   if (!await makeRoom()) return;
   const s = blankProject();
   s.settings.uiMode = state.settings.uiMode;
   showState(s, true);
+  ui.view = 'layout';
   goStep(1);
+  askStart();
   toast('New project. The one before is under Menu, My projects.');
 }
 
@@ -11168,8 +11189,7 @@ function trafficShown(on) {
   $('#trafficPanel').classList.toggle('hidden', !on);
   $('#trafficTools').classList.toggle('hidden', !on);
   $('#modeSeg').classList.toggle('hidden', on);
-  $('#btnTraffic').classList.toggle('on', on);
-  $('#btnTraffic').setAttribute('aria-pressed', on);
+  if (on || ui.view === 'traffic' && ui.tstep !== 1) ui.view = on ? 'traffic' : 'layout';
   if (on) renderTraffic();
 }
 function setTool(tool) {
@@ -11585,9 +11605,6 @@ function renderTraffic() {
   if (held) document.querySelector(`#trafficPanel [data-key="${CSS.escape(held)}"]`)?.focus({ preventScroll: true });
 }
 function wireTraffic() {
-  $('#btnTraffic').onclick = () => (ui.mode === 'traffic' ? leaveTraffic() : enterTraffic());
-  $('#menuTraffic').onclick = () => { closeMenus(); enterTraffic(); };
-  $('#tpBack').onclick = leaveTraffic;
   $$('#trafficTools button').forEach(b => b.onclick = () => setTool(b.dataset.tool));
   $('#selTools').addEventListener('click', e => { const a = e.target.closest('[data-t]')?.dataset.t; if (a) TRAFFIC_ACTS[a](); });
   $('#tpDelete').onclick = deleteSelected;
@@ -11644,7 +11661,7 @@ function wireTraffic() {
     showSwitch(b.dataset.kind === 'route' || b.dataset.kind === 'crossing' ? '#optRoutes' : '#optSigns');
     selectThing(b.dataset.kind, b.dataset.id);
   });
-  $('#tpPaint').onclick = () => { leaveTraffic(); goStep(1); usePaint('cells', 4); $('#paintTypes button[data-v="4"]').focus(); };
+  $('#tpPaint').onclick = () => { goTraffic(1); usePaint('cells', 4); $('#paintTypes button[data-v="4"]').focus(); };
   $('#tpInfo').innerHTML = Object.entries(INFO_FIELDS).map(([k, [label, max]]) => `<label for="tpInfo_${k}">${label}</label>` +
     (k === 'notes' ? `<textarea id="tpInfo_${k}" rows="3" maxlength="${max}"></textarea>` : `<input type="text" id="tpInfo_${k}" maxlength="${max}">`)).join('');
   for (const k of Object.keys(INFO_FIELDS)) $('#tpInfo_' + k).onchange = e => {
@@ -11834,6 +11851,110 @@ function composeTraffic(o) {
   say(G, TRAFFIC_FOOT, M, H - 18, 12, false, '#4b5563');
   return c;
 }
+/* ===================== LAYOUT OR TRAFFIC =====================
+   One drawing, two ways of working on it. ui.view says which steps are along the top. The project keeps the last one
+   chosen in settings.view, so it opens the same way next time. */
+const TRAFFIC_STEPS = [
+  { name: 'Site', intro: 'Type in the size of the site, or trace a site plan or a photo from above. Then paint in walls, fences and buildings.' },
+  { name: 'Routes', intro: 'Draw each way that vehicles go, the walkways people use, and where they cross.' },
+  { name: 'Areas', intro: 'Mark where loading, parking, reversing and mobile plant happen, and where drivers and other people wait safely.' },
+  { name: 'Signs', intro: 'Add ways in and out, signs, barriers and other points on the site.' },
+  { name: 'Written plan', intro: 'Fill in the rules and details that go with the drawing. Anything left empty prints as a line to write on.' },
+  { name: 'Share', intro: 'Go through the things to look at, then print the plan or save it as a file.' }
+];
+const trafficView = () => ui.view === 'traffic';
+// which steps are done, for the ticks along the top
+function trafficDone() {
+  const t = trafficNow();
+  return { 1: state.grid.cells.includes(1), 2: t.routes.length > 0, 3: t.areas.length > 0, 4: t.signs.length + t.barriers.length > 0,
+    5: Object.values(t.info).filter(v => v.trim()).length > 4, 6: false };
+}
+function keepView(v) {
+  if ((state.settings.view || 'layout') === v) return;
+  if (v === 'traffic') state.settings.view = v; else delete state.settings.view;
+  autosave();
+}
+function goTraffic(n) {
+  n = Math.max(1, Math.min(6, n | 0));
+  ui.view = 'traffic';
+  ui.tstep = n;
+  if (n === 1) goStep(1);   // the floor is drawn with the same tools
+  else {
+    enterTraffic();
+    $$('#trafficPanel [data-tstep]').forEach(el => el.classList.toggle('offstep', !el.dataset.tstep.split(' ').includes(String(n))));
+    $('#trafficPanel .pbody').scrollTop = 0;
+    renderTraffic();
+  }
+  const s = TRAFFIC_STEPS[n - 1];
+  $(n === 1 ? '#stepTitle' : '#tpTitle').textContent = s.name;
+  $(n === 1 ? '#stepIntro' : '#tpIntro').textContent = s.intro;
+  keepView('traffic');
+  viewChanged();
+}
+function goLayout() {
+  ui.view = 'layout';
+  keepView('layout');
+  goStep(ui.step);
+}
+// the step buttons, Back and Next follow whichever view is open
+const viewStep = () => (trafficView() ? ui.tstep : ui.step);
+const goViewStep = n => (trafficView() ? goTraffic(n) : goStep(n));
+function viewChanged() {
+  const on = trafficView(), n = viewStep(), names = on ? TRAFFIC_STEPS : STEPS;
+  $$('#steps .step').forEach((b, k) => (b.querySelector('.sl').textContent = names[k].name));
+  for (const [id, is] of [['#btnLayout', !on], ['#btnTraffic', on]]) { $(id).classList.toggle('on', is); $(id).setAttribute('aria-pressed', is); }
+  $('#menuTrafficWords').textContent = on ? 'Back to the layout' : 'Traffic plan';
+  $('#navBack').disabled = n === 1;
+  $('#navNext').classList.toggle('hidden', n === 6);
+  if (n < 6) $('#navNext').innerHTML = `Next: ${names[n].name}${icon('right')}`;
+  renderSteps();
+  fitHeader();
+}
+// a project opens in the view it was last used in
+function goSaved() {
+  const want = ui.wantView || state.settings.view;
+  ui.wantView = null;
+  if (want === 'traffic') goTraffic(hasTraffic() ? 2 : 1);
+  else goStep(stepFor());
+}
+
+/* ---------- the first question ---------- */
+function showStart(which) {
+  $('#startAsk').classList.toggle('hidden', !!which);
+  $('#startLayout').classList.toggle('hidden', which !== 'layout');
+  $('#startTraffic').classList.toggle('hidden', which !== 'traffic');
+  $('#startFoot').classList.toggle('hidden', !which);
+  $('#startTitle').textContent = which === 'layout' ? 'Arrange a layout' : which === 'traffic' ? 'Plan the traffic' : 'What are you planning?';
+}
+function askStart() {
+  showStart(null);
+  openModal('#welcomeModal');
+  $('#wqLayout').focus();
+}
+function pickStart(which) {
+  // an open project is not touched: this only shows the ways to start
+  if (projectEmpty()) { if (which === 'traffic') goTraffic(1); else { ui.view = 'layout'; keepView('layout'); goStep(1); } }
+  showStart(which);
+  $(which === 'traffic' ? '#wtMeasure' : '#wcTut').focus();
+}
+function wireViews() {
+  $('#wqLayout').onclick = () => pickStart('layout');
+  $('#wqTraffic').onclick = () => pickStart('traffic');
+  $('#wqOpen').onclick = () => { closeModals(); openProjects(); };
+  $('#startBack').onclick = () => { showStart(null); $('#wqLayout').focus(); };
+  $('#btnWelcome').onclick = askStart;
+  // sites are bigger than work areas: a square of 1 m, and a yard's size to change
+  $('#wtMeasure').onclick = () => {
+    closeModals(); goTraffic(1); $('#btnNewArea').click();
+    $('#naCS').value = '1'; $('#naL').value = 60; $('#naW').value = 40; $('#naM').value = 2; floorNote();
+  };
+  $('#wtPlan').onclick = () => { closeModals(); goTraffic(1); $('#planFile').click(); };
+  $('#wtLayout').onclick = () => { closeModals(); ui.wantView = 'traffic'; openProjects(); };
+  $('#btnLayout').onclick = goLayout;
+  $('#btnTraffic').onclick = () => { if (!trafficView()) goTraffic(projectEmpty() ? 1 : 2); };
+  $('#menuTraffic').onclick = () => { closeMenus(); if (trafficView()) goLayout(); else $('#btnTraffic').click(); };
+  $$('#trafficPanel [data-pick]').forEach(b => (b.onclick = () => setTool(b.dataset.pick)));
+}
 /* ---------- start ---------- */
 function boot() {
   wire();
@@ -11842,12 +11963,13 @@ function boot() {
   wireSpace();
   wireTutorial();
   wireProjects();
+  wireViews();
   const found = startProjects(), restored = found === 'opened';
   if (found === 'unreadable') setTimeout(() => dialog({ title: 'Your last project could not be read', msg: 'It has been left where it is, untouched. You are starting with an empty floor.', cancelText: null }), 250);
-  else if (!restored) setTimeout(() => openModal('#welcomeModal'), 250);
+  else if (!restored) setTimeout(askStart, 250);
   else setTimeout(() => toast('Welcome back. Your last project is open'), 300);
   setMode('arrange');
-  goStep(!restored || !state.types.length ? (restored ? 2 : 1) : state.instances.some(i => i.placed) ? 3 : 2);
+  if (restored) goSaved(); else goStep(1);
   try {
     const saved = sessionStorage.getItem(LESSON_RECOVERY);
     if (saved) {

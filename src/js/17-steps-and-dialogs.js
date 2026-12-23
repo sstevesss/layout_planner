@@ -9,21 +9,21 @@ const STEPS = [
 ];
 function renderSteps() {
   if (!state) return;
-  const done = {
+  const done = trafficView() ? trafficDone() : {
     1: state.grid.cells.includes(1), 2: state.types.length > 0,
     3: state.instances.length > 0 && state.instances.every(i => i.placed),
     4: usableJobs().length > 0, 5: state.snapshots.some(s => /^Before optimise/.test(s.name)) || (ui.lastApplied || 0) > 0, 6: false
   };
   $$('#steps .step').forEach(b => {
-    const n = +b.dataset.step, on = n === ui.step, d = !!done[n] && !on;
+    const n = +b.dataset.step, on = n === viewStep(), d = !!done[n] && !on;
     b.classList.toggle('on', on); b.classList.toggle('done', d);
     b.querySelector('.num').innerHTML = d ? `${icon('check')}<span class="nn">${n}</span>` : n;
-    b.title = STEPS[n - 1].name + (d ? ': done' : '');
+    b.title = (trafficView() ? TRAFFIC_STEPS : STEPS)[n - 1].name + (d ? ': done' : '');
     if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
   });
 }
 // Lettering is wider on some computers. When the steps do not fit beside the rest they get a row of their own,
-// and then the Traffic plan button shows only its picture
+// and then the Layout and Traffic switch gets smaller
 function fitHeader() {
   const h = document.querySelector('header'), steps = $('#steps');
   h.classList.remove('tight', 'tighter');
@@ -36,19 +36,18 @@ function goStep(n) {
     dialog({ title: 'Save a ‘Before’?', msg: 'Save this layout as your ‘Before’ so you can compare against it and print a before-and-after later?', okText: 'Save as Before', cancelText: 'Not now' })
       .then(v => { if (v !== null) saveSnapshot('Current state (before)', false); });
   }
+  // step 1 of the traffic plan is this same floor step
+  if (n !== 1 || ui.tstep !== 1 || tut) ui.view = 'layout';
   if (ui.mode === 'traffic') leaveTraffic();
   ui.step = n;
   const s = STEPS[n - 1];
   $('#stepTitle').textContent = s.name;
   $('#stepIntro').innerHTML = s.intro;
   $$('aside.left [data-steps]').forEach(el => el.classList.toggle('hidden', !el.dataset.steps.split(',').includes(String(n))));
-  $('#navBack').disabled = n === 1;
   $('#navBack').innerHTML = icon('left') + 'Back';
-  $('#navNext').classList.toggle('hidden', n === 6);
-  if (n < 6) $('#navNext').innerHTML = `Next: ${STEPS[n].name}${icon('right')}`;
   if (n !== 1) { if (ui.bgTool) setBgTool(null); if (ui.mode === 'paint') setMode('arrange'); }
   $('.pbody').scrollTop = 0;
-  renderSteps(); fitHeader(); renderZones(); jobsStepChanged(n);
+  viewChanged(); renderZones(); jobsStepChanged(n);
 }
 /* ---------- simple / advanced ---------- */
 function applyUiMode() {

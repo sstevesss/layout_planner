@@ -59,10 +59,10 @@ header{display:flex;align-items:center;gap:8px 14px;padding:10px 14px;flex:none;
 .step.done .num{background:var(--goodbg)}.step .num .ic{width:13px;height:13px}.step .nn{display:none}
 .step.on{background:var(--panel);color:var(--ink);font-weight:650;box-shadow:var(--shadow)}.step.on .num{background:var(--on);color:var(--onink)}
 .tools{display:flex;align-items:center;gap:3px;margin-left:auto}.tools .btn{margin-left:6px}
-@media (max-width:1320px){#steps{order:3;flex:1 1 calc(100% - 170px)}#btnTraffic{order:3}.brand{flex:1;width:auto}}
+@media (max-width:1320px){#steps{order:3;flex:1 1 calc(100% - 170px)}#viewSeg{order:3}.brand{flex:1;width:auto}}
 /* set by fitHeader() when the lettering is too wide for the rule above */
-header.tight #steps{order:3;flex:1 1 calc(100% - 170px)}header.tight #btnTraffic{order:3}header.tight .brand{flex:1;width:auto}header.tighter #steps{flex-basis:calc(100% - 60px)}header.tighter #btnTraffic{font-size:0;gap:0;padding-inline:10px}
-@media (max-width:760px){#steps,header.tight #steps{flex-basis:100%}#btnTraffic{display:none}}
+header.tight #steps{order:3;flex:1 1 calc(100% - 170px)}header.tight #viewSeg{order:3}header.tight .brand{flex:1;width:auto}header.tighter #steps{flex-basis:calc(100% - 60px)}header.tighter #viewSeg button{padding-inline:7px}
+@media (max-width:760px){#steps,header.tight #steps{flex-basis:100%}#viewSeg{display:none}}
 
 /* ---------- pop-up menus ---------- */
 .menu{position:relative;display:inline-block}
@@ -204,6 +204,7 @@ button.tag{border:1px solid var(--line);color:var(--ink);text-decoration:underli
 .wgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:4px 0 16px}
 .wcard{display:flex;flex-direction:column;align-items:flex-start;gap:5px;border:1px solid transparent;border-radius:15px;padding:16px;background:var(--chip);text-align:left}
 button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wcard b{font-size:15px}.wcard p{margin:0;color:var(--soft);font-size:13px}.wcard.rec{background:var(--plate)}
+.link{border:0;background:none;padding:0;color:var(--on);text-decoration:underline;font:inherit;cursor:pointer}#startBack{margin-right:auto}
 .wbtns{display:flex;flex-wrap:wrap;gap:6px}
 .wtag{font-size:12px;font-weight:600;color:var(--on)}
 .shots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 16px}.shot{padding:0;border:1px solid var(--line);background:var(--panel);border-radius:15px;overflow:hidden;text-align:left}.shot:hover{border-color:var(--on)}.shot canvas{display:block;width:100%;aspect-ratio:3/2;background:var(--canvas)}.shot b,.shot span{display:block;padding:0 13px}.shot b{padding-top:9px}.shot span{padding-bottom:11px;font-size:12.5px;color:var(--soft)}
@@ -229,9 +230,9 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
 #tutConfetti{position:fixed;inset:0;pointer-events:none;z-index:90}
 
 /* ---------- traffic plan: its panel takes the step panel's place ---------- */
-body.traffic aside.left>.pintro,body.traffic aside.left>.pbody,body.traffic aside.left>.pnav{display:none}
+body.traffic aside.left>.pintro,body.traffic aside.left>.pbody{display:none}.offstep{display:none!important}
 #trafficPanel{display:flex;flex-direction:column;flex:1;min-height:0}#trafficPanel.hidden{display:none}
-#trafficPanel .pintro>div{color:var(--soft)}#trafficPanel .pintro>.ptitle{color:var(--ink)}#tpBack{margin-top:10px}
+#trafficPanel .pintro>div{color:var(--soft)}#trafficPanel .pintro>.ptitle{color:var(--ink)}
 #trafficPanel section:first-child{border-top:0}
 #trafficPanel .form input,#trafficPanel .form textarea,#trafficPanel .form select{min-width:0;width:100%}#trafficPanel .form .row{flex-wrap:nowrap}#trafficPanel .form .takes{grid-column:1/-1}
 #tpThing>*+*{margin-top:8px}
@@ -239,7 +240,6 @@ body.traffic aside.left>.pintro,body.traffic aside.left>.pbody,body.traffic asid
 .tpissue.on{box-shadow:0 0 0 2px var(--warn)}.tpissue .where{display:block;width:100%;text-align:left;border:0;background:none;padding:0;color:inherit}.tpissue .btn{margin-top:6px;color:var(--ink)}
 #tpDrawn .btn{flex:0 1 auto;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #menuTraffic{display:none}
-#btnTraffic.on{background:var(--plate);border-color:var(--on)}
 body.traffic #selTools .b span{display:inline}
 @container (max-width:780px){#trafficTools span{display:none}}
 @container (max-width:520px){#trafficTools span{display:inline;font-size:13px}#trafficTools .ic{display:none}#trafficTools button{padding:6px 9px}}

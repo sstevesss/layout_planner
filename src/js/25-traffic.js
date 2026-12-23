@@ -393,8 +393,7 @@ function trafficShown(on) {
   $('#trafficPanel').classList.toggle('hidden', !on);
   $('#trafficTools').classList.toggle('hidden', !on);
   $('#modeSeg').classList.toggle('hidden', on);
-  $('#btnTraffic').classList.toggle('on', on);
-  $('#btnTraffic').setAttribute('aria-pressed', on);
+  if (on || ui.view === 'traffic' && ui.tstep !== 1) ui.view = on ? 'traffic' : 'layout';
   if (on) renderTraffic();
 }
 function setTool(tool) {
@@ -810,9 +809,6 @@ function renderTraffic() {
   if (held) document.querySelector(`#trafficPanel [data-key="${CSS.escape(held)}"]`)?.focus({ preventScroll: true });
 }
 function wireTraffic() {
-  $('#btnTraffic').onclick = () => (ui.mode === 'traffic' ? leaveTraffic() : enterTraffic());
-  $('#menuTraffic').onclick = () => { closeMenus(); enterTraffic(); };
-  $('#tpBack').onclick = leaveTraffic;
   $$('#trafficTools button').forEach(b => b.onclick = () => setTool(b.dataset.tool));
   $('#selTools').addEventListener('click', e => { const a = e.target.closest('[data-t]')?.dataset.t; if (a) TRAFFIC_ACTS[a](); });
   $('#tpDelete').onclick = deleteSelected;
@@ -869,7 +865,7 @@ function wireTraffic() {
     showSwitch(b.dataset.kind === 'route' || b.dataset.kind === 'crossing' ? '#optRoutes' : '#optSigns');
     selectThing(b.dataset.kind, b.dataset.id);
   });
-  $('#tpPaint').onclick = () => { leaveTraffic(); goStep(1); usePaint('cells', 4); $('#paintTypes button[data-v="4"]').focus(); };
+  $('#tpPaint').onclick = () => { goTraffic(1); usePaint('cells', 4); $('#paintTypes button[data-v="4"]').focus(); };
   $('#tpInfo').innerHTML = Object.entries(INFO_FIELDS).map(([k, [label, max]]) => `<label for="tpInfo_${k}">${label}</label>` +
     (k === 'notes' ? `<textarea id="tpInfo_${k}" rows="3" maxlength="${max}"></textarea>` : `<input type="text" id="tpInfo_${k}" maxlength="${max}">`)).join('');
   for (const k of Object.keys(INFO_FIELDS)) $('#tpInfo_' + k).onchange = e => {

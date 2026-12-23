@@ -6,12 +6,13 @@ function boot() {
   wireSpace();
   wireTutorial();
   wireProjects();
+  wireViews();
   const found = startProjects(), restored = found === 'opened';
   if (found === 'unreadable') setTimeout(() => dialog({ title: 'Your last project could not be read', msg: 'It has been left where it is, untouched. You are starting with an empty floor.', cancelText: null }), 250);
-  else if (!restored) setTimeout(() => openModal('#welcomeModal'), 250);
+  else if (!restored) setTimeout(askStart, 250);
   else setTimeout(() => toast('Welcome back. Your last project is open'), 300);
   setMode('arrange');
-  goStep(!restored || !state.types.length ? (restored ? 2 : 1) : state.instances.some(i => i.placed) ? 3 : 2);
+  if (restored) goSaved(); else goStep(1);
   try {
     const saved = sessionStorage.getItem(LESSON_RECOVERY);
     if (saved) {

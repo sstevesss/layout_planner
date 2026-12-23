@@ -26,7 +26,7 @@
     <button class="step" data-step="5" type="button"><span class="num">5</span><span class="sl">Improve</span></button>
     <button class="step" data-step="6" type="button"><span class="num">6</span><span class="sl">Share</span></button>
   </nav>
-  <button class="btn" id="btnTraffic" type="button" aria-pressed="false" title="Draw how vehicles and people move, and print a traffic management plan"><svg class="ic"><use href="#i-route"/></svg>Traffic plan</button>
+  <div class="seg" id="viewSeg" role="group" aria-label="What to work on"><button id="btnLayout" type="button" title="Arrange objects, jobs and better layouts">Layout</button><button id="btnTraffic" type="button" title="Plan how vehicles and people move, and print a traffic management plan">Traffic</button></div>
   <div class="tools">
     <button class="b" id="btnUndo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="ic"><use href="#i-undo"/></svg></button>
     <button class="b" id="btnRedo" type="button" title="Redo (Ctrl+Y)" aria-label="Redo"><svg class="ic"><use href="#i-redo"/></svg></button>
@@ -36,7 +36,7 @@
       <div class="dd right">
         <button type="button" id="btnProjects"><svg class="ic"><use href="#i-library"/></svg>My projects…</button>
         <button type="button" id="btnNewProject"><svg class="ic"><use href="#i-new"/></svg>New project</button>
-        <button type="button" id="menuTraffic"><svg class="ic"><use href="#i-route"/></svg>Traffic plan</button>
+        <button type="button" id="menuTraffic"><svg class="ic"><use href="#i-route"/></svg><span id="menuTrafficWords">Traffic plan</span></button>
         <hr>
         <button type="button" id="btnNewArea"><svg class="ic"><use href="#i-new"/></svg>New floor from measurements…</button>
         <button type="button" id="btnImport"><svg class="ic"><use href="#i-open"/></svg>Open a project file…</button>
@@ -197,11 +197,12 @@
       <div id="snapList"></div>
     </section>
     </div>
-    <div class="pnav"><button class="btn" id="navBack" type="button"></button><button class="btn primary" id="navNext" type="button"></button></div>
     <div id="trafficPanel" class="hidden">
-      <div class="pintro"><div class="ptitle">Traffic plan</div><div>Draw how vehicles and people move, see where they meet, and print the plan. A planning aid: check it on site.</div>
-        <button class="btn primary big" id="tpBack" type="button"><svg class="ic"><use href="#i-left"/></svg>Back to layout</button></div>
+      <div class="pintro"><div class="ptitle" id="tpTitle">Routes</div><div id="tpIntro"></div></div>
       <div class="pbody">
+      <section data-tstep="2"><button class="btn primary big" data-pick="route" type="button"><svg class="ic"><use href="#i-plus"/></svg>Draw a vehicle route</button></section>
+      <section data-tstep="3"><button class="btn primary big" data-pick="area" type="button"><svg class="ic"><use href="#i-plus"/></svg>Draw an area</button></section>
+      <section data-tstep="4"><button class="btn primary big" data-pick="sign" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add a sign or point</button></section>
       <section id="tpThing" class="hidden">
         <h2 id="tpThingHead"></h2>
         <div id="tpRoute" class="form">
@@ -219,26 +220,27 @@
         <div id="tpTurn" class="btnrow"><button class="btn sm" id="tpTurnBtn" type="button"><svg class="ic"><use href="#i-rotate"/></svg>Turn the arrow</button></div>
         <div id="tpSelActs" class="btnrow"><button class="btn sm" id="tpAddPoint" type="button">Add a point</button><button class="btn sm" id="tpRemovePoint" type="button">Remove point</button><button class="btn sm danger" id="tpDelete" type="button">Delete</button><button class="btn sm" id="tpDeselect" type="button">Deselect</button></div>
       </section>
-      <section>
+      <section data-tstep="2 3 4 6">
         <h2>Things to look at <span class="muted" id="tpLookCount"></span></h2>
         <div id="tpLook"></div>
       </section>
-      <section>
+      <section data-tstep="2 3 4">
         <h2>Drawn</h2>
         <div id="tpDrawn" class="btnrow"></div>
       </section>
-      <section>
+      <section data-tstep="2">
         <h2>Walkways</h2>
         <p class="small muted" style="margin:0 0 8px">People’s walkways are the green walkway squares painted on the floor. They are part of the plan.</p>
         <button class="btn" id="tpPaint" type="button"><svg class="ic"><use href="#i-brush"/></svg>Paint green walkways</button>
       </section>
-      <section>
+      <section data-tstep="5">
         <h2>For the printed plan</h2>
         <div class="form" id="tpInfo"></div>
       </section>
-      <section><button class="btn primary big" id="tpPrint" type="button"><svg class="ic"><use href="#i-export"/></svg>Print or share</button></section>
+      <section data-tstep="6"><button class="btn primary big" id="tpPrint" type="button"><svg class="ic"><use href="#i-export"/></svg>Print or share</button></section>
       </div>
     </div>
+    <div class="pnav"><button class="btn" id="navBack" type="button"></button><button class="btn primary" id="navNext" type="button"></button></div>
   </aside>
   <div class="centre">
     <div id="scoreStrip" class="plate">
@@ -299,8 +301,16 @@
 </main>
 <!-- Welcome -->
 <div class="mback hidden" id="welcomeModal"><div class="modal" style="width:720px">
-  <div class="mh">Let’s sort out your space <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mh"><span id="startTitle">What are you planning?</span> <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb">
+   <div id="startAsk">
+    <div class="wgrid">
+      <button type="button" class="wcard rec" id="wqLayout"><svg class="ic"><use href="#i-floor"/></svg><b>A layout</b><p>Arrange benches, machines, racking and bins in a workshop or store, for less walking and more open floor.</p></button>
+      <button type="button" class="wcard rec" id="wqTraffic"><svg class="ic"><use href="#i-route"/></svg><b>A traffic management plan</b><p>Show how vehicles, mobile plant and people move, load and park on a site, and keep them apart.</p></button>
+    </div>
+    <p class="small muted" style="margin:0">You can do both on the same drawing. Switch between <b>Layout</b> and <b>Traffic</b> at the top at any time. <button class="link" id="wqOpen" type="button">Open a project you already have</button></p>
+   </div>
+   <div id="startLayout" class="hidden">
     <p style="margin:0 0 12px;line-height:1.5">Plan a tidier, safer work area. Draw the floor, add your benches, racking and bins, and the planner suggests layouts with less walking and more open floor. How do you want to start?</p>
     <div class="wgrid">
       <button type="button" class="wcard rec" id="wcTut"><svg class="ic"><use href="#i-learn"/></svg><b>Learn the planner</b><span class="wtag" id="wcTutTag">Six short lessons</span><p>Start with more usable floor space. Then try a separate lesson on jobs and walking distance.</p></button>
@@ -310,8 +320,17 @@
       <button type="button" class="wcard" id="wcPlan"><svg class="ic"><use href="#i-image"/></svg><b>Trace a floor plan</b><p>Load a plan, photo or screenshot, set its scale and trace over it.</p></button>
     </div>
     <p class="small muted" style="margin:0">The step bar along the top walks you through it: Floor › Objects › Current layout › Jobs › Improve › Share. You’re in <b>Simple</b> mode, which hides the fine-tuning settings. Switch to <b>Advanced</b> in the Menu at any time.</p>
+   </div>
+   <div id="startTraffic" class="hidden">
+    <p style="margin:0 0 12px;line-height:1.5">Draw the site, add the routes, loading areas and signs, then fill in the rules that go with them. The planner points out things to look at and prints the plan. It is a planning aid, so check it on site and with the people who work there.</p>
+    <div class="wgrid">
+      <button type="button" class="wcard rec" id="wtMeasure"><svg class="ic"><use href="#i-ruler"/></svg><b>Start from measurements</b><p>Type the length and width of the site, then paint in buildings, fences and walkways.</p></button>
+      <button type="button" class="wcard" id="wtPlan"><svg class="ic"><use href="#i-image"/></svg><b>Trace a site plan or photo</b><p>Load a site plan or a photo from above, set its scale and draw over it.</p></button>
+      <button type="button" class="wcard" id="wtLayout"><svg class="ic"><use href="#i-library"/></svg><b>Use a layout you have</b><p>Open a project from this browser and add the traffic plan to it.</p></button>
+    </div>
+   </div>
   </div>
-  <div class="mf"><button class="btn" data-close>I’ll explore on my own</button></div>
+  <div class="mf hidden" id="startFoot"><button class="btn" id="startBack" type="button"><svg class="ic"><use href="#i-left"/></svg>Back</button><button class="btn" id="startClose" data-close>I’ll explore on my own</button></div>
 </div></div>
 <!-- Library -->
 <div class="mback hidden" id="libModal"><div class="modal" style="width:780px">

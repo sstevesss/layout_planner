@@ -1,0 +1,95 @@
+"""The first question, the Layout and Traffic switch, and the steps that go with each."""
+from common import *
+
+CHECKS = []
+
+
+def check(fn):
+    CHECKS.append(fn)
+    return fn
+
+
+STEPS = "()=>[...document.querySelectorAll('#steps .sl')].map(e=>e.textContent)"
+LAYOUT = ["Floor", "Objects", "Current layout", "Jobs", "Improve", "Share"]
+TRAFFIC = ["Site", "Routes", "Areas", "Signs", "Written plan", "Share"]
+SHOWN = "id=>!document.querySelector(id).classList.contains('hidden')"
+
+
+@check
+def start_question(t):
+    p = t.page()
+    p.evaluate("askStart()")
+    t.same([p.evaluate(SHOWN, i) for i in ("#startAsk", "#startLayout", "#startTraffic", "#startFoot")], [True, False, False, False], "asks first")
+    t.same(p.evaluate("document.activeElement.id"), "wqLayout", "ready for the keyboard")
+    p.click("#wqLayout")
+    t.ok(p.is_visible("#wcMeasure") and not p.is_visible("#wtMeasure"), "ways to start a layout")
+    p.click("#startBack")
+    t.ok(p.is_visible("#wqTraffic"), "back to the question")
+    p.click("#wqTraffic")
+    t.ok(p.is_visible("#wtMeasure") and not p.is_visible("#wcMeasure"), "ways to start a traffic plan")
+    t.same(p.evaluate(STEPS), TRAFFIC, "with the steps of a traffic plan")
+    p.click("#wtMeasure")
+    t.same([p.input_value(i) for i in ("#naL", "#naW", "#naCS")], ["60", "40", "1"], "the size of a site, in metre squares")
+    p.click("#naCreate")
+    t.same(p.evaluate("[ui.view,ui.tstep,state.grid.cellSize,ui.mode]"), ["traffic", 1, 1, "arrange"], "and still planning the traffic")
+    p.click("#navNext")
+    t.same(p.evaluate("[ui.tstep,ui.mode]"), [2, "traffic"], "Next goes to the routes")
+
+
+@check
+def start_steps_and_switch(t):
+    p = t.page()
+    p.evaluate("()=>{loadExample('yard');}")
+    p.wait_for_function("state.instances.length>3")
+    p.evaluate("()=>{closeModals();goStep(4);}")
+    p.click("#btnTraffic")
+    t.same([p.evaluate(STEPS), p.evaluate("ui.tstep")], [TRAFFIC, 2], "traffic steps")
+    for n, title in enumerate(TRAFFIC, 1):
+        p.click(f"#steps [data-step='{n}']")
+        t.same(p.inner_text("#stepTitle" if n == 1 else "#tpTitle"), title, f"step {n}")
+        t.same(p.get_attribute(f"#steps [data-step='{n}']", "aria-current"), "step", f"step {n} marked")
+        t.same(p.is_visible("#navNext"), n != 6, f"step {n}: Next")
+    t.ok(p.is_visible("#tpPrint"), "print at the end")
+    t.ok(not p.is_visible("#tpInfo"), "without the other steps' boxes")
+    p.click("#navBack")
+    t.ok(p.is_visible("#tpInfo") and not p.is_visible("#tpPrint"), "Back")
+    p.click("#btnLayout")
+    t.same([p.evaluate(STEPS), p.evaluate("[ui.step,ui.mode]"), p.inner_text("#stepTitle")], [LAYOUT, [1, "arrange"], "Floor"], "back to the layout")
+
+
+@check
+def start_view_kept_with_the_project(t):
+    p = t.page()
+    plain = p.evaluate("()=>JSON.stringify(serialize().settings)")
+    t.ok("view" not in plain, "nothing new saved for a layout")
+    p.evaluate("()=>{state.traffic={routes:[{id:'r',name:'In',vehicle:'van',width:3,pts:[[3,3],[9,3]]}]};refreshAll();}")
+    p.click("#btnTraffic")
+    p.evaluate("saveNow()")
+    p.reload()
+    p.wait_for_function("ui.view==='traffic'")
+    t.same(p.evaluate("[ui.tstep,ui.mode]"), [2, "traffic"], "opens in the traffic plan again")
+    p.click("#btnLayout")
+    t.ok("view" not in p.evaluate("()=>JSON.stringify(serialize().settings)"), "until the layout is chosen")
+    t.same(p.evaluate("()=>{const o=serialize();o.settings.view='rubbish';return deserialize(JSON.parse(JSON.stringify(o))).settings.view===undefined;}"), True, "a damaged value is ignored")
+
+
+@check
+def start_new_project_asks(t):
+    p = t.page()
+    p.evaluate("()=>{loadExample('workshop');}")
+    p.wait_for_function("state.instances.length>3")
+    p.evaluate("()=>newProject()")
+    p.wait_for_function(SHOWN, arg="#welcomeModal")
+    t.ok(p.is_visible("#wqTraffic"), "a new project asks what it is for")
+    p.click("#wqTraffic")
+    p.click("#startClose")
+    t.same(p.evaluate("[ui.view,ui.tstep]"), ["traffic", 1], "and starts on that")
+
+
+@check
+def start_fits_a_phone(t):
+    for w, h in ((1440, 850), (1024, 700), (390, 844)):
+        p = t.page(width=w, height=h)
+        for which in ("null", "'layout'", "'traffic'"):
+            p.evaluate(f"()=>{{askStart();showStart({which});}}")
+            t.ok(p.evaluate("()=>{const m=document.querySelector('#welcomeModal .modal');return m.scrollWidth<=m.clientWidth+1&&m.getBoundingClientRect().right<=innerWidth;}"), f"{w} wide, {which}: fits")
