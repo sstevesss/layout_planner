@@ -92,3 +92,94 @@ def tryouts_service_bay_keeps_its_way_in(t):
     p = t.page()
     p.evaluate(FLOOR % "20,20")
     t.same(p.evaluate("()=>{const [a]=add('servicebay',5,10,1,'sb');return roomCells(typeOf(a).cells,typeOf(a).clear,0.5).length>=10*12}"), True, "a service bay keeps the way in clear")
+
+
+BAYS = """()=>{const [d]=add('roller',4,0.5,1,'rd'),b=nearestWall(typeOf(d),28,51,0);Object.assign(d,{x:b.x,y:b.y,r:b.r,placed:true,pinned:true});
+  add('servicebay',5,10,3,'sb');add('rack',3,1,4,'rk');add('bench',2,1,3,'wb');
+  state.jobs=[{id:'j',name:'Service',color:'#2563eb',freq:20,steps:['sb','rk','sb']}];state.instances.filter(i=>!i.placed).forEach(i=>smartPlace(i.id));
+  refreshAll();evalNow();goStep(5);if(dlgOpen())dlgDone(false);}"""
+# the least clear distance, in squares, from any bench or bay to anything else on the floor
+CLOSEST = """k=>{const map=resultMap(k),its=itemsFor(map,false).filter(o=>o.t.placement!=='wall');let least=99;
+  for(const a of its)if(wantsGap(a.t))for(const b of its)if(a!==b)for(const [x,y] of a.ro.cells)for(const [u,v] of b.ro.cells)
+    least=Math.min(least,Math.max(Math.abs(a.x+x-b.x-u),Math.abs(a.y+y-b.y-v))-1);return least;}"""
+
+
+def search(p):
+    p.evaluate("()=>{ui.results=null;startOptimise();if(dlgOpen())dlgDone(false);}")
+    p.wait_for_function("()=>{if(dlgOpen())dlgDone(false);return !!ui.results&&!ui.worker;}", timeout=45000)
+
+
+@check
+def tryouts_suggestions_leave_room(t):
+    p = t.page()
+    p.evaluate(FLOOR % "30,24")
+    p.evaluate(BAYS)
+    search(p)
+    gaps = p.evaluate("ui.results.list.map((_,k)=>(%s)(k))" % CLOSEST)
+    t.ok(gaps and min(gaps) >= 2, f"every option leaves 1 m (2 squares) round benches and bays: {gaps}")
+    cut = p.evaluate("ui.results.list.map((_,k)=>cutOff(resultMap(k)).length)")
+    t.same(cut, sorted(cut), "the ones you can drive to come first")
+    said = p.inner_text("#results")
+    t.ok("leave 1 m round" in said, "it says what it assumed")
+    t.ok("100%" not in said, "no walking at all is not called a 100% saving")
+    p.click("#tryFew")
+    t.same(p.evaluate("ui.mayMove"), 2, "one click looks for a small change")
+    t.ok(not p.is_visible("#gapRow"), "which leaves everything else where it is")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def tryouts_no_room_for_gaps(t):
+    p = t.page()
+    p.evaluate(FLOOR % "4,3")
+    p.evaluate("()=>{add('bench',1.5,1,3,'wb');state.instances.forEach(i=>smartPlace(i.id));state.settings.goal='space';refreshAll();goStep(5);if(dlgOpen())dlgDone(false);}")
+    search(p)
+    t.ok(p.evaluate("ui.results.list.length") > 0 and p.evaluate("ui.results.gapsDropped"), "a small room still gets options")
+    t.ok("no room to leave" in p.inner_text("#results"), "and says the gaps were left out")
+
+
+@check
+def tryouts_way_to_a_bay(t):
+    p = t.page()
+    p.evaluate(FLOOR % "30,24")
+    got = p.evaluate("""()=>{const [d]=add('roller',4,0.5,1,'rd'),b=nearestWall(typeOf(d),28,51,0);Object.assign(d,{x:b.x,y:b.y,r:b.r,placed:true,pinned:true});
+      const [s]=add('servicebay',5,10,1,'sb');Object.assign(s,{x:10,y:8,placed:true});const open=cutOff().length;
+      const row=add('rack',3,1,10,'rk');row.forEach((i,k)=>Object.assign(i,{x:4+k*6,y:36,placed:true}));const shut=cutOff().length;
+      state.instances=state.instances.filter(i=>i.id!==d.id);return [open,shut,cutOff()];}""")
+    t.same(got, [0, 1, None], "a bay can be driven to, or not with racks across the way; with no door there is nothing to judge")
+
+
+@check
+def tryouts_gap_choice_is_kept(t):
+    p = t.page()
+    p.evaluate("loadExample('workshop')")
+    p.evaluate("()=>{goStep(5);if(dlgOpen())dlgDone(false);}")
+    p.click("#keepGaps")
+    t.same(p.evaluate("deserialize(serializeProject()).settings.gaps"), False, "turned off, it stays off in the file")
+    p.click("#keepGaps")
+    t.same(p.evaluate("'gaps' in serializeProject().settings"), False, "on is the usual, and adds nothing to the file")
+
+
+@check
+def tryouts_goods_near_a_door(t):
+    p = t.page()
+    p.evaluate(FLOOR % "30,24")
+    p.evaluate(BAYS)
+    t.ok(p.is_visible("#goodsHint"), "a floor with a roller door and nowhere for goods says so")
+    p.click("#addGoods")
+    t.same(p.input_value("#libName"), "Goods in", "one click opens the library there")
+    p.evaluate("closeModals()")
+    # as far from the door as it goes
+    p.evaluate("()=>{const [a]=add('goodsin',3,3,1,'gi'),[b]=add('goodsout',3,3,1,'go');for(const i of [a,b]){let best=null;for(let y=0;y<30;y++)for(let x=0;x<60;x++)if(!best&&canPlace(i.id,x,y,0))best=[x,y];Object.assign(i,{x:best[0],y:best[1],placed:true});}refreshAll();evalNow();}")
+    t.ok(not p.is_visible("#goodsHint"), "not once there is some")
+    far = """k=>{const map=k<0?null:resultMap(k),its=itemsFor(map,false),d=its.find(o=>o.t.id==='rd'),cs=state.grid.cellSize;return its.filter(o=>GOODS.includes(o.t.libraryKey)).map(o=>
+      Math.round(Math.hypot(Math.max(0,d.x-o.x-o.ro.w,o.x-d.x-d.ro.w),Math.max(0,d.y-o.y-o.ro.h))*cs*10)/10);}"""
+    before = p.evaluate(far, -1)
+    search(p)
+    after = p.evaluate("ui.results.list.map((_,k)=>(%s)(k))" % far)
+    t.ok(max(after[0]) <= 8 and max(after[0]) < min(before), f"moved from {before} m to {after} m from the door")
+    # the way in stays open: 4 m wide and 4 m deep
+    t.same(p.evaluate("""ui.results.list.map((_,k)=>{const its=itemsFor(resultMap(k),false),d=its.find(o=>o.t.id==='rd');
+      const way=new Set(wayIn(d.ro).map(([x,y])=>(d.x+x)+','+(d.y+y)));return its.filter(o=>o!==d&&o.ro.cells.some(([x,y])=>way.has((o.x+x)+','+(o.y+y)))).length;})"""), [0] * len(after), "nothing is put in front of the door")
+    t.ok("not met" not in p.inner_text("#results"), "the pull is not reported as a rule")
+    t.same(p.errors, [], "no errors")

@@ -63,14 +63,15 @@ function itemsFor(map, interactive) {
 }
 function drawShape(t, ro, x, y, o = {}) {
   const px = PX;
-  g.globalAlpha = o.alpha ?? 1;
+  const marked = t.libraryKey === 'goodsin' || t.libraryKey === 'goodsout';   // marked on the floor, not a thing standing there
+  g.globalAlpha = o.alpha ?? (marked ? 0.5 : 1);
   g.fillStyle = t.color;
   for (const [dx, dy] of ro.cells) g.fillRect((x + dx) * px, (y + dy) * px, px, px);
   g.globalAlpha = 1;
   g.strokeStyle = o.stroke || shade(t.color, -60);
   g.lineWidth = o.lw || 1.5;
   g.lineCap = 'butt';
-  if (o.dash) g.setLineDash(o.dash);
+  if (o.dash || marked) g.setLineDash(o.dash || [Math.max(4, px * 0.6), Math.max(3, px * 0.35)]);
   g.beginPath();
   for (const [dx, dy] of ro.cells) {
     const X0 = (x + dx) * px, Y0 = (y + dy) * px;

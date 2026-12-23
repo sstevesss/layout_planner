@@ -30,6 +30,7 @@ function serialize(...a) {
   o.settings = {
     ...o.settings,
     ...(state.settings.view === 'traffic' ? { view: 'traffic' } : {}),
+    ...(state.settings.gaps === false ? { gaps: false } : {}),
     ...(state.settings.safeSkip?.length ? { safeSkip: state.settings.safeSkip } : {}),
     strictDrops: !!state.settings.strictDrops,
     snap: state.settings.snap !== false,
@@ -103,6 +104,7 @@ function deserialize(o) {
   s.settings = {
     ...s.settings,
     ...(o.settings?.view === 'traffic' ? { view: 'traffic' } : {}),
+    ...(o.settings?.gaps === false ? { gaps: false } : {}),
     ...(Array.isArray(o.settings?.safeSkip) ? { safeSkip: o.settings.safeSkip.filter(k => typeof k === 'string').slice(0, 20) } : {}),
     strictDrops: !!o.settings?.strictDrops,
     snap: o.settings?.snap !== false,

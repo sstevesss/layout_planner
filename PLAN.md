@@ -248,7 +248,8 @@ Order of work:
 - [x] Zoom into a place and back out, with roofs and the inside switched on and off (to tune: how much of the outside shows round a place)
 - [x] Storeys, joined by stairs, lifts and ramps (still to do: ones that stop part way up, and jobs that go between storeys)
 - [x] Doors and gates shared by both levels
-- [ ] Routes and walking that carry on through a door, with trips counted across both
+- [x] Vehicle routes that carry on through a door, with the same trips on both sides
+- [ ] Walking jobs that carry on through a door or up the stairs
 - [ ] Example: a site with a yard, a workshop and a warehouse
 - [ ] Print the site and its places together
 
@@ -335,7 +336,11 @@ After every three or four medium or bigger changes, four fresh testers use the p
 - [x] Turning an object beside a wall keeps it on the floor
 - [x] A layout saved before the jobs were entered is measured with them
 - [x] "Draw a building" on the site's first step; double-click to end a route stays on the site; typing in a number box replaces the number; the Auto goal note keeps up; "Same walking" in place of 0%
-- [ ] **Improve: suggestions people would believe** (three of the four did not trust "Anything may move"). Working gaps between machines, bays reached from a door, space for goods in and out, near and apart. Lead with "at most 2 things", which they did trust. Do not boast about 0 m: say the things are used from the same spot. Comes before new aims in 2f
+- [x] Improve leaves walking room round what people work at or drive in (their own walkway width), says what it assumed, does not boast about 0 m, and offers "Try moving 2 things"
+- [x] Each option says which bays can't be driven to from a door, and the ones that can come first
+- [x] Goods in and goods out in the library, pulled towards a door you can drive through, with the way in left open
+- [ ] Improve aims for a clear way to a door during the search, not only checks it afterwards
+- [ ] Bays lined up in a row, facing the same way
 - [ ] An option that adds objects says so first ("adds 4 racks")
 - [ ] A result line on the sheet even when it is a rough draft, and what was assumed
 - [ ] "That is fine here" for a layout problem, such as a vehicle parked behind its own door
@@ -344,8 +349,27 @@ After every three or four medium or bigger changes, four fresh testers use the p
 - [ ] Words under the small pictures above the floor, and larger small print on the sheet
 - [ ] More heavy equipment in the library; Building higher in the list of kinds
 
+- [ ] The other wishes: a "what if we move to a bigger site" view, a sheet shaped like a slide, figures as a spreadsheet, a stopwatch or pedometer figure beside the worked-out one
+- [ ] The library makes it plainer that something was added; the print preview can be read before it is sent
+- [ ] "Everything fits" while an exclusion zone goes through a wall: decide what it should say
+- [ ] To look into: the print preview may count problems differently from the screen
+
+### Said "not yet", to come back to
+
+- [ ] Inside a place, how much of the outside shows (about 2 m now; 20 m felt right in the model) and how firmly panning is held
+- [ ] Stairs, lifts and ramps that stop part way up
+- [ ] With roofs off, the site shows the lowest storey only: let people pick
+- [ ] Undo for removing a storey
+- [ ] Doors on storeys other than the lowest, such as a dock or a ramp higher up
+- [ ] A building resized on the site offers to resize its inside
+- [ ] Walking jobs that go through doors and between storeys (also in 2e)
+- [ ] A building with an inside says so before it is deleted
+- [ ] Inside a place, step 1 should not be called Site; Open this place should be easier to find
+- [ ] Undo of a door added from the site without going inside
+- [ ] An older copy of the page left open drops places when it saves: nothing can be changed in the old copy, but the live page could say when it is out of date
+
 ## Not planned
 Accounts, a server, live collaboration and 3D. They would end the "one file, works offline" advantage.
 
 ## Not tested yet
-Paper printing, a real touchscreen, mouse dragging, the tutorials from start to finish, saving and reopening a project file through the menus, and whether your work computer's browser restricts anything.
+Paper printing, a real touchscreen (double-tap to go into a building too), Firefox and Safari, mouse dragging, the tutorials from start to finish, saving and reopening a project file through the menus, and whether your work computer's browser restricts anything.

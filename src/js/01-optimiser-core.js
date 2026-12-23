@@ -85,8 +85,9 @@ function CORE() {
     const ST = new Uint8Array(n);            // stamped flag (keeps danger counts balanced)
     // Space to keep clear. Nothing is counted when no object has any, so those searches run as they always did.
     const anyRoom = P.types.some(t => t.rots.some(r => r.room && r.room.length));
+    const anyGap = !!P.gaps, gcnt = new Int32Array(anyGap ? N : 0);   // for a search: how many placed objects want walking room on each cell
     const rcnt = new Int32Array(anyRoom ? N : 0);     // how many placed objects need each cell kept clear
-    const bodies = new Int32Array(anyRoom ? N : 0);   // how many placed bodies are on each cell (doors aside)
+    const bodies = new Int32Array(anyRoom || anyGap ? N : 0);   // how many placed bodies are on each cell (doors aside)
     // Real floor, inside the room. A door in a wall counts, a window or a closed door does not.
     const isFloor = k => {
       const v = (P.baseCells || P.cells)[k];
@@ -123,6 +124,7 @@ function CORE() {
       if (!ro || x < 0 || y < 0 || x + ro.w > cols || y + ro.h > rows) return 'bounds';
       const zm = ty.zoneMust ? ty.zone : 0;
       let inDanger = false, inRoom = false;
+      const gapped = anyGap && !ty.inWall && !(inst[i].pinned && inst[i].placed);
       // Only for a search: keepWalksClear stops anything it may move putting its exclusion zone on a walkway (4) or
       // keep-clear area (3). Pinned objects stay where they are, so they are let off.
       const clearOfWalks = P.keepWalksClear && !(inst[i].pinned && inst[i].placed);
@@ -135,6 +137,7 @@ function CORE() {
         if (o !== -1 && o !== i) return 'overlap';
         if (dcnt[k]) inDanger = true;
         if (anyRoom && !ty.inWall && rcnt[k]) inRoom = true;
+        if (gapped && gcnt[k]) inRoom = true;
       }
       if (ro.wall.length && !wallOK(ro, x, y)) return 'wall';
       if (inDanger) return 'danger';
@@ -142,6 +145,10 @@ function CORE() {
       if (anyRoom && ro.room.length) {
         if (!roomOnFloor(ro, x, y)) return 'room';
         for (const [dx, dy] of ro.room) if (bodies[(y + dy) * cols + x + dx]) return 'room';
+      }
+      if (gapped && ro.gap) for (const [dx, dy] of ro.gap) {
+        const ax = x + dx, ay = y + dy;
+        if (ax >= 0 && ay >= 0 && ax < cols && ay < rows && bodies[ay * cols + ax]) return 'room';
       }
       for (const [dx, dy] of ro.danger) {
         const ax = x + dx, ay = y + dy;
@@ -189,14 +196,15 @@ function CORE() {
       if (on === !!ST[i]) return;
       ST[i] = on ? 1 : 0;
       const d = on ? 1 : -1;
-      if (anyRoom) {
+      if (anyRoom || anyGap) {
         const add = (list, cnt) => {
           for (const [dx, dy] of list) {
             const ax = x + dx, ay = y + dy;
             if (ax >= 0 && ay >= 0 && ax < cols && ay < rows) cnt[ay * cols + ax] += d;
           }
         };
-        add(ro.room, rcnt);
+        if (anyRoom) add(ro.room, rcnt);
+        if (anyGap && ro.gap) add(ro.gap, gcnt);
         if (!P.types[inst[i].t].inWall) add(ro.cells, bodies);
       }
       if (!ro.danger.length) return;
@@ -663,6 +671,12 @@ function CORE() {
     let viol = 0, broken = 0;
     const status = detail ? [] : null;
     for (const r of rules) {
+      if (r.kind === 'pull') {   // towards the nearest of several kinds, for a search only
+        const to = r.to.flatMap(t => byPlaced[t] || []);
+        if (to.length) for (const i of byPlaced[r.a] || []) viol += r.w * Math.max(0, Math.min(...to.map(j => gapBetween(ctx, i, j))) - r.d);
+        if (detail) status.push({ na: true });
+        continue;
+      }
       const A = byPlaced[r.a] || [], B = byPlaced[r.b] || [];
       if (!A.length || !B.length || (r.a === r.b && A.length < 2)) { if (detail) status.push({ na: true }); continue; }
       let v = 0, worst = r.kind === 'near' ? 0 : Infinity;

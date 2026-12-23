@@ -512,6 +512,8 @@ body.traffic #selTools .b span{display:inline}
       <div class="row" style="margin-bottom:8px"><label class="muted" for="mayMove">How much may move?</label>
         <select id="mayMove" style="flex:1;min-width:0"><option value="0">Anything</option><option value="1">At most 1 thing</option><option value="2">At most 2 things</option><option value="3">At most 3 things</option><option value="5">At most 5 things</option></select>
       </div>
+      <label class="small" id="gapRow" style="display:flex;gap:6px;align-items:center;margin-bottom:8px;cursor:pointer"><input type="checkbox" id="keepGaps" checked style="margin:0"><span id="gapSays"></span></label>
+      <div class="small muted hidden" id="goodsHint" style="margin-bottom:8px">No floor is set aside for goods in and out. <button type="button" class="link" id="addGoods">Add some</button></div>
       <div class="adv">
         <div class="row"><span class="muted">Effort</span>
           <select id="effort" aria-label="Effort"><option value="quick">Quick</option><option value="standard" selected>Standard</option><option value="thorough">Thorough</option></select>
@@ -1106,8 +1108,9 @@ function CORE() {
     const ST = new Uint8Array(n);            // stamped flag (keeps danger counts balanced)
     // Space to keep clear. Nothing is counted when no object has any, so those searches run as they always did.
     const anyRoom = P.types.some(t => t.rots.some(r => r.room && r.room.length));
+    const anyGap = !!P.gaps, gcnt = new Int32Array(anyGap ? N : 0);   // for a search: how many placed objects want walking room on each cell
     const rcnt = new Int32Array(anyRoom ? N : 0);     // how many placed objects need each cell kept clear
-    const bodies = new Int32Array(anyRoom ? N : 0);   // how many placed bodies are on each cell (doors aside)
+    const bodies = new Int32Array(anyRoom || anyGap ? N : 0);   // how many placed bodies are on each cell (doors aside)
     // Real floor, inside the room. A door in a wall counts, a window or a closed door does not.
     const isFloor = k => {
       const v = (P.baseCells || P.cells)[k];
@@ -1144,6 +1147,7 @@ function CORE() {
       if (!ro || x < 0 || y < 0 || x + ro.w > cols || y + ro.h > rows) return 'bounds';
       const zm = ty.zoneMust ? ty.zone : 0;
       let inDanger = false, inRoom = false;
+      const gapped = anyGap && !ty.inWall && !(inst[i].pinned && inst[i].placed);
       // Only for a search: keepWalksClear stops anything it may move putting its exclusion zone on a walkway (4) or
       // keep-clear area (3). Pinned objects stay where they are, so they are let off.
       const clearOfWalks = P.keepWalksClear && !(inst[i].pinned && inst[i].placed);
@@ -1156,6 +1160,7 @@ function CORE() {
         if (o !== -1 && o !== i) return 'overlap';
         if (dcnt[k]) inDanger = true;
         if (anyRoom && !ty.inWall && rcnt[k]) inRoom = true;
+        if (gapped && gcnt[k]) inRoom = true;
       }
       if (ro.wall.length && !wallOK(ro, x, y)) return 'wall';
       if (inDanger) return 'danger';
@@ -1163,6 +1168,10 @@ function CORE() {
       if (anyRoom && ro.room.length) {
         if (!roomOnFloor(ro, x, y)) return 'room';
         for (const [dx, dy] of ro.room) if (bodies[(y + dy) * cols + x + dx]) return 'room';
+      }
+      if (gapped && ro.gap) for (const [dx, dy] of ro.gap) {
+        const ax = x + dx, ay = y + dy;
+        if (ax >= 0 && ay >= 0 && ax < cols && ay < rows && bodies[ay * cols + ax]) return 'room';
       }
       for (const [dx, dy] of ro.danger) {
         const ax = x + dx, ay = y + dy;
@@ -1210,14 +1219,15 @@ function CORE() {
       if (on === !!ST[i]) return;
       ST[i] = on ? 1 : 0;
       const d = on ? 1 : -1;
-      if (anyRoom) {
+      if (anyRoom || anyGap) {
         const add = (list, cnt) => {
           for (const [dx, dy] of list) {
             const ax = x + dx, ay = y + dy;
             if (ax >= 0 && ay >= 0 && ax < cols && ay < rows) cnt[ay * cols + ax] += d;
           }
         };
-        add(ro.room, rcnt);
+        if (anyRoom) add(ro.room, rcnt);
+        if (anyGap && ro.gap) add(ro.gap, gcnt);
         if (!P.types[inst[i].t].inWall) add(ro.cells, bodies);
       }
       if (!ro.danger.length) return;
@@ -1684,6 +1694,12 @@ function CORE() {
     let viol = 0, broken = 0;
     const status = detail ? [] : null;
     for (const r of rules) {
+      if (r.kind === 'pull') {   // towards the nearest of several kinds, for a search only
+        const to = r.to.flatMap(t => byPlaced[t] || []);
+        if (to.length) for (const i of byPlaced[r.a] || []) viol += r.w * Math.max(0, Math.min(...to.map(j => gapBetween(ctx, i, j))) - r.d);
+        if (detail) status.push({ na: true });
+        continue;
+      }
       const A = byPlaced[r.a] || [], B = byPlaced[r.b] || [];
       if (!A.length || !B.length || (r.a === r.b && A.length < 2)) { if (detail) status.push({ na: true }); continue; }
       let v = 0, worst = r.kind === 'near' ? 0 : Infinity;
@@ -3098,6 +3114,7 @@ function serialize(...a) {
   o.settings = {
     ...o.settings,
     ...(state.settings.view === 'traffic' ? { view: 'traffic' } : {}),
+    ...(state.settings.gaps === false ? { gaps: false } : {}),
     ...(state.settings.safeSkip?.length ? { safeSkip: state.settings.safeSkip } : {}),
     strictDrops: !!state.settings.strictDrops,
     snap: state.settings.snap !== false,
@@ -3171,6 +3188,7 @@ function deserialize(o) {
   s.settings = {
     ...s.settings,
     ...(o.settings?.view === 'traffic' ? { view: 'traffic' } : {}),
+    ...(o.settings?.gaps === false ? { gaps: false } : {}),
     ...(Array.isArray(o.settings?.safeSkip) ? { safeSkip: o.settings.safeSkip.filter(k => typeof k === 'string').slice(0, 20) } : {}),
     strictDrops: !!o.settings?.strictDrops,
     snap: o.settings?.snap !== false,
@@ -3480,14 +3498,15 @@ function itemsFor(map, interactive) {
 }
 function drawShape(t, ro, x, y, o = {}) {
   const px = PX;
-  g.globalAlpha = o.alpha ?? 1;
+  const marked = t.libraryKey === 'goodsin' || t.libraryKey === 'goodsout';   // marked on the floor, not a thing standing there
+  g.globalAlpha = o.alpha ?? (marked ? 0.5 : 1);
   g.fillStyle = t.color;
   for (const [dx, dy] of ro.cells) g.fillRect((x + dx) * px, (y + dy) * px, px, px);
   g.globalAlpha = 1;
   g.strokeStyle = o.stroke || shade(t.color, -60);
   g.lineWidth = o.lw || 1.5;
   g.lineCap = 'butt';
-  if (o.dash) g.setLineDash(o.dash);
+  if (o.dash || marked) g.setLineDash(o.dash || [Math.max(4, px * 0.6), Math.max(3, px * 0.35)]);
   g.beginPath();
   for (const [dx, dy] of ro.cells) {
     const X0 = (x + dx) * px, Y0 = (y + dy) * px;
@@ -4657,6 +4676,7 @@ function startOptimiseBase() {
     }
   });
   P.goal = goal;
+  if (!ui.mayMove) addGaps(P);
   // "Prefer zone" penalty: an object fully outside its zone costs this many metres of walking per job run.
   // Rules: each cell a rule is out by costs ~10 cells of walking per job run, so rules win unless impossible.
   // Space mode has no walking to compare with, so penalties are set against the space score (cells) instead.
@@ -4670,14 +4690,27 @@ function startOptimiseBase() {
   P.params = { moveWeight: +state.settings.moveWeight || 0, ...EFFORT[effort], fromCurrent: $('#fromCurrent').checked, zoneW, ruleW, tidyW: 0.05 * totalF, lambda: 0.5 * totalF };
   const ids = P.ids.slice(), stamp = searchStamp(), draftBaseline = !!errorsOf(checkLayout()).length;
   const t0 = performance.now();
+  let tight = '', looks = 0, found = false;
+  const pool = [];
   const finish = res => {
     res.results = res.results.filter(r => resultValid(P,r));
     stopWorker();
     // Nothing keeps the exclusion zones off the walkways: search again without that rule, and say so
     if (!res.results.length && P.keepWalksClear && P.types.some(t => t.rots.some(r => r.danger.length))) { P.keepWalksClear = false; return search(); }
+    // nor is there always room for the walking room
+    if (P.gaps) {
+      found = found || res.results.length > 0;
+      pool.push(...res.results.filter(r => noWorse(r, goal, baseline)));
+      // one search can be unlucky, or leave a bay with no way to it: look again, unless each look is slow
+      const quick = performance.now() - t0 < 15000, most = pool.length ? 8 : found ? 5 : 2;
+      if (++looks < most && quick && (!pool.length || Math.min(...pool.map(r => cutOffCount(r, ids))) > 0)) return search();
+      // first the walking room goes, then the clear floor inside the doors
+      if (!pool.length) { tight = tight || (found ? 'worse' : 'full'); dropGaps(P); P.keepWalksClear = true; looks = 0; found = false; return search(); }
+      res.results = looks > 1 ? bestOf(pool, goal, ids) : pool;
+    }
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
     if (!res.results.length) { ui.results = null; renderResults(); return lookForCause(P, res, { stamp, effort, baseline, ids }); }
-    ui.results = { list: res.results, ids, stamp, temp, goal, baseline, secs, fails: res.fails, draftBaseline, walksUnmet: !P.keepWalksClear };
+    ui.results = { gaps: !!P.gaps && !tight, gapsDropped: tight, list: bestOf(res.results, null, ids), ids, stamp, temp, goal, baseline, secs, fails: res.fails, draftBaseline, walksUnmet: !P.keepWalksClear };
     renderResults();
     if (!resultsStale()) previewResult(0);   // something may have changed while it was searching
   };
@@ -4766,7 +4799,7 @@ function searchStamp() {
     state.jobs.map(j => [j.steps, +j.freq || 0, !!j.loop]),
     trafficNow().routes.map(r => [r.pts, r.width]), keptAreas().map(a => [a.x, a.y, a.w, a.h]),
     (state.rules || []).map(r => [r.a, r.b, r.kind, +r.dist]),
-    +s.aisle || 0, !!s.diagonal, +s.walkwayLevel || 0, s.goal || 'auto', +s.moveWeight || 0, staged, leftOut(), ui.mayMove,
+    +s.aisle || 0, !!s.diagonal, +s.walkwayLevel || 0, s.goal || 'auto', +s.moveWeight || 0, staged, leftOut(), ui.mayMove, s.gaps !== false,
     state.instances.map(i => {
       const fixed = i.pinned || (typeById(i.typeId) || {}).placement === 'wall';
       return [i.id, i.typeId, !!i.pinned, !staged && !!i.placed, fixed && i.placed ? [i.x, i.y, i.r] : 0];
@@ -4800,7 +4833,8 @@ function resultLines(r, R) {
     lines.push(`<span class="bad">${r.unreachObjs ? `can’t reach ${r.unreachObjs} object${r.unreachObjs > 1 ? 's' : ''}` : `${r.unreach} blocked leg${r.unreach > 1 ? 's' : ''}`}</span>`);
   }
   if (walkGoal || (B.walk != null && !r.blocked)) {
-    const bits = [chg(r.cost, B.walk, 'walking'), B.hasWalk ? chg(r.off, B.off, 'off walkway') : ''].filter(Boolean);
+    // no walking at all means things are used from the same spot, which the card says; it is not a saving to boast of
+    const bits = [r.cost * cs < 0.05 ? '' : chg(r.cost, B.walk, 'walking'), B.hasWalk ? chg(r.off, B.off, 'off walkway') : ''].filter(Boolean);
     if (bits.length) lines.push(bits.join(' · ') + (B.walk != null ? ` <span class="muted">compared with before the search</span>` : ''));
     if (B.hasWalk) lines.push(`<span class="muted">${fmtM(r.off * cs)} m off walkway per shift</span>`);
     if (B.walk != null && B.hasWalk && r.cost > B.walk + 1e-9 && r.off < B.off - 1e-9) lines.push('<span class="muted">Walks a little further to stay on walkways.</span>');
@@ -4828,7 +4862,7 @@ function resultCards(R) {
     const map = resultMap(k), issues = checkLayout(map), n = issues.length, moved = movedCount(map),
       L = openSpace(map).largest.area * state.grid.cellSize ** 2;
     if (issues.some(i => i.code === 'danger-walk')) unmet = true;
-    const lines = resultLines(r, R), stays = state.traffic ? leftOnRoutes(map) : [];
+    const lines = [...resultLines(r, R), ...believeLines(r, R, map)], stays = state.traffic ? leftOnRoutes(map) : [];
     if (stays.length) lines.push(`<span class="amber">Leaves ${esc(andList(stays.map(nameOf)))} on ${keptWords()}</span>`);
     return { head: resultHead(r, R), lines,
       moves: R.few ? esc(fewWords(map)) + (n ? ` · ${n} to fix` : '') : `Moves ${moved} object${moved === 1 ? '' : 's'}` + (R.goal === 'walk' ? ` · ${fmtM(L)} m² largest clear area` : '') + (n ? ` · ${n} to fix` : '') };
@@ -4849,6 +4883,7 @@ function renderResults() {
   if (R.draftBaseline && R.list.length) h += '<div class="d-banner">Your layout had things to fix before the search, so these can’t be compared with it.</div>';
   if (shown.unmet) h += '<div class="d-banner">No layout keeps every exclusion zone off the walkways, so check these.</div>';
   if (R.list.length) h += `<div class="small muted" style="margin-top:10px">${R.list.length} option${R.list.length > 1 ? 's' : ''} found in ${R.secs}s · goal: ${GOALS[R.goal]}${R.few ? ` · moving at most ${thingsWord(R.few.limit)}` : ''}${noBase ? ' · set out a complete current layout to see a before/after comparison' : ''}</div>`;
+  if (R.list.length && !stale) h += assumedNote(R);
   if (R.fails.length) h += `<div class="small bad">Some searches couldn’t fit everything (${esc(R.fails[0])}).</div>`;
   const off = stale ? 'disabled' : '';
   shown.cards.forEach((c, i) => {
@@ -4860,6 +4895,7 @@ function renderResults() {
   el.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => previewResult(+b.dataset.pv));
   el.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => applyResult(+b.dataset.ap));
   if (stale) $('#searchAgain').onclick = startOptimise;
+  if ($('#tryFew')) $('#tryFew').onclick = () => { ui.mayMove = 2; renderOptSummary(); startOptimise(); };
 }
 
 function resultMap(i) {
@@ -4936,6 +4972,7 @@ function renderOptSummary() {
   $('#moveWeight').value = String(state.settings.moveWeight || 0);
   // a limit does this better, and the effort and starting point are settled by it
   $('#mayMove').value = String(ui.mayMove);
+  renderGapChoice();
   for (const id of ['#moveWeight', '#effort', '#fromCurrent']) $(id).disabled = !!ui.mayMove;
 }
 /* ---------- when a search finds nothing: what is in the way, and what to do next ---------- */
@@ -5508,7 +5545,143 @@ function drawWas() {
   }
   g.restore();
 }
+$('#keepGaps').onchange = e => { pushUndo(); if (e.target.checked) delete state.settings.gaps; else state.settings.gaps = false; autosave(); syncStale(); updateUndoBtns(); };
 $('#mayMove').onchange = e => { ui.mayMove = +e.target.value; renderOptSummary(); syncStale(); };
+/* ===================== SUGGESTIONS PEOPLE WOULD BELIEVE =====================
+   Walking distance alone packs everything into a corner. So "Anything" also leaves room to walk round the things people work
+   at or drive in, as wide as the walkways they set in step 1, and each option says what it assumed and what is wrong with it. */
+const gapsOn = () => state.settings.gaps !== false && +state.settings.aisle > 0;
+// Something worked at or driven into that stands on the floor. Racks and shelves go side by side, and so do bins and pallets
+const wantsGap = t => t.placement !== 'wall' && t.placement !== 'attached' && t.layer !== 'building' && !(t.wall || []).length && !t.fill
+  && ((t.access || []).length > 0 || t.cells.length * state.grid.cellSize ** 2 >= 4);
+// the squares within k of a shape
+function ringOf(cells, k) {
+  const has = new Set(cells.map(String)), out = new Map();
+  for (const [x, y] of cells) for (let dy = -k; dy <= k; dy++) for (let dx = -k; dx <= k; dx++) {
+    const s = (x + dx) + ',' + (y + dy);
+    if (!has.has(s)) out.set(s, [x + dx, y + dy]);
+  }
+  return [...out.values()];
+}
+// for the search only: a layout someone drew with things closer together is still measured as it is
+function addGaps(P) {
+  addGoodsPull(P);
+  if (!gapsOn()) return;
+  const k = walkK(), cs = state.grid.cellSize;
+  // "keep near" is what someone asked for, so it wins over a gap
+  const close = new Set((state.rules || []).filter(r => r.kind === 'near' && +r.dist < 2 * k * cs).flatMap(r => [r.a, r.b]));
+  state.types.forEach((t, i) => {
+    if (bigDoor(t)) P.types[i] = { ...P.types[i], rots: P.types[i].rots.map(ro => ({ ...ro, gap: wayIn(ro) })) };
+    if (wantsGap(t) && !close.has(t.id)) P.types[i] = { ...P.types[i], rots: P.types[i].rots.map(ro => ({ ...ro, gap: ringOf(ro.cells, k) })) };
+  });
+  P.gaps = P.types.some(t => t.rots.some(r => r.gap));
+}
+// at least as good as the layout there is now, by what the search was asked for
+function noWorse(r, goal, B) {
+  const walks = B.walk == null || r.cost <= B.walk + 1e-6, clear = B.clear == null || r.space.largest.area >= B.clear;
+  return goal === 'walk' ? walks : goal === 'space' ? clear : walks || clear;
+}
+// give up the walking room; asked again, give up the way in through the doors too
+function dropGaps(P) {
+  const door = i => bigDoor(state.types[i]), rings = P.types.some((t, i) => !door(i) && t.rots.some(r => r.gap));
+  P.types = P.types.map((t, i) => (rings && door(i) ? t : { ...t, rots: t.rots.map(({ gap, ...ro }) => ro) }));
+  P.gaps = P.types.some(t => t.rots.some(r => r.gap));
+}
+
+/* ---------- doors, and room for goods in and out ---------- */
+const GOODS = ['goodsin', 'goodsout'];
+const bigDoor = t => isDoor(t) && Math.max(...getRots(t).map(r => Math.max(r.w, r.h))) * state.grid.cellSize >= 2;
+// the floor in front of a door people drive through, as deep as the door is wide: nothing is put there
+function wayIn(ro) {
+  if (!ro.access.length) return [];
+  const flat = ro.w >= ro.h, deep = Math.max(ro.w, ro.h), out = [];
+  const ay = ro.access.reduce((s, c) => s + c[flat ? 1 : 0], 0) / ro.access.length, dir = ay < 0 ? -1 : 1;
+  for (const [x, y] of ro.cells) for (let n = 1; n <= deep; n++) out.push(flat ? [x, y + dir * n] : [x + dir * n, y]);
+  return out;
+}
+// Goods spaces are drawn towards the nearest such door. It is a pull, not a rule: it is never reported as not met
+function addGoodsPull(P) {
+  const doors = state.types.flatMap((t, i) => (bigDoor(t) ? [i] : []));
+  if (!doors.length) return;
+  const pulls = state.types.flatMap((t, i) => (GOODS.includes(t.libraryKey) ? [{ a: i, to: doors, kind: 'pull', d: walkK(), w: 0.1 }] : []));
+  if (pulls.length) P.rules = (P.rules || []).concat(pulls);
+}
+// offered where goods could come in and nothing is set aside for them
+function renderGoodsHint() {
+  const has = state.types.some(t => GOODS.includes(t.libraryKey)), door = state.instances.some(i => i.placed && bigDoor(typeOf(i)));
+  $('#goodsHint').classList.toggle('hidden', has || !door);
+}
+
+/* ---------- can it be driven to? ---------- */
+const DRIVEN = ['servicebay', 'ute', 'truck', 'machine', ...GOODS];
+// The bays and vehicles with no clear way to them from a door wide enough to drive through. Null when there is nothing to judge.
+// The way has to be as wide as the thing itself, or as the widest door if that is narrower
+function cutOff(map) {
+  const { cols, rows, cells } = state.grid, items = itemsFor(map || null, false);
+  const bays = items.filter(o => DRIVEN.includes(o.t.libraryKey));
+  if (!bays.length) return null;
+  const doors = items.filter(o => isDoor(o.t)).map(o => ({ o, wide: Math.max(o.ro.w, o.ro.h) })).filter(d => d.wide * state.grid.cellSize >= 2);
+  if (!doors.length) return null;
+  const doorway = new Set(doors.flatMap(d => d.o.ro.cells.map(([dx, dy]) => (d.o.y + dy) * cols + d.o.x + dx)));
+  const widest = Math.max(...doors.map(d => d.wide)), out = [];
+  for (const b of bays) {
+    const k = Math.min(b.ro.w, b.ro.h, widest), sum = new Int32Array((cols + 1) * (rows + 1)), shut = new Uint8Array(cols * rows);
+    for (let i = 0; i < shut.length; i++) shut[i] = cells[i] === 2 && !doorway.has(i) ? 1 : 0;
+    for (const o of items) if (o !== b && o.t.placement !== 'wall') for (const [dx, dy] of o.ro.cells) { const x = o.x + dx, y = o.y + dy; if (onDrawingSquare(x, y)) shut[y * cols + x] = 1; }
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) sum[(y + 1) * (cols + 1) + x + 1] = shut[y * cols + x] + sum[y * (cols + 1) + x + 1] + sum[(y + 1) * (cols + 1) + x] - sum[y * (cols + 1) + x];
+    // a k by k square of clear floor, moved a square at a time from the doors
+    const W = cols - k + 1, H = rows - k + 1, seen = new Uint8Array(Math.max(0, W * H)), queue = [];
+    const free = (x, y) => x >= 0 && y >= 0 && x < W && y < H && !(sum[(y + k) * (cols + 1) + x + k] - sum[y * (cols + 1) + x + k] - sum[(y + k) * (cols + 1) + x] + sum[y * (cols + 1) + x]);
+    const go = (x, y) => { if (free(x, y) && !seen[y * W + x]) { seen[y * W + x] = 1; queue.push(x, y); } };
+    for (const c of doorway) { const cx = c % cols, cy = (c - cx) / cols; for (let y = cy - k + 1; y <= cy; y++) for (let x = cx - k + 1; x <= cx; x++) go(x, y); }
+    const own = new Set(b.ro.cells.map(([dx, dy]) => (b.y + dy) * cols + b.x + dx));
+    let there = false;
+    for (let q = 0; q < queue.length && !there; q += 2) {
+      const x = queue[q], y = queue[q + 1];
+      let all = true;
+      for (let dy = 0; dy < k && all; dy++) for (let dx = 0; dx < k && all; dx++) if (!own.has((y + dy) * cols + x + dx)) all = false;
+      there = all;   // right inside it
+      go(x + 1, y); go(x - 1, y); go(x, y + 1); go(x, y - 1);
+    }
+    if (!there) out.push(b.it);
+  }
+  return out;
+}
+
+/* ---------- what an option says about itself ---------- */
+// pairs one after the other in a job with nothing to walk between them
+function noWalkPairs(map) {
+  const ev = evalFor(map), out = new Set();
+  (ev?.jobs || []).forEach((_, k) => (jobLegs(ev, k) || []).forEach(l => { if (l.m < 0.05 && l.a !== l.b) out.add([l.a, l.b].sort().join(' and ')); }));
+  return [...out];
+}
+function believeLines(r, R, map) {
+  const lines = [], cut = cutOff(map), pairs = R.goal === 'space' ? [] : noWalkPairs(map);
+  if (cut && cut.length) lines.push(`<span class="amber">No way to drive to ${esc(andList(cut.map(nameOf)))} from a door</span>`);
+  if (pairs.length) lines.push(`<span class="muted">Counts no walking between ${esc(pairs[0])}${pairs.length > 1 ? `, and ${pairs.length - 1} other pair${pairs.length > 2 ? 's' : ''}` : ''}: they are used from the same spot</span>`);
+  return lines;
+}
+const cutOffCount = (r, ids) => (cutOff(Object.fromEntries(ids.flatMap((id, k) => (r.PL[k] ? [[id, { x: r.X[k], y: r.Y[k], r: r.R[k] }]] : [])))) || []).length;
+// options with everything reachable come first. With a goal they came from several searches, so then by that; otherwise in the search's own order
+function bestOf(list, goal, ids) {
+  const score = r => (goal === 'space' ? -r.space.largest.area : goal ? r.cost : 0), seen = new Set();
+  return list.map((r, i) => ({ r, i, n: cutOffCount(r, ids), s: score(r) })).sort((a, b) => a.n - b.n || a.s - b.s || a.i - b.i).map(x => x.r)
+    .filter(r => { const key = [r.X, r.Y, r.R].map(a => Array.from(a).join()).join('|'); return !seen.has(key) && seen.add(key); }).slice(0, goal ? 3 : undefined);
+}
+function assumedNote(R) {
+  if (R.few) return '';
+  const gap = `${fmtM(walkK() * state.grid.cellSize)} m`;
+  const said = R.gaps ? `These leave ${gap} round everything people work at or drive in.` : R.gapsDropped ? `${R.gapsDropped === 'full' ? `There was no room to leave ${gap} round everything` : `Leaving ${gap} round everything gave nothing better than you have now`}, so some things are closer together.` : '';
+  const few = state.instances.filter(i => i.placed && !i.pinned).length > 2 ? ' These move a lot at once. <button type="button" class="link" id="tryFew">Try moving 2 things</button>' : '';
+  return said || few ? `<div class="small muted" id="assumed" style="margin-top:6px">${said}${few}</div>` : '';
+}
+function renderGapChoice() {
+  renderGoodsHint();
+  const on = +state.settings.aisle > 0;
+  $('#gapRow').classList.toggle('hidden', !!ui.mayMove || !on);
+  $('#keepGaps').checked = state.settings.gaps !== false;
+  $('#gapSays').textContent = `Leave ${fmtM(walkK() * state.grid.cellSize)} m round what people work at or drive in`;
+}
 /* ---------- object editor ---------- */
 const ed = { E: 16, body: new Set(), access: new Set(), wall: new Set(), danger: new Set(), tool: 'body', editing: null, painting: false, epx: 22 };
 const key = (x, y) => x + ',' + y;
@@ -7994,6 +8167,7 @@ const LIB_GROUPS = [
   ['Warehouse', ['palletrack', 'packbench', 'conveyor', 'rollcage', 'wrapper']],
   ['Safety and waste', ['ext', 'firstaid', 'spill', 'sink', 'bin']],
   ['Doors and windows', ['door', 'pedestrian', 'doubleDoor', 'roller', 'window']],
+  ['Goods in and out', ['goodsin', 'goodsout']],
   ['Between storeys', ['stairs', 'lift', 'ramp']],
   ['Other', []],
 ];
@@ -8154,6 +8328,7 @@ function wireV5() {
   document.addEventListener('focusin', e => { if (e.target.matches?.('input[type=number]')) e.target.select(); });
   document.addEventListener('mouseup', e => { if (e.target === numberJustOpened) e.preventDefault(); numberJustOpened = null; });
   document.addEventListener('mousedown', e => { numberJustOpened = e.target.matches?.('input[type=number]') && e.target !== document.activeElement ? e.target : null; });
+  $('#addGoods').onclick = () => openLibrary({ group: 'Goods in and out' });
   $('#btnAddDoor').onclick = () => openLibrary({ group: 'Doors and windows', from: 'floor' });
   $('#btnAddWindow').onclick = () => { openLibrary({ group: 'Doors and windows', from: 'floor' }); selectLib('window'); };
   $('#libSearch').oninput = () => { const shown = filterLib(); if (shown.length && !shown.includes(libSel.key)) selectLib(shown[0]); $('#libGrid').scrollTop = 0; };
@@ -8246,6 +8421,8 @@ LIBRARY.push(
     defaultFixed: true,
     desc: 'Fixed building column. Place it manually at its actual position.',
   },
+  { key: 'goodsin', name: 'Goods in', color: '#7fb3d5', w: 3, d: 3, op: 0, also: 'delivery receiving inwards pallets staging loading space', desc: 'Floor kept for what has just arrived. Better layouts put it near a door you can drive through. Example size, about four pallets: type in yours.' },
+  { key: 'goodsout', name: 'Goods out', color: '#82c09a', w: 3, d: 3, op: 0, also: 'dispatch despatch shipping outwards pallets staging loading space', desc: 'Floor kept for what is waiting to go. Better layouts put it near a door you can drive through. Example size, about four pallets: type in yours.' },
   { key: 'stairs', name: 'Stairs', color: '#94a3b8', w: 1.2, d: 4, op: 1, layer: 'building', defaultFixed: true, also: 'steps staircase storey level floor', desc: 'Shows in the same spot on every storey of the building. Place it where it is. Example size: type in yours.' },
   { key: 'lift', name: 'Lift', color: '#7c8aa0', w: 2, d: 2, op: 1, layer: 'building', defaultFixed: true, also: 'elevator goods hoist storey level floor', desc: 'Shows in the same spot on every storey of the building. Entered from the front. Example size: type in yours.' },
   { key: 'ramp', name: 'Ramp', color: '#a3b1c2', w: 3, d: 10, op: 1, layer: 'building', defaultFixed: true, also: 'slope storey level floor', desc: 'Shows in the same spot on every storey of the building. Example size: type in yours.' },

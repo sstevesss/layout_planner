@@ -402,4 +402,5 @@ function drawWas() {
   }
   g.restore();
 }
+$('#keepGaps').onchange = e => { pushUndo(); if (e.target.checked) delete state.settings.gaps; else state.settings.gaps = false; autosave(); syncStale(); updateUndoBtns(); };
 $('#mayMove').onchange = e => { ui.mayMove = +e.target.value; renderOptSummary(); syncStale(); };

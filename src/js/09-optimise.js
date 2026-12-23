@@ -44,6 +44,7 @@ function startOptimiseBase() {
     }
   });
   P.goal = goal;
+  if (!ui.mayMove) addGaps(P);
   // "Prefer zone" penalty: an object fully outside its zone costs this many metres of walking per job run.
   // Rules: each cell a rule is out by costs ~10 cells of walking per job run, so rules win unless impossible.
   // Space mode has no walking to compare with, so penalties are set against the space score (cells) instead.
@@ -57,14 +58,27 @@ function startOptimiseBase() {
   P.params = { moveWeight: +state.settings.moveWeight || 0, ...EFFORT[effort], fromCurrent: $('#fromCurrent').checked, zoneW, ruleW, tidyW: 0.05 * totalF, lambda: 0.5 * totalF };
   const ids = P.ids.slice(), stamp = searchStamp(), draftBaseline = !!errorsOf(checkLayout()).length;
   const t0 = performance.now();
+  let tight = '', looks = 0, found = false;
+  const pool = [];
   const finish = res => {
     res.results = res.results.filter(r => resultValid(P,r));
     stopWorker();
     // Nothing keeps the exclusion zones off the walkways: search again without that rule, and say so
     if (!res.results.length && P.keepWalksClear && P.types.some(t => t.rots.some(r => r.danger.length))) { P.keepWalksClear = false; return search(); }
+    // nor is there always room for the walking room
+    if (P.gaps) {
+      found = found || res.results.length > 0;
+      pool.push(...res.results.filter(r => noWorse(r, goal, baseline)));
+      // one search can be unlucky, or leave a bay with no way to it: look again, unless each look is slow
+      const quick = performance.now() - t0 < 15000, most = pool.length ? 8 : found ? 5 : 2;
+      if (++looks < most && quick && (!pool.length || Math.min(...pool.map(r => cutOffCount(r, ids))) > 0)) return search();
+      // first the walking room goes, then the clear floor inside the doors
+      if (!pool.length) { tight = tight || (found ? 'worse' : 'full'); dropGaps(P); P.keepWalksClear = true; looks = 0; found = false; return search(); }
+      res.results = looks > 1 ? bestOf(pool, goal, ids) : pool;
+    }
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
     if (!res.results.length) { ui.results = null; renderResults(); return lookForCause(P, res, { stamp, effort, baseline, ids }); }
-    ui.results = { list: res.results, ids, stamp, temp, goal, baseline, secs, fails: res.fails, draftBaseline, walksUnmet: !P.keepWalksClear };
+    ui.results = { gaps: !!P.gaps && !tight, gapsDropped: tight, list: bestOf(res.results, null, ids), ids, stamp, temp, goal, baseline, secs, fails: res.fails, draftBaseline, walksUnmet: !P.keepWalksClear };
     renderResults();
     if (!resultsStale()) previewResult(0);   // something may have changed while it was searching
   };
@@ -153,7 +167,7 @@ function searchStamp() {
     state.jobs.map(j => [j.steps, +j.freq || 0, !!j.loop]),
     trafficNow().routes.map(r => [r.pts, r.width]), keptAreas().map(a => [a.x, a.y, a.w, a.h]),
     (state.rules || []).map(r => [r.a, r.b, r.kind, +r.dist]),
-    +s.aisle || 0, !!s.diagonal, +s.walkwayLevel || 0, s.goal || 'auto', +s.moveWeight || 0, staged, leftOut(), ui.mayMove,
+    +s.aisle || 0, !!s.diagonal, +s.walkwayLevel || 0, s.goal || 'auto', +s.moveWeight || 0, staged, leftOut(), ui.mayMove, s.gaps !== false,
     state.instances.map(i => {
       const fixed = i.pinned || (typeById(i.typeId) || {}).placement === 'wall';
       return [i.id, i.typeId, !!i.pinned, !staged && !!i.placed, fixed && i.placed ? [i.x, i.y, i.r] : 0];
@@ -187,7 +201,8 @@ function resultLines(r, R) {
     lines.push(`<span class="bad">${r.unreachObjs ? `can’t reach ${r.unreachObjs} object${r.unreachObjs > 1 ? 's' : ''}` : `${r.unreach} blocked leg${r.unreach > 1 ? 's' : ''}`}</span>`);
   }
   if (walkGoal || (B.walk != null && !r.blocked)) {
-    const bits = [chg(r.cost, B.walk, 'walking'), B.hasWalk ? chg(r.off, B.off, 'off walkway') : ''].filter(Boolean);
+    // no walking at all means things are used from the same spot, which the card says; it is not a saving to boast of
+    const bits = [r.cost * cs < 0.05 ? '' : chg(r.cost, B.walk, 'walking'), B.hasWalk ? chg(r.off, B.off, 'off walkway') : ''].filter(Boolean);
     if (bits.length) lines.push(bits.join(' · ') + (B.walk != null ? ` <span class="muted">compared with before the search</span>` : ''));
     if (B.hasWalk) lines.push(`<span class="muted">${fmtM(r.off * cs)} m off walkway per shift</span>`);
     if (B.walk != null && B.hasWalk && r.cost > B.walk + 1e-9 && r.off < B.off - 1e-9) lines.push('<span class="muted">Walks a little further to stay on walkways.</span>');
@@ -215,7 +230,7 @@ function resultCards(R) {
     const map = resultMap(k), issues = checkLayout(map), n = issues.length, moved = movedCount(map),
       L = openSpace(map).largest.area * state.grid.cellSize ** 2;
     if (issues.some(i => i.code === 'danger-walk')) unmet = true;
-    const lines = resultLines(r, R), stays = state.traffic ? leftOnRoutes(map) : [];
+    const lines = [...resultLines(r, R), ...believeLines(r, R, map)], stays = state.traffic ? leftOnRoutes(map) : [];
     if (stays.length) lines.push(`<span class="amber">Leaves ${esc(andList(stays.map(nameOf)))} on ${keptWords()}</span>`);
     return { head: resultHead(r, R), lines,
       moves: R.few ? esc(fewWords(map)) + (n ? ` · ${n} to fix` : '') : `Moves ${moved} object${moved === 1 ? '' : 's'}` + (R.goal === 'walk' ? ` · ${fmtM(L)} m² largest clear area` : '') + (n ? ` · ${n} to fix` : '') };
@@ -236,6 +251,7 @@ function renderResults() {
   if (R.draftBaseline && R.list.length) h += '<div class="d-banner">Your layout had things to fix before the search, so these can’t be compared with it.</div>';
   if (shown.unmet) h += '<div class="d-banner">No layout keeps every exclusion zone off the walkways, so check these.</div>';
   if (R.list.length) h += `<div class="small muted" style="margin-top:10px">${R.list.length} option${R.list.length > 1 ? 's' : ''} found in ${R.secs}s · goal: ${GOALS[R.goal]}${R.few ? ` · moving at most ${thingsWord(R.few.limit)}` : ''}${noBase ? ' · set out a complete current layout to see a before/after comparison' : ''}</div>`;
+  if (R.list.length && !stale) h += assumedNote(R);
   if (R.fails.length) h += `<div class="small bad">Some searches couldn’t fit everything (${esc(R.fails[0])}).</div>`;
   const off = stale ? 'disabled' : '';
   shown.cards.forEach((c, i) => {
@@ -247,6 +263,7 @@ function renderResults() {
   el.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => previewResult(+b.dataset.pv));
   el.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => applyResult(+b.dataset.ap));
   if (stale) $('#searchAgain').onclick = startOptimise;
+  if ($('#tryFew')) $('#tryFew').onclick = () => { ui.mayMove = 2; renderOptSummary(); startOptimise(); };
 }
 
 function resultMap(i) {
@@ -323,5 +340,6 @@ function renderOptSummary() {
   $('#moveWeight').value = String(state.settings.moveWeight || 0);
   // a limit does this better, and the effort and starting point are settled by it
   $('#mayMove').value = String(ui.mayMove);
+  renderGapChoice();
   for (const id of ['#moveWeight', '#effort', '#fromCurrent']) $(id).disabled = !!ui.mayMove;
 }

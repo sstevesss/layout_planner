@@ -438,6 +438,7 @@ def results_compare_on_the_same_floor(t):
 def results_walk_round_exclusion_zones(t):
     """The quick estimate charged the whole depth of a zone, though people walk round. The yard's best was rarely found."""
     p = example(t, kind="yard")
+    p.evaluate("state.settings.gaps=false")   # this is about the estimate; walking room makes the searches vary more
     p.evaluate(INLINE)
     p.select_option("#goal", "walk")
     found = []

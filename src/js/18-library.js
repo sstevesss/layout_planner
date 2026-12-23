@@ -50,6 +50,7 @@ const LIB_GROUPS = [
   ['Warehouse', ['palletrack', 'packbench', 'conveyor', 'rollcage', 'wrapper']],
   ['Safety and waste', ['ext', 'firstaid', 'spill', 'sink', 'bin']],
   ['Doors and windows', ['door', 'pedestrian', 'doubleDoor', 'roller', 'window']],
+  ['Goods in and out', ['goodsin', 'goodsout']],
   ['Between storeys', ['stairs', 'lift', 'ramp']],
   ['Other', []],
 ];
@@ -210,6 +211,7 @@ function wireV5() {
   document.addEventListener('focusin', e => { if (e.target.matches?.('input[type=number]')) e.target.select(); });
   document.addEventListener('mouseup', e => { if (e.target === numberJustOpened) e.preventDefault(); numberJustOpened = null; });
   document.addEventListener('mousedown', e => { numberJustOpened = e.target.matches?.('input[type=number]') && e.target !== document.activeElement ? e.target : null; });
+  $('#addGoods').onclick = () => openLibrary({ group: 'Goods in and out' });
   $('#btnAddDoor').onclick = () => openLibrary({ group: 'Doors and windows', from: 'floor' });
   $('#btnAddWindow').onclick = () => { openLibrary({ group: 'Doors and windows', from: 'floor' }); selectLib('window'); };
   $('#libSearch').oninput = () => { const shown = filterLib(); if (shown.length && !shown.includes(libSel.key)) selectLib(shown[0]); $('#libGrid').scrollTop = 0; };
@@ -302,6 +304,8 @@ LIBRARY.push(
     defaultFixed: true,
     desc: 'Fixed building column. Place it manually at its actual position.',
   },
+  { key: 'goodsin', name: 'Goods in', color: '#7fb3d5', w: 3, d: 3, op: 0, also: 'delivery receiving inwards pallets staging loading space', desc: 'Floor kept for what has just arrived. Better layouts put it near a door you can drive through. Example size, about four pallets: type in yours.' },
+  { key: 'goodsout', name: 'Goods out', color: '#82c09a', w: 3, d: 3, op: 0, also: 'dispatch despatch shipping outwards pallets staging loading space', desc: 'Floor kept for what is waiting to go. Better layouts put it near a door you can drive through. Example size, about four pallets: type in yours.' },
   { key: 'stairs', name: 'Stairs', color: '#94a3b8', w: 1.2, d: 4, op: 1, layer: 'building', defaultFixed: true, also: 'steps staircase storey level floor', desc: 'Shows in the same spot on every storey of the building. Place it where it is. Example size: type in yours.' },
   { key: 'lift', name: 'Lift', color: '#7c8aa0', w: 2, d: 2, op: 1, layer: 'building', defaultFixed: true, also: 'elevator goods hoist storey level floor', desc: 'Shows in the same spot on every storey of the building. Entered from the front. Example size: type in yours.' },
   { key: 'ramp', name: 'Ramp', color: '#a3b1c2', w: 3, d: 10, op: 1, layer: 'building', defaultFixed: true, also: 'slope storey level floor', desc: 'Shows in the same spot on every storey of the building. Example size: type in yours.' },
