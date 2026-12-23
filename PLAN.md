@@ -453,7 +453,7 @@ The slide program was only a yardstick for everyday drawing. In this order:
 Agreed by the owner after a fresh agent planned it blind and then critiqued the first version. The question behind it: is a fixed canvas with menus on the left and top too constrained? On a 1366 × 768 laptop the floor gets about 45% of the screen. Both plans, made apart, came to the same likely answer: a canvas that fills the window, a slim tool strip with words that is always in sight, and one side panel only when needed. Not everything hidden as in online maps: those are for looking, this is for making. It would change the design rule "Nothing covers the floor".
 
 - [x] **1. Drag and drop, and the basics.** Things dragged from a list that is always in sight, straight onto the floor. Then copy and paste, a box round several, Backspace, right-click; each also has a visible way
-- [ ] **2. Trial of true measurements,** on copies of real saved projects: sizes and positions in metres, the grid only a guide to catch on, walls as lines that can be moved and given a length. Today a 3.2 m bench takes 3.5 m on 0.5 m squares, and a drawing stops at 220 squares. *Go on when* old projects look and measure the same. If not, finer squares and a higher limit
+- [x] **2. Trial of true measurements,** on copies of real saved projects: sizes and positions in metres, the grid only a guide to catch on, walls as lines that can be moved and given a length. Today a 3.2 m bench takes 3.5 m on 0.5 m squares, and a drawing stops at 220 squares. *Go on when* old projects look and measure the same. If not, finer squares and a higher limit
 - [x] **3. Short research, alongside 2.** About ten programs: premium site and warehouse planners, simple home planners made for beginners, a traffic plan tool, a game with a build mode. What do the good ones do, and how is it made easy? What do people hate, from 2 and 3 star reviews and forums, counted only when found in two places, with link and date? *Stop when* three in a row teach nothing new. Gives ten complaints to avoid and ten habits to copy. Then the panel, supervisor weighing most
 - [ ] **4. Three working mock-ups,** same workshop and tasks, going into a building included: today's screen tidied; panels that open and close as in online maps; the tool strip always in sight. Stand-in testers count clicks and find faults, and are not evidence of how it feels. **The owner chooses,** from one page. A tie goes to the cheapest
 - [ ] **5. Drawing and accuracy:** drag to draw, guides on middles (doors too), typed sizes and gaps, and what step 2 found
@@ -461,6 +461,18 @@ Agreed by the owner after a fresh agent planned it blind and then critiqued the 
 - [ ] **7. The old screen goes.** *Done when* someone who is not good with software lays out their workshop without help
 
 Most useful from the owner: watching one or two coworkers try the app cold, without helping.
+
+#### Step 2: what the trial of true measurements found (24 December 2026)
+Run on copies in memory of the three examples; nothing in the app changed.
+
+- **Old projects survive.** Each square was cut into 25 smaller ones (0.5 m to 0.1 m). 120 random messy layouts with 2,359 problems between them gave the same problems before and after. Side by side the drawing is the same but for lettering and line widths, which follow the size of a square now and must stop doing so
+- **Painted walls can be read back as straight walls.** 372 painted squares in the three examples became 18 walls, and those paint exactly the same squares again. So a wall can become a thing with ends and a length without redrawing old projects
+- **True sizes matter.** Five 3.2 m benches fit along 16 m; on 0.5 m squares the app says four
+- **Fine squares everywhere is not the answer.** At 0.1 m the floor picture takes 40 ms to rebuild at 30 × 20 m and 326 ms at 100 × 60 m, against 3 and 19 now. Judging a layout takes 6 to 23 times as long, so the search for better layouts would crawl. Saved files grow 8 to 17 times
+
+**So:** metres become the truth for things and walls. Squares are worked out from them when needed: fine enough for checking what is near, coarse for walkways, walking and the search. The visible grid is a guide to catch on.
+
+Not tried yet: moving a wall by hand, walls at an angle, real saved projects (only the examples), and the traffic plan. The first belongs in the mock-ups. Real files are wanted before step 5 is built.
 
 #### Step 3: what the research found (24 December 2026)
 Looked at: SmartDraw, Visio, SketchUp, RoomSketcher, Floorplanner, Planner 5D, magicplan, visTABLE, RapidPlan, IKEA's kitchen planner, The Sims 4, and warehouse tools in general.
@@ -490,6 +502,31 @@ Looked at: SmartDraw, Visio, SketchUp, RoomSketcher, Floorplanner, Planner 5D, m
 8. A length that does not say whether it is inside, outside or to the middle of the wall (a Houzz Pro help page has to explain it)
 
 Only 3, 5 and 6 were seen in two places or more. The rest are single reports.
+
+**Round 2, the same day: app store reviews.** 5,074 public reviews of eight planning apps (Planner 5D, magicplan, SketchUp, DrawPlan, Draft Paper, 4Plan, IKEA Home smart, Home Planner), 3,477 of them under five stars. Counted by the words used, so the numbers are rough, and a sample of about 100 was read. IKEA Home smart turned out to be about lights, so leave it out. These are mostly tablet and phone users planning homes. Leaving money aside (about 1,300 of them), what they complain about:
+
+| Complaint | Reviews |
+|---|---|
+| Hard to learn, confusing | about 320 |
+| Crashing, freezing, slow | about 265 |
+| Exact sizes: cannot type one, or cannot find where | about 235, though some of these are praise |
+| Doors and windows | about 95 |
+| Work lost, or not saved | about 90 |
+| Moving, picking or turning things | about 80 |
+| Snapping: missing, or cannot be turned off | about 70 |
+| Walls: moving, joining, lengths | about 70 |
+
+What the wall and measuring complaints say, and so what ours must do:
+1. Changing one wall changes the length of another, round and round. **Only what was pulled may move, and what else will move is shown first**
+2. Sizes can only be dragged, not typed, or nobody can find where. **Type on the measurement itself**
+3. Snapping that cannot be turned off, or that jumps to odd angles. **Easy to see, easy to switch off for a moment**
+4. Being accurate means zooming right in. **Typed sizes and gaps work at any zoom**
+5. Two sides of a wall have different lengths, and the program will not say which it means. **Always the inside, and say so**
+6. Hard to pick one thing out when another is close by. **Generous edges to grab, and the thing under the pointer lights up**
+7. Undo that takes back more than one step, or wipes the drawing. **One action, one step, always**
+8. Moving one thing upsets others. **Never move what was not touched**
+
+Still missing: factory and warehouse planners, and traffic plan programs. The owner may save some pages by hand.
 
 **Whole-screen canvas with hidden menus, like online maps?** The best evidence found is about websites: a study by Nielsen Norman Group with 179 people found hidden menus were used less, found later and made tasks feel harder, more so on computers than on phones (https://www.nngroup.com/articles/hamburger-menus/). A popular design tool tried floating panels and went back to fixed ones. So: a big canvas, yes; tools out of sight, no. It fits the third mock-up, and the second is still worth building to test that.
 
