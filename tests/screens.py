@@ -154,6 +154,15 @@ def screens_steps_fit_with_wider_lettering(t):
             p.evaluate("n=>goStep(n)", step)
             t.same(p.evaluate("()=>{const s=$('#steps');return s.scrollWidth-s.clientWidth;}") <= 1, True, f"{w} wide, step {step}: all the steps can be seen")
         t.ok(p.evaluate("()=>document.documentElement.scrollWidth<=innerWidth"), f"{w} wide: nothing off the side")
+    # the top bar keeps its height from step to step, or the floor would jump
+    p = workshop(t, 1500, 850)
+    p.add_style_tag(content="*{font-family:Verdana,'DejaVu Sans',sans-serif!important}")
+    seen = 0
+    for w in range(1330, 1561, 10):
+        p.set_viewport_size({"width": w, "height": 850})
+        heights = p.evaluate("()=>[1,2,3,4,5,6].map(n=>{goStep(n);return document.querySelector('header').offsetHeight;})")
+        seen += len(set(heights)) == 1
+    t.same(seen, 24, "the same height at every step, at 24 widths")
 
 
 # ---------- every control has a name, and a tooltip if it is only an icon ----------
