@@ -108,6 +108,9 @@ function wire() {
   $('#btnHelp').onclick = () => openModal('#helpModal');
   $('#walkLevel').onchange = e => { pushUndo(); state.settings.walkwayLevel = +e.target.value; refreshAll(); };
   $('#goal').onchange = e => { pushUndo(); state.settings.goal = e.target.value; refreshAll(); };
+  // which kinds of zone are drawn. The checks, the figures and the sheet do not change
+  for (const id of ['optWalk', 'optKeep', 'optDanger', 'optRoom', 'optNarrow']) $('#' + id).onchange = e => { ui[VIEW_BOXES[id]] = e.target.checked; render(); };
+  $('#viewAll').onclick = () => hiddenZones().forEach(id => $('#' + id).click());
   $('#optClear').onchange = e => { ui.showClear = e.target.checked; render(); };
   $$('[data-danger]').forEach(b => b.onclick = () => { const [dx, dy] = b.dataset.danger.split(',').map(Number); toggleDangerSide(dx, dy); });
   $('#edDangerAll').onclick = dangerAllRound;
@@ -153,6 +156,7 @@ function wire() {
   $('#btnCancelOpt').onclick = () => { stopWorker(); toast('Search stopped'); };
   $('#pvApply').onclick = () => ui.preview.kind === 'snap' ? restoreSnapshot(ui.preview.id) : ui.preview.kind === 'part' ? applyPart() : applyResult(ui.preview.idx);
   $('#placeByHand').onclick = placeByHand;
+  $('#placeRoom').onclick = makeRoomNow;
   $('#placeNoteClose').onclick = () => { ui.addNote = null; renderPlaceNote(); };
   $('#mPlacedBtn').onclick = showWaiting;
   $('#pvExit').onclick = () => exitPreview();
@@ -191,7 +195,7 @@ function wire() {
     const d = e.shiftKey ? 5 : 1, by = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
     if (by) { if (nudge(...by)) e.preventDefault(); return; }
     const k = e.key.toLowerCase();
-    if (k === 'escape') { if (ui.bgTool) setBgTool(null); else if (ui.placing) stopPlacing(); else if (ui.preview) exitPreview(); else { ui.selected = null; selection.clear(); updateSelTools(); render(); } }
+    if (k === 'escape') { if (ui.bgTool) setBgTool(null); else if (ui.placing) stopPlacing(); else if (ui.preview) exitPreview(); else deselect(); }
     else if (k === 'r') {
       if (ui.drag && ui.drag.moved) { const n = getRots(typeById(instById(ui.drag.id).typeId)).length; ui.drag.r = (ui.drag.r + 1) % n; Object.assign(ui.drag, dragTarget(ui.drag, ui.drag.x, ui.drag.y)); ui.drag.ok = canPlace(ui.drag.id, ui.drag.x, ui.drag.y, ui.drag.r); render(); }
       else if (ui.placing) { const p = ui.placing, n = getRots(typeById(p.typeId)).length; p.r = (p.r + 1) % n; if (p.cell) { const gp = typeById(p.typeId).placement === 'wall' ? snapDraft(p.id, ghostFor(p.id, p.cell, p.r).x, ghostFor(p.id, p.cell, p.r).y, p.r) : ghostFor(p.id, p.cell, p.r); if (gp.r !== undefined) p.r = gp.r; Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r)); p.ok = canPlace(p.id, p.x, p.y, p.r); } render(); }
@@ -214,11 +218,23 @@ function wire() {
 }
 /* ---------- the View switches, as they were left ---------- */
 const VIEW_KEY = 'layout-planner-view-v1';
-const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optClear: 'showClear', optGrid: 'showGrid', optGaps: 'showDragGaps' };
+const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optClear: 'showClear', optWalk: 'showWalk', optKeep: 'showKeep', optDanger: 'showDanger', optRoom: 'showRoom', optNarrow: 'showNarrow', optGrid: 'showGrid', optGaps: 'showDragGaps' };
+// Zones that are switched off, so that View can say so
+const hiddenZones = () => ['optZones', 'optWalk', 'optKeep', 'optDanger', 'optNarrow'].filter(id => !ui[VIEW_BOXES[id]]);
+function showHidden() {
+  const n = hiddenZones().length, words = n ? `View · ${n} hidden` : 'View', b = $('#btnView');
+  if (b.lastElementChild.textContent === words) return;
+  b.lastElementChild.textContent = words;
+  b.setAttribute('aria-label', words);
+  b.classList.toggle('some', !!n);
+  $('#viewAll').classList.toggle('hidden', !n);
+}
 function wireView() {
   let kept = {};
   try { kept = JSON.parse(localStorage.getItem(VIEW_KEY)) || {}; } catch (e) {}
   for (const [id, key] of Object.entries(VIEW_BOXES)) if (typeof kept[id] === 'boolean') $('#' + id).checked = ui[key] = kept[id];
+  // one switch used to do both
+  if (typeof kept.optRoom !== 'boolean' && kept.optAccess === true) $('#optRoom').checked = ui.showRoom = true;
   if (['1', '2', '5'].includes(kept.gridDensity)) { $('#gridDensity').value = kept.gridDensity; ui.gridEvery = +kept.gridDensity; }
   // only a real use of a switch is remembered: lessons and plan loading set these for themselves
   [...Object.keys(VIEW_BOXES), 'gridDensity'].forEach(id => $('#' + id).addEventListener('change', () => {

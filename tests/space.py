@@ -312,8 +312,8 @@ def space_drawn_when_it_should_be(t):
     t.ok(p.evaluate(blue), "drawn for the selected object")
     p.evaluate("()=>{ui.selected=null;}")
     p.click("footer .menu > button")
-    p.click("#optAccess")
-    t.ok(p.evaluate(blue), "drawn with View, Operator and clear space")
+    p.click("#optRoom")
+    t.ok(p.evaluate(blue), "drawn with View, Space to keep clear")
     words = p.evaluate("""()=>{const out=[],f=CanvasRenderingContext2D.prototype.fillText;
       CanvasRenderingContext2D.prototype.fillText=function(s,...r){out.push(String(s));return f.call(this,s,...r);};
       try{composeExport({main:'current',before:null,title:'x',legend:true,grid:true});}finally{CanvasRenderingContext2D.prototype.fillText=f;}return out;}""")

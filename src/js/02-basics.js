@@ -41,11 +41,11 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtM = v => (v >= 100 ? Math.round(v).toLocaleString() : (Math.round(v * 10) / 10).toLocaleString());
 let state = null;
-let lastStarterMessage = '';
+let lastStarterMessage = '', starterFor = '';
 const STARTER_LIMIT = 5;
 const ui = {
   mode: 'paint', paintLayer: 'cells', paintVal: 1, zonePaint: 0, paintShape: 'brush', brush: 1, px: 16,
-  showPaths: true, showZones: true, showAccess: false, showGrid: true,
+  showPaths: true, showZones: true, showAccess: false, showRoom: false, showWalk: true, showKeep: true, showDanger: true, showNarrow: true, showGrid: true,
   showPlan: true, selected: null, hoverId: null, drag: null, placing: null, painting: null, rect: null,
   preview: null, results: null, worker: null, lastEval: null, baseVer: 0,
   bgTool: null, calPts: [], calMouse: null, bgDrag: null, bgImg: null, bgSrc: null, snapStats: {}, currentTotal: null,

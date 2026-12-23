@@ -6,6 +6,8 @@ const LIBRARY = [
   { key: 'cab', name: 'Tool cabinet', color: '#9b72cf', w: 1, d: 0.5, op: 1, wall: true, desc: 'Back against a wall, drawers open to the front.' },
   { key: 'bin', name: 'Waste bin', color: '#8d7b68', w: 0.5, d: 0.5, op: 0, desc: 'Usable from any free side.' },
   { key: 'spill', name: 'Spill kit', color: '#dc2626', w: 0.5, d: 0.5, op: 0, desc: 'Usable from any free side. Add a placement rule (Advanced) to keep it near the chemicals.' },
+  { key: 'firstaid', name: 'First aid kit', color: '#15803d', w: 0.5, d: 0.2, op: 1, wall: true, desc: 'On the wall, with 1 m kept clear in front.' },
+  { key: 'sink', name: 'Sink', color: '#0891b2', w: 0.6, d: 0.5, op: 1, wall: true, desc: 'Against a wall, with 1 m working space in front.' },
   { key: 'ext', name: 'Fire extinguisher', color: '#b91c1c', w: 0.5, d: 0.5, op: 1, wall: true, desc: 'Wall-mounted with 1 m kept clear in front.' },
   { key: 'pallet', name: 'Pallet (floor)', color: '#a8a29e', w: 1.2, d: 1.2, op: 0, desc: 'Floor-stacked pallet, accessible from any free side.' },
   { key: 'press', name: 'Hydraulic press', color: '#3d9eaa', w: 1, d: 1, op: 1, ex: 1, exSides: 'noFront', desc: 'Operator stands at the front. 1 m exclusion zone on the back and both sides.' },
@@ -30,7 +32,7 @@ const LIBRARY = [
 const LIB_GROUPS = [
   ['Benches and storage', ['bench', 'rack', 'shelf', 'cab', 'chest', 'timber', 'pallet']],
   ['Machines', ['tablesaw', 'bandsaw', 'drill', 'lathe', 'mitre', 'planer', 'extractor', 'compressor', 'grinder', 'press', 'weld', 'washer', 'charger']],
-  ['Safety and waste', ['ext', 'spill', 'bin']],
+  ['Safety and waste', ['ext', 'firstaid', 'spill', 'sink', 'bin']],
   ['Doors and windows', ['door', 'pedestrian', 'doubleDoor', 'roller', 'window']],
   ['Other', []],
 ];
@@ -159,7 +161,11 @@ function wireV5() {
     const m = b.parentElement, open = !m.classList.contains('open');
     closeMenus();
     $('#scorePop').classList.add('hidden');
-    if (open) { m.classList.add('open'); b.setAttribute('aria-expanded', 'true'); }
+    if (open) {
+      // one that opens upwards is never taller than the room above its button
+      if (m.classList.contains('up')) m.lastElementChild.style.maxHeight = Math.max(200, b.getBoundingClientRect().top - 14) + 'px';
+      m.classList.add('open'); b.setAttribute('aria-expanded', 'true');
+    }
   }));
   document.addEventListener('click', e => {
     if (!e.target.closest('.menu')) closeMenus();

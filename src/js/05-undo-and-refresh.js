@@ -22,7 +22,8 @@ function prunePictures() {
   for (const [id, src] of pictures) if (!used.has(id)) { pictures.delete(id); pictureIds.delete(src); }
 }
 function pushUndo() { if (ui.preview && ui.preview.kind === 'snap') exitPreview();   // nothing is changed while looking
-  undoStack.push(undoEntry()); if (undoStack.length > 60) undoStack.shift(); redoStack.length = 0; nudgeRun = null; prunePictures(); updateUndoBtns(); }
+  pushUndoEntry(undoEntry()); }
+function pushUndoEntry(entry) { undoStack.push(entry); if (undoStack.length > 60) undoStack.shift(); redoStack.length = 0; nudgeRun = null; prunePictures(); updateUndoBtns(); }
 function undo() {
   if (!undoStack.length) return toast('Nothing to undo');
   const step = undoStack.pop();

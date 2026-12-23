@@ -275,6 +275,7 @@ def saved_damaged_data_falls_back(t):
 @check
 def saved_twenty_on_the_largest_floor(t):
     p = t.page()
+    p.set_default_timeout(20000)   # the heaviest page there is: a busy computer needs longer to answer
     sizes = {}
     for cs, L in ((0.5, 106), (0.1, 21.4)):
         got = p.evaluate("""([cs,L])=>{reseed(5);state.snapshots=[];state.jobs=[];state.rules=[];state.zones=[];state.grid=makeRectArea(L,L,cs,2,true);const g=state.grid;

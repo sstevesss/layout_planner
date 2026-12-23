@@ -79,10 +79,14 @@ function starterPlace(items) {
     (!byHand(it) && smartPlace(it.id) ? placed : waiting).push(it);
   }
   lastStarterMessage = showAdded(placed, waiting);
+  starterFor = waitingKey();
 }
 
+const waitingKey = () => state.instances.filter(i => !i.placed).map(i => i.id).join();
 function renderStarterNote() {
   if (!state || !$('#starterNote')) return;
+  // the message is about what was waiting then: once that changes it is out of date
+  if (starterFor !== waitingKey()) lastStarterMessage = '';
   const n = state.instances.filter(i => !i.placed).length;
   $('#starterNote').textContent =
     (lastStarterMessage ? lastStarterMessage + ' ' : '') +

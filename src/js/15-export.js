@@ -52,7 +52,7 @@ function updateExportPreview() {
     const c = composeExport(o), p = $('#exPrev');
     p.width = c.width; p.height = c.height;
     p.getContext('2d').drawImage(c, 0, 0);
-    if (o.before !== o.main) $('#exInfo').textContent = `${c.width} × ${c.height} px · prints landscape on one page`;
+    if (o.before !== o.main) $('#exInfo').textContent = `${c.width} × ${c.height} px · prints on one page`;
     ui.lastExport = c;
   }, 60);
 }
@@ -222,6 +222,7 @@ function composeExport(o) {
   out.height = base.height + 70;
   const G = out.getContext('2d');
   G.drawImage(base, 0, 0);
+  const asideItems = atKey(o.main, map => state.instances.filter(i => !map[i.id] && typeOf(i))), aside = asideItems.length;
   const alert = issues.length || warning || other;
   G.fillStyle = alert ? '#fff7ed' : '#f1f5f9';
   G.fillRect(0, base.height, out.width, 70);
@@ -230,12 +231,12 @@ function composeExport(o) {
   G.fillText(
     issues.length
       ? `ROUGH DRAFT · ${issues.length} thing${issues.length > 1 ? 's' : ''} to fix, so the walking figures are left out.`
-      : [other && other + '.', warning].filter(Boolean).join(' ') || (changed ? stale : 'Everything fits on the drawing. Check real sizes and site rules.'),
+      : [other && other + '.', warning].filter(Boolean).join(' ') || (changed ? stale : `Everything ${aside ? 'shown ' : ''}fits on the drawing. Check real sizes and site rules.`),
     24,
     base.height + 27,
   );
   G.font = '12px Arial';
-  G.fillText((!issues.length && (warning || other) && changed ? stale + ' ' : '') + 'A planning aid, not a safety check. Objects that are put aside are not shown.', 24, base.height + 50);
+  G.fillText((!issues.length && (warning || other) && changed ? stale + ' ' : '') + 'A planning aid, not a safety check. ' + (aside ? `Left out because ${aside > 1 ? 'they are' : 'it is'} put aside: ${listNames(asideItems)}.` : 'Objects that are put aside are not shown.'), 24, base.height + 50);
   return out;
 }
 

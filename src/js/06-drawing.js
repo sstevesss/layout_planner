@@ -232,7 +232,8 @@ function drawBase(o) {
   const clr = patternFor(g, 'clear');
   let anyWalk = false;
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-    const v = cells[y * cols + x];
+    let v = cells[y * cols + x];
+    if ((v === 4 && o.walk === false) || (v === 3 && o.keep === false)) v = 1;   // switched off under View: plain floor
     if (v === 4) anyWalk = true;
     g.fillStyle = v === 0 ? o.outside || '#e9ebef' : v === 1 ? '#ffffff' : v === 2 ? '#4b5563' : v === 4 ? '#bbf7d0' : clr;
     g.fillRect(x * px, y * px, px, px);
@@ -281,15 +282,15 @@ function drawObjects(G, px, o) {
     if (o.base) g.drawImage(o.base, 0, 0, o.W, o.H); else drawBase(o);
     const ev = o.ev;
     const cols = state.grid.cols;
-    for (const list of [ev && ev.narrow, ev && ev.walkNarrow]) {
+    if (o.narrow !== false) for (const list of [ev && ev.narrow, ev && ev.walkNarrow]) {
       if (!list || !list.length) continue;
       g.fillStyle = patternFor(g, 'narrow');
       for (const c of list) { const x = c % cols; g.fillRect(x * px, (c - x) / cols * px, px, px); }
     }
     const items = o.items;
     // on screen for what is selected, or everything with the View switch; on the sheet always
-    for (const it of items) if (o.access || !o.interactive || it.it.id === ui.selected || selection.has(it.it.id)) drawRoom(it.ro, it.x, it.y);
-    for (const it of items) if (it.ro.danger.length) drawDanger(it.ro, it.x, it.y);
+    for (const it of items) if (o.room || !o.interactive || it.it.id === ui.selected || selection.has(it.it.id)) drawRoom(it.ro, it.x, it.y);
+    for (const it of items) if (it.ro.danger.length && (o.danger !== false || it.it.id === ui.selected || selection.has(it.it.id))) drawDanger(it.ro, it.x, it.y);
     if (o.access) for (const it of items) drawZone(it.ro, it.x, it.y, it.t.color);
     for (const it of items) {
       const words = drawnName(it.it, o.interactive);
@@ -395,18 +396,21 @@ function tagLabel(lbl, x, y) {
 function renderFloor() {
   if (!state) return;
   const { cols, rows } = state.grid, px = ui.px, W = cols * px, H = rows * px, dpr = window.devicePixelRatio || 1;
-  const key = [ui.baseVer, ui.preview && ui.preview.id, px, cols, rows, dpr, ui.showGrid, ui.showZones, ui.showPlan, lookNow()].join('|');
+  // what is being painted is always shown, or it would look as if nothing happened
+  const paint = ui.mode === 'paint', zones = ui.showZones || (paint && ui.paintLayer === 'zone'), walk = ui.showWalk || paint, keep = ui.showKeep || paint;
+  showHidden();
+  const key = [ui.baseVer, ui.preview && ui.preview.id, px, cols, rows, dpr, ui.showGrid, zones, walk, keep, ui.showPlan, lookNow()].join('|');
   if (key !== baseKey) {
     baseCanvas.width = Math.round(W * dpr); baseCanvas.height = Math.round(H * dpr);
     const bgc = baseCanvas.getContext('2d');
     bgc.setTransform(dpr, 0, 0, dpr, 0, 0);
     const sg = g, sp = PX; g = bgc; PX = px;
-    try { drawBase({ zones: ui.showZones, grid: ui.showGrid, plan: ui.showPlan, outside: getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim() }); } finally { g = sg; PX = sp; }
+    try { drawBase({ zones, walk, keep, grid: ui.showGrid, plan: ui.showPlan, outside: getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim() }); } finally { g = sg; PX = sp; }
     baseKey = key;
   }
   mainG.clearRect(0, 0, W, H);
   drawScene(mainG, px, { base: baseCanvas, W, H, items: itemsFor(ui.preview ? ui.preview.map : null, true), ev: ui.lastEval,
-    paths: ui.showPaths, access: ui.showAccess, zones: ui.showZones, clear: ui.showClear, interactive: true });
+    paths: ui.showPaths, access: ui.showAccess, room: ui.showRoom, danger: ui.showDanger, narrow: ui.showNarrow, zones, clear: ui.showClear, interactive: true });
 }
 function renderGuides() {
   if (!state) return;
@@ -420,11 +424,11 @@ function renderGuides() {
     g.textBaseline = 'bottom';
     const x = it.x * ui.px;
     sizeLabel(floorSize(typeOf(it), it, ro), x, it.y * ui.px - 25, true);
-    if (typeOf(it).access.length) {
-      const a = ro.cells.concat(ro.access),
+    if (typeOf(it).access.length || (ro.room || []).length) {
+      const a = ro.cells.concat(ro.access, ro.room || []),
         xs = a.map(c => c[0]),
         ys = a.map(c => c[1]);
-      sizeLabel(`${fmtM((Math.max(...xs) - Math.min(...xs) + 1) * cs)} × ${fmtM((Math.max(...ys) - Math.min(...ys) + 1) * cs)} m with ${(typeOf(it).clearancePurpose ? purposeWord(typeOf(it)) : 'access')}`, x, (it.y + ro.h) * ui.px + 6);
+      sizeLabel(`${fmtM((Math.max(...xs) - Math.min(...xs) + 1) * cs)} × ${fmtM((Math.max(...ys) - Math.min(...ys) + 1) * cs)} m with ${(ro.room || []).length ? 'the space it needs' : (typeOf(it).clearancePurpose ? purposeWord(typeOf(it)) : 'access')}`, x, (it.y + ro.h) * ui.px + 6);
     }
     g.restore();
   }

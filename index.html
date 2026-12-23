@@ -74,7 +74,7 @@ header{display:flex;align-items:center;gap:8px 14px;padding:10px 14px;flex:none;
 /* ---------- pop-up menus ---------- */
 .menu{position:relative;display:inline-block}
 .dd{display:none;position:absolute;top:calc(100% + 6px);left:0;min-width:262px;padding:7px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--lift);z-index:45}
-header .dd{max-height:calc(100vh - 66px);overflow:auto}.dd.right{left:auto;right:0}.menu.up .dd{top:auto;bottom:calc(100% + 6px)}.menu.open .dd{display:block}
+header .dd{max-height:calc(100vh - 66px);overflow:auto}.dd.right{left:auto;right:0}.menu.up .dd{top:auto;bottom:calc(100% + 6px);overflow:auto}.menu.open .dd{display:block}
 .dd>button,.dd>label{color:var(--ink);display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:7px 9px;border-radius:9px;cursor:pointer;white-space:nowrap}
 .dd>button:hover,.dd>label:hover{background:var(--chip)}.dd kbd{margin-left:auto}.dd .pick select{margin-left:auto;padding:3px 6px}
 .ddh{font-size:12px;font-weight:600;color:var(--soft);padding:5px 9px 3px}
@@ -125,7 +125,7 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 .flag{border:0;display:inline-flex;align-items:center;gap:4px;background:var(--warnbg);color:var(--warn);border-radius:99px;padding:2px 9px 2px 6px;font-size:12.5px;font-weight:600;margin-right:4px}.flag .ic{width:15px;height:15px}
 #selTools.measuring{flex-wrap:wrap;gap:4px 8px}.mpick{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--soft)}.mpick select{max-width:136px;color:var(--ink);padding:4px 6px}
 #mSay{flex:1 1 170px;min-width:0;font-size:13px;line-height:1.3;color:var(--soft)}#mSay.got{color:var(--ink);font-weight:650;font-size:14px}
-@container (max-width:1150px){#selTools:not(.measuring) .b span{display:none}}
+@container (max-width:1150px){#selTools:not(.measuring) .b:not([data-a=deselect]) span{display:none}}@container (max-width:780px){#selTools .b span{display:none}}
 @container (max-width:780px){#modeSeg span{display:none}}
 @container (max-width:640px){#modeSeg span,footer .b span{display:none}#scoreStrip{gap:8px 18px}.metric b{font-size:15px}}
 /* narrow floor: the selected object's buttons get a row of their own. The bar keeps one height, so the floor never jumps */
@@ -134,7 +134,7 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 #canvasWrap{flex:1;min-height:180px;overflow:auto;display:flex;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--canvas,#ebe7df);scrollbar-width:thin}
 #grid{display:block;margin:auto;flex:none;cursor:crosshair}#grid,#edCanvas{touch-action:none}
 :root{--canvas:#ebe7df}:root[data-look=dark]{--canvas:#1d2025}@media (prefers-color-scheme:dark){:root:not([data-look=light]){--canvas:#1d2025}}
-footer{display:flex;position:relative;align-items:center;gap:2px;font-size:12.5px;color:var(--soft);min-height:36px}footer .b{color:var(--ink);font-size:13.5px}#stHover{margin:0 12px 0 4px;font-variant-numeric:tabular-nums}
+footer{display:flex;position:relative;align-items:center;gap:2px;font-size:12.5px;color:var(--soft);min-height:36px}footer .b{color:var(--ink);font-size:13.5px}#btnView.some,#btnView.some .ic{color:var(--warn-ink,var(--warn))}#stHover{margin:0 12px 0 4px;font-variant-numeric:tabular-nums}
 
 /* ---------- things in the panel ---------- */
 .paints{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -468,7 +468,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     <section data-steps="6">
       <h2>Share and save</h2>
       <button class="btn primary big" id="btnExportImg2"><svg class="ic"><use href="#i-export"/></svg>Picture or print…</button>
-      <div class="sub" style="margin-bottom:10px">Pick a saved layout under “Compare with” for a before-and-after with the % change. Great for toolbox talks and noticeboards.</div>
+      <div class="sub" style="margin-bottom:10px">Pick a saved layout under “Compare with” for a before-and-after with the % change. Good for team talks and noticeboards.</div>
       <button class="btn big" id="btnExport2"><svg class="ic"><use href="#i-save"/></svg>Save a project file</button>
       <div class="sub">The browser autosaves on this computer, but the project file is your real backup and how you share the layout.</div>
     </section>
@@ -493,7 +493,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     </div>
     <div id="pickBar" class="hidden"><span id="pickText" role="status"></span><div class="spacer"></div><button class="btn" id="pickUndo" type="button">Undo last</button><button class="btn primary" id="pickDone" type="button">Done</button></div>
     <div id="tabBar" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="tabText"></span><div class="spacer"></div><button class="btn" id="tabUse" type="button">Use that version</button><button class="btn primary" id="tabCopy" type="button">Keep mine as a copy</button></div>
-    <div id="placeNote" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="placeNoteText"></span><div class="spacer"></div><button class="btn sm" id="placeByHand" type="button">Place it by hand</button><button class="iconbtn" id="placeNoteClose" type="button" aria-label="Close this note" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div id="placeNote" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="placeNoteText"></span><div class="spacer"></div><button class="btn sm" id="placeRoom" type="button" title="Move one or two other things so it fits. Undo puts them back">Make room</button><button class="btn sm" id="placeByHand" type="button">Place it by hand</button><button class="iconbtn" id="placeNoteClose" type="button" aria-label="Close this note" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button><div id="pvChanges" tabindex="0" role="region" aria-label="Changed since this layout was saved"></div></div>
     <div id="toolbar" class="plate">
       <div class="seg" id="modeSeg"><button data-mode="arrange" type="button" title="Select, drag and turn objects"><svg class="ic"><use href="#i-move"/></svg><span>Move objects</span></button><button data-mode="paint" type="button" title="Paint floor, walls and walkways"><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button><button data-mode="measure" type="button" title="Measure a distance"><svg class="ic"><use href="#i-ruler"/></svg><span>Measure</span></button></div>
@@ -504,15 +504,22 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     <footer>
       <span id="stHover"></span><span id="stArea"></span><div class="spacer"></div>
       <div class="menu up">
-        <button class="b" type="button" title="View: choose what is drawn, and how dragging behaves" aria-label="View" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-eye"/></svg><span>View</span></button>
+        <button class="b" id="btnView" type="button" title="View: choose what is drawn, and how dragging behaves" aria-label="View" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-eye"/></svg><span>View</span></button>
         <div class="dd right">
           <div class="ddh">Show</div>
           <label><input type="checkbox" id="optPaths" checked> Walking paths</label>
-          <label><input type="checkbox" id="optZones" checked> Named areas</label>
           <label><input type="checkbox" id="optPlan" checked> Site plan picture</label>
-          <label><input type="checkbox" id="optAccess"> Operator and clear space</label>
+          <hr><div class="ddh">Zones</div>
+          <label><input type="checkbox" id="optZones" checked> Named areas</label>
+          <label><input type="checkbox" id="optWalk" checked> Green walkways</label>
+          <label><input type="checkbox" id="optKeep" checked> Keep clear</label>
+          <label><input type="checkbox" id="optDanger" checked> Exclusion zones</label>
+          <label title="Where someone stands to use each object. Always shown for what is selected"><input type="checkbox" id="optAccess"> Working space</label>
+          <label title="The space some objects need kept clear round them. Always shown for what is selected"><input type="checkbox" id="optRoom"> Space to keep clear</label>
+          <label><input type="checkbox" id="optNarrow" checked> Too narrow to walk</label>
           <label title="The biggest empty rectangle of floor"><input type="checkbox" id="optClear"> Largest clear area</label>
-          <label><input type="checkbox" id="optGrid" checked> Grid</label>
+          <button type="button" id="viewAll" class="hidden">Show the hidden zones</button>
+          <hr><label><input type="checkbox" id="optGrid" checked> Grid</label>
           <label class="pick">Grid lines <select id="gridDensity"><option value="1">Every square</option><option value="2">Every 2 squares</option><option value="5">Every 5 squares</option></select></label>
           <hr><div class="ddh">Dragging</div>
           <label title="While one object is dragged, the clear gap to the next thing on each side"><input type="checkbox" id="optGaps" checked> Gaps while dragging</label>
@@ -2213,6 +2220,34 @@ function SPOTS(core) {
     return null;
   }
 
+  // Would object i have a spot if it need not be against a wall? Then the walls are what is full
+  function wantsWall(P, i) {
+    const t = P.instances[i].t, ty = P.types[t];
+    if (ty.inWall || !ty.rots[0].wall.length) return false;
+    const free = { ...ty, rots: ty.rots.map(ro => ({ ...ro, wall: [] })) };
+    return !!spot({ ...P, types: P.types.map((x, k) => k === t ? free : x) }, i);
+  }
+  /* Finds a spot for object i by moving one other thing, or two if one is not enough. Nothing pinned, grouped or
+     built in is moved. Returns every new place, i first: [{ i, x, y, r }], or null. Gives up after `ms` */
+  function makeRoom(P, i, ms) {
+    const end = Date.now() + ms, size = k => P.types[P.instances[k].t].rots[0].cells.length, needs = k => P.types[P.instances[k].t].rots[0].wall.length ? 1 : 0;
+    const may = P.instances.map((it, k) => k).filter(k => k !== i && P.instances[k].placed && !P.instances[k].pinned && !P.instances[k].fixed && !P.types[P.instances[k].t].inWall)
+      .sort((a, b) => needs(a) - needs(b) || size(a) - size(b) || a - b);
+    const attempt = lift => {
+      const Q = { ...P, keepWalksClear: true, instances: P.instances.map((it, k) => k === i || lift.includes(k) ? { ...it, placed: false } : it) };
+      const ctx = core.makeCtx(Q), ground = terrain(ctx);
+      for (const k of [i, ...lift]) if (!put(ctx, k, ground, true)) return null;
+      return [i, ...lift].map(k => ({ i: k, x: ctx.X[k], y: ctx.Y[k], r: ctx.R[k] }));
+    };
+    for (const a of may) { const got = attempt([a]); if (got) return got; if (Date.now() > end) return null; }
+    for (let a = 0; a < may.length; a++) for (let b = a + 1; b < may.length; b++) {
+      const got = attempt([may[b], may[a]].sort((x, y) => needs(y) - needs(x) || size(y) - size(x)));
+      if (got) return got;
+      if (Date.now() > end) return null;
+    }
+    return null;
+  }
+
   /* ---------- what is in the way, after a search has found nothing ---------- */
   const held = it => it.pinned && it.placed;
   const toPlace = P => P.instances.map((it, i) => i).filter(i => !P.instances[i].optional && !held(P.instances[i]));
@@ -2326,7 +2361,7 @@ function SPOTS(core) {
     }
     return { impossible, best, fixes };
   }
-  return { spot, explain, pack, canStand, whyNot, relax, terrain, candidates };
+  return { spot, makeRoom, wantsWall, explain, pack, canStand, whyNot, relax, terrain, candidates };
 }
 let spotsLib = null;
 const spots = () => spotsLib || (spotsLib = SPOTS(core));
@@ -2373,11 +2408,11 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtM = v => (v >= 100 ? Math.round(v).toLocaleString() : (Math.round(v * 10) / 10).toLocaleString());
 let state = null;
-let lastStarterMessage = '';
+let lastStarterMessage = '', starterFor = '';
 const STARTER_LIMIT = 5;
 const ui = {
   mode: 'paint', paintLayer: 'cells', paintVal: 1, zonePaint: 0, paintShape: 'brush', brush: 1, px: 16,
-  showPaths: true, showZones: true, showAccess: false, showGrid: true,
+  showPaths: true, showZones: true, showAccess: false, showRoom: false, showWalk: true, showKeep: true, showDanger: true, showNarrow: true, showGrid: true,
   showPlan: true, selected: null, hoverId: null, drag: null, placing: null, painting: null, rect: null,
   preview: null, results: null, worker: null, lastEval: null, baseVer: 0,
   bgTool: null, calPts: [], calMouse: null, bgDrag: null, bgImg: null, bgSrc: null, snapStats: {}, currentTotal: null,
@@ -2465,10 +2500,14 @@ function starterPlace(items) {
     (!byHand(it) && smartPlace(it.id) ? placed : waiting).push(it);
   }
   lastStarterMessage = showAdded(placed, waiting);
+  starterFor = waitingKey();
 }
 
+const waitingKey = () => state.instances.filter(i => !i.placed).map(i => i.id).join();
 function renderStarterNote() {
   if (!state || !$('#starterNote')) return;
+  // the message is about what was waiting then: once that changes it is out of date
+  if (starterFor !== waitingKey()) lastStarterMessage = '';
   const n = state.instances.filter(i => !i.placed).length;
   $('#starterNote').textContent =
     (lastStarterMessage ? lastStarterMessage + ' ' : '') +
@@ -2642,15 +2681,22 @@ function spotWords(it) {
 }
 const byHand = it => typeOf(it).placement === 'wall' || typeOf(it).layer === 'building';
 const listNames = items => [...new Set(items.map(kindOf))].map(n => { const k = items.filter(i => kindOf(i) === n).length; return k > 1 ? `${k} × ${n}` : n; }).join(', ');
+// Things that would have fitted if they need not be against a wall. Worked out when they are added, as it takes a moment
+function noWallLeft(it) {
+  const P = doorFacts(buildP());
+  return spots().wantsWall(P, P.ids.indexOf(it.id));
+}
 // Why these are waiting under Put aside
 function waitingWords(items) {
-  const own = items.filter(byHand), full = items.filter(i => !byHand(i)), out = [];
+  const own = items.filter(byHand), wall = items.filter(i => !byHand(i) && ui.noWall?.has(i.id)), full = items.filter(i => !byHand(i) && !wall.includes(i)), out = [];
+  if (wall.length) out.push(`${listNames(wall)} must stand against a wall, and there is no free stretch of wall left for ${wall.length > 1 ? 'them, so they are' : 'it, so it is'} waiting under Put aside.`);
   if (full.length) out.push(`${listNames(full)} did not fit on the floor, so ${full.length > 1 ? 'they are' : 'it is'} waiting under Put aside.`);
   if (own.length) out.push(`${listNames(own)} ${own.length > 1 ? 'are' : 'is'} waiting under Put aside: you place doors, windows and other building parts yourself.`);
   return out.join(' ');
 }
 // Select and light up what has just gone on the floor, and say where. Returns the words for the message
 function showAdded(placed, waiting) {
+  ui.noWall = new Set([...(ui.noWall || [])].concat(waiting.filter(i => !byHand(i) && noWallLeft(i)).map(i => i.id)));
   // anything still waiting from before stays in the note
   const ids = [...new Set((ui.addNote ? ui.addNote.ids : []).concat(waiting.map(i => i.id)))].filter(id => instById(id) && !instById(id).placed);
   ui.addNote = ids.length ? { ids } : null;
@@ -2704,6 +2750,7 @@ function renderPlaceNote() {
   el.classList.toggle('hidden', !left.length || !!ui.preview);
   if (!left.length) return;
   $('#placeNoteText').textContent = waitingWords(left);
+  $('#placeRoom').classList.toggle('hidden', !left.some(i => !byHand(i)));
   $('#placeByHand').textContent = left.length > 1 ? `Place ${nameOf(left[0])} by hand` : 'Place it by hand';
 }
 function placeByHand() {
@@ -2712,6 +2759,29 @@ function placeByHand() {
   ui.selected = it.id;
   startPlacing(it.typeId);
   if (ui.placing) { ui.placing.id = it.id; toast(`Click the floor to put ${nameOf(it)} down. R turns it.`); }
+}
+// The note's Make room button: moves one or two other things for each one waiting. One Undo puts it all back
+function makeRoomNow() {
+  const waiting = (ui.addNote ? ui.addNote.ids : []).map(instById).filter(i => i && !i.placed && !byHand(i));
+  if (!waiting.length) return;
+  const before = undoEntry(), moved = new Set(), done = [], end = Date.now() + 4000;
+  for (const it of waiting) {
+    if (smartPlace(it.id)) { done.push(it); continue; }
+    if (Date.now() > end) break;
+    const P = doorFacts(buildP());
+    P.instances.forEach((o, k) => (o.fixed = !!instById(P.ids[k]).group));
+    const got = spots().makeRoom(P, P.ids.indexOf(it.id), Math.max(300, (end - Date.now()) / 2));
+    if (!got) continue;
+    got.forEach((m, k) => { const o = instById(P.ids[m.i]); Object.assign(o, { x: m.x, y: m.y, r: m.r, placed: true }); if (k) moved.add(o.id); });
+    done.push(it);
+  }
+  if (!done.length) return toast('No room could be made by moving one or two things. Try Find better layouts on step 5, which may move everything.');
+  pushUndoEntry(before);
+  const others = [...moved].filter(id => !done.some(i => i.id === id)).map(instById), left = waiting.filter(i => !i.placed);
+  lastStarterMessage = '';
+  refreshAll();
+  flashItems([...others, ...done].map(i => i.id));
+  toast(`${listNames(done)} ${done.length > 1 ? 'are' : 'is'} on the floor now${others.length ? `. Moved to make room: ${others.map(nameOf).join(', ')}` : ''}.` + (left.length ? ` Still waiting: ${listNames(left)}.` : ''), { label: 'Undo', run: undo });
 }
 /* ---------- save / load ---------- */
 function rowsOf(arr, cols, rows, enc) {
@@ -2919,7 +2989,8 @@ function prunePictures() {
   for (const [id, src] of pictures) if (!used.has(id)) { pictures.delete(id); pictureIds.delete(src); }
 }
 function pushUndo() { if (ui.preview && ui.preview.kind === 'snap') exitPreview();   // nothing is changed while looking
-  undoStack.push(undoEntry()); if (undoStack.length > 60) undoStack.shift(); redoStack.length = 0; nudgeRun = null; prunePictures(); updateUndoBtns(); }
+  pushUndoEntry(undoEntry()); }
+function pushUndoEntry(entry) { undoStack.push(entry); if (undoStack.length > 60) undoStack.shift(); redoStack.length = 0; nudgeRun = null; prunePictures(); updateUndoBtns(); }
 function undo() {
   if (!undoStack.length) return toast('Nothing to undo');
   const step = undoStack.pop();
@@ -3272,7 +3343,8 @@ function drawBase(o) {
   const clr = patternFor(g, 'clear');
   let anyWalk = false;
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-    const v = cells[y * cols + x];
+    let v = cells[y * cols + x];
+    if ((v === 4 && o.walk === false) || (v === 3 && o.keep === false)) v = 1;   // switched off under View: plain floor
     if (v === 4) anyWalk = true;
     g.fillStyle = v === 0 ? o.outside || '#e9ebef' : v === 1 ? '#ffffff' : v === 2 ? '#4b5563' : v === 4 ? '#bbf7d0' : clr;
     g.fillRect(x * px, y * px, px, px);
@@ -3321,15 +3393,15 @@ function drawObjects(G, px, o) {
     if (o.base) g.drawImage(o.base, 0, 0, o.W, o.H); else drawBase(o);
     const ev = o.ev;
     const cols = state.grid.cols;
-    for (const list of [ev && ev.narrow, ev && ev.walkNarrow]) {
+    if (o.narrow !== false) for (const list of [ev && ev.narrow, ev && ev.walkNarrow]) {
       if (!list || !list.length) continue;
       g.fillStyle = patternFor(g, 'narrow');
       for (const c of list) { const x = c % cols; g.fillRect(x * px, (c - x) / cols * px, px, px); }
     }
     const items = o.items;
     // on screen for what is selected, or everything with the View switch; on the sheet always
-    for (const it of items) if (o.access || !o.interactive || it.it.id === ui.selected || selection.has(it.it.id)) drawRoom(it.ro, it.x, it.y);
-    for (const it of items) if (it.ro.danger.length) drawDanger(it.ro, it.x, it.y);
+    for (const it of items) if (o.room || !o.interactive || it.it.id === ui.selected || selection.has(it.it.id)) drawRoom(it.ro, it.x, it.y);
+    for (const it of items) if (it.ro.danger.length && (o.danger !== false || it.it.id === ui.selected || selection.has(it.it.id))) drawDanger(it.ro, it.x, it.y);
     if (o.access) for (const it of items) drawZone(it.ro, it.x, it.y, it.t.color);
     for (const it of items) {
       const words = drawnName(it.it, o.interactive);
@@ -3435,18 +3507,21 @@ function tagLabel(lbl, x, y) {
 function renderFloor() {
   if (!state) return;
   const { cols, rows } = state.grid, px = ui.px, W = cols * px, H = rows * px, dpr = window.devicePixelRatio || 1;
-  const key = [ui.baseVer, ui.preview && ui.preview.id, px, cols, rows, dpr, ui.showGrid, ui.showZones, ui.showPlan, lookNow()].join('|');
+  // what is being painted is always shown, or it would look as if nothing happened
+  const paint = ui.mode === 'paint', zones = ui.showZones || (paint && ui.paintLayer === 'zone'), walk = ui.showWalk || paint, keep = ui.showKeep || paint;
+  showHidden();
+  const key = [ui.baseVer, ui.preview && ui.preview.id, px, cols, rows, dpr, ui.showGrid, zones, walk, keep, ui.showPlan, lookNow()].join('|');
   if (key !== baseKey) {
     baseCanvas.width = Math.round(W * dpr); baseCanvas.height = Math.round(H * dpr);
     const bgc = baseCanvas.getContext('2d');
     bgc.setTransform(dpr, 0, 0, dpr, 0, 0);
     const sg = g, sp = PX; g = bgc; PX = px;
-    try { drawBase({ zones: ui.showZones, grid: ui.showGrid, plan: ui.showPlan, outside: getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim() }); } finally { g = sg; PX = sp; }
+    try { drawBase({ zones, walk, keep, grid: ui.showGrid, plan: ui.showPlan, outside: getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim() }); } finally { g = sg; PX = sp; }
     baseKey = key;
   }
   mainG.clearRect(0, 0, W, H);
   drawScene(mainG, px, { base: baseCanvas, W, H, items: itemsFor(ui.preview ? ui.preview.map : null, true), ev: ui.lastEval,
-    paths: ui.showPaths, access: ui.showAccess, zones: ui.showZones, clear: ui.showClear, interactive: true });
+    paths: ui.showPaths, access: ui.showAccess, room: ui.showRoom, danger: ui.showDanger, narrow: ui.showNarrow, zones, clear: ui.showClear, interactive: true });
 }
 function renderGuides() {
   if (!state) return;
@@ -3460,11 +3535,11 @@ function renderGuides() {
     g.textBaseline = 'bottom';
     const x = it.x * ui.px;
     sizeLabel(floorSize(typeOf(it), it, ro), x, it.y * ui.px - 25, true);
-    if (typeOf(it).access.length) {
-      const a = ro.cells.concat(ro.access),
+    if (typeOf(it).access.length || (ro.room || []).length) {
+      const a = ro.cells.concat(ro.access, ro.room || []),
         xs = a.map(c => c[0]),
         ys = a.map(c => c[1]);
-      sizeLabel(`${fmtM((Math.max(...xs) - Math.min(...xs) + 1) * cs)} × ${fmtM((Math.max(...ys) - Math.min(...ys) + 1) * cs)} m with ${(typeOf(it).clearancePurpose ? purposeWord(typeOf(it)) : 'access')}`, x, (it.y + ro.h) * ui.px + 6);
+      sizeLabel(`${fmtM((Math.max(...xs) - Math.min(...xs) + 1) * cs)} × ${fmtM((Math.max(...ys) - Math.min(...ys) + 1) * cs)} m with ${(ro.room || []).length ? 'the space it needs' : (typeOf(it).clearancePurpose ? purposeWord(typeOf(it)) : 'access')}`, x, (it.y + ro.h) * ui.px + 6);
     }
     g.restore();
   }
@@ -3878,6 +3953,7 @@ function removeSelected() {
 
 // What you can do with the selected objects. [action, icon, words, tooltip]
 const SEL_ACTIONS = {
+  deselect,
   measure: () => distanceTo(ui.selected), keep: () => keepApart(), unmeasure: () => measureEsc(),
   rotate: rotateSelected, pin: togglePin, duplicate: duplicateSelected, group: groupSelected, ungroup: ungroupSelected, aside: removeSelected,
   edit: () => editScope(ui.selected), details: () => openDetails(ui.selected), delete: () => askDelete(),
@@ -3914,6 +3990,7 @@ function updateSelTools() {
     grouped && ['ungroup', 'ungroup', 'Ungroup', 'Let these move separately again'],
     ['aside', 'aside', 'Put aside', 'Take it off the floor but keep it in your project (B)'],
     ['delete', 'trash', 'Delete', 'Remove from the project (Delete). Undo brings it back'],
+    ['deselect', 'x', 'Deselect', 'Select nothing (Esc, or click empty floor)'],
   ].filter(Boolean);
   const held = el.contains(document.activeElement) && document.activeElement.dataset.a;
   el.innerHTML = `<span class="name">${esc(one ? nameOf(its[0]) : its.length + ' objects')}</span>` +
@@ -3925,6 +4002,13 @@ $('#selTools').addEventListener('click', e => {
   const a = e.target.closest('[data-a]')?.dataset.a;
   if (a === 'review') openReview();
   else if (a) SEL_ACTIONS[a]();
+});
+function deselect() { ui.selected = null; selection.clear(); updateSelTools(); render(); }
+// the space round the drawing counts as empty floor
+$('#canvasWrap').addEventListener('pointerdown', e => {
+  const w = e.currentTarget, r = w.getBoundingClientRect();
+  if (e.target !== w || e.button !== 0 || ui.mode !== 'arrange' || ui.placing || ui.picking || !(ui.selected || selection.size)) return;
+  if (e.clientX - r.left < w.clientWidth && e.clientY - r.top < w.clientHeight) deselect();   // not on a scroll bar
 });
 function setMode(m) {
   ui.mode = m;
@@ -3962,7 +4046,7 @@ function renderAreaInfo() {
   const gr = state.grid; let floor = 0, clear = 0, walk = 0;
   for (const v of gr.cells) { if (v === 1) floor++; else if (v === 3) clear++; else if (v === 4) walk++; }
   const a = gr.cellSize * gr.cellSize;
-  $('#areaInfo').innerHTML = `1 cell = <b>${gr.cellSize} m</b> · canvas ${gr.cols}×${gr.rows} cells (${fmtM(gr.cols * gr.cellSize)} × ${fmtM(gr.rows * gr.cellSize)} m)<br>Floor ${fmtM(floor * a)} m² · keep clear ${fmtM(clear * a)} m²${walk ? ` · walkway ${fmtM(walk * a)} m²` : ''}`;
+  $('#areaInfo').innerHTML = `1 square = <b>${gr.cellSize} m</b> · drawing ${gr.cols} × ${gr.rows} squares (${fmtM(gr.cols * gr.cellSize)} × ${fmtM(gr.rows * gr.cellSize)} m)<br>Floor ${fmtM(floor * a)} m² · keep clear ${fmtM(clear * a)} m²${walk ? ` · walkway ${fmtM(walk * a)} m²` : ''}`;
   $('#stArea').textContent = `One square is ${gr.cellSize} m`;
   brushSizes(gr.cellSize);
   $('#rsCols').value = gr.cols; $('#rsRows').value = gr.rows;
@@ -6243,7 +6327,7 @@ function updateExportPreview() {
     const c = composeExport(o), p = $('#exPrev');
     p.width = c.width; p.height = c.height;
     p.getContext('2d').drawImage(c, 0, 0);
-    if (o.before !== o.main) $('#exInfo').textContent = `${c.width} × ${c.height} px · prints landscape on one page`;
+    if (o.before !== o.main) $('#exInfo').textContent = `${c.width} × ${c.height} px · prints on one page`;
     ui.lastExport = c;
   }, 60);
 }
@@ -6413,6 +6497,7 @@ function composeExport(o) {
   out.height = base.height + 70;
   const G = out.getContext('2d');
   G.drawImage(base, 0, 0);
+  const asideItems = atKey(o.main, map => state.instances.filter(i => !map[i.id] && typeOf(i))), aside = asideItems.length;
   const alert = issues.length || warning || other;
   G.fillStyle = alert ? '#fff7ed' : '#f1f5f9';
   G.fillRect(0, base.height, out.width, 70);
@@ -6421,12 +6506,12 @@ function composeExport(o) {
   G.fillText(
     issues.length
       ? `ROUGH DRAFT · ${issues.length} thing${issues.length > 1 ? 's' : ''} to fix, so the walking figures are left out.`
-      : [other && other + '.', warning].filter(Boolean).join(' ') || (changed ? stale : 'Everything fits on the drawing. Check real sizes and site rules.'),
+      : [other && other + '.', warning].filter(Boolean).join(' ') || (changed ? stale : `Everything ${aside ? 'shown ' : ''}fits on the drawing. Check real sizes and site rules.`),
     24,
     base.height + 27,
   );
   G.font = '12px Arial';
-  G.fillText((!issues.length && (warning || other) && changed ? stale + ' ' : '') + 'A planning aid, not a safety check. Objects that are put aside are not shown.', 24, base.height + 50);
+  G.fillText((!issues.length && (warning || other) && changed ? stale + ' ' : '') + 'A planning aid, not a safety check. ' + (aside ? `Left out because ${aside > 1 ? 'they are' : 'it is'} put aside: ${listNames(asideItems)}.` : 'Objects that are put aside are not shown.'), 24, base.height + 50);
   return out;
 }
 
@@ -6797,6 +6882,9 @@ function wire() {
   $('#btnHelp').onclick = () => openModal('#helpModal');
   $('#walkLevel').onchange = e => { pushUndo(); state.settings.walkwayLevel = +e.target.value; refreshAll(); };
   $('#goal').onchange = e => { pushUndo(); state.settings.goal = e.target.value; refreshAll(); };
+  // which kinds of zone are drawn. The checks, the figures and the sheet do not change
+  for (const id of ['optWalk', 'optKeep', 'optDanger', 'optRoom', 'optNarrow']) $('#' + id).onchange = e => { ui[VIEW_BOXES[id]] = e.target.checked; render(); };
+  $('#viewAll').onclick = () => hiddenZones().forEach(id => $('#' + id).click());
   $('#optClear').onchange = e => { ui.showClear = e.target.checked; render(); };
   $$('[data-danger]').forEach(b => b.onclick = () => { const [dx, dy] = b.dataset.danger.split(',').map(Number); toggleDangerSide(dx, dy); });
   $('#edDangerAll').onclick = dangerAllRound;
@@ -6842,6 +6930,7 @@ function wire() {
   $('#btnCancelOpt').onclick = () => { stopWorker(); toast('Search stopped'); };
   $('#pvApply').onclick = () => ui.preview.kind === 'snap' ? restoreSnapshot(ui.preview.id) : ui.preview.kind === 'part' ? applyPart() : applyResult(ui.preview.idx);
   $('#placeByHand').onclick = placeByHand;
+  $('#placeRoom').onclick = makeRoomNow;
   $('#placeNoteClose').onclick = () => { ui.addNote = null; renderPlaceNote(); };
   $('#mPlacedBtn').onclick = showWaiting;
   $('#pvExit').onclick = () => exitPreview();
@@ -6880,7 +6969,7 @@ function wire() {
     const d = e.shiftKey ? 5 : 1, by = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
     if (by) { if (nudge(...by)) e.preventDefault(); return; }
     const k = e.key.toLowerCase();
-    if (k === 'escape') { if (ui.bgTool) setBgTool(null); else if (ui.placing) stopPlacing(); else if (ui.preview) exitPreview(); else { ui.selected = null; selection.clear(); updateSelTools(); render(); } }
+    if (k === 'escape') { if (ui.bgTool) setBgTool(null); else if (ui.placing) stopPlacing(); else if (ui.preview) exitPreview(); else deselect(); }
     else if (k === 'r') {
       if (ui.drag && ui.drag.moved) { const n = getRots(typeById(instById(ui.drag.id).typeId)).length; ui.drag.r = (ui.drag.r + 1) % n; Object.assign(ui.drag, dragTarget(ui.drag, ui.drag.x, ui.drag.y)); ui.drag.ok = canPlace(ui.drag.id, ui.drag.x, ui.drag.y, ui.drag.r); render(); }
       else if (ui.placing) { const p = ui.placing, n = getRots(typeById(p.typeId)).length; p.r = (p.r + 1) % n; if (p.cell) { const gp = typeById(p.typeId).placement === 'wall' ? snapDraft(p.id, ghostFor(p.id, p.cell, p.r).x, ghostFor(p.id, p.cell, p.r).y, p.r) : ghostFor(p.id, p.cell, p.r); if (gp.r !== undefined) p.r = gp.r; Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r)); p.ok = canPlace(p.id, p.x, p.y, p.r); } render(); }
@@ -6903,11 +6992,23 @@ function wire() {
 }
 /* ---------- the View switches, as they were left ---------- */
 const VIEW_KEY = 'layout-planner-view-v1';
-const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optClear: 'showClear', optGrid: 'showGrid', optGaps: 'showDragGaps' };
+const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optClear: 'showClear', optWalk: 'showWalk', optKeep: 'showKeep', optDanger: 'showDanger', optRoom: 'showRoom', optNarrow: 'showNarrow', optGrid: 'showGrid', optGaps: 'showDragGaps' };
+// Zones that are switched off, so that View can say so
+const hiddenZones = () => ['optZones', 'optWalk', 'optKeep', 'optDanger', 'optNarrow'].filter(id => !ui[VIEW_BOXES[id]]);
+function showHidden() {
+  const n = hiddenZones().length, words = n ? `View · ${n} hidden` : 'View', b = $('#btnView');
+  if (b.lastElementChild.textContent === words) return;
+  b.lastElementChild.textContent = words;
+  b.setAttribute('aria-label', words);
+  b.classList.toggle('some', !!n);
+  $('#viewAll').classList.toggle('hidden', !n);
+}
 function wireView() {
   let kept = {};
   try { kept = JSON.parse(localStorage.getItem(VIEW_KEY)) || {}; } catch (e) {}
   for (const [id, key] of Object.entries(VIEW_BOXES)) if (typeof kept[id] === 'boolean') $('#' + id).checked = ui[key] = kept[id];
+  // one switch used to do both
+  if (typeof kept.optRoom !== 'boolean' && kept.optAccess === true) $('#optRoom').checked = ui.showRoom = true;
   if (['1', '2', '5'].includes(kept.gridDensity)) { $('#gridDensity').value = kept.gridDensity; ui.gridEvery = +kept.gridDensity; }
   // only a real use of a switch is remembered: lessons and plan loading set these for themselves
   [...Object.keys(VIEW_BOXES), 'gridDensity'].forEach(id => $('#' + id).addEventListener('change', () => {
@@ -7394,6 +7495,8 @@ const LIBRARY = [
   { key: 'cab', name: 'Tool cabinet', color: '#9b72cf', w: 1, d: 0.5, op: 1, wall: true, desc: 'Back against a wall, drawers open to the front.' },
   { key: 'bin', name: 'Waste bin', color: '#8d7b68', w: 0.5, d: 0.5, op: 0, desc: 'Usable from any free side.' },
   { key: 'spill', name: 'Spill kit', color: '#dc2626', w: 0.5, d: 0.5, op: 0, desc: 'Usable from any free side. Add a placement rule (Advanced) to keep it near the chemicals.' },
+  { key: 'firstaid', name: 'First aid kit', color: '#15803d', w: 0.5, d: 0.2, op: 1, wall: true, desc: 'On the wall, with 1 m kept clear in front.' },
+  { key: 'sink', name: 'Sink', color: '#0891b2', w: 0.6, d: 0.5, op: 1, wall: true, desc: 'Against a wall, with 1 m working space in front.' },
   { key: 'ext', name: 'Fire extinguisher', color: '#b91c1c', w: 0.5, d: 0.5, op: 1, wall: true, desc: 'Wall-mounted with 1 m kept clear in front.' },
   { key: 'pallet', name: 'Pallet (floor)', color: '#a8a29e', w: 1.2, d: 1.2, op: 0, desc: 'Floor-stacked pallet, accessible from any free side.' },
   { key: 'press', name: 'Hydraulic press', color: '#3d9eaa', w: 1, d: 1, op: 1, ex: 1, exSides: 'noFront', desc: 'Operator stands at the front. 1 m exclusion zone on the back and both sides.' },
@@ -7418,7 +7521,7 @@ const LIBRARY = [
 const LIB_GROUPS = [
   ['Benches and storage', ['bench', 'rack', 'shelf', 'cab', 'chest', 'timber', 'pallet']],
   ['Machines', ['tablesaw', 'bandsaw', 'drill', 'lathe', 'mitre', 'planer', 'extractor', 'compressor', 'grinder', 'press', 'weld', 'washer', 'charger']],
-  ['Safety and waste', ['ext', 'spill', 'bin']],
+  ['Safety and waste', ['ext', 'firstaid', 'spill', 'sink', 'bin']],
   ['Doors and windows', ['door', 'pedestrian', 'doubleDoor', 'roller', 'window']],
   ['Other', []],
 ];
@@ -7547,7 +7650,11 @@ function wireV5() {
     const m = b.parentElement, open = !m.classList.contains('open');
     closeMenus();
     $('#scorePop').classList.add('hidden');
-    if (open) { m.classList.add('open'); b.setAttribute('aria-expanded', 'true'); }
+    if (open) {
+      // one that opens upwards is never taller than the room above its button
+      if (m.classList.contains('up')) m.lastElementChild.style.maxHeight = Math.max(200, b.getBoundingClientRect().top - 14) + 'px';
+      m.classList.add('open'); b.setAttribute('aria-expanded', 'true');
+    }
   }));
   document.addEventListener('click', e => {
     if (!e.target.closest('.menu')) closeMenus();

@@ -148,14 +148,14 @@ The task: a 6.2 × 4.1 m garage with a table saw, bench, ten other things and tw
 
 | | What happened | Checked |
 |---|---|---|
-| AG | A first aid kit "did not fit" on a floor with plenty of room. Things that must be against a wall are added after free-standing ones have taken the walls (bikes, for example), so there is no free wall. Fix: leave wall for the things that need it, say "no free wall left for it", and offer to move something. | Confirmed: repeated with a fire extinguisher, shelving and tool chest |
+| AG | A first aid kit "did not fit" on a floor with plenty of room. Things that must be against a wall are added after free-standing ones have taken the walls (bikes, for example), so there is no free wall. Fixed: it says there is no free wall left, and Make room moves one or two other things. | Confirmed: repeated with a fire extinguisher, shelving and tool chest |
 | AH | "Keep near" is only in Simple box. It is not in the library form, Edit or the Measure bar, so the extractor and bikes ended up in odd places. | Reported |
 | AI | The "did not fit" words stay in step 2 after the thing is on the floor, and "No layout found" stays after the floor changes. | Reported |
-| AJ | The sheet says "Everything fits on the drawing" and lists things that are put aside in its key. | Reported |
-| AK | A label says "1.8 × 1 m with working space" while the strip to keep clear is 5.6 m long. | Reported |
+| AJ | The sheet says "Everything fits on the drawing" and lists things that are put aside in its key. Fixed: it names what is left out. | Confirmed |
+| AK | A label says "1.8 × 1 m with working space" while the strip to keep clear is 5.6 m long. Fixed. | Confirmed |
 | AL | Two messages were drawn over each other after "Use this layout". The preview says landscape when the picture is taller than wide. | Reported |
 | AM | In the new floor box, a note appears while typing and moves the next field. Clicking a thin wall to place a door can miss without a message. | Reported |
-| AN | No sink or first aid kit in the library. No object sizes on the drawing itself. | Reported |
+| AN | No sink or first aid kit in the library (both added). No object sizes on the drawing itself. | Reported |
 | AO | Words still unclear: "Put aside", "exclusion zone" against "keep clear", "5S", "toolbox talks", and one "cells" in the drawing size. | Reported |
 
 1. Always draw every placed object, with the amber outline on those that need attention (A). Use the current shape after Undo (B).
@@ -177,8 +177,8 @@ Each fault gets a test that fails on the version before. Then repeat the try-out
 
 ### Phase 2c: The owner's ideas, 23 December 2026
 1. **Work areas in job sequences.** A stop can be the area where the thing is being worked on, not only an object. Click a named area while choosing stops, or drag a new work area on the floor. Walking is measured to the middle of the area.
-2. **Deselect.** A Deselect button, a click anywhere off the objects, and Esc.
-3. **A switch for every kind of zone** under View: named areas, green walkways, keep clear, exclusion zones, working space, space to keep clear, too narrow to walk. The View button shows when something is hidden. The switches change the screen only, not the checks or the sheet.
+2. **Deselect (built).** A Deselect button, a click anywhere off the objects, and Esc.
+3. **A switch for every kind of zone (built)** under View: named areas, green walkways, keep clear, exclusion zones, working space, space to keep clear, too narrow to walk. The View button shows when something is hidden. The switches change the screen only, not the checks or the sheet.
 4. **Traffic plan.** A mode of its own for vehicles and people: vehicle routes with a width and direction, crossings, signs and barriers; warnings where a route crosses a walkway without a crossing or is too tight; the search keeps objects off routes; and a traffic management plan sheet to print. It is a planning aid and does not claim to meet any regulation.
 
 ### Phase 3: Make it easy to use (partly done with the new look: fixed toolbar, one help guide, plainer words, named controls, small screens)

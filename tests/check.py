@@ -187,17 +187,34 @@ for _file in sorted(p.stem for p in (ROOT / "tests").glob("*.py") if p.stem not 
     CHECKS += importlib.import_module(_file).CHECKS
 
 
+# the checks that take ten seconds or more, longest first (timed 23 December 2026)
+SLOW = """zone_searches_yard share_matches_v81 zone_searches_v81_yard lesson_space zone_searches_workshop few_examples_in_time_with_waiting
+zone_searches_v81_workshop lesson_walk space_searches_easy screens_no_sideways_scrolling search_full_garage lesson_areas lesson_building
+lesson_draft search_new_objects_go_somewhere_sensible screens_nothing_covers_the_floor_or_buttons tabs_same_project view_switches_and_look
+stale_job_and_wall_changes search_blocked_by_a_setting lesson_plan space_searches_tight""".split()
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    word = "_".join(sys.argv[1:]).lower()
+    # "part 2/4" runs the second of four shares: GitHub runs the shares side by side on machines of their own
+    args, share = sys.argv[1:], (1, 1)
+    if "part" in args:
+        at = args.index("part")
+        share = tuple(int(n) for n in args[at + 1].split("/"))
+        del args[at:at + 2]
+        if not 1 <= share[0] <= share[1]:
+            sys.exit("part needs a share such as 2/4")
+    word = "_".join(args).lower()
+    # the longest first, so that none is left running alone at the end. SLOW holds those that take the longest
     names = [f.__name__ for f in CHECKS if word in f.__name__]
-    names.sort(key=lambda n: not n.startswith(("zone_searches", "lesson", "screens")))   # the long ones first
+    names.sort(key=lambda n: SLOW.index(n) if n in SLOW else len(SLOW))
+    names = names[share[0] - 1::share[1]]
     good, bad = 0, 0
     # a few at a time: quick, without swamping the computer
     with ProcessPoolExecutor(max_workers=max(1, min(8, (os.cpu_count() or 2) // 2))) as pool:
         for name, g, b, secs in pool.map(run_one, names):
             good, bad = good + g, bad + len(b)
-            print(f"{'FAIL' if b else 'ok  '} {name.replace('_', ' ')}  ({g} checks, {secs:.1f}s)")
+            print(f"{'FAIL' if b else 'ok  '} {name.replace('_', ' ')}  ({g} checks, {secs:.1f}s)", flush=True)
             for what in b:
                 print("     -", what)
                 if os.environ.get("GITHUB_ACTIONS"):   # shows on the run's page, without opening the log

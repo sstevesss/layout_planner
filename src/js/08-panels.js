@@ -3,7 +3,7 @@ function renderAreaInfo() {
   const gr = state.grid; let floor = 0, clear = 0, walk = 0;
   for (const v of gr.cells) { if (v === 1) floor++; else if (v === 3) clear++; else if (v === 4) walk++; }
   const a = gr.cellSize * gr.cellSize;
-  $('#areaInfo').innerHTML = `1 cell = <b>${gr.cellSize} m</b> · canvas ${gr.cols}×${gr.rows} cells (${fmtM(gr.cols * gr.cellSize)} × ${fmtM(gr.rows * gr.cellSize)} m)<br>Floor ${fmtM(floor * a)} m² · keep clear ${fmtM(clear * a)} m²${walk ? ` · walkway ${fmtM(walk * a)} m²` : ''}`;
+  $('#areaInfo').innerHTML = `1 square = <b>${gr.cellSize} m</b> · drawing ${gr.cols} × ${gr.rows} squares (${fmtM(gr.cols * gr.cellSize)} × ${fmtM(gr.rows * gr.cellSize)} m)<br>Floor ${fmtM(floor * a)} m² · keep clear ${fmtM(clear * a)} m²${walk ? ` · walkway ${fmtM(walk * a)} m²` : ''}`;
   $('#stArea').textContent = `One square is ${gr.cellSize} m`;
   brushSizes(gr.cellSize);
   $('#rsCols').value = gr.cols; $('#rsRows').value = gr.rows;

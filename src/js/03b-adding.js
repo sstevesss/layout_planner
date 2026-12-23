@@ -28,15 +28,22 @@ function spotWords(it) {
 }
 const byHand = it => typeOf(it).placement === 'wall' || typeOf(it).layer === 'building';
 const listNames = items => [...new Set(items.map(kindOf))].map(n => { const k = items.filter(i => kindOf(i) === n).length; return k > 1 ? `${k} × ${n}` : n; }).join(', ');
+// Things that would have fitted if they need not be against a wall. Worked out when they are added, as it takes a moment
+function noWallLeft(it) {
+  const P = doorFacts(buildP());
+  return spots().wantsWall(P, P.ids.indexOf(it.id));
+}
 // Why these are waiting under Put aside
 function waitingWords(items) {
-  const own = items.filter(byHand), full = items.filter(i => !byHand(i)), out = [];
+  const own = items.filter(byHand), wall = items.filter(i => !byHand(i) && ui.noWall?.has(i.id)), full = items.filter(i => !byHand(i) && !wall.includes(i)), out = [];
+  if (wall.length) out.push(`${listNames(wall)} must stand against a wall, and there is no free stretch of wall left for ${wall.length > 1 ? 'them, so they are' : 'it, so it is'} waiting under Put aside.`);
   if (full.length) out.push(`${listNames(full)} did not fit on the floor, so ${full.length > 1 ? 'they are' : 'it is'} waiting under Put aside.`);
   if (own.length) out.push(`${listNames(own)} ${own.length > 1 ? 'are' : 'is'} waiting under Put aside: you place doors, windows and other building parts yourself.`);
   return out.join(' ');
 }
 // Select and light up what has just gone on the floor, and say where. Returns the words for the message
 function showAdded(placed, waiting) {
+  ui.noWall = new Set([...(ui.noWall || [])].concat(waiting.filter(i => !byHand(i) && noWallLeft(i)).map(i => i.id)));
   // anything still waiting from before stays in the note
   const ids = [...new Set((ui.addNote ? ui.addNote.ids : []).concat(waiting.map(i => i.id)))].filter(id => instById(id) && !instById(id).placed);
   ui.addNote = ids.length ? { ids } : null;
@@ -90,6 +97,7 @@ function renderPlaceNote() {
   el.classList.toggle('hidden', !left.length || !!ui.preview);
   if (!left.length) return;
   $('#placeNoteText').textContent = waitingWords(left);
+  $('#placeRoom').classList.toggle('hidden', !left.some(i => !byHand(i)));
   $('#placeByHand').textContent = left.length > 1 ? `Place ${nameOf(left[0])} by hand` : 'Place it by hand';
 }
 function placeByHand() {
@@ -98,4 +106,27 @@ function placeByHand() {
   ui.selected = it.id;
   startPlacing(it.typeId);
   if (ui.placing) { ui.placing.id = it.id; toast(`Click the floor to put ${nameOf(it)} down. R turns it.`); }
+}
+// The note's Make room button: moves one or two other things for each one waiting. One Undo puts it all back
+function makeRoomNow() {
+  const waiting = (ui.addNote ? ui.addNote.ids : []).map(instById).filter(i => i && !i.placed && !byHand(i));
+  if (!waiting.length) return;
+  const before = undoEntry(), moved = new Set(), done = [], end = Date.now() + 4000;
+  for (const it of waiting) {
+    if (smartPlace(it.id)) { done.push(it); continue; }
+    if (Date.now() > end) break;
+    const P = doorFacts(buildP());
+    P.instances.forEach((o, k) => (o.fixed = !!instById(P.ids[k]).group));
+    const got = spots().makeRoom(P, P.ids.indexOf(it.id), Math.max(300, (end - Date.now()) / 2));
+    if (!got) continue;
+    got.forEach((m, k) => { const o = instById(P.ids[m.i]); Object.assign(o, { x: m.x, y: m.y, r: m.r, placed: true }); if (k) moved.add(o.id); });
+    done.push(it);
+  }
+  if (!done.length) return toast('No room could be made by moving one or two things. Try Find better layouts on step 5, which may move everything.');
+  pushUndoEntry(before);
+  const others = [...moved].filter(id => !done.some(i => i.id === id)).map(instById), left = waiting.filter(i => !i.placed);
+  lastStarterMessage = '';
+  refreshAll();
+  flashItems([...others, ...done].map(i => i.id));
+  toast(`${listNames(done)} ${done.length > 1 ? 'are' : 'is'} on the floor now${others.length ? `. Moved to make room: ${others.map(nameOf).join(', ')}` : ''}.` + (left.length ? ` Still waiting: ${listNames(left)}.` : ''), { label: 'Undo', run: undo });
 }

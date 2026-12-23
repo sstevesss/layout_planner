@@ -185,7 +185,7 @@
     <section data-steps="6">
       <h2>Share and save</h2>
       <button class="btn primary big" id="btnExportImg2"><svg class="ic"><use href="#i-export"/></svg>Picture or print…</button>
-      <div class="sub" style="margin-bottom:10px">Pick a saved layout under “Compare with” for a before-and-after with the % change. Great for toolbox talks and noticeboards.</div>
+      <div class="sub" style="margin-bottom:10px">Pick a saved layout under “Compare with” for a before-and-after with the % change. Good for team talks and noticeboards.</div>
       <button class="btn big" id="btnExport2"><svg class="ic"><use href="#i-save"/></svg>Save a project file</button>
       <div class="sub">The browser autosaves on this computer, but the project file is your real backup and how you share the layout.</div>
     </section>
@@ -210,7 +210,7 @@
     </div>
     <div id="pickBar" class="hidden"><span id="pickText" role="status"></span><div class="spacer"></div><button class="btn" id="pickUndo" type="button">Undo last</button><button class="btn primary" id="pickDone" type="button">Done</button></div>
     <div id="tabBar" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="tabText"></span><div class="spacer"></div><button class="btn" id="tabUse" type="button">Use that version</button><button class="btn primary" id="tabCopy" type="button">Keep mine as a copy</button></div>
-    <div id="placeNote" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="placeNoteText"></span><div class="spacer"></div><button class="btn sm" id="placeByHand" type="button">Place it by hand</button><button class="iconbtn" id="placeNoteClose" type="button" aria-label="Close this note" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div id="placeNote" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="placeNoteText"></span><div class="spacer"></div><button class="btn sm" id="placeRoom" type="button" title="Move one or two other things so it fits. Undo puts them back">Make room</button><button class="btn sm" id="placeByHand" type="button">Place it by hand</button><button class="iconbtn" id="placeNoteClose" type="button" aria-label="Close this note" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button><div id="pvChanges" tabindex="0" role="region" aria-label="Changed since this layout was saved"></div></div>
     <div id="toolbar" class="plate">
       <div class="seg" id="modeSeg"><button data-mode="arrange" type="button" title="Select, drag and turn objects"><svg class="ic"><use href="#i-move"/></svg><span>Move objects</span></button><button data-mode="paint" type="button" title="Paint floor, walls and walkways"><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button><button data-mode="measure" type="button" title="Measure a distance"><svg class="ic"><use href="#i-ruler"/></svg><span>Measure</span></button></div>
@@ -221,15 +221,22 @@
     <footer>
       <span id="stHover"></span><span id="stArea"></span><div class="spacer"></div>
       <div class="menu up">
-        <button class="b" type="button" title="View: choose what is drawn, and how dragging behaves" aria-label="View" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-eye"/></svg><span>View</span></button>
+        <button class="b" id="btnView" type="button" title="View: choose what is drawn, and how dragging behaves" aria-label="View" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-eye"/></svg><span>View</span></button>
         <div class="dd right">
           <div class="ddh">Show</div>
           <label><input type="checkbox" id="optPaths" checked> Walking paths</label>
-          <label><input type="checkbox" id="optZones" checked> Named areas</label>
           <label><input type="checkbox" id="optPlan" checked> Site plan picture</label>
-          <label><input type="checkbox" id="optAccess"> Operator and clear space</label>
+          <hr><div class="ddh">Zones</div>
+          <label><input type="checkbox" id="optZones" checked> Named areas</label>
+          <label><input type="checkbox" id="optWalk" checked> Green walkways</label>
+          <label><input type="checkbox" id="optKeep" checked> Keep clear</label>
+          <label><input type="checkbox" id="optDanger" checked> Exclusion zones</label>
+          <label title="Where someone stands to use each object. Always shown for what is selected"><input type="checkbox" id="optAccess"> Working space</label>
+          <label title="The space some objects need kept clear round them. Always shown for what is selected"><input type="checkbox" id="optRoom"> Space to keep clear</label>
+          <label><input type="checkbox" id="optNarrow" checked> Too narrow to walk</label>
           <label title="The biggest empty rectangle of floor"><input type="checkbox" id="optClear"> Largest clear area</label>
-          <label><input type="checkbox" id="optGrid" checked> Grid</label>
+          <button type="button" id="viewAll" class="hidden">Show the hidden zones</button>
+          <hr><label><input type="checkbox" id="optGrid" checked> Grid</label>
           <label class="pick">Grid lines <select id="gridDensity"><option value="1">Every square</option><option value="2">Every 2 squares</option><option value="5">Every 5 squares</option></select></label>
           <hr><div class="ddh">Dragging</div>
           <label title="While one object is dragged, the clear gap to the next thing on each side"><input type="checkbox" id="optGaps" checked> Gaps while dragging</label>

@@ -260,6 +260,7 @@ function removeSelected() {
 
 // What you can do with the selected objects. [action, icon, words, tooltip]
 const SEL_ACTIONS = {
+  deselect,
   measure: () => distanceTo(ui.selected), keep: () => keepApart(), unmeasure: () => measureEsc(),
   rotate: rotateSelected, pin: togglePin, duplicate: duplicateSelected, group: groupSelected, ungroup: ungroupSelected, aside: removeSelected,
   edit: () => editScope(ui.selected), details: () => openDetails(ui.selected), delete: () => askDelete(),
@@ -296,6 +297,7 @@ function updateSelTools() {
     grouped && ['ungroup', 'ungroup', 'Ungroup', 'Let these move separately again'],
     ['aside', 'aside', 'Put aside', 'Take it off the floor but keep it in your project (B)'],
     ['delete', 'trash', 'Delete', 'Remove from the project (Delete). Undo brings it back'],
+    ['deselect', 'x', 'Deselect', 'Select nothing (Esc, or click empty floor)'],
   ].filter(Boolean);
   const held = el.contains(document.activeElement) && document.activeElement.dataset.a;
   el.innerHTML = `<span class="name">${esc(one ? nameOf(its[0]) : its.length + ' objects')}</span>` +
@@ -307,6 +309,13 @@ $('#selTools').addEventListener('click', e => {
   const a = e.target.closest('[data-a]')?.dataset.a;
   if (a === 'review') openReview();
   else if (a) SEL_ACTIONS[a]();
+});
+function deselect() { ui.selected = null; selection.clear(); updateSelTools(); render(); }
+// the space round the drawing counts as empty floor
+$('#canvasWrap').addEventListener('pointerdown', e => {
+  const w = e.currentTarget, r = w.getBoundingClientRect();
+  if (e.target !== w || e.button !== 0 || ui.mode !== 'arrange' || ui.placing || ui.picking || !(ui.selected || selection.size)) return;
+  if (e.clientX - r.left < w.clientWidth && e.clientY - r.top < w.clientHeight) deselect();   // not on a scroll bar
 });
 function setMode(m) {
   ui.mode = m;

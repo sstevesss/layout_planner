@@ -130,6 +130,34 @@ function SPOTS(core) {
     return null;
   }
 
+  // Would object i have a spot if it need not be against a wall? Then the walls are what is full
+  function wantsWall(P, i) {
+    const t = P.instances[i].t, ty = P.types[t];
+    if (ty.inWall || !ty.rots[0].wall.length) return false;
+    const free = { ...ty, rots: ty.rots.map(ro => ({ ...ro, wall: [] })) };
+    return !!spot({ ...P, types: P.types.map((x, k) => k === t ? free : x) }, i);
+  }
+  /* Finds a spot for object i by moving one other thing, or two if one is not enough. Nothing pinned, grouped or
+     built in is moved. Returns every new place, i first: [{ i, x, y, r }], or null. Gives up after `ms` */
+  function makeRoom(P, i, ms) {
+    const end = Date.now() + ms, size = k => P.types[P.instances[k].t].rots[0].cells.length, needs = k => P.types[P.instances[k].t].rots[0].wall.length ? 1 : 0;
+    const may = P.instances.map((it, k) => k).filter(k => k !== i && P.instances[k].placed && !P.instances[k].pinned && !P.instances[k].fixed && !P.types[P.instances[k].t].inWall)
+      .sort((a, b) => needs(a) - needs(b) || size(a) - size(b) || a - b);
+    const attempt = lift => {
+      const Q = { ...P, keepWalksClear: true, instances: P.instances.map((it, k) => k === i || lift.includes(k) ? { ...it, placed: false } : it) };
+      const ctx = core.makeCtx(Q), ground = terrain(ctx);
+      for (const k of [i, ...lift]) if (!put(ctx, k, ground, true)) return null;
+      return [i, ...lift].map(k => ({ i: k, x: ctx.X[k], y: ctx.Y[k], r: ctx.R[k] }));
+    };
+    for (const a of may) { const got = attempt([a]); if (got) return got; if (Date.now() > end) return null; }
+    for (let a = 0; a < may.length; a++) for (let b = a + 1; b < may.length; b++) {
+      const got = attempt([may[b], may[a]].sort((x, y) => needs(y) - needs(x) || size(y) - size(x)));
+      if (got) return got;
+      if (Date.now() > end) return null;
+    }
+    return null;
+  }
+
   /* ---------- what is in the way, after a search has found nothing ---------- */
   const held = it => it.pinned && it.placed;
   const toPlace = P => P.instances.map((it, i) => i).filter(i => !P.instances[i].optional && !held(P.instances[i]));
@@ -243,7 +271,7 @@ function SPOTS(core) {
     }
     return { impossible, best, fixes };
   }
-  return { spot, explain, pack, canStand, whyNot, relax, terrain, candidates };
+  return { spot, makeRoom, wantsWall, explain, pack, canStand, whyNot, relax, terrain, candidates };
 }
 let spotsLib = null;
 const spots = () => spotsLib || (spotsLib = SPOTS(core));
