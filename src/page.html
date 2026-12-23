@@ -307,7 +307,15 @@
       <span id="paintBadge"></span>
       <div id="selTools" role="toolbar" aria-label="Selected object"></div>
     </div>
-    <div id="canvasWrap"><canvas id="grid"></canvas></div>
+    <div id="floorRow">
+      <section id="shelf" aria-label="Things to drag onto the floor">
+        <input type="search" id="shelfFind" placeholder="Find" aria-label="Find something to add">
+        <div id="shelfList"></div>
+        <p id="shelfNone" class="small muted hidden">Nothing by that name. Try More.</p>
+        <button class="btn sm" id="shelfMore" type="button" title="Choose the size and number first, or make your own">More…</button>
+      </section>
+      <div id="canvasWrap"><canvas id="grid"></canvas></div>
+    </div>
     <footer>
       <span id="stHover"></span><span id="stArea"></span><div class="spacer"></div>
       <div class="menu up">

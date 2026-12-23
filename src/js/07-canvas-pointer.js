@@ -225,13 +225,13 @@ function dropPlacing() {
   Object.assign(p, onDrawing(instById(p.id), p.x, p.y, p.r));
   if (!p.ok && p.wallOnly && !inWallAt(p.id, p.x, p.y, p.r)) return toast('Click on a wall, or close to one. Esc stops.');
   if (!p.ok && state.settings.strictDrops) return toast('Cannot place there: ' + whyHere(p.id, p.x, p.y, p.r));
-  pushUndo();
+  if (carried && carried.id === p.id) { pushUndoEntry(carried.entry); carried = null; } else pushUndo();
   const it = instById(p.id); it.x = p.x; it.y = p.y; it.r = p.r; it.placed = true;
   ui.selected=it.id; selection=new Set([it.id]); ui.placing=null;cv.style.cursor='default';lastPlaced=it.typeId;
   refreshAll();
   if (p.wallOnly && state.instances.some(i => i.typeId === p.typeId && !i.placed)) placeInWall(p.typeId);
 }
-function stopPlacing() { ui.placing = null; cv.style.cursor = ui.mode === 'paint' ? 'crosshair' : 'default'; updateSelTools(); render(); }
+function stopPlacing() { ui.placing = null; backOnShelf(); cv.style.cursor = ui.mode === 'paint' ? 'crosshair' : 'default'; updateSelTools(); render(); }
 // the nearest place it may stand with turn r, no further off than its own length
 function nearbySpot(it, at, r) {
   const ro = getRots(typeOf(it))[r], far = Math.max(ro.w, ro.h), spots = [];
@@ -305,7 +305,7 @@ function updateSelTools() {
   if (ui.preview) return hint('You’re looking at another layout. Go back to yours to move things.');
   if (ui.placing) return hint(`Click ${typeById(ui.placing.typeId)?.placement === 'wall' ? 'a wall' : 'the floor'} to place <b>${esc(typeById(ui.placing.typeId)?.name || 'it')}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
   const its = (selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean)).filter(i => i.placed);
-  if (!its.length) return hint('Click an object to see what you can do with it. Shift-click for more than one.');
+  if (!its.length) return hint(state.instances.length ? 'Click an object to see what you can do with it. Shift-click for more than one.' : 'Drag something from the list onto the floor.');
   const one = its.length === 1, ids = new Set(its.map(i => i.id)), n = checkLayout().filter(x => x.ids.some(id => ids.has(id))).length;
   const pinned = its.every(i => i.pinned), grouped = its.some(i => i.group);
   const acts = [

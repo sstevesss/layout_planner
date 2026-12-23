@@ -70,9 +70,10 @@ function inWallAt(id, x, y, r) {
   return getRots(typeOf(instById(id)))[r].cells.every(([dx, dy]) => x + dx >= 0 && y + dy >= 0 && x + dx < g.cols && y + dy < g.rows && g.cells[(y + dy) * g.cols + x + dx] === 2);
 }
 // The closest place, within about 1.2 m (two squares on coarse grids), where the whole of a door or window is in wall. It turns to suit
-// the wall, with the side it is used from on the floor rather than outside
+// the wall, with the side it is used from on the floor rather than outside. On its way from the list it also catches
+// from 48 pixels off, however far out the drawing is zoomed
 function nearestWall(t, x, y, r) {
-  const g = state.grid, rots = getRots(t), limit = Math.max(2, 1.2 / g.cellSize) + 0.5, reach = Math.ceil(limit), from = rots[r] || rots[0];
+  const g = state.grid, rots = getRots(t), limit = Math.max(2, 1.2 / g.cellSize, carried ? 48 / ui.px : 0) + 0.5, reach = Math.ceil(limit), from = rots[r] || rots[0];
   const cx = x + from.w / 2, cy = y + from.h / 2;
   const at = (x, y) => (x >= 0 && y >= 0 && x < g.cols && y < g.rows ? g.cells[y * g.cols + x] : 0);
   let best = null;

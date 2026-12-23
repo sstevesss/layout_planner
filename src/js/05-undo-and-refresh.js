@@ -35,6 +35,7 @@ function keepSelected(run) {
   updateSelTools(); render();
 }
 function undo() {
+  if (carried) stopPlacing();
   if (!undoStack.length) return toast('Nothing to undo');
   const step = undoStack.pop();
   if (!goToStep(step)) return updateUndoBtns();
@@ -62,6 +63,7 @@ function reverseEntry(step) {
 }
 /* ---------- refresh pipeline ---------- */
 function refreshAll() {
+  if (carried && (!ui.placing || ui.placing.id !== carried.id)) backOnShelf();
   ui.pointed = null;
   markBase();
   renderBank();

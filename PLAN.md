@@ -399,10 +399,11 @@ Nobody would let it design the floor yet; all of them would use it to measure, c
 - [ ] An older copy of the page left open drops places when it saves: nothing can be changed in the old copy, but the live page could say when it is out of date
 
 ### The main aim, set by the owner on 23 December 2026: a canvas for planning by hand
-The app is first of all a comfortable place to lay out a workshop, yard or worksite by hand, in place of drawing it in slides. People will want to move things themselves, and that must take no effort. "Find better layouts" stays as an experiment: something to be curious about, try and give feedback on, until it has been tested on real sites.
+The app is first of all a comfortable place to lay out a workshop, yard or worksite by hand. People will want to move things themselves, and that must take no effort. "Find better layouts" stays as an experiment: something to be curious about, try and give feedback on, until it has been tested on real sites.
 
 - [x] Go through everything done by hand (add, move, turn, resize, copy, line up, label, undo) beside a slide program: count the clicks, note every refusal, jump and surprise, and fix the worst first
-- The aim in one line: slide-program habits with real measurements. Supervisors know that program, are not all confident with software, and plan by drawing rectangles and dragging them. What it can't give them is accuracy, so the grid stays and what changes is how it feels
+- The aim in one line: what good site-planning software does, for people who are not confident with software, by dragging and dropping, with real measurements
+- Corrected by the owner on 24 December 2026: slides were used only because nothing better was on hand. They are not the model to copy or the rival to beat. What people very likely enjoyed was the drag and drop. So shortcuts and right-click menus are extras; nothing may depend on knowing them, and everything has a visible way to do it
 - [ ] Draw a rectangle straight on the floor, then say what it is, or leave it a plain box
 - [x] Pull an edge or corner to resize, with the size in metres showing as it goes, or type the exact size
 - [ ] A finer grid for closer accuracy, that does not get in the way or slow anything down
@@ -434,8 +435,9 @@ Done with a real mouse and keyboard on a 30 × 20 m workshop. The slide program'
 
 What is already good: a 30 × 20 m shell with walls took 3 clicks, three roller doors 7, an office's walls 2 clicks and a drag, a walkway the same. Real sizes are shown on what is selected.
 
-In this order:
+The slide program was only a yardstick for everyday drawing. In this order:
 
+- [x] 0. Drag things from a list that is always in sight, straight onto the floor (24 December 2026). A click picks a thing up and the next click puts it down; with the keyboard, Enter puts it in a free spot. Doors catch the nearest wall. While a thing is red, the bar says why. Still to come: the traffic plan's own things, and things people made themselves, in the same list
 - [x] 1. Dragging always goes where it is dropped, on the nearest square, and is drawn under the pointer. Lining up never pulls back. Several things move together on screen, and Esc puts them back
 - [ ] 1b. Dragging to the edge of the view moves the view along, when zoomed in
 - [x] 2. Pull edges and corners to resize, with the size in metres showing, and type an exact size; only this one unless asked. Undo keeps what was selected
@@ -446,6 +448,19 @@ In this order:
 - [ ] 5. Things added go where the person puts them: they follow the pointer, side by side when there are several. "Place all for me" stays as a choice
 - [ ] 6. The search box in the library is ready to type in
 - [ ] 7. The six steps become places to go, not an order to follow, with better layouts to one side as an experiment
+
+### Redesign: the agreed plan (24 December 2026)
+Agreed by the owner after a fresh agent planned it blind and then critiqued the first version. The question behind it: is a fixed canvas with menus on the left and top too constrained? On a 1366 × 768 laptop the floor gets about 45% of the screen. Both plans, made apart, came to the same likely answer: a canvas that fills the window, a slim tool strip with words that is always in sight, and one side panel only when needed. Not everything hidden as in online maps: those are for looking, this is for making. It would change the design rule "Nothing covers the floor".
+
+- [ ] **1. Drag and drop, and the basics.** Things dragged from a list that is always in sight, straight onto the floor. Then copy and paste, a box round several, Backspace, right-click; each also has a visible way
+- [ ] **2. Trial of true measurements,** on copies of real saved projects: sizes and positions in metres, the grid only a guide to catch on, walls as lines that can be moved and given a length. Today a 3.2 m bench takes 3.5 m on 0.5 m squares, and a drawing stops at 220 squares. *Go on when* old projects look and measure the same. If not, finer squares and a higher limit
+- [ ] **3. Short research, alongside 2.** About ten programs: premium site and warehouse planners, simple home planners made for beginners, a traffic plan tool, a game with a build mode. What do the good ones do, and how is it made easy? What do people hate, from 2 and 3 star reviews and forums, counted only when found in two places, with link and date? *Stop when* three in a row teach nothing new. Gives ten complaints to avoid and ten habits to copy. Then the panel, supervisor weighing most
+- [ ] **4. Three working mock-ups,** same workshop and tasks, going into a building included: today's screen tidied; panels that open and close as in online maps; the tool strip always in sight. Stand-in testers count clicks and find faults, and are not evidence of how it feels. **The owner chooses,** from one page. A tie goes to the cheapest
+- [ ] **5. Drawing and accuracy:** drag to draw, guides on middles (doors too), typed sizes and gaps, and what step 2 found
+- [ ] **6. The new screen, in pieces,** each pushed on its own: frame, tools, selection, traffic, share, small screens. The six steps go; better layouts, jobs and walking figures move to one side. About 360 named screen parts and 10,000 lines of checks lean on today's screen, so most of the work is there
+- [ ] **7. The old screen goes.** *Done when* someone who is not good with software lays out their workshop without help
+
+Most useful from the owner: watching one or two coworkers try the app cold, without helping.
 
 ### Round 3 of the try-outs (23 December 2026): what to do about it
 Four people who came back with last time's notes and four new ones, same tasks. The supervisor's points lead.
@@ -487,6 +502,6 @@ Small ones:
 Accounts, a server, live collaboration and 3D. They would end the "one file, works offline" advantage.
 
 ## Not tested yet
-Seen once and not explained: in the full garage check, a second search did not offer "Leave out Car". About 330 repeats were fine. The check now records what is on the screen.
+Seen once and not explained: in the full garage check, a second search did not offer "Leave out Car". About 330 repeats were fine. The check now records what is on the screen. Seen again on 24 December 2026 in a full run: the check took 55 s where it takes 13 s alone, and the second search only got 7 of 13 in, so it named other things to leave out. The likely cause is a computer too busy for a search that is held to a time. It passed three times alone.
 
 Paper printing, a real touchscreen (double-tap to go into a building too), Firefox and Safari, mouse dragging, the tutorials from start to finish, saving and reopening a project file through the menus, and whether your work computer's browser restricts anything.

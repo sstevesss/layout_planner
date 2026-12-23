@@ -27,7 +27,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .hidden{display:none!important}body.simple .adv{display:none!important}
 .spacer{flex:1}.muted{color:var(--soft)}.small{font-size:13px}.good{color:var(--good)}.bad{color:var(--bad)}.amber{color:var(--warn)}
 p{margin:0 0 10px}
-input[type=number],input[type=text],select,textarea{border:1px solid var(--line);border-radius:9px;padding:6px 9px;background:var(--field);min-width:0}
+input[type=number],input[type=text],#shelf input,select,textarea{border:1px solid var(--line);border-radius:9px;padding:6px 9px;background:var(--field);min-width:0}
 input[type=number]{width:72px}textarea{width:100%;resize:vertical}
 input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--on);flex:none}
 input[type=range]{accent-color:var(--on);flex:1;min-width:60px}
@@ -152,7 +152,12 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 @container (max-width:640px){#pickBar{flex-wrap:wrap}#pickText{flex:1 0 100%}#pickBar .spacer{display:block;flex:1}}
 @container (max-width:520px){#pickBar{min-height:100px}#toolbar{flex-wrap:wrap;align-content:center;gap:4px 10px;min-height:100px}#selTools{flex:1 1 100%;min-height:40px}#selTools .b{padding:0 6px;min-width:32px}#selTools .name{max-width:90px}#selTools .name:has(+.size){display:none}#selTools:not(.measuring){gap:0}#selTools .size~.b{flex:1 1 27px;min-width:27px;padding:0}#paintBadge{flex:1}#paintBadge:not(.hidden)+#selTools{flex-basis:100%}}
 #paintBadge{font-size:13px;line-height:1.3}#paintBadge:not(.hidden)+#selTools{flex:0}
-#canvasWrap.panning,#canvasWrap.panning canvas{cursor:grabbing!important}#canvasWrap{flex:1;min-height:180px;overflow:auto;display:flex;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--canvas,#ebe7df);scrollbar-width:thin}
+#canvasWrap.panning,#canvasWrap.panning canvas{cursor:grabbing!important}#floorRow{flex:1;display:flex;gap:8px;min-height:0;min-width:0}#floorRow>#canvasWrap{min-width:0}
+#shelf{flex:none;width:106px;display:flex;flex-direction:column;gap:6px;min-height:0;padding:8px 6px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}#shelf input{width:100%;min-width:0;padding:5px 7px;font-size:13px}
+#shelfList{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px;scrollbar-width:thin}#shelfList h3{margin:8px 2px 2px;font-size:11.5px;font-weight:650;color:var(--soft)}#shelfList h3:first-child{margin-top:0}
+.shelfitem{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 3px;border:1px solid transparent;border-radius:10px;background:var(--chip);color:var(--ink);font-size:12px;line-height:1.2;text-align:center;cursor:grab;touch-action:pan-y;user-select:none}.shelfitem:hover{border-color:var(--on)}.shelfitem small{color:var(--soft);font-size:11px}.shelfitem canvas,#shelfChip canvas{width:38px;height:38px;background:#faf8f4;border-radius:8px;pointer-events:none}
+#shelfChip{position:fixed;left:0;top:0;z-index:60;pointer-events:none}#shelfChip canvas{width:56px;height:56px;box-shadow:var(--shadow)}body.tview #shelf{display:none}
+#canvasWrap{flex:1;min-height:180px;overflow:auto;display:flex;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--canvas,#ebe7df);scrollbar-width:thin}
 #grid{display:block;margin:auto;flex:none;cursor:crosshair}#grid,#edCanvas{touch-action:none}
 :root{--canvas:#ebe7df}:root[data-look=dark]{--canvas:#1d2025}@media (prefers-color-scheme:dark){:root:not([data-look=light]){--canvas:#1d2025}}
 footer{display:flex;position:relative;align-items:center;gap:2px;font-size:12.5px;color:var(--soft);min-height:36px}footer .b{color:var(--ink);font-size:13.5px}#btnView.some,#btnView.some .ic{color:var(--warn-ink,var(--warn))}#stHover{margin:0 12px 0 4px;font-variant-numeric:tabular-nums}
@@ -300,7 +305,7 @@ body.traffic #selTools .b span{display:inline}
 /* ---------- smaller screens ---------- */
 @media (max-width:900px){.edgrid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:1000px){.btnrow{gap:5px}.btnrow>.btn{padding-inline:6px;gap:5px;font-size:13px}.paints button{gap:7px;padding:8px;font-size:13px}.job .top input[type=text]{flex-basis:calc(100% - 44px)}main{grid-template-columns:300px minmax(0,1fr)}.wgrid,.shots{grid-template-columns:1fr 1fr}}
-@media (max-width:760px),(max-height:520px) and (max-width:900px){body{overflow:auto}main{display:flex;flex-direction:column;flex:none}.centre{order:-1}#canvasWrap{flex:none;height:46vh;min-height:280px}aside.left{overflow:visible}.pnav{position:sticky;bottom:0;background:var(--panel);border-radius:0 0 16px 16px}
+@media (max-width:760px),(max-height:520px) and (max-width:900px){body{overflow:auto}main{display:flex;flex-direction:column;flex:none}.centre{order:-1}#floorRow{flex-direction:column;flex:none}#shelf{width:auto;flex-direction:row;align-items:center;padding:6px}#shelf input{width:72px;flex:none}#shelfList{flex-direction:row;overflow:auto hidden}#shelfList h3{display:none}.shelfitem{width:84px;touch-action:pan-x}#shelfMore{flex:none}#canvasWrap{flex:none;height:46vh;min-height:280px}aside.left{overflow:visible}.pnav{position:sticky;bottom:0;background:var(--panel);border-radius:0 0 16px 16px}
   #menuTraffic{display:flex}.edgrid,#expModal .mb,#libModal .mb{grid-template-columns:minmax(0,1fr)!important}.wgrid,.shots{grid-template-columns:1fr}footer #stArea{display:none}.btn,.b{min-height:40px}.lib{max-height:36vh}#libModal .mf{flex-wrap:wrap}.libadded:not(:empty){flex-basis:100%}.menu.up{position:static}footer .menu.up .dd{right:0}}
 /* phone: the name has its own line, and only the current step is spelled out */
 @media (max-width:600px){.brand{flex-basis:100%}.tools{flex:1;gap:2px}.tools .btn.primary{margin-left:auto}#steps{justify-content:space-between}.step{padding:6px}.step.on{padding-right:11px}.tools{position:relative}header .menu{position:static}.step.done .nn{display:inline}.step.done .num .ic{display:none}.step:not(.on) .sl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
@@ -658,7 +663,15 @@ body.traffic #selTools .b span{display:inline}
       <span id="paintBadge"></span>
       <div id="selTools" role="toolbar" aria-label="Selected object"></div>
     </div>
-    <div id="canvasWrap"><canvas id="grid"></canvas></div>
+    <div id="floorRow">
+      <section id="shelf" aria-label="Things to drag onto the floor">
+        <input type="search" id="shelfFind" placeholder="Find" aria-label="Find something to add">
+        <div id="shelfList"></div>
+        <p id="shelfNone" class="small muted hidden">Nothing by that name. Try More.</p>
+        <button class="btn sm" id="shelfMore" type="button" title="Choose the size and number first, or make your own">More…</button>
+      </section>
+      <div id="canvasWrap"><canvas id="grid"></canvas></div>
+    </div>
     <footer>
       <span id="stHover"></span><span id="stArea"></span><div class="spacer"></div>
       <div class="menu up">
@@ -3459,6 +3472,7 @@ function keepSelected(run) {
   updateSelTools(); render();
 }
 function undo() {
+  if (carried) stopPlacing();
   if (!undoStack.length) return toast('Nothing to undo');
   const step = undoStack.pop();
   if (!goToStep(step)) return updateUndoBtns();
@@ -3486,6 +3500,7 @@ function reverseEntry(step) {
 }
 /* ---------- refresh pipeline ---------- */
 function refreshAll() {
+  if (carried && (!ui.placing || ui.placing.id !== carried.id)) backOnShelf();
   ui.pointed = null;
   markBase();
   renderBank();
@@ -4468,13 +4483,13 @@ function dropPlacing() {
   Object.assign(p, onDrawing(instById(p.id), p.x, p.y, p.r));
   if (!p.ok && p.wallOnly && !inWallAt(p.id, p.x, p.y, p.r)) return toast('Click on a wall, or close to one. Esc stops.');
   if (!p.ok && state.settings.strictDrops) return toast('Cannot place there: ' + whyHere(p.id, p.x, p.y, p.r));
-  pushUndo();
+  if (carried && carried.id === p.id) { pushUndoEntry(carried.entry); carried = null; } else pushUndo();
   const it = instById(p.id); it.x = p.x; it.y = p.y; it.r = p.r; it.placed = true;
   ui.selected=it.id; selection=new Set([it.id]); ui.placing=null;cv.style.cursor='default';lastPlaced=it.typeId;
   refreshAll();
   if (p.wallOnly && state.instances.some(i => i.typeId === p.typeId && !i.placed)) placeInWall(p.typeId);
 }
-function stopPlacing() { ui.placing = null; cv.style.cursor = ui.mode === 'paint' ? 'crosshair' : 'default'; updateSelTools(); render(); }
+function stopPlacing() { ui.placing = null; backOnShelf(); cv.style.cursor = ui.mode === 'paint' ? 'crosshair' : 'default'; updateSelTools(); render(); }
 // the nearest place it may stand with turn r, no further off than its own length
 function nearbySpot(it, at, r) {
   const ro = getRots(typeOf(it))[r], far = Math.max(ro.w, ro.h), spots = [];
@@ -4548,7 +4563,7 @@ function updateSelTools() {
   if (ui.preview) return hint('You’re looking at another layout. Go back to yours to move things.');
   if (ui.placing) return hint(`Click ${typeById(ui.placing.typeId)?.placement === 'wall' ? 'a wall' : 'the floor'} to place <b>${esc(typeById(ui.placing.typeId)?.name || 'it')}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
   const its = (selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean)).filter(i => i.placed);
-  if (!its.length) return hint('Click an object to see what you can do with it. Shift-click for more than one.');
+  if (!its.length) return hint(state.instances.length ? 'Click an object to see what you can do with it. Shift-click for more than one.' : 'Drag something from the list onto the floor.');
   const one = its.length === 1, ids = new Set(its.map(i => i.id)), n = checkLayout().filter(x => x.ids.some(id => ids.has(id))).length;
   const pinned = its.every(i => i.pinned), grouped = its.some(i => i.group);
   const acts = [
@@ -9654,9 +9669,10 @@ function inWallAt(id, x, y, r) {
   return getRots(typeOf(instById(id)))[r].cells.every(([dx, dy]) => x + dx >= 0 && y + dy >= 0 && x + dx < g.cols && y + dy < g.rows && g.cells[(y + dy) * g.cols + x + dx] === 2);
 }
 // The closest place, within about 1.2 m (two squares on coarse grids), where the whole of a door or window is in wall. It turns to suit
-// the wall, with the side it is used from on the floor rather than outside
+// the wall, with the side it is used from on the floor rather than outside. On its way from the list it also catches
+// from 48 pixels off, however far out the drawing is zoomed
 function nearestWall(t, x, y, r) {
-  const g = state.grid, rots = getRots(t), limit = Math.max(2, 1.2 / g.cellSize) + 0.5, reach = Math.ceil(limit), from = rots[r] || rots[0];
+  const g = state.grid, rots = getRots(t), limit = Math.max(2, 1.2 / g.cellSize, carried ? 48 / ui.px : 0) + 0.5, reach = Math.ceil(limit), from = rots[r] || rots[0];
   const cx = x + from.w / 2, cy = y + from.h / 2;
   const at = (x, y) => (x >= 0 && y >= 0 && x < g.cols && y < g.rows ? g.cells[y * g.cols + x] : 0);
   let best = null;
@@ -15564,6 +15580,166 @@ function wireGettingAround() {
 // whole points for a sharp grid, quarters when far out
 const zoomStep = v => (v < 4 ? Math.round(v * 4) / 4 : Math.round(v));
 wireGettingAround();
+/* ===================== THE LIST BESIDE THE FLOOR =====================
+   Always in sight while laying out. Drag a thing onto the floor and it is there, where it was let go. A click picks it up
+   instead, and the next click on the floor puts it down. Enter puts it in a free spot, ready for the arrow keys.
+   What is being carried is already in the project, but undo and saving only hear of it once it is down. */
+let carried = null;   // { id, typeId, fresh, entry }: on its way from the list to the floor
+let shelfPress = null;
+const SHELF_FIRST = ['Doors and windows'];
+const SHELF_LEFT_OUT = ['door'];   // a marker for a doorway that is already there: only in the library
+
+function shelfItems() {
+  const groups = LIB_GROUPS.map(g => g[0]).sort((a, b) => SHELF_FIRST.includes(b) - SHELF_FIRST.includes(a));
+  return groups.map(title => {
+    const keys = LIB_GROUPS.find(g => g[0] === title)[1], at = p => (keys.indexOf(p.key) + 1) || 99;
+    return [title, LIBRARY.filter(p => libGroup(p) === title && !SHELF_LEFT_OUT.includes(p.key)).sort((a, b) => at(a) - at(b))];
+  }).filter(g => g[1].length);
+}
+const shelfSize = p => p.placement === 'wall' ? `${p.w} m wide` : `${p.w} × ${p.d} m`;
+function buildShelf() {
+  const list = $('#shelfList');
+  for (const [title, items] of shelfItems()) {
+    const h = document.createElement('h3');
+    h.textContent = title; h.dataset.g = title;
+    list.appendChild(h);
+    for (const p of items) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'shelfitem'; b.dataset.k = p.key;
+      b.title = `${p.name}, ${shelfSize(p)}. Drag it onto the floor`;
+      b.innerHTML = `<canvas aria-hidden="true"></canvas><span>${esc(p.name)}</span><small>${shelfSize(p)}</small>`;
+      miniPreview(b.querySelector('canvas'), libType(p, p.w, p.d, 1, p.name, 0.5));
+      list.appendChild(b);
+    }
+  }
+}
+function filterShelf() {
+  const words = $('#shelfFind').value.toLowerCase().split(/\s+/).filter(Boolean), seen = new Set();
+  $$('#shelfList .shelfitem').forEach(b => {
+    const p = LIBRARY.find(q => q.key === b.dataset.k), text = `${p.name} ${p.also || ''} ${libGroup(p)}`.toLowerCase(), hit = words.every(w => text.includes(w));
+    b.classList.toggle('hidden', !hit);
+    if (hit) seen.add(libGroup(p));
+  });
+  $$('#shelfList h3').forEach(h => h.classList.toggle('hidden', !seen.has(h.dataset.g)));
+  $('#shelfNone').classList.toggle('hidden', !!seen.size);
+}
+
+/* ---------- picking up and putting down ---------- */
+// One more of a thing. The same thing as before joins its kind, so three bays are one kind of three
+function takeFromShelf(key) {
+  if (ui.preview) exitPreview();
+  if (ui.placing) stopPlacing();
+  const p = LIBRARY.find(q => q.key === key), entry = undoEntry(), made = libType(p, p.w, p.d, 1, p.name);
+  const look = t => JSON.stringify([t.cells, t.access || [], t.wall || [], t.danger || [], t.clear || null, t.placement || '', t.color]);
+  let t = state.types.find(q => q.libraryKey === key && !q.fill && !q.zoneId && q.name.replace(/ \d+$/, '') === p.name && look(q) === look(made));
+  const fresh = !t;
+  if (fresh) { t = made; t.name = uniqueName(p.name); state.types.push(t); } else t.qty++;
+  const it = { id: uid(), typeId: t.id, x: 0, y: 0, r: 0, placed: false, pinned: false };
+  state.instances.push(it);
+  carried = { id: it.id, typeId: t.id, fresh, entry };
+  setMode('arrange');
+  ui.selected = null; selection.clear(); ui.hoverId = null;
+  ui.placing = { id: it.id, typeId: t.id, r: 0, hasPos: false, ok: false, wallOnly: t.placement === 'wall' };
+  cv.style.cursor = 'copy';
+  updateSelTools();
+  return t;
+}
+// not put down after all: as if it had never been picked up
+function backOnShelf() {
+  const c = carried;
+  carried = null;
+  if (!c || !state.instances.some(i => i.id === c.id && !i.placed)) return;
+  state.instances = state.instances.filter(i => i.id !== c.id);
+  const t = typeById(c.typeId);
+  if (t && c.fresh) state.types = state.types.filter(q => q !== t); else if (t) t.qty--;
+  autosave();
+}
+// The bar above says why it is red. It waits for the pointer to rest, as finding out checks the whole layout
+let carryWait = 0;
+function carryHint(p) {
+  clearTimeout(carryWait);
+  const say = words => { const h = $('#selTools .hint'); if (h && ui.placing === p) { h.textContent = words; h.title = words; } };
+  if (p.ok) return say('Let go to put it here. R turns it, Esc puts it back.');
+  carryWait = setTimeout(() => { if (ui.placing === p && p.hasPos) say(p.wallOnly && !inWallAt(p.id, p.x, p.y, p.r) ? 'This goes in a wall.' : whyHere(p.id, p.x, p.y, p.r)); }, 150);
+}
+function carryTo(e) {
+  const p = ui.placing;
+  if (!p) return;
+  const c = cellAt(e), gp = ghostFor(p.id, c, p.r), s = snapDraft(p.id, gp.x, gp.y, p.r, e.altKey);
+  const to = onDrawing(instById(p.id), s.x, s.y, s.r);
+  if (p.hasPos && to.x === p.x && to.y === p.y && s.r === p.r) return;
+  Object.assign(p, to, { r: s.r, hasPos: true, cell: c });
+  p.ok = canPlace(p.id, p.x, p.y, p.r);
+  render();
+  carryHint(p);
+}
+const overFloor = e => { const r = $('#canvasWrap').getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
+
+function wireShelf() {
+  buildShelf();
+  const list = $('#shelfList'), chip = document.createElement('div');
+  chip.id = 'shelfChip'; chip.className = 'hidden'; chip.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(chip);
+  $('#shelfFind').addEventListener('input', filterShelf);
+  $('#shelfFind').addEventListener('keydown', e => {
+    if (e.key === 'Escape' && e.target.value) { e.stopPropagation(); e.target.value = ''; filterShelf(); }
+    if (e.key === 'Enter') { e.preventDefault(); list.querySelector('.shelfitem:not(.hidden)')?.focus(); }   // or this same press would also add it
+  });
+  $('#shelfMore').onclick = () => openLibrary();
+
+  list.addEventListener('pointerdown', e => {
+    const b = e.target.closest('.shelfitem');
+    if (!b || e.button !== 0) return;
+    shelfPress = { k: b.dataset.k, id: e.pointerId, x: e.clientX, y: e.clientY, b, on: false };
+  });
+  window.addEventListener('pointermove', e => {
+    const s = shelfPress;
+    if (!s || e.pointerId !== s.id) return;
+    if (!s.on) {
+      if (Math.hypot(e.clientX - s.x, e.clientY - s.y) < 5) return;
+      s.on = true;
+      takeFromShelf(s.k);
+      chip.replaceChildren(s.b.querySelector('canvas').cloneNode());
+      chip.firstChild.getContext('2d').drawImage(s.b.querySelector('canvas'), 0, 0);
+    }
+    if (!ui.placing) return;   // Esc
+    const over = overFloor(e);
+    chip.classList.toggle('hidden', over);
+    chip.style.transform = `translate(${e.clientX - 28}px,${e.clientY - 28}px)`;
+    if (over) carryTo(e); else if (ui.placing.hasPos) { ui.placing.hasPos = false; render(); }
+  }, true);   // before the floor's own
+  const done = e => {
+    const s = shelfPress;
+    if (!s || e.pointerId !== s.id) return;
+    shelfPress = null; chip.classList.add('hidden');
+    if (!s.on || !ui.placing) return;
+    if (e.type === 'pointercancel' || !overFloor(e)) return stopPlacing();
+    carryTo(e);
+    const t = typeById(ui.placing.typeId);
+    dropPlacing();
+    // a door let go away from any wall is still in hand: the next click on a wall puts it in
+    if (!ui.placing) offerStorey(t); else updateSelTools();
+  };
+  window.addEventListener('pointerup', done);
+  window.addEventListener('pointercancel', done);
+
+  list.addEventListener('click', e => {
+    const b = e.target.closest('.shelfitem');
+    if (!b) return;
+    const t = takeFromShelf(b.dataset.k);
+    if (e.detail) { toast(t.placement === 'wall' ? 'Now click a wall. Esc puts it back.' : 'Now click where it goes. Esc puts it back.'); return; }
+    // from the keyboard
+    if (t.placement === 'wall') { stopPlacing(); return toast('Doors and windows go where you click on a wall. With the keyboard, use More, then Place all for me.'); }
+    const c = carried, it = instById(c.id);
+    ui.placing = null; cv.style.cursor = 'default';
+    if (!smartPlace(it.id)) { backOnShelf(); updateSelTools(); return toast('There is no free spot big enough for that'); }
+    carried = null; pushUndoEntry(c.entry);
+    ui.selected = it.id; selection = new Set([it.id]);
+    refreshAll();
+    toast(`${t.name} is ${spotWords(it)}. Move it with the arrow keys.`);
+  });
+}
+wireShelf();
 /* ---------- start ---------- */
 function boot() {
   wire();
