@@ -440,6 +440,7 @@ In this order:
 - [ ] 1b. Dragging to the edge of the view moves the view along, when zoomed in
 - [x] 2. Pull edges and corners to resize, with the size in metres showing, and type an exact size; only this one unless asked. Undo keeps what was selected
 - [ ] 2b. A job stop for "any" of a kind also counts the ones that have been resized
+- [x] 2c. The mouse wheel zooms towards the pointer, and holding the middle button moves the view (asked for by the owner)
 - [ ] 3. Copy, paste, a box round several, Backspace, and a right-click menu
 - [ ] 4. Draw a rectangle on the floor, and write on it
 - [ ] 5. Things added go where the person puts them: they follow the pointer, side by side when there are several. "Place all for me" stays as a choice

@@ -22,12 +22,16 @@ function patternFor(G, kind) {
   c.beginPath(); c.moveTo(-2, 10); c.lineTo(10, -2); c.moveTo(-2, 2); c.lineTo(2, -2); c.moveTo(6, 10); c.lineTo(10, 6); c.stroke();
   return (m[kind] = G.createPattern(p, 'repeat'));
 }
+let stretching = null, drawCost = 0;   // a picture stretched for now, to be drawn again; and how long the last drawing took
 function sizeCanvas() {
+  clearTimeout(stretching); stretching = null;
+  const t0 = performance.now();
   const { cols, rows } = state.grid, dpr = window.devicePixelRatio || 1;
   cv.width = Math.round(cols * ui.px * dpr); cv.height = Math.round(rows * ui.px * dpr);
   cv.style.width = cols * ui.px + 'px'; cv.style.height = rows * ui.px + 'px';
   mainG.setTransform(dpr, 0, 0, dpr, 0, 0);
   render();
+  drawCost = performance.now() - t0;
 }
 // whole points for a sharp grid; on a small screen with a big site, quarters, so the room is used
 const fitPx = v => (v < 4 ? Math.floor(v * 4) / 4 : Math.floor(v));
@@ -39,7 +43,31 @@ function fitZoom() {
   ui.px = Math.max(2, Math.min(40, fitPx(Math.min(aw / state.grid.cols, ah / state.grid.rows))));
   sizeCanvas();
 }
-function zoom(f) { ui.px = Math.max(2, Math.min(48, Math.round(ui.px * f) || ui.px + (f > 1 ? 1 : -1))); sizeCanvas(); }
+// how far in: a drawing much larger than this is more than some browsers can hold
+function mostPx() {
+  const { cols, rows } = state.grid, dpr = window.devicePixelRatio || 1;
+  return Math.max(4, Math.floor(Math.min(48, 16000 / dpr / Math.max(cols, rows), Math.sqrt(64e6 / (cols * rows)) / dpr)));
+}
+// Zoom, keeping the spot at x, y on screen where it is (the middle of the view if none is given)
+// quick: where drawing is slow, stretch the picture at once and draw it sharp when the zooming rests
+function zoomAt(px, x, y, quick = false) {
+  const seen = looking();
+  if (seen) return inLayout(seen, () => zoomAt(px, x, y, quick));
+  const w = $('#canvasWrap'), v = w.getBoundingClientRect(), r = cv.getBoundingClientRect();
+  if (x === undefined) { x = v.left + w.clientWidth / 2; y = v.top + w.clientHeight / 2; }
+  px = Math.max(2, Math.min(mostPx(), px));
+  if (px === ui.px) return;
+  const at = [(x - r.left) / ui.px, (y - r.top) / ui.px];
+  ui.px = px;
+  if (quick && drawCost > 14) {
+    cv.style.width = state.grid.cols * px + 'px'; cv.style.height = state.grid.rows * px + 'px';
+    clearTimeout(stretching); stretching = setTimeout(sizeCanvas, 140);
+  } else sizeCanvas();
+  const n = cv.getBoundingClientRect();
+  w.scrollLeft += n.left + at[0] * px - x;
+  w.scrollTop += n.top + at[1] * px - y;
+}
+function zoom(f) { const to = Math.round(ui.px * f); zoomAt(to === ui.px || !to ? ui.px + (f > 1 ? 1 : -1) : to); }
 function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
 function shade(h, amt) { const [r, gg, b] = hexToRgb(h), f = v => Math.max(0, Math.min(255, v + amt)); return `rgb(${f(r)},${f(gg)},${f(b)})`; }
 // black or white, whichever stands out more on this colour (one of them always reaches 4.5 to 1)
@@ -510,6 +538,7 @@ function renderGuides() {
 // The whole floor: base, objects and paths, then what is selected
 function render() {
   if (!state) return;
+  if (stretching) return sizeCanvas();
   const seen = looking();
   if (seen) return inLayout(seen, render);
   // a saved layout's floor may be another size from the one just shown

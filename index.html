@@ -152,7 +152,7 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 @container (max-width:640px){#pickBar{flex-wrap:wrap}#pickText{flex:1 0 100%}#pickBar .spacer{display:block;flex:1}}
 @container (max-width:520px){#pickBar{min-height:100px}#toolbar{flex-wrap:wrap;align-content:center;gap:4px 10px;min-height:100px}#selTools{flex:1 1 100%;min-height:40px}#selTools .b{padding:0 6px;min-width:32px}#selTools .name{max-width:90px}#selTools .name:has(+.size){display:none}#selTools:not(.measuring){gap:0}#selTools .size~.b{flex:1 1 27px;min-width:27px;padding:0}#paintBadge{flex:1}#paintBadge:not(.hidden)+#selTools{flex-basis:100%}}
 #paintBadge{font-size:13px;line-height:1.3}#paintBadge:not(.hidden)+#selTools{flex:0}
-#canvasWrap{flex:1;min-height:180px;overflow:auto;display:flex;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--canvas,#ebe7df);scrollbar-width:thin}
+#canvasWrap.panning,#canvasWrap.panning canvas{cursor:grabbing!important}#canvasWrap{flex:1;min-height:180px;overflow:auto;display:flex;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--canvas,#ebe7df);scrollbar-width:thin}
 #grid{display:block;margin:auto;flex:none;cursor:crosshair}#grid,#edCanvas{touch-action:none}
 :root{--canvas:#ebe7df}:root[data-look=dark]{--canvas:#1d2025}@media (prefers-color-scheme:dark){:root:not([data-look=light]){--canvas:#1d2025}}
 footer{display:flex;position:relative;align-items:center;gap:2px;font-size:12.5px;color:var(--soft);min-height:36px}footer .b{color:var(--ink);font-size:13.5px}#btnView.some,#btnView.some .ic{color:var(--warn-ink,var(--warn))}#stHover{margin:0 12px 0 4px;font-variant-numeric:tabular-nums}
@@ -691,8 +691,8 @@ body.traffic #selTools .b span{display:inline}
           <label class="pick">Select <select id="layerSelect"><option value="all">Everything</option><option value="contents">Contents only</option><option value="building">Building only</option></select></label>
         </div>
       </div>
-      <button class="b" id="zoomOut" type="button" title="Zoom out" aria-label="Zoom out"><svg class="ic"><use href="#i-minus"/></svg></button>
-      <button class="b" id="zoomIn" type="button" title="Zoom in" aria-label="Zoom in"><svg class="ic"><use href="#i-plus"/></svg></button>
+      <button class="b" id="zoomOut" type="button" title="Zoom out (or turn the mouse wheel)" aria-label="Zoom out"><svg class="ic"><use href="#i-minus"/></svg></button>
+      <button class="b" id="zoomIn" type="button" title="Zoom in (or turn the mouse wheel)" aria-label="Zoom in"><svg class="ic"><use href="#i-plus"/></svg></button>
       <button class="b" id="zoomFit" type="button" title="Fit the whole floor in view" aria-label="Fit"><svg class="ic"><use href="#i-fit"/></svg><span>Fit</span></button>
     </footer>
   </div>
@@ -951,6 +951,7 @@ body.traffic #selTools .b span{display:inline}
       <li>You can drop things anywhere, even overlapping. An orange outline means it needs attention, and the check button above the floor says why. Nothing is ever removed for you.</li>
       <li><b>Put aside</b> (<kbd>B</kbd>) takes an object off the floor but keeps it in your project. <b>Delete</b> (<kbd>Delete</kbd>) removes it; <b>Undo</b> brings it back.</li>
       <li>Shift-click to select several, then <b>Group</b> to keep them together when you drag. Double-click a pile to choose one.</li>
+      <li>Turn the mouse wheel over the floor to zoom towards the pointer. Hold the middle button and drag to move around. Shift and the wheel scrolls sideways.</li>
       <li>To resize, click an object and pull one of its white squares, or click its size in the bar above the floor and type one. Only that object changes.</li>
       <li>Arrow keys nudge by one square, or five with Shift. Presses close together undo in one go. While dragging, the dashed outline shows where it will land. Esc puts it back, and holding Alt ignores snapping.</li>
       <li>Objects stop at the edge of the drawing.</li>
@@ -3603,12 +3604,16 @@ function patternFor(G, kind) {
   c.beginPath(); c.moveTo(-2, 10); c.lineTo(10, -2); c.moveTo(-2, 2); c.lineTo(2, -2); c.moveTo(6, 10); c.lineTo(10, 6); c.stroke();
   return (m[kind] = G.createPattern(p, 'repeat'));
 }
+let stretching = null, drawCost = 0;   // a picture stretched for now, to be drawn again; and how long the last drawing took
 function sizeCanvas() {
+  clearTimeout(stretching); stretching = null;
+  const t0 = performance.now();
   const { cols, rows } = state.grid, dpr = window.devicePixelRatio || 1;
   cv.width = Math.round(cols * ui.px * dpr); cv.height = Math.round(rows * ui.px * dpr);
   cv.style.width = cols * ui.px + 'px'; cv.style.height = rows * ui.px + 'px';
   mainG.setTransform(dpr, 0, 0, dpr, 0, 0);
   render();
+  drawCost = performance.now() - t0;
 }
 // whole points for a sharp grid; on a small screen with a big site, quarters, so the room is used
 const fitPx = v => (v < 4 ? Math.floor(v * 4) / 4 : Math.floor(v));
@@ -3620,7 +3625,31 @@ function fitZoom() {
   ui.px = Math.max(2, Math.min(40, fitPx(Math.min(aw / state.grid.cols, ah / state.grid.rows))));
   sizeCanvas();
 }
-function zoom(f) { ui.px = Math.max(2, Math.min(48, Math.round(ui.px * f) || ui.px + (f > 1 ? 1 : -1))); sizeCanvas(); }
+// how far in: a drawing much larger than this is more than some browsers can hold
+function mostPx() {
+  const { cols, rows } = state.grid, dpr = window.devicePixelRatio || 1;
+  return Math.max(4, Math.floor(Math.min(48, 16000 / dpr / Math.max(cols, rows), Math.sqrt(64e6 / (cols * rows)) / dpr)));
+}
+// Zoom, keeping the spot at x, y on screen where it is (the middle of the view if none is given)
+// quick: where drawing is slow, stretch the picture at once and draw it sharp when the zooming rests
+function zoomAt(px, x, y, quick = false) {
+  const seen = looking();
+  if (seen) return inLayout(seen, () => zoomAt(px, x, y, quick));
+  const w = $('#canvasWrap'), v = w.getBoundingClientRect(), r = cv.getBoundingClientRect();
+  if (x === undefined) { x = v.left + w.clientWidth / 2; y = v.top + w.clientHeight / 2; }
+  px = Math.max(2, Math.min(mostPx(), px));
+  if (px === ui.px) return;
+  const at = [(x - r.left) / ui.px, (y - r.top) / ui.px];
+  ui.px = px;
+  if (quick && drawCost > 14) {
+    cv.style.width = state.grid.cols * px + 'px'; cv.style.height = state.grid.rows * px + 'px';
+    clearTimeout(stretching); stretching = setTimeout(sizeCanvas, 140);
+  } else sizeCanvas();
+  const n = cv.getBoundingClientRect();
+  w.scrollLeft += n.left + at[0] * px - x;
+  w.scrollTop += n.top + at[1] * px - y;
+}
+function zoom(f) { const to = Math.round(ui.px * f); zoomAt(to === ui.px || !to ? ui.px + (f > 1 ? 1 : -1) : to); }
 function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
 function shade(h, amt) { const [r, gg, b] = hexToRgb(h), f = v => Math.max(0, Math.min(255, v + amt)); return `rgb(${f(r)},${f(gg)},${f(b)})`; }
 // black or white, whichever stands out more on this colour (one of them always reaches 4.5 to 1)
@@ -4091,6 +4120,7 @@ function renderGuides() {
 // The whole floor: base, objects and paths, then what is selected
 function render() {
   if (!state) return;
+  if (stretching) return sizeCanvas();
   const seen = looking();
   if (seen) return inLayout(seen, render);
   // a saved layout's floor may be another size from the one just shown
@@ -15486,6 +15516,54 @@ function wireZoom() {
     if (a) { ui.traffic.drag = null; openPlace(a.id); }
   });
 }
+/* ===================== GETTING AROUND WITH THE MOUSE =====================
+   The wheel zooms towards the pointer. Holding the middle button takes hold of the floor and moves it. Both work
+   whatever tool is in use, and neither changes anything in the project. */
+const NOTCH = Math.log(1.15) / 100;   // one click of a usual wheel is 100, and zooms by 15%
+let wheelAim = 0, wheelAt = 0, wheelDue = null, panning = null;
+
+function wireGettingAround() {
+  const w = $('#canvasWrap');
+  w.addEventListener('wheel', e => {
+    // sideways, or with Shift, still scrolls
+    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.deltaY) return;
+    e.preventDefault();   // also the browser's own zoom, on Ctrl and the wheel or a pinch
+    if (panning) return;
+    endZoom();
+    const by = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 100 : 1) * (e.ctrlKey && Math.abs(e.deltaY) < 50 ? 6 : 1), now = performance.now();
+    if (now - wheelAt > 300 || !wheelAim) wheelAim = ui.px;   // small turns of a touchpad add up
+    wheelAt = now;
+    const was = wheelAim;
+    wheelAim *= Math.exp(-between(by, -300, 300) * NOTCH);
+    // a whole click of the wheel always does something, however few points a square has
+    if (Math.abs(by) >= 50 && zoomStep(wheelAim) === zoomStep(was)) wheelAim = zoomStep(was) + (by < 0 ? 1 : -1) * (was < 4 || (was === 4 && by > 0) ? 0.25 : 1);
+    wheelAim = between(wheelAim, 2, mostPx());
+    const first = !wheelDue;
+    wheelDue = { x: e.clientX, y: e.clientY };
+    if (first) requestAnimationFrame(() => { const p = wheelDue; wheelDue = null; zoomAt(zoomStep(wheelAim), p.x, p.y, true); });
+  }, { passive: false });
+
+  // the browser's own middle-button scrolling would fight with this
+  w.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });
+  w.addEventListener('pointerdown', e => {
+    if (e.button !== 1) return;
+    e.preventDefault();
+    endZoom();
+    panning = { id: e.pointerId, x: e.clientX, y: e.clientY, left: w.scrollLeft, top: w.scrollTop };
+    w.classList.add('panning');
+    try { w.setPointerCapture(e.pointerId); } catch (err) { /* the pointer has already gone */ }
+  }, true);
+  w.addEventListener('pointermove', e => {
+    if (!panning || e.pointerId !== panning.id) return;
+    w.scrollLeft = panning.left - (e.clientX - panning.x);
+    w.scrollTop = panning.top - (e.clientY - panning.y);
+  });
+  const stop = e => { if (panning && e.pointerId === panning.id) { panning = null; w.classList.remove('panning'); } };
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) w.addEventListener(ev, stop);
+}
+// whole points for a sharp grid, quarters when far out
+const zoomStep = v => (v < 4 ? Math.round(v * 4) / 4 : Math.round(v));
+wireGettingAround();
 /* ---------- start ---------- */
 function boot() {
   wire();
