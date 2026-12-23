@@ -462,6 +462,27 @@ Agreed by the owner after a fresh agent planned it blind and then critiqued the 
 
 Most useful from the owner: watching one or two coworkers try the app cold, without helping.
 
+#### Step 4: screen 3 reviewed (24 December 2026)
+The owner leans to screen 3, the tool strip. Two stand-ins used it, a UI designer and a workshop supervisor, first blind and then answering each other. Both say it is the right frame. Faults marked * were repeated by hand afterwards.
+
+**Agreed, in order**
+- [ ] 1. *Dragging a thing only ever moves it. On small things the sizing squares cover it, and a 0.4 m fire extinguisher became 4.2 m. Squares go outside the outline, and off things too small for them
+- [ ] 2. *Gaps and warnings count walkways and routes. It said "Nothing in the way" with a forklift route 0.3 m from a parked vehicle. The all-clear says only what was checked
+- [ ] 3. *A room is one thing: click its bare floor to choose it, move it, take it away. A drawn room could only be got rid of with Undo
+- [ ] 4. The Door tool asks door or roller door, any width
+- [ ] 5. *Nothing covers the work, and closing a panel keeps the tool in use
+- [ ] 6. *A thing let go partly in a wall sits flush against it; it can still be dragged through on purpose. Copies land inside the building. (Routes that follow a corner in one drag come next)
+
+**Keep clear:** a distance set on a thing, off until chosen. A faint band shows when it is chosen or broken; the gap says "1.1 m to forklift route, wants 1.5"; one amber mark, and "That's fine" ends it. **Warn, never stop anyone:** things get parked in odd places while shuffling.
+
+**In the first real version, says the supervisor:** keep clear, a tape measure between any two points (today's app has one), and marked areas for deliveries or no parking (today's app has areas). **Can wait:** step numbers on arrows, forklift turning room, heights.
+
+**Where they differed, and what was decided**
+- Buttons for the chosen thing: the designer wants them in a fixed bar along the bottom, the supervisor beside the thing. Both: name, sizes, keep clear, door and route kinds go in a fixed 60 px bar along the bottom, in place of the right-hand panel; only Turn, Copy and Take away stay beside the thing, never over it or its neighbours, and away while dragging
+- Dropping on a roof: warn, do not refuse
+- The list of things does not close by itself
+- Zoomed out: hide figures and buttons, keep the names of buildings, rooms and big things
+
 #### Step 2: what the trial of true measurements found (24 December 2026)
 Run on copies in memory of the three examples; nothing in the app changed.
 
