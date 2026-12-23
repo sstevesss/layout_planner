@@ -600,6 +600,7 @@
       <li>You can drop things anywhere, even overlapping. An orange outline means it needs attention, and the check button above the floor says why. Nothing is ever removed for you.</li>
       <li><b>Put aside</b> (<kbd>B</kbd>) takes an object off the floor but keeps it in your project. <b>Delete</b> (<kbd>Delete</kbd>) removes it; <b>Undo</b> brings it back.</li>
       <li>Shift-click to select several, then <b>Group</b> to keep them together when you drag. Double-click a pile to choose one.</li>
+      <li>To resize, click an object and pull one of its white squares, or click its size in the bar above the floor and type one. Only that object changes.</li>
       <li>Arrow keys nudge by one square, or five with Shift. Presses close together undo in one go. While dragging, the dashed outline shows where it will land. Esc puts it back, and holding Alt ignores snapping.</li>
       <li>Objects stop at the edge of the drawing.</li>
       <li>Walking and space figures are held back while a draft has things to fix, because they would not be reliable.</li>
@@ -623,6 +624,13 @@
   <div class="mh">Name and notes<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb"><input id="metaId" type="hidden"><div class="form"><label for="instanceName">Name</label><input id="instanceName" type="text" maxlength="100"><label for="instanceNote">Notes</label><textarea id="instanceNote" maxlength="2000" rows="3"></textarea><label for="fixed">Position</label><label class="tick"><input id="fixed" type="checkbox"> Pinned: it stays here</label></div><p class="small muted" id="why"></p></div>
   <div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="button" id="saveMeta">Save</button></div>
+</div></div>
+<div class="mback hidden" id="sizeModal"><div class="modal" style="width:380px">
+  <div class="mh"><span>Size of <span id="szName"></span></span><button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mb"><div class="form"><label for="szA" class="szA">Across (m)</label><input id="szA" class="szA" type="number" min="0.1" step="any"><label for="szB" class="szB">Down (m)</label><input id="szB" class="szB" type="number" min="0.1" step="any"></div>
+    <p class="small muted" id="szTakes" role="status"></p>
+    <label id="szAllRow"><input type="checkbox" id="szAll"> <span id="szAllWords">Change all of them</span></label></div>
+  <div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="button" id="szSave">Set size</button></div>
 </div></div>
 <div class="mback hidden" id="quickModal"><div class="modal" style="width:460px">
   <div class="mh">Add a simple box<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>

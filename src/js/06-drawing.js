@@ -49,7 +49,7 @@ function textOn(h) {
 }
 // Objects to draw for a position map (null = live layout). Always all of them: what doesn't fit is what people most need to see
 function itemsFor(map, interactive) {
-  const out = [], moving = new Set(interactive && ui.drag && ui.drag.moved ? dragged(ui.drag).map(i => i.id) : []);
+  const out = [], moving = new Set(!interactive ? [] : ui.resize ? [ui.resize.id] : ui.drag && ui.drag.moved ? dragged(ui.drag).map(i => i.id) : []);
   for (const it of instList(map)) {
     const t = typeById(it.typeId); if (!t) continue;
     const rots = getRots(t);
@@ -387,6 +387,7 @@ function drawPin(x, y, size) {
 }
 function drawOverlays() {
   const px = PX, cs = state.grid.cellSize;
+  drawPulled();
   const gh = ui.drag && ui.drag.moved ? ui.drag : ui.placing && ui.placing.hasPos ? ui.placing : null;
   if (gh && gh === ui.drag) {
     // where each will land, then the things themselves, right under the pointer
@@ -460,7 +461,7 @@ function renderGuides() {
   if (!state) return;
   const it = instById(ui.selected);
   // while dragging, frames and sizes would stay behind at the old place and cover what is moving
-  if (it && it.placed && !ui.preview && !(ui.drag && ui.drag.moved)) {
+  if (it && it.placed && !ui.preview && !pulling()) {
     const ro = getRots(typeOf(it))[it.r],
       cs = state.grid.cellSize;
     g.save();
@@ -468,12 +469,13 @@ function renderGuides() {
     g.textAlign = 'left';
     g.textBaseline = 'bottom';
     const x = it.x * ui.px;
-    sizeLabel(floorSize(typeOf(it), it, ro), x, it.y * ui.px - 25, true);
+    const clear = handleItem() ? 9 : 0;   // of the handles
+    sizeLabel(floorSize(typeOf(it), it, ro), x, it.y * ui.px - 25 - clear, true);
     if (typeOf(it).access.length || (ro.room || []).length) {
       const a = ro.cells.concat(ro.access, ro.room || []),
         xs = a.map(c => c[0]),
         ys = a.map(c => c[1]);
-      sizeLabel(`${fmtM((Math.max(...xs) - Math.min(...xs) + 1) * cs)} × ${fmtM((Math.max(...ys) - Math.min(...ys) + 1) * cs)} m with ${(ro.room || []).length ? 'the space it needs' : (typeOf(it).clearancePurpose ? purposeWord(typeOf(it)) : 'access')}`, x, (it.y + ro.h) * ui.px + 6);
+      sizeLabel(`${fmtM((Math.max(...xs) - Math.min(...xs) + 1) * cs)} × ${fmtM((Math.max(...ys) - Math.min(...ys) + 1) * cs)} m with ${(ro.room || []).length ? 'the space it needs' : (typeOf(it).clearancePurpose ? purposeWord(typeOf(it)) : 'access')}`, x, (it.y + ro.h) * ui.px + 6 + clear);
     }
     g.restore();
   }
@@ -517,13 +519,14 @@ function render() {
   g.save();
   g.setLineDash([]);
   for (const it of state.instances) {
-    if (!it.placed || ui.preview || !selection.has(it.id) || (ui.drag && ui.drag.moved)) continue;
+    if (!it.placed || ui.preview || !selection.has(it.id) || pulling()) continue;
     const ro = getRots(typeOf(it))[it.r];
     g.strokeStyle = '#2e5eaa';
     g.lineWidth = 3;
     g.strokeRect(it.x * ui.px - 2, it.y * ui.px - 2, ro.w * ui.px + 4, ro.h * ui.px + 4);
   }
   g.restore();
+  drawHandles();
   drawFlash();
   drawPointed();
   drawWas();

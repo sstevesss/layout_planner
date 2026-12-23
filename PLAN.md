@@ -404,7 +404,7 @@ The app is first of all a comfortable place to lay out a workshop, yard or works
 - [x] Go through everything done by hand (add, move, turn, resize, copy, line up, label, undo) beside a slide program: count the clicks, note every refusal, jump and surprise, and fix the worst first
 - The aim in one line: slide-program habits with real measurements. Supervisors know that program, are not all confident with software, and plan by drawing rectangles and dragging them. What it can't give them is accuracy, so the grid stays and what changes is how it feels
 - [ ] Draw a rectangle straight on the floor, then say what it is, or leave it a plain box
-- [ ] Pull an edge or corner to resize, with the size in metres showing as it goes, or type the exact size
+- [x] Pull an edge or corner to resize, with the size in metres showing as it goes, or type the exact size
 - [ ] A finer grid for closer accuracy, that does not get in the way or slow anything down
 - [ ] Nothing refuses a move or jumps back: put it where it was dropped and say what is wrong
 - [ ] Better layouts is marked experimental and is off the main path; its results never read as advice
@@ -438,7 +438,8 @@ In this order:
 
 - [x] 1. Dragging always goes where it is dropped, on the nearest square, and is drawn under the pointer. Lining up never pulls back. Several things move together on screen, and Esc puts them back
 - [ ] 1b. Dragging to the edge of the view moves the view along, when zoomed in
-- [ ] 2. Pull edges and corners to resize, with the size in metres showing, and type an exact size; only this one unless asked
+- [x] 2. Pull edges and corners to resize, with the size in metres showing, and type an exact size; only this one unless asked. Undo keeps what was selected
+- [ ] 2b. A job stop for "any" of a kind also counts the ones that have been resized
 - [ ] 3. Copy, paste, a box round several, Backspace, and a right-click menu
 - [ ] 4. Draw a rectangle on the floor, and write on it
 - [ ] 5. Things added go where the person puts them: they follow the pointer, side by side when there are several. "Place all for me" stays as a choice

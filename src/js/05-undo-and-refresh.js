@@ -24,12 +24,22 @@ function prunePictures() {
 function pushUndo() { if (ui.preview && ui.preview.kind === 'snap') exitPreview();   // nothing is changed while looking
   pushUndoEntry(undoEntry()); }
 function pushUndoEntry(entry) { undoStack.push(entry); if (undoStack.length > 60) undoStack.shift(); redoStack.length = 0; nudgeRun = null; prunePictures(); updateUndoBtns(); }
+// what was selected stays selected, if it is still on this floor, so that the next change can follow at once
+function keepSelected(run) {
+  const one = ui.selected, all = [...selection], mode = ui.mode;
+  run();
+  const here = id => state.instances.some(i => i.id === id && i.placed);
+  if (mode !== 'arrange' || ui.mode !== mode || ui.preview) return;
+  selection = new Set(all.filter(here));
+  ui.selected = here(one) ? one : null;
+  updateSelTools(); render();
+}
 function undo() {
   if (!undoStack.length) return toast('Nothing to undo');
   const step = undoStack.pop();
   if (!goToStep(step)) return updateUndoBtns();
   redoStack.push(reverseEntry(step));
-  restoreFrom(step);
+  keepSelected(() => restoreFrom(step));
   nudgeRun = null;
   prunePictures();
   updateUndoBtns();

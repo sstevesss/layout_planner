@@ -121,6 +121,7 @@ cv.addEventListener('pointerdown', e => {
     if (ui.paintShape === 'brush') { paintAt(c); markBase(); render(); }
     else { ui.rect = { a: c, b: c }; render(); }
   } else {
+    if (!e.shiftKey && resizeStart(e)) return;
     const id = instanceAt(c);
     if (e.shiftKey && id) { if(selection.has(id))selection.delete(id);else selection.add(id);ui.selected=id;updateSelTools();render();return; }
     if (id && !selection.has(id)) { const group=instById(id).group;selection=new Set(group?state.instances.filter(i=>i.group===group&&i.placed).map(i=>i.id):[id]); }
@@ -145,6 +146,8 @@ window.addEventListener('pointermove', e => {
   } else if (ui.painting) {
     if (ui.paintShape === 'brush') { if (c.x !== ui.painting.last.x || c.y !== ui.painting.last.y) { paintLine(ui.painting.last, c); ui.painting.last = c; markBase(); render(); } }
     else { const nb = { x: Math.max(0, Math.min(state.grid.cols - 1, c.x)), y: Math.max(0, Math.min(state.grid.rows - 1, c.y)) }; if (nb.x !== ui.rect.b.x || nb.y !== ui.rect.b.y) { ui.rect.b = nb; render(); } }
+  } else if (ui.resize) {
+    resizeMove(e);
   } else if (ui.drag) {
     const d = ui.drag;
     if (d.from) d.far = Math.max(d.far, Math.hypot(e.clientX - d.from.x, e.clientY - d.from.y));
@@ -165,11 +168,13 @@ window.addEventListener('pointermove', e => {
   } else if (ui.mode === 'arrange' && e.target === cv && !ui.preview) {
     const h = inBounds(c) ? instanceAt(c) : null;
     if (ui.picking) cv.style.cursor = !ui.picking.box && (h || areaAt(c)) ? 'pointer' : 'crosshair';
-    if (h !== ui.hoverId) { ui.hoverId = h; if (!ui.picking) cv.style.cursor = h ? 'grab' : 'default'; render(); }
+    const pull = !ui.picking && handleAt(e);
+    if (!ui.picking) cv.style.cursor = pull ? handleCursor(pull) : h ? 'grab' : 'default';
+    if (h !== ui.hoverId) { ui.hoverId = h; render(); }
   }
 });
 // the system took the pointer away (a call, a second finger): nothing has moved
-window.addEventListener('pointercancel', () => { if (ui.drag) { ui.drag = null; render(); } });
+window.addEventListener('pointercancel', () => { if (ui.resize) resizeCancel(); if (ui.drag) { ui.drag = null; render(); } });
 window.addEventListener('pointerup', () => {
   if (ui.bgDrag) { ui.bgDrag = null; renderPlan(); autosave(); return; }
   if (ui.painting) {
@@ -179,6 +184,8 @@ window.addEventListener('pointerup', () => {
     afterPaint();
     const covered = coveredWords(was);
     if (covered) toast(covered);
+  } else if (ui.resize) {
+    resizeEnd();
   } else if (ui.drag) {
     const d = ui.drag; ui.drag = null;
     cv.style.cursor = 'grab';
@@ -277,7 +284,7 @@ const SEL_ACTIONS = {
   deselect,
   measure: () => distanceTo(ui.selected), keep: () => keepApart(), unmeasure: () => measureEsc(),
   rotate: rotateSelected, pin: togglePin, duplicate: duplicateSelected, group: groupSelected, ungroup: ungroupSelected, aside: removeSelected,
-  edit: () => editScope(ui.selected), details: () => openDetails(ui.selected), delete: () => askDelete(),
+  size: () => openSize(), edit: () => editScope(ui.selected), details: () => openDetails(ui.selected), delete: () => askDelete(),
 };
 // every object on the floor. A search result or saved layout being looked at can't be changed, so not then
 function selectAll() {
@@ -315,7 +322,8 @@ function updateSelTools() {
     ['deselect', 'x', 'Deselect', 'Select nothing (Esc, or click empty floor)'],
   ].filter(Boolean);
   const held = el.contains(document.activeElement) && document.activeElement.dataset.a;
-  el.innerHTML = `<span class="name">${esc(one ? nameOf(its[0]) : its.length + ' objects')}</span>` +
+  el.innerHTML = `<span class="name">${esc(one ? nameOf(its[0]).replace(SIZE_END, '') : its.length + ' objects')}</span>` +
+    (one && canResize(its[0]) ? `<button class="size" data-a="size" type="button" title="Type an exact size" aria-label="Size: ${floorSize(typeOf(its[0]), its[0], getRots(typeOf(its[0]))[its[0].r])}">${floorSize(typeOf(its[0]), its[0], getRots(typeOf(its[0]))[its[0].r])}</button>` : '') +
     (n ? `<button class="flag" data-a="review" type="button" title="See what needs attention">${icon('warn')}${n}</button>` : '') +
     acts.map(([a, i, words, tip, on]) => `<button class="b" type="button" data-a="${a}" title="${tip}" aria-label="${words}"${a === 'pin' ? ` aria-pressed="${!!on}"` : ''}>${icon(i)}<span>${words}</span></button>`).join('');
   if (held) el.querySelector(`[data-a="${held}"]`)?.focus();

@@ -5,7 +5,7 @@
 const MOST_SHARES = 240;
 const sharedIn = (j, st) => !!j.spread && j.spread.includes(st) && j.steps.includes(st);
 // some of a kind may stand free of the walls and be a type of their own. They are still the same thing to the person fetching from them
-const kinName = t => t.name.replace(/ \(freestanding\)( \d+)?$/, '');
+const kinName = t => t.name.replace(/ [\d.,]+ × [\d.,]+ m( \d+)?$/, '').replace(/ \(freestanding\)( \d+)?$/, '');   // nor does pulling one longer make it another thing
 const kinOf = t => state.types.filter(x => x === t || (kinName(x) === kinName(t) && !x.fill && x.placement !== 'wall'));
 const allOf = t => { const ids = new Set(kinOf(t).map(x => x.id)); return state.instances.filter(i => ids.has(i.typeId)); };
 const canShare = t => !!t && !t.fill && t.placement !== 'wall' && allOf(t).length > 1;

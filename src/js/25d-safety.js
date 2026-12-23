@@ -34,6 +34,7 @@ function noteHtml(i, layout) {
 function renderSafety() {
   const box = $('#safeDock');
   if (!state || !box) return;
+  if (safety.press) { safety.wait = true; return; }   // redrawn between press and release, a button would lose the click
   const traffic = trafficView(), started = traffic ? trafficDrawn() : state.instances.filter(i => i.placed).length >= 3;
   const show = started && !tut && !ui.preview;
   box.classList.toggle('hidden', !show);
@@ -47,17 +48,23 @@ function renderSafety() {
   const form = box.querySelector('form'), typed = form && form.dataset.keyForm === ui.traffic.accepting ? [form.elements.why.value, form.elements.who.value] : null;
   const not = traffic ? notChecked() : [], n = notes.length;
   const words = !n ? 'Nothing more to suggest from the drawing' : !first ? `${n} left for later` : n === 1 ? '1 suggestion' : `${n} suggestions`;
-  box.innerHTML = `<div class="shead">${icon('safety')}<b>Safety</b><span class="small muted" role="status">${words}</span>
+  const html = `<div class="shead">${icon('safety')}<b>Safety</b><span class="small muted" role="status">${words}</span>
       <button type="button" class="btn sm quiet" data-all data-key="all" aria-expanded="${safety.all}">${safety.all ? 'Show less' : n > 1 || !first && n ? 'See all' : 'More'}</button></div>` +
     (safety.all ? `<div class="sall">${notes.map(i => noteHtml(i, !traffic)).join('')}` +
       (traffic ? `<h3>Add to the plan</h3><div class="tpadds">${SAFETY_ADDS.map(([tool, kind, name]) => `<button type="button" class="btn sm" data-add="${tool}" data-kind="${kind}" data-key="add:${tool}${kind}">${icon('plus')}${name}</button>`).join('')}</div>` : '') +
       (not.length ? `<h3>Not checked by the planner</h3><ul class="small">${not.map(q => `<li>${esc(q)}</li>`).join('')}</ul>` : '') +
       (!traffic && !n ? '<p class="small muted">Check on site as well: a drawing can’t show everything.</p>' : '') + '</div>'
       : first ? noteHtml(first, !traffic) : '');
+  if (html === safety.html) return;
+  box.innerHTML = safety.html = html;
   if (typed && box.querySelector('form')) { const f = box.querySelector('form').elements; f.why.value = typed[0]; f.who.value = typed[1]; }
   if (held) (box.querySelector(`[data-key="${CSS.escape(held)}"]`) || box.querySelector('[data-key]'))?.focus({ preventScroll: true });
 }
 function wireSafety() {
+  const letGo = () => { safety.press = false; if (safety.wait) { safety.wait = false; renderSafety(); } };
+  $('#safeDock').addEventListener('pointerdown', () => (safety.press = true));
+  $('#safeDock').addEventListener('click', () => (safety.press = false), true);
+  for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, () => { if (safety.press) setTimeout(letGo); });   // after the click
   $('#safeDock').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
