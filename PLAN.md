@@ -372,7 +372,9 @@ Nobody would let it design the floor yet; all of them would use it to measure, c
 - [ ] Rows that also line up with each other, with one straight main aisle from the door, and a count of pallet positions
 - [ ] New things added to a floor with a shed go inside it, not round the yard
 - [ ] A painted shed with a gap left for its door is not seen as a room, so its things can still be moved out
-- [ ] A job stop at "any rack", or a share of the picks for each
+- [x] A job stop shared evenly over every rack (or bench, or bay), not only the nearest; the job says when it counts just one
+- [ ] A share of the picks for each rack, for fast and slow movers
+- [ ] Several searches at once on computers that can: the same warehouse floor gives answers from 476 to 732 m from one press to the next
 - [ ] The walk or drive from the door to goods in, counted; loads and trolleys weighted
 - [ ] What a walking figure assumes, beside the figure (one way, no walk back, nothing from the door)
 - [ ] Walking for each job on each option, and today's open space beside the new one

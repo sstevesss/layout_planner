@@ -852,6 +852,23 @@ function CORE() {
     for (const j of jobs) for (const [a, b] of legsOf(j.steps, j.loop)) if (a !== b) s += j.freq * ((shift.get(a) || 0) + (shift.get(b) || 0));
     return s;
   }
+  // the figures of the shares of each job, put together as one
+  function joinShares(jobs, jobOf) {
+    const by = [];
+    jobs.forEach((r, i) => (by[jobOf[i]] = by[jobOf[i]] || []).push(r));
+    return by.map(parts => {
+      if (parts.length === 1) return parts[0];
+      const odd = parts.find(r => r.empty || r.missing !== undefined);
+      if (odd) return odd;
+      const seen = new Set(), legs = parts.flatMap(r => r.legs).filter(l => !seen.has(l.join()) && seen.add(l.join())), seqs = parts.map(r => r.seq);
+      const unreach = parts.reduce((s, r) => s + r.unreach, 0);
+      if (unreach) return { seq: seqs[0], legs, unreach, bad: parts.flatMap(r => r.bad || []), parts: seqs };
+      const sum = k => parts.reduce((s, r) => s + r[k], 0), out = { seq: seqs[0], legs, unreach: 0, parts: seqs };
+      for (const k of ['cost', 'wcost', 'off', 'dang']) out[k] = sum(k) / parts.length;
+      for (const k of ['total', 'wtotal', 'offTotal', 'dangTotal']) out[k] = sum(k);
+      return out;
+    });
+  }
   // Evaluate the layout as given (for the score panel and spaghetti paths)
   function evaluate(P) {
     const ctx = makeCtx(P), n = ctx.n;
@@ -875,7 +892,7 @@ function CORE() {
       const at = ctx.standCells(n + k, []);
       if (!coversOf(ctx, wm.valid, wm.k, at).some(p => rc.comp[p] === rc.main)) lostAreas.push({ point: n + k, name: P.types[a.t].name, full: !at.length, squares: ctx.areaSquares(k) });
     });
-    return { lostAreas, ctx, wm, invalid, jobs: mj.jobs, total: mj.total, wtotal: mj.wtotal, offTotal: mj.offTotal, dangTotal: mj.dangTotal, blocked: mj.blocked,
+    return { lostAreas, ctx, wm, invalid, jobs: P.jobOf ? joinShares(mj.jobs, P.jobOf) : mj.jobs, total: mj.total, wtotal: mj.wtotal, offTotal: mj.offTotal, dangTotal: mj.dangTotal, blocked: mj.blocked,
       zoneOut: zoneOutList, rules: rules.status, rulesBroken: rules.broken, narrow: narrowCells(ctx, wm), walkNarrow: walkNarrowCells(ctx, wm),
       hasWalk: wm.hasWalk, level: wm.level, unreachable: rc.unreachable, space, pathCache: { wm, kept: mj.kept } };
   }

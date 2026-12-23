@@ -492,6 +492,7 @@ def safety_strip_in_the_layout(t):
     t.ok(p.evaluate("state.instances.filter(i=>i.placed).length>=3") and p.is_visible("#safeDock"), f"there once things are placed {keys}")
     p.evaluate("()=>{for(let k=0;k<state.grid.cells.length;k++)if(state.grid.cells[k]===3)state.grid.cells[k]=1;state.types=state.types.filter(t=>!['ext','firstaid'].includes(t.libraryKey));state.instances=state.instances.filter(i=>state.types.some(t=>t.id===i.typeId));refreshAll();}")
     t.same(p.evaluate("safetyNotes().map(n=>n.key)"), ["lay-clear", "lay-ext", "lay-aid"], "what a floor usually needs")
+    p.wait_for_selector("#safeDock [data-later='lay-clear']")   # the strip is drawn again a moment after a change
     p.click("#safeDock [data-later]")
     p.click("#safeDock [data-do='lay-ext']")
     t.same([p.is_visible("#libModal"), p.input_value("#libName")], [True, "Fire extinguisher"], "one click to the right thing in the library")

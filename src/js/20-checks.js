@@ -215,6 +215,7 @@ function prepareSearch(P, asItIs) {
     for (const [t, ids] of Object.entries(P.aliases)) P.aliases[t] = ids.filter(i => index.has(i)).map(i => index.get(i));
     for (let k = 0; k < P.openOwner.length; k++) P.openOwner[k] = index.has(P.openOwner[k]) ? index.get(P.openOwner[k]) : -1;
   }
+  spreadJobs(P, true);   // the numbers of the objects may have changed
   return P;
 }
 // What the space round an object is for, in words. Projects store 'Operator space', which must stay as it is

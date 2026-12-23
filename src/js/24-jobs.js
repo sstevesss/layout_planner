@@ -42,12 +42,12 @@ function areaMiddle(zone) {
   for (let k = 0; k < g.zones.length; k++) if (g.zones[k] === z) { x += k % g.cols + 0.5; y += Math.floor(k / g.cols) + 0.5; n++; }
   return n ? [x / n, y / n] : null;
 }
-function stopInfo(st) {
+function stopInfo(st, j) {
   const area = areaOf(st);
   if (area) return { label: area.name, color: area.color, area: true };
   const id = specificId(st), it = id && instById(id), t = it ? typeOf(it) : typeById(st);
   if (!t) return { label: 'Removed object', color: '#8a8f99', gone: true };
-  return { label: it ? nameOf(it) : 'Any ' + t.name, color: t.color, aside: it ? !it.placed : !state.instances.some(i => i.typeId === t.id && i.placed) };
+  return { label: it ? nameOf(it) : (j && sharedIn(j, st) ? 'All ' : 'Any ') + t.name, color: t.color, aside: it ? !it.placed : !state.instances.some(i => i.typeId === t.id && i.placed) };
 }
 
 /* ----- drawing the panel ----- */
@@ -84,7 +84,7 @@ function morphChildren(a, b) {
 const htmlNodes = html => { const t = document.createElement('template'); t.innerHTML = html; return t.content; };
 
 function stepChip(j, st, k) {
-  const s = stopInfo(st), on = ui.stepSel?.jobId === j.id && ui.stepSel.k === k;
+  const s = stopInfo(st, j), on = ui.stepSel?.jobId === j.id && ui.stepSel.k === k;
   return (k ? `<span class="arr" data-key="a${k}">${icon('right')}</span>` : '') +
     `<button type="button" class="chip${s.area ? ' area' : ''}${on ? ' on' : ''}${s.aside || s.gone ? ' aside' : ''}" data-key="c${k}" data-k="${k}" aria-pressed="${on}" title="Stop ${k + 1}: ${esc(s.label)}${s.area ? ', an area' : ''}${s.aside ? ', put aside' : ''}. Click to change it, or drag it" style="background:${s.color};color:${textOn(s.color)}"><span class="n">${k + 1}</span><span>${esc(s.label)}${s.aside ? ' (put aside)' : ''}</span></button>`;
 }
@@ -92,13 +92,16 @@ function stepBar(j) {
   const sel = ui.stepSel;
   if (sel?.jobId !== j.id) return '';
   const b = (a, words, ic, off, tip) => `<button type="button" class="btn sm" data-key="${a}" data-a="${a}" title="${tip}"${off ? ' aria-disabled="true"' : ''}>${ic ? icon(ic) : ''}${words}</button>`;
+  const st = j.steps[sel.k], it = specificId(st) && instById(specificId(st)), kind = it ? typeOf(it) : typeById(st), shared = sharedIn(j, st);
   return `<div class="stepbar" data-key="bar" role="group" aria-label="Stop ${sel.k + 1}">` +
     b('earlier', 'Earlier', 'left', sel.k === 0, 'Move this stop earlier (left arrow)') +
     b('later', 'Later', 'right', sel.k === j.steps.length - 1, 'Move this stop later (right arrow)') +
     b('change', 'Change', 'edit', false, 'Click a different object or area for this stop') +
     b('before', 'Add before', 'plus', false, 'Click stops on the floor to go before this one') +
     b('after', 'Add after', 'plus', false, 'Click stops on the floor to go after this one') +
-    b('remove', 'Remove', 'trash', false, 'Take this stop out (Delete)') + '</div>';
+    b('remove', 'Remove', 'trash', false, 'Take this stop out (Delete)') +
+    // always there, so that nothing moves as stops are chosen one after another
+    b('share', shared ? 'Use the nearest' : 'Share over all', 'group', !canShare(kind), shared ? 'Always go to the nearest one' : canShare(kind) ? 'Share the trips evenly over every one of these' : 'There is only one of these') + '</div>';
 }
 function addSelect(j) {
   if (!state.types.length && !state.zones.length) return '<span class="small muted" data-key="none">Add some objects first (step 2)</span>';
@@ -106,7 +109,8 @@ function addSelect(j) {
   const first = p?.mode === 'change' ? 'Change it to…' : 'Add a step…';
   return `<select data-key="add" data-a="add" aria-label="${first.slice(0, -1)} from a list" title="Or choose from a list"><option value="">${first}</option><optgroup label="Whichever is nearest">` +
     state.types.map(t => `<option value="${t.id}">Any ${esc(t.name)}</option>`).join('') +
-    '</optgroup><optgroup label="One in particular">' +
+    '</optgroup>' + (state.types.some(canShare) ? `<optgroup label="Shared evenly over all of them">${state.types.filter(canShare).map(t => `<option value="*${t.id}">All ${esc(t.name)}</option>`).join('')}</optgroup>` : '') +
+    '<optgroup label="One in particular">' +
     state.instances.map(i => `<option value="@${i.id}">${esc(nameOf(i))}${i.placed ? '' : ' (put aside)'}</option>`).join('') +
     '</optgroup>' + (state.zones.length ? `<optgroup label="Areas">${state.zones.map(z => `<option value="#${esc(z.id)}">${esc(z.name)}</option>`).join('')}</optgroup>` : '') +
     '</select>';
@@ -163,6 +167,16 @@ function jobLegs(ev, k) {
   const r = ev.jobs[k], j = state.jobs[k];
   if (ev.isDraft || !r || r.total === undefined || r.seq.length !== j.steps.length) return null;
   const n = r.seq.length, out = [];
+  if (r.parts) {   // shared stops: each leg is the average over all of them
+    const many = i => (new Set(r.parts.map(s => s[i])).size > 1 ? stopInfo(j.steps[i], j).label : nodeName(ev, r.seq[i]));
+    for (let i = 0; i < (j.loop ? n : n - 1); i++) {
+      const b = (i + 1) % n;
+      let m = 0;
+      for (const s of r.parts) if (s[i] !== s[b]) { const pts = legPath(ev, s[i], s[b]); if (!pts) return null; m += pathCells(pts); }
+      out.push({ i, from: i + 1, to: b + 1, a: many(i), b: many(b), m: m / r.parts.length * state.grid.cellSize });
+    }
+    return out;
+  }
   for (let i = 0; i < (j.loop ? n : n - 1); i++) {
     const a = r.seq[i], b = r.seq[(i + 1) % n];
     if (a === b) continue;
@@ -196,7 +210,8 @@ function updateJobDistances() {
     if (el.innerHTML !== h) el.innerHTML = h;
     const legs = jobLegs(ev, k);
     const same = [...new Set((legs || []).filter(l => l.m < 0.05).map(l => [l.a, l.b].sort().join(' and ')))];
-    const odd = card.querySelector('.jobodd'), words = same.map(p => `<div>${esc(p)} are used from the same spot, so there is nothing to walk between them.</div>`).join('');
+    const odd = card.querySelector('.jobodd'), words = same.map(p => `<div>${esc(p)} are used from the same spot, so there is nothing to walk between them.</div>`).join('') + oneOfMany(j) +
+      (ev.P.someShares?.[k] ? `<div>Worked out from ${ev.P.someShares[k][0]} of the ${ev.P.someShares[k][1].toLocaleString()} ways to go, chosen evenly.</div>` : '');
     if (odd.innerHTML !== words) odd.innerHTML = words;
     const d = card.querySelector('.legs');
     d.classList.toggle('hidden', !legs || !legs.length);
@@ -218,8 +233,12 @@ function drawFollow(j, ev) {
   const seq = r && r.seq && !ev.isDraft && r.seq.length === j.steps.length ? r.seq : null;
   const legs = [];
   if (seq) for (let i = 0; i < (j.loop ? seq.length : seq.length - 1); i++) {
-    const a = seq[i], b = seq[(i + 1) % seq.length], pts = a !== b && legPath(ev, a, b);
-    if (pts) legs.push({ i, pts: pts.map(([x, y]) => [x * px, y * px]) });
+    const had = new Set();
+    (r.parts || [seq]).forEach((s, p) => {
+      const a = s[i], b = s[(i + 1) % s.length], pts = a !== b && !had.has(a + '-' + b) && legPath(ev, a, b);
+      had.add(a + '-' + b);
+      if (pts) legs.push({ i, p, pts: pts.map(([x, y]) => [x * px, y * px]) });
+    });
   }
   g.save();
   g.lineJoin = g.lineCap = 'round'; g.setLineDash([]);
@@ -248,9 +267,10 @@ function drawFollow(j, ev) {
     }
     g.globalAlpha = 1;
   }
-  j.steps.forEach((st, i) => {
+  const stops = j.steps.flatMap((st, i) => (seq && r.parts && new Set(r.parts.map(s => s[i])).size > 1 ? r.parts.map((s, p) => [st, i, p, s]).filter((x, q, l) => l.findIndex(y => y[3][i] === x[3][i]) === q) : [[st, i, -1, seq]]));
+  stops.forEach(([st, i, p, seq]) => {
     // where the person stands: the end of a leg. Without a measured line, the middle of the object
-    const out = legs.find(l => l.i === i), into = legs.find(l => (l.i + 1) % j.steps.length === i);
+    const out = legs.find(l => l.i === i && (p < 0 || l.p === p)), into = legs.find(l => (l.i + 1) % j.steps.length === i && (p < 0 || l.p === p));
     let at = out ? out.pts[0] : into ? into.pts[into.pts.length - 1] : null, stand = !!at;
     if (!at && areaOf(st)) {
       const mid = areaMiddle(areaOf(st));
@@ -264,7 +284,7 @@ function drawFollow(j, ev) {
       at = [(it.x + ro.w / 2) * px, (it.y + ro.h / 2) * px];
     }
     const m = marks.find(m => Math.hypot(m.at[0] - at[0], m.at[1] - at[1]) < px * 0.6);
-    if (m) m.nums.push(i + 1);
+    if (m) { if (!m.nums.includes(i + 1)) m.nums.push(i + 1); }
     else marks.push({ at, stand, nums: [i + 1] });
   });
   g.font = '700 12px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -310,10 +330,12 @@ function endPicking() {
 const insertAt = (j, p) => Math.max(0, Math.min(j.steps.length, p.mode === 'change' ? p.at : j.steps.length - p.tail));
 // One stop, clicked or chosen from the list, goes in where picking is. `done`: this change's undo step is taken
 function takeStop(j, step, done) {
+  const all = step.startsWith('*') && typeById(step.slice(1)) ? step.slice(1) : null;   // chosen from the list as "All …"
+  if (all) step = all;
   const p = ui.picking?.jobId === j.id ? ui.picking : null;
   const at = p ? insertAt(j, p) : j.steps.length;
   if (p?.mode === 'change') {
-    if (j.steps[at] !== step) { if (!done) pushUndo(); j.steps[at] = step; }
+    if (j.steps[at] !== step || all) { if (!done) pushUndo(); j.steps[at] = step; }
     ui.picking = null; cv.style.cursor = 'default';
     ui.stepSel = { jobId: j.id, k: at };
     updateSelTools();
@@ -322,6 +344,8 @@ function takeStop(j, step, done) {
     if (!done) pushUndo();
     j.steps.splice(at, 0, step);
   }
+  if (all) j.spread = [...new Set((j.spread || []).concat(all))];
+  else if (j.spread && typeById(step)) { j.spread = j.spread.filter(x => x !== step); if (!j.spread.length) delete j.spread; }
   if (!done) refreshJobs();
 }
 function pickStop(c) {
@@ -566,6 +590,7 @@ function wireJobs() {
       refreshJobs();
     } else if (a === 'earlier') moveStep(j, k, k - 1);
     else if (a === 'later') moveStep(j, k, k + 1);
+    else if (a === 'share') shareStop(j, b.dataset.k !== undefined ? +b.dataset.k : k);
     else if (a === 'remove') removeStep(j, k);
     else if (a === 'change') startPicking(j, 'change', k);
     else if (a === 'before') startPicking(j, 'add', k);

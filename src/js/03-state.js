@@ -189,7 +189,7 @@ function buildP(posMap) {
       })
       .filter(i => i >= 0),
   }));
-  return P;
+  return spreadJobs(P, false);
 }
 
 // Unplace anything no longer valid. Returns number unplaced.

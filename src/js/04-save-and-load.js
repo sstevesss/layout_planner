@@ -130,6 +130,8 @@ function deserialize(o) {
     if (raw.freq === 0) j.freq = 0;   // "never" stays never
     const often = cleanOften(raw.often, j.freq);
     if (often) j.often = often;
+    const spread = cleanSpread(raw.spread, raw.steps || [], s.types);
+    if (spread) j.spread = spread;
     j.steps = (refs[k] || j.steps).filter(st =>
       areaId(st, s.types) !== null ? s.zones.some(z => z.id === areaId(st, s.types))
         : specificId(st) ? s.instances.some(i => i.id === specificId(st)) : s.types.some(t => t.id === st),

@@ -331,3 +331,74 @@ def tryouts_racks_back_to_back(t):
     t.ok(p.evaluate("""()=>{const its=itemsFor(resultMap(0),false),racks=its.filter(o=>o.t.id==='rk'),on=new Set(its.flatMap(o=>o.ro.cells.map(([x,y])=>(o.x+x)+','+(o.y+y))));
       return racks.every(o=>aisleOf(o.ro,facing(o.t,o.ro),walkK()).every(([x,y])=>!on.has((o.x+x)+','+(o.y+y))));}"""), "with an aisle in front of each")
     t.same(p.errors, [], "no errors")
+
+
+def near(t, got, want, by, what):
+    t.ok(abs(got - want) <= by, f"{what}: {got} and {want}")
+
+
+@check
+def tryouts_shared_stop(t):
+    """The business tester's saving rested on one rack: "Any racking" is only ever the nearest."""
+    p = t.page()
+    p.evaluate(FLOOR % "20,12")
+    p.evaluate("""()=>{add('bench',2,1,1,'wb');add('rack',3,1,3,'rk');typeById('rk').wall=[];const at={wb:[[4,4]],rk:[[10,4],[20,10],[30,18]]},n={};
+      for(const i of state.instances){const [x,y]=at[i.typeId][n[i.typeId]=(n[i.typeId]??-1)+1];Object.assign(i,{x,y,r:0,placed:true});}
+      state.jobs=[{id:'j',name:'Pick',color:'#2563eb',freq:30,loop:false,visible:true,steps:['wb','rk']}];refreshAll();evalNow();goStep(4);if(dlgOpen())dlgDone(false);}""")
+    total = "()=>{evalNow();return ui.currentTotal;}"
+    t.ok(p.evaluate("buildP().jobOf===undefined"), "a job with nothing shared is measured as it always was")
+    nearest = p.evaluate(total)
+    each = p.evaluate("""()=>{const j=state.jobs[0],out=[];for(const i of state.instances.filter(i=>i.typeId==='rk')){j.steps=['wb','@'+i.id];evalNow();out.push(ui.currentTotal);}j.steps=['wb','rk'];evalNow();return out;}""")
+    near(t, nearest, min(each), 0.01, "nearest is the shortest of the three")
+    t.ok("nearest" in p.inner_text(".jobodd"), "the job says it only counts the nearest")
+    p.click(".jobodd [data-a=share]")
+    shared = p.evaluate(total)
+    near(t, shared, sum(each) / 3, 0.01, "shared evenly is the average of going to each")
+    t.ok("All" in p.inner_text(".chip[data-k='1']"), "the stop is called All")
+    legs = p.evaluate("jobLegs(ui.lastEval,0).reduce((s,l)=>s+l.m,0)*30/state.grid.cellSize")
+    near(t, legs, shared, shared * 0.02, "leg by leg adds up to it")
+    saved = p.evaluate("JSON.stringify(serializeProject())")
+    p.evaluate("s=>{showState(deserialize(JSON.parse(s)),true);goStep(4);if(dlgOpen())dlgDone(false);}", saved)
+    near(t, p.evaluate(total), shared, 0.01, "kept when saved and opened again")
+    # one rack put aside: shared over the two that are left
+    p.evaluate("()=>{state.instances.filter(i=>i.typeId==='rk')[2].placed=false;refreshAll();}")
+    near(t, p.evaluate(total), sum(each[:2]) / 2, 0.01, "a rack put aside is not counted")
+    p.evaluate("()=>{state.instances.filter(i=>i.typeId==='rk')[2].placed=true;refreshAll();}")
+    p.click(".chip[data-k='1']")
+    p.click(".stepbar [data-a=share]")
+    near(t, p.evaluate(total), nearest, 0.01, "and back to the nearest")
+    p.evaluate("undo()")
+    near(t, p.evaluate(total), shared, 0.01, "undo")
+    p.select_option("#jobs select[data-a=add]", "*rk")
+    t.same(p.evaluate("[state.jobs[0].steps,state.jobs[0].spread]"), [["wb", "rk", "rk"], ["rk"]], "chosen from the list")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def tryouts_shared_stop_in_a_search(t):
+    p = t.page()
+    p.evaluate(FLOOR % "20,12")
+    p.evaluate("""()=>{add('bench',2,1,1,'wb');add('shelf',2,.5,1,'sh');add('rack',3,1,4,'rk');for(const id of ['rk','sh'])typeById(id).wall=[];let n=0;
+      for(const i of state.instances){const [x,y]=[[4,4],[36,4],[10,4],[20,10],[30,18],[6,20]][n++];Object.assign(i,{x,y,r:0,placed:true});}
+      state.instances[5].placed=false;state.jobs=[{id:'a',name:'Pick',color:'#2563eb',freq:30,loop:true,visible:true,steps:['wb','rk'],spread:['rk']},{id:'b',name:'Other',color:'#dc2626',freq:5,visible:true,steps:['wb','sh']}];refreshAll();evalNow();goStep(5);}""")
+    for few in (0, 2):
+        p.evaluate("n=>{ui.mayMove=n;}", few)
+        search(p)
+        got = p.evaluate("ui.results.list.map((r,k)=>[r.cost,evalFor(resultMap(k)).total,evalFor(resultMap(k)).jobs.length])")
+        t.ok(got and all(abs(a - b) < 0.05 and n == 2 for a, b, n in got), f"the option's figure is the measured one, with a rack that was waiting: {got}")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def tryouts_shared_stop_many(t):
+    """More ways to go than are worth measuring: every object still counts, evenly, and the card says so."""
+    p = t.page()
+    p.evaluate(FLOOR % "40,30")
+    p.evaluate("""()=>{add('rack',2,1,30,'rk');add('bench',1,1,20,'wb');for(const id of ['rk','wb'])typeById(id).wall=[];let r=0,b=0;
+      for(const i of state.instances)Object.assign(i,i.typeId==='rk'?{x:4+(r%10)*6,y:6+Math.floor(r++/10)*6,r:0,placed:true}:{x:4+(b%10)*6,y:30+Math.floor(b++/10)*6,r:0,placed:true});
+      state.jobs=[{id:'j',name:'Pick',color:'#2563eb',freq:30,visible:true,steps:['rk','wb'],spread:['rk','wb']}];refreshAll();evalNow();goStep(4);if(dlgOpen())dlgDone(false);}""")
+    got = p.evaluate("""()=>{const P=buildP(),n=[{},{}];P.jobs.forEach(j=>j.steps.forEach((s,i)=>n[i][s]=(n[i][s]||0)+1));
+      return [P.jobs.length,Object.keys(n[0]).length,Object.keys(n[1]).length,new Set(Object.values(n[0])).size,new Set(Object.values(n[1])).size,Math.round(P.jobs.reduce((s,j)=>s+j.freq,0)),new Set(P.jobs.map(j=>j.steps.join())).size];}""")
+    t.same(got, [240, 30, 20, 1, 1, 30, 240], "240 different ways, all 30 racks and 20 benches used equally, the same trips in all")
+    t.ok("240 of the 600 ways" in p.inner_text(".jobodd"), "the card says it")
+    t.same(p.errors, [], "no errors")

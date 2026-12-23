@@ -130,7 +130,7 @@ function contentParts(p) {
     floor: [{ one: p.g }, { one: p.f }, { one: p.z }, { one: p.zones }, { one: [p.settings.aisle, p.settings.diagonal, p.settings.walkwayLevel] }],
     types: byId(p.types).map(({ qty, ...t }) => t),
     instances: byId(p.instances).map(({ pinned, ...i }) => i),
-    jobs: byId(p.jobs).map(j => ({ id: j.id, name: j.name, steps: j.steps, freq: j.freq, loop: !!j.loop })),
+    jobs: byId(p.jobs).map(j => ({ id: j.id, name: j.name, steps: j.steps, freq: j.freq, loop: !!j.loop, ...(j.spread ? { spread: j.spread } : {}) })),
     rules: byId(p.rules)
   };
 }
