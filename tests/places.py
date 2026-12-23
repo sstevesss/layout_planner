@@ -364,3 +364,20 @@ def places_trail_and_going_up(t):
     t.same(at(), None, "one outside goes up")
     p.mouse.click(*mid, button="middle")
     t.same([at(), p.errors], [None, []], "on the site a click of the wheel changes nothing")
+
+
+@check
+def places_double_click_goes_in_and_stays(t):
+    """One double-click anywhere on a building goes in, and is not taken for one outside the walls as well"""
+    p = t.page()
+    p.evaluate(SITE)
+    p.evaluate("()=>{fullTraffic(state.traffic).areas.push({...state.traffic.areas.find(a=>a.id==='shed'),id:'store',name:'Store',x:70,y:20,w:7,h:8});goTraffic(3);setTool('select');}")
+    for area in ("store", "shed"):
+        for fx, fy in ((0.1, 0.1), (0.5, 0.5), (0.9, 0.5), (0.9, 0.9), (0.1, 0.9)):
+            p.evaluate("()=>{endZoom();if(site.at)backToSite();endZoom();setTool('select');fitZoom();}")
+            p.wait_for_timeout(60)
+            x, y = p.evaluate("([id,fx,fy])=>{const a=areaOnSite(id),r=cv.getBoundingClientRect();return [r.left+(a.x+a.w*fx)*ui.px,r.top+(a.y+a.h*fy)*ui.px]}", [area, fx, fy])
+            p.mouse.dblclick(x, y)
+            p.wait_for_timeout(60)
+            t.same(p.evaluate("site.at&&site.at.area"), area, f"{area}, {fx} across and {fy} down")
+    t.same(p.errors, [], "no errors")

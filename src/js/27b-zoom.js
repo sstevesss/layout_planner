@@ -152,7 +152,7 @@ function wireZoom() {
     const p = cellAt(e);
     if (ui.mode === 'arrange' && state.instances.some(i => i.placed && cellsOf(i).some(([x, y]) => x === p.x && y === p.y))) return;
     const a = trafficNow().areas.filter(b => goesIn(b) && inArea(b, p.x, p.y)).sort((b, c) => b.w * b.h - c.w * c.h)[0];
-    if (a) { ui.traffic.drag = null; openPlace(a.id); }
+    if (a) { e.preventDefault(); ui.traffic.drag = null; openPlace(a.id); }   // prevented: the same click is not one outside the walls as well
   });
   // and one outside the walls goes back up to the site
   $('#canvasWrap').addEventListener('dblclick', e => {
