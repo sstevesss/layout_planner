@@ -81,6 +81,15 @@ function drawShape(t, ro, x, y, o = {}) {
   }
   g.stroke();
   g.setLineDash([]);
+  if (t.libraryKey === 'stairs') {   // treads across the way you walk
+    const long = ro.h >= ro.w, n = Math.max(2, Math.round((long ? ro.h : ro.w) * px / 7));
+    g.lineWidth = 1; g.beginPath();
+    for (let k = 1; k < n; k++) {
+      if (long) { const Y = (y + ro.h * k / n) * px; g.moveTo(x * px, Y); g.lineTo((x + ro.w) * px, Y); }
+      else { const X = (x + ro.w * k / n) * px; g.moveTo(X, y * px); g.lineTo(X, (y + ro.h) * px); }
+    }
+    g.stroke();
+  }
   if (ro.wallEdges.length) {
     g.strokeStyle = '#111827'; g.lineWidth = Math.max(3, px * 0.3);
     g.beginPath();

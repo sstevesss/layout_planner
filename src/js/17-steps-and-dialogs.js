@@ -46,6 +46,7 @@ function goStep(n) {
   $('#stepTitle').textContent = s.name;
   $('#stepIntro').innerHTML = s.intro;
   $$('aside.left [data-steps]').forEach(el => el.classList.toggle('hidden', !el.dataset.steps.split(',').includes(String(n))));
+  renderPlaceSwitches();   // Draw a building belongs to the site's first step
   $('#navBack').innerHTML = icon('left') + 'Back';
   if (n !== 1) { if (ui.bgTool) setBgTool(null); if (ui.mode === 'paint') setMode('arrange'); }
   $('.pbody').scrollTop = 0;

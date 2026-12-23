@@ -246,7 +246,7 @@ How it would work:
 Order of work:
 - [x] Saving: a site that holds places, with old projects opening unchanged
 - [x] Zoom into a place and back out, with roofs and the inside switched on and off (to tune: how much of the outside shows round a place)
-- [ ] Storeys, joined by stairs, lifts and ramps
+- [x] Storeys, joined by stairs, lifts and ramps (still to do: ones that stop part way up, and jobs that go between storeys)
 - [ ] Doors and gates shared by both levels
 - [ ] Routes and walking that carry on through a door, with trips counted across both
 - [ ] Example: a site with a yard, a workshop and a warehouse
@@ -325,6 +325,24 @@ Choose from these after people have used Phase 3:
 - Cost or time saved per year, from walking distance.
 - A 5S audit checklist and action list attached to the layout.
 - Finer positioning than the grid allows.
+
+### Try-outs, round 1 (four newcomers: supervisor, business owner, lean specialist, older layperson)
+
+After every three or four medium or bigger changes, four fresh testers use the planner with no help. What round 1 led to:
+
+- [x] Racking can stand away from a wall, with one click
+- [x] A service bay in the library, with its way in kept clear
+- [x] Turning an object beside a wall keeps it on the floor
+- [x] A layout saved before the jobs were entered is measured with them
+- [x] "Draw a building" on the site's first step; double-click to end a route stays on the site; typing in a number box replaces the number; the Auto goal note keeps up; "Same walking" in place of 0%
+- [ ] **Improve: suggestions people would believe** (three of the four did not trust "Anything may move"). Working gaps between machines, bays reached from a door, space for goods in and out, near and apart. Lead with "at most 2 things", which they did trust. Do not boast about 0 m: say the things are used from the same spot. Comes before new aims in 2f
+- [ ] An option that adds objects says so first ("adds 4 racks")
+- [ ] A result line on the sheet even when it is a rough draft, and what was assumed
+- [ ] "That is fine here" for a layout problem, such as a vehicle parked behind its own door
+- [ ] "Can't be reached" names what is in the way
+- [ ] Walking as minutes, with a speed people set; capacity and cost for a business case
+- [ ] Words under the small pictures above the floor, and larger small print on the sheet
+- [ ] More heavy equipment in the library; Building higher in the list of kinds
 
 ## Not planned
 Accounts, a server, live collaboration and 3D. They would end the "one file, works offline" advantage.

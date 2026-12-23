@@ -196,3 +196,52 @@ def places_roofs_and_insides(t):
     p.click("#optRoofs")
     t.ok(p.evaluate(see) != inside, "the picture keeps up with changes made inside")
     t.same(p.errors, [], "no errors")
+
+
+STAIRS = """()=>{pushUndo();const t=libType(LIBRARY.find(p=>p.key==='stairs'),1,4,1,'Stairs');t.id='st';state.types.push(t);syncInstances(t,false);
+  Object.assign(state.instances.find(i=>i.typeId==='st'),{x:20,y:10,placed:true,pinned:true});refreshAll();}"""
+
+
+@check
+def places_storeys(t):
+    p = t.page()
+    p.evaluate(SITE)
+    p.evaluate("()=>{openPlace('bay');endZoom();}")
+    t.ok(not p.is_visible("#storeyAdd"), "a bay has no storeys")
+    p.evaluate("()=>{backToSite();openPlace('shed');endZoom();}")
+    p.evaluate(BENCH)
+    p.evaluate(STAIRS)
+    t.ok(p.is_visible("#storeyAdd") and not p.is_visible("#storeySeg"), "one storey: only the button to add another")
+    p.click("#storeyAdd")
+    t.same(p.evaluate("[...document.querySelectorAll('#storeySeg button')].map(b=>b.textContent+(b.classList.contains('on')?'*':''))"), ["Ground", "Level 1*"], "the new storey is open")
+    has = "()=>state.instances.map(i=>[i.typeId,i.x,i.y,i.placed])"
+    t.same(p.evaluate(has), [["st", 20, 10, True]], "the stairs come up, the bench does not")
+    # moved upstairs, they move downstairs
+    p.evaluate("()=>{pushUndo();state.instances[0].x=30;refreshAll();}")
+    p.keyboard.press("PageDown")
+    t.same(p.evaluate(has), [["bench", 8, 8, True], ["st", 30, 10, True]], "Page Down goes down, and the stairs moved there too")
+    # saved and opened again
+    whole = p.evaluate(WHOLE)
+    p.evaluate("o=>showState(deserialize(JSON.parse(o)),true)", whole)
+    t.same(p.evaluate("()=>{const f=state.places?.[0]||placeOf('shed');return placeOf('shed').storeys.map(f=>f.name)}"), ["Ground", "Level 1"], "both storeys are kept in the file")
+    p.evaluate("()=>{if(!site.at)openPlace('shed');endZoom();}")
+    # taken away on one, gone from the other, with any job step that went there
+    p.evaluate("()=>{const f=placeOf('shed').storeys[1].s;f.jobs.push({id:'j',name:'Up',color:'#123456',freq:1,steps:['st']});pushUndo();dropType(state,'st');refreshAll();stepStorey(1);}")
+    t.same(p.evaluate("()=>[state.types.length,state.jobs[0].steps.length]"), [0, 0], "stairs taken away go from every storey")
+    p.click("#storeyDrop")
+    p.click("#dlgOk")
+    p.wait_for_function("placeOf('shed').storeys.length===1")
+    t.same(p.evaluate(has), [["bench", 8, 8, True]], "removing a storey goes down to the one below")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def places_storeys_with_other_squares(t):
+    p = t.page()
+    p.evaluate(SITE)
+    p.evaluate("()=>{openPlace('shed');endZoom();}")
+    p.evaluate(STAIRS)
+    # the upper storey is drawn on 1 m squares, with a wider strip outside
+    p.evaluate("()=>{addStorey();endZoom();stepStorey(-1);endZoom();const f=placeOf('shed').storeys[1];f.s.grid=makeRectArea(28,18,1,3,true);f.ox=f.oy=3;stepStorey(1);endZoom();}")
+    ground = [(20 * 0.5 - 2), (10 * 0.5 - 2)]
+    t.same(p.evaluate("()=>{const i=state.instances[0],f=storeyAt(site.at);return [i.x-f.ox,i.y-f.oy,typeOf(i).cells.length]}"), [ground[0], ground[1], 4], "same spot in the building, sized on its own squares")

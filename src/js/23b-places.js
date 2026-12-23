@@ -64,6 +64,7 @@ function goFloor(at) {
   if (ui.bgTool) setBgTool(null);
   if (ui.preview) exitPreview(true);
   const root = siteState(), { name, settings } = state, s = to.s, pic = at ? site.pic || keepSitePicture() : null;
+  shareJoiners(site.at);
   forgetPictures(storeyAt(site.at));   // it may have changed while it was open
   root.name = s.name = name;
   s.settings.uiMode = settings.uiMode;
@@ -114,11 +115,15 @@ function renderPlaceBar() {
   const a = site.at && areaOnSite(site.at.area), el = $('#placeBar');
   el.classList.toggle('hidden', !a);
   if (a) $('#placeWhere').textContent = placeName(a);
+  renderStoreys(a);
   fitHeader();
 }
 // the View switches for roofs and insides, once there is something on the site they would change
 function renderPlaceSwitches() {
+  $('#btnDrawBuilding').classList.toggle('hidden', !!site.at || ui.view !== 'traffic');
   const some = !site.at && fullTraffic(state.traffic).areas.some(b => b.kind === 'building' || placeOf(b.id));
   $$('#btnView ~ .dd .places').forEach(x => x.classList.toggle('hidden', !some));
 }
-function wirePlaces() { $('#placeBack').onclick = backToSite; }
+function wirePlaces() {
+  $('#btnDrawBuilding').onclick = () => { goTraffic(3); ui.traffic.area = 'building'; setTool('area'); };
+  $('#placeBack').onclick = backToSite; wireStoreys(); }

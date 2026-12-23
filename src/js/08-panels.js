@@ -181,9 +181,40 @@ function renderStatsBase() {
   $$('#warns [data-w]').forEach(d => d.onclick = () => focusObjects(wIds[+d.dataset.w]));
   updateStrip(ev, measurable, placed, total, w.length);
 }
+// Racking and the like can stand away from a wall. One click says so, for the ones that do
+const ON_WALLS = ['ext', 'firstaid', 'sink'];   // these really do need one
+function offerFreestanding(issues) {
+  const ids = [...new Set(issues.filter(i => i.code === 'wall-side').flatMap(i => i.ids))].filter(id => { const t = typeOf(instById(id)); return t.placement !== 'attached' && !ON_WALLS.includes(t.libraryKey); });
+  if (!ids.length) return;
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'btn sm'; b.id = 'standFree';
+  b.textContent = ids.length > 1 ? `These ${ids.length} stand on their own, not against a wall` : `${nameOf(instById(ids[0]))} stands on its own, not against a wall`;
+  b.onclick = () => standFree(ids);
+  $('#warns').append(b);
+}
+function standFree(ids) {
+  pushUndo();
+  const byType = new Map();
+  ids.map(instById).filter(Boolean).forEach(i => byType.set(i.typeId, (byType.get(i.typeId) || []).concat(i)));
+  for (const [id, its] of byType) {
+    let t = typeById(id);
+    if (its.length < state.instances.filter(i => i.typeId === id).length) {   // the others stay against their walls
+      const old = t;
+      t = { ...clone(old), id: uid(), qty: its.length, fill: false, name: uniqueName(old.name + ' (freestanding)'), rev: 0 };
+      old.qty -= its.length;
+      state.types.push(t);
+      its.forEach(i => (i.typeId = t.id));
+    }
+    t.wall = [];
+    t.rev = (t.rev || 0) + 1;
+  }
+  refreshAll();
+  toast('Done. Better layouts may stand it anywhere now');
+}
 function renderStats() {
   renderStatsBase();
   const issues = checkLayout(ui.preview?.map || null);
+  if (!ui.preview) offerFreestanding(issues);
   // warnings alone count as things to fix, but the figures stay
   const far = brokenRules(ui.preview?.map || null).length;   // placement rules not met are things to fix too
   if (!errorsOf(issues).length) { if (issues.length + far) setCheckButton(issues.length + far + cantReach(ui.lastEval), 0); }

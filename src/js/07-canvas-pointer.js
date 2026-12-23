@@ -224,6 +224,13 @@ function dropPlacing() {
   if (p.wallOnly && state.instances.some(i => i.typeId === p.typeId && !i.placed)) placeInWall(p.typeId);
 }
 function stopPlacing() { ui.placing = null; cv.style.cursor = ui.mode === 'paint' ? 'crosshair' : 'default'; updateSelTools(); render(); }
+// the nearest place it may stand with turn r, no further off than its own length
+function nearbySpot(it, at, r) {
+  const ro = getRots(typeOf(it))[r], far = Math.max(ro.w, ro.h), spots = [];
+  for (let dy = -far; dy <= far; dy++) for (let dx = -far; dx <= far; dx++) spots.push([dx * dx + dy * dy, dx, dy]);
+  const s = spots.sort((a, b) => a[0] - b[0]).find(([, dx, dy]) => canPlace(it.id, at.x + dx, at.y + dy, r));
+  return s ? { x: at.x + s[1], y: at.y + s[2] } : null;
+}
 function rotateSelected() {
   const items = selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean);
   if (!items.length) return;
@@ -232,7 +239,9 @@ function rotateSelected() {
     const nr = (it.r + 1) % getRots(typeOf(it)).length;
     if (nr === it.r || (it.placed && !fitsDrawing(it, nr))) continue;
     // a turn near the edge slides the object back onto the drawing
-    const at = it.placed ? onDrawing(it, it.x, it.y, nr) : { x: it.x, y: it.y };
+    let at = it.placed ? onDrawing(it, it.x, it.y, nr) : { x: it.x, y: it.y };
+    // it was fine where it stood: move it over just enough that turning does not push it into a wall or another object
+    if (it.placed && items.length === 1 && !(typeOf(it).wall || []).length && !byHand(it) && !canPlace(it.id, at.x, at.y, nr) && canPlace(it.id, it.x, it.y, it.r)) at = nearbySpot(it, at, nr) || at;
     if (!state.settings.strictDrops || canPlace(it.id, at.x, at.y, nr)) turns.push([it, { ...at, r: nr }]);
   }
   if (!turns.length) return;

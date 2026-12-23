@@ -86,8 +86,14 @@ function openedFor(sn) {
     // shapes are remembered by a type's id and rev: these must not be taken for the current ones
     ++keptNo;
     s.types.forEach((t, k) => (t.rev = `kept${keptNo}.${k}`));
-    o = { state: s };
+    o = { state: s, noJobs: !s.jobs.length };
     opened.set(sn.kept, o);
+  }
+  // kept before there were any jobs: measured with the ones there are now, wherever it has the same objects
+  if (o.noJobs && !inside) {
+    const has = new Set(o.state.types.map(t => t.id).concat(o.state.instances.map(i => i.id)));
+    const lent = state.jobs.filter(j => j.steps.every(x => has.has(specificId(x) || x))), key = JSON.stringify(lent);
+    if (o.lent !== key) { o.lent = key; o.state.jobs = JSON.parse(key); o.figures = null; }
   }
   return o;
 }

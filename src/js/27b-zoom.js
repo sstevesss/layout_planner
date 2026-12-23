@@ -119,6 +119,23 @@ function zoomWhile(a, f, change) {
   step();
   return true;
 }
+// from one storey to the next: the old one fades off the new
+function fadeWhile(change) {
+  endZoom();
+  if (stillPlease() || document.hidden) return change();
+  const from = floorShot(), was = $('#canvasWrap').getBoundingClientRect();
+  if (!change()) return false;
+  const c = from.c, box = document.createElement('div'), run = { c: box };
+  box.id = 'zoomOver';
+  box.setAttribute('aria-hidden', 'true');
+  Object.assign(box.style, { left: was.left + 'px', top: was.top + 'px', width: was.width + 'px', height: was.height + 'px' });
+  Object.assign(c.style, { left: from.r.left - was.left + 'px', top: from.r.top - was.top + 'px', width: from.r.width + 'px', height: from.r.height + 'px' });
+  box.appendChild(c);
+  document.body.appendChild(box);
+  zooming = run;
+  box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-out', fill: 'forwards' }).onfinish = () => { if (zooming === run) endZoom(); };
+  return true;
+}
 function endZoom() {
   if (zooming) zooming.c.remove();
   zooming = null;
@@ -127,7 +144,7 @@ function wireZoom() {
   for (const [id, key] of [['optRoofs', 'showRoofs'], ['optInside', 'showInside']]) $('#' + id).onchange = e => { ui[key] = e.target.checked; render(); };
   // a double click goes into a building, or any other place that already has an inside
   cv.addEventListener('dblclick', e => {
-    if (site.at || ui.preview || ui.picking || ui.placing || ui.bgTool || !['arrange', 'traffic'].includes(ui.mode) || (ui.mode === 'traffic' && ui.traffic.tool !== 'select')) return;
+    if (e.defaultPrevented || site.at || ui.preview || ui.picking || ui.placing || ui.bgTool || !['arrange', 'traffic'].includes(ui.mode) || (ui.mode === 'traffic' && ui.traffic.tool !== 'select')) return;
     const p = cellAt(e);
     if (ui.mode === 'arrange' && state.instances.some(i => i.placed && cellsOf(i).some(([x, y]) => x === p.x && y === p.y))) return;
     const a = trafficNow().areas.filter(b => canOpen(b) && inArea(b, p.x, p.y) && (b.kind === 'building' || placeOf(b.id))).sort((b, c) => b.w * b.h - c.w * c.h)[0];

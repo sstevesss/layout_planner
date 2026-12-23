@@ -121,8 +121,10 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 #previewBanner.part{background:var(--warnbg);border-color:var(--warnline)}
 #persistent .row{margin-top:8px}#persistent .btn{color:var(--ink)}#persistent p{margin:0 0 6px}
 #previewBanner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 9px 8px 16px;border-radius:14px;background:var(--plate);border:1px solid var(--on)}
-#zoomOver{position:fixed;z-index:30;border-radius:16px}
-#placeBar{display:flex;align-items:center;gap:10px;padding:5px 12px 5px 6px;border-radius:14px;background:var(--plate);border:1px solid var(--line)}
+#zoomOver{position:fixed;z-index:30;border-radius:16px;overflow:hidden}#zoomOver canvas{position:absolute}
+#storeyBits{display:flex;align-items:center;gap:6px;margin-left:auto;min-width:0}#storeySeg{overflow-x:auto;min-width:0}
+#placeWhere{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#placeBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:5px 12px 5px 6px;border-radius:14px;background:var(--plate);border:1px solid var(--line)}
 /* it takes the toolbar's place, so the floor keeps its size */
 #previewBanner:not(.hidden){min-height:50px}#previewBanner:not(.hidden)+#toolbar{display:none}
 /* the project was changed in another tab: in the toolbar's place until you choose */
@@ -415,6 +417,7 @@ body.traffic #selTools .b span{display:inline}
       <h2>Floor <button class="btn sm primary" id="btnNewArea2">From measurements…</button></h2>
       <div class="small muted" id="areaInfo"></div>
       <div class="btnrow" style="margin-top:9px"><button class="btn" id="btnAddDoor" type="button">Add a door</button><button class="btn" id="btnAddWindow" type="button">Add a window</button></div>
+      <button class="btn big hidden" id="btnDrawBuilding" type="button" style="margin-top:7px"><svg class="ic"><use href="#i-plus"/></svg>Draw a building</button>
       <div class="sub">Doors and windows are objects set into the wall, so don’t paint them.</div>
       <div class="label">Paint with</div>
       <div class="paints" id="paintTypes">
@@ -639,7 +642,7 @@ body.traffic #selTools .b span{display:inline}
     <div id="pickBar" class="hidden"><span id="pickText" role="status"></span><div class="spacer"></div><button class="btn" id="pickArea" type="button" aria-pressed="false" title="Drag a box where the work is, and use it as the stop"><svg class="ic"><use href="#i-plus"/></svg>New work area</button><button class="btn" id="pickUndo" type="button">Undo last</button><button class="btn primary" id="pickDone" type="button">Done</button></div>
     <div id="tabBar" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="tabText"></span><div class="spacer"></div><button class="btn" id="tabUse" type="button">Use that version</button><button class="btn primary" id="tabCopy" type="button">Keep mine as a copy</button></div>
     <div id="placeNote" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="placeNoteText"></span><div class="spacer"></div><button class="btn sm" id="placeRoom" type="button" title="Move one or two other things so it fits. Undo puts them back">Make room</button><button class="btn sm" id="placeByHand" type="button">Place it by hand</button><button class="iconbtn" id="placeNoteClose" type="button" aria-label="Close this note" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-    <div id="placeBar" class="hidden"><button class="btn" id="placeBack" type="button" title="Back to the site (Esc)"><svg class="ic"><use href="#i-left"/></svg>Back to the site</button><b id="placeWhere"></b></div>
+    <div id="placeBar" class="hidden"><button class="btn" id="placeBack" type="button" title="Back to the site (Esc)"><svg class="ic"><use href="#i-left"/></svg>Back to the site</button><b id="placeWhere"></b><div id="storeyBits"><div class="seg" id="storeySeg" role="group" aria-label="Storeys, lowest first" title="Page Up and Page Down go up and down"></div><button class="btn icon" id="storeyName" type="button" title="Rename this storey" aria-label="Rename this storey"><svg class="ic"><use href="#i-edit"/></svg></button><button class="btn icon" id="storeyDrop" type="button" title="Remove this storey" aria-label="Remove this storey"><svg class="ic"><use href="#i-trash"/></svg></button><button class="btn" id="storeyAdd" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add a storey</button></div></div>
     <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button><div id="pvChanges" tabindex="0" role="region" aria-label="Changed since this layout was saved"></div></div>
     <div id="toolbar" class="plate">
       <div class="seg" id="modeSeg"><button data-mode="arrange" type="button" title="Select, drag and turn objects"><svg class="ic"><use href="#i-move"/></svg><span>Move objects</span></button><button data-mode="paint" type="button" title="Paint floor, walls and walkways"><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button><button data-mode="measure" type="button" title="Measure a distance"><svg class="ic"><use href="#i-ruler"/></svg><span>Measure</span></button></div>
@@ -3383,6 +3386,7 @@ const modelKey = () => ui.baseVer + JSON.stringify([state.types.map(t => [t.id, 
   state.jobs.map(j => [j.freq, j.loop, j.steps]), state.rules, state.settings, state.zones.length]);
 const snapCache = new Map();
 function evalNow() {
+  renderGoal();   // what Auto picks follows the jobs
   const seen = looking();
   ui.lastEval = inLayout(seen, () => evalFor(ui.preview ? ui.preview.map : null));
   const cur = ui.preview ? core.evaluate(buildP()) : ui.lastEval;
@@ -3494,6 +3498,15 @@ function drawShape(t, ro, x, y, o = {}) {
   }
   g.stroke();
   g.setLineDash([]);
+  if (t.libraryKey === 'stairs') {   // treads across the way you walk
+    const long = ro.h >= ro.w, n = Math.max(2, Math.round((long ? ro.h : ro.w) * px / 7));
+    g.lineWidth = 1; g.beginPath();
+    for (let k = 1; k < n; k++) {
+      if (long) { const Y = (y + ro.h * k / n) * px; g.moveTo(x * px, Y); g.lineTo((x + ro.w) * px, Y); }
+      else { const X = (x + ro.w * k / n) * px; g.moveTo(X, y * px); g.lineTo(X, (y + ro.h) * px); }
+    }
+    g.stroke();
+  }
   if (ro.wallEdges.length) {
     g.strokeStyle = '#111827'; g.lineWidth = Math.max(3, px * 0.3);
     g.beginPath();
@@ -4228,6 +4241,13 @@ function dropPlacing() {
   if (p.wallOnly && state.instances.some(i => i.typeId === p.typeId && !i.placed)) placeInWall(p.typeId);
 }
 function stopPlacing() { ui.placing = null; cv.style.cursor = ui.mode === 'paint' ? 'crosshair' : 'default'; updateSelTools(); render(); }
+// the nearest place it may stand with turn r, no further off than its own length
+function nearbySpot(it, at, r) {
+  const ro = getRots(typeOf(it))[r], far = Math.max(ro.w, ro.h), spots = [];
+  for (let dy = -far; dy <= far; dy++) for (let dx = -far; dx <= far; dx++) spots.push([dx * dx + dy * dy, dx, dy]);
+  const s = spots.sort((a, b) => a[0] - b[0]).find(([, dx, dy]) => canPlace(it.id, at.x + dx, at.y + dy, r));
+  return s ? { x: at.x + s[1], y: at.y + s[2] } : null;
+}
 function rotateSelected() {
   const items = selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean);
   if (!items.length) return;
@@ -4236,7 +4256,9 @@ function rotateSelected() {
     const nr = (it.r + 1) % getRots(typeOf(it)).length;
     if (nr === it.r || (it.placed && !fitsDrawing(it, nr))) continue;
     // a turn near the edge slides the object back onto the drawing
-    const at = it.placed ? onDrawing(it, it.x, it.y, nr) : { x: it.x, y: it.y };
+    let at = it.placed ? onDrawing(it, it.x, it.y, nr) : { x: it.x, y: it.y };
+    // it was fine where it stood: move it over just enough that turning does not push it into a wall or another object
+    if (it.placed && items.length === 1 && !(typeOf(it).wall || []).length && !byHand(it) && !canPlace(it.id, at.x, at.y, nr) && canPlace(it.id, it.x, it.y, it.r)) at = nearbySpot(it, at, nr) || at;
     if (!state.settings.strictDrops || canPlace(it.id, at.x, at.y, nr)) turns.push([it, { ...at, r: nr }]);
   }
   if (!turns.length) return;
@@ -4542,9 +4564,40 @@ function renderStatsBase() {
   $$('#warns [data-w]').forEach(d => d.onclick = () => focusObjects(wIds[+d.dataset.w]));
   updateStrip(ev, measurable, placed, total, w.length);
 }
+// Racking and the like can stand away from a wall. One click says so, for the ones that do
+const ON_WALLS = ['ext', 'firstaid', 'sink'];   // these really do need one
+function offerFreestanding(issues) {
+  const ids = [...new Set(issues.filter(i => i.code === 'wall-side').flatMap(i => i.ids))].filter(id => { const t = typeOf(instById(id)); return t.placement !== 'attached' && !ON_WALLS.includes(t.libraryKey); });
+  if (!ids.length) return;
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'btn sm'; b.id = 'standFree';
+  b.textContent = ids.length > 1 ? `These ${ids.length} stand on their own, not against a wall` : `${nameOf(instById(ids[0]))} stands on its own, not against a wall`;
+  b.onclick = () => standFree(ids);
+  $('#warns').append(b);
+}
+function standFree(ids) {
+  pushUndo();
+  const byType = new Map();
+  ids.map(instById).filter(Boolean).forEach(i => byType.set(i.typeId, (byType.get(i.typeId) || []).concat(i)));
+  for (const [id, its] of byType) {
+    let t = typeById(id);
+    if (its.length < state.instances.filter(i => i.typeId === id).length) {   // the others stay against their walls
+      const old = t;
+      t = { ...clone(old), id: uid(), qty: its.length, fill: false, name: uniqueName(old.name + ' (freestanding)'), rev: 0 };
+      old.qty -= its.length;
+      state.types.push(t);
+      its.forEach(i => (i.typeId = t.id));
+    }
+    t.wall = [];
+    t.rev = (t.rev || 0) + 1;
+  }
+  refreshAll();
+  toast('Done. Better layouts may stand it anywhere now');
+}
 function renderStats() {
   renderStatsBase();
   const issues = checkLayout(ui.preview?.map || null);
+  if (!ui.preview) offerFreestanding(issues);
   // warnings alone count as things to fix, but the figures stay
   const far = brokenRules(ui.preview?.map || null).length;   // placement rules not met are things to fix too
   if (!errorsOf(issues).length) { if (issues.length + far) setCheckButton(issues.length + far + cantReach(ui.lastEval), 0); }
@@ -6266,8 +6319,14 @@ function openedFor(sn) {
     // shapes are remembered by a type's id and rev: these must not be taken for the current ones
     ++keptNo;
     s.types.forEach((t, k) => (t.rev = `kept${keptNo}.${k}`));
-    o = { state: s };
+    o = { state: s, noJobs: !s.jobs.length };
     opened.set(sn.kept, o);
+  }
+  // kept before there were any jobs: measured with the ones there are now, wherever it has the same objects
+  if (o.noJobs && !inside) {
+    const has = new Set(o.state.types.map(t => t.id).concat(o.state.instances.map(i => i.id)));
+    const lent = state.jobs.filter(j => j.steps.every(x => has.has(specificId(x) || x))), key = JSON.stringify(lent);
+    if (o.lent !== key) { o.lent = key; o.state.jobs = JSON.parse(key); o.figures = null; }
   }
   return o;
 }
@@ -6766,13 +6825,13 @@ function composeExportBase(o) {
     let big = '', small = '', good = true;
     if (!spaceHead && b.total > 0 && a.total != null && !jobsDiffer) {
       const was = b.total * b.cs, is = a.total * a.cs, pct = (is - was) / was * 100;
-      good = pct <= 0; big = `Walking ${pct <= 0 ? '▼' : '▲'} ${Math.abs(pct).toFixed(0)}%`;
+      good = pct <= 0; big = Math.abs(pct) < 0.5 ? 'Same walking' : `Walking ${pct <= 0 ? '▼' : '▲'} ${Math.abs(pct).toFixed(0)}%`;
       small = `${fmtM(was)} m → ${fmtM(is)} m per shift`;
       if (hw) small += ` · on walkways ${onPct(b.ev)} → ${onPct(a.ev)}`;
       if (b.ev.dangTotal > 1e-9 || a.ev.dangTotal > 1e-9) small += ` · exclusion zones ${fmtM(b.ev.dangTotal * b.cs)} → ${fmtM(a.ev.dangTotal * a.cs)} m`;
     } else {
       const c0 = b.ev.space.largest.area * b.cs * b.cs, c1 = a.ev.space.largest.area * a.cs * a.cs;
-      if (c0 > 0) { const pct = (c1 - c0) / c0 * 100; good = pct >= 0; big = `Clear area ${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct).toFixed(0)}%`; }
+      if (c0 > 0) { const pct = (c1 - c0) / c0 * 100; good = pct >= 0; big = Math.abs(pct) < 0.5 ? 'Same clear area' : `Clear area ${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct).toFixed(0)}%`; }
       small = `Largest clear area ${fmtM(c0)} → ${fmtM(c1)} m² · gaps too narrow to use ${fmtM(b.ev.space.dead * b.cs * b.cs)} → ${fmtM(a.ev.space.dead * a.cs * a.cs)} m²`;
     }
     G.textAlign = 'right';
@@ -7341,6 +7400,7 @@ function wire() {
     if (e.key === 'Escape' && closePopups()) return;
     if (e.key === 'Escape' && ui.mode === 'measure' && !modalOpen() && tag !== 'INPUT') return measureEsc();
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || modalOpen()) return;
+    if (site.at && (e.key === 'PageUp' || e.key === 'PageDown')) { e.preventDefault(); stepStorey(e.key === 'PageUp' ? 1 : -1); return; }
     if (ui.mode === 'traffic' && trafficKeydown(e)) return;
     if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); redo(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
@@ -7755,6 +7815,7 @@ function goStep(n) {
   $('#stepTitle').textContent = s.name;
   $('#stepIntro').innerHTML = s.intro;
   $$('aside.left [data-steps]').forEach(el => el.classList.toggle('hidden', !el.dataset.steps.split(',').includes(String(n))));
+  renderPlaceSwitches();   // Draw a building belongs to the site's first step
   $('#navBack').innerHTML = icon('left') + 'Back';
   if (n !== 1) { if (ui.bgTool) setBgTool(null); if (ui.mode === 'paint') setMode('arrange'); }
   $('.pbody').scrollTop = 0;
@@ -7913,6 +7974,7 @@ const LIBRARY = [
   { key: 'truck', name: 'Truck', color: '#4338ca', w: 9, d: 2.5, op: 0, also: 'vehicle rigid', desc: 'A parked or worked-on truck. Example size: type in yours.' },
   { key: 'machine', name: 'Mobile machine', color: '#a16207', w: 6, d: 2.5, op: 0, also: 'plant loader excavator telehandler', desc: 'A loader, excavator or other machine in for work. Example size: type in yours.' },
   { key: 'forklift', name: 'Forklift', color: '#c2620a', w: 2.5, d: 1.2, op: 0, also: 'plant vehicle', desc: 'A parked forklift. Example size, without the forks: type in yours.' },
+  { key: 'servicebay', name: 'Service bay', color: '#d6a642', w: 5, d: 10, op: 0, clear: { front: 6, left: 1, right: 1 }, also: 'repair workshop truck vehicle work', desc: 'Room for one truck or machine and the people working on it. The front is where it drives in, and stays clear. Example size: type in yours.' },
   { key: 'hoist', name: 'Vehicle hoist', color: '#475569', w: 3.5, d: 4.5, op: 1, also: 'car lift ramp', desc: 'Worked from the front. Example size: check the maker’s sheet for the room it needs.' },
   { key: 'jib', name: 'Jib crane post', color: '#be123c', w: 1, d: 1, op: 0, also: 'lifting', desc: 'The post and its base. Mark the reach of the arm as a named area.' },
   { key: 'gantry', name: 'Portable gantry crane', color: '#9d174d', w: 3, d: 1.5, op: 0, also: 'lifting a frame', desc: 'A frame on wheels for lifting. Example size: type in yours.' },
@@ -7928,10 +7990,11 @@ const LIBRARY = [
 const LIB_GROUPS = [
   ['Benches and storage', ['bench', 'rack', 'shelf', 'cab', 'chest', 'timber', 'pallet', 'partscage']],
   ['Machines', ['tablesaw', 'bandsaw', 'drill', 'lathe', 'mitre', 'planer', 'extractor', 'compressor', 'grinder', 'press', 'weld', 'washer', 'charger']],
-  ['Vehicles and lifting', ['ute', 'truck', 'machine', 'forklift', 'hoist', 'jib', 'gantry']],
+  ['Vehicles and lifting', ['servicebay', 'ute', 'truck', 'machine', 'forklift', 'hoist', 'jib', 'gantry']],
   ['Warehouse', ['palletrack', 'packbench', 'conveyor', 'rollcage', 'wrapper']],
   ['Safety and waste', ['ext', 'firstaid', 'spill', 'sink', 'bin']],
   ['Doors and windows', ['door', 'pedestrian', 'doubleDoor', 'roller', 'window']],
+  ['Between storeys', ['stairs', 'lift', 'ramp']],
   ['Other', []],
 ];
 const libGroup = p => (LIB_GROUPS.find(g => g[1].includes(p.key)) || LIB_GROUPS[LIB_GROUPS.length - 1])[0];
@@ -7957,7 +8020,7 @@ function libType(p, w, d, qty, name, cs) {
   return t;
 }
 
-let libSel = null, libFrom = null;
+let libSel = null, libFrom = null, numberJustOpened = null;
 function uniqueName(n) { let k = 1, s = n; while (state.types.some(t => t.name === s)) s = `${n} ${++k}`; return s; }
 // group: open with that part of the list in view. from: 'floor' when step 1 asked for a door or window
 function openLibrary({ group = null, from = null } = {}) {
@@ -8087,6 +8150,10 @@ function wireV5() {
   $('#warnBtn').onclick = e => $('#warnBtn').dataset.opens === 'figures' ? figures(e) : openReview();
   $('#btnSaveBefore').onclick = () => { if (saveSnapshot('Current state (before)', false)) ui.askedBefore = true; };
   $('#btnLib').onclick = () => openLibrary();
+  // typing in a number box replaces the number
+  document.addEventListener('focusin', e => { if (e.target.matches?.('input[type=number]')) e.target.select(); });
+  document.addEventListener('mouseup', e => { if (e.target === numberJustOpened) e.preventDefault(); numberJustOpened = null; });
+  document.addEventListener('mousedown', e => { numberJustOpened = e.target.matches?.('input[type=number]') && e.target !== document.activeElement ? e.target : null; });
   $('#btnAddDoor').onclick = () => openLibrary({ group: 'Doors and windows', from: 'floor' });
   $('#btnAddWindow').onclick = () => { openLibrary({ group: 'Doors and windows', from: 'floor' }); selectLib('window'); };
   $('#libSearch').oninput = () => { const shown = filterLib(); if (shown.length && !shown.includes(libSel.key)) selectLib(shown[0]); $('#libGrid').scrollTop = 0; };
@@ -8179,6 +8246,9 @@ LIBRARY.push(
     defaultFixed: true,
     desc: 'Fixed building column. Place it manually at its actual position.',
   },
+  { key: 'stairs', name: 'Stairs', color: '#94a3b8', w: 1.2, d: 4, op: 1, layer: 'building', defaultFixed: true, also: 'steps staircase storey level floor', desc: 'Shows in the same spot on every storey of the building. Place it where it is. Example size: type in yours.' },
+  { key: 'lift', name: 'Lift', color: '#7c8aa0', w: 2, d: 2, op: 1, layer: 'building', defaultFixed: true, also: 'elevator goods hoist storey level floor', desc: 'Shows in the same spot on every storey of the building. Entered from the front. Example size: type in yours.' },
+  { key: 'ramp', name: 'Ramp', color: '#a3b1c2', w: 3, d: 10, op: 1, layer: 'building', defaultFixed: true, also: 'slope storey level floor', desc: 'Shows in the same spot on every storey of the building. Example size: type in yours.' },
 );
 const doorPreset = LIBRARY.find(p => p.key === 'door');
 Object.assign(doorPreset, {
@@ -10085,6 +10155,7 @@ function goFloor(at) {
   if (ui.bgTool) setBgTool(null);
   if (ui.preview) exitPreview(true);
   const root = siteState(), { name, settings } = state, s = to.s, pic = at ? site.pic || keepSitePicture() : null;
+  shareJoiners(site.at);
   forgetPictures(storeyAt(site.at));   // it may have changed while it was open
   root.name = s.name = name;
   s.settings.uiMode = settings.uiMode;
@@ -10135,14 +10206,112 @@ function renderPlaceBar() {
   const a = site.at && areaOnSite(site.at.area), el = $('#placeBar');
   el.classList.toggle('hidden', !a);
   if (a) $('#placeWhere').textContent = placeName(a);
+  renderStoreys(a);
   fitHeader();
 }
 // the View switches for roofs and insides, once there is something on the site they would change
 function renderPlaceSwitches() {
+  $('#btnDrawBuilding').classList.toggle('hidden', !!site.at || ui.view !== 'traffic');
   const some = !site.at && fullTraffic(state.traffic).areas.some(b => b.kind === 'building' || placeOf(b.id));
   $$('#btnView ~ .dd .places').forEach(x => x.classList.toggle('hidden', !some));
 }
-function wirePlaces() { $('#placeBack').onclick = backToSite; }
+function wirePlaces() {
+  $('#btnDrawBuilding').onclick = () => { goTraffic(3); ui.traffic.area = 'building'; setTool('area'); };
+  $('#placeBack').onclick = backToSite; wireStoreys(); }
+/* ===================== STOREYS =====================
+   A building can have several floors, each a storey of its place. Stairs, lifts and ramps go through all of them: they
+   are ordinary objects with the same id on every storey, and the floor you are leaving passes them on to the others. */
+const JOINERS = ['stairs', 'lift', 'ramp'];
+const isJoiner = t => JOINERS.includes(t.libraryKey);
+const MAX_STOREYS = 12;
+
+// take one kind of object, and every step that goes to it, off a floor
+function dropType(s, id) {
+  const gone = new Set([id, ...s.instances.filter(i => i.typeId === id).map(i => i.id)]);
+  s.types = s.types.filter(t => t.id !== id);
+  s.instances = s.instances.filter(i => i.typeId !== id);
+  (s.jobs || []).forEach(j => (j.steps = j.steps.filter(x => !gone.has(x) && !gone.has(specificId(x)))));
+  s.rules = (s.rules || []).filter(r => r.a !== id && r.b !== id);
+}
+// the same stairs on another storey: same ids and the same spot in the building, on that floor's own squares
+function passJoiners(from, to) {
+  const a = from.s, b = to.s, ca = a.grid.cellSize, cb = b.grid.cellSize, mine = a.types.filter(isJoiner), ids = new Set(mine.map(t => t.id));
+  b.types.filter(t => isJoiner(t) && !ids.has(t.id)).forEach(t => dropType(b, t.id));
+  for (const t of mine) {
+    let copy = JSON.parse(JSON.stringify(t));
+    if (Math.abs(ca - cb) > 1e-9) {
+      const p = LIBRARY.find(x => x.key === t.libraryKey), box = t.size || { w: p.w, d: p.d };
+      copy = { ...libType(p, box.w, box.d, t.qty, t.name, cb), id: t.id, color: t.color };
+    }
+    const at = b.types.findIndex(x => x.id === t.id);
+    copy.rev = (at >= 0 ? b.types[at].rev || 0 : 0) + 1;
+    if (at >= 0) b.types[at] = copy; else b.types.push(copy);
+    b.instances = b.instances.filter(i => i.typeId !== t.id).concat(a.instances.filter(i => i.typeId === t.id).map(i => ({ ...i,
+      x: Math.round((i.x * ca - from.ox + to.ox) / cb), y: Math.round((i.y * ca - from.oy + to.oy) / cb) })));
+  }
+}
+// called as a floor inside a place is left
+function shareJoiners(at) {
+  const from = storeyAt(at), place = at && placeOf(at.area);
+  if (!from || place.storeys.length < 2) return;
+  for (const f of place.storeys) if (f !== from) { passJoiners(from, f); forgetPictures(f); }
+}
+
+const storeyName = n => (n ? 'Level ' + n : 'Ground');
+function addStorey() {
+  const place = site.at && placeOf(site.at.area), a = place && areaOnSite(place.area);
+  if (!a || a.kind !== 'building' || place.storeys.length >= MAX_STOREYS) return false;
+  let n = place.storeys.length;
+  while (place.storeys.some(f => f.name === storeyName(n))) n++;
+  const f = makeStorey(a, storeyName(n));
+  place.storeys.push(f);
+  goStorey(f.id);
+  toast(state.types.some(isJoiner) ? `${f.name} added. The stairs, lifts and ramps come up with it` : `${f.name} added. Join it with stairs, a lift or a ramp from the object library`);
+  return true;
+}
+const goStorey = id => !!site.at && site.at.storey !== id && fadeWhile(() => goFloor({ area: site.at.area, storey: id }));
+function stepStorey(by) {
+  const all = site.at ? placeOf(site.at.area).storeys : [], to = all[all.findIndex(f => f.id === site.at.storey) + by];
+  return !!to && goStorey(to.id);
+}
+async function renameStorey() {
+  const f = storeyAt(site.at);
+  const name = f && await dialog({ title: 'Rename this storey', msg: 'Name', input: true, value: f.name, okText: 'Rename' });
+  if (!name || !name.trim()) return;
+  f.name = name.trim().slice(0, 40);
+  renderPlaceBar();
+  autosave();
+}
+async function removeStorey() {
+  const at = site.at, place = at && placeOf(at.area), f = storeyAt(at);
+  if (!f || place.storeys.length < 2) return;
+  const n = state.instances.filter(i => !isJoiner(typeOf(i))).length;
+  if (!await ask(`${n ? `${f.name} has ${n} object${n > 1 ? 's' : ''} on it. ` : ''}Undo can't bring a storey back.`, { title: `Remove ${f.name}?`, okText: 'Remove', danger: true }) || !sameSpot(at, site.at)) return;
+  const k = place.storeys.indexOf(f);
+  if (!goFloor({ area: at.area, storey: place.storeys[k ? k - 1 : 1].id })) return;
+  place.storeys.splice(k, 1);
+  renderPlaceBar();
+  autosave();
+}
+function renderStoreys(a) {
+  const place = a && a.kind === 'building' && placeOf(a.id), all = place ? place.storeys : [];
+  $('#storeyBits').classList.toggle('hidden', !place);
+  $('#storeySeg').classList.toggle('hidden', all.length < 2);
+  $('#storeyName').classList.toggle('hidden', all.length < 2);
+  $('#storeyDrop').classList.toggle('hidden', all.length < 2);
+  $('#storeyAdd').classList.toggle('hidden', all.length >= MAX_STOREYS);
+  $('#storeySeg').replaceChildren(...all.map(f => {
+    const b = document.createElement('button'), on = f.id === site.at.storey;
+    b.type = 'button'; b.textContent = f.name; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+    b.onclick = () => { if (goStorey(f.id)) $('#storeySeg .on')?.focus(); };
+    return b;
+  }));
+}
+function wireStoreys() {
+  $('#storeyAdd').onclick = addStorey;
+  $('#storeyName').onclick = renameStorey;
+  $('#storeyDrop').onclick = removeStorey;
+}
 /* ---------- the Jobs step: stops clicked on the floor, their order, how often, and one job followed on the drawing ---------- */
 const PER = { shift: 'times a shift', day: 'times a day', week: 'times a week' };
 const SHIFTS = { day: 1, week: 5 };
@@ -12116,7 +12285,7 @@ function dragEnd() {
 }
 window.addEventListener('pointerup', dragEnd);
 window.addEventListener('pointercancel', dragEnd);
-cv.addEventListener('dblclick', () => { if (ui.mode === 'traffic' && ui.traffic.draft) finishDraft(); });
+cv.addEventListener('dblclick', e => { if (ui.mode === 'traffic' && ui.traffic.draft) { e.preventDefault(); finishDraft(); } });   // prevented: not a way into a building as well
 
 /* ---------- keyboard ---------- */
 function undoDraftPoint() {
@@ -12338,7 +12507,7 @@ function renderTraffic() {
     $('#tpBrush').value = walkBrush();
   }
   show('#tpRoute', !!route);
-  show('#tpNameRow', kind === 'route');
+  show('#tpNameRow', kind === 'route'); show('#tpName', kind === 'route');
   if (route) {
     if (kind === 'route') set('#tpName', route.name);
     set('#tpVehicle', route.vehicle); set('#tpWidth', route.width); set('#tpWay', route.twoWay ? '2' : '1');
@@ -14114,6 +14283,23 @@ function zoomWhile(a, f, change) {
   step();
   return true;
 }
+// from one storey to the next: the old one fades off the new
+function fadeWhile(change) {
+  endZoom();
+  if (stillPlease() || document.hidden) return change();
+  const from = floorShot(), was = $('#canvasWrap').getBoundingClientRect();
+  if (!change()) return false;
+  const c = from.c, box = document.createElement('div'), run = { c: box };
+  box.id = 'zoomOver';
+  box.setAttribute('aria-hidden', 'true');
+  Object.assign(box.style, { left: was.left + 'px', top: was.top + 'px', width: was.width + 'px', height: was.height + 'px' });
+  Object.assign(c.style, { left: from.r.left - was.left + 'px', top: from.r.top - was.top + 'px', width: from.r.width + 'px', height: from.r.height + 'px' });
+  box.appendChild(c);
+  document.body.appendChild(box);
+  zooming = run;
+  box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-out', fill: 'forwards' }).onfinish = () => { if (zooming === run) endZoom(); };
+  return true;
+}
 function endZoom() {
   if (zooming) zooming.c.remove();
   zooming = null;
@@ -14122,7 +14308,7 @@ function wireZoom() {
   for (const [id, key] of [['optRoofs', 'showRoofs'], ['optInside', 'showInside']]) $('#' + id).onchange = e => { ui[key] = e.target.checked; render(); };
   // a double click goes into a building, or any other place that already has an inside
   cv.addEventListener('dblclick', e => {
-    if (site.at || ui.preview || ui.picking || ui.placing || ui.bgTool || !['arrange', 'traffic'].includes(ui.mode) || (ui.mode === 'traffic' && ui.traffic.tool !== 'select')) return;
+    if (e.defaultPrevented || site.at || ui.preview || ui.picking || ui.placing || ui.bgTool || !['arrange', 'traffic'].includes(ui.mode) || (ui.mode === 'traffic' && ui.traffic.tool !== 'select')) return;
     const p = cellAt(e);
     if (ui.mode === 'arrange' && state.instances.some(i => i.placed && cellsOf(i).some(([x, y]) => x === p.x && y === p.y))) return;
     const a = trafficNow().areas.filter(b => canOpen(b) && inArea(b, p.x, p.y) && (b.kind === 'building' || placeOf(b.id))).sort((b, c) => b.w * b.h - c.w * c.h)[0];

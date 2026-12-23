@@ -1003,7 +1003,7 @@ function dragEnd() {
 }
 window.addEventListener('pointerup', dragEnd);
 window.addEventListener('pointercancel', dragEnd);
-cv.addEventListener('dblclick', () => { if (ui.mode === 'traffic' && ui.traffic.draft) finishDraft(); });
+cv.addEventListener('dblclick', e => { if (ui.mode === 'traffic' && ui.traffic.draft) { e.preventDefault(); finishDraft(); } });   // prevented: not a way into a building as well
 
 /* ---------- keyboard ---------- */
 function undoDraftPoint() {
@@ -1225,7 +1225,7 @@ function renderTraffic() {
     $('#tpBrush').value = walkBrush();
   }
   show('#tpRoute', !!route);
-  show('#tpNameRow', kind === 'route');
+  show('#tpNameRow', kind === 'route'); show('#tpName', kind === 'route');
   if (route) {
     if (kind === 'route') set('#tpName', route.name);
     set('#tpVehicle', route.vehicle); set('#tpWidth', route.width); set('#tpWay', route.twoWay ? '2' : '1');

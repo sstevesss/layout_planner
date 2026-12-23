@@ -30,6 +30,7 @@ const LIBRARY = [
   { key: 'truck', name: 'Truck', color: '#4338ca', w: 9, d: 2.5, op: 0, also: 'vehicle rigid', desc: 'A parked or worked-on truck. Example size: type in yours.' },
   { key: 'machine', name: 'Mobile machine', color: '#a16207', w: 6, d: 2.5, op: 0, also: 'plant loader excavator telehandler', desc: 'A loader, excavator or other machine in for work. Example size: type in yours.' },
   { key: 'forklift', name: 'Forklift', color: '#c2620a', w: 2.5, d: 1.2, op: 0, also: 'plant vehicle', desc: 'A parked forklift. Example size, without the forks: type in yours.' },
+  { key: 'servicebay', name: 'Service bay', color: '#d6a642', w: 5, d: 10, op: 0, clear: { front: 6, left: 1, right: 1 }, also: 'repair workshop truck vehicle work', desc: 'Room for one truck or machine and the people working on it. The front is where it drives in, and stays clear. Example size: type in yours.' },
   { key: 'hoist', name: 'Vehicle hoist', color: '#475569', w: 3.5, d: 4.5, op: 1, also: 'car lift ramp', desc: 'Worked from the front. Example size: check the maker’s sheet for the room it needs.' },
   { key: 'jib', name: 'Jib crane post', color: '#be123c', w: 1, d: 1, op: 0, also: 'lifting', desc: 'The post and its base. Mark the reach of the arm as a named area.' },
   { key: 'gantry', name: 'Portable gantry crane', color: '#9d174d', w: 3, d: 1.5, op: 0, also: 'lifting a frame', desc: 'A frame on wheels for lifting. Example size: type in yours.' },
@@ -45,10 +46,11 @@ const LIBRARY = [
 const LIB_GROUPS = [
   ['Benches and storage', ['bench', 'rack', 'shelf', 'cab', 'chest', 'timber', 'pallet', 'partscage']],
   ['Machines', ['tablesaw', 'bandsaw', 'drill', 'lathe', 'mitre', 'planer', 'extractor', 'compressor', 'grinder', 'press', 'weld', 'washer', 'charger']],
-  ['Vehicles and lifting', ['ute', 'truck', 'machine', 'forklift', 'hoist', 'jib', 'gantry']],
+  ['Vehicles and lifting', ['servicebay', 'ute', 'truck', 'machine', 'forklift', 'hoist', 'jib', 'gantry']],
   ['Warehouse', ['palletrack', 'packbench', 'conveyor', 'rollcage', 'wrapper']],
   ['Safety and waste', ['ext', 'firstaid', 'spill', 'sink', 'bin']],
   ['Doors and windows', ['door', 'pedestrian', 'doubleDoor', 'roller', 'window']],
+  ['Between storeys', ['stairs', 'lift', 'ramp']],
   ['Other', []],
 ];
 const libGroup = p => (LIB_GROUPS.find(g => g[1].includes(p.key)) || LIB_GROUPS[LIB_GROUPS.length - 1])[0];
@@ -74,7 +76,7 @@ function libType(p, w, d, qty, name, cs) {
   return t;
 }
 
-let libSel = null, libFrom = null;
+let libSel = null, libFrom = null, numberJustOpened = null;
 function uniqueName(n) { let k = 1, s = n; while (state.types.some(t => t.name === s)) s = `${n} ${++k}`; return s; }
 // group: open with that part of the list in view. from: 'floor' when step 1 asked for a door or window
 function openLibrary({ group = null, from = null } = {}) {
@@ -204,6 +206,10 @@ function wireV5() {
   $('#warnBtn').onclick = e => $('#warnBtn').dataset.opens === 'figures' ? figures(e) : openReview();
   $('#btnSaveBefore').onclick = () => { if (saveSnapshot('Current state (before)', false)) ui.askedBefore = true; };
   $('#btnLib').onclick = () => openLibrary();
+  // typing in a number box replaces the number
+  document.addEventListener('focusin', e => { if (e.target.matches?.('input[type=number]')) e.target.select(); });
+  document.addEventListener('mouseup', e => { if (e.target === numberJustOpened) e.preventDefault(); numberJustOpened = null; });
+  document.addEventListener('mousedown', e => { numberJustOpened = e.target.matches?.('input[type=number]') && e.target !== document.activeElement ? e.target : null; });
   $('#btnAddDoor').onclick = () => openLibrary({ group: 'Doors and windows', from: 'floor' });
   $('#btnAddWindow').onclick = () => { openLibrary({ group: 'Doors and windows', from: 'floor' }); selectLib('window'); };
   $('#libSearch').oninput = () => { const shown = filterLib(); if (shown.length && !shown.includes(libSel.key)) selectLib(shown[0]); $('#libGrid').scrollTop = 0; };
@@ -296,6 +302,9 @@ LIBRARY.push(
     defaultFixed: true,
     desc: 'Fixed building column. Place it manually at its actual position.',
   },
+  { key: 'stairs', name: 'Stairs', color: '#94a3b8', w: 1.2, d: 4, op: 1, layer: 'building', defaultFixed: true, also: 'steps staircase storey level floor', desc: 'Shows in the same spot on every storey of the building. Place it where it is. Example size: type in yours.' },
+  { key: 'lift', name: 'Lift', color: '#7c8aa0', w: 2, d: 2, op: 1, layer: 'building', defaultFixed: true, also: 'elevator goods hoist storey level floor', desc: 'Shows in the same spot on every storey of the building. Entered from the front. Example size: type in yours.' },
+  { key: 'ramp', name: 'Ramp', color: '#a3b1c2', w: 3, d: 10, op: 1, layer: 'building', defaultFixed: true, also: 'slope storey level floor', desc: 'Shows in the same spot on every storey of the building. Example size: type in yours.' },
 );
 const doorPreset = LIBRARY.find(p => p.key === 'door');
 Object.assign(doorPreset, {

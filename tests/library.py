@@ -77,7 +77,7 @@ def groups_and_search(t):
     p.click(STEP % 2)
     p.click("#btnLib")
     t.same(p.eval_on_selector_all("#libGrid .libgroup", "els=>els.map(e=>e.textContent)"),
-           ["Benches and storage", "Machines", "Vehicles and lifting", "Warehouse", "Safety and waste", "Doors and windows", "Other"], "the groups")
+           ["Benches and storage", "Machines", "Vehicles and lifting", "Warehouse", "Safety and waste", "Doors and windows", "Between storeys", "Other"], "the groups")
     every = p.evaluate("LIBRARY.map(p=>p.key)")
     t.same(sorted(shown(p)), sorted(every), "everything is listed once")
     for words, want in (("saw", {"tablesaw", "bandsaw", "mitre"}), ("BIKE", {"bicycle"}), ("thickness", {"planer"}), ("door", {"door", "pedestrian", "doubleDoor", "roller", "window"}),

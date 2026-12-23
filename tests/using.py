@@ -647,7 +647,7 @@ def download_picture(p, before, name):
 # Four things on the sheet are worded differently on purpose. For the comparison only, they are drawn in v8.1's
 # words, and what was put back is noted, so everything else must still match to the pixel
 OLD_WORDS = """()=>{window.reworded=new Set();const now=new Date(),date=now.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
-  const swaps=[[date,now.toLocaleDateString(),'date'],['1 grid square =','1 grid cell =','grid square'],['gaps too narrow to use','dead space'],['between working spaces','between operator spaces','working spaces']];
+  const swaps=[[date,now.toLocaleDateString(),'date'],['1 grid square =','1 grid cell =','grid square'],['gaps too narrow to use','dead space'],['between working spaces','between operator spaces','working spaces'],['Same walking','Walking \u25bc 0%','same'],['Same clear area','Clear area \u25b2 0%','same']];
   const C=CanvasRenderingContext2D.prototype,back=s=>{s=String(s);for(const [a,b,name] of swaps)if(s.includes(a)){s=s.split(a).join(b);reworded.add(name||a);}return s;};
   for(const f of ['fillText','measureText']){const was=C[f];C[f]=function(s,...r){return was.call(this,back(s),...r);};}}"""
 
@@ -667,7 +667,7 @@ def compare_exports(t, cases, openings=None):
             settle(p, 300)
             pics.append(download_picture(p, before, f"{name}-{who}.png"))
         said = new.evaluate("()=>{const s=[...reworded];reworded.clear();return s.sort();}")
-        t.same(said, ["date", "gaps too narrow to use", "grid square", "working spaces"], f"{name}: the new words are on it")
+        t.same(said, ["date", "gaps too narrow to use", "grid square", *(["same"] if before else []), "working spaces"], f"{name}: the new words are on it")
         size = png_size(pics[1])
         t.ok(size and size[0] >= 1100 and 500 <= size[1] <= 4000 and len(pics[1]) > 20000, f"{name}: a PNG of sensible size, {size}, {len(pics[1])} bytes")
         d = new.evaluate(DIFF, [base64.b64encode(x).decode() for x in pics])

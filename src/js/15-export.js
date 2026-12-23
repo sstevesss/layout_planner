@@ -128,13 +128,13 @@ function composeExportBase(o) {
     let big = '', small = '', good = true;
     if (!spaceHead && b.total > 0 && a.total != null && !jobsDiffer) {
       const was = b.total * b.cs, is = a.total * a.cs, pct = (is - was) / was * 100;
-      good = pct <= 0; big = `Walking ${pct <= 0 ? '▼' : '▲'} ${Math.abs(pct).toFixed(0)}%`;
+      good = pct <= 0; big = Math.abs(pct) < 0.5 ? 'Same walking' : `Walking ${pct <= 0 ? '▼' : '▲'} ${Math.abs(pct).toFixed(0)}%`;
       small = `${fmtM(was)} m → ${fmtM(is)} m per shift`;
       if (hw) small += ` · on walkways ${onPct(b.ev)} → ${onPct(a.ev)}`;
       if (b.ev.dangTotal > 1e-9 || a.ev.dangTotal > 1e-9) small += ` · exclusion zones ${fmtM(b.ev.dangTotal * b.cs)} → ${fmtM(a.ev.dangTotal * a.cs)} m`;
     } else {
       const c0 = b.ev.space.largest.area * b.cs * b.cs, c1 = a.ev.space.largest.area * a.cs * a.cs;
-      if (c0 > 0) { const pct = (c1 - c0) / c0 * 100; good = pct >= 0; big = `Clear area ${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct).toFixed(0)}%`; }
+      if (c0 > 0) { const pct = (c1 - c0) / c0 * 100; good = pct >= 0; big = Math.abs(pct) < 0.5 ? 'Same clear area' : `Clear area ${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct).toFixed(0)}%`; }
       small = `Largest clear area ${fmtM(c0)} → ${fmtM(c1)} m² · gaps too narrow to use ${fmtM(b.ev.space.dead * b.cs * b.cs)} → ${fmtM(a.ev.space.dead * a.cs * a.cs)} m²`;
     }
     G.textAlign = 'right';

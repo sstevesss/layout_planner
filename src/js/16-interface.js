@@ -188,6 +188,7 @@ function wire() {
     if (e.key === 'Escape' && closePopups()) return;
     if (e.key === 'Escape' && ui.mode === 'measure' && !modalOpen() && tag !== 'INPUT') return measureEsc();
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || modalOpen()) return;
+    if (site.at && (e.key === 'PageUp' || e.key === 'PageDown')) { e.preventDefault(); stepStorey(e.key === 'PageUp' ? 1 : -1); return; }
     if (ui.mode === 'traffic' && trafficKeydown(e)) return;
     if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); redo(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
