@@ -110,6 +110,7 @@ function floorNote() {
   if (cs > 0.25) lines.push('Smaller squares follow real sizes more closely.');
   if (cs < 0.25) lines.push('0.1 m squares take more work: moving things, checking and finding better layouts are slower' + (L * W > 40 ? ', noticeably so in a room this size.' : '.'));
   lines.push('This replaces the current floor and clears painted named areas (the list of areas is kept). Your objects and jobs are kept; placed objects go back to your objects list.');
+  if (hasTraffic()) lines.push('Your traffic plan is kept, the same distance from the top left corner. Check it on the new floor.');
   let html = lines.join('<br>');
   if (cs !== state.grid.cellSize && state.types.length) {
     const redrawn = state.types.filter(t => rebuilt(t, cs)).length, rest = state.types.length - redrawn;

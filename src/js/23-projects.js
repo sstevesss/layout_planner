@@ -216,7 +216,7 @@ function blankProject() {
 // nothing in it that anyone would miss
 function projectEmpty() {
   const g = state.grid, d = blankProject().grid;
-  return !state.types.length && !state.instances.length && !state.jobs.length && !state.snapshots.length && !state.rules.length && !state.zones.length && !state.bg &&
+  return !state.types.length && !state.instances.length && !state.jobs.length && !state.snapshots.length && !state.rules.length && !state.zones.length && !state.bg && !hasTraffic() &&
     g.cols === d.cols && g.rows === d.rows && g.cellSize === d.cellSize && g.cells.every((v, i) => v === d.cells[i]);
 }
 async function okToLeave() {

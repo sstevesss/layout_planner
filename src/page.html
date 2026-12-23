@@ -26,6 +26,7 @@
     <button class="step" data-step="5" type="button"><span class="num">5</span><span class="sl">Improve</span></button>
     <button class="step" data-step="6" type="button"><span class="num">6</span><span class="sl">Share</span></button>
   </nav>
+  <button class="btn" id="btnTraffic" type="button" aria-pressed="false" title="Draw how vehicles and people move, and print a traffic management plan"><svg class="ic"><use href="#i-route"/></svg>Traffic plan</button>
   <div class="tools">
     <button class="b" id="btnUndo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="ic"><use href="#i-undo"/></svg></button>
     <button class="b" id="btnRedo" type="button" title="Redo (Ctrl+Y)" aria-label="Redo"><svg class="ic"><use href="#i-redo"/></svg></button>
@@ -35,6 +36,7 @@
       <div class="dd right">
         <button type="button" id="btnProjects"><svg class="ic"><use href="#i-library"/></svg>My projects…</button>
         <button type="button" id="btnNewProject"><svg class="ic"><use href="#i-new"/></svg>New project</button>
+        <button type="button" id="menuTraffic"><svg class="ic"><use href="#i-route"/></svg>Traffic plan</button>
         <hr>
         <button type="button" id="btnNewArea"><svg class="ic"><use href="#i-new"/></svg>New floor from measurements…</button>
         <button type="button" id="btnImport"><svg class="ic"><use href="#i-open"/></svg>Open a project file…</button>
@@ -196,6 +198,47 @@
     </section>
     </div>
     <div class="pnav"><button class="btn" id="navBack" type="button"></button><button class="btn primary" id="navNext" type="button"></button></div>
+    <div id="trafficPanel" class="hidden">
+      <div class="pintro"><div class="ptitle">Traffic plan</div><div>Draw how vehicles and people move, see where they meet, and print the plan. A planning aid: check it on site.</div>
+        <button class="btn primary big" id="tpBack" type="button"><svg class="ic"><use href="#i-left"/></svg>Back to layout</button></div>
+      <div class="pbody">
+      <section id="tpThing" class="hidden">
+        <h2 id="tpThingHead"></h2>
+        <div id="tpRoute" class="form">
+          <label for="tpName" id="tpNameRow">Name</label><input type="text" id="tpName" maxlength="60">
+          <label for="tpVehicle">Vehicle</label><select id="tpVehicle"></select>
+          <label for="tpWidth">Width (m)</label><input type="number" id="tpWidth" min="0.5" max="20" step="0.1">
+          <label for="tpWay">Direction</label><select id="tpWay"><option value="1">One-way</option><option value="2">Two-way</option></select>
+          <div class="small muted takes">Widths are examples (forklift: 3 m one-way, 4.5 m two-way). Check them for your vehicles and loads.</div>
+        </div>
+        <div id="tpCrossing" class="form"><label for="tpCrossWidth">Width (m)</label><input type="number" id="tpCrossWidth" min="0.5" max="30" step="0.5"><div class="small muted takes">It lies across the route it is on.</div></div>
+        <div id="tpSignNew" class="form">
+          <label for="tpSignType">Sign</label><select id="tpSignType"></select>
+        </div>
+        <div id="tpSpeed" class="form"><label for="tpSpeedValue">Speed</label><span class="row"><input type="number" id="tpSpeedValue" min="1" max="99" step="1"><select id="tpSpeedUnit" aria-label="Speed unit"><option value="mph">mph</option><option value="kmh">km/h</option></select></span></div>
+        <div id="tpTurn" class="btnrow"><button class="btn sm" id="tpTurnBtn" type="button"><svg class="ic"><use href="#i-rotate"/></svg>Turn the arrow</button></div>
+        <div id="tpSelActs" class="btnrow"><button class="btn sm" id="tpAddPoint" type="button">Add a point</button><button class="btn sm" id="tpRemovePoint" type="button">Remove point</button><button class="btn sm danger" id="tpDelete" type="button">Delete</button><button class="btn sm" id="tpDeselect" type="button">Deselect</button></div>
+      </section>
+      <section>
+        <h2>Things to look at <span class="muted" id="tpLookCount"></span></h2>
+        <div id="tpLook"></div>
+      </section>
+      <section>
+        <h2>Drawn</h2>
+        <div id="tpDrawn" class="btnrow"></div>
+      </section>
+      <section>
+        <h2>Walkways</h2>
+        <p class="small muted" style="margin:0 0 8px">People’s walkways are the green walkway squares painted on the floor. They are part of the plan.</p>
+        <button class="btn" id="tpPaint" type="button"><svg class="ic"><use href="#i-brush"/></svg>Paint green walkways</button>
+      </section>
+      <section>
+        <h2>For the printed plan</h2>
+        <div class="form" id="tpInfo"></div>
+      </section>
+      <section><button class="btn primary big" id="tpPrint" type="button"><svg class="ic"><use href="#i-export"/></svg>Print or share</button></section>
+      </div>
+    </div>
   </aside>
   <div class="centre">
     <div id="scoreStrip" class="plate">
@@ -214,6 +257,7 @@
     <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button><div id="pvChanges" tabindex="0" role="region" aria-label="Changed since this layout was saved"></div></div>
     <div id="toolbar" class="plate">
       <div class="seg" id="modeSeg"><button data-mode="arrange" type="button" title="Select, drag and turn objects"><svg class="ic"><use href="#i-move"/></svg><span>Move objects</span></button><button data-mode="paint" type="button" title="Paint floor, walls and walkways"><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button><button data-mode="measure" type="button" title="Measure a distance"><svg class="ic"><use href="#i-ruler"/></svg><span>Measure</span></button></div>
+      <div class="seg hidden" id="trafficTools" role="group" aria-label="Traffic tools"><button data-tool="select" type="button" title="Select and move what is drawn"><svg class="ic"><use href="#i-select"/></svg><span>Select</span></button><button data-tool="route" type="button" title="Draw a vehicle route"><svg class="ic"><use href="#i-route"/></svg><span>Route</span></button><button data-tool="crossing" type="button" title="Add a crossing"><svg class="ic"><use href="#i-person"/></svg><span>Crossing</span></button><button data-tool="sign" type="button" title="Place a sign or marker"><svg class="ic"><use href="#i-pin"/></svg><span>Sign</span></button><button data-tool="barrier" type="button" title="Draw a barrier"><svg class="ic"><use href="#i-wallside"/></svg><span>Barrier</span></button></div>
       <span id="paintBadge"></span>
       <div id="selTools" role="toolbar" aria-label="Selected object"></div>
     </div>
@@ -227,6 +271,8 @@
           <label><input type="checkbox" id="optPaths" checked> Walking paths</label>
           <label><input type="checkbox" id="optZones" checked> Named areas</label>
           <label><input type="checkbox" id="optPlan" checked> Site plan picture</label>
+          <label><input type="checkbox" id="optRoutes" checked> Vehicle routes</label>
+          <label><input type="checkbox" id="optSigns" checked> Signs and barriers</label>
           <label><input type="checkbox" id="optAccess"> Operator and clear space</label>
           <label title="The biggest empty rectangle of floor"><input type="checkbox" id="optClear"> Largest clear area</label>
           <label><input type="checkbox" id="optGrid" checked> Grid</label>

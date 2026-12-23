@@ -69,6 +69,7 @@ function refreshAll() {
   render();
   autosave();
   renderOptSummary();
+  renderTraffic();
   $('#strict').checked = !!state.settings.strictDrops;
   $('#snap').checked = state.settings.snap !== false;
 }
@@ -93,7 +94,7 @@ function evalForBase(map) {
     if (!jr.legs || job.visible === false) return;
     const legs = [];
     for (const [a, b] of jr.legs) { if (a === b) continue; const p = pm.get(a + '-' + b); if (p) legs.push(p); }
-    ev.paths.push({ color: job.color, freq: job.freq, legs, slot: visible.indexOf(job), nVis: visible.length });
+    ev.paths.push({ name: job.name, color: job.color, freq: job.freq, legs, slot: visible.indexOf(job), nVis: visible.length });
   });
   return ev;
 }
@@ -139,5 +140,5 @@ function evalNow() {
   // the lists beside the floor belong to the project, so they are left alone while a saved layout is up
   if (seen) inLayout(seen, renderStats);
   else { renderStats(); updateJobDistances(); updateRuleStatus(); }
-  renderSnapshots(); renderBanner(); render();
+  renderSnapshots(); renderBanner(); renderTraffic(); render();
 }

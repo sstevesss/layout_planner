@@ -250,6 +250,7 @@ function resultMap(i) {
 }
 const STALE_SAY = 'Something has changed since this search. Search again.';
 function previewResult(i) {
+  if (ui.mode === 'traffic') return;   // a search that ends while the traffic plan is open waits in step 5
   if (resultsStale()) { syncStale(); return toast(STALE_SAY); }
   if (ui.bgTool) setBgTool(null);
   ui.preview = { kind: 'opt', idx: i, map: resultMap(i) };

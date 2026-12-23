@@ -123,7 +123,9 @@ function wire() {
     if (squaresNeeded(L, cs, m, walls) > MAX_SQUARES || squaresNeeded(W, cs, m, walls) > MAX_SQUARES) return toast('That’s too big for this cell size. Try a bigger cell size.');
     pushUndo();
     resizeTypes(cs);
+    const was = state.grid.cellSize;
     state.grid = makeRectArea(L, W, cs, m, $('#naWalls').checked);
+    fitTraffic(was / cs);
     state.instances.forEach(i => { i.placed = false; });
     if (ui.preview) exitPreview(true);
     closeModals(); fitZoom(); refreshAll();
@@ -182,6 +184,7 @@ function wire() {
     if (e.key === 'Escape' && closePopups()) return;
     if (e.key === 'Escape' && ui.mode === 'measure' && !modalOpen() && tag !== 'INPUT') return measureEsc();
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || modalOpen()) return;
+    if (ui.mode === 'traffic' && trafficKeydown(e)) return;
     if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); redo(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); exportJSON(); return; }
@@ -209,12 +212,13 @@ function wire() {
     if (open) figuresFrom = document.activeElement?.closest('#warnBtn,#btnScore') || $('#btnScore');
   }).observe($('#scorePop'), { attributes: true, attributeFilter: ['class'] });
   wireDrafts();
+  wireTraffic();
   wireLook();
   wireView();
 }
 /* ---------- the View switches, as they were left ---------- */
 const VIEW_KEY = 'layout-planner-view-v1';
-const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optClear: 'showClear', optGrid: 'showGrid', optGaps: 'showDragGaps' };
+const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optClear: 'showClear', optGrid: 'showGrid', optGaps: 'showDragGaps', optRoutes: 'showRoutes', optSigns: 'showSigns' };
 function wireView() {
   let kept = {};
   try { kept = JSON.parse(localStorage.getItem(VIEW_KEY)) || {}; } catch (e) {}

@@ -69,7 +69,8 @@ header{display:flex;align-items:center;gap:8px 14px;padding:10px 14px;flex:none;
 .step.done .num{background:var(--goodbg)}.step .num .ic{width:13px;height:13px}.step .nn{display:none}
 .step.on{background:var(--panel);color:var(--ink);font-weight:650;box-shadow:var(--shadow)}.step.on .num{background:var(--on);color:var(--onink)}
 .tools{display:flex;align-items:center;gap:3px;margin-left:auto}.tools .btn{margin-left:6px}
-@media (max-width:1320px){#steps{order:3;flex-basis:100%}.brand{flex:1;width:auto}}
+@media (max-width:1320px){#steps{order:3;flex:1 1 calc(100% - 170px)}#btnTraffic{order:3}.brand{flex:1;width:auto}}
+@media (max-width:760px){#steps{flex-basis:100%}#btnTraffic{display:none}}
 
 /* ---------- pop-up menus ---------- */
 .menu{position:relative;display:inline-block}
@@ -232,11 +233,27 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
 #tutSpot{position:fixed;z-index:75;pointer-events:none;border:3px solid var(--on);border-radius:13px;box-shadow:0 0 0 5px color-mix(in srgb,var(--on) 25%,transparent)}
 #tutConfetti{position:fixed;inset:0;pointer-events:none;z-index:90}
 
+/* ---------- traffic plan: its panel takes the step panel's place ---------- */
+body.traffic aside.left>.pintro,body.traffic aside.left>.pbody,body.traffic aside.left>.pnav{display:none}
+#trafficPanel{display:flex;flex-direction:column;flex:1;min-height:0}#trafficPanel.hidden{display:none}
+#trafficPanel .pintro>div{color:var(--soft)}#trafficPanel .pintro>.ptitle{color:var(--ink)}#tpBack{margin-top:10px}
+#trafficPanel section:first-child{border-top:0}
+#trafficPanel .form input,#trafficPanel .form textarea,#trafficPanel .form select{min-width:0;width:100%}#trafficPanel .form .row{flex-wrap:nowrap}#trafficPanel .form .takes{grid-column:1/-1}
+#tpThing>*+*{margin-top:8px}
+.tpissue{border:1px solid var(--warnline);background:var(--warnbg);color:var(--warn);border-radius:10px;padding:7px 9px;margin-bottom:6px;font-size:13px}
+.tpissue.on{box-shadow:0 0 0 2px var(--warn)}.tpissue .where{display:block;width:100%;text-align:left;border:0;background:none;padding:0;color:inherit}.tpissue .btn{margin-top:6px;color:var(--ink)}
+#tpDrawn .btn{flex:0 1 auto;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#menuTraffic{display:none}
+#btnTraffic.on{background:var(--plate);border-color:var(--on)}
+body.traffic #selTools .b span{display:inline}
+@container (max-width:780px){#trafficTools span{display:none}}
+@container (max-width:520px){#trafficTools span{display:inline;font-size:13px}#trafficTools .ic{display:none}#trafficTools button{padding:6px 9px}}
+
 /* ---------- smaller screens ---------- */
 @media (max-width:900px){.edgrid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:1000px){.btnrow{gap:5px}.btnrow>.btn{padding-inline:6px;gap:5px;font-size:13px}.paints button{gap:7px;padding:8px;font-size:13px}.job .top input[type=text]{flex-basis:calc(100% - 44px)}main{grid-template-columns:300px minmax(0,1fr)}.wgrid,.shots{grid-template-columns:1fr 1fr}}
 @media (max-width:760px),(max-height:520px) and (max-width:900px){body{overflow:auto}main{display:flex;flex-direction:column;flex:none}.centre{order:-1}#canvasWrap{flex:none;height:46vh;min-height:280px}aside.left{overflow:visible}.pnav{position:sticky;bottom:0;background:var(--panel);border-radius:0 0 16px 16px}
-  .edgrid,#expModal .mb,#libModal .mb{grid-template-columns:minmax(0,1fr)!important}.wgrid,.shots{grid-template-columns:1fr}footer #stArea{display:none}.btn,.b{min-height:40px}.lib{max-height:36vh}#libModal .mf{flex-wrap:wrap}.libadded:not(:empty){flex-basis:100%}.menu.up{position:static}footer .menu.up .dd{right:0}}
+  #menuTraffic{display:flex}.edgrid,#expModal .mb,#libModal .mb{grid-template-columns:minmax(0,1fr)!important}.wgrid,.shots{grid-template-columns:1fr}footer #stArea{display:none}.btn,.b{min-height:40px}.lib{max-height:36vh}#libModal .mf{flex-wrap:wrap}.libadded:not(:empty){flex-basis:100%}.menu.up{position:static}footer .menu.up .dd{right:0}}
 /* phone: the name has its own line, and only the current step is spelled out */
 @media (max-width:600px){.brand{flex-basis:100%}.tools{flex:1;gap:2px}.tools .btn.primary{margin-left:auto}#steps{justify-content:space-between}.step{padding:6px}.step.on{padding-right:11px}.tools{position:relative}header .menu{position:static}.step.done .nn{display:inline}.step.done .num .ic{display:none}.step:not(.on) .sl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -309,6 +326,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     <button class="step" data-step="5" type="button"><span class="num">5</span><span class="sl">Improve</span></button>
     <button class="step" data-step="6" type="button"><span class="num">6</span><span class="sl">Share</span></button>
   </nav>
+  <button class="btn" id="btnTraffic" type="button" aria-pressed="false" title="Draw how vehicles and people move, and print a traffic management plan"><svg class="ic"><use href="#i-route"/></svg>Traffic plan</button>
   <div class="tools">
     <button class="b" id="btnUndo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="ic"><use href="#i-undo"/></svg></button>
     <button class="b" id="btnRedo" type="button" title="Redo (Ctrl+Y)" aria-label="Redo"><svg class="ic"><use href="#i-redo"/></svg></button>
@@ -318,6 +336,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
       <div class="dd right">
         <button type="button" id="btnProjects"><svg class="ic"><use href="#i-library"/></svg>My projects…</button>
         <button type="button" id="btnNewProject"><svg class="ic"><use href="#i-new"/></svg>New project</button>
+        <button type="button" id="menuTraffic"><svg class="ic"><use href="#i-route"/></svg>Traffic plan</button>
         <hr>
         <button type="button" id="btnNewArea"><svg class="ic"><use href="#i-new"/></svg>New floor from measurements…</button>
         <button type="button" id="btnImport"><svg class="ic"><use href="#i-open"/></svg>Open a project file…</button>
@@ -479,6 +498,47 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     </section>
     </div>
     <div class="pnav"><button class="btn" id="navBack" type="button"></button><button class="btn primary" id="navNext" type="button"></button></div>
+    <div id="trafficPanel" class="hidden">
+      <div class="pintro"><div class="ptitle">Traffic plan</div><div>Draw how vehicles and people move, see where they meet, and print the plan. A planning aid: check it on site.</div>
+        <button class="btn primary big" id="tpBack" type="button"><svg class="ic"><use href="#i-left"/></svg>Back to layout</button></div>
+      <div class="pbody">
+      <section id="tpThing" class="hidden">
+        <h2 id="tpThingHead"></h2>
+        <div id="tpRoute" class="form">
+          <label for="tpName" id="tpNameRow">Name</label><input type="text" id="tpName" maxlength="60">
+          <label for="tpVehicle">Vehicle</label><select id="tpVehicle"></select>
+          <label for="tpWidth">Width (m)</label><input type="number" id="tpWidth" min="0.5" max="20" step="0.1">
+          <label for="tpWay">Direction</label><select id="tpWay"><option value="1">One-way</option><option value="2">Two-way</option></select>
+          <div class="small muted takes">Widths are examples (forklift: 3 m one-way, 4.5 m two-way). Check them for your vehicles and loads.</div>
+        </div>
+        <div id="tpCrossing" class="form"><label for="tpCrossWidth">Width (m)</label><input type="number" id="tpCrossWidth" min="0.5" max="30" step="0.5"><div class="small muted takes">It lies across the route it is on.</div></div>
+        <div id="tpSignNew" class="form">
+          <label for="tpSignType">Sign</label><select id="tpSignType"></select>
+        </div>
+        <div id="tpSpeed" class="form"><label for="tpSpeedValue">Speed</label><span class="row"><input type="number" id="tpSpeedValue" min="1" max="99" step="1"><select id="tpSpeedUnit" aria-label="Speed unit"><option value="mph">mph</option><option value="kmh">km/h</option></select></span></div>
+        <div id="tpTurn" class="btnrow"><button class="btn sm" id="tpTurnBtn" type="button"><svg class="ic"><use href="#i-rotate"/></svg>Turn the arrow</button></div>
+        <div id="tpSelActs" class="btnrow"><button class="btn sm" id="tpAddPoint" type="button">Add a point</button><button class="btn sm" id="tpRemovePoint" type="button">Remove point</button><button class="btn sm danger" id="tpDelete" type="button">Delete</button><button class="btn sm" id="tpDeselect" type="button">Deselect</button></div>
+      </section>
+      <section>
+        <h2>Things to look at <span class="muted" id="tpLookCount"></span></h2>
+        <div id="tpLook"></div>
+      </section>
+      <section>
+        <h2>Drawn</h2>
+        <div id="tpDrawn" class="btnrow"></div>
+      </section>
+      <section>
+        <h2>Walkways</h2>
+        <p class="small muted" style="margin:0 0 8px">People’s walkways are the green walkway squares painted on the floor. They are part of the plan.</p>
+        <button class="btn" id="tpPaint" type="button"><svg class="ic"><use href="#i-brush"/></svg>Paint green walkways</button>
+      </section>
+      <section>
+        <h2>For the printed plan</h2>
+        <div class="form" id="tpInfo"></div>
+      </section>
+      <section><button class="btn primary big" id="tpPrint" type="button"><svg class="ic"><use href="#i-export"/></svg>Print or share</button></section>
+      </div>
+    </div>
   </aside>
   <div class="centre">
     <div id="scoreStrip" class="plate">
@@ -497,6 +557,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button><div id="pvChanges" tabindex="0" role="region" aria-label="Changed since this layout was saved"></div></div>
     <div id="toolbar" class="plate">
       <div class="seg" id="modeSeg"><button data-mode="arrange" type="button" title="Select, drag and turn objects"><svg class="ic"><use href="#i-move"/></svg><span>Move objects</span></button><button data-mode="paint" type="button" title="Paint floor, walls and walkways"><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button><button data-mode="measure" type="button" title="Measure a distance"><svg class="ic"><use href="#i-ruler"/></svg><span>Measure</span></button></div>
+      <div class="seg hidden" id="trafficTools" role="group" aria-label="Traffic tools"><button data-tool="select" type="button" title="Select and move what is drawn"><svg class="ic"><use href="#i-select"/></svg><span>Select</span></button><button data-tool="route" type="button" title="Draw a vehicle route"><svg class="ic"><use href="#i-route"/></svg><span>Route</span></button><button data-tool="crossing" type="button" title="Add a crossing"><svg class="ic"><use href="#i-person"/></svg><span>Crossing</span></button><button data-tool="sign" type="button" title="Place a sign or marker"><svg class="ic"><use href="#i-pin"/></svg><span>Sign</span></button><button data-tool="barrier" type="button" title="Draw a barrier"><svg class="ic"><use href="#i-wallside"/></svg><span>Barrier</span></button></div>
       <span id="paintBadge"></span>
       <div id="selTools" role="toolbar" aria-label="Selected object"></div>
     </div>
@@ -510,6 +571,8 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
           <label><input type="checkbox" id="optPaths" checked> Walking paths</label>
           <label><input type="checkbox" id="optZones" checked> Named areas</label>
           <label><input type="checkbox" id="optPlan" checked> Site plan picture</label>
+          <label><input type="checkbox" id="optRoutes" checked> Vehicle routes</label>
+          <label><input type="checkbox" id="optSigns" checked> Signs and barriers</label>
           <label><input type="checkbox" id="optAccess"> Operator and clear space</label>
           <label title="The biggest empty rectangle of floor"><input type="checkbox" id="optClear"> Largest clear area</label>
           <label><input type="checkbox" id="optGrid" checked> Grid</label>
@@ -2760,6 +2823,8 @@ function serialize(...a) {
   });
   o.jobs = state.jobs.map(j => ({ ...j, steps: j.steps.slice() }));
   o.snapshots = state.snapshots.map(({ came, kept, ...s }) => ({ ...s, v8meta: s.v8meta || null, ...(kept ? { kept } : {}) }));
+  const traffic = trafficSaved();
+  if (traffic) o.traffic = traffic;
   return o;
 }
 
@@ -2807,6 +2872,8 @@ function deserialize(o) {
       j => (j.steps = j.steps.map(st => (specificId(st) ? source.instances?.find(i => i.id === specificId(st))?.typeId : st)).filter(Boolean)),
     );
   const s = deserializeBase(source);
+  const traffic = cleanTraffic(o.traffic, s.grid.cols, s.grid.rows);
+  if (traffic) s.traffic = traffic;
   s.settings = {
     ...s.settings,
     strictDrops: !!o.settings?.strictDrops,
@@ -2866,6 +2933,9 @@ function loadStateBase(s, opts = {}) {
   ui.addNote = ui.flash = null;
   clearNone();
   ui.selected = null; ui.drag = null; ui.placing = null; ui.preview = null;
+  // another project: the traffic tools belong to the one before. Undo stays where it is
+  if (ui.mode === 'traffic' && !opts.keepResults) setMode('arrange');
+  ui.traffic.drag = null;
   $('#previewBanner').classList.add('hidden');
   if (ui.paintLayer === 'zone' && ui.zonePaint > state.zones.length) usePaint('cells', 1);
   if (!opts.keepResults) ui.results = null;
@@ -2966,6 +3036,7 @@ function refreshAll() {
   render();
   autosave();
   renderOptSummary();
+  renderTraffic();
   $('#strict').checked = !!state.settings.strictDrops;
   $('#snap').checked = state.settings.snap !== false;
 }
@@ -2990,7 +3061,7 @@ function evalForBase(map) {
     if (!jr.legs || job.visible === false) return;
     const legs = [];
     for (const [a, b] of jr.legs) { if (a === b) continue; const p = pm.get(a + '-' + b); if (p) legs.push(p); }
-    ev.paths.push({ color: job.color, freq: job.freq, legs, slot: visible.indexOf(job), nVis: visible.length });
+    ev.paths.push({ name: job.name, color: job.color, freq: job.freq, legs, slot: visible.indexOf(job), nVis: visible.length });
   });
   return ev;
 }
@@ -3036,7 +3107,7 @@ function evalNow() {
   // the lists beside the floor belong to the project, so they are left alone while a saved layout is up
   if (seen) inLayout(seen, renderStats);
   else { renderStats(); updateJobDistances(); updateRuleStatus(); }
-  renderSnapshots(); renderBanner(); render();
+  renderSnapshots(); renderBanner(); renderTraffic(); render();
 }
 /* ---------- canvas ---------- */
 const cv = $('#grid'), mainG = cv.getContext('2d');
@@ -3319,6 +3390,8 @@ function drawObjects(G, px, o) {
   g = G; PX = px;
   try {
     if (o.base) g.drawImage(o.base, 0, 0, o.W, o.H); else drawBase(o);
+    // in the ordinary layout, routes lie faintly on the floor, under the objects
+    if (o.traffic === 'faint') drawTraffic(g, px, { faint: true, routes: ui.showRoutes, signs: ui.showSigns });
     const ev = o.ev;
     const cols = state.grid.cols;
     for (const list of [ev && ev.narrow, ev && ev.walkNarrow]) {
@@ -3343,6 +3416,7 @@ function drawObjects(G, px, o) {
     if (follow) drawFollow(follow, ev);
     else if (o.paths && ev && ev.paths) drawPaths(ev.paths, ev);
     if (o.clear && ev && ev.space) drawClearArea(ev.space);
+    if (o.traffic === 'full') drawTraffic(g, px, o.interactive ? { routes: ui.showRoutes, signs: ui.showSigns } : {});
     if (o.interactive) drawOverlays();
   } finally { g = sg; PX = sp; }
 }
@@ -3446,7 +3520,8 @@ function renderFloor() {
   }
   mainG.clearRect(0, 0, W, H);
   drawScene(mainG, px, { base: baseCanvas, W, H, items: itemsFor(ui.preview ? ui.preview.map : null, true), ev: ui.lastEval,
-    paths: ui.showPaths, access: ui.showAccess, zones: ui.showZones, clear: ui.showClear, interactive: true });
+    paths: ui.showPaths, access: ui.showAccess, zones: ui.showZones, clear: ui.showClear, interactive: true,
+    traffic: ui.mode === 'traffic' ? 'full' : 'faint' });
 }
 function renderGuides() {
   if (!state) return;
@@ -3519,6 +3594,7 @@ function render() {
   drawPointed();
   drawWas();
   drawMeasure();
+  drawTrafficMarks();
 }
 
 // Paths: solid on walkways, dashed (job colour) off walkways when the walkway rule is on, red dashed through danger zones
@@ -3722,6 +3798,7 @@ cv.addEventListener('pointerdown', e => {
   if (ui.bgTool === 'cal') { calClick(cellAtF(e)); return; }
   if (ui.bgTool === 'move') { const f = cellAtF(e); pushUndo(); ui.bgDrag = { sx: f.x, sy: f.y, ox: state.bg.x, oy: state.bg.y }; return; }
   if (ui.mode === 'measure') return measureDown(e);
+  if (ui.mode === 'traffic') return trafficDown(e);
   if (ui.preview) return toast('You are viewing another layout. Apply it, or go back to yours, to edit.');
   if (ui.picking) { pickStop(c); return; }
   if (ui.placing) {
@@ -3895,6 +3972,7 @@ function selectAll() {
 function updateSelTools() {
   const el = $('#selTools'), hint = t => { el.innerHTML = `<span class="hint">${t}</span>`; };
   if (!state || ui.bgTool || ui.mode === 'paint') return void (el.innerHTML = '');
+  if (ui.mode === 'traffic') return trafficBar(el);
   el.classList.toggle('measuring', ui.mode === 'measure');
   if (ui.mode === 'measure') return measureBar(el);
   if (ui.preview) return hint('You’re looking at another layout. Go back to yours to move things.');
@@ -3935,6 +4013,8 @@ function setMode(m) {
   // the last measurement stays until it is cleared or the tool is left
   if (m !== 'measure') ui.measure = null;
   else { ui.measure = ui.measure || {}; ui.selected = null; ui.placing = null; ui.hoverId = null; selection.clear(); }
+  if (m === 'traffic') { ui.measure = null; ui.selected = null; ui.placing = null; ui.hoverId = null; selection.clear(); }
+  trafficShown(m === 'traffic');
   updateSelTools(); updatePaintBadge(); render();
 }
 function usePaint(layer, val) {
@@ -4398,6 +4478,7 @@ function resultMap(i) {
 }
 const STALE_SAY = 'Something has changed since this search. Search again.';
 function previewResult(i) {
+  if (ui.mode === 'traffic') return;   // a search that ends while the traffic plan is open waits in step 5
   if (resultsStale()) { syncStale(); return toast(STALE_SAY); }
   if (ui.bgTool) setBgTool(null);
   ui.preview = { kind: 'opt', idx: i, map: resultMap(i) };
@@ -5661,7 +5742,9 @@ function resizeGrid(nc, nr) {
   const cells = new Uint8Array(nc * nr), zones = new Uint8Array(nc * nr);
   for (let y = 0; y < Math.min(nr, gr.rows); y++) for (let x = 0; x < Math.min(nc, gr.cols); x++) { cells[y * nc + x] = gr.cells[y * gr.cols + x]; zones[y * nc + x] = gr.zones[y * gr.cols + x]; }
   state.grid = { cols: nc, rows: nr, cellSize: gr.cellSize, cells, zones };
+  const lost = fitTraffic();
   const n = validateLayout(); fitZoom(); refreshAll();
+  if (lost) toast(`${lost} traffic route${lost > 1 ? 's or barriers were' : ' or barrier was'} outside the smaller drawing and ${lost > 1 ? 'have' : 'has'} been removed. Ctrl+Z brings ${lost > 1 ? 'them' : 'it'} back.`);
   if (n) toast(`${n} object${n > 1 ? 's' : ''} went back to your objects list`);
 }
 function renderPlan() {
@@ -5804,7 +5887,8 @@ function packNow() {
     instances: o.instances.map(i => ({ id: i.id, typeId: i.typeId, ...(i.pinned ? { pinned: true } : {}), ...(i.label ? { label: i.label } : {}), ...(i.note ? { note: i.note } : {}), ...(i.group ? { group: i.group } : {}) })),
     jobs: o.jobs.map(({ visible, ...j }) => (visible === false ? { ...j, visible } : j)),
     rules: o.rules,
-    settings: { aisle: o.settings.aisle, diagonal: o.settings.diagonal, walkwayLevel: o.settings.walkwayLevel, goal: o.settings.goal }
+    settings: { aisle: o.settings.aisle, diagonal: o.settings.diagonal, walkwayLevel: o.settings.walkwayLevel, goal: o.settings.goal },
+    ...(o.traffic ? { traffic: o.traffic } : {})
   };
 }
 // a layout's kept part as a project, read by the reader every project goes through. Throws if it is damaged
@@ -5820,7 +5904,7 @@ function openKept(kept, pos) {
   return deserialize({
     app: APP_ID, version: 8, name: '', grid: { cols, rows, cellSize, data: cut(kept.f), zoneData: cut(kept.z) }, zones: kept.zones,
     types: kept.types.map(t => { const c = { ...t }; SHAPES.forEach(k => (c[k] = unpackCells(t[k]))); return c; }),
-    instances, jobs: kept.jobs, rules: kept.rules, settings: kept.settings
+    instances, jobs: kept.jobs, rules: kept.rules, settings: kept.settings, traffic: kept.traffic
   });
 }
 // kept from a file or from storage, checked. Null if it can't be used: the layout is then positions only
@@ -5851,6 +5935,8 @@ function inLayout(sn, fn) {
   s.name = live.name;
   s.snapshots = live === s ? s.snapshots : live.snapshots;
   s.settings.uiMode = live.settings.uiMode;
+  // a layout with no traffic plan of its own shows the present one, which restoring it would keep
+  if (!sn.kept.traffic) s.traffic = scaledTraffic(live.traffic, live.grid.cellSize / s.grid.cellSize);
   state = s;
   inside = true;
   try { return fn(); } finally { state = live; inside = was; }
@@ -5885,11 +5971,14 @@ function contentKey(sn) {
   const o = openedFor(sn);
   return o.key || (o.key = inLayout(sn, nowKey));
 }
-const sameAsNow = (sn, now) => mapKey(posIn(sn)) === mapKey(currentMap()) && (!sn.kept || contentKey(sn) === (now || nowKey()));
+// A layout saved without a traffic plan (or before there were any) says nothing about it
+const sameTraffic = sn => !sn.kept?.traffic || trafficKey(cleanTraffic(sn.kept.traffic, sn.kept.g[0], sn.kept.g[1])) === trafficKey(trafficSaved());
+const sameAsNow = (sn, now) => mapKey(posIn(sn)) === mapKey(currentMap()) && (!sn.kept || (contentKey(sn) === (now || nowKey()) && sameTraffic(sn)));
 // Would putting the layout back take away something that is here now? (Things only deleted since would just return.)
 function restoreDrops(sn) {
   const was = contentParts(inLayout(sn, packNow)), is = contentParts(packNow());
   if (JSON.stringify(was.floor) !== JSON.stringify(is.floor)) return true;
+  if (hasTraffic() && !sameTraffic(sn)) return true;
   return ['types', 'instances', 'jobs', 'rules'].some(k => {
     const old = new Map(was[k].map(x => [x.id, JSON.stringify(x)]));
     return is[k].some(x => old.get(x.id) !== JSON.stringify(x));
@@ -5915,7 +6004,8 @@ function describe(map) {
     cs, cols: g.cols, rows: g.rows, cells: g.cells, zoneCells: g.zones, box, zones: state.zones, objs,
     jobs: new Map(state.jobs.map(j => [j.id, { name: j.name, steps: JSON.stringify([j.steps, !!j.loop]), freq: +j.freq || 0 }])),
     rules: JSON.stringify(state.rules.map(r => [r.a, r.b, r.kind, r.dist])),
-    walk: JSON.stringify([+state.settings.aisle || 0, !!state.settings.diagonal, state.settings.walkwayLevel | 0])
+    walk: JSON.stringify([+state.settings.aisle || 0, !!state.settings.diagonal, state.settings.walkwayLevel | 0]),
+    traffic: trafficSaved() || {}
   };
 }
 // Lines saying what is different in B. Most important first; long lists are cut off and say how many more
@@ -6000,6 +6090,19 @@ function differences(A, B) {
   list('New jobs', newJobs, 'new jobs', false);
   list('Jobs taken away', oldJobs, 'jobs taken away', false);
   list('Jobs changed', changed, 'jobs changed', false);
+  // the traffic plan: routes by name, the rest counted. Places are compared in metres
+  const inMetres = (d, o, x) => JSON.stringify(x, (key, v) => (key === 'pts' ? v.map(([px, py]) => [m(px * d.cs - o.x), m(py * d.cs - o.y)])
+    : key === 'x' ? m(v * d.cs - o.x) : key === 'y' ? m(v * d.cs - o.y) : v));
+  for (const [kind, head, name] of [['routes', 'Vehicle routes', r => r.name], ['crossings', 'Crossings'], ['signs', 'Signs', s => SIGN_TYPES[s.type]], ['barriers', 'Barriers']]) {
+    const a = new Map((A.traffic[kind] || []).map(x => [x.id, x])), b = new Map((B.traffic[kind] || []).map(x => [x.id, x]));
+    const parts = [[`${head} added`, [...b.values()].filter(x => !a.has(x.id))], [`${head} taken away`, [...a.values()].filter(x => !b.has(x.id))],
+      [`${head} changed`, [...b.values()].filter(x => a.has(x.id) && inMetres(A, oa, a.get(x.id)) !== inMetres(B, ob, x))]];
+    for (const [words, found] of parts) {
+      if (name) list(words, found.map(name), words.split(' ').slice(head.split(' ').length).join(' '), false);
+      else if (found.length) lines.push(`${words}: ${found.length}`);
+    }
+  }
+  if (JSON.stringify(A.traffic.info || {}) !== JSON.stringify(B.traffic.info || {})) lines.push('Traffic plan details changed (site, names, dates or notes)');
   if (A.rules !== B.rules) lines.push('Placement rules changed');
   if (A.walk !== B.walk) lines.push('Walking settings changed (walkway width, walkway rule or diagonal walking)');
   return lines.length ? lines : ['Nothing has changed.'];
@@ -6066,7 +6169,7 @@ function renderSnapshots() {
   el.innerHTML = '';
   state.snapshots.forEach((sn, k) => {
     const st = ui.snapStats[sn.id] || {}, cs = st.cs || state.grid.cellSize;
-    const isCur = !st.stale && mapKey(posIn(sn)) === curK && (!sn.kept || contentKey(sn) === now);
+    const isCur = !st.stale && mapKey(posIn(sn)) === curK && (!sn.kept || (contentKey(sn) === now && sameTraffic(sn)));
     const theirJobs = sn.kept ? st.jobCount : !noJobs;
     const differ = !!sn.kept && st.jobs !== undefined && st.jobs !== jobsNow && (st.jobCount > 0 || !noJobs);
     let val = st.total == null ? (theirJobs ? '<span class="muted">–</span> · ' : '') : `<b>${fmtM(st.total * cs)} m</b> per shift`;
@@ -6152,7 +6255,7 @@ function renderBanner() {
 }
 async function restoreSnapshot(id) {
   const sn = state.snapshots.find(x => x.id === id); if (!sn) return;
-  const whole = !!sn.kept && contentKey(sn) !== nowKey();
+  const whole = !!sn.kept && (contentKey(sn) !== nowKey() || !sameTraffic(sn));
   if (whole && restoreDrops(sn)) {
     const map = posIn(sn), could = state.instances.some(i => map[i.id] && (!i.placed || i.x !== map[i.id].x || i.y !== map[i.id].y || i.r !== map[i.id].r));
     const lines = changeLines('snap:' + sn.id, 'current').map(l => '• ' + l).join('\n');
@@ -6168,6 +6271,7 @@ async function restoreSnapshot(id) {
   s.name = state.name;
   s.bg = bg ? { ...bg, x: bg.x * k, y: bg.y * k } : null;
   s.snapshots = state.snapshots;
+  if (!sn.kept.traffic && state.traffic) s.traffic = scaledTraffic(state.traffic, k);
   const { aisle, diagonal, walkwayLevel, goal } = s.settings;
   s.settings = { ...state.settings, aisle, diagonal, walkwayLevel, goal };
   loadState(s, { fit: was.cols !== s.grid.cols || was.rows !== s.grid.rows });
@@ -6812,7 +6916,9 @@ function wire() {
     if (squaresNeeded(L, cs, m, walls) > MAX_SQUARES || squaresNeeded(W, cs, m, walls) > MAX_SQUARES) return toast('That’s too big for this cell size. Try a bigger cell size.');
     pushUndo();
     resizeTypes(cs);
+    const was = state.grid.cellSize;
     state.grid = makeRectArea(L, W, cs, m, $('#naWalls').checked);
+    fitTraffic(was / cs);
     state.instances.forEach(i => { i.placed = false; });
     if (ui.preview) exitPreview(true);
     closeModals(); fitZoom(); refreshAll();
@@ -6871,6 +6977,7 @@ function wire() {
     if (e.key === 'Escape' && closePopups()) return;
     if (e.key === 'Escape' && ui.mode === 'measure' && !modalOpen() && tag !== 'INPUT') return measureEsc();
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || modalOpen()) return;
+    if (ui.mode === 'traffic' && trafficKeydown(e)) return;
     if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); redo(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); exportJSON(); return; }
@@ -6898,12 +7005,13 @@ function wire() {
     if (open) figuresFrom = document.activeElement?.closest('#warnBtn,#btnScore') || $('#btnScore');
   }).observe($('#scorePop'), { attributes: true, attributeFilter: ['class'] });
   wireDrafts();
+  wireTraffic();
   wireLook();
   wireView();
 }
 /* ---------- the View switches, as they were left ---------- */
 const VIEW_KEY = 'layout-planner-view-v1';
-const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optClear: 'showClear', optGrid: 'showGrid', optGaps: 'showDragGaps' };
+const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optClear: 'showClear', optGrid: 'showGrid', optGaps: 'showDragGaps', optRoutes: 'showRoutes', optSigns: 'showSigns' };
 function wireView() {
   let kept = {};
   try { kept = JSON.parse(localStorage.getItem(VIEW_KEY)) || {}; } catch (e) {}
@@ -7254,6 +7362,7 @@ function goStep(n) {
     dialog({ title: 'Save a ‘Before’?', msg: 'Save this layout as your ‘Before’ so you can compare against it and print a before-and-after later?', okText: 'Save as Before', cancelText: 'Not now' })
       .then(v => { if (v !== null) saveSnapshot('Current state (before)', false); });
   }
+  if (ui.mode === 'traffic') leaveTraffic();
   ui.step = n;
   const s = STEPS[n - 1];
   $('#stepTitle').textContent = s.name;
@@ -9065,6 +9174,7 @@ function floorNote() {
   if (cs > 0.25) lines.push('Smaller squares follow real sizes more closely.');
   if (cs < 0.25) lines.push('0.1 m squares take more work: moving things, checking and finding better layouts are slower' + (L * W > 40 ? ', noticeably so in a room this size.' : '.'));
   lines.push('This replaces the current floor and clears painted named areas (the list of areas is kept). Your objects and jobs are kept; placed objects go back to your objects list.');
+  if (hasTraffic()) lines.push('Your traffic plan is kept, the same distance from the top left corner. Check it on the new floor.');
   let html = lines.join('<br>');
   if (cs !== state.grid.cellSize && state.types.length) {
     const redrawn = state.types.filter(t => rebuilt(t, cs)).length, rest = state.types.length - redrawn;
@@ -9304,7 +9414,7 @@ function blankProject() {
 // nothing in it that anyone would miss
 function projectEmpty() {
   const g = state.grid, d = blankProject().grid;
-  return !state.types.length && !state.instances.length && !state.jobs.length && !state.snapshots.length && !state.rules.length && !state.zones.length && !state.bg &&
+  return !state.types.length && !state.instances.length && !state.jobs.length && !state.snapshots.length && !state.rules.length && !state.zones.length && !state.bg && !hasTraffic() &&
     g.cols === d.cols && g.rows === d.rows && g.cellSize === d.cellSize && g.cells.every((v, i) => v === d.cells[i]);
 }
 async function okToLeave() {
@@ -10113,6 +10223,941 @@ function showRules(id) {
   if (!card) return;
   card.scrollIntoView({ block: 'nearest' });
   card.querySelector('[data-a=dist]').focus();
+}
+/* ===================== TRAFFIC MANAGEMENT PLAN =====================
+   How vehicles and people move: vehicle routes, crossings, signs and barriers. Walkways are the green walkway
+   squares already on the floor. Positions are in squares, widths in metres. state.traffic is only there once
+   something has been drawn or typed, so projects without a plan are saved exactly as before. */
+const VEHICLES = {
+  forklift: { name: 'Forklift', one: 3, two: 4.5, colour: '#c2620a' },
+  pallet: { name: 'Pallet truck', one: 1.8, two: 2.8, colour: '#7c3aed' },
+  van: { name: 'Van or lorry', one: 3.5, two: 5.5, colour: '#1d4ed8' },
+  other: { name: 'Other', one: 3, two: 4.5, colour: '#475569' }
+};
+const SIGN_TYPES = { stop: 'Stop', giveway: 'Give way', speed: 'Speed limit', noentry: 'No entry', nopeds: 'No pedestrians', oneway: 'One way',
+  horn: 'Sound horn', mirror: 'Mirror', loading: 'Loading area', parking: 'Vehicle parking' };
+const INFO_FIELDS = { site: ['Site', 100], by: ['Prepared by', 100], date: ['Date', 40], review: ['Review date', 40], notes: ['Notes', 1000] };
+const TRAFFIC_MAX = { routes: 40, points: 100, crossings: 100, signs: 300, barriers: 60 };
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+/* ---------- the data ---------- */
+// Everything read from a file, storage or a saved layout comes through here, and so does everything saved.
+// Undefined when there is nothing to keep. Damaged items are dropped, damaged values replaced
+function cleanTraffic(raw, cols, rows) {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const list = (v, max) => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object').slice(0, max) : []);
+  const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const clampTo = (v, max) => Math.round(Math.max(0, Math.min(max, v)) * 1000) / 1000;
+  const ids = new Set();
+  const idOf = v => { let id = typeof v === 'string' && /^[\w-]{1,40}$/.test(v) ? v : uid(); while (ids.has(id)) id = uid(); ids.add(id); return id; };
+  const points = v => {
+    const out = [];
+    for (const p of Array.isArray(v) ? v.slice(0, TRAFFIC_MAX.points) : []) {
+      if (!Array.isArray(p) || num(p[0]) === null || num(p[1]) === null) continue;
+      const q = [clampTo(p[0], cols), clampTo(p[1], rows)], last = out[out.length - 1];
+      if (!last || last[0] !== q[0] || last[1] !== q[1]) out.push(q);
+    }
+    return out.length > 1 ? out : null;
+  };
+  const width = (v, d, max) => (num(v) === null || v <= 0 ? d : Math.round(Math.max(0.5, Math.min(max, v)) * 100) / 100);
+  const routes = list(raw.routes, TRAFFIC_MAX.routes).map(r => {
+    const pts = points(r.pts);
+    if (!pts) return null;
+    const vehicle = has(VEHICLES, r.vehicle) ? r.vehicle : 'other', twoWay = !!r.twoWay;
+    return { id: idOf(r.id), name: (typeof r.name === 'string' && r.name.trim().slice(0, 60)) || 'Route', vehicle,
+      width: width(r.width, VEHICLES[vehicle][twoWay ? 'two' : 'one'], 20), twoWay, pts };
+  }).filter(Boolean);
+  const crossings = list(raw.crossings, TRAFFIC_MAX.crossings).filter(c => num(c.x) !== null && num(c.y) !== null)
+    .map(c => ({ id: idOf(c.id), x: clampTo(c.x, cols), y: clampTo(c.y, rows), width: width(c.width, 2, 30) }));
+  const signs = list(raw.signs, TRAFFIC_MAX.signs).filter(s => has(SIGN_TYPES, s.type) && num(s.x) !== null && num(s.y) !== null).map(s => {
+    const o = { id: idOf(s.id), type: s.type, x: clampTo(s.x, cols), y: clampTo(s.y, rows) };
+    if (s.type === 'speed') Object.assign(o, { value: num(s.value) === null ? 10 : Math.max(1, Math.min(99, Math.round(s.value))), unit: s.unit === 'kmh' ? 'kmh' : 'mph' });
+    if (s.type === 'oneway') o.dir = num(s.dir) === null ? 0 : ((Math.round(s.dir) % 8) + 8) % 8;
+    return o;
+  });
+  const barriers = list(raw.barriers, TRAFFIC_MAX.barriers).map(b => { const pts = points(b.pts); return pts && { id: idOf(b.id), pts }; }).filter(Boolean);
+  const info = {};
+  for (const [k, [, max]] of Object.entries(INFO_FIELDS)) {
+    const v = raw.info && typeof raw.info[k] === 'string' ? raw.info[k].slice(0, max) : '';
+    if (v.trim()) info[k] = v;
+  }
+  const out = {};
+  if (routes.length) out.routes = routes;
+  if (crossings.length) out.crossings = crossings;
+  if (signs.length) out.signs = signs;
+  if (barriers.length) out.barriers = barriers;
+  if (Object.keys(info).length) out.info = info;
+  return Object.keys(out).length ? out : undefined;
+}
+// the plan with every list present, to work with
+const fullTraffic = t => ({ routes: [], crossings: [], signs: [], barriers: [], info: {}, ...(t || {}) });
+const trafficNow = () => fullTraffic(state.traffic);
+const trafficEdit = () => (state.traffic = fullTraffic(state.traffic));
+const trafficSaved = (s = state) => cleanTraffic(s.traffic, s.grid.cols, s.grid.rows);
+const hasTraffic = (s = state) => !!trafficSaved(s);
+const trafficKey = t => JSON.stringify(t || null);
+// the same plan with every position multiplied by k, for another square size
+function scaledTraffic(t, k) {
+  if (!t) return t;
+  const c = JSON.parse(JSON.stringify(fullTraffic(t)));
+  for (const r of [...c.routes, ...c.barriers]) r.pts = r.pts.map(([x, y]) => [x * k, y * k]);
+  for (const o of [...c.crossings, ...c.signs]) { o.x *= k; o.y *= k; }
+  return c;
+}
+// The drawing has changed size or square size: the plan stays the same distance from the top left corner.
+// Says how many routes and barriers no longer had room and were removed
+function fitTraffic(k = 1) {
+  if (!state.traffic) return 0;
+  const before = trafficNow(), after = cleanTraffic(scaledTraffic(state.traffic, k), state.grid.cols, state.grid.rows);
+  state.traffic = after;
+  return before.routes.length + before.barriers.length - fullTraffic(after).routes.length - fullTraffic(after).barriers.length;
+}
+
+/* ---------- geometry, all in squares ---------- */
+const halfWidth = r => r.width / state.grid.cellSize / 2;
+const segsOf = pts => pts.slice(1).map((b, i) => ({ a: pts[i], b, i }));
+// where on the segment a-b the point is nearest: t from 0 to 1, how far off, and the segment's direction
+function onSeg(px, py, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1e-9;
+  const t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / (len * len)));
+  const x = a[0] + dx * t, y = a[1] + dy * t;
+  return { t, x, y, d: Math.hypot(px - x, py - y), ux: dx / len, uy: dy / len, len };
+}
+// does square x,y overlap the oblong of half length hl and half width hw round cx,cy, pointing along ux,uy?
+function squareHitsOblong(x, y, cx, cy, ux, uy, hl, hw) {
+  const dx = x + 0.5 - cx, dy = y + 0.5 - cy;
+  for (const [ax, ay] of [[1, 0], [0, 1], [ux, uy], [-uy, ux]]) {
+    const reach = 0.5 * (Math.abs(ax) + Math.abs(ay)) + hl * Math.abs(ux * ax + uy * ay) + hw * Math.abs(-uy * ax + ux * ay);
+    if (Math.abs(dx * ax + dy * ay) > reach - 1e-6) return false;
+  }
+  return true;
+}
+// the squares under one stretch of a route
+function segSquares(a, b, hw) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy), out = [];
+  if (!len) return out;
+  for (let y = Math.floor(Math.min(a[1], b[1]) - hw) - 1; y <= Math.ceil(Math.max(a[1], b[1]) + hw); y++)
+    for (let x = Math.floor(Math.min(a[0], b[0]) - hw) - 1; x <= Math.ceil(Math.max(a[0], b[0]) + hw); x++)
+      if (squareHitsOblong(x, y, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, dx / len, dy / len, len / 2, hw)) out.push([x, y]);
+  return out;
+}
+// Every square the band covers, however little: each stretch, and the rounded outside of each corner.
+// Squares off the drawing are included
+function routeSquares(r) {
+  const hw = halfWidth(r), found = new Map(), add = (x, y) => found.set(x + ',' + y, [x, y]);
+  for (const s of segsOf(r.pts)) for (const [x, y] of segSquares(s.a, s.b, hw)) add(x, y);
+  for (const [px, py] of r.pts.slice(1, -1))
+    for (let y = Math.floor(py - hw); y <= py + hw; y++)
+      for (let x = Math.floor(px - hw); x <= px + hw; x++)
+        if (Math.hypot(Math.max(x - px, 0, px - x - 1), Math.max(y - py, 0, py - y - 1)) < hw - 1e-6) add(x, y);
+  return [...found.values()];
+}
+function pointInBand(x, y, r) {
+  const hw = halfWidth(r);
+  if (r.pts.slice(1, -1).some(([px, py]) => Math.hypot(x - px, y - py) <= hw)) return true;
+  return segsOf(r.pts).some(({ a, b }) => {
+    const o = onSeg(x, y, a, b), along = (x - a[0]) * o.ux + (y - a[1]) * o.uy;
+    return o.d <= hw && along >= 0 && along <= o.len;
+  });
+}
+function nearestRoute(x, y, routes = trafficNow().routes) {
+  let best = null;
+  for (const r of routes) for (const s of segsOf(r.pts)) {
+    const o = onSeg(x, y, s.a, s.b);
+    if (!best || o.d < best.d) best = { ...o, route: r, i: s.i };
+  }
+  return best;
+}
+// a crossing lies across whichever route it is on, as long as that route is wide
+function crossingFrame(c) {
+  const cs = state.grid.cellSize, near = nearestRoute(c.x, c.y), on = near && near.d <= halfWidth(near.route) + 1;
+  return { x: c.x, y: c.y, ux: on ? near.ux : 1, uy: on ? near.uy : 0, hl: c.width / cs / 2, hw: on ? halfWidth(near.route) : 1.5 / cs };
+}
+function inFrame(x, y, f, pad) {
+  const dx = x - f.x, dy = y - f.y;
+  return Math.abs(dx * f.ux + dy * f.uy) <= f.hl + pad && Math.abs(-dx * f.uy + dy * f.ux) <= f.hw + pad;
+}
+
+/* ---------- things to look at ---------- */
+const onDrawingSquare = (x, y) => x >= 0 && y >= 0 && x < state.grid.cols && y < state.grid.rows;
+// squares that touch each other, corners too
+function patches(squares) {
+  const left = new Map(squares.map(c => [c[0] + ',' + c[1], c])), out = [];
+  for (const [k, first] of left) {
+    left.delete(k);
+    const patch = [first];
+    for (const [x, y] of patch)
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const key = (x + dx) + ',' + (y + dy), c = left.get(key);
+        if (c) { left.delete(key); patch.push(c); }
+      }
+    out.push(patch);
+  }
+  return out;
+}
+// stretches of green walkway under a route with no crossing there, each with the crossing that would cover it
+function bareWalkways(r, frames) {
+  const { cols, cells, cellSize } = state.grid, hw = halfWidth(r), out = [];
+  for (const s of segsOf(r.pts)) {
+    const bare = segSquares(s.a, s.b, hw).filter(([x, y]) => onDrawingSquare(x, y) && cells[y * cols + x] === 4 && !frames.some(f => inFrame(x + 0.5, y + 0.5, f, 0.75)));
+    // a sliver at the very edge of the band is not a place where anyone crosses
+    for (const patch of patches(bare).filter(p => p.some(([x, y]) => onSeg(x + 0.5, y + 0.5, s.a, s.b).d < hw))) {
+      const o = patch.map(([x, y]) => onSeg(x + 0.5, y + 0.5, s.a, s.b)), t0 = Math.min(...o.map(p => p.t)), t1 = Math.max(...o.map(p => p.t));
+      const t = (t0 + t1) / 2, long = ((t1 - t0) * o[0].len + 1) * cellSize;
+      out.push({ cells: patch, x: s.a[0] + (s.b[0] - s.a[0]) * t, y: s.a[1] + (s.b[1] - s.a[1]) * t, width: Math.max(2, Math.ceil(long * 2) / 2) });
+    }
+  }
+  return out;
+}
+// where two routes meet: the centre lines cross, or one ends on the other
+function junctions(a, b) {
+  const found = [];
+  const add = (x, y) => { if (!found.some(p => Math.hypot(p[0] - x, p[1] - y) * state.grid.cellSize < 4)) found.push([x, y]); };
+  for (const s of segsOf(a.pts)) for (const q of segsOf(b.pts)) {
+    const rx = s.b[0] - s.a[0], ry = s.b[1] - s.a[1], sx = q.b[0] - q.a[0], sy = q.b[1] - q.a[1], den = rx * sy - ry * sx;
+    if (Math.abs(den) < 1e-9) continue;
+    const t = ((q.a[0] - s.a[0]) * sy - (q.a[1] - s.a[1]) * sx) / den, u = ((q.a[0] - s.a[0]) * ry - (q.a[1] - s.a[1]) * rx) / den;
+    if (t >= -1e-9 && t <= 1 + 1e-9 && u >= -1e-9 && u <= 1 + 1e-9) add(s.a[0] + rx * t, s.a[1] + ry * t);
+  }
+  for (const [one, other] of [[a, b], [b, a]]) {
+    const pts = one.pts, n = pts.length;
+    for (const [p, q] of [[pts[0], pts[1]], [pts[n - 1], pts[n - 2]]]) {
+      const at = nearestRoute(p[0], p[1], [other]);
+      // ending on it, not running along it
+      if (at.d <= halfWidth(other) && Math.abs((q[0] - p[0]) * at.uy - (q[1] - p[1]) * at.ux) > 1e-9) add(at.x, at.y);
+    }
+  }
+  return found;
+}
+// Things worth a look, for the panel and the printed plan. `ev` carries the jobs' walking paths
+function trafficIssues(ev = ui.lastEval) {
+  const t = trafficNow(), out = [], { cols, cells, cellSize } = state.grid;
+  if (!t.routes.length) return out;
+  const items = itemsFor(null, false), body = new Map(), space = new Map(), doorway = new Set();
+  const note = (map, x, y, it) => { const k = x + ',' + y; (map.get(k) || map.set(k, []).get(k)).push(it); };
+  for (const o of items) {
+    const open = o.t.placement === 'wall' && o.t.passage;
+    for (const [dx, dy] of o.ro.cells) { if (open) doorway.add((o.x + dx) + ',' + (o.y + dy)); else note(body, o.x + dx, o.y + dy, o.it); }
+    if (!open && o.t.access.length) for (const [dx, dy] of o.ro.access) note(space, o.x + dx, o.y + dy, o.it);
+  }
+  const frames = t.crossings.map(crossingFrame);
+  const add = (key, text, squares, fix) => out.push({ key, text, cells: squares, fix });
+  for (const r of t.routes) {
+    const q = `‘${r.name}’`, off = [], wall = [], into = new Map(), near = new Map();
+    for (const [x, y] of routeSquares(r)) {
+      const k = x + ',' + y;
+      if (doorway.has(k)) continue;
+      const v = onDrawingSquare(x, y) ? cells[y * cols + x] : 0;
+      for (const it of body.get(k) || []) (into.get(it) || into.set(it, []).get(it)).push([x, y]);
+      for (const it of space.get(k) || []) (near.get(it) || near.set(it, []).get(it)).push([x, y]);
+      if (body.has(k)) continue;
+      if (v === 0) off.push([x, y]);
+      else if (v === 2) wall.push([x, y]);
+    }
+    if (off.length) add('off:' + r.id, `${q} runs off the floor.`, off);
+    if (wall.length) add('wall:' + r.id, `${q} runs into a wall.`, wall);
+    for (const [it, squares] of into) add(`into:${r.id}:${it.id}`, `${q} runs into ${nameOf(it)}.`, squares);
+    for (const [it, squares] of near) if (!into.has(it)) add(`space:${r.id}:${it.id}`, `${q} runs into the ${purposeWord(typeOf(it))} of ${nameOf(it)}.`, squares);
+    bareWalkways(r, frames).forEach((w, n) => add(`walk:${r.id}:${n}`, `${q} crosses or runs along a green walkway with no crossing there.`, w.cells,
+      w.width <= 30 ? { label: 'Add a crossing here', run: () => addCrossing(w.x, w.y, w.width) } : null));
+  }
+  t.routes.forEach((a, i) => t.routes.slice(i + 1).forEach(b => junctions(a, b).forEach(([x, y], n) => {
+    const reach = Math.max(a.width, b.width) / 2 + 4;
+    if (t.signs.some(s => (s.type === 'stop' || s.type === 'giveway') && Math.hypot(s.x - x, s.y - y) * cellSize <= reach)) return;
+    const theirs = new Set(routeSquares(b).map(String)), hw = Math.max(halfWidth(a), halfWidth(b)) + 1;
+    add(`cross:${a.id}:${b.id}:${n}`, `‘${a.name}’ and ‘${b.name}’ cross with no Stop or Give way sign near.`,
+      routeSquares(a).filter(c => theirs.has(String(c)) && Math.hypot(c[0] + 0.5 - x, c[1] + 0.5 - y) <= hw));
+  })));
+  for (const [p, path] of ((ev && ev.paths) || []).entries()) for (const r of t.routes) {
+    const hit = new Map();
+    let found = false;
+    for (const leg of path.legs) {
+      let run = 0;
+      for (const { a, b } of segsOf(leg)) {
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(len * 4));
+        for (let k = 0; k < n; k++) {
+          const x = a[0] + (b[0] - a[0]) * (k + 0.5) / n, y = a[1] + (b[1] - a[1]) * (k + 0.5) / n;
+          if (!pointInBand(x, y, r) || frames.some(f => inFrame(x, y, f, 1))) { run = 0; continue; }
+          run += len / n;
+          hit.set(Math.floor(x) + ',' + Math.floor(y), [Math.floor(x), Math.floor(y)]);
+          if (run >= 1) found = true;
+        }
+      }
+    }
+    if (found) add(`path:${r.id}:${p}`, `The walking path for ‘${path.name}’ crosses ‘${r.name}’ away from a crossing.`, [...hit.values()]);
+  }
+  if (!t.signs.some(s => s.type === 'speed')) add('speed', 'There is no speed limit sign anywhere.', []);
+  return out;
+}
+
+/* ---------- drawing (fixed colours: the floor is always light) ---------- */
+const signSize = px => Math.max(18, Math.min(34, px * 1.8));
+function polyline(G, pts, px) {
+  G.beginPath();
+  pts.forEach(([x, y], i) => (i ? G.lineTo(x * px, y * px) : G.moveTo(x * px, y * px)));
+}
+function textPlate(G, text, x, y, font = 11, colour = '#111827') {
+  G.font = `700 ${font}px Segoe UI, Arial, sans-serif`; G.textAlign = 'center'; G.textBaseline = 'middle';
+  const w = G.measureText(text).width + 8;
+  G.fillStyle = 'rgba(255,255,255,.92)'; G.fillRect(x - w / 2, y - font / 2 - 3, w, font + 6);
+  G.fillStyle = colour; G.fillText(text, x, y + 0.5);
+}
+function chevron(G, x, y, ang, s) {
+  const c = Math.cos(ang), n = Math.sin(ang);
+  G.beginPath();
+  G.moveTo(x - s * c + s * n, y - s * n - s * c);
+  G.lineTo(x, y);
+  G.lineTo(x - s * c - s * n, y - s * n + s * c);
+  G.stroke();
+}
+function drawRoute(G, px, r) {
+  const hw = halfWidth(r) * px, colour = VEHICLES[r.vehicle].colour, alpha = G.globalAlpha;
+  G.lineJoin = 'round'; G.lineCap = 'butt'; G.setLineDash([]);
+  polyline(G, r.pts, px);
+  G.strokeStyle = colour; G.lineWidth = hw * 2; G.globalAlpha = alpha * 0.26; G.stroke();
+  G.globalAlpha = alpha;
+  G.lineWidth = 1.5;
+  for (const { a, b } of segsOf(r.pts)) {
+    const o = onSeg(a[0], a[1], a, b), nx = -o.uy * hw, ny = o.ux * hw;
+    for (const way of [1, -1]) {
+      G.beginPath(); G.moveTo(a[0] * px + nx * way, a[1] * px + ny * way); G.lineTo(b[0] * px + nx * way, b[1] * px + ny * way); G.stroke();
+    }
+  }
+  polyline(G, r.pts, px);
+  G.lineWidth = 1.5; G.setLineDash([8, 6]); G.stroke(); G.setLineDash([]);
+  // arrows along the middle: one way, or back to back for two-way
+  G.lineWidth = 2.5; G.strokeStyle = '#111827';
+  const s = Math.max(4, Math.min(7, px * 0.4));
+  for (const { a, b } of segsOf(r.pts)) {
+    const dx = (b[0] - a[0]) * px, dy = (b[1] - a[1]) * px, len = Math.hypot(dx, dy), ang = Math.atan2(dy, dx), n = Math.max(1, Math.floor(len / 90));
+    if (len < s * 4) continue;
+    for (let k = 0; k < n; k++) {
+      const f = (k + 0.5) / n, x = a[0] * px + dx * f, y = a[1] * px + dy * f, gap = r.twoWay ? s * 1.3 : 0;
+      chevron(G, x + Math.cos(ang) * (r.twoWay ? gap : s / 2), y + Math.sin(ang) * (r.twoWay ? gap : s / 2), ang, s);
+      if (r.twoWay) chevron(G, x - Math.cos(ang) * gap, y - Math.sin(ang) * gap, ang + Math.PI, s);
+    }
+  }
+}
+function drawRouteName(G, px, r) {
+  const s = segsOf(r.pts).sort((p, q) => Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) - Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]))[0];
+  // a quarter of the way along, clear of the arrows in the middle
+  textPlate(G, r.name, (s.a[0] + (s.b[0] - s.a[0]) * 0.22) * px, (s.a[1] + (s.b[1] - s.a[1]) * 0.22) * px, 11);
+}
+function drawCrossing(G, px, c) {
+  const f = crossingFrame(c), hl = f.hl * px, hw = f.hw * px, bar = Math.max(4, Math.min(12, hw / 3));
+  G.save();
+  G.translate(f.x * px, f.y * px); G.rotate(Math.atan2(f.uy, f.ux));
+  G.setLineDash([]);
+  G.fillStyle = '#fff'; G.fillRect(-hl, -hw, hl * 2, hw * 2);
+  const n = Math.max(2, Math.round(hw / bar)), step = hw * 2 / (n * 2 + 1);
+  G.fillStyle = '#1f2937';
+  for (let k = 0; k < n; k++) G.fillRect(-hl, -hw + step * (k * 2 + 1), hl * 2, step);
+  G.strokeStyle = '#111827'; G.lineWidth = 1.5; G.strokeRect(-hl, -hw, hl * 2, hw * 2);
+  G.restore();
+}
+function drawBarrier(G, px, b) {
+  G.lineJoin = 'round'; G.lineCap = 'butt';
+  const w = Math.max(3, Math.min(8, px * 0.35));
+  polyline(G, b.pts, px);
+  G.setLineDash([]); G.strokeStyle = '#111827'; G.lineWidth = w + 2; G.stroke();
+  G.strokeStyle = '#facc15'; G.lineWidth = w; G.stroke();
+  G.setLineDash([w, w]); G.strokeStyle = '#111827'; G.stroke(); G.setLineDash([]);
+  for (const [x, y] of b.pts) { G.fillStyle = '#111827'; G.fillRect(x * px - w * 0.8, y * px - w * 0.8, w * 1.6, w * 1.6); }
+}
+const signWords = s => (s.type === 'speed' ? `${s.value} ${s.unit === 'kmh' ? 'km/h' : 'mph'}` : s.type === 'parking' ? 'Parking' : SIGN_TYPES[s.type]);
+// each sign drawn inside a square of side z centred on 0,0. Different shapes, so they read without colour
+function drawSignFace(G, s, z) {
+  const r = z / 2, circle = (fill, line, lw) => {
+    G.beginPath(); G.arc(0, 0, r - lw / 2, 0, Math.PI * 2); G.fillStyle = fill; G.fill(); G.strokeStyle = line; G.lineWidth = lw; G.stroke();
+  };
+  const plate = fill => { G.fillStyle = fill; G.fillRect(-r, -r, z, z); G.strokeStyle = '#111827'; G.lineWidth = 1.5; G.strokeRect(-r, -r, z, z); };
+  const letter = (t, size, colour, dy = 0) => { G.font = `700 ${size}px Segoe UI, Arial, sans-serif`; G.textAlign = 'center'; G.textBaseline = 'middle'; G.fillStyle = colour; G.fillText(t, 0, dy + 0.5, z * 0.86); };
+  G.setLineDash([]); G.lineCap = 'butt'; G.lineJoin = 'miter';
+  if (s.type === 'stop') {
+    G.beginPath();
+    for (let k = 0; k < 8; k++) { const a = Math.PI / 8 + k * Math.PI / 4; G.lineTo(Math.cos(a) * r * 1.08, Math.sin(a) * r * 1.08); }
+    G.closePath(); G.fillStyle = '#b91c1c'; G.fill(); G.strokeStyle = '#111827'; G.lineWidth = 1.5; G.stroke();
+    letter('STOP', z * 0.34, '#fff');
+  } else if (s.type === 'giveway') {
+    G.beginPath(); G.moveTo(-r, -r * 0.8); G.lineTo(r, -r * 0.8); G.lineTo(0, r); G.closePath();
+    G.fillStyle = '#fff'; G.fill(); G.lineWidth = z * 0.16; G.strokeStyle = '#b91c1c'; G.stroke();
+  } else if (s.type === 'speed') {
+    circle('#fff', '#b91c1c', z * 0.14); letter(String(s.value), z * 0.5, '#111827');
+  } else if (s.type === 'noentry') {
+    circle('#b91c1c', '#111827', 1.5); G.fillStyle = '#fff'; G.fillRect(-r * 0.65, -r * 0.2, r * 1.3, r * 0.4);
+  } else if (s.type === 'nopeds') {
+    circle('#fff', '#b91c1c', z * 0.12);
+    G.strokeStyle = '#111827'; G.fillStyle = '#111827'; G.lineWidth = z * 0.09;
+    G.beginPath(); G.arc(0, -r * 0.46, z * 0.08, 0, Math.PI * 2); G.fill();
+    G.beginPath(); G.moveTo(0, -r * 0.3); G.lineTo(0, r * 0.12); G.lineTo(-r * 0.3, r * 0.6); G.moveTo(0, r * 0.12); G.lineTo(r * 0.3, r * 0.6); G.moveTo(-r * 0.34, 0); G.lineTo(r * 0.34, -r * 0.08); G.stroke();
+    G.strokeStyle = '#b91c1c'; G.lineWidth = z * 0.11; G.beginPath(); G.moveTo(-r * 0.62, -r * 0.62); G.lineTo(r * 0.62, r * 0.62); G.stroke();
+  } else if (s.type === 'oneway') {
+    plate('#1d4ed8');
+    G.save(); G.rotate(s.dir * Math.PI / 4);
+    G.fillStyle = '#fff'; G.beginPath();
+    G.moveTo(r * 0.75, 0); G.lineTo(r * 0.1, -r * 0.55); G.lineTo(r * 0.1, -r * 0.2); G.lineTo(-r * 0.7, -r * 0.2);
+    G.lineTo(-r * 0.7, r * 0.2); G.lineTo(r * 0.1, r * 0.2); G.lineTo(r * 0.1, r * 0.55); G.closePath(); G.fill();
+    G.restore();
+  } else if (s.type === 'horn') {
+    circle('#1d4ed8', '#111827', 1.5);
+    G.fillStyle = '#fff'; G.beginPath(); G.moveTo(-r * 0.55, -r * 0.18); G.lineTo(-r * 0.2, -r * 0.18); G.lineTo(r * 0.3, -r * 0.55); G.lineTo(r * 0.3, r * 0.55); G.lineTo(-r * 0.2, r * 0.18); G.lineTo(-r * 0.55, r * 0.18); G.closePath(); G.fill();
+    G.strokeStyle = '#fff'; G.lineWidth = z * 0.07; G.beginPath(); G.arc(r * 0.25, 0, r * 0.4, -0.8, 0.8); G.stroke();
+  } else if (s.type === 'mirror') {
+    circle('#e5e7eb', '#111827', z * 0.12);
+    G.strokeStyle = '#111827'; G.lineWidth = z * 0.08;
+    for (const k of [0.25, 0.55]) { G.beginPath(); G.arc(0, 0, r * k, Math.PI * 0.95, Math.PI * 1.55); G.stroke(); }
+  } else if (s.type === 'loading') {
+    plate('#fff');
+    G.setLineDash([3, 2]); G.strokeStyle = '#111827'; G.lineWidth = 1.5; G.strokeRect(-r * 0.72, -r * 0.72, z * 0.72, z * 0.72); G.setLineDash([]);
+    letter('L', z * 0.52, '#111827');
+  } else {
+    plate('#1d4ed8'); letter('P', z * 0.68, '#fff');
+  }
+}
+function drawSign(G, px, s, size = signSize(px)) {
+  G.save();
+  G.translate(s.x * px, s.y * px);
+  drawSignFace(G, s, size);
+  textPlate(G, signWords(s), 0, size / 2 + 8, 10);
+  G.restore();
+}
+// Routes, crossings, barriers and signs of whatever state is in place. `faint` for the ordinary layout
+function drawTraffic(G, px, o = {}) {
+  if (!state.traffic) return;
+  const t = trafficNow(), routes = o.routes !== false, signs = o.signs !== false;
+  G.save();
+  G.globalAlpha = o.faint ? 0.45 : 1;
+  if (routes) { t.routes.forEach(r => drawRoute(G, px, r)); t.crossings.forEach(c => drawCrossing(G, px, c)); }
+  if (signs) t.barriers.forEach(b => drawBarrier(G, px, b));
+  if (routes && !o.faint) t.routes.forEach(r => drawRouteName(G, px, r));
+  if (signs) t.signs.forEach(s => drawSign(G, px, s, o.faint ? signSize(px) * 0.8 : signSize(px)));
+  G.restore();
+}
+
+/* ---------- the mode ---------- */
+ui.showRoutes = true;   // the View switches
+ui.showSigns = true;
+ui.traffic = { tool: 'select', sel: null, draft: null, cursor: null, drag: null, look: null, keys: false,
+  next: { vehicle: 'forklift', twoWay: true, width: null }, sign: { type: 'stop', value: 10, unit: 'mph', dir: 0 } };
+const TRAFFIC_TOOLS = {
+  select: 'Click a route, crossing, sign or barrier to change or move it.',
+  route: 'Click along the way the vehicle goes. Enter or double-click ends it.',
+  crossing: 'Click a vehicle route where people cross it.',
+  sign: 'Click the floor to put the sign there.',
+  barrier: 'Click along the barrier. Enter or double-click ends it.'
+};
+const KIND_LISTS = { route: 'routes', crossing: 'crossings', sign: 'signs', barrier: 'barriers' };
+const drawingTool = () => ui.traffic.tool === 'route' || ui.traffic.tool === 'barrier';
+function selThing() {
+  const s = ui.traffic.sel;
+  return (s && trafficNow()[KIND_LISTS[s.kind]].find(o => o.id === s.id)) || null;
+}
+const nextWidth = () => { const n = ui.traffic.next; return n.width || VEHICLES[n.vehicle][n.twoWay ? 'two' : 'one']; };
+
+function enterTraffic() {
+  if (ui.mode === 'traffic') return;
+  if (ui.picking) endPicking();
+  if (ui.placing) stopPlacing();
+  if (ui.preview) exitPreview();
+  if (ui.bgTool) setBgTool(null);
+  ui.drag = null;
+  $('#scorePop').classList.add('hidden');
+  setMode('traffic');
+  // on a narrow screen the panel is below the floor: start at the floor
+  if (innerWidth <= 760) $('#toolbar').scrollIntoView({ block: 'start' });
+}
+const leaveTraffic = () => setMode('arrange');
+// called by setMode, whatever asked for the mode
+function trafficShown(on) {
+  const t = ui.traffic;
+  if (!on) Object.assign(t, { tool: 'select', sel: null, draft: null, cursor: null, drag: null, look: null, keys: false });
+  document.body.classList.toggle('traffic', on);
+  $('#trafficPanel').classList.toggle('hidden', !on);
+  $('#trafficTools').classList.toggle('hidden', !on);
+  $('#modeSeg').classList.toggle('hidden', on);
+  $('#btnTraffic').classList.toggle('on', on);
+  $('#btnTraffic').setAttribute('aria-pressed', on);
+  if (on) renderTraffic();
+}
+function setTool(tool) {
+  const t = ui.traffic;
+  t.tool = tool; t.draft = null; t.cursor = null; t.look = null;
+  if (tool !== 'select') t.sel = null;
+  // what is about to be drawn must be visible
+  if (tool === 'route' || tool === 'crossing') showSwitch('#optRoutes');
+  if (tool === 'sign' || tool === 'barrier') showSwitch('#optSigns');
+  cv.style.cursor = tool === 'select' ? 'default' : 'crosshair';
+  trafficChanged();
+}
+function showSwitch(id) {
+  const box = $(id);
+  if (box.checked) return;
+  box.checked = true;
+  box.dispatchEvent(new Event('change'));
+}
+// something on screen only: no change to the project
+function trafficChanged() { updateSelTools(); renderTraffic(); render(); }
+function selectThing(kind, id, pt) {
+  ui.traffic.sel = kind ? { kind, id, ...(pt !== undefined ? { pt } : {}) } : null;
+  ui.traffic.look = null;
+  trafficChanged();
+}
+
+/* ---------- adding, changing, removing: each one undo step ---------- */
+function room(kind) {
+  const list = KIND_LISTS[kind];
+  if (trafficNow()[list].length < TRAFFIC_MAX[list]) return true;
+  toast(`A plan holds up to ${TRAFFIC_MAX[list]} ${list}.`);
+  return false;
+}
+function finishDraft() {
+  const d = ui.traffic.draft;
+  if (!d) return;
+  if (d.pts.length < 2) return toast('Click at least two points, then finish.');
+  if (!room(d.kind)) return;
+  pushUndo();
+  const t = trafficEdit(), id = uid();
+  if (d.kind === 'route') {
+    let n = t.routes.length + 1;
+    while (t.routes.some(r => r.name === 'Route ' + n)) n++;
+    const x = ui.traffic.next;
+    t.routes.push({ id, name: 'Route ' + n, vehicle: x.vehicle, width: nextWidth(), twoWay: x.twoWay, pts: d.pts });
+  } else t.barriers.push({ id, pts: d.pts });
+  Object.assign(ui.traffic, { draft: null, cursor: null, tool: 'select', sel: { kind: d.kind, id } });
+  cv.style.cursor = 'default';
+  refreshAll();
+}
+function addCrossing(x, y, width = 2) {
+  if (!room('crossing')) return;
+  pushUndo();
+  const id = uid();
+  trafficEdit().crossings.push({ id, x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000, width });
+  ui.traffic.sel = { kind: 'crossing', id };
+  ui.traffic.look = null;
+  refreshAll();
+}
+function addSign(x, y) {
+  if (!room('sign')) return;
+  pushUndo();
+  const id = uid(), s = ui.traffic.sign;
+  trafficEdit().signs.push({ id, type: s.type, x, y, ...(s.type === 'speed' ? { value: s.value, unit: s.unit } : {}), ...(s.type === 'oneway' ? { dir: s.dir } : {}) });
+  ui.traffic.sel = { kind: 'sign', id };
+  refreshAll();
+}
+function deleteSelected() {
+  const s = ui.traffic.sel, o = selThing();
+  if (!o) return;
+  pushUndo();
+  state.traffic[KIND_LISTS[s.kind]] = state.traffic[KIND_LISTS[s.kind]].filter(x => x.id !== s.id);
+  ui.traffic.sel = null;
+  refreshAll();
+  toast(`${{ route: 'Route', crossing: 'Crossing', sign: 'Sign', barrier: 'Barrier' }[s.kind]} deleted · Ctrl+Z to undo`);
+}
+function removePoint() {
+  const s = ui.traffic.sel, o = selThing();
+  if (!o || s.pt === undefined || !o.pts) return;
+  if (o.pts.length <= 2) return toast('A line needs two points. Delete the whole thing instead.');
+  pushUndo();
+  o.pts.splice(s.pt, 1);
+  delete s.pt;
+  refreshAll();
+}
+function addPoint() {
+  const s = ui.traffic.sel, o = selThing();
+  if (!o || !o.pts) return;
+  if (o.pts.length >= TRAFFIC_MAX.points) return toast(`A line holds up to ${TRAFFIC_MAX.points} points.`);
+  // halfway along the longest stretch, or the one after the point picked
+  const lengths = segsOf(o.pts).map(({ a, b }) => Math.hypot(b[0] - a[0], b[1] - a[1]));
+  const i = s.pt !== undefined && s.pt < o.pts.length - 1 ? s.pt : lengths.indexOf(Math.max(...lengths));
+  pushUndo();
+  o.pts.splice(i + 1, 0, [(o.pts[i][0] + o.pts[i + 1][0]) / 2, (o.pts[i][1] + o.pts[i + 1][1]) / 2]);
+  s.pt = i + 1;
+  refreshAll();
+}
+function changeThing(change) {
+  const o = selThing();
+  if (!o) return;
+  pushUndo();
+  change(o);
+  refreshAll();
+}
+
+/* ---------- points: half squares, and straight or 45° lines from the last one ---------- */
+const half = v => Math.round(v * 2) / 2;
+function snapPoint(p, from, free) {
+  const { cols, rows } = state.grid, clamp = (x, y) => [Math.max(0, Math.min(cols, x)), Math.max(0, Math.min(rows, y))];
+  if (free) return clamp(Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100);
+  if (!from) return clamp(half(p.x), half(p.y));
+  const a = Math.round(Math.atan2(p.y - from[1], p.x - from[0]) / (Math.PI / 4)) * Math.PI / 4, sx = Math.round(Math.cos(a)), sy = Math.round(Math.sin(a));
+  let n = half(((p.x - from[0]) * sx + (p.y - from[1]) * sy) / (sx * sx + sy * sy));
+  // stop at the edge without leaving the line
+  if (sx) n = Math.min(n, Math.max(0, (sx > 0 ? cols - from[0] : from[0])));
+  if (sy) n = Math.min(n, Math.max(0, (sy > 0 ? rows - from[1] : from[1])));
+  return clamp(from[0] + sx * n, from[1] + sy * n);
+}
+const samePoint = (a, b) => !!a && !!b && a[0] === b[0] && a[1] === b[1];
+
+/* ---------- pointer ---------- */
+// what is under the pointer: handles of the selected line first, then signs, crossings, barriers and routes
+function thingAt(p, touch) {
+  const t = trafficNow(), px = ui.px, near = (x, y, r) => Math.hypot(p.x - x, p.y - y) * px <= r, grab = touch ? 18 : 9;
+  const o = selThing();
+  if (o && o.pts) {
+    const { kind, id } = ui.traffic.sel;
+    let i = o.pts.findIndex(([x, y]) => near(x, y, grab));
+    if (i >= 0) return { kind, id, part: 'pt', i };
+    i = segsOf(o.pts).findIndex(({ a, b }) => Math.hypot(b[0] - a[0], b[1] - a[1]) * px > grab * 4 && near((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, grab));
+    if (i >= 0) return { kind, id, part: 'mid', i };
+  }
+  const last = (list, test) => [...list].reverse().find(test);
+  const sign = ui.showSigns && last(t.signs, s => near(s.x, s.y, signSize(px) / 2 + (touch ? 8 : 2)));
+  if (sign) return { kind: 'sign', id: sign.id, part: 'move' };
+  const crossing = ui.showRoutes && last(t.crossings, c => inFrame(p.x, p.y, crossingFrame(c), 3 / px));
+  if (crossing) return { kind: 'crossing', id: crossing.id, part: 'move' };
+  for (const [kind, shown] of [['barrier', ui.showSigns], ['route', ui.showRoutes]]) {
+    if (!shown) continue;
+    const list = t[KIND_LISTS[kind]];
+    for (let n = list.length - 1; n >= 0; n--) {
+      const r = list[n], i = r.pts.findIndex(([x, y]) => near(x, y, grab));
+      if (i >= 0) return { kind, id: r.id, part: 'pt', i };
+      if (segsOf(r.pts).some(({ a, b }) => onSeg(p.x, p.y, a, b).d * px <= Math.max(touch ? 12 : 6, kind === 'route' ? halfWidth(r) * px : 0))) return { kind, id: r.id, part: 'move' };
+    }
+  }
+  return null;
+}
+function placeAt(p, free) {
+  const u = ui.traffic;
+  if (drawingTool()) {
+    const d = u.draft || (u.draft = { kind: u.tool, pts: [] }), at = snapPoint(p, d.pts[d.pts.length - 1], free);
+    u.cursor = at;
+    if (!samePoint(at, d.pts[d.pts.length - 1])) {
+      if (d.pts.length >= TRAFFIC_MAX.points) return toast(`A line holds up to ${TRAFFIC_MAX.points} points.`);
+      d.pts.push(at);
+    }
+    trafficChanged();
+  } else if (u.tool === 'crossing') {
+    const n = nearestRoute(p.x, p.y);
+    if (!n || n.d > halfWidth(n.route) + 1) return toast(n ? 'Click on a vehicle route.' : 'Draw a vehicle route first: a crossing goes across one.');
+    addCrossing(n.x, n.y);
+  } else if (u.tool === 'sign') addSign(...snapPoint(p, null, free));
+}
+function trafficDown(e) {
+  const u = ui.traffic, p = cellAtF(e), touch = e.pointerType === 'touch';
+  u.keys = false;
+  if (drawingTool()) return placeAt(p, e.altKey);
+  const hit = thingAt(p, touch);
+  // with the crossing or sign tool, one already there is picked up rather than covered
+  if (u.tool !== 'select' && !(hit && hit.kind === u.tool)) return placeAt(p, e.altKey);
+  if (!hit) { if (u.sel || u.look) selectThing(null); return; }
+  const o = trafficNow()[KIND_LISTS[hit.kind]].find(x => x.id === hit.id);
+  u.drag = { ...hit, from: p, sx: e.clientX, sy: e.clientY, far: touch ? 10 : 4, was: JSON.parse(JSON.stringify(o)), moved: false };
+  selectThing(hit.kind, hit.id, hit.part === 'pt' ? hit.i : undefined);
+}
+// moves the thing picked up, always working from where it was, so nothing creeps
+function dragTo(d, p, free) {
+  const o = selThing(), { cols, rows } = state.grid;
+  if (!o) return;
+  const dx = p.x - d.from.x, dy = p.y - d.from.y;
+  if (d.part === 'move') {
+    const xs = d.was.pts ? d.was.pts.map(q => q[0]) : [d.was.x], ys = d.was.pts ? d.was.pts.map(q => q[1]) : [d.was.y];
+    const step = v => (free ? v : half(v)), within = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const mx = within(step(dx), -Math.min(...xs), cols - Math.max(...xs)), my = within(step(dy), -Math.min(...ys), rows - Math.max(...ys));
+    if (o.pts) o.pts = d.was.pts.map(([x, y]) => [x + mx, y + my]);
+    else if (d.kind === 'crossing') {
+      // a crossing keeps to the middle of a route while it is near one
+      const n = !free && nearestRoute(d.was.x + dx, d.was.y + dy);
+      if (n && n.d <= halfWidth(n.route)) { o.x = n.x; o.y = n.y; } else { o.x = d.was.x + mx; o.y = d.was.y + my; }
+    } else { o.x = d.was.x + mx; o.y = d.was.y + my; }
+  } else {
+    const pts = d.was.pts, i = d.i, at = { x: pts[i][0] + dx, y: pts[i][1] + dy };
+    o.pts[i] = snapPoint(at, pts[i - 1] || pts[i + 1], free);
+  }
+}
+window.addEventListener('pointermove', e => {
+  if (!state || ui.mode !== 'traffic') return;
+  const u = ui.traffic, d = u.drag, p = cellAtF(e);
+  if (d) {
+    if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < d.far) return;
+    if (!d.moved) {
+      d.moved = true;
+      pushUndo();
+      if (d.part === 'mid') {
+        const o = selThing();
+        if (o.pts.length >= TRAFFIC_MAX.points) { u.drag = null; return; }
+        d.was.pts.splice(d.i + 1, 0, [(d.was.pts[d.i][0] + d.was.pts[d.i + 1][0]) / 2, (d.was.pts[d.i][1] + d.was.pts[d.i + 1][1]) / 2]);
+        o.pts = d.was.pts.map(q => q.slice());
+        d.i++; d.part = 'pt'; u.sel.pt = d.i;
+        d.from = p;
+      }
+    }
+    dragTo(d, p, e.altKey);
+    render();
+  } else if (u.draft && e.target === cv) {
+    u.cursor = snapPoint(p, u.draft.pts[u.draft.pts.length - 1], e.altKey);
+    render();
+  }
+});
+function dragEnd() {
+  const u = ui.traffic, d = u.drag;
+  if (!d) return;
+  u.drag = null;
+  if (d.moved) return refreshAll();
+  if (d.part === 'mid') { u.sel.pt = d.i; addPoint(); }
+}
+window.addEventListener('pointerup', dragEnd);
+window.addEventListener('pointercancel', dragEnd);
+cv.addEventListener('dblclick', () => { if (ui.mode === 'traffic' && ui.traffic.draft) finishDraft(); });
+
+/* ---------- keyboard ---------- */
+function undoDraftPoint() {
+  const u = ui.traffic;
+  if (!u.draft) return;
+  u.draft.pts.pop();
+  if (!u.draft.pts.length) u.draft = null;
+  trafficChanged();
+}
+function cancelDraft() { ui.traffic.draft = null; ui.traffic.cursor = null; trafficChanged(); }
+// true when the key has been dealt with. Keys that move or change objects do nothing here
+function trafficKeydown(e) {
+  const u = ui.traffic, k = e.key.toLowerCase(), button = e.target.tagName === 'BUTTON';
+  if (e.ctrlKey || e.metaKey) {
+    if (u.draft && k === 'z' && !e.shiftKey) { e.preventDefault(); undoDraftPoint(); return true; }
+    if (k === 'a' || k === 'd') { e.preventDefault(); return true; }
+    return false;
+  }
+  const step = e.shiftKey ? 5 : 1, by = { arrowleft: [-step, 0], arrowright: [step, 0], arrowup: [0, -step], arrowdown: [0, step] }[k];
+  if (k === 'escape') {
+    if (u.draft) cancelDraft();
+    else if (u.sel || u.look) selectThing(null);
+    else if (u.tool !== 'select') setTool('select');
+  } else if (k === 'enter') {
+    if (button || !u.draft) return false;
+    finishDraft();
+  } else if (k === 'delete' || k === 'backspace') {
+    if (u.draft) undoDraftPoint();
+    else if (u.sel && u.sel.pt !== undefined && selThing()?.pts?.length > 2) removePoint();
+    else if (u.sel) deleteSelected();
+  } else if (k === ' ' && u.tool !== 'select' && !button) {
+    // drawing from the keyboard: arrows move the mark, Space puts a point there
+    const at = u.cursor || [half(state.grid.cols / 2), half(state.grid.rows / 2)];
+    u.keys = true; u.cursor = at;
+    placeAt({ x: at[0], y: at[1] }, true);
+  } else if (by && u.tool !== 'select') {
+    const at = u.cursor || [half(state.grid.cols / 2), half(state.grid.rows / 2)];
+    u.keys = true;
+    u.cursor = [Math.max(0, Math.min(state.grid.cols, at[0] + by[0])), Math.max(0, Math.min(state.grid.rows, at[1] + by[1]))];
+    render();
+  } else if (by && u.sel) nudgeThing(by[0], by[1]);
+  else return k === 'r' || k === 'p' || k === 'b';
+  e.preventDefault();
+  return true;
+}
+function nudgeThing(dx, dy) {
+  const s = ui.traffic.sel, o = selThing(), { cols, rows } = state.grid;
+  if (!o) return;
+  const pts = o.pts ? (s.pt !== undefined ? [o.pts[s.pt]] : o.pts) : [[o.x, o.y]];
+  const mx = Math.max(-Math.min(...pts.map(p => p[0])), Math.min(cols - Math.max(...pts.map(p => p[0])), dx));
+  const my = Math.max(-Math.min(...pts.map(p => p[1])), Math.min(rows - Math.max(...pts.map(p => p[1])), dy));
+  if (!mx && !my) return;
+  const key = 'traffic:' + s.id + ':' + s.pt, now = Date.now();
+  if (!(nudgeRun && nudgeRun.key === key && now - nudgeRun.at < 1500)) pushUndo();
+  nudgeRun = { key, at: now };
+  const live = selThing();
+  if (live.pts) live.pts.forEach((p, i) => { if (s.pt === undefined || s.pt === i) live.pts[i] = [p[0] + mx, p[1] + my]; });
+  else { live.x += mx; live.y += my; }
+  refreshAll();
+}
+
+/* ---------- on the floor, on screen only ---------- */
+function drawTrafficMarks() {
+  if (ui.mode !== 'traffic') return;
+  const u = ui.traffic, px = ui.px, o = selThing();
+  g.save();
+  g.setLineDash([]);
+  const issue = u.look && trafficIssues().find(i => i.key === u.look);
+  if (issue && issue.cells.length) {
+    const set = issue.cells.map(([x, y]) => [x, y]);
+    g.fillStyle = 'rgba(245,158,11,.35)';
+    for (const [x, y] of set) g.fillRect(x * px, y * px, px, px);
+    g.strokeStyle = '#b45309'; g.lineWidth = 3; g.beginPath();
+    for (const [a, b, c, d] of edgesOf(set)) { g.moveTo(a * px, b * px); g.lineTo(c * px, d * px); }
+    g.stroke();
+  }
+  const dot = (x, y, r, fill = '#fff') => { g.beginPath(); g.arc(x * px, y * px, r, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); g.strokeStyle = '#2e5eaa'; g.lineWidth = 2; g.stroke(); };
+  if (o && o.pts) {
+    g.strokeStyle = '#2e5eaa'; g.lineWidth = 2.5; g.setLineDash([6, 4]); polyline(g, o.pts, px); g.stroke(); g.setLineDash([]);
+    for (const { a, b } of segsOf(o.pts)) {
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) * px <= 36) continue;
+      const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2;
+      dot(x, y, 7);
+      g.beginPath(); g.moveTo(x * px - 4, y * px); g.lineTo(x * px + 4, y * px); g.moveTo(x * px, y * px - 4); g.lineTo(x * px, y * px + 4); g.lineWidth = 1.5; g.stroke();
+    }
+    o.pts.forEach(([x, y], i) => dot(x, y, 6, u.sel.pt === i ? '#2e5eaa' : '#fff'));
+  } else if (o) {
+    g.strokeStyle = '#2e5eaa'; g.lineWidth = 3;
+    if (u.sel.kind === 'sign') { const z = signSize(px) + 8; g.strokeRect(o.x * px - z / 2, o.y * px - z / 2, z, z); }
+    else {
+      const f = crossingFrame(o);
+      g.save(); g.translate(f.x * px, f.y * px); g.rotate(Math.atan2(f.uy, f.ux)); g.strokeRect(-f.hl * px - 4, -f.hw * px - 4, f.hl * px * 2 + 8, f.hw * px * 2 + 8); g.restore();
+    }
+  }
+  if (u.draft) {
+    const pts = u.draft.pts.concat(u.cursor && !samePoint(u.cursor, u.draft.pts[u.draft.pts.length - 1]) ? [u.cursor] : []);
+    if (pts.length > 1) {
+      if (u.draft.kind === 'route') {
+        polyline(g, pts, px); g.strokeStyle = VEHICLES[u.next.vehicle].colour; g.globalAlpha = 0.25; g.lineJoin = 'round';
+        g.lineWidth = nextWidth() / state.grid.cellSize * px; g.stroke(); g.globalAlpha = 1;
+      }
+      polyline(g, pts, px); g.strokeStyle = '#2e5eaa'; g.lineWidth = 2; g.setLineDash([6, 4]); g.stroke(); g.setLineDash([]);
+    }
+    u.draft.pts.forEach(([x, y]) => dot(x, y, 4.5));
+  }
+  if (u.tool !== 'select' && u.cursor && (u.draft || u.keys)) {
+    const x = u.cursor[0] * px, y = u.cursor[1] * px;
+    g.strokeStyle = '#111827'; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(x - 9, y); g.lineTo(x + 9, y); g.moveTo(x, y - 9); g.lineTo(x, y + 9); g.stroke();
+  }
+  g.restore();
+}
+
+/* ---------- the row above the floor ---------- */
+function thingName(kind, o) {
+  if (kind === 'route') return o.name;
+  if (kind === 'sign') return o.type === 'speed' ? `Speed limit ${signWords(o)}` : SIGN_TYPES[o.type];
+  const list = trafficNow()[KIND_LISTS[kind]];
+  return `${kind === 'crossing' ? 'Crossing' : 'Barrier'} ${list.findIndex(x => x.id === o.id) + 1}`;
+}
+function trafficBar(el) {
+  const u = ui.traffic, o = selThing();
+  el.classList.remove('measuring');
+  $$('#trafficTools button').forEach(b => { b.classList.toggle('on', b.dataset.tool === u.tool); b.setAttribute('aria-pressed', b.dataset.tool === u.tool); });
+  const held = el.contains(document.activeElement) && document.activeElement.dataset.t;
+  const button = (a, i, words) => `<button class="b" type="button" data-t="${a}" title="${words}" aria-label="${words}">${icon(i)}<span>${words}</span></button>`;
+  if (u.draft) {
+    el.innerHTML = `<span class="hint">${u.draft.pts.length} point${u.draft.pts.length > 1 ? 's' : ''}</span>` +
+      button('finish', 'check', 'Finish') + button('back', 'undo', 'Undo point') + button('cancel', 'x', 'Cancel');
+  } else if (o) {
+    el.innerHTML = `<span class="name">${esc(thingName(u.sel.kind, o))}</span>` +
+      (u.sel.pt !== undefined && o.pts && o.pts.length > 2 ? button('removePoint', 'minus', 'Remove point') : '') +
+      button('delete', 'trash', 'Delete') + button('deselect', 'x', 'Deselect');
+  } else el.innerHTML = `<span class="hint">${TRAFFIC_TOOLS[u.tool]}</span>`;
+  if (held) el.querySelector(`[data-t="${held}"]`)?.focus();
+}
+const TRAFFIC_ACTS = { finish: finishDraft, back: undoDraftPoint, cancel: cancelDraft, removePoint, addPoint, delete: deleteSelected, deselect: () => selectThing(null) };
+
+/* ---------- the panel ---------- */
+function renderTraffic() {
+  if (!state || ui.mode !== 'traffic') return;
+  const u = ui.traffic, t = trafficNow();
+  if (u.sel && !selThing()) u.sel = null;
+  const o = selThing(), kind = u.sel && u.sel.kind;
+  const set = (id, v) => { const el = $(id); if (document.activeElement !== el) el.value = v; };
+  const show = (id, on) => $(id).classList.toggle('hidden', !on);
+  // one set of route fields, for the route picked or the next one to be drawn
+  const route = kind === 'route' ? o : !o && u.tool === 'route' ? { ...u.next, width: nextWidth() } : null;
+  show('#tpThing', !!(route || o));
+  $('#tpThingHead').textContent = o ? thingName(kind, o) : 'The next route';
+  show('#tpRoute', !!route);
+  show('#tpNameRow', kind === 'route');
+  if (route) {
+    if (kind === 'route') set('#tpName', route.name);
+    set('#tpVehicle', route.vehicle); set('#tpWidth', route.width); set('#tpWay', route.twoWay ? '2' : '1');
+  }
+  show('#tpCrossing', kind === 'crossing');
+  if (kind === 'crossing') set('#tpCrossWidth', o.width);
+  const sign = kind === 'sign' ? o : !o && u.tool === 'sign' ? u.sign : null;
+  show('#tpSignNew', u.tool === 'sign' || kind === 'sign');
+  show('#tpSpeed', !!sign && sign.type === 'speed');
+  show('#tpTurn', !!sign && sign.type === 'oneway');
+  if (u.tool === 'sign' || kind === 'sign') set('#tpSignType', sign ? sign.type : u.sign.type);
+  if (sign && sign.type === 'speed') { set('#tpSpeedValue', sign.value); set('#tpSpeedUnit', sign.unit); }
+  if (!o && u.tool === 'sign') { show('#tpThing', true); $('#tpThingHead').textContent = 'The next sign'; }
+  show('#tpSelActs', !!o);
+  show('#tpAddPoint', !!(o && o.pts));
+  show('#tpRemovePoint', !!(o && o.pts && u.sel.pt !== undefined && o.pts.length > 2));
+
+  const held = document.activeElement?.closest?.('#tpLook,#tpDrawn') ? document.activeElement.dataset.key : null;
+  const issues = trafficIssues();
+  if (u.look && !issues.some(i => i.key === u.look)) u.look = null;
+  $('#tpLookCount').textContent = issues.length || '';
+  $('#tpLook').innerHTML = !t.routes.length ? '<div class="empty">Draw a vehicle route and anything to look at is listed here.</div>'
+    : (issues.length ? issues.map(i => `<div class="tpissue${u.look === i.key ? ' on' : ''}"><button type="button" class="where" data-key="${esc(i.key)}" aria-pressed="${u.look === i.key}">${esc(i.text)}</button>` +
+      (i.fix ? `<button type="button" class="btn sm" data-fix="${esc(i.key)}" data-key="fix:${esc(i.key)}">${esc(i.fix.label)}</button>` : '') + '</div>').join('')
+      : '<div class="small muted">Nothing found to look at. Check the plan on site as well.</div>') +
+    (ui.lastEval?.isDraft && usableJobs().length ? '<div class="small muted">Walking paths are only checked when everything fits (see the button above the floor).</div>' : '');
+  const drawn = Object.keys(KIND_LISTS).flatMap(k => t[KIND_LISTS[k]].map(x => [k, x]));
+  $('#tpDrawn').innerHTML = drawn.map(([k, x]) => `<button type="button" class="btn sm${u.sel?.id === x.id ? ' on' : ''}" data-kind="${k}" data-id="${esc(x.id)}" data-key="${esc(x.id)}">${esc(thingName(k, x))}</button>`).join('') ||
+    '<span class="small muted">Nothing yet.</span>';
+  for (const k of Object.keys(INFO_FIELDS)) set('#tpInfo_' + k, t.info[k] || '');
+  if (held) document.querySelector(`#trafficPanel [data-key="${CSS.escape(held)}"]`)?.focus({ preventScroll: true });
+}
+function wireTraffic() {
+  $('#btnTraffic').onclick = () => (ui.mode === 'traffic' ? leaveTraffic() : enterTraffic());
+  $('#menuTraffic').onclick = () => { closeMenus(); enterTraffic(); };
+  $('#tpBack').onclick = leaveTraffic;
+  $$('#trafficTools button').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+  $('#selTools').addEventListener('click', e => { const a = e.target.closest('[data-t]')?.dataset.t; if (a) TRAFFIC_ACTS[a](); });
+  $('#tpDelete').onclick = deleteSelected;
+  $('#tpDeselect').onclick = () => selectThing(null);
+  $('#tpAddPoint').onclick = addPoint;
+  $('#tpRemovePoint').onclick = removePoint;
+  $('#tpVehicle').innerHTML = Object.entries(VEHICLES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+  $('#tpSignType').innerHTML = Object.entries(SIGN_TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  // a route field changes the route picked, or else the next one drawn
+  const field = (id, onRoute, onNext) => ($(id).onchange = e => {
+    if (ui.traffic.sel?.kind === 'route') changeThing(r => onRoute(r, e.target.value));
+    else { onNext(ui.traffic.next, e.target.value); trafficChanged(); }
+  });
+  const standard = r => VEHICLES[r.vehicle][r.twoWay ? 'two' : 'one'];
+  // a width still at its example follows the vehicle and direction; a typed one is left alone
+  const follow = (r, change) => { const was = r.width === standard(r); change(); if (was) r.width = standard(r); };
+  $('#tpName').onchange = e => { const v = e.target.value.trim().slice(0, 60); if (v) changeThing(r => (r.name = v)); else renderTraffic(); };
+  field('#tpVehicle', (r, v) => follow(r, () => (r.vehicle = v)), (n, v) => (n.vehicle = v));
+  field('#tpWay', (r, v) => follow(r, () => (r.twoWay = v === '2')), (n, v) => (n.twoWay = v === '2'));
+  const metres = (v, max) => { const n = parseFloat(String(v).replace(',', '.')); return n > 0 ? Math.round(Math.max(0.5, Math.min(max, n)) * 100) / 100 : null; };
+  field('#tpWidth', (r, v) => (r.width = metres(v, 20) || r.width), (n, v) => (n.width = metres(v, 20)));
+  $('#tpCrossWidth').onchange = e => { const v = metres(e.target.value, 30); if (v) changeThing(c => (c.width = v)); else renderTraffic(); };
+  const signChange = change => {
+    if (ui.traffic.sel?.kind === 'sign') changeThing(change);
+    else { change(ui.traffic.sign); trafficChanged(); }
+  };
+  $('#tpSignType').onchange = e => signChange(s => {
+    s.type = e.target.value;
+    if (s.type === 'speed') { s.value = s.value || 10; s.unit = s.unit || 'mph'; }
+    if (s.type === 'oneway') s.dir = s.dir || 0;
+  });
+  $('#tpSpeedValue').onchange = e => { const v = Math.round(+e.target.value); if (v >= 1 && v <= 99) signChange(s => (s.value = v)); else renderTraffic(); };
+  $('#tpSpeedUnit').onchange = e => signChange(s => (s.unit = e.target.value));
+  $('#tpTurnBtn').onclick = () => signChange(s => (s.dir = ((s.dir || 0) + 1) % 8));
+  $('#tpLook').addEventListener('click', e => {
+    const fix = e.target.closest('[data-fix]')?.dataset.fix, key = e.target.closest('.where')?.dataset.key;
+    if (fix) return trafficIssues().find(i => i.key === fix)?.fix.run();
+    if (!key) return;
+    const u = ui.traffic;
+    u.look = u.look === key ? null : key;
+    u.sel = null;
+    showSwitch('#optRoutes');
+    trafficChanged();
+    if (innerWidth <= 760 && u.look) $('#canvasWrap').scrollIntoView({ block: 'nearest' });
+  });
+  $('#tpDrawn').addEventListener('click', e => {
+    const b = e.target.closest('[data-id]');
+    if (!b) return;
+    if (ui.traffic.tool !== 'select') setTool('select');
+    showSwitch(b.dataset.kind === 'route' || b.dataset.kind === 'crossing' ? '#optRoutes' : '#optSigns');
+    selectThing(b.dataset.kind, b.dataset.id);
+  });
+  $('#tpPaint').onclick = () => { leaveTraffic(); goStep(1); usePaint('cells', 4); $('#paintTypes button[data-v="4"]').focus(); };
+  $('#tpInfo').innerHTML = Object.entries(INFO_FIELDS).map(([k, [label, max]]) => `<label for="tpInfo_${k}">${label}</label>` +
+    (k === 'notes' ? `<textarea id="tpInfo_${k}" rows="3" maxlength="${max}"></textarea>` : `<input type="text" id="tpInfo_${k}" maxlength="${max}">`)).join('');
+  for (const k of Object.keys(INFO_FIELDS)) $('#tpInfo_' + k).onchange = e => {
+    pushUndo();
+    trafficEdit().info[k] = e.target.value;
+    refreshAll();
+  };
+  $('#tpPrint').onclick = openExport;
+  $('#optRoutes').onchange = e => { ui.showRoutes = e.target.checked; render(); };
+  $('#optSigns').onchange = e => { ui.showSigns = e.target.checked; render(); };
 }
 /* ---------- start ---------- */
 function boot() {

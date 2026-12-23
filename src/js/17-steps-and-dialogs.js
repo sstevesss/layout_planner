@@ -29,6 +29,7 @@ function goStep(n) {
     dialog({ title: 'Save a ‘Before’?', msg: 'Save this layout as your ‘Before’ so you can compare against it and print a before-and-after later?', okText: 'Save as Before', cancelText: 'Not now' })
       .then(v => { if (v !== null) saveSnapshot('Current state (before)', false); });
   }
+  if (ui.mode === 'traffic') leaveTraffic();
   ui.step = n;
   const s = STEPS[n - 1];
   $('#stepTitle').textContent = s.name;

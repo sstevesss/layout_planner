@@ -45,6 +45,8 @@ function serialize(...a) {
   });
   o.jobs = state.jobs.map(j => ({ ...j, steps: j.steps.slice() }));
   o.snapshots = state.snapshots.map(({ came, kept, ...s }) => ({ ...s, v8meta: s.v8meta || null, ...(kept ? { kept } : {}) }));
+  const traffic = trafficSaved();
+  if (traffic) o.traffic = traffic;
   return o;
 }
 
@@ -92,6 +94,8 @@ function deserialize(o) {
       j => (j.steps = j.steps.map(st => (specificId(st) ? source.instances?.find(i => i.id === specificId(st))?.typeId : st)).filter(Boolean)),
     );
   const s = deserializeBase(source);
+  const traffic = cleanTraffic(o.traffic, s.grid.cols, s.grid.rows);
+  if (traffic) s.traffic = traffic;
   s.settings = {
     ...s.settings,
     strictDrops: !!o.settings?.strictDrops,
@@ -151,6 +155,9 @@ function loadStateBase(s, opts = {}) {
   ui.addNote = ui.flash = null;
   clearNone();
   ui.selected = null; ui.drag = null; ui.placing = null; ui.preview = null;
+  // another project: the traffic tools belong to the one before. Undo stays where it is
+  if (ui.mode === 'traffic' && !opts.keepResults) setMode('arrange');
+  ui.traffic.drag = null;
   $('#previewBanner').classList.add('hidden');
   if (ui.paintLayer === 'zone' && ui.zonePaint > state.zones.length) usePaint('cells', 1);
   if (!opts.keepResults) ui.results = null;
