@@ -50,7 +50,8 @@ function packNow() {
     instances: o.instances.map(i => ({ id: i.id, typeId: i.typeId, ...(i.pinned ? { pinned: true } : {}), ...(i.label ? { label: i.label } : {}), ...(i.note ? { note: i.note } : {}), ...(i.group ? { group: i.group } : {}) })),
     jobs: o.jobs.map(({ visible, ...j }) => (visible === false ? { ...j, visible } : j)),
     rules: o.rules,
-    settings: { aisle: o.settings.aisle, diagonal: o.settings.diagonal, walkwayLevel: o.settings.walkwayLevel, goal: o.settings.goal }
+    settings: { aisle: o.settings.aisle, diagonal: o.settings.diagonal, walkwayLevel: o.settings.walkwayLevel, goal: o.settings.goal },
+    ...(o.traffic ? { traffic: o.traffic } : {})
   };
 }
 // a layout's kept part as a project, read by the reader every project goes through. Throws if it is damaged
@@ -66,7 +67,7 @@ function openKept(kept, pos) {
   return deserialize({
     app: APP_ID, version: 8, name: '', grid: { cols, rows, cellSize, data: cut(kept.f), zoneData: cut(kept.z) }, zones: kept.zones,
     types: kept.types.map(t => { const c = { ...t }; SHAPES.forEach(k => (c[k] = unpackCells(t[k]))); return c; }),
-    instances, jobs: kept.jobs, rules: kept.rules, settings: kept.settings
+    instances, jobs: kept.jobs, rules: kept.rules, settings: kept.settings, traffic: kept.traffic
   });
 }
 // kept from a file or from storage, checked. Null if it can't be used: the layout is then positions only
@@ -97,6 +98,8 @@ function inLayout(sn, fn) {
   s.name = live.name;
   s.snapshots = live === s ? s.snapshots : live.snapshots;
   s.settings.uiMode = live.settings.uiMode;
+  // a layout with no traffic plan of its own shows the present one, which restoring it would keep
+  if (!sn.kept.traffic) s.traffic = scaledTraffic(live.traffic, live.grid.cellSize / s.grid.cellSize);
   state = s;
   inside = true;
   try { return fn(); } finally { state = live; inside = was; }
@@ -131,11 +134,14 @@ function contentKey(sn) {
   const o = openedFor(sn);
   return o.key || (o.key = inLayout(sn, nowKey));
 }
-const sameAsNow = (sn, now) => mapKey(posIn(sn)) === mapKey(currentMap()) && (!sn.kept || contentKey(sn) === (now || nowKey()));
+// A layout saved without a traffic plan (or before there were any) says nothing about it
+const sameTraffic = sn => !sn.kept?.traffic || trafficKey(cleanTraffic(sn.kept.traffic, sn.kept.g[0], sn.kept.g[1])) === trafficKey(trafficSaved());
+const sameAsNow = (sn, now) => mapKey(posIn(sn)) === mapKey(currentMap()) && (!sn.kept || (contentKey(sn) === (now || nowKey()) && sameTraffic(sn)));
 // Would putting the layout back take away something that is here now? (Things only deleted since would just return.)
 function restoreDrops(sn) {
   const was = contentParts(inLayout(sn, packNow)), is = contentParts(packNow());
   if (JSON.stringify(was.floor) !== JSON.stringify(is.floor)) return true;
+  if (hasTraffic() && !sameTraffic(sn)) return true;
   return ['types', 'instances', 'jobs', 'rules'].some(k => {
     const old = new Map(was[k].map(x => [x.id, JSON.stringify(x)]));
     return is[k].some(x => old.get(x.id) !== JSON.stringify(x));
@@ -161,7 +167,8 @@ function describe(map) {
     cs, cols: g.cols, rows: g.rows, cells: g.cells, zoneCells: g.zones, box, zones: state.zones, objs,
     jobs: new Map(state.jobs.map(j => [j.id, { name: j.name, steps: JSON.stringify([j.steps, !!j.loop]), freq: +j.freq || 0 }])),
     rules: JSON.stringify(state.rules.map(r => [r.a, r.b, r.kind, r.dist])),
-    walk: JSON.stringify([+state.settings.aisle || 0, !!state.settings.diagonal, state.settings.walkwayLevel | 0])
+    walk: JSON.stringify([+state.settings.aisle || 0, !!state.settings.diagonal, state.settings.walkwayLevel | 0]),
+    traffic: trafficSaved() || {}
   };
 }
 // Lines saying what is different in B. Most important first; long lists are cut off and say how many more
@@ -246,6 +253,19 @@ function differences(A, B) {
   list('New jobs', newJobs, 'new jobs', false);
   list('Jobs taken away', oldJobs, 'jobs taken away', false);
   list('Jobs changed', changed, 'jobs changed', false);
+  // the traffic plan: routes by name, the rest counted. Places are compared in metres
+  const inMetres = (d, o, x) => JSON.stringify(x, (key, v) => (key === 'pts' ? v.map(([px, py]) => [m(px * d.cs - o.x), m(py * d.cs - o.y)])
+    : key === 'x' ? m(v * d.cs - o.x) : key === 'y' ? m(v * d.cs - o.y) : v));
+  for (const [kind, head, name] of [['routes', 'Vehicle routes', r => r.name], ['crossings', 'Crossings'], ['signs', 'Signs', s => SIGN_TYPES[s.type]], ['barriers', 'Barriers']]) {
+    const a = new Map((A.traffic[kind] || []).map(x => [x.id, x])), b = new Map((B.traffic[kind] || []).map(x => [x.id, x]));
+    const parts = [[`${head} added`, [...b.values()].filter(x => !a.has(x.id))], [`${head} taken away`, [...a.values()].filter(x => !b.has(x.id))],
+      [`${head} changed`, [...b.values()].filter(x => a.has(x.id) && inMetres(A, oa, a.get(x.id)) !== inMetres(B, ob, x))]];
+    for (const [words, found] of parts) {
+      if (name) list(words, found.map(name), words.split(' ').slice(head.split(' ').length).join(' '), false);
+      else if (found.length) lines.push(`${words}: ${found.length}`);
+    }
+  }
+  if (JSON.stringify(A.traffic.info || {}) !== JSON.stringify(B.traffic.info || {})) lines.push('Traffic plan details changed (site, names, dates or notes)');
   if (A.rules !== B.rules) lines.push('Placement rules changed');
   if (A.walk !== B.walk) lines.push('Walking settings changed (walkway width, walkway rule or diagonal walking)');
   return lines.length ? lines : ['Nothing has changed.'];
@@ -312,7 +332,7 @@ function renderSnapshots() {
   el.innerHTML = '';
   state.snapshots.forEach((sn, k) => {
     const st = ui.snapStats[sn.id] || {}, cs = st.cs || state.grid.cellSize;
-    const isCur = !st.stale && mapKey(posIn(sn)) === curK && (!sn.kept || contentKey(sn) === now);
+    const isCur = !st.stale && mapKey(posIn(sn)) === curK && (!sn.kept || (contentKey(sn) === now && sameTraffic(sn)));
     const theirJobs = sn.kept ? st.jobCount : !noJobs;
     const differ = !!sn.kept && st.jobs !== undefined && st.jobs !== jobsNow && (st.jobCount > 0 || !noJobs);
     let val = st.total == null ? (theirJobs ? '<span class="muted">–</span> · ' : '') : `<b>${fmtM(st.total * cs)} m</b> per shift`;
@@ -398,7 +418,7 @@ function renderBanner() {
 }
 async function restoreSnapshot(id) {
   const sn = state.snapshots.find(x => x.id === id); if (!sn) return;
-  const whole = !!sn.kept && contentKey(sn) !== nowKey();
+  const whole = !!sn.kept && (contentKey(sn) !== nowKey() || !sameTraffic(sn));
   if (whole && restoreDrops(sn)) {
     const map = posIn(sn), could = state.instances.some(i => map[i.id] && (!i.placed || i.x !== map[i.id].x || i.y !== map[i.id].y || i.r !== map[i.id].r));
     const lines = changeLines('snap:' + sn.id, 'current').map(l => '• ' + l).join('\n');
@@ -414,6 +434,7 @@ async function restoreSnapshot(id) {
   s.name = state.name;
   s.bg = bg ? { ...bg, x: bg.x * k, y: bg.y * k } : null;
   s.snapshots = state.snapshots;
+  if (!sn.kept.traffic && state.traffic) s.traffic = scaledTraffic(state.traffic, k);
   const { aisle, diagonal, walkwayLevel, goal } = s.settings;
   s.settings = { ...state.settings, aisle, diagonal, walkwayLevel, goal };
   loadState(s, { fit: was.cols !== s.grid.cols || was.rows !== s.grid.rows });

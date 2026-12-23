@@ -70,7 +70,9 @@ function resizeGrid(nc, nr) {
   const cells = new Uint8Array(nc * nr), zones = new Uint8Array(nc * nr);
   for (let y = 0; y < Math.min(nr, gr.rows); y++) for (let x = 0; x < Math.min(nc, gr.cols); x++) { cells[y * nc + x] = gr.cells[y * gr.cols + x]; zones[y * nc + x] = gr.zones[y * gr.cols + x]; }
   state.grid = { cols: nc, rows: nr, cellSize: gr.cellSize, cells, zones };
+  const lost = fitTraffic();
   const n = validateLayout(); fitZoom(); refreshAll();
+  if (lost) toast(`${lost} traffic route${lost > 1 ? 's or barriers were' : ' or barrier was'} outside the smaller drawing and ${lost > 1 ? 'have' : 'has'} been removed. Ctrl+Z brings ${lost > 1 ? 'them' : 'it'} back.`);
   if (n) toast(`${n} object${n > 1 ? 's' : ''} went back to your objects list`);
 }
 function renderPlan() {

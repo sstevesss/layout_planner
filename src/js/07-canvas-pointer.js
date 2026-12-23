@@ -104,6 +104,7 @@ cv.addEventListener('pointerdown', e => {
   if (ui.bgTool === 'cal') { calClick(cellAtF(e)); return; }
   if (ui.bgTool === 'move') { const f = cellAtF(e); pushUndo(); ui.bgDrag = { sx: f.x, sy: f.y, ox: state.bg.x, oy: state.bg.y }; return; }
   if (ui.mode === 'measure') return measureDown(e);
+  if (ui.mode === 'traffic') return trafficDown(e);
   if (ui.preview) return toast('You are viewing another layout. Apply it, or go back to yours, to edit.');
   if (ui.picking) { pickStop(c); return; }
   if (ui.placing) {
@@ -278,6 +279,7 @@ function selectAll() {
 function updateSelTools() {
   const el = $('#selTools'), hint = t => { el.innerHTML = `<span class="hint">${t}</span>`; };
   if (!state || ui.bgTool || ui.mode === 'paint') return void (el.innerHTML = '');
+  if (ui.mode === 'traffic') return trafficBar(el);
   el.classList.toggle('measuring', ui.mode === 'measure');
   if (ui.mode === 'measure') return measureBar(el);
   if (ui.preview) return hint('You’re looking at another layout. Go back to yours to move things.');
@@ -326,6 +328,8 @@ function setMode(m) {
   // the last measurement stays until it is cleared or the tool is left
   if (m !== 'measure') ui.measure = null;
   else { ui.measure = ui.measure || {}; ui.selected = null; ui.placing = null; ui.hoverId = null; selection.clear(); }
+  if (m === 'traffic') { ui.measure = null; ui.selected = null; ui.placing = null; ui.hoverId = null; selection.clear(); }
+  trafficShown(m === 'traffic');
   updateSelTools(); updatePaintBadge(); render();
 }
 function usePaint(layer, val) {

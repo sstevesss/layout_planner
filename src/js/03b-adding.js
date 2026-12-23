@@ -7,7 +7,13 @@ function doorFacts(P) {
 }
 // Puts one waiting object in a sensible free spot. autoPlace (first free spot) is left for the examples and lessons
 function smartPlace(id) {
-  const P = doorFacts(buildP()), at = spots().spot(P, P.ids.indexOf(id));
+  let at = null;
+  // off the vehicle routes if it can be
+  for (const off of hasTraffic() ? [true, false] : [false]) {
+    const P = doorFacts(buildP());
+    if (off) keepOffRoutes(P);
+    at = at || spots().spot(P, P.ids.indexOf(id));
+  }
   if (!at) return false;
   Object.assign(instById(id), at, { placed: true });
   return true;
@@ -116,6 +122,7 @@ function makeRoomNow() {
     if (smartPlace(it.id)) { done.push(it); continue; }
     if (Date.now() > end) break;
     const P = doorFacts(buildP());
+    keepOffRoutes(P);
     P.instances.forEach((o, k) => (o.fixed = !!instById(P.ids[k]).group));
     const got = spots().makeRoom(P, P.ids.indexOf(it.id), Math.max(300, (end - Date.now()) / 2));
     if (!got) continue;

@@ -280,6 +280,8 @@ function drawObjects(G, px, o) {
   g = G; PX = px;
   try {
     if (o.base) g.drawImage(o.base, 0, 0, o.W, o.H); else drawBase(o);
+    // in the ordinary layout, routes lie faintly on the floor, under the objects
+    if (o.traffic === 'faint') drawTraffic(g, px, { faint: true, routes: ui.showRoutes, signs: ui.showSigns });
     const ev = o.ev;
     const cols = state.grid.cols;
     if (o.narrow !== false) for (const list of [ev && ev.narrow, ev && ev.walkNarrow]) {
@@ -304,6 +306,7 @@ function drawObjects(G, px, o) {
     if (follow) drawFollow(follow, ev);
     else if (o.paths && ev && ev.paths) drawPaths(ev.paths, ev);
     if (o.clear && ev && ev.space) drawClearArea(ev.space);
+    if (o.traffic === 'full') drawTraffic(g, px, o.interactive ? { routes: ui.showRoutes, signs: ui.showSigns } : {});
     if (o.interactive) drawOverlays();
   } finally { g = sg; PX = sp; }
 }
@@ -410,7 +413,8 @@ function renderFloor() {
   }
   mainG.clearRect(0, 0, W, H);
   drawScene(mainG, px, { base: baseCanvas, W, H, items: itemsFor(ui.preview ? ui.preview.map : null, true), ev: ui.lastEval,
-    paths: ui.showPaths, access: ui.showAccess, room: ui.showRoom, danger: ui.showDanger, narrow: ui.showNarrow, zones, clear: ui.showClear, interactive: true });
+    paths: ui.showPaths, access: ui.showAccess, room: ui.showRoom, danger: ui.showDanger, narrow: ui.showNarrow, zones, clear: ui.showClear, interactive: true,
+    traffic: ui.mode === 'traffic' ? 'full' : 'faint' });
 }
 function renderGuides() {
   if (!state) return;
@@ -483,6 +487,7 @@ function render() {
   drawPointed();
   drawWas();
   drawMeasure();
+  drawTrafficMarks();
 }
 
 // Paths: solid on walkways, dashed (job colour) off walkways when the walkway rule is on, red dashed through danger zones

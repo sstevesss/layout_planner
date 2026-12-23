@@ -148,3 +148,19 @@ def what_the_second_garage_found(t):
         box = p.locator("#btnView + .dd").bounding_box()
         t.ok(box["y"] >= 0, f"{size}: the View menu stays on the screen, top at {box['y']}")
         p.keyboard.press("Escape")
+
+
+@check
+def new_things_keep_off_vehicle_routes(t):
+    p = t.page()
+    p.evaluate("""()=>{state.types=[];state.instances=[];state.jobs=[];state.rules=[];state.zones=[];state.snapshots=[];state.grid=makeRectArea(10,8,.5,2,true);rotCache.clear();ui.askedBefore=true;
+      state.traffic={routes:[{id:'r1',name:'In',vehicle:'forklift',width:3,twoWay:false,pts:[[4,5],[21,5]]}]};refreshAll();goStep(2);}""")
+    add = """([key,n])=>{const q=LIBRARY.find(q=>q.key===key),t=libType(q,q.w,q.d,n,q.name);state.types.push(t);syncInstances(t);refreshAll();
+      return [state.instances.filter(i=>i.placed).length,leftOnRoutes(Object.fromEntries(state.instances.filter(i=>i.placed).map(i=>[i.id,i]))).length];}"""
+    n = 0
+    for key, k in (("bench", 3), ("cab", 3), ("bin", 2)):
+        n += k
+        t.same(p.evaluate(add, [key, k]), [n, 0], f"{key} × {k} go on the floor, none on the route")
+    # when the route takes all the floor there is, things still go down rather than vanish
+    p.evaluate("()=>{state.traffic.routes[0].width=20;state.types=[];state.instances=[];refreshAll();}")
+    t.same(p.evaluate(add, ["bin", 1])[0], 1, "with nowhere else, it is put on the route")
