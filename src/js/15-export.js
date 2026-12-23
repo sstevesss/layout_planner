@@ -21,6 +21,9 @@ function contentBBox() {
 }
 function openExport() {
   if (ui.bgTool) setBgTool(null);
+  // the traffic plan is only offered when there is one, and is chosen when coming from its panel
+  $('#exSheetRow').classList.toggle('hidden', !hasTraffic());
+  $('#exSheet').value = hasTraffic() && ui.mode === 'traffic' ? 'traffic' : 'layout';
   const src = exportSources();
   const opt = (sel) => src.map(o => `<option value="${o.key}" ${o.key === sel ? 'selected' : ''}>${esc(o.label)}</option>`).join('');
   let main = 'current';
@@ -38,21 +41,24 @@ function openExport() {
   updateExportPreview();
 }
 function exportOpts() {
-  return { main: $('#exMain').value, before: $('#exBefore').value || null, title: $('#exTitle').value.trim() || state.name,
+  return { sheet: hasTraffic() ? $('#exSheet').value : 'layout', routes: $('#exRoutes').checked, main: $('#exMain').value, before: $('#exBefore').value || null, title: $('#exTitle').value.trim() || state.name,
     paths: $('#exPaths').checked, zones: $('#exZones').checked, grid: $('#exGrid').checked, plan: $('#exPlan').checked, legend: $('#exLegend').checked, clear: $('#exClear').checked, sizes: $('#exSizes').checked, gaps: $('#exGaps').checked, changes: $('#exChanges').checked };
 }
 let exTimer = null;
 function updateExportPreview() {
   clearTimeout(exTimer);
   exTimer = setTimeout(() => {
-    const o = exportOpts();
+    const o = exportOpts(), plan = o.sheet === 'traffic';
+    // only what that sheet uses is offered
+    $$('#expModal [data-sheet]').forEach(el => el.classList.toggle('hidden', el.dataset.sheet !== o.sheet || (el.id === 'exRoutesRow' && !hasTraffic())));
+    $('#exInfo').textContent = '';
     $('#exChanges').disabled = !o.before || o.before === o.main;
-    if (o.before === o.main) { $('#exInfo').innerHTML = '<span class="amber">“Compare with” is the same layout. Pick another, or choose Nothing.</span>'; }
-    $('#exWarn').textContent = exportWarning(o);
+    if (!plan && o.before === o.main) { $('#exInfo').innerHTML = '<span class="amber">“Compare with” is the same layout. Pick another, or choose Nothing.</span>'; }
+    $('#exWarn').textContent = plan ? '' : exportWarning(o);
     const c = composeExport(o), p = $('#exPrev');
     p.width = c.width; p.height = c.height;
     p.getContext('2d').drawImage(c, 0, 0);
-    if (o.before !== o.main) $('#exInfo').textContent = `${c.width} × ${c.height} px · prints landscape on one page`;
+    if (plan || o.before !== o.main) $('#exInfo').textContent = `${c.width} × ${c.height} px · prints landscape on one page`;
     ui.lastExport = c;
   }, 60);
 }
@@ -152,7 +158,7 @@ function composeExportBase(o) {
     G.fillText(st, x, y0 + 40, pw);
     G.fillText(st2, x, y0 + 58, pw);
     G.save(); G.translate(x, y0 + PT); G.beginPath(); G.rect(0, 0, pw, p.ph); G.clip(); G.translate(-bb.x0 * px, -bb.y0 * px);
-    drawScene(G, px, { items: itemsFor(p.map, false), ev: p.ev, paths: o.paths, zones: o.zones, grid: o.grid, plan: o.plan, clear: o.clear });
+    drawScene(G, px, { items: itemsFor(p.map, false), ev: p.ev, paths: o.paths, zones: o.zones, grid: o.grid, plan: o.plan, clear: o.clear, traffic: o.routes ? 'full' : undefined });
     if (o.gaps) drawGaps(G, px, itemsFor(p.map, false));
     G.restore();
     if (o.sizes) drawRoomSize(G, x, y0 + PT, px, bb);
@@ -200,6 +206,7 @@ function otherProblems(ev) {
   return [n && `${n} placement rule${n > 1 ? 's are' : ' is'} not met`, far && `${far} object${far > 1 ? 's' : ''} can’t be reached`].filter(Boolean).join(' and ');
 }
 function composeExport(o) {
+  if (o.sheet === 'traffic') return composeTraffic(o);
   const keys = o.before && o.before !== o.main ? [o.before, o.main] : [o.main];
   const found = keys.map(k => mapIssues(k)), all = found.flat();
   const issues = errorsOf(all).length ? all : [];

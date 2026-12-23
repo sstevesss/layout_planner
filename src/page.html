@@ -482,6 +482,16 @@
       <li><b>Share</b> makes a one-page sheet with a legend, scale bar, walking figures and the sizes of the room and objects. <b>Show gaps</b> adds the distances between things. Pick a saved layout under <b>Compare with</b> for a before-and-after.</li>
       <li><b>Save a project file</b> (Menu, or <kbd>Ctrl</kbd>+<kbd>S</kbd>) downloads everything. The browser also autosaves, but the file is your real backup.</li>
     </ul>
+    <h3>Traffic plan</h3>
+    <ul>
+      <li><b>Traffic plan</b> (top bar, or the Menu on a small screen) is for how vehicles and people move. <b>Back to layout</b> leaves it. Objects stay where they are while you are in it.</li>
+      <li><b>Route</b>: click along the way a vehicle goes, then <kbd>Enter</kbd>, double-click or <b>Finish</b>. Points snap to half squares and to straight or 45° lines; hold <kbd>Alt</kbd> to ignore that. Set the vehicle, width and direction in the panel. Widths are examples to check for your own vehicles.</li>
+      <li>Walkways for people are the green walkway squares on the floor. <b>Crossing</b> marks where people cross a route. <b>Sign</b> and <b>Barrier</b> add the rest.</li>
+      <li>With <b>Select</b>, drag a point to move it, a + to add one, or the whole thing. <kbd>Delete</kbd> removes, <kbd>Esc</kbd> deselects. From the keyboard: arrows move, and while drawing <kbd>Space</kbd> puts a point.</li>
+      <li><b>Things to look at</b> lists places where the plan may need thought. Click one to see where. It is a planning aid: it cannot tell you a site is all right.</li>
+      <li><b>Print or share</b> makes the traffic management plan: the floor, a key, the routes, speed limits, things to look at and your notes.</li>
+      <li><b>Find better layouts</b> puts no movable object on a vehicle route.</li>
+    </ul>
     <h3>Your projects</h3>
     <ul>
       <li>The planner saves as you go, in this browser on this computer. The line under the project name says what was saved.</li>
@@ -540,20 +550,22 @@
   <div class="mb" style="display:grid;grid-template-columns:250px 1fr;gap:16px">
     <div>
       <div class="label" style="margin-top:0">Title</div><input type="text" id="exTitle" aria-label="Title" style="width:100%">
-      <div class="label">Layout</div><select id="exMain" aria-label="Layout" style="width:100%"></select>
-      <div class="label">Compare with (shown as “Before”)</div><select id="exBefore" aria-label="Compare with" style="width:100%"></select>
+      <div id="exSheetRow" class="hidden"><div class="label">Sheet</div><select id="exSheet" aria-label="Sheet" style="width:100%"><option value="layout">Layout</option><option value="traffic">Traffic management plan</option></select></div>
+      <div data-sheet="layout"><div class="label">Layout</div><select id="exMain" aria-label="Layout" style="width:100%"></select>
+      <div class="label">Compare with (shown as “Before”)</div><select id="exBefore" aria-label="Compare with" style="width:100%"></select></div>
       <div class="small amber" id="exWarn" role="status"></div>
       <div class="label">Show</div>
-      <label class="row" style="cursor:pointer"><input type="checkbox" id="exPaths" checked> Walking paths</label>
-      <label class="row" style="cursor:pointer"><input type="checkbox" id="exZones" checked> Named areas</label>
+      <label class="row hidden" id="exRoutesRow" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exRoutes"> Traffic routes and signs</label>
+      <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exPaths" checked> Walking paths</label>
+      <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exZones" checked> Named areas</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exGrid" checked> Grid</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exPlan"> Site plan</label>
-      <label class="row" style="cursor:pointer"><input type="checkbox" id="exChanges" checked> What changed</label>
-      <label class="row" style="cursor:pointer"><input type="checkbox" id="exLegend" checked> Legend</label>
-      <label class="row" style="cursor:pointer"><input type="checkbox" id="exClear"> Largest clear area</label>
-      <label class="row" style="cursor:pointer"><input type="checkbox" id="exSizes" checked> Sizes of objects and room</label>
-      <label class="row" style="cursor:pointer"><input type="checkbox" id="exGaps"> Show gaps</label>
-      <p class="small muted">Tip: for a before-and-after, save your layout as a ‘Before’ in step 3, then change it.</p>
+      <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exChanges" checked> What changed</label>
+      <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exLegend" checked> Legend</label>
+      <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exClear"> Largest clear area</label>
+      <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exSizes" checked> Sizes of objects and room</label>
+      <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exGaps"> Show gaps</label>
+      <p class="small muted" data-sheet="layout">Tip: for a before-and-after, save your layout as a ‘Before’ in step 3, then change it.</p>
     </div>
     <div><div id="exPrevWrap"><canvas id="exPrev"></canvas></div><div class="small muted" id="exInfo" style="margin-top:6px"></div></div>
   </div>
