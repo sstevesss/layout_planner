@@ -950,7 +950,7 @@ body.traffic #selTools .b span{display:inline}
       <li>You can drop things anywhere, even overlapping. An orange outline means it needs attention, and the check button above the floor says why. Nothing is ever removed for you.</li>
       <li><b>Put aside</b> (<kbd>B</kbd>) takes an object off the floor but keeps it in your project. <b>Delete</b> (<kbd>Delete</kbd>) removes it; <b>Undo</b> brings it back.</li>
       <li>Shift-click to select several, then <b>Group</b> to keep them together when you drag. Double-click a pile to choose one.</li>
-      <li>Arrow keys nudge by one square, or five with Shift. Presses close together undo in one go. Hold Alt while dragging to ignore snapping.</li>
+      <li>Arrow keys nudge by one square, or five with Shift. Presses close together undo in one go. While dragging, the dashed outline shows where it will land. Esc puts it back, and holding Alt ignores snapping.</li>
       <li>Objects stop at the edge of the drawing.</li>
       <li>Walking and space figures are held back while a draft has things to fix, because they would not be reliable.</li>
     </ul>
@@ -3611,14 +3611,14 @@ function textOn(h) {
 }
 // Objects to draw for a position map (null = live layout). Always all of them: what doesn't fit is what people most need to see
 function itemsFor(map, interactive) {
-  const out = [];
+  const out = [], moving = new Set(interactive && ui.drag && ui.drag.moved ? dragged(ui.drag).map(i => i.id) : []);
   for (const it of instList(map)) {
     const t = typeById(it.typeId); if (!t) continue;
     const rots = getRots(t);
     let p = it;
     if (map) { p = map[it.id]; if (!p) continue; }
     else if (!it.placed) continue;
-    if (interactive && ui.drag && ui.drag.moved && ui.drag.id === it.id) continue;
+    if (moving.has(it.id)) continue;
     out.push({ it, t, ro: rots[Math.min(p.r, rots.length - 1)], x: p.x, y: p.y });
   }
   return out;
@@ -3950,7 +3950,18 @@ function drawPin(x, y, size) {
 function drawOverlays() {
   const px = PX, cs = state.grid.cellSize;
   const gh = ui.drag && ui.drag.moved ? ui.drag : ui.placing && ui.placing.hasPos ? ui.placing : null;
-  if (gh) {
+  if (gh && gh === ui.drag) {
+    // where each will land, then the things themselves, right under the pointer
+    const its = dragged(gh), was = its[0], stroke = gh.ok ? '#15803d' : '#dc2626';
+    const list = its.map(i => { const t = typeOf(i); return { i, t, ro: getRots(t)[i === was ? gh.r : i.r], x: i.x - was.x, y: i.y - was.y }; });
+    for (const { i, t, ro, x, y } of list) {
+      drawRoom(ro, gh.x + x, gh.y + y);
+      if (ro.danger.length) drawDanger(ro, gh.x + x, gh.y + y);
+      drawZone(ro, gh.x + x, gh.y + y, gh.ok ? '#16a34a' : '#dc2626');
+      drawShape(t, ro, gh.x + x, gh.y + y, { label: false, alpha: 0.2, stroke, lw: 2, dash: [5, 3] });
+    }
+    for (const { i, t, ro, x, y } of list) drawShape(t, ro, gh.atX + x, gh.atY + y, { ...drawnName(i, true), alpha: 0.85, lw: 2 });
+  } else if (gh) {
     const it = instById(gh.id), t = typeById(it.typeId), ro = getRots(t)[gh.r];
     drawRoom(ro, gh.x, gh.y);
     if (ro.danger.length) drawDanger(ro, gh.x, gh.y);
@@ -4010,7 +4021,8 @@ function renderFloor() {
 function renderGuides() {
   if (!state) return;
   const it = instById(ui.selected);
-  if (it && it.placed && !ui.preview) {
+  // while dragging, frames and sizes would stay behind at the old place and cover what is moving
+  if (it && it.placed && !ui.preview && !(ui.drag && ui.drag.moved)) {
     const ro = getRots(typeOf(it))[it.r],
       cs = state.grid.cellSize;
     g.save();
@@ -4067,7 +4079,7 @@ function render() {
   g.save();
   g.setLineDash([]);
   for (const it of state.instances) {
-    if (!it.placed || ui.preview || !selection.has(it.id)) continue;
+    if (!it.placed || ui.preview || !selection.has(it.id) || (ui.drag && ui.drag.moved)) continue;
     const ro = getRots(typeOf(it))[it.r];
     g.strokeStyle = '#2e5eaa';
     g.lineWidth = 3;
@@ -4270,10 +4282,13 @@ function keepOnDrawing(moves, dx, dy) {
   return [between(dx, left, right) || 0, between(dy, up, down) || 0];
 }
 // where a drag would really end up
-function dragTarget(d, x, y) {
+function dragStep(d, x, y) {
   const it = instById(d.id), ids = selection.has(d.id) ? [...selection] : [d.id];
   const moves = ids.map(instById).filter(o => o && o.placed).map(o => ({ it: o, r: o.id === d.id ? d.r : o.r }));
-  const [dx, dy] = keepOnDrawing(moves, x - it.x, y - it.y);
+  return keepOnDrawing(moves, x - it.x, y - it.y);
+}
+function dragTarget(d, x, y) {
+  const it = instById(d.id), [dx, dy] = dragStep(d, x, y);
   return { x: it.x + dx, y: it.y + dy };
 }
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -4302,7 +4317,7 @@ cv.addEventListener('pointerdown', e => {
     if (id && !selection.has(id)) { const group=instById(id).group;selection=new Set(group?state.instances.filter(i=>i.group===group&&i.placed).map(i=>i.id):[id]); }
     if(!id)selection.clear();
     ui.selected = id;
-    if (id) { const it = instById(id); ui.drag = { id, offX: c.x - it.x, offY: c.y - it.y, r: it.r, x: it.x, y: it.y, moved: false, ok: true, start: c, from: { x: e.clientX, y: e.clientY }, far: 0, touch: e.pointerType === 'touch' }; cv.style.cursor = 'grabbing'; }
+    if (id) { const it = instById(id); ui.drag = { id, offX: cellAtF(e).x - it.x, offY: cellAtF(e).y - it.y, r: it.r, x: it.x, y: it.y, atX: it.x, atY: it.y, moved: false, ok: true, from: { x: e.clientX, y: e.clientY }, far: 0, touch: e.pointerType === 'touch' }; cv.style.cursor = 'grabbing'; }
     updateSelTools(); render();
   }
 });
@@ -4324,12 +4339,14 @@ window.addEventListener('pointermove', e => {
   } else if (ui.drag) {
     const d = ui.drag;
     if (d.from) d.far = Math.max(d.far, Math.hypot(e.clientX - d.from.x, e.clientY - d.from.y));
-    if (!d.moved && (c.x !== d.start.x || c.y !== d.start.y)) d.moved = true;
+    if (!d.moved && d.far >= (d.touch ? 8 : 3)) d.moved = true;   // less is a click with an unsteady hand
     if (d.moved) {
       // a door turns as it moves, so it is held by its middle
-      const held = typeOf(instById(d.id)).placement === 'wall' ? ghostFor(d.id, c, d.r) : { x: c.x - d.offX, y: c.y - d.offY };
+      const f = cellAtF(e), inWall = typeOf(instById(d.id)).placement === 'wall', held = inWall ? ghostFor(d.id, c, d.r) : { x: f.x - d.offX, y: f.y - d.offY };
       const snapped = snapDraft(d.id,held.x,held.y,d.r,e.altKey); d.r=snapped.r; const { x: nx, y: ny } = dragTarget(d, snapped.x, snapped.y);
-      if (nx !== d.x || ny !== d.y || !d.fresh) { d.x = nx; d.y = ny; d.why = placeReason(d.id, nx, ny, d.r); d.ok = !d.why; d.fresh = true; }
+      // drawn right under the pointer; x and y are the squares it will land on
+      if (inWall) { d.atX = nx; d.atY = ny; } else { const it = instById(d.id), [mx, my] = dragStep(d, held.x, held.y); d.atX = it.x + mx; d.atY = it.y + my; }
+      if (nx !== d.x || ny !== d.y || !d.fresh) { d.x = nx; d.y = ny; d.ok = dragFits(d, nx, ny); d.fresh = true; }
       render();
     }
   } else if (ui.placing && e.target === cv) {
@@ -4342,6 +4359,8 @@ window.addEventListener('pointermove', e => {
     if (h !== ui.hoverId) { ui.hoverId = h; if (!ui.picking) cv.style.cursor = h ? 'grab' : 'default'; render(); }
   }
 });
+// the system took the pointer away (a call, a second finger): nothing has moved
+window.addEventListener('pointercancel', () => { if (ui.drag) { ui.drag = null; render(); } });
 window.addEventListener('pointerup', () => {
   if (ui.bgDrag) { ui.bgDrag = null; renderPlan(); autosave(); return; }
   if (ui.painting) {
@@ -4354,12 +4373,6 @@ window.addEventListener('pointerup', () => {
   } else if (ui.drag) {
     const d = ui.drag; ui.drag = null;
     cv.style.cursor = 'grab';
-    const it = instById(d.id);
-    // dragged a little, or snapped straight back: say so, or it looks stuck
-    if (d.far >= (d.touch ? 10 : 4) && (!d.moved || (d.x === it.x && d.y === it.y && d.r === it.r))) {
-      toast(d.moved && state.settings.snap !== false ? 'Not moved: it snapped back into line. Drag it further, use the arrow keys, or hold Alt while dragging.'
-        : `Not moved: that was less than one square. Drag it further${d.touch ? '' : ', or use the arrow keys'}.`);
-    }
     if (d.moved) {
       if (d.ok || !state.settings.strictDrops) { commitDraftDrag(d); }
       else { toast('Can’t go there: ' + whyHere(d.id, d.x, d.y, d.r)); render(); }
@@ -7887,9 +7900,9 @@ function wire() {
     const d = e.shiftKey ? 5 : 1, by = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
     if (by) { if (nudge(...by)) e.preventDefault(); return; }
     const k = e.key.toLowerCase();
-    if (k === 'escape') { if (ui.bgTool) setBgTool(null); else if (ui.placing) stopPlacing(); else if (ui.preview) exitPreview(); else if (ui.selected || selection.size || ui.mode !== 'arrange') deselect(); else backToSite(); }
+    if (k === 'escape') { if (ui.drag) { ui.drag = null; cv.style.cursor = 'default'; render(); } else if (ui.bgTool) setBgTool(null); else if (ui.placing) stopPlacing(); else if (ui.preview) exitPreview(); else if (ui.selected || selection.size || ui.mode !== 'arrange') deselect(); else backToSite(); }
     else if (k === 'r') {
-      if (ui.drag && ui.drag.moved) { const n = getRots(typeById(instById(ui.drag.id).typeId)).length; ui.drag.r = (ui.drag.r + 1) % n; Object.assign(ui.drag, dragTarget(ui.drag, ui.drag.x, ui.drag.y)); ui.drag.ok = canPlace(ui.drag.id, ui.drag.x, ui.drag.y, ui.drag.r); render(); }
+      if (ui.drag && ui.drag.moved) { const n = getRots(typeById(instById(ui.drag.id).typeId)).length; ui.drag.r = (ui.drag.r + 1) % n; Object.assign(ui.drag, dragTarget(ui.drag, ui.drag.x, ui.drag.y)); ui.drag.ok = dragFits(ui.drag, ui.drag.x, ui.drag.y); render(); }
       else if (ui.placing) { const p = ui.placing, n = getRots(typeById(p.typeId)).length; p.r = (p.r + 1) % n; if (p.cell) { const gp = typeById(p.typeId).placement === 'wall' ? snapDraft(p.id, ghostFor(p.id, p.cell, p.r).x, ghostFor(p.id, p.cell, p.r).y, p.r) : ghostFor(p.id, p.cell, p.r); if (gp.r !== undefined) p.r = gp.r; Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r)); p.ok = canPlace(p.id, p.x, p.y, p.r); } render(); }
       else if (ui.selected) rotateSelected();
     }
@@ -9605,27 +9618,31 @@ function snapDraft(id, x, y, r, bypass = false) {
   const it = instById(id),
     t = it && typeOf(it);
   if (!t) return { x, y, r };
-  if (bypass || state.settings.snap === false) return { x, y, r };
+  if (bypass || state.settings.snap === false) return { x: Math.round(x), y: Math.round(y), r };
   if (t.placement === 'wall') {
     const best = nearestWall(t, x, y, r);
     if (best) return best;
   } else {
-    // Gentle edge alignment, at most one grid cell. Alt bypasses it.
+    // It lands on the nearest square. Zoomed far out a square is only a few pixels, so there edges also catch
+    // within 5 pixels. Never back to where it came from: that would look as if it had been refused. Alt bypasses it
+    const reach = Math.min(1, 5 / ui.px), free = (a, to, from) => a !== from || to === from;
     const ro = getRots(t)[r];
-    let bx = x,
-      by = y,
-      dx = 1.1,
-      dy = 1.1;
+    let bx = Math.round(x),
+      by = Math.round(y),
+      dx = reach,
+      dy = reach;
+    const tx = bx,
+      ty = by;
     for (const other of state.instances) {
       if (!other.placed || other.id === id || selection.has(other.id)) continue;
       const o = getRots(typeOf(other))[other.r];
       for (const a of [other.x, other.x + o.w, other.x - ro.w])
-        if (Math.abs(a - x) < dx) {
+        if (Math.abs(a - x) <= dx && free(a, tx, it.placed ? it.x : null)) {
           bx = a;
           dx = Math.abs(a - x);
         }
       for (const a of [other.y, other.y + o.h, other.y - ro.h])
-        if (Math.abs(a - y) < dy) {
+        if (Math.abs(a - y) <= dy && free(a, ty, it.placed ? it.y : null)) {
           by = a;
           dy = Math.abs(a - y);
         }
@@ -9633,6 +9650,18 @@ function snapDraft(id, x, y, r, bypass = false) {
     return { x: bx, y: by, r };
   }
   return { x, y, r };
+}
+// everything that moves in this drag, the one under the pointer first
+const dragged = d => [d.id, ...(selection.has(d.id) ? [...selection] : []).filter(id => id !== d.id)].map(instById).filter(i => i && i.placed);
+// Would all of it fit there? Things moved together are not in each other's way
+function dragFits(d, x, y) {
+  const its = dragged(d);
+  if (its.length < 2) return canPlace(d.id, x, y, d.r);
+  const was = its.map(i => [i.x, i.y, i.r]), dx = x - its[0].x, dy = y - its[0].y;
+  its.forEach(i => { i.x += dx; i.y += dy; });
+  its[0].r = d.r;
+  try { const bad = new Set(errorsOf(checkLayout()).flatMap(i => i.ids)); return !its.some(i => bad.has(i.id)); }
+  finally { its.forEach((i, k) => { [i.x, i.y, i.r] = was[k]; }); }
 }
 function commitDraftDrag(d) {
   const it = instById(d.id),
@@ -9643,10 +9672,7 @@ function commitDraftDrag(d) {
   if (!dx && !dy && d.r === it.r) return render();
   if (
     state.settings.strictDrops &&
-    ids.some(id => {
-      const o = instById(id);
-      return !canPlace(id, o.x + dx, o.y + dy, id === d.id ? d.r : o.r);
-    })
+    !dragFits(d, to.x, to.y)
   ) {
     toast('That doesn’t fit there, and View is set to only allow drops that fit');
     return;

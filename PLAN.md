@@ -436,7 +436,8 @@ What is already good: a 30 × 20 m shell with walls took 3 clicks, three roller 
 
 In this order:
 
-- [ ] 1. Dragging always goes where it is dropped. Lining up helps but never pulls back; fine moves work
+- [x] 1. Dragging always goes where it is dropped, on the nearest square, and is drawn under the pointer. Lining up never pulls back. Several things move together on screen, and Esc puts them back
+- [ ] 1b. Dragging to the edge of the view moves the view along, when zoomed in
 - [ ] 2. Pull edges and corners to resize, with the size in metres showing, and type an exact size; only this one unless asked
 - [ ] 3. Copy, paste, a box round several, Backspace, and a right-click menu
 - [ ] 4. Draw a rectangle on the floor, and write on it

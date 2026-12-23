@@ -94,27 +94,31 @@ function snapDraft(id, x, y, r, bypass = false) {
   const it = instById(id),
     t = it && typeOf(it);
   if (!t) return { x, y, r };
-  if (bypass || state.settings.snap === false) return { x, y, r };
+  if (bypass || state.settings.snap === false) return { x: Math.round(x), y: Math.round(y), r };
   if (t.placement === 'wall') {
     const best = nearestWall(t, x, y, r);
     if (best) return best;
   } else {
-    // Gentle edge alignment, at most one grid cell. Alt bypasses it.
+    // It lands on the nearest square. Zoomed far out a square is only a few pixels, so there edges also catch
+    // within 5 pixels. Never back to where it came from: that would look as if it had been refused. Alt bypasses it
+    const reach = Math.min(1, 5 / ui.px), free = (a, to, from) => a !== from || to === from;
     const ro = getRots(t)[r];
-    let bx = x,
-      by = y,
-      dx = 1.1,
-      dy = 1.1;
+    let bx = Math.round(x),
+      by = Math.round(y),
+      dx = reach,
+      dy = reach;
+    const tx = bx,
+      ty = by;
     for (const other of state.instances) {
       if (!other.placed || other.id === id || selection.has(other.id)) continue;
       const o = getRots(typeOf(other))[other.r];
       for (const a of [other.x, other.x + o.w, other.x - ro.w])
-        if (Math.abs(a - x) < dx) {
+        if (Math.abs(a - x) <= dx && free(a, tx, it.placed ? it.x : null)) {
           bx = a;
           dx = Math.abs(a - x);
         }
       for (const a of [other.y, other.y + o.h, other.y - ro.h])
-        if (Math.abs(a - y) < dy) {
+        if (Math.abs(a - y) <= dy && free(a, ty, it.placed ? it.y : null)) {
           by = a;
           dy = Math.abs(a - y);
         }
@@ -122,6 +126,18 @@ function snapDraft(id, x, y, r, bypass = false) {
     return { x: bx, y: by, r };
   }
   return { x, y, r };
+}
+// everything that moves in this drag, the one under the pointer first
+const dragged = d => [d.id, ...(selection.has(d.id) ? [...selection] : []).filter(id => id !== d.id)].map(instById).filter(i => i && i.placed);
+// Would all of it fit there? Things moved together are not in each other's way
+function dragFits(d, x, y) {
+  const its = dragged(d);
+  if (its.length < 2) return canPlace(d.id, x, y, d.r);
+  const was = its.map(i => [i.x, i.y, i.r]), dx = x - its[0].x, dy = y - its[0].y;
+  its.forEach(i => { i.x += dx; i.y += dy; });
+  its[0].r = d.r;
+  try { const bad = new Set(errorsOf(checkLayout()).flatMap(i => i.ids)); return !its.some(i => bad.has(i.id)); }
+  finally { its.forEach((i, k) => { [i.x, i.y, i.r] = was[k]; }); }
 }
 function commitDraftDrag(d) {
   const it = instById(d.id),
@@ -132,10 +148,7 @@ function commitDraftDrag(d) {
   if (!dx && !dy && d.r === it.r) return render();
   if (
     state.settings.strictDrops &&
-    ids.some(id => {
-      const o = instById(id);
-      return !canPlace(id, o.x + dx, o.y + dy, id === d.id ? d.r : o.r);
-    })
+    !dragFits(d, to.x, to.y)
   ) {
     toast('That doesn’t fit there, and View is set to only allow drops that fit');
     return;

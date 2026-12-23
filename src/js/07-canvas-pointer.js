@@ -91,10 +91,13 @@ function keepOnDrawing(moves, dx, dy) {
   return [between(dx, left, right) || 0, between(dy, up, down) || 0];
 }
 // where a drag would really end up
-function dragTarget(d, x, y) {
+function dragStep(d, x, y) {
   const it = instById(d.id), ids = selection.has(d.id) ? [...selection] : [d.id];
   const moves = ids.map(instById).filter(o => o && o.placed).map(o => ({ it: o, r: o.id === d.id ? d.r : o.r }));
-  const [dx, dy] = keepOnDrawing(moves, x - it.x, y - it.y);
+  return keepOnDrawing(moves, x - it.x, y - it.y);
+}
+function dragTarget(d, x, y) {
+  const it = instById(d.id), [dx, dy] = dragStep(d, x, y);
   return { x: it.x + dx, y: it.y + dy };
 }
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -123,7 +126,7 @@ cv.addEventListener('pointerdown', e => {
     if (id && !selection.has(id)) { const group=instById(id).group;selection=new Set(group?state.instances.filter(i=>i.group===group&&i.placed).map(i=>i.id):[id]); }
     if(!id)selection.clear();
     ui.selected = id;
-    if (id) { const it = instById(id); ui.drag = { id, offX: c.x - it.x, offY: c.y - it.y, r: it.r, x: it.x, y: it.y, moved: false, ok: true, start: c, from: { x: e.clientX, y: e.clientY }, far: 0, touch: e.pointerType === 'touch' }; cv.style.cursor = 'grabbing'; }
+    if (id) { const it = instById(id); ui.drag = { id, offX: cellAtF(e).x - it.x, offY: cellAtF(e).y - it.y, r: it.r, x: it.x, y: it.y, atX: it.x, atY: it.y, moved: false, ok: true, from: { x: e.clientX, y: e.clientY }, far: 0, touch: e.pointerType === 'touch' }; cv.style.cursor = 'grabbing'; }
     updateSelTools(); render();
   }
 });
@@ -145,12 +148,14 @@ window.addEventListener('pointermove', e => {
   } else if (ui.drag) {
     const d = ui.drag;
     if (d.from) d.far = Math.max(d.far, Math.hypot(e.clientX - d.from.x, e.clientY - d.from.y));
-    if (!d.moved && (c.x !== d.start.x || c.y !== d.start.y)) d.moved = true;
+    if (!d.moved && d.far >= (d.touch ? 8 : 3)) d.moved = true;   // less is a click with an unsteady hand
     if (d.moved) {
       // a door turns as it moves, so it is held by its middle
-      const held = typeOf(instById(d.id)).placement === 'wall' ? ghostFor(d.id, c, d.r) : { x: c.x - d.offX, y: c.y - d.offY };
+      const f = cellAtF(e), inWall = typeOf(instById(d.id)).placement === 'wall', held = inWall ? ghostFor(d.id, c, d.r) : { x: f.x - d.offX, y: f.y - d.offY };
       const snapped = snapDraft(d.id,held.x,held.y,d.r,e.altKey); d.r=snapped.r; const { x: nx, y: ny } = dragTarget(d, snapped.x, snapped.y);
-      if (nx !== d.x || ny !== d.y || !d.fresh) { d.x = nx; d.y = ny; d.why = placeReason(d.id, nx, ny, d.r); d.ok = !d.why; d.fresh = true; }
+      // drawn right under the pointer; x and y are the squares it will land on
+      if (inWall) { d.atX = nx; d.atY = ny; } else { const it = instById(d.id), [mx, my] = dragStep(d, held.x, held.y); d.atX = it.x + mx; d.atY = it.y + my; }
+      if (nx !== d.x || ny !== d.y || !d.fresh) { d.x = nx; d.y = ny; d.ok = dragFits(d, nx, ny); d.fresh = true; }
       render();
     }
   } else if (ui.placing && e.target === cv) {
@@ -163,6 +168,8 @@ window.addEventListener('pointermove', e => {
     if (h !== ui.hoverId) { ui.hoverId = h; if (!ui.picking) cv.style.cursor = h ? 'grab' : 'default'; render(); }
   }
 });
+// the system took the pointer away (a call, a second finger): nothing has moved
+window.addEventListener('pointercancel', () => { if (ui.drag) { ui.drag = null; render(); } });
 window.addEventListener('pointerup', () => {
   if (ui.bgDrag) { ui.bgDrag = null; renderPlan(); autosave(); return; }
   if (ui.painting) {
@@ -175,12 +182,6 @@ window.addEventListener('pointerup', () => {
   } else if (ui.drag) {
     const d = ui.drag; ui.drag = null;
     cv.style.cursor = 'grab';
-    const it = instById(d.id);
-    // dragged a little, or snapped straight back: say so, or it looks stuck
-    if (d.far >= (d.touch ? 10 : 4) && (!d.moved || (d.x === it.x && d.y === it.y && d.r === it.r))) {
-      toast(d.moved && state.settings.snap !== false ? 'Not moved: it snapped back into line. Drag it further, use the arrow keys, or hold Alt while dragging.'
-        : `Not moved: that was less than one square. Drag it further${d.touch ? '' : ', or use the arrow keys'}.`);
-    }
     if (d.moved) {
       if (d.ok || !state.settings.strictDrops) { commitDraftDrag(d); }
       else { toast('Can’t go there: ' + whyHere(d.id, d.x, d.y, d.r)); render(); }

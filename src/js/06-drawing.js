@@ -49,14 +49,14 @@ function textOn(h) {
 }
 // Objects to draw for a position map (null = live layout). Always all of them: what doesn't fit is what people most need to see
 function itemsFor(map, interactive) {
-  const out = [];
+  const out = [], moving = new Set(interactive && ui.drag && ui.drag.moved ? dragged(ui.drag).map(i => i.id) : []);
   for (const it of instList(map)) {
     const t = typeById(it.typeId); if (!t) continue;
     const rots = getRots(t);
     let p = it;
     if (map) { p = map[it.id]; if (!p) continue; }
     else if (!it.placed) continue;
-    if (interactive && ui.drag && ui.drag.moved && ui.drag.id === it.id) continue;
+    if (moving.has(it.id)) continue;
     out.push({ it, t, ro: rots[Math.min(p.r, rots.length - 1)], x: p.x, y: p.y });
   }
   return out;
@@ -388,7 +388,18 @@ function drawPin(x, y, size) {
 function drawOverlays() {
   const px = PX, cs = state.grid.cellSize;
   const gh = ui.drag && ui.drag.moved ? ui.drag : ui.placing && ui.placing.hasPos ? ui.placing : null;
-  if (gh) {
+  if (gh && gh === ui.drag) {
+    // where each will land, then the things themselves, right under the pointer
+    const its = dragged(gh), was = its[0], stroke = gh.ok ? '#15803d' : '#dc2626';
+    const list = its.map(i => { const t = typeOf(i); return { i, t, ro: getRots(t)[i === was ? gh.r : i.r], x: i.x - was.x, y: i.y - was.y }; });
+    for (const { i, t, ro, x, y } of list) {
+      drawRoom(ro, gh.x + x, gh.y + y);
+      if (ro.danger.length) drawDanger(ro, gh.x + x, gh.y + y);
+      drawZone(ro, gh.x + x, gh.y + y, gh.ok ? '#16a34a' : '#dc2626');
+      drawShape(t, ro, gh.x + x, gh.y + y, { label: false, alpha: 0.2, stroke, lw: 2, dash: [5, 3] });
+    }
+    for (const { i, t, ro, x, y } of list) drawShape(t, ro, gh.atX + x, gh.atY + y, { ...drawnName(i, true), alpha: 0.85, lw: 2 });
+  } else if (gh) {
     const it = instById(gh.id), t = typeById(it.typeId), ro = getRots(t)[gh.r];
     drawRoom(ro, gh.x, gh.y);
     if (ro.danger.length) drawDanger(ro, gh.x, gh.y);
@@ -448,7 +459,8 @@ function renderFloor() {
 function renderGuides() {
   if (!state) return;
   const it = instById(ui.selected);
-  if (it && it.placed && !ui.preview) {
+  // while dragging, frames and sizes would stay behind at the old place and cover what is moving
+  if (it && it.placed && !ui.preview && !(ui.drag && ui.drag.moved)) {
     const ro = getRots(typeOf(it))[it.r],
       cs = state.grid.cellSize;
     g.save();
@@ -505,7 +517,7 @@ function render() {
   g.save();
   g.setLineDash([]);
   for (const it of state.instances) {
-    if (!it.placed || ui.preview || !selection.has(it.id)) continue;
+    if (!it.placed || ui.preview || !selection.has(it.id) || (ui.drag && ui.drag.moved)) continue;
     const ro = getRots(typeOf(it))[it.r];
     g.strokeStyle = '#2e5eaa';
     g.lineWidth = 3;

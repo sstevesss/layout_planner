@@ -241,7 +241,7 @@ def delete_means_delete(t):
 
 
 @check
-def small_drag_says_why(t):
+def small_drag_then_arrow_keys(t):
     p = build(t, [["Skip", 2, 2, 1]], [["Skip", 5, 5]])
     where = "[state.instances[0].x,state.instances[0].y]"
     was = p.evaluate(where)
@@ -252,9 +252,6 @@ def small_drag_says_why(t):
     p.mouse.move(x + px * .4, y, steps=4)
     p.mouse.up()
     t.same(p.evaluate(where), was, "less than half a square moves nothing")
-    settle(p)
-    said = p.inner_text("#toast")
-    t.ok(said.startswith("Not moved"), f"and it says so: {said!r}")
     p.keyboard.press("ArrowRight")
     t.same(p.evaluate(where), [was[0] + 1, was[1]], "arrow keys as before")
 
