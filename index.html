@@ -95,10 +95,11 @@ section h2,h3{font-size:14.5px;font-weight:650;margin:0 0 8px}section h2{display
 details summary{cursor:pointer;color:var(--soft);font-size:13px;margin-top:10px}
 .centre{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;container-type:inline-size}
 .plate{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
-#scoreStrip{display:flex;gap:8px 26px;align-items:center;flex-wrap:wrap;padding:8px 10px 8px 16px;position:relative}
+#scoreStrip,#trafficStrip{display:flex;gap:8px 26px;align-items:center;flex-wrap:wrap;padding:8px 10px 8px 16px;position:relative}
 .stripacts{display:flex;gap:8px;margin-left:auto}
 .metric{display:flex;flex-direction:column;line-height:1.25}.metric span{font-size:12px;color:var(--soft)}.metric b{font-size:17px;font-weight:680;font-variant-numeric:tabular-nums}
-#warnBtn.warnOn{background:var(--warnbg);border-color:var(--warnline);color:var(--warn);font-weight:600}
+#trafficStrip,body.tview #scoreStrip{display:none}body.tview #trafficStrip{display:flex}
+#warnBtn.warnOn,#tmLook.warnOn{background:var(--warnbg);border-color:var(--warnline);color:var(--warn);font-weight:600}
 #btnScore .ic{width:14px;height:14px}
 #scorePop{position:absolute;right:8px;top:calc(100% + 6px);width:370px;max-width:calc(100vw - 30px);max-height:60vh;overflow:auto;background:var(--panel);border:1px solid var(--line);box-shadow:var(--lift);z-index:30;padding:14px 16px;border-radius:14px}
 .stat{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
@@ -131,7 +132,7 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 #mSay{flex:1 1 170px;min-width:0;font-size:13px;line-height:1.3;color:var(--soft)}#mSay.got{color:var(--ink);font-weight:650;font-size:14px}
 @container (max-width:1150px){#selTools:not(.measuring) .b:not([data-a=deselect]) span{display:none}}@container (max-width:780px){#selTools .b span{display:none}}
 @container (max-width:780px){#modeSeg span{display:none}}
-@container (max-width:640px){#modeSeg span,footer .b span{display:none}#scoreStrip{gap:8px 18px}.metric b{font-size:15px}}
+@container (max-width:640px){#modeSeg span,footer .b span{display:none}#scoreStrip,#trafficStrip{gap:8px 18px}.metric b{font-size:15px}}
 /* narrow floor: the selected object's buttons get a row of their own. The bar keeps one height, so the floor never jumps */
 @container (max-width:640px){#pickBar{flex-wrap:wrap}#pickText{flex:1 0 100%}#pickBar .spacer{display:block;flex:1}}
 @container (max-width:520px){#pickBar{min-height:100px}#toolbar{flex-wrap:wrap;align-content:center;gap:4px 10px;min-height:100px}#selTools{flex:1 1 100%;min-height:40px}#selTools .b{padding:0 6px;min-width:32px}#selTools .name{max-width:90px}#paintBadge{flex:1}#paintBadge:not(.hidden)+#selTools{flex-basis:100%}}
@@ -548,6 +549,12 @@ body.traffic #selTools .b span{display:inline}
     <div class="pnav"><button class="btn" id="navBack" type="button"></button><button class="btn primary" id="navNext" type="button"></button></div>
   </aside>
   <div class="centre">
+    <div id="trafficStrip" class="plate">
+      <div class="metric"><span>Vehicle routes</span><b id="tmRoutes">0</b></div>
+      <div class="metric"><span>Areas marked</span><b id="tmAreas">0</b></div>
+      <div class="metric"><span>Signs and points</span><b id="tmSigns">0</b></div>
+      <div class="stripacts"><button class="btn" id="tmLook" type="button" title="See the list of things to look at"></button></div>
+    </div>
     <div id="scoreStrip" class="plate">
       <div class="metric"><span id="mWalkL">Walking per shift</span><b id="mWalk">–</b></div>
       <div class="metric"><span>Largest clear area</span><b id="mClear">–</b></div>
@@ -11560,6 +11567,7 @@ const TRAFFIC_ACTS = { finish: finishDraft, back: undoDraftPoint, cancel: cancel
 
 /* ---------- the panel ---------- */
 function renderTraffic() {
+  trafficStrip();
   if (!state || ui.mode !== 'traffic') return;
   const u = ui.traffic, t = trafficNow();
   if (u.sel && !selThing()) u.sel = null;
@@ -11900,6 +11908,8 @@ function goLayout() {
 const viewStep = () => (trafficView() ? ui.tstep : ui.step);
 const goViewStep = n => (trafficView() ? goTraffic(n) : goStep(n));
 function viewChanged() {
+  document.body.classList.toggle('tview', trafficView());
+  trafficStrip();
   const on = trafficView(), n = viewStep(), names = on ? TRAFFIC_STEPS : STEPS;
   $$('#steps .step').forEach((b, k) => (b.querySelector('.sl').textContent = names[k].name));
   for (const [id, is] of [['#btnLayout', !on], ['#btnTraffic', on]]) { $(id).classList.toggle('on', is); $(id).setAttribute('aria-pressed', is); }
@@ -11916,6 +11926,17 @@ function goSaved() {
   ui.wantView = null;
   if (want === 'traffic') goTraffic(hasTraffic() ? 2 : 1);
   else goStep(stepFor());
+}
+
+// the figures above the floor, in the traffic view
+function trafficStrip() {
+  if (!state || !trafficView()) return;
+  const t = trafficNow(), n = trafficIssues().length, b = $('#tmLook');
+  $('#tmRoutes').textContent = t.routes.length;
+  $('#tmAreas').textContent = t.areas.length;
+  $('#tmSigns').textContent = t.signs.length;
+  b.innerHTML = n ? `${icon('warn')}${n} to look at` : `${icon('info')}Nothing listed to look at`;
+  b.classList.toggle('warnOn', n > 0);
 }
 
 /* ---------- the first question ---------- */
@@ -11938,6 +11959,10 @@ function pickStart(which) {
   $(which === 'traffic' ? '#wtMeasure' : '#wcTut').focus();
 }
 function wireViews() {
+  $('#tmLook').onclick = () => {
+    goTraffic(ui.tstep === 1 || ui.tstep === 5 ? 6 : ui.tstep);
+    $('#tpLook').scrollIntoView({ block: 'nearest' });
+  };
   $('#wqLayout').onclick = () => pickStart('layout');
   $('#wqTraffic').onclick = () => pickStart('traffic');
   $('#wqOpen').onclick = () => { closeModals(); openProjects(); };

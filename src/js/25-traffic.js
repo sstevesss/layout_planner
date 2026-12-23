@@ -764,6 +764,7 @@ const TRAFFIC_ACTS = { finish: finishDraft, back: undoDraftPoint, cancel: cancel
 
 /* ---------- the panel ---------- */
 function renderTraffic() {
+  trafficStrip();
   if (!state || ui.mode !== 'traffic') return;
   const u = ui.traffic, t = trafficNow();
   if (u.sel && !selThing()) u.sel = null;

@@ -53,7 +53,13 @@ def start_steps_and_switch(t):
     t.ok(not p.is_visible("#tpInfo"), "without the other steps' boxes")
     p.click("#navBack")
     t.ok(p.is_visible("#tpInfo") and not p.is_visible("#tpPrint"), "Back")
+    t.ok(p.is_visible("#trafficStrip") and not p.is_visible("#scoreStrip"), "figures for the traffic plan")
+    p.evaluate("()=>{state.traffic={routes:[{id:'r',name:'In',vehicle:'van',width:3,pts:[[3,3],[30,3]]}]};refreshAll();}")
+    t.same([p.inner_text("#tmRoutes"), "to look at" in p.inner_text("#tmLook")], ["1", True], "kept up to date")
+    p.click("#tmLook")
+    t.same(p.is_visible("#tpLook"), True, "and the list opens")
     p.click("#btnLayout")
+    t.ok(p.is_visible("#scoreStrip") and not p.is_visible("#trafficStrip"), "layout figures again")
     t.same([p.evaluate(STEPS), p.evaluate("[ui.step,ui.mode]"), p.inner_text("#stepTitle")], [LAYOUT, [1, "arrange"], "Floor"], "back to the layout")
 
 

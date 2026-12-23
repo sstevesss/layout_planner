@@ -47,6 +47,8 @@ function goLayout() {
 const viewStep = () => (trafficView() ? ui.tstep : ui.step);
 const goViewStep = n => (trafficView() ? goTraffic(n) : goStep(n));
 function viewChanged() {
+  document.body.classList.toggle('tview', trafficView());
+  trafficStrip();
   const on = trafficView(), n = viewStep(), names = on ? TRAFFIC_STEPS : STEPS;
   $$('#steps .step').forEach((b, k) => (b.querySelector('.sl').textContent = names[k].name));
   for (const [id, is] of [['#btnLayout', !on], ['#btnTraffic', on]]) { $(id).classList.toggle('on', is); $(id).setAttribute('aria-pressed', is); }
@@ -63,6 +65,17 @@ function goSaved() {
   ui.wantView = null;
   if (want === 'traffic') goTraffic(hasTraffic() ? 2 : 1);
   else goStep(stepFor());
+}
+
+// the figures above the floor, in the traffic view
+function trafficStrip() {
+  if (!state || !trafficView()) return;
+  const t = trafficNow(), n = trafficIssues().length, b = $('#tmLook');
+  $('#tmRoutes').textContent = t.routes.length;
+  $('#tmAreas').textContent = t.areas.length;
+  $('#tmSigns').textContent = t.signs.length;
+  b.innerHTML = n ? `${icon('warn')}${n} to look at` : `${icon('info')}Nothing listed to look at`;
+  b.classList.toggle('warnOn', n > 0);
 }
 
 /* ---------- the first question ---------- */
@@ -85,6 +98,10 @@ function pickStart(which) {
   $(which === 'traffic' ? '#wtMeasure' : '#wcTut').focus();
 }
 function wireViews() {
+  $('#tmLook').onclick = () => {
+    goTraffic(ui.tstep === 1 || ui.tstep === 5 ? 6 : ui.tstep);
+    $('#tpLook').scrollIntoView({ block: 'nearest' });
+  };
   $('#wqLayout').onclick = () => pickStart('layout');
   $('#wqTraffic').onclick = () => pickStart('traffic');
   $('#wqOpen').onclick = () => { closeModals(); openProjects(); };
