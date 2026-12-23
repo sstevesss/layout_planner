@@ -537,6 +537,19 @@ Still missing: factory and warehouse planners, and traffic plan programs. The ow
 
 For us: arrows drawn straight onto the floor, and "make my own version" of someone's plan, both easy to find.
 
+**Six more pages saved by the owner** (read 24 December 2026): the first 25 or so reviews each of SmartDraw, RoomSketcher and Visio on Capterra, two threads about building in The Sims 4, and RoomSketcher's help on wall lengths. The review pages show the most helpful first, so mostly praise, and many answers were cut short when printed.
+- **"It can't be done" has to show what is in the way and how to fix it.** One Sims player was told why some stairs would not move, took the walls away, and still could not move them. The mock-ups' own message ("a door, a corner or another wall is in the way") is as vague as that. The real one lights up the very thing
+- **RoomSketcher's help tells people to think ahead,** because changing one wall can change those joined to it, and to check the layout afterwards. Ours shows what will move instead
+- **A tool for a whole room is not enough.** Some Sims players always draw wall by wall and find the room tool hard. Offer a single wall as well. The mock-ups lack it
+- **Joining by itself needs an off switch** (Visio and The Sims 4 both)
+- Building first and choosing the place later is loved: a whole building, or several rooms, picked up and moved or copied
+- Seeing the floor below while placing stairs; hiding roofs; **no bouncing or shaking when the view changes level,** which made people feel sick
+- Tracing over a PDF or picture of a plan with a known size is praised as a big time saver. Ours has the picture part
+- Files got lost or written over: a teacher's students could change each other's, and one team overwrote old projects because it saved by itself. "My own version" must be plain, and never touch the first
+- A safety manager uses SmartDraw for evacuation plans. One buyer making a house plan gave it one star
+
+Not found: anything from people using traffic plan programs. Rely on the Australian guidance already gathered.
+
 **ParcelPlanner** (https://parcelplanner.app, found by the owner; tried by hand on 24 December 2026). A free planner in the browser for a warehouse game. The nearest thing to ours seen so far: a list on the left, the floor in the middle, a panel on the right, both sides folding away. Worth taking, ideas only, not its code:
 - [ ] **Runs that join themselves.** Dragging lays a line of conveyor. Start a second line from the middle of it and the junction makes itself. For us: walkways, vehicle routes, conveyors, racking rows, and walls that meet
 - [ ] **What is wrong is counted quietly at the bottom** ("Exits leading nowhere: 2") and marked on the plan. A click is meant to show each one. Fits the safety strip and "won't fit"
