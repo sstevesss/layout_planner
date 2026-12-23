@@ -40,7 +40,7 @@ def traffic_site_areas_by_mouse(t):
     p = build(t)
     p.click("#btnTraffic")
     p.click("#trafficTools [data-tool=area]")
-    t.same([p.is_visible("#tpArea"), p.is_visible("#tpArea_name"), p.evaluate("$('#tpAreaKind').querySelectorAll('optgroup').length")], [True, False, 5], "choose the kind first, grouped")
+    t.same([p.is_visible("#tpArea"), p.is_visible("#tpArea_name"), p.evaluate("$('#tpAreaKind').querySelectorAll('optgroup').length")], [True, False, 7], "choose the kind first, grouped")
     drag(p, at(p, 4.5, 4.5), at(p, 13.5, 9.5))
     a = plan(p)["areas"][0]
     t.same([a["kind"], box(a), p.evaluate("ui.traffic.tool"), p.evaluate("ui.traffic.sel.kind")], ["loading", [4, 4, 10, 6], "select", "area"], "dragged out, then picked")
@@ -269,3 +269,15 @@ def traffic_site_areas_saved_searched_and_switched(t):
     p.uncheck("#optSigns")
     settle(p)
     t.ok(p.evaluate("cv.toDataURL()") != shown, "and switches areas off")
+
+
+@check
+def cranes_and_bays(t):
+    p = t.page()
+    p.evaluate("()=>loadExampleSite()")
+    p.wait_for_function("state.name==='Example workshop site'")
+    t.same(p.evaluate("()=>{state.traffic.areas.push({id:'zz',kind:'lift',x:78,y:50,w:12,h:6});refreshAll();return trafficIssues().some(i=>/goes through/.test(i.text)&&/Lifting area/.test(i.text));}"), True,
+           "a route through a lifting area is pointed out")
+    t.same(p.evaluate("()=>{state.traffic.areas.pop();state.traffic.areas.push({id:'zz',kind:'crane',x:55,y:50,w:6,h:6});refreshAll();return trafficIssues().some(i=>/green walkway goes through/.test(i.text));}"), True,
+           "a walkway under a crane is pointed out")
+    t.same(p.evaluate("Object.keys(AREA_KINDS).filter(k=>!AREA_SHOWS[k])"), [], "every kind of area has its own boxes to fill in")

@@ -98,35 +98,65 @@ function pickStart(which) {
   showStart(which);
   $(which === 'traffic' ? '#wtMeasure' : '#wcTut').focus();
 }
-// A finished example: a workshop with a yard, where trucks bring machines in and a forklift unloads
-function exampleTruckYard() {
+// A finished example: an industrial workshop with a yard, trucks, a forklift, a crane and service bays
+function exampleSite() {
   const cols = 120, rows = 80, s = blankState(), cells = new Array(cols * rows).fill(1);
   const fill = (x0, y0, x1, y1, v) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) cells[y * cols + x] = v; };
   fill(8, 6, 56, 40, 2); fill(9, 7, 55, 39, 1); fill(56, 18, 56, 29, 1);
   fill(56, 41, 58, 78, 4); fill(59, 44, 97, 46, 4);
-  s.name = 'Example truck yard';
+  s.name = 'Example workshop site';
   s.grid = { ...s.grid, cols, rows, cellSize: 0.5, cells, zones: new Array(cols * rows).fill(0) };
   let n = 0;
   const area = (kind, name, x, y, w, h, more) => ({ id: 'ea' + ++n, kind, x, y, w, h, ...(name ? { name } : {}), ...more });
   const sign = (type, x, y, more) => ({ id: 'es' + ++n, type, x, y, ...more });
   s.traffic = cleanTraffic({
     routes: [
-      { id: 'er1', name: 'Trucks in and out', vehicle: 'lowloader', width: 9, twoWay: true, often: 6, pts: [[120, 58], [84, 58], [84, 20]] },
+      { id: 'er1', name: 'Trucks in and out', vehicle: 'semi', width: 9, twoWay: true, often: 6, pts: [[120, 58], [84, 58], [84, 20]] },
       { id: 'er2', name: 'Forklift run', vehicle: 'forklift', width: 4.5, twoWay: true, often: 30, pts: [[34, 24], [64, 24], [68, 28], [68, 34]] }],
     crossings: [], barriers: [{ id: 'eb1', pts: [[60, 48], [60, 70]] }],
     signs: [sign('gatein', 116, 48), sign('gateout', 116, 68), sign('gatepeople', 57, 78), sign('signin', 63, 74), sign('speed', 104, 67, { value: 10, unit: 'kmh' }),
       sign('spotter', 96, 36), sign('radio', 100, 14), sign('spill', 14, 37), sign('light', 100, 42), sign('horn', 58, 32)],
-    areas: [area('loading', 'Machine unloading', 62, 30, 13, 12, { how: 'drive', what: 'Machines on low loaders', who: 'Forklift driver and spotter' }), area('driver', '', 94, 24, 8, 8),
-      area('plantwork', 'Forklift area', 36, 12, 18, 20), area('parkcar', 'Staff and visitor cars', 8, 56, 40, 18), area('peopleonly', 'Office', 12, 10, 18, 10),
-      area('turning', '', 76, 4, 18, 14), area('goods', 'Parts racks', 12, 28, 16, 8), area('queue', '', 98, 70, 16, 8)],
-    fleet: [{ vehicle: 'lowloader', count: 6, when: 'Mornings' }, { vehicle: 'van', count: 10, when: 'All day' }, { vehicle: 'forklift', count: 1, when: 'All day' }],
+    areas: [area('loading', 'Goods in and out', 62, 30, 13, 12, { how: 'forklift', what: 'Pallets, parts and machines', who: 'Forklift driver and spotter' }), area('driver', '', 94, 24, 8, 8),
+      area('crane', 'Overhead crane', 33, 8, 21, 11), area('bay', 'Service bays', 33, 29, 21, 9), area('peopleonly', 'Office', 10, 8, 18, 10), area('goods', 'Parts racks', 12, 28, 16, 8),
+      area('parkcar', 'Staff and visitor cars', 8, 56, 26, 18), area('parkplant', 'Mobile plant', 38, 56, 16, 18), area('turning', '', 76, 4, 18, 14), area('queue', '', 98, 70, 16, 8)],
+    fleet: [{ vehicle: 'semi', count: 6, when: 'Mornings' }, { vehicle: 'service', count: 8, when: 'All day' }, { vehicle: 'van', count: 10, when: 'All day' },
+      { vehicle: 'forklift', count: 2, when: 'All day' }, { vehicle: 'pickcarry', count: 1, when: 'When needed' }, { vehicle: 'loader', count: 2, when: 'In for service' }],
     info: { limit: '10 km/h', signin: PLAN_EXAMPLES.signin, drivers: PLAN_EXAMPLES.drivers }
   }, cols, rows);
   return s;
 }
-async function loadTruckYard() {
+// and a warehouse: docks along one wall, racking, picking and packing, forklifts and order pickers
+function exampleWarehouse() {
+  const cols = 120, rows = 84, s = blankState(), cells = new Array(cols * rows).fill(1);
+  const fill = (x0, y0, x1, y1, v) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) cells[y * cols + x] = v; };
+  fill(6, 4, 92, 48, 2); fill(7, 5, 91, 47, 1);
+  for (const x of [40, 52, 64]) fill(x, 48, x + 6, 48, 1);
+  fill(92, 24, 92, 26, 1); fill(63, 24, 119, 26, 4); fill(60, 5, 62, 26, 4);
+  s.name = 'Example warehouse';
+  s.grid = { ...s.grid, cols, rows, cellSize: 0.5, cells, zones: new Array(cols * rows).fill(0) };
+  let n = 0;
+  const area = (kind, name, x, y, w, h, more) => ({ id: 'wa' + ++n, kind, x, y, w, h, ...(name ? { name } : {}), ...more });
+  const sign = (type, x, y, more) => ({ id: 'ws' + ++n, type, x, y, ...more });
+  s.traffic = cleanTraffic({
+    routes: [
+      { id: 'wr1', name: 'Trucks to the docks', vehicle: 'semi', width: 8, twoWay: true, often: 40, pts: [[120, 72], [40, 72]] },
+      { id: 'wr2', name: 'Forklift run', vehicle: 'forklift', width: 4.5, twoWay: true, often: 200, pts: [[22, 32], [86, 32]] },
+      { id: 'wr3', name: 'Order pickers', vehicle: 'picker', width: 4, twoWay: true, often: 100, pts: [[12, 14], [54, 14]] }],
+    crossings: [], barriers: [{ id: 'wb1', pts: [[60, 27], [90, 27]] }],
+    signs: [sign('gatein', 117, 62), sign('gateout', 117, 81), sign('gatepeople', 117, 22), sign('signin', 96, 29), sign('speed', 104, 80, { value: 10, unit: 'kmh' }),
+      sign('horn', 34, 38), sign('spill', 88, 45), sign('light', 82, 54)],
+    areas: [area('racking', 'Racking', 9, 6, 48, 20), area('picking', '', 65, 6, 25, 14), area('staging', 'Goods waiting', 37, 38, 36, 8),
+      area('dock', 'Docks 1 to 3', 38, 50, 34, 14, { how: 'dock', what: 'Pallets and parcels', who: 'Dock staff' }), area('charging', '', 9, 37, 18, 9),
+      area('queue', '', 6, 66, 24, 12), area('parkcar', 'Staff cars', 96, 4, 22, 14), area('muster', '', 98, 34, 18, 9)],
+    fleet: [{ vehicle: 'semi', count: 40, when: 'All day' }, { vehicle: 'container', count: 4, when: 'Mornings' }, { vehicle: 'van', count: 60, when: 'Afternoons' },
+      { vehicle: 'forklift', count: 6, when: 'All day' }, { vehicle: 'picker', count: 4, when: 'All day' }],
+    info: { limit: '10 km/h', signin: PLAN_EXAMPLES.signin, drivers: PLAN_EXAMPLES.drivers, warerules: PLAN_EXAMPLES.warerules }
+  }, cols, rows);
+  return s;
+}
+async function loadExampleSite(make = exampleSite) {
   if (!await makeRoom()) return;
-  const s = exampleTruckYard();
+  const s = make();
   s.settings.uiMode = state.settings.uiMode;
   showState(s, true);
   goTraffic(2);
@@ -134,7 +164,8 @@ async function loadTruckYard() {
   toast('Example loaded. It has a few things left to look at on purpose: try the buttons in the list.');
 }
 function wireViews() {
-  for (const id of ['#wtExample', '#menuTruckYard']) $(id).onclick = () => { closeMenus(); closeModals(); loadTruckYard(); };
+  for (const [id, make] of [['#wtExample', exampleSite], ['#menuExampleSite', exampleSite], ['#wtWarehouse', exampleWarehouse], ['#menuWarehouse', exampleWarehouse]])
+    $(id).onclick = () => { closeMenus(); closeModals(); loadExampleSite(make); };
   $('#tmLook').onclick = () => {
     goTraffic(ui.tstep === 1 || ui.tstep === 5 ? 6 : ui.tstep);
     $('#tpLook').scrollIntoView({ block: 'nearest' });

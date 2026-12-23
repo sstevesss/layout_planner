@@ -102,15 +102,15 @@ def start_fits_a_phone(t):
 
 
 @check
-def start_truck_yard_example(t):
+def start_workshop_site_example(t):
     p = t.page()
     p.evaluate("askStart()")
     p.click("#wqTraffic")
     p.click("#wtExample")
-    p.wait_for_function("state.name==='Example truck yard'")
+    p.wait_for_function("state.name==='Example workshop site'")
     got = p.evaluate("""()=>{const s=trafficNow(),again=trafficSaved(deserialize(JSON.parse(JSON.stringify(serialize()))));
       return [s.routes.length,s.areas.length,s.signs.length,ui.view,trafficKey(again)===trafficKey(trafficSaved()),!!s.info.drivers&&!!s.info.signin];}""")
-    t.same(got, [2, 8, 10, "traffic", True, True], "opens whole, in the traffic plan, and saves unchanged")
+    t.same(got, [2, 10, 10, "traffic", True, True], "opens whole, in the traffic plan, and saves unchanged")
     n = p.evaluate("trafficIssues().length")
     t.ok(2 <= n <= 6, f"a few things to look at, not a wall of them: {n}")
     p.click("#btnLayout")
@@ -120,17 +120,31 @@ def start_truck_yard_example(t):
 @check
 def start_printed_names(t):
     p = t.page()
-    p.evaluate("()=>loadTruckYard()")
-    p.wait_for_function("state.name==='Example truck yard'")
+    p.evaluate("()=>loadExampleSite()")
+    p.wait_for_function("state.name==='Example workshop site'")
     words = """k=>{const seen=[],C=CanvasRenderingContext2D.prototype,was=C.fillText;C.fillText=function(s,...a){seen.push(s);return was.call(this,s,...a);};
       try{composeTraffic({...exportOpts(),pages:{[k]:true},title:'T',grid:true});}finally{C.fillText=was;}return seen;}"""
     seen = p.evaluate(words, "draw")
-    for name in ("Machine unloading", "Office", "Forklift area", "Turning area", "Driver safety zone", "Trucks wait here", "Staff and visitor cars"):
+    for name in ("Goods in and out", "Office", "Overhead crane", "Service bays", "Turning area", "Driver safety zone", "Trucks wait here", "Staff and visitor cars"):
         t.ok(seen.count(name) >= 2, f"{name}: on the drawing as well as in the table or key ({seen.count(name)})")
     seen = [w.lower() for w in p.evaluate(words, "driver")]
     for name in ("way in", "way out", "sign in", "wait here", "drivers stand here"):
         t.ok(name in seen, f"the driver's sheet marks: {name}")
     q = t.page(width=390, height=844)
-    q.evaluate("()=>loadTruckYard()")
-    q.wait_for_function("state.name==='Example truck yard'")
+    q.evaluate("()=>loadExampleSite()")
+    q.wait_for_function("state.name==='Example workshop site'")
     t.ok(q.evaluate("()=>cv.offsetWidth<=$('#canvasWrap').clientWidth"), "the whole yard fits on a phone")
+
+
+@check
+def start_warehouse_example(t):
+    p = t.page()
+    p.evaluate("askStart()")
+    p.click("#wqTraffic")
+    p.click("#wtWarehouse")
+    p.wait_for_function("state.name==='Example warehouse'")
+    t.same(p.evaluate("""()=>{const s=trafficNow(),again=trafficSaved(deserialize(JSON.parse(JSON.stringify(serialize()))));
+      return [s.routes.length,s.areas.length,s.signs.length,trafficKey(again)===trafficKey(trafficSaved()),s.areas.find(a=>a.kind==='dock').how];}"""),
+           [3, 8, 8, True, "dock"], "opens whole and saves unchanged")
+    n = p.evaluate("trafficIssues().map(i=>i.text)")
+    t.ok(1 <= len(n) <= 5 and any("driver safety zone" in x for x in n), f"docks need a driver safety zone like any loading: {n}")

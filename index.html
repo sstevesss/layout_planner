@@ -379,7 +379,8 @@ body.traffic #selTools .b span{display:inline}
         <button type="button" data-example="workshop"><svg class="ic"><use href="#i-floor"/></svg>Workshop bay</button>
         <button type="button" data-example="yard"><svg class="ic"><use href="#i-floor"/></svg>Forklift yard (outdoor)</button>
         <button type="button" data-example="storage"><svg class="ic"><use href="#i-floor"/></svg>Storage area (no jobs)</button>
-        <button type="button" id="menuTruckYard"><svg class="ic"><use href="#i-route"/></svg>Truck yard (traffic plan)</button>
+        <button type="button" id="menuExampleSite"><svg class="ic"><use href="#i-route"/></svg>Workshop and yard (traffic plan)</button>
+        <button type="button" id="menuWarehouse"><svg class="ic"><use href="#i-route"/></svg>Warehouse (traffic plan)</button>
         <hr>
         <button type="button" id="btnTutMenu"><svg class="ic"><use href="#i-learn"/></svg>Lessons</button>
         <button type="button" id="btnWelcome"><svg class="ic"><use href="#i-info"/></svg>Welcome screen</button>
@@ -670,7 +671,7 @@ body.traffic #selTools .b span{display:inline}
   <div class="mb">
    <div id="startAsk">
     <div class="wgrid">
-      <button type="button" class="wcard rec" id="wqLayout"><svg class="ic"><use href="#i-floor"/></svg><b>A layout</b><p>Arrange benches, machines, racking and bins in a workshop or store, for less walking and more open floor.</p></button>
+      <button type="button" class="wcard rec" id="wqLayout"><svg class="ic"><use href="#i-floor"/></svg><b>A layout</b><p>Arrange benches, machines, racking and bins in a workshop, warehouse or store, for less walking and more open floor.</p></button>
       <button type="button" class="wcard rec" id="wqTraffic"><svg class="ic"><use href="#i-route"/></svg><b>A traffic management plan</b><p>Show how vehicles, mobile plant and people move, load and park on a site, and keep them apart.</p></button>
     </div>
     <p class="small muted" style="margin:0">You can do both on the same drawing. Switch between <b>Layout</b> and <b>Traffic</b> at the top at any time. <button class="link" id="wqOpen" type="button">Open a project you already have</button></p>
@@ -692,7 +693,8 @@ body.traffic #selTools .b span{display:inline}
       <button type="button" class="wcard rec" id="wtMeasure"><svg class="ic"><use href="#i-ruler"/></svg><b>Start from measurements</b><p>Type the length and width of the site, then paint in buildings, fences and walkways.</p></button>
       <button type="button" class="wcard" id="wtPlan"><svg class="ic"><use href="#i-image"/></svg><b>Trace a site plan or photo</b><p>Load a site plan or a photo from above, set its scale and draw over it.</p></button>
       <button type="button" class="wcard" id="wtLayout"><svg class="ic"><use href="#i-library"/></svg><b>Use a layout you have</b><p>Open a project from this browser and add the traffic plan to it.</p></button>
-      <button type="button" class="wcard" id="wtExample"><svg class="ic"><use href="#i-route"/></svg><b>Try an example</b><p>A truck yard with routes, loading, parking and a few things left to sort out.</p></button>
+      <button type="button" class="wcard" id="wtExample"><svg class="ic"><use href="#i-route"/></svg><b>Example: workshop</b><p>A workshop and yard with trucks, a forklift, a crane and service bays. A few things are left to sort out.</p></button>
+      <button type="button" class="wcard" id="wtWarehouse"><svg class="ic"><use href="#i-route"/></svg><b>Example: warehouse</b><p>Loading docks, racking, picking and packing, forklifts and order pickers. A few things are left to sort out.</p></button>
     </div>
    </div>
   </div>
@@ -7846,12 +7848,27 @@ const LIBRARY = [
   { key: 'compressor', name: 'Air compressor', color: '#c53030', w: 1, d: 0.5, op: 0, desc: 'Usable from any free side.' },
   { key: 'weld', name: 'Welding bench', color: '#6b4fa0', w: 1.5, d: 1, op: 1, ex: 1, exSides: 'noFront', desc: 'Worked from the front. 1 m exclusion zone on the back and sides for sparks.' },
   { key: 'bicycle', name: 'Bicycle', color: '#2b8ca3', w: 2, d: 0.5, op: 0, also: 'bike cycle', desc: 'Parked bicycle. Reached from any free side.' },
+  { key: 'ute', name: 'Ute or van', color: '#0e7490', w: 5.5, d: 2, op: 0, also: 'car vehicle service', desc: 'A parked or worked-on vehicle. Example size: type in yours.' },
+  { key: 'truck', name: 'Truck', color: '#4338ca', w: 9, d: 2.5, op: 0, also: 'vehicle rigid', desc: 'A parked or worked-on truck. Example size: type in yours.' },
+  { key: 'machine', name: 'Mobile machine', color: '#a16207', w: 6, d: 2.5, op: 0, also: 'plant loader excavator telehandler', desc: 'A loader, excavator or other machine in for work. Example size: type in yours.' },
+  { key: 'forklift', name: 'Forklift', color: '#c2620a', w: 2.5, d: 1.2, op: 0, also: 'plant vehicle', desc: 'A parked forklift. Example size, without the forks: type in yours.' },
+  { key: 'hoist', name: 'Vehicle hoist', color: '#475569', w: 3.5, d: 4.5, op: 1, also: 'car lift ramp', desc: 'Worked from the front. Example size: check the maker’s sheet for the room it needs.' },
+  { key: 'jib', name: 'Jib crane post', color: '#be123c', w: 1, d: 1, op: 0, also: 'lifting', desc: 'The post and its base. Mark the reach of the arm as a named area.' },
+  { key: 'gantry', name: 'Portable gantry crane', color: '#9d174d', w: 3, d: 1.5, op: 0, also: 'lifting a frame', desc: 'A frame on wheels for lifting. Example size: type in yours.' },
+  { key: 'partscage', name: 'Parts cage', color: '#57534e', w: 2, d: 1.5, op: 1, also: 'storage', desc: 'Opened from the front, with 1 m kept clear there.' },
+  { key: 'palletrack', name: 'Pallet racking', color: '#c2410c', w: 2.8, d: 1, op: 3, also: 'warehouse storage bay', desc: 'One bay, with 3 m in front as an example aisle. Type in your own sizes and aisle.' },
+  { key: 'packbench', name: 'Packing bench', color: '#2563a8', w: 2, d: 1, op: 1, also: 'warehouse picking', desc: 'Worked at from the front, with a 1 m working space.' },
+  { key: 'conveyor', name: 'Conveyor', color: '#64748b', w: 3, d: 1, op: 1, also: 'warehouse sorting belt', desc: 'One length, worked from the front. Add more to make it longer.' },
+  { key: 'rollcage', name: 'Roll cage', color: '#6d28d9', w: 1, d: 0.8, op: 0, also: 'warehouse trolley', desc: 'Usable from any free side.' },
+  { key: 'wrapper', name: 'Pallet wrapper', color: '#0f766e', w: 2.5, d: 1.5, op: 1, also: 'warehouse stretch', desc: 'Loaded from the front. Example size: type in yours.' },
   { key: 'door', name: 'Door', color: '#6b7280', door: true, desc: 'A marker one square in size. Place it in a doorway and pin it (P) so jobs can start and finish there. The working space is on the inside.' }
 ];
 // how the library is listed; anything not named here goes under Other
 const LIB_GROUPS = [
-  ['Benches and storage', ['bench', 'rack', 'shelf', 'cab', 'chest', 'timber', 'pallet']],
+  ['Benches and storage', ['bench', 'rack', 'shelf', 'cab', 'chest', 'timber', 'pallet', 'partscage']],
   ['Machines', ['tablesaw', 'bandsaw', 'drill', 'lathe', 'mitre', 'planer', 'extractor', 'compressor', 'grinder', 'press', 'weld', 'washer', 'charger']],
+  ['Vehicles and lifting', ['ute', 'truck', 'machine', 'forklift', 'hoist', 'jib', 'gantry']],
+  ['Warehouse', ['palletrack', 'packbench', 'conveyor', 'rollcage', 'wrapper']],
   ['Safety and waste', ['ext', 'firstaid', 'spill', 'sink', 'bin']],
   ['Doors and windows', ['door', 'pedestrian', 'doubleDoor', 'roller', 'window']],
   ['Other', []],
@@ -10702,18 +10719,27 @@ function showRules(id) {
 // screen must always say they are examples to check. `plant` marks mobile plant, `heavy` a truck
 const VEHICLES = {
   car: { name: 'Car or ute', group: 'Road vehicles', one: 3, two: 5.5, colour: '#0369a1' },
+  service: { name: 'Service ute or van', group: 'Road vehicles', one: 3.5, two: 5.5, colour: '#0e7490' },
+  trailer: { name: 'Vehicle with a trailer', group: 'Road vehicles', one: 3.5, two: 6, colour: '#155e75' },
   van: { name: 'Delivery van', group: 'Road vehicles', one: 3.5, two: 5.5, colour: '#1d4ed8' },
   rigid: { name: 'Rigid truck', group: 'Road vehicles', one: 4, two: 7, colour: '#4338ca', heavy: true },
+  cranetruck: { name: 'Truck with a crane', group: 'Road vehicles', one: 4, two: 7, colour: '#be185d', heavy: true },
   semi: { name: 'Semi-trailer', group: 'Road vehicles', one: 4.5, two: 8, colour: '#6d28d9', heavy: true },
   lowloader: { name: 'Low loader (float)', group: 'Road vehicles', one: 5, two: 9, colour: '#86198f', heavy: true },
+  container: { name: 'Container truck', group: 'Road vehicles', one: 4.5, two: 8, colour: '#5b21b6', heavy: true },
+  roadtrain: { name: 'B-double or road train', group: 'Road vehicles', one: 5, two: 9, colour: '#4c1d95', heavy: true },
   waste: { name: 'Waste truck', group: 'Road vehicles', one: 4, two: 7, colour: '#4d7c0f', heavy: true },
   fuel: { name: 'Fuel or service truck', group: 'Road vehicles', one: 4, two: 7, colour: '#9f1239', heavy: true },
   emergency: { name: 'Emergency vehicle', group: 'Road vehicles', one: 4, two: 7, colour: '#b91c1c', heavy: true },
   forklift: { name: 'Forklift', group: 'Lifting and handling', one: 3, two: 4.5, colour: '#c2620a', plant: true },
+  tug: { name: 'Tow tug', group: 'Lifting and handling', one: 2.5, two: 4, colour: '#6d6a00', plant: true },
   reach: { name: 'Reach truck', group: 'Lifting and handling', one: 3, two: 4.5, colour: '#b45309', plant: true },
+  picker: { name: 'Order picker', group: 'Lifting and handling', one: 2.5, two: 4, colour: '#a21caf', plant: true },
+  robot: { name: 'Driverless vehicle or robot', group: 'Lifting and handling', one: 2, two: 3.5, colour: '#0f766e', plant: true },
   pallet: { name: 'Pallet truck', group: 'Lifting and handling', one: 1.8, two: 2.8, colour: '#7c3aed', plant: true },
   telehandler: { name: 'Telehandler', group: 'Lifting and handling', one: 4, two: 7, colour: '#a16207', plant: true },
   ewp: { name: 'Elevating work platform', group: 'Lifting and handling', one: 3, two: 5, colour: '#0f766e', plant: true },
+  pickcarry: { name: 'Pick and carry crane', group: 'Lifting and handling', one: 4.5, two: 8, colour: '#9d174d', plant: true },
   crane: { name: 'Mobile crane', group: 'Lifting and handling', one: 5, two: 9, colour: '#be123c', plant: true },
   skid: { name: 'Skid steer or compact loader', group: 'Earthmoving machines', one: 3, two: 5, colour: '#92400e', plant: true },
   loader: { name: 'Wheel loader', group: 'Earthmoving machines', one: 5, two: 9, colour: '#854d0e', plant: true },
@@ -10721,6 +10747,7 @@ const VEHICLES = {
   dozer: { name: 'Dozer', group: 'Earthmoving machines', one: 5.5, two: 10, colour: '#7c2d12', plant: true },
   grader: { name: 'Grader', group: 'Earthmoving machines', one: 4.5, two: 8, colour: '#78350f', plant: true },
   dump: { name: 'Dump truck', group: 'Earthmoving machines', one: 6, two: 11, colour: '#57534e', plant: true },
+  plant: { name: 'Other mobile plant', group: 'Other', one: 4, two: 7, colour: '#44403c', plant: true },
   other: { name: 'Other', group: 'Other', one: 3, two: 4.5, colour: '#475569' }
 };
 // `marker` ones are points on the plan, not road signs
@@ -10733,12 +10760,22 @@ const MARKER_TYPES = ['gatein', 'gateout', 'gateboth', 'gatepeople', 'signin', '
 // Areas drawn as boxes on the plan. `fill` is how it reads: go (safe for people), stop (keep out), work, park or note
 const AREA_KINDS = {
   loading: { name: 'Loading and unloading', group: 'Loading', fill: 'work' },
+  dock: { name: 'Loading dock', group: 'Loading', fill: 'work' },
+  staging: { name: 'Goods in or out, waiting', group: 'Loading', fill: 'note' },
   driver: { name: 'Driver safety zone', group: 'Loading', fill: 'go' },
   queue: { name: 'Trucks wait here', group: 'Loading', fill: 'park' },
   plantwork: { name: 'Mobile plant working', group: 'Mobile plant', fill: 'work' },
   plantonly: { name: 'Mobile plant only', group: 'Mobile plant', fill: 'stop' },
   reversing: { name: 'Reversing area', group: 'Mobile plant', fill: 'work' },
   turning: { name: 'Turning area', group: 'Mobile plant', fill: 'work' },
+  crane: { name: 'Overhead or jib crane', group: 'Workshop and lifting', fill: 'work' },
+  lift: { name: 'Lifting area', group: 'Workshop and lifting', fill: 'stop' },
+  bay: { name: 'Service or repair bay', group: 'Workshop and lifting', fill: 'work' },
+  testing: { name: 'Machine testing', group: 'Workshop and lifting', fill: 'stop' },
+  racking: { name: 'Racking and aisles', group: 'Warehouse', fill: 'note' },
+  picking: { name: 'Picking and packing', group: 'Warehouse', fill: 'go' },
+  sorting: { name: 'Conveyor or sorting', group: 'Warehouse', fill: 'work' },
+  charging: { name: 'Battery charging', group: 'Warehouse', fill: 'work' },
   peopleonly: { name: 'People only', group: 'People', fill: 'go' },
   nogo: { name: 'No go', group: 'People', fill: 'stop' },
   muster: { name: 'Emergency assembly', group: 'People', fill: 'go' },
@@ -10760,6 +10797,7 @@ const INFO_FIELDS = {
   signin: ['Arriving and signing in', 600], ppe: ['Protective clothing', 300], limit: ['Speed limit', 60], radio: ['Radio channel or phone', 80],
   busy: ['Busiest times', 200], restrict: ['Vehicles not allowed', 200],
   drivers: ['Rules for delivery drivers', 1000], loadrules: ['Loading and unloading rules', 1000], plantrules: ['Mobile plant rules', 1000],
+  cranerules: ['Crane and lifting rules', 1000], warerules: ['Dock, racking and picking rules', 1000], bayrules: ['Service and repair bay rules', 600],
   distance: ['Distance people keep from mobile plant', 80], walkrules: ['Rules for people on foot', 600],
   emergency: ['Emergencies and spills', 600], consulted: ['Who was consulted, and when', 400], training: ['Induction and training', 400], notes: ['Notes', 1000]
 };
@@ -10814,7 +10852,7 @@ function cleanTraffic(raw, cols, rows) {
     if (w < 1 || h < 1) return null;
     const o = { id: idOf(a.id), kind: a.kind, x, y, w, h };
     if (words(a.name, 60)) o.name = words(a.name, 60);
-    if (a.kind === 'loading' && has(LOAD_WAYS, a.how)) o.how = a.how;
+    if (['loading', 'dock'].includes(a.kind) && has(LOAD_WAYS, a.how)) o.how = a.how;
     for (const [k, max] of Object.entries(AREA_WORDS)) if (words(a[k], max)) o[k] = words(a[k], max);
     return o;
   }).filter(Boolean);
@@ -11051,7 +11089,7 @@ function goesOn(r, p, t) {
   const at = [Math.min(cols - 1, Math.floor(px)), Math.min(rows - 1, Math.floor(py))];
   if (cells[at[1] * cols + at[0]] === 0) return true;   // off the floor
   const near = (x, y, w, h, m) => Math.hypot(Math.max(x - px, 0, px - x - w), Math.max(y - py, 0, py - y - h)) * cellSize <= m;
-  if (t.areas.some(a => (parked(a) || ['turning', 'reversing', 'loading', 'plantwork', 'service'].includes(a.kind)) && near(a.x, a.y, a.w, a.h, Math.max(2, r.width)))) return true;
+  if (t.areas.some(a => (parked(a) || ['turning', 'reversing', 'loading', 'plantwork', 'service', 'crane', 'lift', 'bay', 'testing', 'dock', 'staging', 'racking', 'sorting', 'charging'].includes(a.kind)) && near(a.x, a.y, a.w, a.h, Math.max(2, r.width)))) return true;
   if (t.signs.some(s => ['gatein', 'gateout', 'gateboth'].includes(s.type) && near(s.x, s.y, 0, 0, Math.max(3, r.width)))) return true;
   if (t.routes.some(o => o !== r && nearestRoute(px, py, [o]).d <= halfWidth(o) + 0.5)) return true;
   return itemsFor(null, false).some(o => o.t.placement === 'wall' && o.t.passage && o.ro.cells.some(([dx, dy]) => near(o.x + dx, o.y + dy, 1, 1, 1)));
@@ -11101,7 +11139,7 @@ function trafficIssues(ev = ui.lastEval) {
       : `${q} crosses or runs along a green walkway with no crossing there.`, bare.flatMap(w => w.cells),
     mend.length ? { label: mend.length > 1 ? `Add ${mend.length} crossings` : 'Add a crossing here', run: () => addCrossings(mend) } : null);
 
-    const people = ofKind('peopleonly', 'driver', 'muster', 'nogo').filter(a => on(r, a).length);
+    const people = ofKind('peopleonly', 'picking', 'driver', 'muster', 'nogo', 'lift', 'testing').filter(a => on(r, a).length);
     if (people.length) add(1, 'through:' + r.id, `${q} goes through ${someOf(people.map(withKind))}.`, people.flatMap(a => on(r, a)));
     const only = VEHICLES[r.vehicle].plant ? [] : ofKind('plantonly').filter(a => on(r, a).length);
     if (only.length) add(3, 'plantonly:' + r.id, `${q} is not for mobile plant, but goes through ${someOf(only.map(called))} (mobile plant only).`, only.flatMap(a => on(r, a)));
@@ -11140,15 +11178,15 @@ function trafficIssues(ev = ui.lastEval) {
   }
 
   // a green walkway where people should not be walking
-  const walked = ofKind('loading', 'plantwork', 'plantonly', 'reversing', 'nogo')
+  const walked = ofKind('loading', 'dock', 'plantwork', 'plantonly', 'reversing', 'nogo', 'crane', 'lift', 'testing')
     .map(a => [a, areaSquares(a).filter(([x, y]) => cells[y * cols + x] === 4)]).filter(([, c]) => c.length);
   if (walked.length) add(2, 'walkarea', `A green walkway goes through ${someOf(walked.map(([a]) => withKind(a)))}.`, walked.flatMap(([, c]) => c));
 
-  const loading = ofKind('loading'), zones = ofKind('driver');
+  const loading = ofKind('loading', 'dock'), zones = ofKind('driver');
   const draw = (tool, kind, label) => ({ label, run: () => startTool(tool, kind) });
   if (loading.length && !zones.length) add(3, 'nodriver', `There is no driver safety zone for ${someOf(loading.map(called))}.`, loading.flatMap(areaSquares), draw('area', 'driver', 'Draw a driver safety zone'));
   for (const z of zones) {
-    const over = ofKind('loading', 'plantwork', 'plantonly', 'reversing').filter(a => areaSquares(z).some(([x, y]) => inArea(a, x, y)));
+    const over = ofKind('loading', 'dock', 'plantwork', 'plantonly', 'reversing', 'crane', 'lift', 'testing').filter(a => areaSquares(z).some(([x, y]) => inArea(a, x, y)));
     if (over.length) add(2, 'driverin:' + z.id, `${called(z)} overlaps ${someOf(over.map(called))}. A driver needs to wait clear of it.`, areaSquares(z));
   }
   const unreached = loading.filter(a => !t.routes.some(r => routeSquares(r).some(([x, y]) => x >= a.x - 1 && y >= a.y - 1 && x <= a.x + a.w && y <= a.y + a.h)));
@@ -11278,7 +11316,7 @@ function drawAreaPatch(G, x, y, w, h, kind, alpha = G.globalAlpha) {
   // kinds that would look alike carry a picture as well
   // (kept below the name plate at the top)
   const s = Math.min(w - 8, h - 26, 40) / 2;
-  if ((driver || ['muster', 'turning', 'reversing', 'loading'].includes(kind)) && s >= 7) {
+  if ((driver || ['muster', 'turning', 'reversing', 'loading', 'dock', 'crane', 'lift'].includes(kind)) && s >= 7) {
     G.setLineDash([]); G.translate(x + w / 2, y + 20 + (h - 22) / 2);
     G.beginPath(); G.arc(0, 0, s, 0, Math.PI * 2); G.fillStyle = '#fff'; G.fill(); G.lineWidth = 2; G.stroke();
     G.fillStyle = ink;
@@ -11291,7 +11329,10 @@ function drawAreaPatch(G, x, y, w, h, kind, alpha = G.globalAlpha) {
       G.lineWidth = s * 0.18; G.beginPath(); G.arc(0, 0, s * 0.5, -Math.PI * 0.1, Math.PI * 1.45); G.stroke();
       G.translate(Math.cos(Math.PI * 1.45) * s * 0.5, Math.sin(Math.PI * 1.45) * s * 0.5); G.rotate(Math.PI * 1.95);
       G.beginPath(); G.moveTo(s * 0.4, 0); G.lineTo(-s * 0.1, -s * 0.3); G.lineTo(-s * 0.1, s * 0.3); G.closePath(); G.fill();
-    } else if (kind === 'loading') {   // a box on the forks
+    } else if (kind === 'crane' || kind === 'lift') {   // a hook on its line
+      G.lineWidth = s * 0.17; G.beginPath(); G.moveTo(0, -s * 0.5); G.lineTo(0, -s * 0.1); G.arc(0, s * 0.22, s * 0.32, -Math.PI / 2, Math.PI * 0.9); G.stroke();
+      G.fillRect(-s * 0.32, -s * 0.76, s * 0.64, s * 0.26);
+    } else if (kind === 'loading' || kind === 'dock') {   // a box on the forks
       G.fillRect(-s * 0.15, -s * 0.45, s * 0.7, s * 0.7);
       G.lineWidth = s * 0.15; G.beginPath(); G.moveTo(-s * 0.45, -s * 0.6); G.lineTo(-s * 0.45, s * 0.45); G.lineTo(s * 0.6, s * 0.45); G.stroke();
     } else for (let k = 0; k < 4; k++) {   // four arrows to one spot
@@ -12043,7 +12084,7 @@ function renderTraffic() {
       $$(`#tpArea [data-f="${f}"]`).forEach(el => el.classList.toggle('hidden', !on));
       if (on) set('#tpArea_' + f, f === 'w' || f === 'h' ? fmtPlain(area[f] * state.grid.cellSize) : area[f] || '');
     }
-    $('#tpAreaWhat').textContent = areaKind === 'loading' ? 'What is loaded' : areaKind === 'overhead' ? 'What is overhead' : 'What is kept';
+    $('#tpAreaWhat').textContent = areaKind === 'loading' || areaKind === 'dock' ? 'What is loaded' : areaKind === 'overhead' ? 'What is overhead' : areaKind === 'lift' ? 'What is lifted' : areaKind === 'bay' ? 'What is worked on' : areaKind === 'testing' ? 'What is tested' : 'What is kept';
     show('#tpAreaHint', !area);
   }
   show('#tpWalk', walking);
@@ -12089,6 +12130,9 @@ function renderTraffic() {
 }
 // which fields each kind of area has, beside its name and size
 const AREA_SHOWS = { loading: ['how', 'what', 'who', 'hours', 'note'], driver: ['who', 'note'], queue: ['hours', 'note'], plantwork: ['who', 'hours', 'note'],
+  dock: ['how', 'what', 'who', 'hours', 'note'], staging: ['what', 'who', 'note'], racking: ['what', 'who', 'note'], picking: ['who', 'hours', 'note'],
+  sorting: ['what', 'who', 'note'], charging: ['who', 'note'],
+  crane: ['who', 'hours', 'note'], lift: ['what', 'who', 'hours', 'note'], bay: ['what', 'who', 'note'], testing: ['what', 'who', 'hours', 'note'],
   plantonly: ['who', 'hours', 'note'], reversing: ['who', 'note'], turning: ['note'], peopleonly: ['note'], nogo: ['who', 'note'], muster: ['note'],
   parkcar: ['note'], parkheavy: ['note'], parkplant: ['note'], goods: ['what', 'note'], danger: ['what', 'who', 'note'], service: ['what', 'hours', 'note'], overhead: ['what', 'note'] };
 const fmtPlain = v => Math.round(v * 100) / 100;
@@ -12240,12 +12284,14 @@ const PLAN_GROUPS = [
   { title: 'Arriving', fields: ['signin', 'ppe', 'limit', 'radio', 'busy', 'restrict'] },
   { title: 'Drivers and loading', fields: ['drivers', 'loadrules'] },
   { title: 'Mobile plant and people on foot', fields: ['plantrules', 'distance', 'walkrules'] },
+  { title: 'Cranes, lifting and repair bays', fields: ['cranerules', 'bayrules'] },
+  { title: 'Docks, racking and picking', fields: ['warerules'] },
   { title: 'Who does what', list: 'people' },
   { title: 'Emergencies and training', fields: ['emergency', 'consulted', 'training'] },
   { title: 'Notes', fields: ['notes'] }
 ];
 // how many lines each long box shows
-const LONG_FIELDS = { signin: 4, drivers: 7, loadrules: 8, plantrules: 7, walkrules: 6, emergency: 5, consulted: 3, training: 4, notes: 4, restrict: 2, busy: 2 };
+const LONG_FIELDS = { signin: 4, drivers: 7, loadrules: 8, plantrules: 7, cranerules: 7, warerules: 7, bayrules: 5, walkrules: 6, emergency: 5, consulted: 3, training: 4, notes: 4, restrict: 2, busy: 2 };
 const DATE_FIELDS = ['date', 'review'];
 // short examples to edit, never rules: the business decides wherever there is ___
 const PLAN_EXAMPLES = {
@@ -12253,6 +12299,9 @@ const PLAN_EXAMPLES = {
   drivers: 'Follow the speed limit and the marked routes.\nSign in before you load or unload.\nWait in the waiting area until you are called.\nBefore loading: engine off, park brake on, keys with ___.\nStand in the driver safety zone while a machine loads or unloads your truck.\nDo not reverse without ___.\nPassengers, children and pets stay in the cab or off site: ___.',
   loadrules: 'Load and unload only in the marked loading areas.\nCheck the ground and the load before you start.\nThe truck is braked and cannot roll before anyone goes near it.\nOnly the operator and ___ are in the area. Everyone else stays out.\nThe driver stays in the driver safety zone, where the operator can see them.\nNever lift a load over a person or an occupied cab.\nIf the operator cannot see, they stop until a spotter is there.\nCheck the load is secure before the truck leaves.',
   plantrules: 'Only trained people with the right licence or ticket use mobile plant.\nKeys are kept ___.\nDo the pre-start check before use.\nGive way to people on foot. Stop if you lose sight of them.\nCarry loads low while travelling.\nSound the horn at doorways and blind corners.\nNo passengers unless the machine has a seat for them.\nPark in the marked area, forks or bucket down and key out.',
+  cranerules: 'Only trained people with the right licence or ticket use cranes and sling loads.\nLifting gear is checked before use and is right for the load.\nKeep everyone else out of the lifting area.\nNever stand or walk under a raised load.\nOne person, ___, gives the signals.\nLook for overhead lines, pipes and lights before lifting or raising a boom.\nLower the load and secure the hook before leaving the crane.',
+  warerules: 'The truck is held at the dock by ___ until loading is finished and the driver is told.\nDock doors are shut or guarded when no truck is there.\nWhile a forklift works in an aisle, people on foot stay out of it.\nRacks are loaded no heavier than the sign on them says.\nReport any damaged rack to ___ and stop using it.\nPick from the marked places and keep the aisles clear.\nCharge batteries only in the charging area.',
+  bayrules: 'Vehicles move in and out at walking pace, with a spotter when ___.\nBefore work starts: engine off, brake on, wheels chocked, keys with ___.\nNever work under a raised vehicle or machine unless it is properly supported.\nCheck everyone is clear before starting an engine or moving anything.\nKeep the walkway past the bay free.',
   walkrules: 'Stay on the marked walkways and cross at the crossings.\nWear ___ outside the office.\nBefore going near a machine, wait until the operator has seen you and stopped.\nNever walk behind a reversing vehicle or under a raised load.\nDo not use a phone while walking near vehicles.\nVisitors stay with ___.',
   emergency: 'In an emergency call ___.\nRaise the alarm by ___.\nStop vehicles and plant, switch off and keep the way clear for emergency vehicles.\nGo to the emergency assembly area.\nSpills: the spill kit is at ___. Tell ___.',
   training: 'Everyone is inducted in this plan before starting work, including visitors and drivers.\nOperators are trained and licensed for each machine they use.\nThe plan is talked through again after any change, and every ___.'
@@ -12419,6 +12468,15 @@ const CHECKLIST = [
   ['Mobile plant', [
     ['licences', 'Do operators hold the licence or training each machine needs?', NSW],
     ['plantareas', 'Are areas where mobile plant works marked, with other people kept out?', VIC]]],
+  ['Cranes, lifting and repair bays', [
+    ['lifting', 'Are people kept out from under cranes, hoists and raised loads?', GOOD],
+    ['overheads', 'Are overhead lines, pipes and low doorways marked for cranes and tall machines?', GOOD],
+    ['bayclear', 'Are vehicles kept from moving while people work on, under or beside them?', GOOD]]],
+  ['Docks, racking and picking', [
+    ['docks', 'Are trucks held in place at docks until loading is finished, and open dock edges guarded?', GOOD],
+    ['aisles', 'Are people on foot kept out of aisles where forklifts are working?', GOOD],
+    ['racks', 'Are racks signed with their load limit, protected from knocks and checked for damage?', GOOD],
+    ['charging', 'Is there a marked place for charging or changing batteries?', GOOD]]],
   ['Parking', [
     ['parking', 'Is car parking kept apart from heavy vehicles and mobile plant?', NSW]]],
   ['Signs, light and surface', [
@@ -12473,11 +12531,18 @@ function checkAuto(t = trafficNow()) {
   if (backing && !helped) no('reversearea', 'a route is marked as reversing, with no reversing area or spotter');
   else onDrawing('reversearea', helped, 'Check every place a vehicle reverses.', 'reversing area or spotter', 'reversing areas and spotters');
   onDrawing('sight', points('mirror', 'horn'), 'Check every blind corner and doorway.', 'mirror or horn sign', 'mirrors and horn signs');
-  marked('bays', areas('loading').length, 'loading area');
+  marked('bays', areas('loading', 'dock').length, 'loading area');
+  marked('charging', areas('charging').length, 'battery charging area');
+  said('docks', 'warerules', 'Check it covers holding trucks and guarding edges.');
+  said('aisles', 'warerules', 'Check it covers people in aisles.');
+  said('racks', 'warerules', 'Check the racks themselves.');
   if (areas('driver').length) marked('driverzone', areas('driver').length, 'driver safety zone');
-  else if (areas('loading').length) no('driverzone', 'loading is marked with no driver safety zone');
+  else if (areas('loading', 'dock').length) no('driverzone', 'loading is marked with no driver safety zone');
   onDrawing('waiting', areas('queue').length, 'Check it is away from the loading.', 'truck waiting area');
   onDrawing('plantareas', areas('plantwork', 'plantonly').length, 'Check every place plant works, and that others are kept out.', 'mobile plant area');
+  onDrawing('lifting', areas('crane', 'lift').length, 'Check people are kept out while loads are raised.', 'crane or lifting area');
+  onDrawing('overheads', areas('overhead').length, 'Check inside and outside for others.', 'overhead hazard');
+  said('bayclear', 'bayrules', 'Check it is done.');
   const cars = areas('parkcar'), big = areas('parkheavy', 'parkplant');
   if (cars.some(c => big.some(b => boxesTouch(c, b)))) no('parking', 'car parking touches heavy vehicle or plant parking');
   else onDrawing('parking', cars.length + big.length, 'Check where people really park.', 'parking area');
@@ -12850,6 +12915,10 @@ function writtenPages(all) {
   field('drivers', 4); field('loadrules', 4);
   f.heading('Mobile plant and people on foot', 160);
   field('plantrules', 4); field('distance', 1); field('walkrules', 3);
+  f.heading('Cranes, lifting and repair bays', 160);
+  field('cranerules', 4); field('bayrules', 3);
+  f.heading('Docks, racking and picking', 160);
+  field('warerules', 4);
   f.heading('Who does what', 120);
   f.table('', ['Person or role', 'Looks after'], [2, 5], t.people.filter(p => p.who.trim() || p.duty.trim()).map(p => [p.who, p.duty]), 3);
   f.heading('Emergencies and training', 160);
@@ -12908,7 +12977,7 @@ function checklistPages(all) {
 
 /* ----- the driver's sheet: one page, no names of staff ----- */
 // what a driver needs to find, and the words put on it
-const DRIVER_AREAS = { loading: 'Load here', queue: 'Wait here', driver: 'Drivers stand here', nogo: 'No go', peopleonly: 'People only', muster: 'Assembly point', parkheavy: 'Truck parking' };
+const DRIVER_AREAS = { loading: 'Load here', dock: 'Loading dock', queue: 'Wait here', driver: 'Drivers stand here', nogo: 'No go', lift: 'Lifting: keep out', peopleonly: 'People only', muster: 'Assembly point', parkheavy: 'Truck parking' };
 const DRIVER_POINTS = { gatein: 'Way in', gateout: 'Way out', gateboth: 'Way in and out', signin: 'Sign in' };
 function driverPages(all, o) {
   const t = trafficNow(), f = pageFlow(all, 'Driver’s sheet'), G = f.G, info = t.info;
@@ -12922,7 +12991,7 @@ function driverPages(all, o) {
   const where = [
     ['Come in', has('gatein') ? marked('Way in') : has('gateboth') ? marked('Way in and out') : ''],
     ['Sign in', info.signin || (has('signin') ? marked('Sign in') : '')],
-    ['Wait', names('queue')], ['Load or unload', names('loading')], ['Stand while loading', names('driver')],
+    ['Wait', names('queue')], ['Load or unload', [names('loading'), names('dock')].filter(Boolean).join(' ')], ['Stand while loading', names('driver')],
     ['Leave', has('gateout') ? marked('Way out') : has('gateboth') ? marked('Way in and out') : '']
   ];
   const facts = [['Speed limit', info.limit || speedWords(t).map(s => s.replace(/ \(.*\)$/, '')).join(', ')], ['Radio or phone', info.radio || ''], ['Wear', info.ppe || '']];
@@ -13152,35 +13221,65 @@ function pickStart(which) {
   showStart(which);
   $(which === 'traffic' ? '#wtMeasure' : '#wcTut').focus();
 }
-// A finished example: a workshop with a yard, where trucks bring machines in and a forklift unloads
-function exampleTruckYard() {
+// A finished example: an industrial workshop with a yard, trucks, a forklift, a crane and service bays
+function exampleSite() {
   const cols = 120, rows = 80, s = blankState(), cells = new Array(cols * rows).fill(1);
   const fill = (x0, y0, x1, y1, v) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) cells[y * cols + x] = v; };
   fill(8, 6, 56, 40, 2); fill(9, 7, 55, 39, 1); fill(56, 18, 56, 29, 1);
   fill(56, 41, 58, 78, 4); fill(59, 44, 97, 46, 4);
-  s.name = 'Example truck yard';
+  s.name = 'Example workshop site';
   s.grid = { ...s.grid, cols, rows, cellSize: 0.5, cells, zones: new Array(cols * rows).fill(0) };
   let n = 0;
   const area = (kind, name, x, y, w, h, more) => ({ id: 'ea' + ++n, kind, x, y, w, h, ...(name ? { name } : {}), ...more });
   const sign = (type, x, y, more) => ({ id: 'es' + ++n, type, x, y, ...more });
   s.traffic = cleanTraffic({
     routes: [
-      { id: 'er1', name: 'Trucks in and out', vehicle: 'lowloader', width: 9, twoWay: true, often: 6, pts: [[120, 58], [84, 58], [84, 20]] },
+      { id: 'er1', name: 'Trucks in and out', vehicle: 'semi', width: 9, twoWay: true, often: 6, pts: [[120, 58], [84, 58], [84, 20]] },
       { id: 'er2', name: 'Forklift run', vehicle: 'forklift', width: 4.5, twoWay: true, often: 30, pts: [[34, 24], [64, 24], [68, 28], [68, 34]] }],
     crossings: [], barriers: [{ id: 'eb1', pts: [[60, 48], [60, 70]] }],
     signs: [sign('gatein', 116, 48), sign('gateout', 116, 68), sign('gatepeople', 57, 78), sign('signin', 63, 74), sign('speed', 104, 67, { value: 10, unit: 'kmh' }),
       sign('spotter', 96, 36), sign('radio', 100, 14), sign('spill', 14, 37), sign('light', 100, 42), sign('horn', 58, 32)],
-    areas: [area('loading', 'Machine unloading', 62, 30, 13, 12, { how: 'drive', what: 'Machines on low loaders', who: 'Forklift driver and spotter' }), area('driver', '', 94, 24, 8, 8),
-      area('plantwork', 'Forklift area', 36, 12, 18, 20), area('parkcar', 'Staff and visitor cars', 8, 56, 40, 18), area('peopleonly', 'Office', 12, 10, 18, 10),
-      area('turning', '', 76, 4, 18, 14), area('goods', 'Parts racks', 12, 28, 16, 8), area('queue', '', 98, 70, 16, 8)],
-    fleet: [{ vehicle: 'lowloader', count: 6, when: 'Mornings' }, { vehicle: 'van', count: 10, when: 'All day' }, { vehicle: 'forklift', count: 1, when: 'All day' }],
+    areas: [area('loading', 'Goods in and out', 62, 30, 13, 12, { how: 'forklift', what: 'Pallets, parts and machines', who: 'Forklift driver and spotter' }), area('driver', '', 94, 24, 8, 8),
+      area('crane', 'Overhead crane', 33, 8, 21, 11), area('bay', 'Service bays', 33, 29, 21, 9), area('peopleonly', 'Office', 10, 8, 18, 10), area('goods', 'Parts racks', 12, 28, 16, 8),
+      area('parkcar', 'Staff and visitor cars', 8, 56, 26, 18), area('parkplant', 'Mobile plant', 38, 56, 16, 18), area('turning', '', 76, 4, 18, 14), area('queue', '', 98, 70, 16, 8)],
+    fleet: [{ vehicle: 'semi', count: 6, when: 'Mornings' }, { vehicle: 'service', count: 8, when: 'All day' }, { vehicle: 'van', count: 10, when: 'All day' },
+      { vehicle: 'forklift', count: 2, when: 'All day' }, { vehicle: 'pickcarry', count: 1, when: 'When needed' }, { vehicle: 'loader', count: 2, when: 'In for service' }],
     info: { limit: '10 km/h', signin: PLAN_EXAMPLES.signin, drivers: PLAN_EXAMPLES.drivers }
   }, cols, rows);
   return s;
 }
-async function loadTruckYard() {
+// and a warehouse: docks along one wall, racking, picking and packing, forklifts and order pickers
+function exampleWarehouse() {
+  const cols = 120, rows = 84, s = blankState(), cells = new Array(cols * rows).fill(1);
+  const fill = (x0, y0, x1, y1, v) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) cells[y * cols + x] = v; };
+  fill(6, 4, 92, 48, 2); fill(7, 5, 91, 47, 1);
+  for (const x of [40, 52, 64]) fill(x, 48, x + 6, 48, 1);
+  fill(92, 24, 92, 26, 1); fill(63, 24, 119, 26, 4); fill(60, 5, 62, 26, 4);
+  s.name = 'Example warehouse';
+  s.grid = { ...s.grid, cols, rows, cellSize: 0.5, cells, zones: new Array(cols * rows).fill(0) };
+  let n = 0;
+  const area = (kind, name, x, y, w, h, more) => ({ id: 'wa' + ++n, kind, x, y, w, h, ...(name ? { name } : {}), ...more });
+  const sign = (type, x, y, more) => ({ id: 'ws' + ++n, type, x, y, ...more });
+  s.traffic = cleanTraffic({
+    routes: [
+      { id: 'wr1', name: 'Trucks to the docks', vehicle: 'semi', width: 8, twoWay: true, often: 40, pts: [[120, 72], [40, 72]] },
+      { id: 'wr2', name: 'Forklift run', vehicle: 'forklift', width: 4.5, twoWay: true, often: 200, pts: [[22, 32], [86, 32]] },
+      { id: 'wr3', name: 'Order pickers', vehicle: 'picker', width: 4, twoWay: true, often: 100, pts: [[12, 14], [54, 14]] }],
+    crossings: [], barriers: [{ id: 'wb1', pts: [[60, 27], [90, 27]] }],
+    signs: [sign('gatein', 117, 62), sign('gateout', 117, 81), sign('gatepeople', 117, 22), sign('signin', 96, 29), sign('speed', 104, 80, { value: 10, unit: 'kmh' }),
+      sign('horn', 34, 38), sign('spill', 88, 45), sign('light', 82, 54)],
+    areas: [area('racking', 'Racking', 9, 6, 48, 20), area('picking', '', 65, 6, 25, 14), area('staging', 'Goods waiting', 37, 38, 36, 8),
+      area('dock', 'Docks 1 to 3', 38, 50, 34, 14, { how: 'dock', what: 'Pallets and parcels', who: 'Dock staff' }), area('charging', '', 9, 37, 18, 9),
+      area('queue', '', 6, 66, 24, 12), area('parkcar', 'Staff cars', 96, 4, 22, 14), area('muster', '', 98, 34, 18, 9)],
+    fleet: [{ vehicle: 'semi', count: 40, when: 'All day' }, { vehicle: 'container', count: 4, when: 'Mornings' }, { vehicle: 'van', count: 60, when: 'Afternoons' },
+      { vehicle: 'forklift', count: 6, when: 'All day' }, { vehicle: 'picker', count: 4, when: 'All day' }],
+    info: { limit: '10 km/h', signin: PLAN_EXAMPLES.signin, drivers: PLAN_EXAMPLES.drivers, warerules: PLAN_EXAMPLES.warerules }
+  }, cols, rows);
+  return s;
+}
+async function loadExampleSite(make = exampleSite) {
   if (!await makeRoom()) return;
-  const s = exampleTruckYard();
+  const s = make();
   s.settings.uiMode = state.settings.uiMode;
   showState(s, true);
   goTraffic(2);
@@ -13188,7 +13287,8 @@ async function loadTruckYard() {
   toast('Example loaded. It has a few things left to look at on purpose: try the buttons in the list.');
 }
 function wireViews() {
-  for (const id of ['#wtExample', '#menuTruckYard']) $(id).onclick = () => { closeMenus(); closeModals(); loadTruckYard(); };
+  for (const [id, make] of [['#wtExample', exampleSite], ['#menuExampleSite', exampleSite], ['#wtWarehouse', exampleWarehouse], ['#menuWarehouse', exampleWarehouse]])
+    $(id).onclick = () => { closeMenus(); closeModals(); loadExampleSite(make); };
   $('#tmLook').onclick = () => {
     goTraffic(ui.tstep === 1 || ui.tstep === 5 ? 6 : ui.tstep);
     $('#tpLook').scrollIntoView({ block: 'nearest' });

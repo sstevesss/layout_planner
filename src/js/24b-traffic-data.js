@@ -4,18 +4,27 @@
 // screen must always say they are examples to check. `plant` marks mobile plant, `heavy` a truck
 const VEHICLES = {
   car: { name: 'Car or ute', group: 'Road vehicles', one: 3, two: 5.5, colour: '#0369a1' },
+  service: { name: 'Service ute or van', group: 'Road vehicles', one: 3.5, two: 5.5, colour: '#0e7490' },
+  trailer: { name: 'Vehicle with a trailer', group: 'Road vehicles', one: 3.5, two: 6, colour: '#155e75' },
   van: { name: 'Delivery van', group: 'Road vehicles', one: 3.5, two: 5.5, colour: '#1d4ed8' },
   rigid: { name: 'Rigid truck', group: 'Road vehicles', one: 4, two: 7, colour: '#4338ca', heavy: true },
+  cranetruck: { name: 'Truck with a crane', group: 'Road vehicles', one: 4, two: 7, colour: '#be185d', heavy: true },
   semi: { name: 'Semi-trailer', group: 'Road vehicles', one: 4.5, two: 8, colour: '#6d28d9', heavy: true },
   lowloader: { name: 'Low loader (float)', group: 'Road vehicles', one: 5, two: 9, colour: '#86198f', heavy: true },
+  container: { name: 'Container truck', group: 'Road vehicles', one: 4.5, two: 8, colour: '#5b21b6', heavy: true },
+  roadtrain: { name: 'B-double or road train', group: 'Road vehicles', one: 5, two: 9, colour: '#4c1d95', heavy: true },
   waste: { name: 'Waste truck', group: 'Road vehicles', one: 4, two: 7, colour: '#4d7c0f', heavy: true },
   fuel: { name: 'Fuel or service truck', group: 'Road vehicles', one: 4, two: 7, colour: '#9f1239', heavy: true },
   emergency: { name: 'Emergency vehicle', group: 'Road vehicles', one: 4, two: 7, colour: '#b91c1c', heavy: true },
   forklift: { name: 'Forklift', group: 'Lifting and handling', one: 3, two: 4.5, colour: '#c2620a', plant: true },
+  tug: { name: 'Tow tug', group: 'Lifting and handling', one: 2.5, two: 4, colour: '#6d6a00', plant: true },
   reach: { name: 'Reach truck', group: 'Lifting and handling', one: 3, two: 4.5, colour: '#b45309', plant: true },
+  picker: { name: 'Order picker', group: 'Lifting and handling', one: 2.5, two: 4, colour: '#a21caf', plant: true },
+  robot: { name: 'Driverless vehicle or robot', group: 'Lifting and handling', one: 2, two: 3.5, colour: '#0f766e', plant: true },
   pallet: { name: 'Pallet truck', group: 'Lifting and handling', one: 1.8, two: 2.8, colour: '#7c3aed', plant: true },
   telehandler: { name: 'Telehandler', group: 'Lifting and handling', one: 4, two: 7, colour: '#a16207', plant: true },
   ewp: { name: 'Elevating work platform', group: 'Lifting and handling', one: 3, two: 5, colour: '#0f766e', plant: true },
+  pickcarry: { name: 'Pick and carry crane', group: 'Lifting and handling', one: 4.5, two: 8, colour: '#9d174d', plant: true },
   crane: { name: 'Mobile crane', group: 'Lifting and handling', one: 5, two: 9, colour: '#be123c', plant: true },
   skid: { name: 'Skid steer or compact loader', group: 'Earthmoving machines', one: 3, two: 5, colour: '#92400e', plant: true },
   loader: { name: 'Wheel loader', group: 'Earthmoving machines', one: 5, two: 9, colour: '#854d0e', plant: true },
@@ -23,6 +32,7 @@ const VEHICLES = {
   dozer: { name: 'Dozer', group: 'Earthmoving machines', one: 5.5, two: 10, colour: '#7c2d12', plant: true },
   grader: { name: 'Grader', group: 'Earthmoving machines', one: 4.5, two: 8, colour: '#78350f', plant: true },
   dump: { name: 'Dump truck', group: 'Earthmoving machines', one: 6, two: 11, colour: '#57534e', plant: true },
+  plant: { name: 'Other mobile plant', group: 'Other', one: 4, two: 7, colour: '#44403c', plant: true },
   other: { name: 'Other', group: 'Other', one: 3, two: 4.5, colour: '#475569' }
 };
 // `marker` ones are points on the plan, not road signs
@@ -35,12 +45,22 @@ const MARKER_TYPES = ['gatein', 'gateout', 'gateboth', 'gatepeople', 'signin', '
 // Areas drawn as boxes on the plan. `fill` is how it reads: go (safe for people), stop (keep out), work, park or note
 const AREA_KINDS = {
   loading: { name: 'Loading and unloading', group: 'Loading', fill: 'work' },
+  dock: { name: 'Loading dock', group: 'Loading', fill: 'work' },
+  staging: { name: 'Goods in or out, waiting', group: 'Loading', fill: 'note' },
   driver: { name: 'Driver safety zone', group: 'Loading', fill: 'go' },
   queue: { name: 'Trucks wait here', group: 'Loading', fill: 'park' },
   plantwork: { name: 'Mobile plant working', group: 'Mobile plant', fill: 'work' },
   plantonly: { name: 'Mobile plant only', group: 'Mobile plant', fill: 'stop' },
   reversing: { name: 'Reversing area', group: 'Mobile plant', fill: 'work' },
   turning: { name: 'Turning area', group: 'Mobile plant', fill: 'work' },
+  crane: { name: 'Overhead or jib crane', group: 'Workshop and lifting', fill: 'work' },
+  lift: { name: 'Lifting area', group: 'Workshop and lifting', fill: 'stop' },
+  bay: { name: 'Service or repair bay', group: 'Workshop and lifting', fill: 'work' },
+  testing: { name: 'Machine testing', group: 'Workshop and lifting', fill: 'stop' },
+  racking: { name: 'Racking and aisles', group: 'Warehouse', fill: 'note' },
+  picking: { name: 'Picking and packing', group: 'Warehouse', fill: 'go' },
+  sorting: { name: 'Conveyor or sorting', group: 'Warehouse', fill: 'work' },
+  charging: { name: 'Battery charging', group: 'Warehouse', fill: 'work' },
   peopleonly: { name: 'People only', group: 'People', fill: 'go' },
   nogo: { name: 'No go', group: 'People', fill: 'stop' },
   muster: { name: 'Emergency assembly', group: 'People', fill: 'go' },
@@ -62,6 +82,7 @@ const INFO_FIELDS = {
   signin: ['Arriving and signing in', 600], ppe: ['Protective clothing', 300], limit: ['Speed limit', 60], radio: ['Radio channel or phone', 80],
   busy: ['Busiest times', 200], restrict: ['Vehicles not allowed', 200],
   drivers: ['Rules for delivery drivers', 1000], loadrules: ['Loading and unloading rules', 1000], plantrules: ['Mobile plant rules', 1000],
+  cranerules: ['Crane and lifting rules', 1000], warerules: ['Dock, racking and picking rules', 1000], bayrules: ['Service and repair bay rules', 600],
   distance: ['Distance people keep from mobile plant', 80], walkrules: ['Rules for people on foot', 600],
   emergency: ['Emergencies and spills', 600], consulted: ['Who was consulted, and when', 400], training: ['Induction and training', 400], notes: ['Notes', 1000]
 };
@@ -116,7 +137,7 @@ function cleanTraffic(raw, cols, rows) {
     if (w < 1 || h < 1) return null;
     const o = { id: idOf(a.id), kind: a.kind, x, y, w, h };
     if (words(a.name, 60)) o.name = words(a.name, 60);
-    if (a.kind === 'loading' && has(LOAD_WAYS, a.how)) o.how = a.how;
+    if (['loading', 'dock'].includes(a.kind) && has(LOAD_WAYS, a.how)) o.how = a.how;
     for (const [k, max] of Object.entries(AREA_WORDS)) if (words(a[k], max)) o[k] = words(a[k], max);
     return o;
   }).filter(Boolean);

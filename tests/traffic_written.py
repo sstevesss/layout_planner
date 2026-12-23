@@ -51,8 +51,8 @@ PLAN = """()=>{state.traffic={routes:[{id:'r1',name:'Deliveries',vehicle:'semi',
 def written_groups_typing_and_undo(t):
     p = start(t)
     groups = p.evaluate("[...document.querySelectorAll('#tpInfo details')].map(d=>[d.querySelector('summary span').textContent,d.open,d.querySelector('.tpcount').textContent])")
-    t.same([g[0] for g in groups], ["About the site", "What comes here", "Arriving", "Drivers and loading", "Mobile plant and people on foot", "Who does what", "Emergencies and training", "Notes"], "the groups")
-    t.same([g[1] for g in groups], [True] + [False] * 7, "only the first is open")
+    t.same([g[0] for g in groups], ["About the site", "What comes here", "Arriving", "Drivers and loading", "Mobile plant and people on foot", "Cranes, lifting and repair bays", "Docks, racking and picking", "Who does what", "Emergencies and training", "Notes"], "the groups")
+    t.same([g[1] for g in groups], [True] + [False] * 9, "only the first is open")
     t.same([groups[0][2], groups[1][2]], ["0 of 8 filled in", "none listed"], "counts")
     t.same(saved(p), None, "nothing kept yet")
     p.click("#tpInfo_business")
@@ -128,7 +128,7 @@ def written_vehicles_and_people(t):
     p.keyboard.press("Tab")
     p.keyboard.type("Meets drivers")
     t.same([(x["who"], x["duty"]) for x in saved(p)["people"]], [("Yard hand", "Meets drivers")], "a person, by keyboard")
-    t.same(p.inner_text("#tpInfo [data-group='5'] .tpcount"), "1 listed", "counted")
+    t.same(p.inner_text("#tpInfo [data-group='7'] .tpcount"), "1 listed", "counted")
     names = p.evaluate("[...document.querySelectorAll('#tpInfo input,#tpInfo textarea,#tpInfo select,#tpInfo button')].filter(e=>!(e.labels&&e.labels.length)&&!e.getAttribute('aria-label')&&!e.textContent.trim()).length")
     t.same(names, 0, "every control is named")
 
@@ -137,7 +137,7 @@ def written_vehicles_and_people(t):
 def checklist_fills_in_and_is_answered(t):
     p = start(t)
     n = p.evaluate("CHECK_ITEMS.length")
-    t.ok(24 <= n <= 30, f"{n} questions")
+    t.ok(24 <= n <= 40, f"{n} questions")
     t.same(p.evaluate("[...new Set(CHECK_ITEMS.map(q=>q.source))].sort()"), ["Good practice", "SafeWork NSW", "WorkSafe Victoria"], "each says where it comes from")
     t.same(p.evaluate("CHECK_ITEMS.filter(q=>!/^[a-z]{1,30}$/.test(q.key)).length+CHECK_ITEMS.length-new Set(CHECK_ITEMS.map(q=>q.key)).size"), 0, "keys that can be saved")
     p.evaluate(PLAN)

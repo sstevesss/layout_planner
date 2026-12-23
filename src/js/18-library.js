@@ -26,12 +26,27 @@ const LIBRARY = [
   { key: 'compressor', name: 'Air compressor', color: '#c53030', w: 1, d: 0.5, op: 0, desc: 'Usable from any free side.' },
   { key: 'weld', name: 'Welding bench', color: '#6b4fa0', w: 1.5, d: 1, op: 1, ex: 1, exSides: 'noFront', desc: 'Worked from the front. 1 m exclusion zone on the back and sides for sparks.' },
   { key: 'bicycle', name: 'Bicycle', color: '#2b8ca3', w: 2, d: 0.5, op: 0, also: 'bike cycle', desc: 'Parked bicycle. Reached from any free side.' },
+  { key: 'ute', name: 'Ute or van', color: '#0e7490', w: 5.5, d: 2, op: 0, also: 'car vehicle service', desc: 'A parked or worked-on vehicle. Example size: type in yours.' },
+  { key: 'truck', name: 'Truck', color: '#4338ca', w: 9, d: 2.5, op: 0, also: 'vehicle rigid', desc: 'A parked or worked-on truck. Example size: type in yours.' },
+  { key: 'machine', name: 'Mobile machine', color: '#a16207', w: 6, d: 2.5, op: 0, also: 'plant loader excavator telehandler', desc: 'A loader, excavator or other machine in for work. Example size: type in yours.' },
+  { key: 'forklift', name: 'Forklift', color: '#c2620a', w: 2.5, d: 1.2, op: 0, also: 'plant vehicle', desc: 'A parked forklift. Example size, without the forks: type in yours.' },
+  { key: 'hoist', name: 'Vehicle hoist', color: '#475569', w: 3.5, d: 4.5, op: 1, also: 'car lift ramp', desc: 'Worked from the front. Example size: check the maker’s sheet for the room it needs.' },
+  { key: 'jib', name: 'Jib crane post', color: '#be123c', w: 1, d: 1, op: 0, also: 'lifting', desc: 'The post and its base. Mark the reach of the arm as a named area.' },
+  { key: 'gantry', name: 'Portable gantry crane', color: '#9d174d', w: 3, d: 1.5, op: 0, also: 'lifting a frame', desc: 'A frame on wheels for lifting. Example size: type in yours.' },
+  { key: 'partscage', name: 'Parts cage', color: '#57534e', w: 2, d: 1.5, op: 1, also: 'storage', desc: 'Opened from the front, with 1 m kept clear there.' },
+  { key: 'palletrack', name: 'Pallet racking', color: '#c2410c', w: 2.8, d: 1, op: 3, also: 'warehouse storage bay', desc: 'One bay, with 3 m in front as an example aisle. Type in your own sizes and aisle.' },
+  { key: 'packbench', name: 'Packing bench', color: '#2563a8', w: 2, d: 1, op: 1, also: 'warehouse picking', desc: 'Worked at from the front, with a 1 m working space.' },
+  { key: 'conveyor', name: 'Conveyor', color: '#64748b', w: 3, d: 1, op: 1, also: 'warehouse sorting belt', desc: 'One length, worked from the front. Add more to make it longer.' },
+  { key: 'rollcage', name: 'Roll cage', color: '#6d28d9', w: 1, d: 0.8, op: 0, also: 'warehouse trolley', desc: 'Usable from any free side.' },
+  { key: 'wrapper', name: 'Pallet wrapper', color: '#0f766e', w: 2.5, d: 1.5, op: 1, also: 'warehouse stretch', desc: 'Loaded from the front. Example size: type in yours.' },
   { key: 'door', name: 'Door', color: '#6b7280', door: true, desc: 'A marker one square in size. Place it in a doorway and pin it (P) so jobs can start and finish there. The working space is on the inside.' }
 ];
 // how the library is listed; anything not named here goes under Other
 const LIB_GROUPS = [
-  ['Benches and storage', ['bench', 'rack', 'shelf', 'cab', 'chest', 'timber', 'pallet']],
+  ['Benches and storage', ['bench', 'rack', 'shelf', 'cab', 'chest', 'timber', 'pallet', 'partscage']],
   ['Machines', ['tablesaw', 'bandsaw', 'drill', 'lathe', 'mitre', 'planer', 'extractor', 'compressor', 'grinder', 'press', 'weld', 'washer', 'charger']],
+  ['Vehicles and lifting', ['ute', 'truck', 'machine', 'forklift', 'hoist', 'jib', 'gantry']],
+  ['Warehouse', ['palletrack', 'packbench', 'conveyor', 'rollcage', 'wrapper']],
   ['Safety and waste', ['ext', 'firstaid', 'spill', 'sink', 'bin']],
   ['Doors and windows', ['door', 'pedestrian', 'doubleDoor', 'roller', 'window']],
   ['Other', []],

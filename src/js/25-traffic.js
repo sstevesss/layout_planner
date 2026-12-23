@@ -174,7 +174,7 @@ function goesOn(r, p, t) {
   const at = [Math.min(cols - 1, Math.floor(px)), Math.min(rows - 1, Math.floor(py))];
   if (cells[at[1] * cols + at[0]] === 0) return true;   // off the floor
   const near = (x, y, w, h, m) => Math.hypot(Math.max(x - px, 0, px - x - w), Math.max(y - py, 0, py - y - h)) * cellSize <= m;
-  if (t.areas.some(a => (parked(a) || ['turning', 'reversing', 'loading', 'plantwork', 'service'].includes(a.kind)) && near(a.x, a.y, a.w, a.h, Math.max(2, r.width)))) return true;
+  if (t.areas.some(a => (parked(a) || ['turning', 'reversing', 'loading', 'plantwork', 'service', 'crane', 'lift', 'bay', 'testing', 'dock', 'staging', 'racking', 'sorting', 'charging'].includes(a.kind)) && near(a.x, a.y, a.w, a.h, Math.max(2, r.width)))) return true;
   if (t.signs.some(s => ['gatein', 'gateout', 'gateboth'].includes(s.type) && near(s.x, s.y, 0, 0, Math.max(3, r.width)))) return true;
   if (t.routes.some(o => o !== r && nearestRoute(px, py, [o]).d <= halfWidth(o) + 0.5)) return true;
   return itemsFor(null, false).some(o => o.t.placement === 'wall' && o.t.passage && o.ro.cells.some(([dx, dy]) => near(o.x + dx, o.y + dy, 1, 1, 1)));
@@ -224,7 +224,7 @@ function trafficIssues(ev = ui.lastEval) {
       : `${q} crosses or runs along a green walkway with no crossing there.`, bare.flatMap(w => w.cells),
     mend.length ? { label: mend.length > 1 ? `Add ${mend.length} crossings` : 'Add a crossing here', run: () => addCrossings(mend) } : null);
 
-    const people = ofKind('peopleonly', 'driver', 'muster', 'nogo').filter(a => on(r, a).length);
+    const people = ofKind('peopleonly', 'picking', 'driver', 'muster', 'nogo', 'lift', 'testing').filter(a => on(r, a).length);
     if (people.length) add(1, 'through:' + r.id, `${q} goes through ${someOf(people.map(withKind))}.`, people.flatMap(a => on(r, a)));
     const only = VEHICLES[r.vehicle].plant ? [] : ofKind('plantonly').filter(a => on(r, a).length);
     if (only.length) add(3, 'plantonly:' + r.id, `${q} is not for mobile plant, but goes through ${someOf(only.map(called))} (mobile plant only).`, only.flatMap(a => on(r, a)));
@@ -263,15 +263,15 @@ function trafficIssues(ev = ui.lastEval) {
   }
 
   // a green walkway where people should not be walking
-  const walked = ofKind('loading', 'plantwork', 'plantonly', 'reversing', 'nogo')
+  const walked = ofKind('loading', 'dock', 'plantwork', 'plantonly', 'reversing', 'nogo', 'crane', 'lift', 'testing')
     .map(a => [a, areaSquares(a).filter(([x, y]) => cells[y * cols + x] === 4)]).filter(([, c]) => c.length);
   if (walked.length) add(2, 'walkarea', `A green walkway goes through ${someOf(walked.map(([a]) => withKind(a)))}.`, walked.flatMap(([, c]) => c));
 
-  const loading = ofKind('loading'), zones = ofKind('driver');
+  const loading = ofKind('loading', 'dock'), zones = ofKind('driver');
   const draw = (tool, kind, label) => ({ label, run: () => startTool(tool, kind) });
   if (loading.length && !zones.length) add(3, 'nodriver', `There is no driver safety zone for ${someOf(loading.map(called))}.`, loading.flatMap(areaSquares), draw('area', 'driver', 'Draw a driver safety zone'));
   for (const z of zones) {
-    const over = ofKind('loading', 'plantwork', 'plantonly', 'reversing').filter(a => areaSquares(z).some(([x, y]) => inArea(a, x, y)));
+    const over = ofKind('loading', 'dock', 'plantwork', 'plantonly', 'reversing', 'crane', 'lift', 'testing').filter(a => areaSquares(z).some(([x, y]) => inArea(a, x, y)));
     if (over.length) add(2, 'driverin:' + z.id, `${called(z)} overlaps ${someOf(over.map(called))}. A driver needs to wait clear of it.`, areaSquares(z));
   }
   const unreached = loading.filter(a => !t.routes.some(r => routeSquares(r).some(([x, y]) => x >= a.x - 1 && y >= a.y - 1 && x <= a.x + a.w && y <= a.y + a.h)));
@@ -401,7 +401,7 @@ function drawAreaPatch(G, x, y, w, h, kind, alpha = G.globalAlpha) {
   // kinds that would look alike carry a picture as well
   // (kept below the name plate at the top)
   const s = Math.min(w - 8, h - 26, 40) / 2;
-  if ((driver || ['muster', 'turning', 'reversing', 'loading'].includes(kind)) && s >= 7) {
+  if ((driver || ['muster', 'turning', 'reversing', 'loading', 'dock', 'crane', 'lift'].includes(kind)) && s >= 7) {
     G.setLineDash([]); G.translate(x + w / 2, y + 20 + (h - 22) / 2);
     G.beginPath(); G.arc(0, 0, s, 0, Math.PI * 2); G.fillStyle = '#fff'; G.fill(); G.lineWidth = 2; G.stroke();
     G.fillStyle = ink;
@@ -414,7 +414,10 @@ function drawAreaPatch(G, x, y, w, h, kind, alpha = G.globalAlpha) {
       G.lineWidth = s * 0.18; G.beginPath(); G.arc(0, 0, s * 0.5, -Math.PI * 0.1, Math.PI * 1.45); G.stroke();
       G.translate(Math.cos(Math.PI * 1.45) * s * 0.5, Math.sin(Math.PI * 1.45) * s * 0.5); G.rotate(Math.PI * 1.95);
       G.beginPath(); G.moveTo(s * 0.4, 0); G.lineTo(-s * 0.1, -s * 0.3); G.lineTo(-s * 0.1, s * 0.3); G.closePath(); G.fill();
-    } else if (kind === 'loading') {   // a box on the forks
+    } else if (kind === 'crane' || kind === 'lift') {   // a hook on its line
+      G.lineWidth = s * 0.17; G.beginPath(); G.moveTo(0, -s * 0.5); G.lineTo(0, -s * 0.1); G.arc(0, s * 0.22, s * 0.32, -Math.PI / 2, Math.PI * 0.9); G.stroke();
+      G.fillRect(-s * 0.32, -s * 0.76, s * 0.64, s * 0.26);
+    } else if (kind === 'loading' || kind === 'dock') {   // a box on the forks
       G.fillRect(-s * 0.15, -s * 0.45, s * 0.7, s * 0.7);
       G.lineWidth = s * 0.15; G.beginPath(); G.moveTo(-s * 0.45, -s * 0.6); G.lineTo(-s * 0.45, s * 0.45); G.lineTo(s * 0.6, s * 0.45); G.stroke();
     } else for (let k = 0; k < 4; k++) {   // four arrows to one spot
@@ -1166,7 +1169,7 @@ function renderTraffic() {
       $$(`#tpArea [data-f="${f}"]`).forEach(el => el.classList.toggle('hidden', !on));
       if (on) set('#tpArea_' + f, f === 'w' || f === 'h' ? fmtPlain(area[f] * state.grid.cellSize) : area[f] || '');
     }
-    $('#tpAreaWhat').textContent = areaKind === 'loading' ? 'What is loaded' : areaKind === 'overhead' ? 'What is overhead' : 'What is kept';
+    $('#tpAreaWhat').textContent = areaKind === 'loading' || areaKind === 'dock' ? 'What is loaded' : areaKind === 'overhead' ? 'What is overhead' : areaKind === 'lift' ? 'What is lifted' : areaKind === 'bay' ? 'What is worked on' : areaKind === 'testing' ? 'What is tested' : 'What is kept';
     show('#tpAreaHint', !area);
   }
   show('#tpWalk', walking);
@@ -1212,6 +1215,9 @@ function renderTraffic() {
 }
 // which fields each kind of area has, beside its name and size
 const AREA_SHOWS = { loading: ['how', 'what', 'who', 'hours', 'note'], driver: ['who', 'note'], queue: ['hours', 'note'], plantwork: ['who', 'hours', 'note'],
+  dock: ['how', 'what', 'who', 'hours', 'note'], staging: ['what', 'who', 'note'], racking: ['what', 'who', 'note'], picking: ['who', 'hours', 'note'],
+  sorting: ['what', 'who', 'note'], charging: ['who', 'note'],
+  crane: ['who', 'hours', 'note'], lift: ['what', 'who', 'hours', 'note'], bay: ['what', 'who', 'note'], testing: ['what', 'who', 'hours', 'note'],
   plantonly: ['who', 'hours', 'note'], reversing: ['who', 'note'], turning: ['note'], peopleonly: ['note'], nogo: ['who', 'note'], muster: ['note'],
   parkcar: ['note'], parkheavy: ['note'], parkplant: ['note'], goods: ['what', 'note'], danger: ['what', 'who', 'note'], service: ['what', 'hours', 'note'], overhead: ['what', 'note'] };
 const fmtPlain = v => Math.round(v * 100) / 100;

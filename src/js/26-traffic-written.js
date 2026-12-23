@@ -8,12 +8,14 @@ const PLAN_GROUPS = [
   { title: 'Arriving', fields: ['signin', 'ppe', 'limit', 'radio', 'busy', 'restrict'] },
   { title: 'Drivers and loading', fields: ['drivers', 'loadrules'] },
   { title: 'Mobile plant and people on foot', fields: ['plantrules', 'distance', 'walkrules'] },
+  { title: 'Cranes, lifting and repair bays', fields: ['cranerules', 'bayrules'] },
+  { title: 'Docks, racking and picking', fields: ['warerules'] },
   { title: 'Who does what', list: 'people' },
   { title: 'Emergencies and training', fields: ['emergency', 'consulted', 'training'] },
   { title: 'Notes', fields: ['notes'] }
 ];
 // how many lines each long box shows
-const LONG_FIELDS = { signin: 4, drivers: 7, loadrules: 8, plantrules: 7, walkrules: 6, emergency: 5, consulted: 3, training: 4, notes: 4, restrict: 2, busy: 2 };
+const LONG_FIELDS = { signin: 4, drivers: 7, loadrules: 8, plantrules: 7, cranerules: 7, warerules: 7, bayrules: 5, walkrules: 6, emergency: 5, consulted: 3, training: 4, notes: 4, restrict: 2, busy: 2 };
 const DATE_FIELDS = ['date', 'review'];
 // short examples to edit, never rules: the business decides wherever there is ___
 const PLAN_EXAMPLES = {
@@ -21,6 +23,9 @@ const PLAN_EXAMPLES = {
   drivers: 'Follow the speed limit and the marked routes.\nSign in before you load or unload.\nWait in the waiting area until you are called.\nBefore loading: engine off, park brake on, keys with ___.\nStand in the driver safety zone while a machine loads or unloads your truck.\nDo not reverse without ___.\nPassengers, children and pets stay in the cab or off site: ___.',
   loadrules: 'Load and unload only in the marked loading areas.\nCheck the ground and the load before you start.\nThe truck is braked and cannot roll before anyone goes near it.\nOnly the operator and ___ are in the area. Everyone else stays out.\nThe driver stays in the driver safety zone, where the operator can see them.\nNever lift a load over a person or an occupied cab.\nIf the operator cannot see, they stop until a spotter is there.\nCheck the load is secure before the truck leaves.',
   plantrules: 'Only trained people with the right licence or ticket use mobile plant.\nKeys are kept ___.\nDo the pre-start check before use.\nGive way to people on foot. Stop if you lose sight of them.\nCarry loads low while travelling.\nSound the horn at doorways and blind corners.\nNo passengers unless the machine has a seat for them.\nPark in the marked area, forks or bucket down and key out.',
+  cranerules: 'Only trained people with the right licence or ticket use cranes and sling loads.\nLifting gear is checked before use and is right for the load.\nKeep everyone else out of the lifting area.\nNever stand or walk under a raised load.\nOne person, ___, gives the signals.\nLook for overhead lines, pipes and lights before lifting or raising a boom.\nLower the load and secure the hook before leaving the crane.',
+  warerules: 'The truck is held at the dock by ___ until loading is finished and the driver is told.\nDock doors are shut or guarded when no truck is there.\nWhile a forklift works in an aisle, people on foot stay out of it.\nRacks are loaded no heavier than the sign on them says.\nReport any damaged rack to ___ and stop using it.\nPick from the marked places and keep the aisles clear.\nCharge batteries only in the charging area.',
+  bayrules: 'Vehicles move in and out at walking pace, with a spotter when ___.\nBefore work starts: engine off, brake on, wheels chocked, keys with ___.\nNever work under a raised vehicle or machine unless it is properly supported.\nCheck everyone is clear before starting an engine or moving anything.\nKeep the walkway past the bay free.',
   walkrules: 'Stay on the marked walkways and cross at the crossings.\nWear ___ outside the office.\nBefore going near a machine, wait until the operator has seen you and stopped.\nNever walk behind a reversing vehicle or under a raised load.\nDo not use a phone while walking near vehicles.\nVisitors stay with ___.',
   emergency: 'In an emergency call ___.\nRaise the alarm by ___.\nStop vehicles and plant, switch off and keep the way clear for emergency vehicles.\nGo to the emergency assembly area.\nSpills: the spill kit is at ___. Tell ___.',
   training: 'Everyone is inducted in this plan before starting work, including visitors and drivers.\nOperators are trained and licensed for each machine they use.\nThe plan is talked through again after any change, and every ___.'
@@ -187,6 +192,15 @@ const CHECKLIST = [
   ['Mobile plant', [
     ['licences', 'Do operators hold the licence or training each machine needs?', NSW],
     ['plantareas', 'Are areas where mobile plant works marked, with other people kept out?', VIC]]],
+  ['Cranes, lifting and repair bays', [
+    ['lifting', 'Are people kept out from under cranes, hoists and raised loads?', GOOD],
+    ['overheads', 'Are overhead lines, pipes and low doorways marked for cranes and tall machines?', GOOD],
+    ['bayclear', 'Are vehicles kept from moving while people work on, under or beside them?', GOOD]]],
+  ['Docks, racking and picking', [
+    ['docks', 'Are trucks held in place at docks until loading is finished, and open dock edges guarded?', GOOD],
+    ['aisles', 'Are people on foot kept out of aisles where forklifts are working?', GOOD],
+    ['racks', 'Are racks signed with their load limit, protected from knocks and checked for damage?', GOOD],
+    ['charging', 'Is there a marked place for charging or changing batteries?', GOOD]]],
   ['Parking', [
     ['parking', 'Is car parking kept apart from heavy vehicles and mobile plant?', NSW]]],
   ['Signs, light and surface', [
@@ -241,11 +255,18 @@ function checkAuto(t = trafficNow()) {
   if (backing && !helped) no('reversearea', 'a route is marked as reversing, with no reversing area or spotter');
   else onDrawing('reversearea', helped, 'Check every place a vehicle reverses.', 'reversing area or spotter', 'reversing areas and spotters');
   onDrawing('sight', points('mirror', 'horn'), 'Check every blind corner and doorway.', 'mirror or horn sign', 'mirrors and horn signs');
-  marked('bays', areas('loading').length, 'loading area');
+  marked('bays', areas('loading', 'dock').length, 'loading area');
+  marked('charging', areas('charging').length, 'battery charging area');
+  said('docks', 'warerules', 'Check it covers holding trucks and guarding edges.');
+  said('aisles', 'warerules', 'Check it covers people in aisles.');
+  said('racks', 'warerules', 'Check the racks themselves.');
   if (areas('driver').length) marked('driverzone', areas('driver').length, 'driver safety zone');
-  else if (areas('loading').length) no('driverzone', 'loading is marked with no driver safety zone');
+  else if (areas('loading', 'dock').length) no('driverzone', 'loading is marked with no driver safety zone');
   onDrawing('waiting', areas('queue').length, 'Check it is away from the loading.', 'truck waiting area');
   onDrawing('plantareas', areas('plantwork', 'plantonly').length, 'Check every place plant works, and that others are kept out.', 'mobile plant area');
+  onDrawing('lifting', areas('crane', 'lift').length, 'Check people are kept out while loads are raised.', 'crane or lifting area');
+  onDrawing('overheads', areas('overhead').length, 'Check inside and outside for others.', 'overhead hazard');
+  said('bayclear', 'bayrules', 'Check it is done.');
   const cars = areas('parkcar'), big = areas('parkheavy', 'parkplant');
   if (cars.some(c => big.some(b => boxesTouch(c, b)))) no('parking', 'car parking touches heavy vehicle or plant parking');
   else onDrawing('parking', cars.length + big.length, 'Check where people really park.', 'parking area');
@@ -618,6 +639,10 @@ function writtenPages(all) {
   field('drivers', 4); field('loadrules', 4);
   f.heading('Mobile plant and people on foot', 160);
   field('plantrules', 4); field('distance', 1); field('walkrules', 3);
+  f.heading('Cranes, lifting and repair bays', 160);
+  field('cranerules', 4); field('bayrules', 3);
+  f.heading('Docks, racking and picking', 160);
+  field('warerules', 4);
   f.heading('Who does what', 120);
   f.table('', ['Person or role', 'Looks after'], [2, 5], t.people.filter(p => p.who.trim() || p.duty.trim()).map(p => [p.who, p.duty]), 3);
   f.heading('Emergencies and training', 160);
@@ -676,7 +701,7 @@ function checklistPages(all) {
 
 /* ----- the driver's sheet: one page, no names of staff ----- */
 // what a driver needs to find, and the words put on it
-const DRIVER_AREAS = { loading: 'Load here', queue: 'Wait here', driver: 'Drivers stand here', nogo: 'No go', peopleonly: 'People only', muster: 'Assembly point', parkheavy: 'Truck parking' };
+const DRIVER_AREAS = { loading: 'Load here', dock: 'Loading dock', queue: 'Wait here', driver: 'Drivers stand here', nogo: 'No go', lift: 'Lifting: keep out', peopleonly: 'People only', muster: 'Assembly point', parkheavy: 'Truck parking' };
 const DRIVER_POINTS = { gatein: 'Way in', gateout: 'Way out', gateboth: 'Way in and out', signin: 'Sign in' };
 function driverPages(all, o) {
   const t = trafficNow(), f = pageFlow(all, 'Driver’s sheet'), G = f.G, info = t.info;
@@ -690,7 +715,7 @@ function driverPages(all, o) {
   const where = [
     ['Come in', has('gatein') ? marked('Way in') : has('gateboth') ? marked('Way in and out') : ''],
     ['Sign in', info.signin || (has('signin') ? marked('Sign in') : '')],
-    ['Wait', names('queue')], ['Load or unload', names('loading')], ['Stand while loading', names('driver')],
+    ['Wait', names('queue')], ['Load or unload', [names('loading'), names('dock')].filter(Boolean).join(' ')], ['Stand while loading', names('driver')],
     ['Leave', has('gateout') ? marked('Way out') : has('gateboth') ? marked('Way in and out') : '']
   ];
   const facts = [['Speed limit', info.limit || speedWords(t).map(s => s.replace(/ \(.*\)$/, '')).join(', ')], ['Radio or phone', info.radio || ''], ['Wear', info.ppe || '']];

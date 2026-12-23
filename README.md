@@ -1,6 +1,6 @@
 # Layout Planner
 
-Arrange a workshop floor on screen before moving anything heavy. You draw the floor, add benches, racking, bins and doors, say what people walk between, and it suggests layouts with less walking or more open floor.
+Arrange a workshop or warehouse floor, or plan the traffic around a whole site, on screen before moving anything heavy. You draw the floor, add benches, racking, bins and doors, say what people walk between, and it suggests layouts with less walking or more open floor.
 
 ## Open it
 
@@ -15,7 +15,7 @@ Download `index.html` and open it in a web browser. There is nothing to install,
 5. **Improve**: look at the suggested layouts and apply the one you like.
 6. **Share**: download or print a picture, with before and after if you like, and save a project file.
 
-The **Help** button explains each step, and **Menu > Lessons** walks you through them on a practice project. **Menu** also has three example projects.
+The **Help** button explains each step, and **Menu > Lessons** walks you through them on a practice project. **Menu** also has example projects.
 
 ## Where your work is kept
 
