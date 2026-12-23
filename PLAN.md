@@ -528,6 +528,48 @@ What the wall and measuring complaints say, and so what ours must do:
 
 Still missing: factory and warehouse planners, and traffic plan programs. The owner may save some pages by hand.
 
+**ParcelPlanner** (https://parcelplanner.app, found by the owner; tried by hand on 24 December 2026). A free planner in the browser for a warehouse game. The nearest thing to ours seen so far: a list on the left, the floor in the middle, a panel on the right, both sides folding away. Worth taking, ideas only, not its code:
+- [ ] **Runs that join themselves.** Dragging lays a line of conveyor. Start a second line from the middle of it and the junction makes itself. For us: walkways, vehicle routes, conveyors, racking rows, and walls that meet
+- [ ] **What is wrong is counted quietly at the bottom** ("Exits leading nowhere: 2") and marked on the plan. A click is meant to show each one. Fits the safety strip and "won't fit"
+- [ ] **A note left on a spot,** read by pointing at it, and it travels with a shared plan
+- [ ] **Reserve an area** by drawing a box over empty floor
+- [ ] **Replace with…** in the right-click menu: swap a thing for another without placing it again
+- [ ] **With nothing selected, the side panel lists what is on the plan** and how many; with something selected, that thing
+- [ ] **A share link that opens the plan,** with no file to send. Theirs uses a server; ours would have to fit in the link itself or stay a file
+- [ ] **Touch rules:** one finger moves the plan, tap places, hold then drag draws a box or a line, long press opens the menu. Ours draws a box with one finger, which leaves no way to move about
+- [ ] Press play and watch things move along the routes. An experiment for later
+
+Not to copy: small grey lettering on black, a long list of controls to learn, tools shown only as icons, and a shared plan that replaces your own as soon as you change it.
+
+**Kjøller Floor Planner** (https://kjoller.com/tools/floorplanner/app.asp, found by the owner; tried by hand on 24 December 2026). A free planner for homes, in the browser. The best example so far of drawing the building itself. Worth taking, ideas only:
+- [ ] **Drag a box and it is a room,** walls and all, with its inside length on every side and its area in the middle
+- [ ] **Pull a wall and only that side moves.** The door in it goes along, and one undo puts it back
+- [ ] **A door shows its distance to both ends of the wall** while it is selected. Common widths are one click, or type one
+- [ ] **One line of help at the top of the floor** that changes with the tool in use
+- [ ] **"What next?" in the side panel** when nothing is selected
+- [ ] **Levels as tabs** above the floor: Ground floor, + Roof, + Level
+- [ ] Start by choosing: blank, an example, or open a file
+
+What went wrong there, to design against:
+- **The wall between two rooms.** Pulling it changed one room and not the other. The rooms then overlapped, a second wall was left behind, the overlap was counted twice in the floor area, and nothing said so. **Our rule: a wall between two rooms is one wall, and moving it changes both.** This is a test every mock-up must pass
+- A new room puts the typing cursor in its name, so the next shortcut key is typed as the name
+- Double-clicking a measurement opens the name, not the measurement
+- It opens with a request for an email address, over the top of the start choices
+- About fifteen tools as icons, and the site's own menu beside them
+
+**Workshop Floorplan** (https://workshopfloorplan.com, found by the owner; tried by hand on 24 December 2026). A free planner for home workshops, in the browser. The plainest of the three. Worth taking, ideas only:
+- [ ] **A list of real machines** (1,139, by make and model, with a picture and true size). Ours could hold common workshop things at typical sizes, plus each person's own list. Gathering makes and models is a big job, and sizes must come from the makers
+- [ ] **Start from a common shell:** one click on "Large Workshop, 20' × 30'" draws the walls and the big door
+- [ ] **Few buttons, all in words:** Add Furniture, Add Tool, Add Wall, Lock Walls
+- [ ] **Lock Walls,** so the building stays put while things are moved
+- [ ] A new thing needs only a name, a width and a depth
+- [ ] A list of the machines on the plan to print, and a black and white print
+
+What went wrong there, to design against:
+- **Dragging a machine that lay over a wall moved the wall instead,** though the machine was the thing selected. The wall came right off the building and left a gap. **Our rules: what is selected, or on top, is what moves; and a wall stays joined at its corners.** Both go in the mock-ups' tests, and the shell starts locked
+- A machine can be put down through a wall and nothing is said
+- The list of machines covers the whole floor, so nothing can be dragged out of it
+
 **Whole-screen canvas with hidden menus, like online maps?** The best evidence found is about websites: a study by Nielsen Norman Group with 179 people found hidden menus were used less, found later and made tasks feel harder, more so on computers than on phones (https://www.nngroup.com/articles/hamburger-menus/). A popular design tool tried floating panels and went back to fixed ones. So: a big canvas, yes; tools out of sight, no. It fits the third mock-up, and the second is still worth building to test that.
 
 No try-outs or panel rounds until the redesign has something to try (owner, 24 December 2026): findings on today's screen would lead down paths that will not matter in a cycle or two. The next round is step 4's.
