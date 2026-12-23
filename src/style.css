@@ -77,6 +77,14 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:340px minmax(0,1fr);
 aside.left{display:flex;flex-direction:column;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
 .pintro{padding:16px 18px 12px}.ptitle{font-size:20px;font-weight:680;letter-spacing:-.01em;margin-bottom:3px}#stepIntro{color:var(--soft)}
 .pbody{flex:1;min-height:0;overflow:auto;padding:0 18px 6px;scrollbar-width:thin}
+.tpadds{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+/* one safety suggestion, always in the same place */
+#safeDock{flex:none;padding:9px 14px 10px;border-top:1px solid var(--line);background:var(--chip)}
+.shead{display:flex;align-items:center;gap:7px}.shead .muted{flex:1;min-width:0}.shead .quiet{margin:-3px -8px -3px 0}
+.btn.quiet{border-color:transparent;background:none;color:var(--soft)}.btn.quiet:hover:not(:disabled){background:var(--panel);color:var(--ink)}
+.snote{margin-top:5px;font-size:13.5px}.snote p{margin:0}.snote .where{display:block;width:100%;text-align:left;border:0;background:none;padding:0}.snote .where:hover{text-decoration:underline}.snote.on .where{font-weight:600}
+.sacts{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}.sacts .btn{padding-inline:9px;font-size:12.5px}.sacts .quiet{margin-left:auto}
+.sall{max-height:min(44vh,380px);overflow:auto;scrollbar-width:thin;margin-right:-8px;padding-right:8px}.sall .snote{padding:8px 0;margin:0;border-bottom:1px solid var(--line)}.sall h3{font-size:13px;margin:12px 0 4px}.sall ul{margin:4px 0;padding-left:18px}
 .pnav{display:flex;justify-content:space-between;gap:8px;padding:11px 14px;border-top:1px solid var(--line)}
 section{padding:14px 0;border-top:1px solid var(--line)}
 section h2,h3{font-size:14.5px;font-weight:650;margin:0 0 8px}section h2{display:flex;align-items:center;justify-content:space-between;gap:8px}section h2 .muted{font-weight:400;font-size:12.5px;margin-right:auto}
@@ -238,7 +246,8 @@ body.traffic aside.left>.pintro,body.traffic aside.left>.pbody{display:none}.off
 #trafficPanel .form input,#trafficPanel .form textarea,#trafficPanel .form select{min-width:0;width:100%}#trafficPanel .form .row{flex-wrap:nowrap}#trafficPanel .form .takes{grid-column:1/-1}
 #tpThing>*+*{margin-top:8px}
 .tpissue{border:1px solid var(--warnline);background:var(--warnbg);color:var(--warn);border-radius:10px;padding:7px 9px;margin-bottom:6px;font-size:13px}
-.tpissue.on{box-shadow:0 0 0 2px var(--warn)}.tpissue .where{display:block;width:100%;text-align:left;border:0;background:none;padding:0;color:inherit}.tpissue .btn{margin-top:6px;color:var(--ink)}
+.tpissue.on{box-shadow:0 0 0 2px var(--warn)}.tpissue .where{display:block;width:100%;text-align:left;border:0;background:none;padding:0;color:inherit}.tpissue .btn{margin-top:6px;color:var(--ink)}.tpadds{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.tpissue .hint{margin:4px 0 0;color:var(--ink)}
+.tpaccept label{display:block;margin-top:6px;color:var(--ink)}.tpaccept textarea,.tpaccept input{display:block;width:100%;margin-top:3px}.tpdone{padding:6px 0;border-bottom:1px solid var(--line)}.tpdone p{margin:0 0 4px}#tpLook .tpfold ul{margin:4px 0;padding-left:18px}
 #tpDrawn .btn{flex:0 1 auto;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #tpDrawn summary{cursor:pointer;font-weight:600;font-size:13px;padding:5px 0}#tpDrawn details .btnrow{margin:0 0 6px}
 #trafficPanel .form input[type=checkbox]{width:16px}#tpArea textarea{resize:vertical}#tpWalk .seg{justify-self:start}

@@ -34,7 +34,7 @@ function checkLayout(posMap = null) {
     seen = new Set(),
     cols = state.grid.cols,
     rows = state.grid.rows,
-    cells = state.grid.cells;
+    cells = solidCells();
   const placed = state.instances.filter(i => (posMap ? !!posMap[i.id] : i.placed)),
     body = new Map(),
     access = new Map(),
@@ -159,7 +159,7 @@ function fingerprint() {
   return JSON.stringify([
     state.grid.cols,
     state.grid.rows,
-    [...state.grid.cells],
+    [...solidCells()],
     state.types.map(t => [t.id, t.rev, t.cells, t.access, t.wall, t.danger, extraProps(t)]),
     state.jobs.map(j => [j.steps, j.freq, j.loop]),
     state.rules,

@@ -56,6 +56,7 @@ const AREA_KINDS = {
   crane: { name: 'Overhead or jib crane', group: 'Workshop and lifting', fill: 'work' },
   lift: { name: 'Lifting area', group: 'Workshop and lifting', fill: 'stop' },
   bay: { name: 'Service or repair bay', group: 'Workshop and lifting', fill: 'work' },
+  hotwork: { name: 'Hot work', group: 'Workshop and lifting', fill: 'work' },
   testing: { name: 'Machine testing', group: 'Workshop and lifting', fill: 'stop' },
   racking: { name: 'Racking and aisles', group: 'Warehouse', fill: 'note' },
   picking: { name: 'Picking and packing', group: 'Warehouse', fill: 'go' },
@@ -67,6 +68,8 @@ const AREA_KINDS = {
   parkcar: { name: 'Parking: cars', group: 'Parking', fill: 'park' },
   parkheavy: { name: 'Parking: heavy vehicles', group: 'Parking', fill: 'park' },
   parkplant: { name: 'Parking: mobile plant', group: 'Parking', fill: 'park' },
+  building: { name: 'Building', group: 'Buildings and obstacles', fill: 'solid' },
+  solid: { name: 'Solid obstacle', group: 'Buildings and obstacles', fill: 'solid' },
   goods: { name: 'Goods or stockpile', group: 'Other', fill: 'note' },
   danger: { name: 'Dangerous goods', group: 'Other', fill: 'stop' },
   service: { name: 'Fuel or wash', group: 'Other', fill: 'note' },
@@ -74,7 +77,7 @@ const AREA_KINDS = {
 };
 const LOAD_WAYS = { forklift: 'Forklift from the side', dock: 'At a dock', tail: 'Tail lift', crane: 'Crane', drive: 'Driven on and off', hand: 'By hand', tip: 'Tipped' };
 // what may be written on an area, and the most letters kept. `how` is one of LOAD_WAYS
-const AREA_WORDS = { what: 80, who: 120, hours: 60, note: 300 };
+const AREA_WORDS = { clear: 40, what: 80, who: 120, hours: 60, note: 300 };
 // the written plan: [label, most letters]
 const INFO_FIELDS = {
   business: ['Business', 100], site: ['Site', 100], address: ['Address', 160], open: ['Opening hours', 100],
@@ -86,7 +89,7 @@ const INFO_FIELDS = {
   distance: ['Distance people keep from mobile plant', 80], walkrules: ['Rules for people on foot', 600],
   emergency: ['Emergencies and spills', 600], consulted: ['Who was consulted, and when', 400], training: ['Induction and training', 400], notes: ['Notes', 1000]
 };
-const TRAFFIC_MAX = { routes: 40, points: 100, crossings: 100, signs: 300, barriers: 60, areas: 80, fleet: 30, people: 30 };
+const TRAFFIC_MAX = { routes: 40, points: 100, crossings: 100, signs: 300, barriers: 60, areas: 80, fleet: 30, people: 30, accepted: 60 };
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
 /* ---------- the data ---------- */
@@ -125,7 +128,7 @@ function cleanTraffic(raw, cols, rows) {
     .map(c => ({ id: idOf(c.id), x: clampTo(c.x, cols), y: clampTo(c.y, rows), width: width(c.width, 2, 30) }));
   const signs = list(raw.signs, TRAFFIC_MAX.signs).filter(s => has(SIGN_TYPES, s.type) && num(s.x) !== null && num(s.y) !== null).map(s => {
     const o = { id: idOf(s.id), type: s.type, x: clampTo(s.x, cols), y: clampTo(s.y, rows) };
-    if (s.type === 'speed') Object.assign(o, { value: num(s.value) === null ? 10 : Math.max(1, Math.min(99, Math.round(s.value))), unit: s.unit === 'kmh' ? 'kmh' : 'mph' });
+    if (s.type === 'speed') Object.assign(o, { value: num(s.value) === null ? 10 : Math.max(1, Math.min(99, Math.round(s.value))), unit: s.unit === 'mph' ? 'mph' : 'kmh' });
     if (s.type === 'oneway') o.dir = num(s.dir) === null ? 0 : ((Math.round(s.dir) % 8) + 8) % 8;
     return o;
   });
@@ -138,6 +141,9 @@ function cleanTraffic(raw, cols, rows) {
     const o = { id: idOf(a.id), kind: a.kind, x, y, w, h };
     if (words(a.name, 60)) o.name = words(a.name, 60);
     if (['loading', 'dock'].includes(a.kind) && has(LOAD_WAYS, a.how)) o.how = a.how;
+    // the truck a driver has to see here, and whether people can see over what is kept here
+    if (['loading', 'dock'].includes(a.kind) && has(TRUCK_LONG, a.truck)) o.truck = a.truck;
+    if (a.tall === true && TALL_KINDS.includes(a.kind)) o.tall = true;
     for (const [k, max] of Object.entries(AREA_WORDS)) if (words(a[k], max)) o[k] = words(a[k], max);
     return o;
   }).filter(Boolean);
@@ -151,6 +157,8 @@ function cleanTraffic(raw, cols, rows) {
   });
   // who does what: a person or a role, and what they look after
   const people = list(raw.people, TRAFFIC_MAX.people).map(p => ({ id: idOf(p.id), who: words(p.who, 80), duty: words(p.duty, 200) })).filter(p => p.who || p.duty);
+  // things to look at that the site has accepted, and why
+  const accepted = list(raw.accepted, TRAFFIC_MAX.accepted).map(a => ({ key: words(a.key, 120), mark: words(a.mark, 12), why: words(a.why, 300), who: words(a.who, 80), when: words(a.when, 40) })).filter(a => a.key && a.mark && a.why && a.who);
   // answers to the checklist, by question
   const answers = {};
   if (raw.answers && typeof raw.answers === 'object') for (const [k, v] of Object.entries(raw.answers).slice(0, 100)) {
@@ -169,12 +177,13 @@ function cleanTraffic(raw, cols, rows) {
   if (areas.length) out.areas = areas;
   if (fleet.length) out.fleet = fleet;
   if (people.length) out.people = people;
+  if (accepted.length) out.accepted = accepted;
   if (Object.keys(answers).length) out.answers = answers;
   if (Object.keys(info).length) out.info = info;
   return Object.keys(out).length ? out : undefined;
 }
 // the plan with every list present, to work with
-const fullTraffic = t => ({ routes: [], crossings: [], signs: [], barriers: [], areas: [], fleet: [], people: [], answers: {}, info: {}, ...(t || {}) });
+const fullTraffic = t => ({ routes: [], crossings: [], signs: [], barriers: [], areas: [], fleet: [], people: [], accepted: [], answers: {}, info: {}, ...(t || {}) });
 const trafficNow = () => fullTraffic(state.traffic);
 const trafficEdit = () => (state.traffic = fullTraffic(state.traffic));
 const trafficSaved = (s = state) => cleanTraffic(s.traffic, s.grid.cols, s.grid.rows);

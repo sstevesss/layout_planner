@@ -220,12 +220,16 @@
           <label for="tpAreaKind">Kind</label><select id="tpAreaKind"></select>
           <label for="tpArea_name" data-f="name">Name</label><input type="text" id="tpArea_name" data-f="name" maxlength="60" placeholder="Optional">
           <label for="tpArea_how" data-f="how">How loaded</label><select id="tpArea_how" data-f="how"></select>
+          <label for="tpArea_clear" data-f="clear">Clear height</label><input type="text" id="tpArea_clear" data-f="clear" maxlength="40" placeholder="e.g. from the sign on it">
           <label for="tpArea_what" data-f="what" id="tpAreaWhat">What is loaded</label><input type="text" id="tpArea_what" data-f="what" maxlength="80">
           <label for="tpArea_who" data-f="who">Who may go in</label><input type="text" id="tpArea_who" data-f="who" maxlength="120">
           <label for="tpArea_hours" data-f="hours">Hours</label><input type="text" id="tpArea_hours" data-f="hours" maxlength="60">
           <label for="tpArea_note" data-f="note">Note</label><textarea id="tpArea_note" data-f="note" rows="2" maxlength="300"></textarea>
           <label for="tpArea_w" data-f="w">Across (m)</label><input type="number" id="tpArea_w" data-f="w" min="0.1" step="0.5">
           <label for="tpArea_h" data-f="h">Down (m)</label><input type="number" id="tpArea_h" data-f="h" min="0.1" step="0.5">
+          <span id="tpAreaTruckRow" class="takes form"><label for="tpArea_truck">Truck parked here</label><select id="tpArea_truck"></select></span>
+          <label class="ck takes" id="tpAreaTallRow"><input type="checkbox" id="tpArea_tall"> Too tall to see over</label>
+          <p class="small takes" id="tpAreaSight" role="status" style="margin:0"></p>
           <div class="small muted takes" id="tpAreaHint">Choose the kind, then drag a box on the floor.</div>
         </div>
         <div id="tpWalk" class="form">
@@ -266,6 +270,7 @@
       <section data-tstep="6"><button class="btn primary big" id="tpPrint" type="button"><svg class="ic"><use href="#i-export"/></svg>Print or share</button></section>
       </div>
     </div>
+    <section id="safeDock" class="hidden" aria-label="Safety"></section>
     <div class="pnav"><button class="btn" id="navBack" type="button"></button><button class="btn primary" id="navNext" type="button"></button></div>
   </aside>
   <div class="centre">

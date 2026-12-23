@@ -144,6 +144,7 @@ function updateStrip(ev, nMeas, placed, total, nWarn) {
   if (waits) m.setAttribute('aria-label', `Objects placed ${placed} of ${total}. Show the ${waits} waiting`);
   else m.removeAttribute('aria-label');
   setCheckButton(cantReach(ev), nWarn);
+  if (!trafficView()) renderSafety();
 }
 // things to fix open the check list; softer notes are with the figures
 function setCheckButton(fix, notes) {

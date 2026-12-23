@@ -2,6 +2,8 @@
 
 Offline single-page tool (plain JavaScript, no dependencies) for arranging a workshop floor. The users are workshop staff. `PLAN.md` is the plan.
 
+The purpose is organising and planning operations. Safety is an add-on (`SAFETY_CHECKS` in `25c-zone-rules.js`, the strip in `25d-safety.js`): always in view, one suggestion at a time, one click to deal with, never in the main list. `HARD_RULES` are the exception.
+
 ## Commands
 
 ```

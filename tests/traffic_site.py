@@ -40,7 +40,7 @@ def traffic_site_areas_by_mouse(t):
     p = build(t)
     p.click("#btnTraffic")
     p.click("#trafficTools [data-tool=area]")
-    t.same([p.is_visible("#tpArea"), p.is_visible("#tpArea_name"), p.evaluate("$('#tpAreaKind').querySelectorAll('optgroup').length")], [True, False, 7], "choose the kind first, grouped")
+    t.same([p.is_visible("#tpArea"), p.is_visible("#tpArea_name"), p.evaluate("$('#tpAreaKind').querySelectorAll('optgroup').length")], [True, False, 8], "choose the kind first, grouped")
     drag(p, at(p, 4.5, 4.5), at(p, 13.5, 9.5))
     a = plan(p)["areas"][0]
     t.same([a["kind"], box(a), p.evaluate("ui.traffic.tool"), p.evaluate("ui.traffic.sel.kind")], ["loading", [4, 4, 10, 6], "select", "area"], "dragged out, then picked")
@@ -235,7 +235,9 @@ def traffic_site_fix_buttons_and_joined_lines(t):
     t.same([len(plan(p)["crossings"]), said in texts(p)], [3, False], "all added")
     p.keyboard.press("Control+z")
     t.same("crossings" in plan(p), False, "in one Undo step")
-    p.click("#tpLook button:has-text('Draw the assembly area')")
+    t.ok("assembly" not in p.inner_text("#tpLook"), "safety is not in the main list")
+    p.click("#safeDock [data-all]")
+    p.click("#safeDock button:has-text('Draw the assembly area')")
     t.same(p.evaluate("[ui.traffic.tool,ui.traffic.area]"), ["area", "muster"], "the tool with its kind")
     p.click("#tpLook button:has-text('Mark the vehicle entry')")
     t.same([p.evaluate("ui.traffic.tool"), p.input_value("#tpSignType")], ["sign", "gatein"], "and for a point")
@@ -278,6 +280,228 @@ def cranes_and_bays(t):
     p.wait_for_function("state.name==='Example workshop site'")
     t.same(p.evaluate("()=>{state.traffic.areas.push({id:'zz',kind:'lift',x:78,y:50,w:12,h:6});refreshAll();return trafficIssues().some(i=>/goes through/.test(i.text)&&/Lifting area/.test(i.text));}"), True,
            "a route through a lifting area is pointed out")
-    t.same(p.evaluate("()=>{state.traffic.areas.pop();state.traffic.areas.push({id:'zz',kind:'crane',x:55,y:50,w:6,h:6});refreshAll();return trafficIssues().some(i=>/green walkway goes through/.test(i.text));}"), True,
+    t.same(p.evaluate("()=>{state.traffic.areas.pop();state.traffic.areas.push({id:'zz',kind:'crane',x:55,y:50,w:6,h:6});refreshAll();return trafficIssues().some(i=>/green walkway goes under/.test(i.text));}"), True,
            "a walkway under a crane is pointed out")
     t.same(p.evaluate("Object.keys(AREA_KINDS).filter(k=>!AREA_SHOWS[k])"), [], "every kind of area has its own boxes to fill in")
+
+
+# an open yard 40 x 30 m on 0.5 m squares: loading on the left (20 x 6 m), the driver on the right
+SIGHT = """extra=>{state.types=[];state.instances=[];state.jobs=[];state.grid=makeRectArea(40,30,0.5,0,false);state.grid.cells.fill(1);
+  state.traffic={areas:[{id:'load',kind:'loading',x:4,y:20,w:40,h:12,truck:'semi'},{id:'drv',kind:'driver',x:66,y:22,w:6,h:6},...extra]};rotCache.clear();refreshAll();enterTraffic();
+  return trafficIssues().filter(i=>i.key.startsWith('sight:')).map(i=>[i.text,i.cells.length]);}"""
+
+
+@check
+def driver_sees_the_load(t):
+    p = t.page()
+    t.same(p.evaluate(SIGHT, []), [], "nothing in the way")
+    got = p.evaluate(SIGHT, [{"id": "b", "kind": "building", "x": 50, "y": 10, "w": 6, "h": 36}])
+    t.ok(len(got) == 1 and "can’t load" in got[0][0] and got[0][1] == 480, f"a building between hides all of it: {got}")
+    p.evaluate("selectThing('area','load')")
+    t.ok("can’t see it" in p.inner_text("#tpAreaSight"), "the panel says so for the loading area")
+    p.evaluate("selectThing('area','drv')")
+    t.ok("can’t see enough" in p.inner_text("#tpAreaSight"), "and for the driver safety zone")
+    t.same(p.evaluate(SIGHT, [{"id": "b", "kind": "solid", "x": 50, "y": 10, "w": 4, "h": 14}]), [], "part of it hidden is fine while a truck's room can be seen")
+    goods = {"id": "g", "kind": "goods", "x": 50, "y": 10, "w": 6, "h": 36}
+    t.same(p.evaluate(SIGHT, [goods]), [], "low goods can be seen over")
+    p.evaluate("selectThing('area','g')")
+    p.check("#tpArea_tall")
+    t.same(p.evaluate("trafficIssues().some(i=>i.key==='sight:load')"), True, "ticked too tall to see over, they block the view")
+    t.same(p.evaluate("()=>{const a=trafficSaved(deserialize(JSON.parse(JSON.stringify(serialize())))).areas;return [a[0].truck,a[2].tall];}"), ["semi", True], "both are saved")
+    t.same(p.evaluate(SIGHT, [{**goods, "tall": True}, {"id": "d2", "kind": "driver", "x": 20, "y": 40, "w": 6, "h": 6}]), [], "a second zone that can see it is enough")
+    wall = "()=>{" + "for(let y=0;y<60;y++)state.grid.cells[y*80+50]=2;"
+    p.evaluate(SIGHT, [])
+    t.same(p.evaluate(wall + "refreshAll();return trafficIssues().some(i=>i.key==='sight:load');}"), True, "a wall blocks the view")
+    t.same(p.evaluate("""()=>{const q=LIBRARY.find(q=>q.key==='window'),ty=libType(q,16,.5,1,'Window');state.types.push(ty);syncInstances(ty,false);const i=state.instances.at(-1);
+      Object.assign(i,{x:50,y:14,r:getRots(ty).findIndex(r=>r.w===1),placed:true});refreshAll();return trafficIssues().some(i=>i.key==='sight:load');}"""), False, "a window in it does not")
+    ms = p.evaluate("""()=>{state.types=[];state.instances=[];state.grid=makeRectArea(40,30,0.1,0,false);state.grid.cells.fill(1);
+      state.traffic={areas:[{id:'load',kind:'loading',x:20,y:100,w:200,h:60},{id:'drv',kind:'driver',x:330,y:110,w:30,h:30},{id:'b',kind:'building',x:250,y:50,w:30,h:180}]};const a=performance.now();trafficIssues();return performance.now()-a;}""")
+    t.ok(ms < 1500, f"quick on a very fine grid: {ms:.0f} ms")
+
+
+@check
+def buildings_are_solid(t):
+    p = t.page()
+    p.evaluate(SIGHT, [])
+    before = p.evaluate("fingerprint()")
+    b = {"id": "b", "kind": "building", "name": "Office block", "x": 50, "y": 10, "w": 10, "h": 10}
+    p.evaluate(SIGHT, [b])
+    t.ok(p.evaluate("fingerprint()") != before and p.evaluate("()=>{state.traffic.areas.pop();return fingerprint();}") == before, "a layout with no building is worked out as before")
+    p.evaluate(SIGHT, [b])
+    t.ok(p.evaluate("()=>{state.traffic.routes=[{id:'r',name:'Run',vehicle:'forklift',width:3,twoWay:false,pts:[[0,15],[80,15]]}];refreshAll();return trafficIssues()[0].text;}").startswith("‘Run’ runs into ‘Office block’"),
+         "a route through it comes first in the list")
+    got = p.evaluate("""()=>{const q=LIBRARY.find(q=>q.key==='bin'),ty=libType(q,1,1,1,'Bin');state.types.push(ty);syncInstances(ty,false);const i=state.instances.at(-1);Object.assign(i,{x:52,y:12,r:0,placed:true});
+      refreshAll();return [checkLayout().some(c=>c.severity==='error'&&c.ids.includes(i.id)),placeReason(i.id,52,12,0),placeReason(i.id,62,12,0)];}""")
+    t.same([got[0], bool(got[1]), bool(got[2])], [True, True, False], "nothing can stand on it in the layout either")
+    t.same(p.evaluate("()=>{state.traffic.areas[0].kind='goods';return trafficSaved().areas[0].truck===undefined;}"), True, "a truck belongs to loading only")
+
+
+RULES = """a=>{state.types=[];state.instances=[];state.grid=makeRectArea(80,60,1,0,false);state.grid.cells.fill(1);
+  for(const [x0,y0,x1,y1] of a.green||[])for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)state.grid.cells[y*80+x]=a.paint||4;
+  state.traffic=cleanTraffic({routes:(a.routes||[]).map((r,i)=>({id:'r'+i,name:'Run',vehicle:'forklift',width:4,twoWay:true,pts:[[0,20],[80,20]],...r})),
+    areas:(a.areas||[]).map((q,i)=>({id:'a'+i,...q})),crossings:a.crossings||[],signs:[],barriers:a.barriers||[]},80,60)||undefined;
+  enterTraffic();refreshAll();return trafficIssues().map(i=>i.key);}"""
+
+
+@check
+def zone_rules(t):
+    p = t.page()
+
+    def has(key, **a):
+        return any(k.startswith(key) for k in p.evaluate(RULES, a))
+
+    A = lambda kind, x, y, w, h, **m: {"kind": kind, "x": x, "y": y, "w": w, "h": h, **m}
+    run, beside = [{}], [[10, 22, 60, 23]]
+    t.ok(has("beside:", routes=run, green=beside), "a walkway along a forklift route, nothing between")
+    t.ok(not has("beside:", routes=run, green=[[10, 26, 60, 27]]), "not when it is further off")
+    t.ok(not has("beside:", routes=[{"vehicle": "car"}], green=beside), "plant and trucks only")
+    t.ok(not has("beside:", routes=run, green=[[30, 0, 31, 59]]), "a walkway straight across is a crossing, not beside")
+    t.ok(not has("beside:", routes=run, green=beside, barriers=[{"id": "b", "pts": [[5, 22], [65, 22]]}]), "a barrier between settles it")
+    t.ok(has("beside:", routes=run, green=beside, barriers=[{"id": "b", "pts": [[5, 22], [30, 22]]}]), "half a barrier does not")
+    t.ok(has("beside:", routes=run, areas=[A("driver", 30, 22, 8, 6)]), "a driver safety zone on the edge")
+
+    t.ok(has("workthrough:", routes=run, areas=[A("loading", 30, 14, 20, 12)]), "driving through a loading area")
+    t.ok(not has("workthrough:", routes=[{"pts": [[0, 20], [40, 20]]}], areas=[A("loading", 30, 14, 20, 12)]), "stopping there is its job")
+    t.ok(has("workthrough:", routes=run, areas=[A("danger", 30, 14, 20, 12)]), "through dangerous goods")
+    t.ok(has("undercrane:", routes=run, areas=[A("crane", 30, 14, 20, 12)]), "through under a crane")
+    t.ok(has("overhead:", routes=run, areas=[A("overhead", 30, 14, 20, 12, clear="4.2 m")]), "a mast under an overhead hazard, even with a height typed")
+    t.ok(not has("overhead:", routes=[{"vehicle": "car"}], areas=[A("overhead", 30, 14, 20, 12)]), "not a car")
+
+    t.ok(has("small:", areas=[A("loading", 30, 14, 8, 8, truck="semi")]), "too small for a semi")
+    t.ok(has("sight:", areas=[A("loading", 30, 14, 8, 8, truck="semi"), A("driver", 10, 14, 6, 6)]) or has("small:", areas=[A("loading", 30, 14, 8, 8, truck="semi"), A("driver", 10, 14, 6, 6)]), "and it does not slip past")
+    t.ok(not has("small:", areas=[A("loading", 30, 14, 24, 8, truck="semi")]), "long enough")
+    load, zone = A("loading", 30, 2, 24, 8), A("driver", 30, 40, 6, 6)
+    t.ok(has("walkto:", routes=run, areas=[load, zone]), "the driver has to cross the forklifts")
+    t.ok(not has("walkto:", routes=run, areas=[load, zone], crossings=[{"id": "c", "x": 32, "y": 20, "width": 3}]), "a crossing gives a way over")
+    t.ok(not has("walkto:", routes=run, areas=[load, A("driver", 60, 2, 6, 6)]), "a zone on the same side")
+    t.ok(has("backwalk:", routes=[{"reverse": True}], green=[[30, 0, 31, 59]]), "reversing over a walkway")
+    t.ok(has("deadend", routes=[{"vehicle": "semi", "pts": [[0, 20], [40, 20]]}], areas=[A("loading", 38, 10, 24, 20)]), "a loading area is no place for a truck to turn")
+    t.ok(has("spark:", areas=[A("hotwork", 10, 10, 6, 6), A("danger", 16, 10, 6, 6)]), "hot work touching dangerous goods")
+    t.ok(not has("spark:", areas=[A("hotwork", 10, 10, 6, 6), A("danger", 40, 10, 6, 6)]), "not across the site")
+    t.ok(has("keepclear", routes=run, green=[[30, 18, 34, 22]], paint=3), "a route over floor marked keep clear")
+    t.ok(has("inside:", areas=[A("building", 10, 10, 40, 40), A("staging", 15, 15, 8, 8)]), "a building people work in")
+    t.ok(has("through:", routes=run, areas=[A("picking", 30, 14, 20, 12)]) and not has("through:", routes=[{"vehicle": "picker"}], areas=[A("picking", 30, 14, 20, 12)]), "order pickers belong in picking, forklifts do not")
+    # what stands inside the loading area hides the load too
+    inside = [A("loading", 30, 10, 24, 6, truck="semi"), A("driver", 5, 10, 6, 6), A("solid", 31, 9, 2, 8)]
+    t.ok(has("sight:", areas=inside), "a wall just inside the loading area blocks the view")
+
+
+@check
+def accepted_with_a_reason(t):
+    p = t.page()
+    p.evaluate(RULES, {"routes": [{}], "green": [[10, 22, 60, 23]]})
+    n = p.evaluate("safetyNotes().length")
+    p.click("#safeDock [data-accept='beside:r0']")
+    p.click("#safeDock form [type=submit]")
+    t.same(p.evaluate("trafficNow().accepted.length"), 0, "it needs a reason")
+    p.fill("#safeDock [name=why]", "Moving <b>next month</b>")
+    p.evaluate("refreshAll()")
+    t.same(p.input_value("#safeDock [name=why]"), "Moving <b>next month</b>", "typing is kept when the panel redraws")
+    p.fill("#safeDock [name=who]", "Site manager")
+    p.click("#safeDock form [type=submit]")
+    t.same(p.evaluate("safetyNotes().length"), n - 1, "off the list")
+    p.click("#tpLook [data-fold=accepted] summary")
+    t.ok("Moving <b>next month</b> (Site manager" in p.inner_text("#tpLook [data-fold=accepted]"), "still there with its reason, as typed")
+    t.ok("Reason: Moving" in p.evaluate("acceptedLines()[0]"), "and in the printed plan")
+    t.same(p.evaluate("trafficSaved(deserialize(JSON.parse(JSON.stringify(serialize())))).accepted.length"), 1, "saved")
+    p.evaluate("()=>{state.traffic.routes[0].pts=[[0,20],[50,20]];refreshAll();}")
+    t.same(p.evaluate("trafficIssues().some(i=>i.key==='beside:r0')"), True, "it comes back when the drawing changes there")
+    p.evaluate("()=>{state.traffic.routes[0].pts=[[0,20],[80,20]];refreshAll();}")
+    p.click("#tpLook [data-reopen]")
+    t.same([p.evaluate("trafficNow().accepted.length"), p.evaluate("safetyNotes().length")], [0, n], "put back by hand")
+    p.click("#btnUndo")
+    t.same(p.evaluate("trafficNow().accepted.length"), 1, "Undo")
+    p.click("#safeDock [data-all]")
+    t.ok("Blind corners" in p.inner_text("#safeDock"), "what was not checked is listed")
+
+
+
+@check
+def placing_a_driver_zone_shows_the_view(t):
+    p = t.page()
+    p.evaluate(RULES, {"areas": [{"kind": "loading", "name": "Bay", "x": 40, "y": 5, "w": 24, "h": 10}, {"kind": "building", "x": 30, "y": 0, "w": 4, "h": 40}]})
+    p.evaluate("()=>{window.said=[];const was=textPlate;textPlate=(...a)=>{said.push(a[1]);return was(...a);};startTool('area','driver');fitZoom();}")
+    settle(p)
+    box = p.locator("#cv").bounding_box() if p.locator("#cv").count() else p.evaluate("()=>{const r=cv.getBoundingClientRect();return {x:r.x,y:r.y};}")
+    px = p.evaluate("ui.px")
+
+    def over(x, y):
+        p.evaluate("said.length=0")
+        p.mouse.move(box["x"] + (x + .5) * px, box["y"] + (y + .5) * px)
+        return p.evaluate("said.filter(s=>/View/.test(s))")
+    t.same(over(10, 10)[-1:], ["View blocked: Bay"], "behind the building, before anything is placed")
+    t.same(over(50, 25)[-1:], ["View open: Bay"], "and out in the open")
+    t.same(p.evaluate("trafficNow().areas.length"), 2, "only looking adds nothing")
+    p.mouse.down()
+    p.mouse.move(box["x"] + 54.5 * px, box["y"] + 29.5 * px, steps=4)
+    p.mouse.up()
+    said = p.inner_text("#tpAreaSight")
+    t.ok("someone else loads the parked truck" in said and "Nothing drawn hides a truck at ‘Bay’" in said, f"placed, the panel says what it is for: {said}")
+
+
+@check
+def safety_is_an_add_on_with_hard_rules(t):
+    p = t.page()
+    p.evaluate(RULES, {"routes": [{}], "areas": [{"kind": "peopleonly", "name": "Office", "x": 30, "y": 14, "w": 10, "h": 12}]})
+    t.ok(p.is_visible("#tpLook [data-accept='through:r0']") and "Office" not in p.inner_text("#safeDock"), "a route through a people area is in the main list")
+    t.ok(p.evaluate("acceptIssue('through:r0','Closed to people at night','Yard manager')"), "a reason can be given")
+    got = p.inner_text("#tpLook > .tpissue")
+    t.ok("goes through ‘Office’" in got and "Closed to people at night" in got, f"and the line stays, with it: {got}")
+    t.same(p.evaluate("()=>[SAFETY_CHECKS,HARD_RULES].flat().length===new Set([...SAFETY_CHECKS,...HARD_RULES]).size"), True, "nothing is both")
+    p.click("#safeDock [data-all]")
+    p.click("#safeDock [data-add=area][data-kind=driver]")
+    t.same(p.evaluate("[ui.traffic.tool,ui.traffic.area]"), ["area", "driver"], "add a driver safety zone")
+    p.click("#safeDock [data-all]")
+    p.click("#safeDock [data-add=barrier]")
+    t.same(p.evaluate("ui.traffic.tool"), "barrier", "and a barrier")
+
+
+@check
+def safety_strip_on_every_step(t):
+    p = t.page()
+    p.evaluate(RULES, {"routes": [{}], "green": [[10, 22, 60, 23]], "areas": [{"kind": "loading", "name": "Bay", "x": 30, "y": 2, "w": 24, "h": 8}]})
+    shown = lambda: p.inner_text("#safeDock .snote")
+    for n, want in ((2, "right beside"), (3, "driver safety zone"), (4, "No entry for people")):
+        p.click(f"#steps [data-step='{n}']")
+        t.ok(p.is_visible("#safeDock") and want in shown(), f"step {n} shows its own kind first: {shown()}")
+    t.same(p.locator("#safeDock .snote").count(), 1, "one at a time")
+    p.click("#steps [data-step='2']")
+    p.evaluate("selectThing('area','a0')")
+    t.ok("Bay" in shown(), "what is picked comes first")
+    p.evaluate("selectThing(null)")
+    p.click("#safeDock .where")
+    t.same(p.evaluate("ui.traffic.look"), "beside:r0", "a click on the words shows where")
+    n = p.evaluate("safetyNotes().length")
+    for _ in range(n):
+        p.click("#safeDock [data-later]")
+    t.ok(f"{n} left for later" in p.inner_text("#safeDock") and not p.locator("#safeDock .snote").count(), "all put off: one quiet line")
+    p.click("#steps [data-step='3']")
+    t.same(p.locator("#safeDock .snote").count(), 0, "and it stays quiet on the way")
+    p.click("#steps [data-step='6']")
+    t.same(p.locator("#safeDock .snote").count(), 1, "until the last step")
+    t.same(p.evaluate("()=>{const a=document.querySelector('#safeDock').getBoundingClientRect(),b=document.querySelector('#canvasWrap').getBoundingClientRect();return a.right<=b.left||a.top>=b.bottom;}"), True, "never over the floor")
+
+
+@check
+def safety_strip_in_the_layout(t):
+    p = t.page()
+    t.same(p.is_visible("#safeDock"), False, "an empty project is left alone")
+    p.evaluate("async()=>{closeModals();await loadExample('workshop');goStep(3);refreshAll();}")
+    settle(p)
+    keys = p.evaluate("safetyNotes().map(n=>n.key)")
+    t.ok(p.evaluate("state.instances.filter(i=>i.placed).length>=3") and p.is_visible("#safeDock"), f"there once things are placed {keys}")
+    p.evaluate("()=>{for(let k=0;k<state.grid.cells.length;k++)if(state.grid.cells[k]===3)state.grid.cells[k]=1;state.types=state.types.filter(t=>!['ext','firstaid'].includes(t.libraryKey));state.instances=state.instances.filter(i=>state.types.some(t=>t.id===i.typeId));refreshAll();}")
+    t.same(p.evaluate("safetyNotes().map(n=>n.key)"), ["lay-clear", "lay-ext", "lay-aid"], "what a floor usually needs")
+    p.click("#safeDock [data-later]")
+    p.click("#safeDock [data-do='lay-ext']")
+    t.same([p.is_visible("#libModal"), p.input_value("#libName")], [True, "Fire extinguisher"], "one click to the right thing in the library")
+    p.click("#libAdd")
+    p.click("#libClose")
+    t.same(p.evaluate("safetyNotes().map(n=>n.key)"), ["lay-clear", "lay-aid"], "and it is dealt with")
+    p.click("#safeDock [data-skip='lay-aid']")
+    t.same(p.evaluate("[safetyNotes().map(n=>n.key),deserialize(JSON.parse(JSON.stringify(serialize()))).settings.safeSkip]"), [["lay-clear"], ["lay-aid"]], "not needed is remembered with the project")
+    p.click("#btnUndo")
+    t.ok("lay-aid" in p.evaluate("safetyNotes().map(n=>n.key)"), "Undo brings it back")
+    p.evaluate("()=>{safety.later.clear();renderSafety();}")
+    p.click("#safeDock [data-do='lay-clear']")
+    t.same(p.evaluate("[ui.step,ui.mode,ui.paintVal]"), [1, "paint", 3], "ready to paint keep clear")

@@ -87,6 +87,14 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:340px minmax(0,1fr);
 aside.left{display:flex;flex-direction:column;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
 .pintro{padding:16px 18px 12px}.ptitle{font-size:20px;font-weight:680;letter-spacing:-.01em;margin-bottom:3px}#stepIntro{color:var(--soft)}
 .pbody{flex:1;min-height:0;overflow:auto;padding:0 18px 6px;scrollbar-width:thin}
+.tpadds{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+/* one safety suggestion, always in the same place */
+#safeDock{flex:none;padding:9px 14px 10px;border-top:1px solid var(--line);background:var(--chip)}
+.shead{display:flex;align-items:center;gap:7px}.shead .muted{flex:1;min-width:0}.shead .quiet{margin:-3px -8px -3px 0}
+.btn.quiet{border-color:transparent;background:none;color:var(--soft)}.btn.quiet:hover:not(:disabled){background:var(--panel);color:var(--ink)}
+.snote{margin-top:5px;font-size:13.5px}.snote p{margin:0}.snote .where{display:block;width:100%;text-align:left;border:0;background:none;padding:0}.snote .where:hover{text-decoration:underline}.snote.on .where{font-weight:600}
+.sacts{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}.sacts .btn{padding-inline:9px;font-size:12.5px}.sacts .quiet{margin-left:auto}
+.sall{max-height:min(44vh,380px);overflow:auto;scrollbar-width:thin;margin-right:-8px;padding-right:8px}.sall .snote{padding:8px 0;margin:0;border-bottom:1px solid var(--line)}.sall h3{font-size:13px;margin:12px 0 4px}.sall ul{margin:4px 0;padding-left:18px}
 .pnav{display:flex;justify-content:space-between;gap:8px;padding:11px 14px;border-top:1px solid var(--line)}
 section{padding:14px 0;border-top:1px solid var(--line)}
 section h2,h3{font-size:14.5px;font-weight:650;margin:0 0 8px}section h2{display:flex;align-items:center;justify-content:space-between;gap:8px}section h2 .muted{font-weight:400;font-size:12.5px;margin-right:auto}
@@ -248,7 +256,8 @@ body.traffic aside.left>.pintro,body.traffic aside.left>.pbody{display:none}.off
 #trafficPanel .form input,#trafficPanel .form textarea,#trafficPanel .form select{min-width:0;width:100%}#trafficPanel .form .row{flex-wrap:nowrap}#trafficPanel .form .takes{grid-column:1/-1}
 #tpThing>*+*{margin-top:8px}
 .tpissue{border:1px solid var(--warnline);background:var(--warnbg);color:var(--warn);border-radius:10px;padding:7px 9px;margin-bottom:6px;font-size:13px}
-.tpissue.on{box-shadow:0 0 0 2px var(--warn)}.tpissue .where{display:block;width:100%;text-align:left;border:0;background:none;padding:0;color:inherit}.tpissue .btn{margin-top:6px;color:var(--ink)}
+.tpissue.on{box-shadow:0 0 0 2px var(--warn)}.tpissue .where{display:block;width:100%;text-align:left;border:0;background:none;padding:0;color:inherit}.tpissue .btn{margin-top:6px;color:var(--ink)}.tpadds{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.tpissue .hint{margin:4px 0 0;color:var(--ink)}
+.tpaccept label{display:block;margin-top:6px;color:var(--ink)}.tpaccept textarea,.tpaccept input{display:block;width:100%;margin-top:3px}.tpdone{padding:6px 0;border-bottom:1px solid var(--line)}.tpdone p{margin:0 0 4px}#tpLook .tpfold ul{margin:4px 0;padding-left:18px}
 #tpDrawn .btn{flex:0 1 auto;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #tpDrawn summary{cursor:pointer;font-weight:600;font-size:13px;padding:5px 0}#tpDrawn details .btnrow{margin:0 0 6px}
 #trafficPanel .form input[type=checkbox]{width:16px}#tpArea textarea{resize:vertical}#tpWalk .seg{justify-self:start}
@@ -347,6 +356,7 @@ body.traffic #selTools .b span{display:inline}
 <symbol id="i-body" viewBox="0 0 48 48"><path d="M8 12H40V36H8Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-zone" viewBox="0 0 48 48"><path d="M11 13H37V35H11Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><path d="M6 14V8H12M22 8H26M36 8H42V14M42 22V26M42 34V40H36M26 40H22M12 40H6V34M6 26V22" fill="none" stroke="var(--i-k)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-walkway" viewBox="0 0 48 48"><path d="M15 4H33V44H15Z" fill="var(--i-c)" stroke="var(--i-c)" stroke-width="3" stroke-linejoin="round"/><path d="M24 9V15M24 21V27M24 33V39" fill="none" stroke="var(--i-w)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-safety" viewBox="0 0 48 48"><path d="M24 5L41 11V23C41 33 34 40 24 44C14 40 7 33 7 23V11Z" fill="var(--i-c)" stroke="var(--i-c)" stroke-width="3" stroke-linejoin="round"/><path d="M24 15V26M24 34V34.2" fill="none" stroke="var(--i-w)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-loop" viewBox="0 0 48 48"><path d="M38 14V20A8 8 0 0 1 30 28H14" fill="none" stroke="var(--i-k)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 20V36L6 28Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></symbol>
 </defs></svg>
 <header>
@@ -554,12 +564,16 @@ body.traffic #selTools .b span{display:inline}
           <label for="tpAreaKind">Kind</label><select id="tpAreaKind"></select>
           <label for="tpArea_name" data-f="name">Name</label><input type="text" id="tpArea_name" data-f="name" maxlength="60" placeholder="Optional">
           <label for="tpArea_how" data-f="how">How loaded</label><select id="tpArea_how" data-f="how"></select>
+          <label for="tpArea_clear" data-f="clear">Clear height</label><input type="text" id="tpArea_clear" data-f="clear" maxlength="40" placeholder="e.g. from the sign on it">
           <label for="tpArea_what" data-f="what" id="tpAreaWhat">What is loaded</label><input type="text" id="tpArea_what" data-f="what" maxlength="80">
           <label for="tpArea_who" data-f="who">Who may go in</label><input type="text" id="tpArea_who" data-f="who" maxlength="120">
           <label for="tpArea_hours" data-f="hours">Hours</label><input type="text" id="tpArea_hours" data-f="hours" maxlength="60">
           <label for="tpArea_note" data-f="note">Note</label><textarea id="tpArea_note" data-f="note" rows="2" maxlength="300"></textarea>
           <label for="tpArea_w" data-f="w">Across (m)</label><input type="number" id="tpArea_w" data-f="w" min="0.1" step="0.5">
           <label for="tpArea_h" data-f="h">Down (m)</label><input type="number" id="tpArea_h" data-f="h" min="0.1" step="0.5">
+          <span id="tpAreaTruckRow" class="takes form"><label for="tpArea_truck">Truck parked here</label><select id="tpArea_truck"></select></span>
+          <label class="ck takes" id="tpAreaTallRow"><input type="checkbox" id="tpArea_tall"> Too tall to see over</label>
+          <p class="small takes" id="tpAreaSight" role="status" style="margin:0"></p>
           <div class="small muted takes" id="tpAreaHint">Choose the kind, then drag a box on the floor.</div>
         </div>
         <div id="tpWalk" class="form">
@@ -600,6 +614,7 @@ body.traffic #selTools .b span{display:inline}
       <section data-tstep="6"><button class="btn primary big" id="tpPrint" type="button"><svg class="ic"><use href="#i-export"/></svg>Print or share</button></section>
       </div>
     </div>
+    <section id="safeDock" class="hidden" aria-label="Safety"></section>
     <div class="pnav"><button class="btn" id="navBack" type="button"></button><button class="btn primary" id="navNext" type="button"></button></div>
   </aside>
   <div class="centre">
@@ -2761,7 +2776,7 @@ function buildPBase(posMap) {
   const rules = (state.rules || []).filter(r => tIdx.has(r.a) && tIdx.has(r.b) && +r.dist >= 0)
     .map(r => ({ a: tIdx.get(r.a), b: tIdx.get(r.b), kind: r.kind === 'apart' ? 'apart' : 'near', d: +r.dist / state.grid.cellSize }));
   const g = state.grid;
-  return { cols: g.cols, rows: g.rows, cells: g.cells, zones: g.zones, types, instances, jobs, rules, ids, zoneCount: state.zones.length,
+  return { cols: g.cols, rows: g.rows, cells: solidCells(), zones: g.zones, types, instances, jobs, rules, ids, zoneCount: state.zones.length,
     walk: { k: walkK(), diag: !!state.settings.diagonal, level: walkLevel() } };
 }
 function buildP(posMap) {
@@ -2773,7 +2788,7 @@ function buildP(posMap) {
   } finally {
     state.jobs = saved;
   }
-  P.baseCells = state.grid.cells.slice();
+  P.baseCells = solidCells().slice();
   P.cells = P.cells.slice();
   P.openOwner = new Int32Array(P.cells.length).fill(-1);
   P.aliases = {};
@@ -3051,6 +3066,7 @@ function serialize(...a) {
   o.settings = {
     ...o.settings,
     ...(state.settings.view === 'traffic' ? { view: 'traffic' } : {}),
+    ...(state.settings.safeSkip?.length ? { safeSkip: state.settings.safeSkip } : {}),
     strictDrops: !!state.settings.strictDrops,
     snap: state.settings.snap !== false,
     includeStaged: state.settings.includeStaged !== false,
@@ -3121,6 +3137,7 @@ function deserialize(o) {
   s.settings = {
     ...s.settings,
     ...(o.settings?.view === 'traffic' ? { view: 'traffic' } : {}),
+    ...(Array.isArray(o.settings?.safeSkip) ? { safeSkip: o.settings.safeSkip.filter(k => typeof k === 'string').slice(0, 20) } : {}),
     strictDrops: !!o.settings?.strictDrops,
     snap: o.settings?.snap !== false,
     includeStaged: o.settings?.includeStaged !== false,
@@ -3642,6 +3659,7 @@ function drawObjects(G, px, o) {
     if (o.base) g.drawImage(o.base, 0, 0, o.W, o.H); else drawBase(o);
     // in the ordinary layout, routes lie faintly on the floor, under the objects
     if (o.traffic === 'faint') drawTraffic(g, px, { faint: true, small: px < 4, routes: ui.showRoutes, signs: ui.showSigns });
+    else if (!o.traffic) solidAreas().forEach(a => { drawArea(g, px, a); drawAreaName(g, px, a, px < 4); });   // part of the site on every picture
     const ev = o.ev;
     const cols = state.grid.cols;
     if (o.narrow !== false) for (const list of [ev && ev.narrow, ev && ev.walkNarrow]) {
@@ -7794,6 +7812,7 @@ function updateStrip(ev, nMeas, placed, total, nWarn) {
   if (waits) m.setAttribute('aria-label', `Objects placed ${placed} of ${total}. Show the ${waits} waiting`);
   else m.removeAttribute('aria-label');
   setCheckButton(cantReach(ev), nWarn);
+  if (!trafficView()) renderSafety();
 }
 // things to fix open the check list; softer notes are with the figures
 function setCheckButton(fix, notes) {
@@ -8701,7 +8720,7 @@ function checkLayout(posMap = null) {
     seen = new Set(),
     cols = state.grid.cols,
     rows = state.grid.rows,
-    cells = state.grid.cells;
+    cells = solidCells();
   const placed = state.instances.filter(i => (posMap ? !!posMap[i.id] : i.placed)),
     body = new Map(),
     access = new Map(),
@@ -8826,7 +8845,7 @@ function fingerprint() {
   return JSON.stringify([
     state.grid.cols,
     state.grid.rows,
-    [...state.grid.cells],
+    [...solidCells()],
     state.types.map(t => [t.id, t.rev, t.cells, t.access, t.wall, t.danger, extraProps(t)]),
     state.jobs.map(j => [j.steps, j.freq, j.loop]),
     state.rules,
@@ -10771,6 +10790,7 @@ const AREA_KINDS = {
   crane: { name: 'Overhead or jib crane', group: 'Workshop and lifting', fill: 'work' },
   lift: { name: 'Lifting area', group: 'Workshop and lifting', fill: 'stop' },
   bay: { name: 'Service or repair bay', group: 'Workshop and lifting', fill: 'work' },
+  hotwork: { name: 'Hot work', group: 'Workshop and lifting', fill: 'work' },
   testing: { name: 'Machine testing', group: 'Workshop and lifting', fill: 'stop' },
   racking: { name: 'Racking and aisles', group: 'Warehouse', fill: 'note' },
   picking: { name: 'Picking and packing', group: 'Warehouse', fill: 'go' },
@@ -10782,6 +10802,8 @@ const AREA_KINDS = {
   parkcar: { name: 'Parking: cars', group: 'Parking', fill: 'park' },
   parkheavy: { name: 'Parking: heavy vehicles', group: 'Parking', fill: 'park' },
   parkplant: { name: 'Parking: mobile plant', group: 'Parking', fill: 'park' },
+  building: { name: 'Building', group: 'Buildings and obstacles', fill: 'solid' },
+  solid: { name: 'Solid obstacle', group: 'Buildings and obstacles', fill: 'solid' },
   goods: { name: 'Goods or stockpile', group: 'Other', fill: 'note' },
   danger: { name: 'Dangerous goods', group: 'Other', fill: 'stop' },
   service: { name: 'Fuel or wash', group: 'Other', fill: 'note' },
@@ -10789,7 +10811,7 @@ const AREA_KINDS = {
 };
 const LOAD_WAYS = { forklift: 'Forklift from the side', dock: 'At a dock', tail: 'Tail lift', crane: 'Crane', drive: 'Driven on and off', hand: 'By hand', tip: 'Tipped' };
 // what may be written on an area, and the most letters kept. `how` is one of LOAD_WAYS
-const AREA_WORDS = { what: 80, who: 120, hours: 60, note: 300 };
+const AREA_WORDS = { clear: 40, what: 80, who: 120, hours: 60, note: 300 };
 // the written plan: [label, most letters]
 const INFO_FIELDS = {
   business: ['Business', 100], site: ['Site', 100], address: ['Address', 160], open: ['Opening hours', 100],
@@ -10801,7 +10823,7 @@ const INFO_FIELDS = {
   distance: ['Distance people keep from mobile plant', 80], walkrules: ['Rules for people on foot', 600],
   emergency: ['Emergencies and spills', 600], consulted: ['Who was consulted, and when', 400], training: ['Induction and training', 400], notes: ['Notes', 1000]
 };
-const TRAFFIC_MAX = { routes: 40, points: 100, crossings: 100, signs: 300, barriers: 60, areas: 80, fleet: 30, people: 30 };
+const TRAFFIC_MAX = { routes: 40, points: 100, crossings: 100, signs: 300, barriers: 60, areas: 80, fleet: 30, people: 30, accepted: 60 };
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
 /* ---------- the data ---------- */
@@ -10840,7 +10862,7 @@ function cleanTraffic(raw, cols, rows) {
     .map(c => ({ id: idOf(c.id), x: clampTo(c.x, cols), y: clampTo(c.y, rows), width: width(c.width, 2, 30) }));
   const signs = list(raw.signs, TRAFFIC_MAX.signs).filter(s => has(SIGN_TYPES, s.type) && num(s.x) !== null && num(s.y) !== null).map(s => {
     const o = { id: idOf(s.id), type: s.type, x: clampTo(s.x, cols), y: clampTo(s.y, rows) };
-    if (s.type === 'speed') Object.assign(o, { value: num(s.value) === null ? 10 : Math.max(1, Math.min(99, Math.round(s.value))), unit: s.unit === 'kmh' ? 'kmh' : 'mph' });
+    if (s.type === 'speed') Object.assign(o, { value: num(s.value) === null ? 10 : Math.max(1, Math.min(99, Math.round(s.value))), unit: s.unit === 'mph' ? 'mph' : 'kmh' });
     if (s.type === 'oneway') o.dir = num(s.dir) === null ? 0 : ((Math.round(s.dir) % 8) + 8) % 8;
     return o;
   });
@@ -10853,6 +10875,9 @@ function cleanTraffic(raw, cols, rows) {
     const o = { id: idOf(a.id), kind: a.kind, x, y, w, h };
     if (words(a.name, 60)) o.name = words(a.name, 60);
     if (['loading', 'dock'].includes(a.kind) && has(LOAD_WAYS, a.how)) o.how = a.how;
+    // the truck a driver has to see here, and whether people can see over what is kept here
+    if (['loading', 'dock'].includes(a.kind) && has(TRUCK_LONG, a.truck)) o.truck = a.truck;
+    if (a.tall === true && TALL_KINDS.includes(a.kind)) o.tall = true;
     for (const [k, max] of Object.entries(AREA_WORDS)) if (words(a[k], max)) o[k] = words(a[k], max);
     return o;
   }).filter(Boolean);
@@ -10866,6 +10891,8 @@ function cleanTraffic(raw, cols, rows) {
   });
   // who does what: a person or a role, and what they look after
   const people = list(raw.people, TRAFFIC_MAX.people).map(p => ({ id: idOf(p.id), who: words(p.who, 80), duty: words(p.duty, 200) })).filter(p => p.who || p.duty);
+  // things to look at that the site has accepted, and why
+  const accepted = list(raw.accepted, TRAFFIC_MAX.accepted).map(a => ({ key: words(a.key, 120), mark: words(a.mark, 12), why: words(a.why, 300), who: words(a.who, 80), when: words(a.when, 40) })).filter(a => a.key && a.mark && a.why && a.who);
   // answers to the checklist, by question
   const answers = {};
   if (raw.answers && typeof raw.answers === 'object') for (const [k, v] of Object.entries(raw.answers).slice(0, 100)) {
@@ -10884,12 +10911,13 @@ function cleanTraffic(raw, cols, rows) {
   if (areas.length) out.areas = areas;
   if (fleet.length) out.fleet = fleet;
   if (people.length) out.people = people;
+  if (accepted.length) out.accepted = accepted;
   if (Object.keys(answers).length) out.answers = answers;
   if (Object.keys(info).length) out.info = info;
   return Object.keys(out).length ? out : undefined;
 }
 // the plan with every list present, to work with
-const fullTraffic = t => ({ routes: [], crossings: [], signs: [], barriers: [], areas: [], fleet: [], people: [], answers: {}, info: {}, ...(t || {}) });
+const fullTraffic = t => ({ routes: [], crossings: [], signs: [], barriers: [], areas: [], fleet: [], people: [], accepted: [], answers: {}, info: {}, ...(t || {}) });
 const trafficNow = () => fullTraffic(state.traffic);
 const trafficEdit = () => (state.traffic = fullTraffic(state.traffic));
 const trafficSaved = (s = state) => cleanTraffic(s.traffic, s.grid.cols, s.grid.rows);
@@ -11089,16 +11117,16 @@ function goesOn(r, p, t) {
   const at = [Math.min(cols - 1, Math.floor(px)), Math.min(rows - 1, Math.floor(py))];
   if (cells[at[1] * cols + at[0]] === 0) return true;   // off the floor
   const near = (x, y, w, h, m) => Math.hypot(Math.max(x - px, 0, px - x - w), Math.max(y - py, 0, py - y - h)) * cellSize <= m;
-  if (t.areas.some(a => (parked(a) || ['turning', 'reversing', 'loading', 'plantwork', 'service', 'crane', 'lift', 'bay', 'testing', 'dock', 'staging', 'racking', 'sorting', 'charging'].includes(a.kind)) && near(a.x, a.y, a.w, a.h, Math.max(2, r.width)))) return true;
+  if (t.areas.some(a => (parked(a) || ['turning', 'reversing'].includes(a.kind) || (isPlant(r) && !SOLID_KINDS.includes(a.kind) && !['peopleonly', 'driver', 'muster', 'nogo'].includes(a.kind))) && near(a.x, a.y, a.w, a.h, Math.max(2, r.width)))) return true;
   if (t.signs.some(s => ['gatein', 'gateout', 'gateboth'].includes(s.type) && near(s.x, s.y, 0, 0, Math.max(3, r.width)))) return true;
   if (t.routes.some(o => o !== r && nearestRoute(px, py, [o]).d <= halfWidth(o) + 0.5)) return true;
   return itemsFor(null, false).some(o => o.t.placement === 'wall' && o.t.passage && o.ro.cells.some(([dx, dy]) => near(o.x + dx, o.y + dy, 1, 1, 1)));
 }
 // Things worth a look, for the panel and the printed plan, the most serious first. `ev` carries the jobs' walking paths
-function trafficIssues(ev = ui.lastEval) {
+function allTrafficIssues(ev = ui.lastEval) {
   const t = trafficNow(), out = [], { cols, cells, cellSize } = state.grid;
   if (!state.traffic || !trafficDrawn(t)) return out;
-  const add = (rank, key, text, squares = [], fix = null) => out.push({ rank, key, text, cells: squares, fix });
+  const add = (rank, key, text, squares = [], fix = null, hint = '') => out.push({ rank, key, text, cells: squares, fix, hint });
   const items = itemsFor(null, false), body = new Map(), space = new Map(), doorway = new Set();
   const note = (map, x, y, it) => { const k = x + ',' + y; (map.get(k) || map.set(k, []).get(k)).push(it); };
   for (const o of items) {
@@ -11134,13 +11162,17 @@ function trafficIssues(ev = ui.lastEval) {
       add(4, 'space:' + r.id, `${q} runs into the ${words.length > 1 ? 'working space' : words[0]} of ${someOf(beside.map(nameOf))}.`, beside.flatMap(it => near.get(it)));
     }
 
-    const bare = bareWalkways(r, frames), mend = bare.filter(w => w.width <= 30);
+    // a crossing is only offered where the walkway goes over the route, not where it runs along it
+    const bare = bareWalkways(r, frames), long = w => w.width > Math.max(6, r.width * 1.5), mend = bare.filter(w => !long(w));
     if (bare.length) add(2, 'walk:' + r.id, bare.length > 1 ? `${q} crosses a green walkway in ${bare.length} places with no crossing there.`
-      : `${q} crosses or runs along a green walkway with no crossing there.`, bare.flatMap(w => w.cells),
-    mend.length ? { label: mend.length > 1 ? `Add ${mend.length} crossings` : 'Add a crossing here', run: () => addCrossings(mend) } : null);
+      : mend.length ? `${q} crosses a green walkway with no crossing there.` : `${q} runs along a green walkway.`, bare.flatMap(w => w.cells),
+    mend.length ? { label: mend.length > 1 ? `Add ${mend.length} crossings` : 'Add a crossing here', run: () => addCrossings(mend) } : null,
+    mend.length ? 'Can the walkway or the route move, so they never meet? If not, mark a crossing.' : 'Move one of them, or put a barrier between.');
 
-    const people = ofKind('peopleonly', 'picking', 'driver', 'muster', 'nogo', 'lift', 'testing').filter(a => on(r, a).length);
+    const people = t.areas.filter(a => PEOPLE_ZONES[a.kind] && !PEOPLE_ZONES[a.kind].includes(r.vehicle) && on(r, a).length);
     if (people.length) add(1, 'through:' + r.id, `${q} goes through ${someOf(people.map(withKind))}.`, people.flatMap(a => on(r, a)));
+    const blocked = solidAreas(t).filter(a => on(r, a).length);
+    if (blocked.length) add(0, 'solid:' + r.id, `${q} runs into ${someOf(blocked.map(called))}. Nothing can drive through there.`, blocked.flatMap(a => on(r, a)));
     const only = VEHICLES[r.vehicle].plant ? [] : ofKind('plantonly').filter(a => on(r, a).length);
     if (only.length) add(3, 'plantonly:' + r.id, `${q} is not for mobile plant, but goes through ${someOf(only.map(called))} (mobile plant only).`, only.flatMap(a => on(r, a)));
     // parking is fine where a route goes to it, not where it passes through
@@ -11178,7 +11210,7 @@ function trafficIssues(ev = ui.lastEval) {
   }
 
   // a green walkway where people should not be walking
-  const walked = ofKind('loading', 'dock', 'plantwork', 'plantonly', 'reversing', 'nogo', 'crane', 'lift', 'testing')
+  const walked = ofKind('loading', 'dock', 'plantwork', 'plantonly', 'reversing', 'nogo', 'lift', 'testing')
     .map(a => [a, areaSquares(a).filter(([x, y]) => cells[y * cols + x] === 4)]).filter(([, c]) => c.length);
   if (walked.length) add(2, 'walkarea', `A green walkway goes through ${someOf(walked.map(([a]) => withKind(a)))}.`, walked.flatMap(([, c]) => c));
 
@@ -11189,16 +11221,30 @@ function trafficIssues(ev = ui.lastEval) {
     const over = ofKind('loading', 'dock', 'plantwork', 'plantonly', 'reversing', 'crane', 'lift', 'testing').filter(a => areaSquares(z).some(([x, y]) => inArea(a, x, y)));
     if (over.length) add(2, 'driverin:' + z.id, `${called(z)} overlaps ${someOf(over.map(called))}. A driver needs to wait clear of it.`, areaSquares(z));
   }
+  // can't see, can't load
+  for (const s of zones.length ? sightLines(t) : []) {
+    const a = t.areas.find(q => q.id === s.id);
+    if (s.ok) continue;
+    const v = bestView(s);
+    add(1, 'sight:' + s.id, `A driver can’t see enough of ${called(a)} from ${zones.length > 1 ? 'any driver safety zone' : called(zones[0])}. They need to see their truck while it is parked and loaded (${truckSpace(s.truck)}, an example). Can’t see, can’t load.`,
+      hiddenSquares(a, v), draw('area', 'driver', 'Draw another driver safety zone'));
+  }
+  zoneIssues(t, add, on, draw);
+  // a building over something people or vehicles use
+  const covered = t.areas.filter(a => !SOLID_KINDS.includes(a.kind) && !['parkcar', 'overhead', 'nogo'].includes(a.kind) && solidAreas(t).some(b => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h && !boxInside(a, b)));
+  if (covered.length) add(4, 'covered', `${someOf(covered.map(called))} ${covered.length > 1 ? 'overlap' : 'overlaps'} a building or solid obstacle.`, covered.flatMap(areaSquares).filter(([x, y]) => solidAreas(t).some(b => inArea(b, x, y))));
+  const walledOff = solidAreas(t).map(a => [a, areaSquares(a).filter(([x, y]) => cells[y * cols + x] === 4)]).filter(([, c]) => c.length);
+  if (walledOff.length) add(2, 'walksolid', `A green walkway runs into ${someOf(walledOff.map(([a]) => called(a)))}.`, walledOff.flatMap(([, c]) => c));
   const unreached = loading.filter(a => !t.routes.some(r => routeSquares(r).some(([x, y]) => x >= a.x - 1 && y >= a.y - 1 && x <= a.x + a.w && y <= a.y + a.h)));
   if (unreached.length) add(5, 'unreached', `No vehicle route reaches ${someOf(unreached.map(called))}.`, unreached.flatMap(areaSquares), draw('route', null, 'Draw a route'));
   const big = ofKind('parkheavy', 'parkplant');
   const mixed = ofKind('parkcar').filter(a => big.some(b => areaSquares(a).some(([x, y]) => inArea(b, x, y))));
   if (mixed.length) add(4, 'parkmix', `${someOf(mixed.map(called))} overlaps parking for heavy vehicles or plant. Keep car parking apart.`, mixed.flatMap(areaSquares));
 
-  const stuck = t.routes.filter(r => r.vehicle !== 'pallet' && !samePoint(r.pts[0], r.pts[r.pts.length - 1]))
+  const stuck = t.routes.filter(r => !r.reverse && r.vehicle !== 'pallet' && !samePoint(r.pts[0], r.pts[r.pts.length - 1]))
     .map(r => [r, [r.pts[0], r.pts[r.pts.length - 1]].filter(p => !goesOn(r, p, t))]).filter(([, ends]) => ends.length);
   if (stuck.length) add(3, 'deadend', `${someOf(stuck.map(([r]) => quoted(r.name)))} end${stuck.length > 1 ? '' : 's'} inside the site with nowhere to turn, so vehicles would reverse.`,
-    stuck.flatMap(([, ends]) => ends.map(([x, y]) => [Math.min(cols - 1, Math.floor(x)), Math.min(state.grid.rows - 1, Math.floor(y))])), draw('area', 'turning', 'Draw a turning area'));
+    stuck.flatMap(([, ends]) => ends.map(([x, y]) => [Math.min(cols - 1, Math.floor(x)), Math.min(state.grid.rows - 1, Math.floor(y))])), draw('area', 'turning', 'Draw a turning area'), 'Best is a loop or room to turn. If they do reverse, pick the route and tick that vehicles reverse along it.');
   const backing = t.routes.filter(r => r.reverse && !ofKind('reversing').some(a => on(r, a).length));
   if (backing.length) add(3, 'reversing', `Vehicles reverse along ${someOf(backing.map(r => quoted(r.name)))}, with no reversing area marked there.`,
     backing.flatMap(r => bands.get(r)), draw('area', 'reversing', 'Draw a reversing area'));
@@ -11219,7 +11265,7 @@ function trafficIssues(ev = ui.lastEval) {
   if (!t.signs.some(s => s.type === 'gatepeople')) add(6, 'nopeopleentry', 'No entry for people is marked.', [], point('gatepeople', 'Mark the people’s entry'));
   if (!t.areas.some(a => a.kind === 'muster')) add(6, 'nomuster', 'No emergency assembly area is marked.', [], draw('area', 'muster', 'Draw the assembly area'));
   if (t.routes.length && !t.signs.some(s => s.type === 'speed')) add(7, 'speed', 'There is no speed limit sign anywhere.', [], point('speed', 'Place a speed sign'));
-  return out.sort((a, b) => a.rank - b.rank);
+  return out.sort((a, b) => isSafety(a) - isSafety(b) || a.rank - b.rank);
 }
 
 /* ---------- drawing (fixed colours: the floor is always light) ---------- */
@@ -11282,7 +11328,7 @@ function drawRoute(G, px, r) {
 
 /* ---------- areas: a tint, a pattern and an outline, so they read in black and white too ---------- */
 // by `fill`: tint and line colour
-const AREA_LOOK = { go: ['#22c55e', '#166534'], stop: ['#ef4444', '#991b1b'], work: ['#f59e0b', '#92400e'], park: ['#3b82f6', '#1e3a8a'], note: ['#94a3b8', '#334155'] };
+const AREA_LOOK = { go: ['#22c55e', '#166534'], stop: ['#ef4444', '#991b1b'], work: ['#f59e0b', '#92400e'], park: ['#3b82f6', '#1e3a8a'], note: ['#94a3b8', '#334155'], solid: ['#475569', '#1f2937'] };
 const areaTiles = new WeakMap();
 function areaPattern(G, look) {
   let m = areaTiles.get(G);
@@ -11302,7 +11348,7 @@ function areaPattern(G, look) {
 function drawAreaPatch(G, x, y, w, h, kind, alpha = G.globalAlpha) {
   const fill = AREA_KINDS[kind].fill, [tint, ink] = AREA_LOOK[fill], driver = kind === 'driver';
   G.save();
-  G.globalAlpha = alpha * 0.15; G.fillStyle = tint; G.fillRect(x, y, w, h);
+  G.globalAlpha = alpha * (fill === 'solid' ? 1 : 0.15); G.fillStyle = tint; G.fillRect(x, y, w, h);
   G.globalAlpha = alpha * 0.6;
   const look = driver ? 'dots' : fill;
   if (look === 'dots' || look === 'stop' || look === 'work' || look === 'park') { G.fillStyle = areaPattern(G, look); G.fillRect(x, y, w, h); }
@@ -11482,7 +11528,9 @@ function drawTraffic(G, px, o = {}) {
   const t = trafficNow(), routes = o.routes !== false, signs = o.signs !== false;
   G.save();
   G.globalAlpha = o.faint ? 0.45 : 1;
-  if (signs) t.areas.forEach(a => drawArea(G, px, a));
+  // buildings and obstacles are part of the site, like walls: they always show
+  G.globalAlpha = 1; solidAreas(t).forEach(a => drawArea(G, px, a)); G.globalAlpha = o.faint ? 0.45 : 1;
+  if (signs) t.areas.filter(a => !SOLID_KINDS.includes(a.kind)).forEach(a => drawArea(G, px, a));
   if (routes) { t.routes.forEach(r => drawRoute(G, px, r)); t.crossings.forEach(c => drawCrossing(G, px, c)); }
   if (signs) t.barriers.forEach(b => drawBarrier(G, px, b));
   if (routes && !o.faint) t.routes.forEach(r => drawRouteName(G, px, r));
@@ -11574,6 +11622,15 @@ function showSwitch(id) {
   box.dispatchEvent(new Event('change'));
 }
 // something on screen only: no change to the project
+// marks on the floor where a thing to look at is, or clears it
+function lookAt(key) {
+  const u = ui.traffic;
+  u.look = u.look === key ? null : key;
+  u.sel = null;
+  showSwitch('#optRoutes');
+  trafficChanged();
+  if (innerWidth <= 760 && u.look) $('#canvasWrap').scrollIntoView({ block: 'nearest' });
+}
 function trafficChanged() { updateSelTools(); renderTraffic(); render(); }
 function selectThing(kind, id, pt) {
   ui.traffic.sel = kind ? { kind, id, ...(pt !== undefined ? { pt } : {}) } : null;
@@ -11970,6 +12027,9 @@ function drawTrafficMarks() {
     g.stroke();
   }
   const dot = (x, y, r, fill = '#fff') => { g.beginPath(); g.arc(x * px, y * px, r, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); g.strokeStyle = '#2e5eaa'; g.lineWidth = 2; g.stroke(); };
+  if (o && u.sel.kind === 'area' && (isLoading(o) || o.kind === 'driver')) drawSight(g, px, o);
+  // where a driver safety zone would go, and what can be seen from there
+  if (u.tool === 'area' && u.area === 'driver' && u.cursor) drawSight(g, px, { kind: 'driver', ...(u.draft && u.draft.kind === 'area' ? boxOf(u.draft.a, u.draft.b) : { x: u.cursor[0], y: u.cursor[1], w: 1, h: 1 }) });
   if (o && o.pts) {
     g.strokeStyle = '#2e5eaa'; g.lineWidth = 2.5; g.setLineDash([6, 4]); polyline(g, o.pts, px); g.stroke(); g.setLineDash([]);
     for (const { a, b } of segsOf(o.pts)) {
@@ -12079,12 +12139,18 @@ function renderTraffic() {
   if (areaKind) {
     set('#tpAreaKind', areaKind);
     const shows = area ? AREA_SHOWS[area.kind] : [];
-    for (const f of ['name', 'how', 'what', 'who', 'hours', 'note', 'w', 'h']) {
+    for (const f of ['name', 'how', 'clear', 'what', 'who', 'hours', 'note', 'w', 'h']) {
       const on = !!area && (f === 'name' || f === 'w' || f === 'h' || shows.includes(f));
       $$(`#tpArea [data-f="${f}"]`).forEach(el => el.classList.toggle('hidden', !on));
       if (on) set('#tpArea_' + f, f === 'w' || f === 'h' ? fmtPlain(area[f] * state.grid.cellSize) : area[f] || '');
     }
-    $('#tpAreaWhat').textContent = areaKind === 'loading' || areaKind === 'dock' ? 'What is loaded' : areaKind === 'overhead' ? 'What is overhead' : areaKind === 'lift' ? 'What is lifted' : areaKind === 'bay' ? 'What is worked on' : areaKind === 'testing' ? 'What is tested' : 'What is kept';
+    show('#tpAreaTruckRow', !!area && isLoading(area));
+    if (area && isLoading(area)) set('#tpArea_truck', area.truck || '');
+    show('#tpAreaTallRow', !!area && TALL_KINDS.includes(area.kind));
+    $('#tpArea_tall').checked = !!(area && area.tall);
+    $('#tpAreaSight').textContent = area ? SOLID_KINDS.includes(area.kind) ? 'Solid: nothing stands, walks or drives here, and nobody sees through it.' : sightWords(area) : '';
+    show('#tpAreaSight', !!$('#tpAreaSight').textContent);
+    $('#tpAreaWhat').textContent = areaKind === 'loading' || areaKind === 'dock' ? 'What is loaded' : areaKind === 'overhead' ? 'What is overhead' : areaKind === 'lift' ? 'What is lifted' : areaKind === 'bay' ? 'What is worked on' : areaKind === 'testing' ? 'What is tested' : areaKind === 'solid' ? 'What it is' : 'What is kept';
     show('#tpAreaHint', !area);
   }
   show('#tpWalk', walking);
@@ -12118,23 +12184,31 @@ function renderTraffic() {
   const held = document.activeElement?.closest?.('#tpLook,#tpDrawn') ? document.activeElement.dataset.key : null;
   const issues = trafficIssues();
   if (u.look && !issues.some(i => i.key === u.look)) u.look = null;
-  $('#tpLookCount').textContent = issues.length || '';
+  const work = issues.filter(i => !isSafety(i));
+  $('#tpLookCount').textContent = work.length || '';
+  // a reason being typed is not rubbed out by a redraw
+  if (ui.traffic.accepting && !issues.some(i => i.key === ui.traffic.accepting)) ui.traffic.accepting = null;
+  const typing = $('#tpLook form'), typed = typing && typing.dataset.keyForm === ui.traffic.accepting ? [typing.elements.why.value, typing.elements.who.value] : null;
+  const card = i => `<div class="tpissue${u.look === i.key ? ' on' : ''}"><button type="button" class="where" data-key="${esc(i.key)}" aria-pressed="${u.look === i.key}">${esc(i.text)}</button>${i.hint ? `<p class="small hint">${esc(i.hint)}</p>` : ''}` +
+    (i.fix ? `<button type="button" class="btn sm" data-fix="${esc(i.key)}" data-key="fix:${esc(i.key)}">${esc(i.fix.label)}</button> ` : '') + acceptHtml(i) + '</div>';
   $('#tpLook').innerHTML = !trafficDrawn(t) ? '<div class="empty">Draw a vehicle route or an area, and anything to look at is listed here.</div>'
-    : (issues.length ? issues.map(i => `<div class="tpissue${u.look === i.key ? ' on' : ''}"><button type="button" class="where" data-key="${esc(i.key)}" aria-pressed="${u.look === i.key}">${esc(i.text)}</button>` +
-      (i.fix ? `<button type="button" class="btn sm" data-fix="${esc(i.key)}" data-key="fix:${esc(i.key)}">${esc(i.fix.label)}</button>` : '') + '</div>').join('')
-      : '<div class="small muted">Nothing found to look at. Check the plan on site as well.</div>') +
+    : (work.length ? work.map(card).join('') : '<div class="small muted">Nothing found that stops the plan working.</div>') + acceptedHtml() +
     (ui.lastEval?.isDraft && usableJobs().length ? '<div class="small muted">Walking paths are only checked when everything fits (see the button above the floor).</div>' : '');
+  if (typed && $('#tpLook form')) { $('#tpLook form').elements.why.value = typed[0]; $('#tpLook form').elements.who.value = typed[1]; }
   renderDrawn(t);
   renderWritten();
+  renderSafety();
   if (held) document.querySelector(`#trafficPanel [data-key="${CSS.escape(held)}"]`)?.focus({ preventScroll: true });
 }
 // which fields each kind of area has, beside its name and size
 const AREA_SHOWS = { loading: ['how', 'what', 'who', 'hours', 'note'], driver: ['who', 'note'], queue: ['hours', 'note'], plantwork: ['who', 'hours', 'note'],
   dock: ['how', 'what', 'who', 'hours', 'note'], staging: ['what', 'who', 'note'], racking: ['what', 'who', 'note'], picking: ['who', 'hours', 'note'],
   sorting: ['what', 'who', 'note'], charging: ['who', 'note'],
+  building: ['note'], solid: ['what', 'note'],
+  hotwork: ['who', 'hours', 'note'],
   crane: ['who', 'hours', 'note'], lift: ['what', 'who', 'hours', 'note'], bay: ['what', 'who', 'note'], testing: ['what', 'who', 'hours', 'note'],
   plantonly: ['who', 'hours', 'note'], reversing: ['who', 'note'], turning: ['note'], peopleonly: ['note'], nogo: ['who', 'note'], muster: ['note'],
-  parkcar: ['note'], parkheavy: ['note'], parkplant: ['note'], goods: ['what', 'note'], danger: ['what', 'who', 'note'], service: ['what', 'hours', 'note'], overhead: ['what', 'note'] };
+  parkcar: ['note'], parkheavy: ['note'], parkplant: ['note'], goods: ['what', 'note'], danger: ['what', 'who', 'note'], service: ['what', 'hours', 'note'], overhead: ['what', 'clear', 'note'] };
 const fmtPlain = v => Math.round(v * 100) / 100;
 const optionsOf = pairs => pairs.map(([k, name]) => `<option value="${k}">${name}</option>`).join('');
 function groupedOptions(list) {
@@ -12168,6 +12242,9 @@ function wireTraffic() {
   $('#tpSignType').innerHTML = signOptions();
   $('#tpAreaKind').innerHTML = areaOptions();
   $('#tpArea_how').innerHTML = optionsOf([['', 'Not said'], ...Object.entries(LOAD_WAYS)]);
+  $('#tpArea_truck').innerHTML = optionsOf([['', 'Longest that comes here'], ...Object.entries(TRUCK_LONG).sort((a, b) => a[1] - b[1]).map(([k, m]) => [k, `${VEHICLES[k].name} (${m} m)`])]);
+  $('#tpArea_truck').onchange = e => changeThing(a => { if (e.target.value) a.truck = e.target.value; else delete a.truck; });
+  $('#tpArea_tall').onchange = e => changeThing(a => { if (e.target.checked) a.tall = true; else delete a.tall; });
   // the area picked, or else the next one drawn
   $('#tpAreaKind').onchange = e => {
     if (ui.traffic.sel?.kind === 'area') changeThing(a => (a.kind = e.target.value));
@@ -12231,16 +12308,15 @@ function wireTraffic() {
   $('#tpSpeedUnit').onchange = e => signChange(s => (s.unit = e.target.value));
   $('#tpTurnBtn').onclick = () => signChange(s => (s.dir = ((s.dir || 0) + 1) % 8));
   $('#tpLook').addEventListener('click', e => {
+    const act = e.target.closest('[data-accept],[data-reopen]')?.dataset, fold = e.target.closest('summary')?.parentNode;
+    if (fold) ui.traffic.open[fold.dataset.fold] = !fold.open;
+    if (act?.reopen) return reopenIssue(act.reopen);
+    if (act) { ui.traffic.accepting = act.accept || null; renderTraffic(); $('#tpLook form textarea')?.focus(); return; }
     const fix = e.target.closest('[data-fix]')?.dataset.fix, key = e.target.closest('.where')?.dataset.key;
     if (fix) return trafficIssues().find(i => i.key === fix)?.fix.run();
-    if (!key) return;
-    const u = ui.traffic;
-    u.look = u.look === key ? null : key;
-    u.sel = null;
-    showSwitch('#optRoutes');
-    trafficChanged();
-    if (innerWidth <= 760 && u.look) $('#canvasWrap').scrollIntoView({ block: 'nearest' });
+    if (key) lookAt(key);
   });
+  $('#tpLook').addEventListener('submit', submitReason);
   $('#tpDrawn').addEventListener('click', e => {
     const b = e.target.closest('[data-id]');
     if (!b) return;
@@ -12274,6 +12350,416 @@ function issueMark(G, x, y, n) {
   G.beginPath(); G.arc(x, y, 9, 0, Math.PI * 2); G.fillStyle = '#fde68a'; G.fill(); G.strokeStyle = '#111827'; G.lineWidth = 1.5; G.stroke();
   G.fillStyle = '#111827'; G.font = '700 11px Segoe UI, Arial, sans-serif'; G.textAlign = 'center'; G.textBaseline = 'middle'; G.fillText(n, x, y + 0.5);
 }
+/* Solid things on the plan, and what can be seen past them: "can't see, can't load". */
+const SOLID_KINDS = ['building', 'solid'];
+// these can be marked as too tall to see over; buildings and solid obstacles always are
+const TALL_KINDS = ['racking', 'goods', 'staging', 'queue', 'parkheavy', 'parkplant', 'sorting'];
+const solidAreas = (t = state.traffic) => ((t && t.areas) || []).filter(a => SOLID_KINDS.includes(a.kind));
+// the floor with buildings and obstacles on it as if they were walls: nothing stands, walks or drives there
+function solidCells() {
+  const list = solidAreas(), { cols, cells } = state.grid;
+  if (!list.length) return cells;
+  const out = cells.slice();
+  for (const a of list) for (const [x, y] of areaSquares(a)) if (out[y * cols + x]) out[y * cols + x] = 2;
+  return out;
+}
+
+/* ---------- the driver has to see the load ---------- */
+// Example truck lengths in metres, to check against the real one. 2.5 m wide
+const TRUCK_LONG = { van: 6, service: 6, rigid: 10, cranetruck: 10, semi: 19, container: 19, lowloader: 19, roadtrain: 26, waste: 10, fuel: 10, trailer: 12 };
+const TRUCK_WIDE = 2.5;
+const isLoading = a => a.kind === 'loading' || a.kind === 'dock';
+// the truck a loading area is for: the one chosen, or the longest on a route that reaches it, or a rigid truck
+function truckFor(a, t = trafficNow()) {
+  if (a.truck) return a.truck;
+  const reach = t.routes.filter(r => TRUCK_LONG[r.vehicle] && routeSquares(r).some(([x, y]) => x >= a.x - 1 && y >= a.y - 1 && x <= a.x + a.w && y <= a.y + a.h));
+  return reach.map(r => r.vehicle).sort((p, q) => TRUCK_LONG[q] - TRUCK_LONG[p])[0] || 'rigid';
+}
+// squares nobody can see through: walls, buildings, obstacles and anything marked too tall. A window can be seen through
+function sightBlocks(t) {
+  const { cols, cells } = state.grid, out = new Uint8Array(cells.length);
+  for (let k = 0; k < cells.length; k++) if (cells[k] === 2) out[k] = 1;
+  for (const o of itemsFor(null, false)) if (o.t.libraryKey === 'window') for (const [dx, dy] of o.ro.cells) if (onDrawingSquare(o.x + dx, o.y + dy)) out[(o.y + dy) * cols + o.x + dx] = 0;
+  for (const a of t.areas) if (SOLID_KINDS.includes(a.kind) || (a.tall && TALL_KINDS.includes(a.kind))) for (const [x, y] of areaSquares(a)) out[y * cols + x] = 1;
+  return out;
+}
+// Can someone standing in `zone` see a truck's space in `a`? Looks from up to 25 places in the zone and keeps the best.
+// The space seen has to be all in one piece, along the way the area gives a truck the most room
+function lookFrom(zone, a, blocks, truck) {
+  const { cols, cellSize } = state.grid, step = Math.max(1, Math.round(0.5 / cellSize)), nx = Math.ceil(a.w / step), ny = Math.ceil(a.h / step);
+  const clear = (x0, y0, x1, y1) => {
+    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2);
+    for (let i = 0; i <= n; i++) {
+      const x = Math.floor(x0 + (x1 - x0) * i / n), y = Math.floor(y0 + (y1 - y0) * i / n);
+      if (blocks[y * cols + x]) return false;
+    }
+    return true;
+  };
+  const long = Math.max(1, Math.round(TRUCK_LONG[truck] / cellSize / step)), wide = Math.max(1, Math.round(TRUCK_WIDE / cellSize / step));
+  const along = [Math.min(long, nx), Math.min(wide, ny)], down = [Math.min(wide, nx), Math.min(long, ny)];
+  const shapes = along[0] * along[1] === down[0] * down[1] ? [along, down] : along[0] * along[1] > down[0] * down[1] ? [along] : [down];
+  const places = n => { const k = Math.min(5, n); return Array.from({ length: k }, (_, i) => (i + 0.5) * n / k); };
+  let best = null;
+  for (const dy of places(zone.h)) for (const dx of places(zone.w)) {
+    const x0 = zone.x + dx, y0 = zone.y + dy, seen = [], sum = new Int32Array((nx + 1) * (ny + 1));
+    let count = 0;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const v = clear(x0, y0, Math.min(a.x + a.w - 0.01, a.x + (i + 0.5) * step), Math.min(a.y + a.h - 0.01, a.y + (j + 0.5) * step)) ? 1 : 0;
+      seen.push(v); count += v;
+      sum[(j + 1) * (nx + 1) + i + 1] = v + sum[j * (nx + 1) + i + 1] + sum[(j + 1) * (nx + 1) + i] - sum[j * (nx + 1) + i];
+    }
+    const at = (i, j) => sum[j * (nx + 1) + i];
+    let patch = null;
+    const ok = shapes.some(([w, h]) => {
+      for (let j = 0; j + h <= ny; j++) for (let i = 0; i + w <= nx; i++) if (at(i + w, j + h) - at(i, j + h) - at(i + w, j) + at(i, j) === w * h) { patch = { x: a.x + i * step, y: a.y + j * step, w: Math.min(w * step, a.w - i * step), h: Math.min(h * step, a.h - j * step) }; return true; }
+      return false;
+    });
+    if (!best || (ok && !best.ok) || (ok === best.ok && count > best.count)) best = { ok, patch, count, seen, x: x0, y: y0, nx, ny, step };
+    if (ok && count === nx * ny) return best;
+  }
+  return best;
+}
+// every loading area with the best view of it from each driver safety zone. Kept until something it depends on changes
+let sightMemo = { key: null, list: [] };
+function sightLines(t = trafficNow()) {
+  const loads = t.areas.filter(isLoading), zones = t.areas.filter(a => a.kind === 'driver');
+  if (!loads.length || !zones.length) return [];
+  const blocks = sightBlocks(t);
+  let mark = 7;
+  for (let k = 0; k < blocks.length; k++) if (blocks[k]) mark = (Math.imul(mark, 31) + k) | 0;
+  const trucks = loads.map(a => truckFor(a, t));
+  const key = JSON.stringify([mark, state.grid.cols, state.grid.rows, state.grid.cellSize, trucks, [...loads, ...zones].map(a => [a.id, a.x, a.y, a.w, a.h])]);
+  if (key !== sightMemo.key) sightMemo = { key, list: loads.map((a, i) => {
+    const views = zones.map(z => ({ zone: z.id, ...lookFrom(z, a, blocks, trucks[i]) }));
+    return { id: a.id, truck: trucks[i], views, ok: views.some(v => v.ok) };
+  }) };
+  return sightMemo.list;
+}
+const bestView = s => s.views.slice().sort((a, b) => b.ok - a.ok || b.count - a.count)[0];
+// the squares of a loading area hidden in a view
+function hiddenSquares(a, v) {
+  return areaSquares(a).filter(([x, y]) => !v.seen[Math.floor((y - a.y) / v.step) * v.nx + Math.floor((x - a.x) / v.step)]);
+}
+const truckSpace = k => `${VEHICLES[k].name.toLowerCase()}, ${TRUCK_LONG[k]} × ${TRUCK_WIDE} m`;
+// what can be seen from a driver safety zone, one being placed included
+function viewsFrom(zone, t = trafficNow()) {
+  if (zone.id) return sightLines(t).map(s => [t.areas.find(a => a.id === s.id), s.views.find(v => v.zone === zone.id)]);
+  const blocks = sightBlocks(t);
+  return t.areas.filter(isLoading).map(a => [a, lookFrom(zone, a, blocks, truckFor(a, t))]);
+}
+// what the panel says about the driver safety zone or loading area picked. It is only ever about a parked truck:
+// once it moves, the driver is in it
+function sightWords(o) {
+  const t = trafficNow(), called = a => quoted(thingName('area', a));
+  if (isLoading(o)) {
+    const s = sightLines(t).find(q => q.id === o.id), size = `Room for a parked truck: ${truckSpace(truckFor(o, t))}, an example.`;
+    if (!s) return size;
+    const from = s.views.filter(v => v.ok).map(v => called(t.areas.find(a => a.id === v.zone)));
+    return from.length ? `${size} Nothing drawn hides it from ${andList(from)}.` : `${size} A driver can’t see it from a driver safety zone.`;
+  }
+  if (o.kind !== 'driver') return '';
+  const views = viewsFrom(o, t), why = 'The driver stays here while someone else loads the parked truck, and must be able to see it.';
+  if (!views.length) return `${why} Draw a loading area to check the view.`;
+  const see = views.filter(([, v]) => v.ok).map(([a]) => called(a)), not = views.filter(([, v]) => !v.ok).map(([a]) => called(a));
+  return [why, see.length && `Nothing drawn hides a truck at ${andList(see)}. The truck does hide its own far side.`, not.length && `A driver here can’t see enough of ${andList(not)}.`].filter(Boolean).join(' ');
+}
+// on the floor: what can be seen (green) and what is hidden (red) from the best place to stand
+function drawSight(G, px, o) {
+  const t = trafficNow(), s = isLoading(o) && sightLines(t).find(q => q.id === o.id), pairs = o.kind === 'driver' ? viewsFrom(o, t) : s ? [[o, bestView(s)]] : [];
+  G.save();
+  for (const [a, v] of pairs) {
+    const hidden = new Set(hiddenSquares(a, v).map(String));
+    for (const [x, y] of areaSquares(a)) { G.fillStyle = hidden.has(x + ',' + y) ? 'rgba(185,28,28,.4)' : 'rgba(22,163,74,.3)'; G.fillRect(x * px, y * px, px, px); }
+    if (v.patch) { G.strokeStyle = '#166534'; G.lineWidth = 2.5; G.setLineDash([]); G.strokeRect(v.patch.x * px, v.patch.y * px, v.patch.w * px, v.patch.h * px); }   // the room for a truck that was seen
+    G.strokeStyle = v.ok ? '#15803d' : '#b91c1c'; G.lineWidth = 2; G.setLineDash([5, 4]);
+    G.beginPath();
+    for (const [x, y] of cornersOf(a)) { G.moveTo(v.x * px, v.y * px); G.lineTo(x * px, y * px); }
+    G.stroke(); G.setLineDash([]);
+    G.beginPath(); G.arc(v.x * px, v.y * px, 5, 0, Math.PI * 2); G.fillStyle = G.strokeStyle; G.fill();
+  }
+  if (o.kind === 'driver') pairs.forEach(([a, v], n) => textPlate(G, `${v.ok ? 'View open' : 'View blocked'}: ${thingName('area', a)}`, (o.x + o.w / 2) * px, (o.y + o.h) * px + 14 + n * 18, 11));
+  G.restore();
+}
+/* What each kind of area allows, and the checks that come from it. Agreed by the foreman, lean and safety panel.
+   They point things out from the drawing. None of them shows that a site is safe, and no distance is ever made up. */
+// who a vehicle route may not go through, with the vehicles that belong there anyway
+const PEOPLE_ZONES = { peopleonly: [], driver: [], muster: [], nogo: [], testing: [], picking: ['picker', 'pallet', 'robot'], lift: ['crane', 'cranetruck', 'pickcarry', 'telehandler'] };
+// work happens here, so a route may end here but not pass through
+const WORK_ZONES = ['loading', 'dock', 'bay', 'charging', 'service', 'danger'];
+// plant works here: nobody walks through it to get to the driver safety zone
+const PLANT_ZONES = ['plantwork', 'plantonly', 'lift', 'testing'];
+// machines that can reach up, or carry high
+const REACHING_UP = ['cranetruck', 'lowloader', 'container', 'forklift', 'reach', 'picker', 'telehandler', 'ewp', 'crane', 'pickcarry', 'loader', 'excavator', 'dump'];
+const SPARK_ZONES = ['danger', 'service', 'charging'];
+const isPlant = r => !!VEHICLES[r.vehicle].plant, isBig = r => isPlant(r) || !!VEHICLES[r.vehicle].heavy;
+const boxesMeet = (a, b) => a.x <= b.x + b.w && b.x <= a.x + a.w && a.y <= b.y + b.h && b.y <= a.y + a.h;
+const boxInside = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
+
+// a loading area with no room for its truck either way round. Docks are left out: the truck may stand outside
+function tooSmallFor(a) {
+  if (a.kind !== 'loading' || (a.how === 'hand' && !a.truck)) return false;
+  const cs = state.grid.cellSize, w = a.w * cs + 0.01, h = a.h * cs + 0.01, k = truckFor(a), l = TRUCK_LONG[k];
+  return !((w >= l && h >= TRUCK_WIDE) || (h >= l && w >= TRUCK_WIDE));
+}
+// does the middle line of a route go through an area without either end stopping there?
+function passesThrough(r, a) {
+  const reach = halfWidth(r) + 1, ends = [r.pts[0], r.pts[r.pts.length - 1]];
+  if (ends.some(([x, y]) => x >= a.x - reach && x <= a.x + a.w + reach && y >= a.y - reach && y <= a.y + a.h + reach)) return false;
+  return segsOf(r.pts).some(({ a: p, b: q }) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) * 2));
+    for (let i = 0; i <= n; i++) if (inArea(a, p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n)) return true;
+    return false;
+  });
+}
+// does a barrier or a wall lie between these two points?
+function partedBy(x0, y0, x1, y1, t, solid) {
+  const side = (ax, ay, bx, by, x, y) => Math.sign((bx - ax) * (y - ay) - (by - ay) * (x - ax));
+  for (const b of t.barriers) for (const { a, b: q } of segsOf(b.pts))
+    if (side(x0, y0, x1, y1, ...a) !== side(x0, y0, x1, y1, ...q) && side(...a, ...q, x0, y0) !== side(...a, ...q, x1, y1)) return true;
+  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2)), cols = state.grid.cols;
+  for (let i = 1; i < n; i++) { const x = Math.floor(x0 + (x1 - x0) * i / n), y = Math.floor(y0 + (y1 - y0) * i / n); if (onDrawingSquare(x, y) && solid[y * cols + x] === 2) return true; }
+  return false;
+}
+// places where people walk or stand right beside a route with nothing between. Where the walkway crosses is not beside
+function besideRoute(r, t, solid) {
+  const { cols, cellSize } = state.grid, under = new Set(routeSquares(r).map(String)), hw = halfWidth(r), near = Math.max(1, Math.round(0.5 / cellSize)) + 0.01, found = [];
+  const people = t.areas.filter(a => PEOPLE_ZONES[a.kind] && ['peopleonly', 'driver', 'muster', 'picking'].includes(a.kind) && !PEOPLE_ZONES[a.kind].includes(r.vehicle));
+  const walks = (x, y) => onDrawingSquare(x, y) && solid[y * cols + x] === 4;
+  const seen = new Set(), look = Math.ceil(near);
+  for (const key of under) {
+    const [x, y] = key.split(',').map(Number);
+    for (let dy = -look; dy <= look; dy++) for (let dx = -look; dx <= look; dx++) {
+      const a = x + dx, b = y + dy, k = a + ',' + b;
+      if (seen.has(k) || under.has(k) || !onDrawingSquare(a, b)) continue;
+      seen.add(k);
+      if (!walks(a, b) && !people.some(z => inArea(z, a, b))) continue;
+      const at = nearestRoute(a + 0.5, b + 0.5, [r]);
+      if (at.d > hw + near || at.t <= 0 || at.t >= 1) continue;
+      // a walkway that goes on under the route here is a crossing
+      const ox = Math.sign(at.x - a - 0.5), oy = Math.sign(at.y - b - 0.5);
+      let across = false;
+      if (walks(a, b)) for (let s = 1; s <= look + 1; s++) if ((under.has((a + ox * s) + ',' + b) && walks(a + ox * s, b)) || (under.has(a + ',' + (b + oy * s)) && walks(a, b + oy * s))) across = true;
+      if (across || partedBy(a + 0.5, b + 0.5, at.x, at.y, t, solid)) continue;
+      found.push([a, b]);
+    }
+  }
+  return patches(found).filter(p => p.length > 1 && Math.max(...[0, 1].map(i => Math.max(...p.map(c => c[i])) - Math.min(...p.map(c => c[i])) + 1)) * cellSize >= 1).flat();
+}
+// Can the driver walk from the truck to a safety zone without crossing vehicles or plant? Says what is in the way, or null.
+// Nothing is said when there is no way to walk there at all, as the drawing may be missing a door
+function driverWalk(a, zones, t, solid) {
+  const { cols, rows } = state.grid, frames = t.crossings.map(crossingFrame), risky = new Map();
+  for (const r of t.routes) for (const [x, y] of routeSquares(r)) if (!inArea(a, x, y) && !frames.some(f => inFrame(x + 0.5, y + 0.5, f, 0.5))) risky.set(x + ',' + y, quoted(r.name));
+  for (const z of t.areas) if (PLANT_ZONES.includes(z.kind)) for (const [x, y] of areaSquares(z)) if (!inArea(a, x, y)) risky.set(x + ',' + y, quoted(thingName('area', z)));
+  const bodies = new Set();
+  for (const o of itemsFor(null, false)) if (o.t.placement !== 'wall') for (const [dx, dy] of o.ro.cells) bodies.add((o.x + dx) + ',' + (o.y + dy));
+  const open = new Set();
+  for (const o of itemsFor(null, false)) if (o.t.placement === 'wall' && o.t.passage) for (const [dx, dy] of o.ro.cells) open.add((o.x + dx) + ',' + (o.y + dy));
+  const walk = careful => {
+    const queue = areaSquares(a), seen = new Uint8Array(cols * rows);
+    for (const [x, y] of queue) seen[y * cols + x] = 1;
+    for (const [x, y] of queue) {
+      if (zones.some(z => inArea(z, x, y))) return true;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const p = x + dx, q = y + dy, k = p + ',' + q;
+        if (!onDrawingSquare(p, q) || seen[q * cols + p] || bodies.has(k)) continue;
+        const v = solid[q * cols + p];
+        if (((v === 0 || v === 2) && !open.has(k)) || (careful && risky.has(k))) continue;
+        seen[q * cols + p] = 1; queue.push([p, q]);
+      }
+    }
+    return false;
+  };
+  if (walk(true) || !walk(false)) return null;
+  // the straight way over shows what they would cross
+  const z = zones[0], from = [a.x + a.w / 2, a.y + a.h / 2], to = [z.x + z.w / 2, z.y + z.h / 2], n = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) * 2), names = new Set(), cells = [];
+  for (let i = 0; i <= n; i++) { const c = [Math.floor(from[0] + (to[0] - from[0]) * i / n), Math.floor(from[1] + (to[1] - from[1]) * i / n)], k = String(c); if (risky.has(k)) { names.add(risky.get(k)); cells.push(c); } }
+  return { names: [...names], cells };
+}
+// the warnings that come from what each area is for. `add` is trafficIssues' own
+function zoneIssues(t, add, on, draw) {
+  const called = a => quoted(thingName('area', a)), ofKind = (...kinds) => t.areas.filter(a => kinds.includes(a.kind)), solid = solidCells();
+  for (const r of t.routes) {
+    const q = quoted(r.name), beside = isBig(r) ? besideRoute(r, t, solid) : [];
+    if (beside.length) add(2, 'beside:' + r.id, `People are right beside ${q} with nothing between.`, beside, draw('barrier', null, 'Draw a barrier'), 'Move the route or the people apart first. If you can’t, put a barrier there.');
+    const through = ofKind(...WORK_ZONES).filter(a => passesThrough(r, a));
+    if (through.length) add(3, 'workthrough:' + r.id, `${q} drives through ${someOf(through.map(called))} without stopping there.`, through.flatMap(a => on(r, a)), null, 'Send through traffic another way, so nobody passes while work is going on.');
+    const under = ofKind('crane').filter(a => on(r, a).length && passesThrough(r, a));
+    if (under.length) add(6, 'undercrane:' + r.id, `${q} goes under ${someOf(under.map(called))}. Keep vehicles out while it lifts.`, under.flatMap(a => on(r, a)));
+    const over = REACHING_UP.includes(r.vehicle) ? ofKind('overhead').filter(a => on(r, a).length) : [];
+    if (over.length) add(2, 'overhead:' + r.id, `${q} goes under ${someOf(over.map(a => called(a) + (a.clear ? ` (clear height: ${a.clear})` : '')))}. Check the height with the boom, mast, tray or load raised.`, over.flatMap(a => on(r, a)));
+    if (r.reverse) {
+      const { cols, cells } = state.grid, walked = on(r, { x: 0, y: 0, w: state.grid.cols, h: state.grid.rows }).filter(([x, y]) => cells[y * cols + x] === 4);
+      if (walked.length) add(1, 'backwalk:' + r.id, `Vehicles reverse along ${q} where people walk.`, walked, null, 'A driver reversing can’t see people behind. Move the walkway, or change the route so nobody has to reverse.');
+    }
+  }
+  const under = ofKind('crane').map(a => [a, areaSquares(a).filter(([x, y]) => state.grid.cells[y * state.grid.cols + x] === 4)]).filter(([, c]) => c.length);
+  if (under.length) add(6, 'walkcrane', `A green walkway goes under ${someOf(under.map(([a]) => called(a)))}. Keep people out while it lifts.`, under.flatMap(([, c]) => c));
+  const small = ofKind('loading').filter(tooSmallFor);
+  for (const a of small) add(2, 'small:' + a.id, `${called(a)} is too small for its truck (${truckSpace(truckFor(a, t))}, ${a.truck ? 'an example size' : 'an example size, from the longest on its routes'}).`, areaSquares(a), null, 'Allow room for the machine that loads it as well.');
+  const zones = ofKind('driver'), clear = zones.filter(z => !solidAreas(t).some(b => boxInside(z, b)));
+  if (clear.length) for (const a of t.areas.filter(isLoading)) {
+    const bad = driverWalk(a, clear, t, solid);
+    if (bad) add(2, 'walkto:' + a.id, `To get from ${called(a)} to a driver safety zone, a driver who has parked has to cross ${bad.names.length ? someOf(bad.names) : 'a vehicle route or plant area'} away from a crossing.`, bad.cells,
+      draw('area', 'driver', 'Draw a nearer driver safety zone'));
+  }
+  for (const a of ofKind('hotwork')) {
+    const by = ofKind(...SPARK_ZONES).filter(b => boxesMeet(a, b));
+    if (by.length) add(1, 'spark:' + a.id, `${called(a)} touches ${someOf(by.map(called))}. Keep sparks and flames away from fuel, gas and batteries.`, areaSquares(a));
+  }
+  // painted keep clear means exits, switchboards and extinguishers
+  const { cols, cells } = state.grid, keep = ([x, y]) => cells[y * cols + x] === 3;
+  const blocked = [...t.routes.map(r => [quoted(r.name), on(r, { x: 0, y: 0, w: cols, h: state.grid.rows }).filter(keep)]),
+    ...t.areas.filter(a => parked(a) || ['goods', 'staging', 'racking', 'building', 'solid', 'danger'].includes(a.kind)).map(a => [called(a), areaSquares(a).filter(keep)])].filter(([, c]) => c.length);
+  if (blocked.length) add(3, 'keepclear', `${someOf(blocked.map(([n]) => n))} ${blocked.length > 1 ? 'cover' : 'covers'} floor marked keep clear.`, blocked.flatMap(([, c]) => c));
+  for (const b of solidAreas(t)) {
+    const n = t.areas.filter(a => a !== b && !SOLID_KINDS.includes(a.kind) && boxInside(a, b)).length + t.routes.filter(r => r.pts.every(([x, y]) => inArea(b, x, y))).length;
+    if (n) add(0, 'inside:' + b.id, `Things are drawn inside ${called(b)}, which is solid. Draw a building you work in as walls with doorways.`, areaSquares(b));
+  }
+}
+
+// The planner is for organising the work first. The main list says whether the plan works: does it fit, can vehicles get
+// there, do routes and walkways clash. These are the safety notes: see 25d-safety.js
+const SAFETY_CHECKS = ['beside', 'overhead', 'undercrane', 'walkcrane', 'backwalk', 'reversing', 'walkto', 'spark', 'keepclear', 'nodriver', 'driverin', 'hump', 'nomuster', 'nopeopleentry', 'speed'];
+// hard rules: always in the main list. A site can write down its reason, but the line stays
+const HARD_RULES = ['sight', 'through', 'solid'];
+const isHard = i => HARD_RULES.includes(i.key.split(':')[0]);
+const isSafety = i => SAFETY_CHECKS.includes(i.key.split(':')[0]);
+const workIssues = () => trafficIssues().filter(i => !isSafety(i));
+
+/* ---------- accepted, with a reason ---------- */
+const markOf = i => { let h = 7; for (const c of i.text + JSON.stringify(i.cells)) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0; return (h >>> 0).toString(36); };
+const acceptedFor = (t, i) => t.accepted.find(a => a.key === i.key && a.mark === markOf(i));
+// what is still open: anything accepted comes back if the drawing changes there
+function trafficIssues(ev = ui.lastEval) { const t = trafficNow(), all = allTrafficIssues(ev); return t.accepted.length ? all.filter(i => isHard(i) || !acceptedFor(t, i)) : all; }
+function acceptedIssues(ev = ui.lastEval) { const t = trafficNow(); return t.accepted.length ? allTrafficIssues(ev).map(i => ({ ...i, by: acceptedFor(t, i) })).filter(i => i.by) : []; }
+function acceptIssue(key, why, who) {
+  const i = trafficIssues().find(q => q.key === key);
+  if (!i || !why.trim() || !who.trim()) return false;
+  pushUndo();
+  const t = trafficEdit();
+  t.accepted = t.accepted.filter(a => a.key !== key).slice(-(TRAFFIC_MAX.accepted - 1)).concat({ key, mark: markOf(i), why: why.trim().slice(0, 300), who: who.trim().slice(0, 80), when: planDate(new Date()) });
+  ui.traffic.accepting = ui.traffic.look = null;
+  refreshAll();
+  return true;
+}
+function reopenIssue(key) { pushUndo(); const t = trafficEdit(); t.accepted = t.accepted.filter(a => a.key !== key); refreshAll(); }
+
+/* ---------- what the planner has not looked at ---------- */
+function notChecked(t = trafficNow()) {
+  if (!trafficDrawn(t)) return [];
+  const out = [], loads = t.areas.filter(isLoading);
+  out.push('Blind corners and doorways: walk the site and look.');
+  if (loads.length) out.push('A parked truck hides its own far side. Check the driver can see both sides if it is loaded from both.');
+  if (loads.length && t.areas.some(a => a.kind === 'driver')) out.push('Whether the person loading can see the driver. A raised load or mast can hide them.');
+  if (loads.some(a => a.kind === 'dock')) out.push('Whether the truck fits at a dock.');
+  if (t.areas.some(a => a.kind === 'driver') && t.areas.some(isLoading)) out.push('How far drivers stand from the load.');
+  if (t.areas.some(a => [...SPARK_ZONES, 'hotwork', 'muster'].includes(a.kind))) out.push('How far fuel, dangerous goods, hot work, charging and the assembly area are from each other.');
+  if (t.areas.some(a => a.kind === 'overhead')) out.push('Whether any machine fits under an overhead hazard.');
+  if (t.routes.length) out.push('Whether vehicles can make the turns.');
+  return out;
+}
+// for the printed plan: what the site decided to live with
+const acceptedLines = (ev = ui.lastEval) => acceptedIssues(ev).map(i => `${i.text} Reason: ${i.by.why} (${i.by.who}, ${i.by.when})`);
+function acceptHtml(i) {
+  const by = isHard(i) && acceptedFor(trafficNow(), i);
+  if (by) return doneHtml({ ...i, by });
+  if (ui.traffic.accepting !== i.key) return `<button type="button" class="btn sm" data-accept="${esc(i.key)}" data-key="accept:${esc(i.key)}">${isHard(i) ? 'Give a reason…' : 'Accept…'}</button>`;
+  return `<form class="tpaccept" data-key-form="${esc(i.key)}"><label>Why it is accepted<textarea rows="2" maxlength="300" name="why" required></textarea></label><label>Who decided<input type="text" maxlength="80" name="who" required></label>
+    <div class="btnrow"><button type="submit" class="btn sm">Save</button><button type="button" class="btn sm" data-accept="">Cancel</button></div></form>`;
+}
+// what makes a plan safer, one click from being drawn
+const SAFETY_ADDS = [['crossing', '', 'Crossing'], ['barrier', '', 'Barrier'], ['area', 'driver', 'Driver safety zone'], ['area', 'peopleonly', 'People only area'], ['area', 'nogo', 'No go area'], ['area', 'muster', 'Assembly area'], ['sign', 'speed', 'Speed sign']];
+const doneHtml = i => `<p class="small">Accepted: ${esc(i.by.why)} (${esc(i.by.who)}, ${esc(i.by.when)})</p><button type="button" class="btn sm" data-reopen="${esc(i.key)}" data-key="reopen:${esc(i.key)}">Take the reason off</button>`;
+function acceptedHtml() {
+  const done = acceptedIssues().filter(i => !isHard(i)), open = k => (ui.traffic.open[k] ? 'open' : '');
+  return (done.length ? `<details class="tpfold" ${open('accepted')} data-fold="accepted"><summary>Accepted by your site <span class="tpcount">${done.length}</span></summary><div>${done.map(i =>
+      `<div class="tpdone"><p>${esc(i.text)}</p>${doneHtml(i)}</div>`).join('')}</div></details>` : '');
+}
+/* ===================== SAFETY =====================
+   One suggestion at a time, in the same place on every step of both views: just above Back and Next. It never covers the
+   floor or stops the work. It is dealt with in a click: do it, leave it for later, or say it is not needed.
+   What is left for later comes back on the last step. */
+const safety = { later: new Set(), all: false, step: '' };
+// which notes belong with which step of the traffic plan, so the one shown fits what is being done
+const SAFETY_STEPS = { 2: ['beside', 'backwalk', 'reversing', 'overhead', 'undercrane', 'walkcrane', 'hump'],
+  3: ['nodriver', 'driverin', 'walkto', 'spark', 'keepclear', 'nomuster'], 4: ['speed', 'nopeopleentry'] };
+// the layout's own notes. They wait until there is something on the floor
+function layoutNotes() {
+  const placed = state.instances.filter(i => i.placed), skip = state.settings.safeSkip || [];
+  if (placed.length < 3) return [];
+  const has = key => state.types.some(t => t.libraryKey === key), notes = [];
+  const add = key => () => { openLibrary(); selectLib(key); $('#libGrid .on')?.scrollIntoView({ block: 'center' }); };
+  if (!state.grid.cells.includes(3)) notes.push({ key: 'lay-clear', text: 'No floor is marked keep clear.', hint: 'Exits, switchboards and extinguishers need room in front.', fix: { label: 'Paint keep clear', run: () => { goStep(1); usePaint('cells', 3); } } });
+  if (!has('ext')) notes.push({ key: 'lay-ext', text: 'No fire extinguisher is on the plan.', hint: 'Add yours, so nothing ends up in front of it.', fix: { label: 'Add one', run: add('ext') } });
+  if (!has('firstaid')) notes.push({ key: 'lay-aid', text: 'No first aid kit is on the plan.', hint: 'Add it, so people can find it.', fix: { label: 'Add one', run: add('firstaid') } });
+  return notes.filter(n => !skip.includes(n.key));
+}
+// every note for the view that is open, the most useful now first: what is picked, then this step's, then the rest
+function safetyNotes() {
+  if (!trafficView()) return layoutNotes();
+  const kind = i => i.key.split(':')[0], sel = ui.traffic.sel, o = sel && selThing();
+  const rank = i => (sel && i.key.endsWith(':' + sel.id)) || (o && sel.kind === 'area' && isLoading(o) && kind(i) === 'nodriver') ? 0 : (SAFETY_STEPS[ui.tstep] || []).includes(kind(i)) ? 1 : 2;
+  return trafficIssues().filter(isSafety).map((i, n) => [rank(i), n, i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(q => q[2]);
+}
+function noteHtml(i, layout) {
+  const on = !layout && ui.traffic.look === i.key, k = esc(i.key), typing = !layout && ui.traffic.accepting === i.key;
+  return `<div class="snote${on ? ' on' : ''}">${layout || !i.cells.length ? `<p>${esc(i.text)}</p>` : `<button type="button" class="where" data-look="${k}" data-key="s:${k}" aria-pressed="${on}" title="Show where">${esc(i.text)}</button>`}
+    ${i.hint ? `<p class="small muted">${esc(i.hint)}</p>` : ''}${typing ? acceptHtml(i) : `<div class="sacts">${i.fix ? `<button type="button" class="btn sm on" data-do="${k}" data-key="do:${k}">${esc(i.fix.label)}</button>` : ''}` +
+    `${safety.all ? '' : `<button type="button" class="btn sm" data-later="${k}" data-key="later">Later</button>`}` +
+    `<button type="button" class="btn sm quiet" ${layout ? `data-skip="${k}"` : `data-accept="${k}"`} data-key="no:${k}">Not needed${layout ? '' : '…'}</button></div>`}</div>`;
+}
+function renderSafety() {
+  const box = $('#safeDock');
+  if (!state || !box) return;
+  const traffic = trafficView(), started = traffic ? trafficDrawn() : state.instances.filter(i => i.placed).length >= 3;
+  const show = started && !tut && !ui.preview;
+  box.classList.toggle('hidden', !show);
+  if (!show) return;
+  // the last step brings back what was left for later, once each time it is opened
+  const step = (traffic ? 't' : 'l') + viewStep();
+  if (step !== safety.step && viewStep() === 6) safety.later.clear();
+  safety.step = step;
+  const notes = safetyNotes(), now = notes.filter(i => !safety.later.has(i.key)), first = now[0];
+  const held = box.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+  const form = box.querySelector('form'), typed = form && form.dataset.keyForm === ui.traffic.accepting ? [form.elements.why.value, form.elements.who.value] : null;
+  const not = traffic ? notChecked() : [], n = notes.length;
+  const words = !n ? 'Nothing more to suggest from the drawing' : !first ? `${n} left for later` : n === 1 ? '1 suggestion' : `${n} suggestions`;
+  box.innerHTML = `<div class="shead">${icon('safety')}<b>Safety</b><span class="small muted" role="status">${words}</span>
+      <button type="button" class="btn sm quiet" data-all data-key="all" aria-expanded="${safety.all}">${safety.all ? 'Show less' : n > 1 || !first && n ? 'See all' : 'More'}</button></div>` +
+    (safety.all ? `<div class="sall">${notes.map(i => noteHtml(i, !traffic)).join('')}` +
+      (traffic ? `<h3>Add to the plan</h3><div class="tpadds">${SAFETY_ADDS.map(([tool, kind, name]) => `<button type="button" class="btn sm" data-add="${tool}" data-kind="${kind}" data-key="add:${tool}${kind}">${icon('plus')}${name}</button>`).join('')}</div>` : '') +
+      (not.length ? `<h3>Not checked by the planner</h3><ul class="small">${not.map(q => `<li>${esc(q)}</li>`).join('')}</ul>` : '') +
+      (!traffic && !n ? '<p class="small muted">Check on site as well: a drawing can’t show everything.</p>' : '') + '</div>'
+      : first ? noteHtml(first, !traffic) : '');
+  if (typed && box.querySelector('form')) { const f = box.querySelector('form').elements; f.why.value = typed[0]; f.who.value = typed[1]; }
+  if (held) (box.querySelector(`[data-key="${CSS.escape(held)}"]`) || box.querySelector('[data-key]'))?.focus({ preventScroll: true });
+}
+function wireSafety() {
+  $('#safeDock').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const d = b.dataset, find = k => safetyNotes().find(i => i.key === k);
+    if ('all' in d) { safety.all = !safety.all; return renderSafety(); }
+    if (d.do) { safety.all = false; const i = find(d.do); if (i) i.fix.run(); return renderSafety(); }
+    if (d.later) { safety.later.add(d.later); return renderSafety(); }
+    if (d.skip) { pushUndo(); state.settings.safeSkip = [...(state.settings.safeSkip || []), d.skip]; refreshAll(); return; }
+    if (d.add) {
+      safety.all = false;
+      if (ui.tstep === 1 || ui.tstep > 4) goTraffic(d.add === 'area' ? 3 : 2);
+      startTool(d.add, d.kind || undefined);
+      return renderSafety();
+    }
+    if ('accept' in d) { ui.traffic.accepting = d.accept || null; renderTraffic(); renderSafety(); $('#safeDock form textarea')?.focus(); return; }
+    if (d.look) lookAt(d.look);
+  });
+  $('#safeDock').addEventListener('submit', submitReason);
+}
+function submitReason(e) {
+  e.preventDefault();
+  const f = e.target, by = f.elements;
+  if (!acceptIssue(f.dataset.keyForm, by.why.value, by.who.value)) toast('Say why, and who decided.');
+}
 /* ===================== TRAFFIC PLAN: THE WRITTEN PLAN, THE CHECKLIST AND THE PRINTED PAGES =====================
    What is typed and ticked lives in state.traffic (info, fleet, people, answers). The data is in 24b. */
 
@@ -12297,7 +12783,7 @@ const DATE_FIELDS = ['date', 'review'];
 const PLAN_EXAMPLES = {
   signin: 'Stop at ___ and go no further.\nReport to ___ and sign in.\nOn your first visit, do the site induction.\nCall ___ before you drive to the loading area.\nSign out before you leave.',
   drivers: 'Follow the speed limit and the marked routes.\nSign in before you load or unload.\nWait in the waiting area until you are called.\nBefore loading: engine off, park brake on, keys with ___.\nStand in the driver safety zone while a machine loads or unloads your truck.\nDo not reverse without ___.\nPassengers, children and pets stay in the cab or off site: ___.',
-  loadrules: 'Load and unload only in the marked loading areas.\nCheck the ground and the load before you start.\nThe truck is braked and cannot roll before anyone goes near it.\nOnly the operator and ___ are in the area. Everyone else stays out.\nThe driver stays in the driver safety zone, where the operator can see them.\nNever lift a load over a person or an occupied cab.\nIf the operator cannot see, they stop until a spotter is there.\nCheck the load is secure before the truck leaves.',
+  loadrules: 'Load and unload only in the marked loading areas.\nCheck the ground and the load before you start.\nThe truck is braked and cannot roll before anyone goes near it.\nOnly the operator and ___ are in the area. Everyone else stays out.\nThe driver stays in the driver safety zone, where the operator can see them and they can see the load. Can’t see, can’t load.\nNever lift a load over a person or an occupied cab.\nIf the operator cannot see, they stop until a spotter is there.\nCheck the load is secure before the truck leaves.',
   plantrules: 'Only trained people with the right licence or ticket use mobile plant.\nKeys are kept ___.\nDo the pre-start check before use.\nGive way to people on foot. Stop if you lose sight of them.\nCarry loads low while travelling.\nSound the horn at doorways and blind corners.\nNo passengers unless the machine has a seat for them.\nPark in the marked area, forks or bucket down and key out.',
   cranerules: 'Only trained people with the right licence or ticket use cranes and sling loads.\nLifting gear is checked before use and is right for the load.\nKeep everyone else out of the lifting area.\nNever stand or walk under a raised load.\nOne person, ___, gives the signals.\nLook for overhead lines, pipes and lights before lifting or raising a boom.\nLower the load and secure the hook before leaving the crane.',
   warerules: 'The truck is held at the dock by ___ until loading is finished and the driver is told.\nDock doors are shut or guarded when no truck is there.\nWhile a forklift works in an aisle, people on foot stay out of it.\nRacks are loaded no heavier than the sign on them says.\nReport any damaged rack to ___ and stop using it.\nPick from the marked places and keep the aisles clear.\nCharge batteries only in the charging area.',
@@ -12462,6 +12948,7 @@ const CHECKLIST = [
   ['Loading and unloading', [
     ['bays', 'Is there a marked place for loading and unloading?', NSW],
     ['driverzone', 'Is there a driver safety zone marked for loading?', VIC],
+    ['seeload', 'Can drivers see their parked truck and load from the driver safety zone? Can’t see, can’t load.', GOOD],
     ['ground', 'Is each loading area flat, firm, well lit and clear of overhead lines?', NSW],
     ['braked', 'Is every vehicle braked and unable to move while it is loaded or unloaded?', NSW],
     ['waiting', 'Do drivers have somewhere to wait, away from the loading?', GOOD]]],
@@ -12515,7 +13002,7 @@ function checkAuto(t = trafficNow()) {
   onDrawing('entry', points('gatepeople'), 'Check it does not cross the vehicle way in.', 'people’s entry', 'people’s entries');
   onDrawing('signin', points('signin'), 'Check visitors and drivers are told to go there.', 'sign-in point');
   said('signin', 'signin', 'Check visitors and drivers are told.');
-  if (hasWalkCells()) yes('walkways', 'green walkways are painted on the drawing');
+  if (hasWalkCells()) hint('walkways', 'On the drawing: some green walkway is painted. Check it goes everywhere people walk.');
   onDrawing('barriers', t.barriers.length, 'Check everywhere people are close to vehicles.', 'barrier');
   if (t.routes.length && hasWalkCells()) {
     const frames = t.crossings.map(crossingFrame), bare = t.routes.reduce((n, r) => n + bareWalkways(r, frames).length, 0);
@@ -12538,6 +13025,11 @@ function checkAuto(t = trafficNow()) {
   said('racks', 'warerules', 'Check the racks themselves.');
   if (areas('driver').length) marked('driverzone', areas('driver').length, 'driver safety zone');
   else if (areas('loading', 'dock').length) no('driverzone', 'loading is marked with no driver safety zone');
+  if (areas('driver').length && areas('loading', 'dock').length) {
+    const views = sightLines(t), blind = views.filter(s => !s.ok).length;
+    if (blind) no('seeload', `the view of ${many(blind, 'loading area')} is blocked`);
+    else hint('seeload', 'On the drawing nothing blocks the view. Check on site, with a truck there.');
+  }
   onDrawing('waiting', areas('queue').length, 'Check it is away from the loading.', 'truck waiting area');
   onDrawing('plantareas', areas('plantwork', 'plantonly').length, 'Check every place plant works, and that others are kept out.', 'mobile plant area');
   onDrawing('lifting', areas('crane', 'lift').length, 'Check people are kept out while loads are raised.', 'crane or lifting area');
@@ -12880,21 +13372,31 @@ function drawingPages(all, o) {
   if (t.routes.length) f.table('Vehicle routes', ['Name', 'Vehicle', 'Width (example)', 'Direction'], [4, 3, 2, 2],
     t.routes.map(r => [r.name, VEHICLES[r.vehicle].name, `${fmtSize(r.width)} m`, (r.twoWay ? 'Two-way' : 'One-way') + (r.reverse ? ', reversing' : '')]));
   if (t.areas.length) f.table('Areas', ['Kind', 'Name', 'What', 'How', 'Who may enter', 'Hours', 'Note'], [4, 3, 3, 3, 3, 2, 4],
-    t.areas.map(a => [AREA_KINDS[a.kind].name, a.name || '', a.what || '', LOAD_WAYS[a.how] || '', a.who || '', a.hours || '', a.note || '']));
+    t.areas.map(a => [AREA_KINDS[a.kind].name, a.name || '', a.what || '', LOAD_WAYS[a.how] || '', a.who || '', a.hours || '', [a.clear && `Clear height: ${a.clear}`, a.note].filter(Boolean).join('. ')]));
 
-  const notes = issues.map((i, n) => ({ n: n + 1, text: i.text }));
-  if (!notes.length) notes.push({ n: 0, text: t.routes.length ? 'Nothing found by the planner. Check the plan on site as well.' : 'No vehicle routes are drawn.' });
+  const safety = issues.filter(isSafety), work = issues.length - safety.length;
+  const notes = issues.slice(0, work).map((i, n) => ({ n: n + 1, text: i.text }));
+  if (!notes.length) notes.push({ n: 0, text: t.routes.length ? 'Nothing found that stops the plan working. Check it on site as well.' : 'No vehicle routes are drawn.' });
   if (ev.isDraft && usableJobs().length) notes.push({ n: 0, text: 'Walking paths were not checked against the routes, because the layout has things to fix.' });
   f.need(90);
   f.label('Things to look at'); f.y += 38;
-  for (const note of notes) {
+  const list = note => {
     f.G.font = pageFont(20);
     const lines = wrapText(f.G, note.text, f.width - 44);
     f.need(lines.length * 28 + 8);
     if (note.n) { f.G.save(); f.G.translate(PM + 14, f.y + 14); f.G.scale(1.35, 1.35); issueMark(f.G, 0, 0, note.n); f.G.restore(); }
     for (const line of lines) { say(f.G, line, PM + (note.n ? 40 : 0), f.y + 14, 20); f.y += 28; }
     f.y += 8;
-  }
+  };
+  notes.forEach(list);
+  const more = (title, lines) => {
+    if (!lines.length) return;
+    f.need(90); f.y += 12; f.label(title); f.y += 38;
+    for (const text of lines) { f.G.font = pageFont(20); const w = wrapText(f.G, text, f.width); f.need(w.length * 28 + 8); for (const line of w) { say(f.G, line, PM, f.y + 14, 20); f.y += 28; } f.y += 8; }
+  };
+  if (safety.length) { f.need(90); f.y += 12; f.label('Safety'); f.y += 38; safety.forEach((i, n) => list({ n: work + n + 1, text: i.text })); }
+  more('Accepted by the site', acceptedLines(ev));
+  more('Not checked by the planner', notChecked(t));
 }
 
 /* ----- the written plan ----- */
@@ -12977,7 +13479,7 @@ function checklistPages(all) {
 
 /* ----- the driver's sheet: one page, no names of staff ----- */
 // what a driver needs to find, and the words put on it
-const DRIVER_AREAS = { loading: 'Load here', dock: 'Loading dock', queue: 'Wait here', driver: 'Drivers stand here', nogo: 'No go', lift: 'Lifting: keep out', peopleonly: 'People only', muster: 'Assembly point', parkheavy: 'Truck parking' };
+const DRIVER_AREAS = { building: 'Building', solid: 'Obstacle', loading: 'Load here', dock: 'Loading dock', queue: 'Wait here', driver: 'Drivers stand here', nogo: 'No go', lift: 'Lifting: keep out', peopleonly: 'People only', muster: 'Assembly point', parkheavy: 'Truck parking' };
 const DRIVER_POINTS = { gatein: 'Way in', gateout: 'Way out', gateboth: 'Way in and out', signin: 'Sign in' };
 function driverPages(all, o) {
   const t = trafficNow(), f = pageFlow(all, 'Driver’s sheet'), G = f.G, info = t.info;
@@ -13172,6 +13674,7 @@ const goViewStep = n => (trafficView() ? goTraffic(n) : goStep(n));
 function viewChanged() {
   document.body.classList.toggle('tview', trafficView());
   trafficStrip();
+  renderSafety();
   const on = trafficView(), n = viewStep(), names = on ? TRAFFIC_STEPS : STEPS;
   $$('#steps .step').forEach((b, k) => (b.querySelector('.sl').textContent = names[k].name));
   for (const [id, is] of [['#btnLayout', !on], ['#btnTraffic', on]]) { $(id).classList.toggle('on', is); $(id).setAttribute('aria-pressed', is); }
@@ -13194,7 +13697,7 @@ function goSaved() {
 // the figures above the floor, in the traffic view
 function trafficStrip() {
   if (!state || !trafficView()) return;
-  const t = trafficNow(), n = trafficIssues().length, b = $('#tmLook');
+  const t = trafficNow(), n = workIssues().length, b = $('#tmLook');
   $('#tmRoutes').textContent = t.routes.length;
   $('#tmAreas').textContent = t.areas.length;
   $('#tmSigns').textContent = t.signs.length;
@@ -13234,15 +13737,15 @@ function exampleSite() {
   const sign = (type, x, y, more) => ({ id: 'es' + ++n, type, x, y, ...more });
   s.traffic = cleanTraffic({
     routes: [
-      { id: 'er1', name: 'Trucks in and out', vehicle: 'semi', width: 9, twoWay: true, often: 6, pts: [[120, 58], [84, 58], [84, 20]] },
-      { id: 'er2', name: 'Forklift run', vehicle: 'forklift', width: 4.5, twoWay: true, often: 30, pts: [[34, 24], [64, 24], [68, 28], [68, 34]] }],
+      { id: 'er1', name: 'Trucks in and out', vehicle: 'rigid', width: 7, twoWay: true, often: 6, pts: [[120, 58], [84, 58], [84, 30]] },
+      { id: 'er2', name: 'Forklift run', vehicle: 'forklift', width: 4.5, twoWay: true, often: 30, pts: [[34, 24], [66, 24]] }],
     crossings: [], barriers: [{ id: 'eb1', pts: [[60, 48], [60, 70]] }],
     signs: [sign('gatein', 116, 48), sign('gateout', 116, 68), sign('gatepeople', 57, 78), sign('signin', 63, 74), sign('speed', 104, 67, { value: 10, unit: 'kmh' }),
-      sign('spotter', 96, 36), sign('radio', 100, 14), sign('spill', 14, 37), sign('light', 100, 42), sign('horn', 58, 32)],
-    areas: [area('loading', 'Goods in and out', 62, 30, 13, 12, { how: 'forklift', what: 'Pallets, parts and machines', who: 'Forklift driver and spotter' }), area('driver', '', 94, 24, 8, 8),
+      sign('spotter', 96, 36), sign('radio', 119, 18), sign('spill', 14, 37), sign('light', 100, 42), sign('horn', 58, 32)],
+    areas: [area('loading', 'Goods in and out', 62, 8, 28, 24, { how: 'forklift', what: 'Pallets, parts and machines', who: 'Forklift driver and spotter' }), area('driver', '', 94, 24, 8, 8), area('building', 'Store shed', 104, 20, 13, 16),
       area('crane', 'Overhead crane', 33, 8, 21, 11), area('bay', 'Service bays', 33, 29, 21, 9), area('peopleonly', 'Office', 10, 8, 18, 10), area('goods', 'Parts racks', 12, 28, 16, 8),
-      area('parkcar', 'Staff and visitor cars', 8, 56, 26, 18), area('parkplant', 'Mobile plant', 38, 56, 16, 18), area('turning', '', 76, 4, 18, 14), area('queue', '', 98, 70, 16, 8)],
-    fleet: [{ vehicle: 'semi', count: 6, when: 'Mornings' }, { vehicle: 'service', count: 8, when: 'All day' }, { vehicle: 'van', count: 10, when: 'All day' },
+      area('parkcar', 'Staff and visitor cars', 8, 56, 26, 18), area('parkplant', 'Mobile plant', 38, 56, 16, 18), area('turning', '', 94, 3, 22, 15), area('queue', '', 98, 70, 16, 8)],
+    fleet: [{ vehicle: 'rigid', count: 6, when: 'Mornings' }, { vehicle: 'service', count: 8, when: 'All day' }, { vehicle: 'van', count: 10, when: 'All day' },
       { vehicle: 'forklift', count: 2, when: 'All day' }, { vehicle: 'pickcarry', count: 1, when: 'When needed' }, { vehicle: 'loader', count: 2, when: 'In for service' }],
     info: { limit: '10 km/h', signin: PLAN_EXAMPLES.signin, drivers: PLAN_EXAMPLES.drivers }
   }, cols, rows);
@@ -13287,6 +13790,7 @@ async function loadExampleSite(make = exampleSite) {
   toast('Example loaded. It has a few things left to look at on purpose: try the buttons in the list.');
 }
 function wireViews() {
+  wireSafety();
   for (const [id, make] of [['#wtExample', exampleSite], ['#menuExampleSite', exampleSite], ['#wtWarehouse', exampleWarehouse], ['#menuWarehouse', exampleWarehouse]])
     $(id).onclick = () => { closeMenus(); closeModals(); loadExampleSite(make); };
   $('#tmLook').onclick = () => {

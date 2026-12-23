@@ -110,7 +110,7 @@ def start_workshop_site_example(t):
     p.wait_for_function("state.name==='Example workshop site'")
     got = p.evaluate("""()=>{const s=trafficNow(),again=trafficSaved(deserialize(JSON.parse(JSON.stringify(serialize()))));
       return [s.routes.length,s.areas.length,s.signs.length,ui.view,trafficKey(again)===trafficKey(trafficSaved()),!!s.info.drivers&&!!s.info.signin];}""")
-    t.same(got, [2, 10, 10, "traffic", True, True], "opens whole, in the traffic plan, and saves unchanged")
+    t.same(got, [2, 11, 10, "traffic", True, True], "opens whole, in the traffic plan, and saves unchanged")
     n = p.evaluate("trafficIssues().length")
     t.ok(2 <= n <= 6, f"a few things to look at, not a wall of them: {n}")
     p.click("#btnLayout")

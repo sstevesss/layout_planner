@@ -1,0 +1,196 @@
+/* What each kind of area allows, and the checks that come from it. Agreed by the foreman, lean and safety panel.
+   They point things out from the drawing. None of them shows that a site is safe, and no distance is ever made up. */
+// who a vehicle route may not go through, with the vehicles that belong there anyway
+const PEOPLE_ZONES = { peopleonly: [], driver: [], muster: [], nogo: [], testing: [], picking: ['picker', 'pallet', 'robot'], lift: ['crane', 'cranetruck', 'pickcarry', 'telehandler'] };
+// work happens here, so a route may end here but not pass through
+const WORK_ZONES = ['loading', 'dock', 'bay', 'charging', 'service', 'danger'];
+// plant works here: nobody walks through it to get to the driver safety zone
+const PLANT_ZONES = ['plantwork', 'plantonly', 'lift', 'testing'];
+// machines that can reach up, or carry high
+const REACHING_UP = ['cranetruck', 'lowloader', 'container', 'forklift', 'reach', 'picker', 'telehandler', 'ewp', 'crane', 'pickcarry', 'loader', 'excavator', 'dump'];
+const SPARK_ZONES = ['danger', 'service', 'charging'];
+const isPlant = r => !!VEHICLES[r.vehicle].plant, isBig = r => isPlant(r) || !!VEHICLES[r.vehicle].heavy;
+const boxesMeet = (a, b) => a.x <= b.x + b.w && b.x <= a.x + a.w && a.y <= b.y + b.h && b.y <= a.y + a.h;
+const boxInside = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
+
+// a loading area with no room for its truck either way round. Docks are left out: the truck may stand outside
+function tooSmallFor(a) {
+  if (a.kind !== 'loading' || (a.how === 'hand' && !a.truck)) return false;
+  const cs = state.grid.cellSize, w = a.w * cs + 0.01, h = a.h * cs + 0.01, k = truckFor(a), l = TRUCK_LONG[k];
+  return !((w >= l && h >= TRUCK_WIDE) || (h >= l && w >= TRUCK_WIDE));
+}
+// does the middle line of a route go through an area without either end stopping there?
+function passesThrough(r, a) {
+  const reach = halfWidth(r) + 1, ends = [r.pts[0], r.pts[r.pts.length - 1]];
+  if (ends.some(([x, y]) => x >= a.x - reach && x <= a.x + a.w + reach && y >= a.y - reach && y <= a.y + a.h + reach)) return false;
+  return segsOf(r.pts).some(({ a: p, b: q }) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) * 2));
+    for (let i = 0; i <= n; i++) if (inArea(a, p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n)) return true;
+    return false;
+  });
+}
+// does a barrier or a wall lie between these two points?
+function partedBy(x0, y0, x1, y1, t, solid) {
+  const side = (ax, ay, bx, by, x, y) => Math.sign((bx - ax) * (y - ay) - (by - ay) * (x - ax));
+  for (const b of t.barriers) for (const { a, b: q } of segsOf(b.pts))
+    if (side(x0, y0, x1, y1, ...a) !== side(x0, y0, x1, y1, ...q) && side(...a, ...q, x0, y0) !== side(...a, ...q, x1, y1)) return true;
+  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2)), cols = state.grid.cols;
+  for (let i = 1; i < n; i++) { const x = Math.floor(x0 + (x1 - x0) * i / n), y = Math.floor(y0 + (y1 - y0) * i / n); if (onDrawingSquare(x, y) && solid[y * cols + x] === 2) return true; }
+  return false;
+}
+// places where people walk or stand right beside a route with nothing between. Where the walkway crosses is not beside
+function besideRoute(r, t, solid) {
+  const { cols, cellSize } = state.grid, under = new Set(routeSquares(r).map(String)), hw = halfWidth(r), near = Math.max(1, Math.round(0.5 / cellSize)) + 0.01, found = [];
+  const people = t.areas.filter(a => PEOPLE_ZONES[a.kind] && ['peopleonly', 'driver', 'muster', 'picking'].includes(a.kind) && !PEOPLE_ZONES[a.kind].includes(r.vehicle));
+  const walks = (x, y) => onDrawingSquare(x, y) && solid[y * cols + x] === 4;
+  const seen = new Set(), look = Math.ceil(near);
+  for (const key of under) {
+    const [x, y] = key.split(',').map(Number);
+    for (let dy = -look; dy <= look; dy++) for (let dx = -look; dx <= look; dx++) {
+      const a = x + dx, b = y + dy, k = a + ',' + b;
+      if (seen.has(k) || under.has(k) || !onDrawingSquare(a, b)) continue;
+      seen.add(k);
+      if (!walks(a, b) && !people.some(z => inArea(z, a, b))) continue;
+      const at = nearestRoute(a + 0.5, b + 0.5, [r]);
+      if (at.d > hw + near || at.t <= 0 || at.t >= 1) continue;
+      // a walkway that goes on under the route here is a crossing
+      const ox = Math.sign(at.x - a - 0.5), oy = Math.sign(at.y - b - 0.5);
+      let across = false;
+      if (walks(a, b)) for (let s = 1; s <= look + 1; s++) if ((under.has((a + ox * s) + ',' + b) && walks(a + ox * s, b)) || (under.has(a + ',' + (b + oy * s)) && walks(a, b + oy * s))) across = true;
+      if (across || partedBy(a + 0.5, b + 0.5, at.x, at.y, t, solid)) continue;
+      found.push([a, b]);
+    }
+  }
+  return patches(found).filter(p => p.length > 1 && Math.max(...[0, 1].map(i => Math.max(...p.map(c => c[i])) - Math.min(...p.map(c => c[i])) + 1)) * cellSize >= 1).flat();
+}
+// Can the driver walk from the truck to a safety zone without crossing vehicles or plant? Says what is in the way, or null.
+// Nothing is said when there is no way to walk there at all, as the drawing may be missing a door
+function driverWalk(a, zones, t, solid) {
+  const { cols, rows } = state.grid, frames = t.crossings.map(crossingFrame), risky = new Map();
+  for (const r of t.routes) for (const [x, y] of routeSquares(r)) if (!inArea(a, x, y) && !frames.some(f => inFrame(x + 0.5, y + 0.5, f, 0.5))) risky.set(x + ',' + y, quoted(r.name));
+  for (const z of t.areas) if (PLANT_ZONES.includes(z.kind)) for (const [x, y] of areaSquares(z)) if (!inArea(a, x, y)) risky.set(x + ',' + y, quoted(thingName('area', z)));
+  const bodies = new Set();
+  for (const o of itemsFor(null, false)) if (o.t.placement !== 'wall') for (const [dx, dy] of o.ro.cells) bodies.add((o.x + dx) + ',' + (o.y + dy));
+  const open = new Set();
+  for (const o of itemsFor(null, false)) if (o.t.placement === 'wall' && o.t.passage) for (const [dx, dy] of o.ro.cells) open.add((o.x + dx) + ',' + (o.y + dy));
+  const walk = careful => {
+    const queue = areaSquares(a), seen = new Uint8Array(cols * rows);
+    for (const [x, y] of queue) seen[y * cols + x] = 1;
+    for (const [x, y] of queue) {
+      if (zones.some(z => inArea(z, x, y))) return true;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const p = x + dx, q = y + dy, k = p + ',' + q;
+        if (!onDrawingSquare(p, q) || seen[q * cols + p] || bodies.has(k)) continue;
+        const v = solid[q * cols + p];
+        if (((v === 0 || v === 2) && !open.has(k)) || (careful && risky.has(k))) continue;
+        seen[q * cols + p] = 1; queue.push([p, q]);
+      }
+    }
+    return false;
+  };
+  if (walk(true) || !walk(false)) return null;
+  // the straight way over shows what they would cross
+  const z = zones[0], from = [a.x + a.w / 2, a.y + a.h / 2], to = [z.x + z.w / 2, z.y + z.h / 2], n = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) * 2), names = new Set(), cells = [];
+  for (let i = 0; i <= n; i++) { const c = [Math.floor(from[0] + (to[0] - from[0]) * i / n), Math.floor(from[1] + (to[1] - from[1]) * i / n)], k = String(c); if (risky.has(k)) { names.add(risky.get(k)); cells.push(c); } }
+  return { names: [...names], cells };
+}
+// the warnings that come from what each area is for. `add` is trafficIssues' own
+function zoneIssues(t, add, on, draw) {
+  const called = a => quoted(thingName('area', a)), ofKind = (...kinds) => t.areas.filter(a => kinds.includes(a.kind)), solid = solidCells();
+  for (const r of t.routes) {
+    const q = quoted(r.name), beside = isBig(r) ? besideRoute(r, t, solid) : [];
+    if (beside.length) add(2, 'beside:' + r.id, `People are right beside ${q} with nothing between.`, beside, draw('barrier', null, 'Draw a barrier'), 'Move the route or the people apart first. If you can’t, put a barrier there.');
+    const through = ofKind(...WORK_ZONES).filter(a => passesThrough(r, a));
+    if (through.length) add(3, 'workthrough:' + r.id, `${q} drives through ${someOf(through.map(called))} without stopping there.`, through.flatMap(a => on(r, a)), null, 'Send through traffic another way, so nobody passes while work is going on.');
+    const under = ofKind('crane').filter(a => on(r, a).length && passesThrough(r, a));
+    if (under.length) add(6, 'undercrane:' + r.id, `${q} goes under ${someOf(under.map(called))}. Keep vehicles out while it lifts.`, under.flatMap(a => on(r, a)));
+    const over = REACHING_UP.includes(r.vehicle) ? ofKind('overhead').filter(a => on(r, a).length) : [];
+    if (over.length) add(2, 'overhead:' + r.id, `${q} goes under ${someOf(over.map(a => called(a) + (a.clear ? ` (clear height: ${a.clear})` : '')))}. Check the height with the boom, mast, tray or load raised.`, over.flatMap(a => on(r, a)));
+    if (r.reverse) {
+      const { cols, cells } = state.grid, walked = on(r, { x: 0, y: 0, w: state.grid.cols, h: state.grid.rows }).filter(([x, y]) => cells[y * cols + x] === 4);
+      if (walked.length) add(1, 'backwalk:' + r.id, `Vehicles reverse along ${q} where people walk.`, walked, null, 'A driver reversing can’t see people behind. Move the walkway, or change the route so nobody has to reverse.');
+    }
+  }
+  const under = ofKind('crane').map(a => [a, areaSquares(a).filter(([x, y]) => state.grid.cells[y * state.grid.cols + x] === 4)]).filter(([, c]) => c.length);
+  if (under.length) add(6, 'walkcrane', `A green walkway goes under ${someOf(under.map(([a]) => called(a)))}. Keep people out while it lifts.`, under.flatMap(([, c]) => c));
+  const small = ofKind('loading').filter(tooSmallFor);
+  for (const a of small) add(2, 'small:' + a.id, `${called(a)} is too small for its truck (${truckSpace(truckFor(a, t))}, ${a.truck ? 'an example size' : 'an example size, from the longest on its routes'}).`, areaSquares(a), null, 'Allow room for the machine that loads it as well.');
+  const zones = ofKind('driver'), clear = zones.filter(z => !solidAreas(t).some(b => boxInside(z, b)));
+  if (clear.length) for (const a of t.areas.filter(isLoading)) {
+    const bad = driverWalk(a, clear, t, solid);
+    if (bad) add(2, 'walkto:' + a.id, `To get from ${called(a)} to a driver safety zone, a driver who has parked has to cross ${bad.names.length ? someOf(bad.names) : 'a vehicle route or plant area'} away from a crossing.`, bad.cells,
+      draw('area', 'driver', 'Draw a nearer driver safety zone'));
+  }
+  for (const a of ofKind('hotwork')) {
+    const by = ofKind(...SPARK_ZONES).filter(b => boxesMeet(a, b));
+    if (by.length) add(1, 'spark:' + a.id, `${called(a)} touches ${someOf(by.map(called))}. Keep sparks and flames away from fuel, gas and batteries.`, areaSquares(a));
+  }
+  // painted keep clear means exits, switchboards and extinguishers
+  const { cols, cells } = state.grid, keep = ([x, y]) => cells[y * cols + x] === 3;
+  const blocked = [...t.routes.map(r => [quoted(r.name), on(r, { x: 0, y: 0, w: cols, h: state.grid.rows }).filter(keep)]),
+    ...t.areas.filter(a => parked(a) || ['goods', 'staging', 'racking', 'building', 'solid', 'danger'].includes(a.kind)).map(a => [called(a), areaSquares(a).filter(keep)])].filter(([, c]) => c.length);
+  if (blocked.length) add(3, 'keepclear', `${someOf(blocked.map(([n]) => n))} ${blocked.length > 1 ? 'cover' : 'covers'} floor marked keep clear.`, blocked.flatMap(([, c]) => c));
+  for (const b of solidAreas(t)) {
+    const n = t.areas.filter(a => a !== b && !SOLID_KINDS.includes(a.kind) && boxInside(a, b)).length + t.routes.filter(r => r.pts.every(([x, y]) => inArea(b, x, y))).length;
+    if (n) add(0, 'inside:' + b.id, `Things are drawn inside ${called(b)}, which is solid. Draw a building you work in as walls with doorways.`, areaSquares(b));
+  }
+}
+
+// The planner is for organising the work first. The main list says whether the plan works: does it fit, can vehicles get
+// there, do routes and walkways clash. These are the safety notes: see 25d-safety.js
+const SAFETY_CHECKS = ['beside', 'overhead', 'undercrane', 'walkcrane', 'backwalk', 'reversing', 'walkto', 'spark', 'keepclear', 'nodriver', 'driverin', 'hump', 'nomuster', 'nopeopleentry', 'speed'];
+// hard rules: always in the main list. A site can write down its reason, but the line stays
+const HARD_RULES = ['sight', 'through', 'solid'];
+const isHard = i => HARD_RULES.includes(i.key.split(':')[0]);
+const isSafety = i => SAFETY_CHECKS.includes(i.key.split(':')[0]);
+const workIssues = () => trafficIssues().filter(i => !isSafety(i));
+
+/* ---------- accepted, with a reason ---------- */
+const markOf = i => { let h = 7; for (const c of i.text + JSON.stringify(i.cells)) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0; return (h >>> 0).toString(36); };
+const acceptedFor = (t, i) => t.accepted.find(a => a.key === i.key && a.mark === markOf(i));
+// what is still open: anything accepted comes back if the drawing changes there
+function trafficIssues(ev = ui.lastEval) { const t = trafficNow(), all = allTrafficIssues(ev); return t.accepted.length ? all.filter(i => isHard(i) || !acceptedFor(t, i)) : all; }
+function acceptedIssues(ev = ui.lastEval) { const t = trafficNow(); return t.accepted.length ? allTrafficIssues(ev).map(i => ({ ...i, by: acceptedFor(t, i) })).filter(i => i.by) : []; }
+function acceptIssue(key, why, who) {
+  const i = trafficIssues().find(q => q.key === key);
+  if (!i || !why.trim() || !who.trim()) return false;
+  pushUndo();
+  const t = trafficEdit();
+  t.accepted = t.accepted.filter(a => a.key !== key).slice(-(TRAFFIC_MAX.accepted - 1)).concat({ key, mark: markOf(i), why: why.trim().slice(0, 300), who: who.trim().slice(0, 80), when: planDate(new Date()) });
+  ui.traffic.accepting = ui.traffic.look = null;
+  refreshAll();
+  return true;
+}
+function reopenIssue(key) { pushUndo(); const t = trafficEdit(); t.accepted = t.accepted.filter(a => a.key !== key); refreshAll(); }
+
+/* ---------- what the planner has not looked at ---------- */
+function notChecked(t = trafficNow()) {
+  if (!trafficDrawn(t)) return [];
+  const out = [], loads = t.areas.filter(isLoading);
+  out.push('Blind corners and doorways: walk the site and look.');
+  if (loads.length) out.push('A parked truck hides its own far side. Check the driver can see both sides if it is loaded from both.');
+  if (loads.length && t.areas.some(a => a.kind === 'driver')) out.push('Whether the person loading can see the driver. A raised load or mast can hide them.');
+  if (loads.some(a => a.kind === 'dock')) out.push('Whether the truck fits at a dock.');
+  if (t.areas.some(a => a.kind === 'driver') && t.areas.some(isLoading)) out.push('How far drivers stand from the load.');
+  if (t.areas.some(a => [...SPARK_ZONES, 'hotwork', 'muster'].includes(a.kind))) out.push('How far fuel, dangerous goods, hot work, charging and the assembly area are from each other.');
+  if (t.areas.some(a => a.kind === 'overhead')) out.push('Whether any machine fits under an overhead hazard.');
+  if (t.routes.length) out.push('Whether vehicles can make the turns.');
+  return out;
+}
+// for the printed plan: what the site decided to live with
+const acceptedLines = (ev = ui.lastEval) => acceptedIssues(ev).map(i => `${i.text} Reason: ${i.by.why} (${i.by.who}, ${i.by.when})`);
+function acceptHtml(i) {
+  const by = isHard(i) && acceptedFor(trafficNow(), i);
+  if (by) return doneHtml({ ...i, by });
+  if (ui.traffic.accepting !== i.key) return `<button type="button" class="btn sm" data-accept="${esc(i.key)}" data-key="accept:${esc(i.key)}">${isHard(i) ? 'Give a reason…' : 'Accept…'}</button>`;
+  return `<form class="tpaccept" data-key-form="${esc(i.key)}"><label>Why it is accepted<textarea rows="2" maxlength="300" name="why" required></textarea></label><label>Who decided<input type="text" maxlength="80" name="who" required></label>
+    <div class="btnrow"><button type="submit" class="btn sm">Save</button><button type="button" class="btn sm" data-accept="">Cancel</button></div></form>`;
+}
+// what makes a plan safer, one click from being drawn
+const SAFETY_ADDS = [['crossing', '', 'Crossing'], ['barrier', '', 'Barrier'], ['area', 'driver', 'Driver safety zone'], ['area', 'peopleonly', 'People only area'], ['area', 'nogo', 'No go area'], ['area', 'muster', 'Assembly area'], ['sign', 'speed', 'Speed sign']];
+const doneHtml = i => `<p class="small">Accepted: ${esc(i.by.why)} (${esc(i.by.who)}, ${esc(i.by.when)})</p><button type="button" class="btn sm" data-reopen="${esc(i.key)}" data-key="reopen:${esc(i.key)}">Take the reason off</button>`;
+function acceptedHtml() {
+  const done = acceptedIssues().filter(i => !isHard(i)), open = k => (ui.traffic.open[k] ? 'open' : '');
+  return (done.length ? `<details class="tpfold" ${open('accepted')} data-fold="accepted"><summary>Accepted by your site <span class="tpcount">${done.length}</span></summary><div>${done.map(i =>
+      `<div class="tpdone"><p>${esc(i.text)}</p>${doneHtml(i)}</div>`).join('')}</div></details>` : '');
+}

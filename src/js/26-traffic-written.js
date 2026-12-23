@@ -21,7 +21,7 @@ const DATE_FIELDS = ['date', 'review'];
 const PLAN_EXAMPLES = {
   signin: 'Stop at ___ and go no further.\nReport to ___ and sign in.\nOn your first visit, do the site induction.\nCall ___ before you drive to the loading area.\nSign out before you leave.',
   drivers: 'Follow the speed limit and the marked routes.\nSign in before you load or unload.\nWait in the waiting area until you are called.\nBefore loading: engine off, park brake on, keys with ___.\nStand in the driver safety zone while a machine loads or unloads your truck.\nDo not reverse without ___.\nPassengers, children and pets stay in the cab or off site: ___.',
-  loadrules: 'Load and unload only in the marked loading areas.\nCheck the ground and the load before you start.\nThe truck is braked and cannot roll before anyone goes near it.\nOnly the operator and ___ are in the area. Everyone else stays out.\nThe driver stays in the driver safety zone, where the operator can see them.\nNever lift a load over a person or an occupied cab.\nIf the operator cannot see, they stop until a spotter is there.\nCheck the load is secure before the truck leaves.',
+  loadrules: 'Load and unload only in the marked loading areas.\nCheck the ground and the load before you start.\nThe truck is braked and cannot roll before anyone goes near it.\nOnly the operator and ___ are in the area. Everyone else stays out.\nThe driver stays in the driver safety zone, where the operator can see them and they can see the load. Can’t see, can’t load.\nNever lift a load over a person or an occupied cab.\nIf the operator cannot see, they stop until a spotter is there.\nCheck the load is secure before the truck leaves.',
   plantrules: 'Only trained people with the right licence or ticket use mobile plant.\nKeys are kept ___.\nDo the pre-start check before use.\nGive way to people on foot. Stop if you lose sight of them.\nCarry loads low while travelling.\nSound the horn at doorways and blind corners.\nNo passengers unless the machine has a seat for them.\nPark in the marked area, forks or bucket down and key out.',
   cranerules: 'Only trained people with the right licence or ticket use cranes and sling loads.\nLifting gear is checked before use and is right for the load.\nKeep everyone else out of the lifting area.\nNever stand or walk under a raised load.\nOne person, ___, gives the signals.\nLook for overhead lines, pipes and lights before lifting or raising a boom.\nLower the load and secure the hook before leaving the crane.',
   warerules: 'The truck is held at the dock by ___ until loading is finished and the driver is told.\nDock doors are shut or guarded when no truck is there.\nWhile a forklift works in an aisle, people on foot stay out of it.\nRacks are loaded no heavier than the sign on them says.\nReport any damaged rack to ___ and stop using it.\nPick from the marked places and keep the aisles clear.\nCharge batteries only in the charging area.',
@@ -186,6 +186,7 @@ const CHECKLIST = [
   ['Loading and unloading', [
     ['bays', 'Is there a marked place for loading and unloading?', NSW],
     ['driverzone', 'Is there a driver safety zone marked for loading?', VIC],
+    ['seeload', 'Can drivers see their parked truck and load from the driver safety zone? Can’t see, can’t load.', GOOD],
     ['ground', 'Is each loading area flat, firm, well lit and clear of overhead lines?', NSW],
     ['braked', 'Is every vehicle braked and unable to move while it is loaded or unloaded?', NSW],
     ['waiting', 'Do drivers have somewhere to wait, away from the loading?', GOOD]]],
@@ -239,7 +240,7 @@ function checkAuto(t = trafficNow()) {
   onDrawing('entry', points('gatepeople'), 'Check it does not cross the vehicle way in.', 'people’s entry', 'people’s entries');
   onDrawing('signin', points('signin'), 'Check visitors and drivers are told to go there.', 'sign-in point');
   said('signin', 'signin', 'Check visitors and drivers are told.');
-  if (hasWalkCells()) yes('walkways', 'green walkways are painted on the drawing');
+  if (hasWalkCells()) hint('walkways', 'On the drawing: some green walkway is painted. Check it goes everywhere people walk.');
   onDrawing('barriers', t.barriers.length, 'Check everywhere people are close to vehicles.', 'barrier');
   if (t.routes.length && hasWalkCells()) {
     const frames = t.crossings.map(crossingFrame), bare = t.routes.reduce((n, r) => n + bareWalkways(r, frames).length, 0);
@@ -262,6 +263,11 @@ function checkAuto(t = trafficNow()) {
   said('racks', 'warerules', 'Check the racks themselves.');
   if (areas('driver').length) marked('driverzone', areas('driver').length, 'driver safety zone');
   else if (areas('loading', 'dock').length) no('driverzone', 'loading is marked with no driver safety zone');
+  if (areas('driver').length && areas('loading', 'dock').length) {
+    const views = sightLines(t), blind = views.filter(s => !s.ok).length;
+    if (blind) no('seeload', `the view of ${many(blind, 'loading area')} is blocked`);
+    else hint('seeload', 'On the drawing nothing blocks the view. Check on site, with a truck there.');
+  }
   onDrawing('waiting', areas('queue').length, 'Check it is away from the loading.', 'truck waiting area');
   onDrawing('plantareas', areas('plantwork', 'plantonly').length, 'Check every place plant works, and that others are kept out.', 'mobile plant area');
   onDrawing('lifting', areas('crane', 'lift').length, 'Check people are kept out while loads are raised.', 'crane or lifting area');
@@ -604,21 +610,31 @@ function drawingPages(all, o) {
   if (t.routes.length) f.table('Vehicle routes', ['Name', 'Vehicle', 'Width (example)', 'Direction'], [4, 3, 2, 2],
     t.routes.map(r => [r.name, VEHICLES[r.vehicle].name, `${fmtSize(r.width)} m`, (r.twoWay ? 'Two-way' : 'One-way') + (r.reverse ? ', reversing' : '')]));
   if (t.areas.length) f.table('Areas', ['Kind', 'Name', 'What', 'How', 'Who may enter', 'Hours', 'Note'], [4, 3, 3, 3, 3, 2, 4],
-    t.areas.map(a => [AREA_KINDS[a.kind].name, a.name || '', a.what || '', LOAD_WAYS[a.how] || '', a.who || '', a.hours || '', a.note || '']));
+    t.areas.map(a => [AREA_KINDS[a.kind].name, a.name || '', a.what || '', LOAD_WAYS[a.how] || '', a.who || '', a.hours || '', [a.clear && `Clear height: ${a.clear}`, a.note].filter(Boolean).join('. ')]));
 
-  const notes = issues.map((i, n) => ({ n: n + 1, text: i.text }));
-  if (!notes.length) notes.push({ n: 0, text: t.routes.length ? 'Nothing found by the planner. Check the plan on site as well.' : 'No vehicle routes are drawn.' });
+  const safety = issues.filter(isSafety), work = issues.length - safety.length;
+  const notes = issues.slice(0, work).map((i, n) => ({ n: n + 1, text: i.text }));
+  if (!notes.length) notes.push({ n: 0, text: t.routes.length ? 'Nothing found that stops the plan working. Check it on site as well.' : 'No vehicle routes are drawn.' });
   if (ev.isDraft && usableJobs().length) notes.push({ n: 0, text: 'Walking paths were not checked against the routes, because the layout has things to fix.' });
   f.need(90);
   f.label('Things to look at'); f.y += 38;
-  for (const note of notes) {
+  const list = note => {
     f.G.font = pageFont(20);
     const lines = wrapText(f.G, note.text, f.width - 44);
     f.need(lines.length * 28 + 8);
     if (note.n) { f.G.save(); f.G.translate(PM + 14, f.y + 14); f.G.scale(1.35, 1.35); issueMark(f.G, 0, 0, note.n); f.G.restore(); }
     for (const line of lines) { say(f.G, line, PM + (note.n ? 40 : 0), f.y + 14, 20); f.y += 28; }
     f.y += 8;
-  }
+  };
+  notes.forEach(list);
+  const more = (title, lines) => {
+    if (!lines.length) return;
+    f.need(90); f.y += 12; f.label(title); f.y += 38;
+    for (const text of lines) { f.G.font = pageFont(20); const w = wrapText(f.G, text, f.width); f.need(w.length * 28 + 8); for (const line of w) { say(f.G, line, PM, f.y + 14, 20); f.y += 28; } f.y += 8; }
+  };
+  if (safety.length) { f.need(90); f.y += 12; f.label('Safety'); f.y += 38; safety.forEach((i, n) => list({ n: work + n + 1, text: i.text })); }
+  more('Accepted by the site', acceptedLines(ev));
+  more('Not checked by the planner', notChecked(t));
 }
 
 /* ----- the written plan ----- */
@@ -701,7 +717,7 @@ function checklistPages(all) {
 
 /* ----- the driver's sheet: one page, no names of staff ----- */
 // what a driver needs to find, and the words put on it
-const DRIVER_AREAS = { loading: 'Load here', dock: 'Loading dock', queue: 'Wait here', driver: 'Drivers stand here', nogo: 'No go', lift: 'Lifting: keep out', peopleonly: 'People only', muster: 'Assembly point', parkheavy: 'Truck parking' };
+const DRIVER_AREAS = { building: 'Building', solid: 'Obstacle', loading: 'Load here', dock: 'Loading dock', queue: 'Wait here', driver: 'Drivers stand here', nogo: 'No go', lift: 'Lifting: keep out', peopleonly: 'People only', muster: 'Assembly point', parkheavy: 'Truck parking' };
 const DRIVER_POINTS = { gatein: 'Way in', gateout: 'Way out', gateboth: 'Way in and out', signin: 'Sign in' };
 function driverPages(all, o) {
   const t = trafficNow(), f = pageFlow(all, 'Driver’s sheet'), G = f.G, info = t.info;

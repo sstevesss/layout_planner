@@ -124,7 +124,7 @@ function buildPBase(posMap) {
   const rules = (state.rules || []).filter(r => tIdx.has(r.a) && tIdx.has(r.b) && +r.dist >= 0)
     .map(r => ({ a: tIdx.get(r.a), b: tIdx.get(r.b), kind: r.kind === 'apart' ? 'apart' : 'near', d: +r.dist / state.grid.cellSize }));
   const g = state.grid;
-  return { cols: g.cols, rows: g.rows, cells: g.cells, zones: g.zones, types, instances, jobs, rules, ids, zoneCount: state.zones.length,
+  return { cols: g.cols, rows: g.rows, cells: solidCells(), zones: g.zones, types, instances, jobs, rules, ids, zoneCount: state.zones.length,
     walk: { k: walkK(), diag: !!state.settings.diagonal, level: walkLevel() } };
 }
 function buildP(posMap) {
@@ -136,7 +136,7 @@ function buildP(posMap) {
   } finally {
     state.jobs = saved;
   }
-  P.baseCells = state.grid.cells.slice();
+  P.baseCells = solidCells().slice();
   P.cells = P.cells.slice();
   P.openOwner = new Int32Array(P.cells.length).fill(-1);
   P.aliases = {};

@@ -2,6 +2,12 @@
 
 Based on reading v8.1 and running it in a browser on 22 December 2026.
 
+## What it is for
+
+Organising and planning operations: where things go, how work flows, and how vehicles and goods get in, around and out. That comes first in what is built and in what the screen shows.
+
+Safety is an add-on that is always there but easy to deal with. A strip above Back and Next, on every step of both views, shows one suggestion at a time: do it, leave it for later (the last step brings it back), or say it is not needed. It suits the step and whatever is picked. Three hard rules stay in the main list even when a site gives its reason: can’t see, can’t load; routes through areas for people; routes into buildings. People matters, such as training records and inductions, would be an add-on too, and are not planned yet.
+
 ## Where it is now
 
 The planner already does the hard part. You draw a floor, add objects, describe jobs, and it suggests layouts with less walking or more open space. In the workshop example it cut walking from 526 m to between 121 and 138 m per shift, in about a second. The before-and-after sheet is good enough to show people today.
@@ -197,8 +203,49 @@ Each fault gets a test that fails on the version before. Then repeat the try-out
 
 The plan is a planning aid. It says so, and does not claim to meet any law.
 
-### Phase 2e: The whole site in one view
-Last, once 2d is in use. One drawing holds the workshop inside and the yard outside, shown as layout, traffic or both. Pick one area, such as the yard or a single bay, to work on it alone with the rest dimmed.
+#### What each area does, agreed by a panel, 23 December 2026
+Three agents (workshop foreman, lean manufacturing specialist, health, safety and environment specialist) answered blind, then again after reading each other. Their views are judgement, not a source.
+
+The owner's rule for driver safety zones: the driver stays there while someone else loads the parked truck, and must be able to see it. It is a property of where the zone goes. The planner does not ask who loads.
+
+Built:
+- [x] Buildings and obstacles are solid in both views
+- [x] The view of a parked truck shows while a driver safety zone is being placed or moved. Walls and tall things inside the loading area count too, and an area too small for its truck is flagged
+- [x] People beside plant with no barrier or wall between; routes that pass through work areas; tall machines under overhead hazards; reversing where people walk; loading areas no longer count as somewhere for a truck to turn
+- [x] A driver's walk to the safety zone that crosses vehicles away from a crossing
+- [x] Hot work, kept from touching fuel, dangerous goods and charging; routes and goods over floor marked keep clear
+- [x] "Accept" with a reason and a name. It is printed, and comes back if the drawing changes there
+- [x] A list of what the planner has not checked
+
+The main list says whether the plan works. Safety suggestions are in the strip.
+
+Later, for the safety add-on, after 2e:
+- [ ] Blind corners, crossings and doorways, using a distance the site types
+- [ ] A distance the site types between dangerous goods, fuel, hot work, charging and assembly
+- [ ] Not agreed: which other areas and points to add (waste oil, break room, tagged-out machines, drains, first aid, eyewash)
+
+All three would block: a safety score, a green tick, any built-in distance, and "add a crossing" offered where a walkway runs along a route.
+
+### Phase 2e: A site with places inside it
+The owner's idea, 23 December 2026. Two levels that work the same way. The **site** has buildings, yards and other places, with people, machines and vehicles moving between and around them. Zoom in on a **place** and it has a layout and traffic of its own. Layout owns objects, traffic owns routes, at both levels.
+
+How it would work:
+- Mark a building or yard on the site, then open it (double-click, or "Open"). The site's name stays at the top as the way back.
+- Each place has its own floor with its own square size, so a yard can use 1 m squares and a workshop 0.25 m or 0.5 m.
+- Doors and gates join the levels. A door is one thing, shown on both. A route that reaches it on the site carries on inside.
+- The site shows a small, faded picture of what is inside each place. Inside, the edge shows what is just outside each door.
+- Moving or turning a building on the site leaves its inside as it was.
+- Layout, Traffic, the safety strip and printing work the same at both levels. Printing can be the site, one place, or all of it.
+- Two levels only: no places inside places.
+- A project made before this opens as it is, as a single place. It can be put into a site later.
+
+Order of work:
+- [ ] Saving: a site that holds places, with old projects opening unchanged
+- [ ] Open a place and come back, with its picture on the site
+- [ ] Doors and gates shared by both levels
+- [ ] Routes and walking that carry on through a door, with trips counted across both
+- [ ] Example: a site with a yard, a workshop and a warehouse
+- [ ] Print the site and its places together
 
 ### Phase 3: Make it easy to use (partly done with the new look: fixed toolbar, one help guide, plainer words, named controls, small screens)
 - Replace the floating box with one fixed toolbar and a selection panel that never covers the floor (8, 9).

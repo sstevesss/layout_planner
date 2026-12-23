@@ -141,7 +141,7 @@ def traffic_things_to_look_at_come_and_go(t):
 
     # a walkway across the route, then the button that adds the crossing
     p.evaluate("()=>{for(let y=2;y<30;y++)for(let x=20;x<22;x++)state.grid.cells[y*state.grid.cols+x]=4;enterTraffic();refreshAll();}")
-    said = "‘Goods in’ crosses or runs along a green walkway with no crossing there."
+    said = "‘Goods in’ crosses a green walkway with no crossing there."
     t.same(texts(p), [said], "over a walkway")
     p.click("#tpLook button[data-fix]")
     t.same([texts(p), len(plan(p)["crossings"])], [[], 1], "Add a crossing here puts it right")
@@ -151,11 +151,7 @@ def traffic_things_to_look_at_come_and_go(t):
     t.same(texts(p), [said], "and Undo takes it away")
     # running along a walkway needs a long one
     p.evaluate("()=>{for(let x=4;x<38;x++)state.grid.cells[20*state.grid.cols+x]=4;refreshAll();}")
-    for _ in range(4):
-        if p.locator("#tpLook button[data-fix]").count():
-            p.locator("#tpLook button[data-fix]").first.click()
-            settle(p)
-    t.same(texts(p), [], "along a walkway too")
+    t.same([texts(p), p.locator("#tpLook button[data-fix]").count()], [["‘Goods in’ runs along a green walkway."], 0], "along a walkway: no crossing is offered")
     p.evaluate("()=>{state.grid.cells.forEach((v,k)=>{if(v===4)state.grid.cells[k]=1;});state.traffic.crossings=[];refreshAll();}")
 
     route(p, [[30, 10], [30, 28]], 2, "Vans", vehicle="van")
@@ -168,7 +164,7 @@ def traffic_things_to_look_at_come_and_go(t):
     # a route ending on another is a meeting too
     p.evaluate("()=>{state.traffic.signs=state.traffic.signs.filter(s=>s.type!=='stop'&&s.type!=='giveway');state.traffic.routes[1].pts=[[30,10],[30,20]];refreshAll();}")
     t.same(texts(p), [said], "a T junction")
-    t.ok("safe" not in p.inner_text("#trafficPanel").lower() and "complian" not in p.inner_text("#trafficPanel").lower(), "never says safe or compliant")
+    t.ok(not re.search(r"\bsafe\b", p.inner_text("#trafficPanel").lower()) and "complian" not in p.inner_text("#trafficPanel").lower(), "never says safe or compliant")
     before = p.evaluate("[errorsOf(checkLayout()).length,checkLayout().length,$('#warnBtn').textContent]")
     p.evaluate("()=>{delete state.traffic;refreshAll();}")
     settle(p)
@@ -420,7 +416,7 @@ def traffic_undo_save_reload_and_damage(t):
         if damaged is bad:
             r = got["routes"]
             t.same([len(r), r[0]["name"], r[0]["vehicle"], r[0]["width"], r[0]["pts"]], [1, "Route", "other", 3, [[0, 3], [44, 3]]], "damaged route")
-            t.same([got["crossings"][0]["width"], got["signs"][0]["value"], got["signs"][0]["unit"], len(got["signs"]), len(got["info"]["notes"]), "barriers" in got], [2, 99, "mph", 1, 1000, False], "damaged values")
+            t.same([got["crossings"][0]["width"], got["signs"][0]["value"], got["signs"][0]["unit"], len(got["signs"]), len(got["info"]["notes"]), "barriers" in got], [2, 99, "kmh", 1, 1000, False], "damaged values")
         else:
             t.same(got, None, f"damaged plan {damaged!r} is ignored")
     many = {"routes": [{"pts": [[i % 40, j % 2] for i in range(500) for j in (0,)]} for _ in range(100)], "signs": [{"type": "stop", "x": 1, "y": 1}] * 1000}

@@ -49,6 +49,7 @@ const goViewStep = n => (trafficView() ? goTraffic(n) : goStep(n));
 function viewChanged() {
   document.body.classList.toggle('tview', trafficView());
   trafficStrip();
+  renderSafety();
   const on = trafficView(), n = viewStep(), names = on ? TRAFFIC_STEPS : STEPS;
   $$('#steps .step').forEach((b, k) => (b.querySelector('.sl').textContent = names[k].name));
   for (const [id, is] of [['#btnLayout', !on], ['#btnTraffic', on]]) { $(id).classList.toggle('on', is); $(id).setAttribute('aria-pressed', is); }
@@ -71,7 +72,7 @@ function goSaved() {
 // the figures above the floor, in the traffic view
 function trafficStrip() {
   if (!state || !trafficView()) return;
-  const t = trafficNow(), n = trafficIssues().length, b = $('#tmLook');
+  const t = trafficNow(), n = workIssues().length, b = $('#tmLook');
   $('#tmRoutes').textContent = t.routes.length;
   $('#tmAreas').textContent = t.areas.length;
   $('#tmSigns').textContent = t.signs.length;
@@ -111,15 +112,15 @@ function exampleSite() {
   const sign = (type, x, y, more) => ({ id: 'es' + ++n, type, x, y, ...more });
   s.traffic = cleanTraffic({
     routes: [
-      { id: 'er1', name: 'Trucks in and out', vehicle: 'semi', width: 9, twoWay: true, often: 6, pts: [[120, 58], [84, 58], [84, 20]] },
-      { id: 'er2', name: 'Forklift run', vehicle: 'forklift', width: 4.5, twoWay: true, often: 30, pts: [[34, 24], [64, 24], [68, 28], [68, 34]] }],
+      { id: 'er1', name: 'Trucks in and out', vehicle: 'rigid', width: 7, twoWay: true, often: 6, pts: [[120, 58], [84, 58], [84, 30]] },
+      { id: 'er2', name: 'Forklift run', vehicle: 'forklift', width: 4.5, twoWay: true, often: 30, pts: [[34, 24], [66, 24]] }],
     crossings: [], barriers: [{ id: 'eb1', pts: [[60, 48], [60, 70]] }],
     signs: [sign('gatein', 116, 48), sign('gateout', 116, 68), sign('gatepeople', 57, 78), sign('signin', 63, 74), sign('speed', 104, 67, { value: 10, unit: 'kmh' }),
-      sign('spotter', 96, 36), sign('radio', 100, 14), sign('spill', 14, 37), sign('light', 100, 42), sign('horn', 58, 32)],
-    areas: [area('loading', 'Goods in and out', 62, 30, 13, 12, { how: 'forklift', what: 'Pallets, parts and machines', who: 'Forklift driver and spotter' }), area('driver', '', 94, 24, 8, 8),
+      sign('spotter', 96, 36), sign('radio', 119, 18), sign('spill', 14, 37), sign('light', 100, 42), sign('horn', 58, 32)],
+    areas: [area('loading', 'Goods in and out', 62, 8, 28, 24, { how: 'forklift', what: 'Pallets, parts and machines', who: 'Forklift driver and spotter' }), area('driver', '', 94, 24, 8, 8), area('building', 'Store shed', 104, 20, 13, 16),
       area('crane', 'Overhead crane', 33, 8, 21, 11), area('bay', 'Service bays', 33, 29, 21, 9), area('peopleonly', 'Office', 10, 8, 18, 10), area('goods', 'Parts racks', 12, 28, 16, 8),
-      area('parkcar', 'Staff and visitor cars', 8, 56, 26, 18), area('parkplant', 'Mobile plant', 38, 56, 16, 18), area('turning', '', 76, 4, 18, 14), area('queue', '', 98, 70, 16, 8)],
-    fleet: [{ vehicle: 'semi', count: 6, when: 'Mornings' }, { vehicle: 'service', count: 8, when: 'All day' }, { vehicle: 'van', count: 10, when: 'All day' },
+      area('parkcar', 'Staff and visitor cars', 8, 56, 26, 18), area('parkplant', 'Mobile plant', 38, 56, 16, 18), area('turning', '', 94, 3, 22, 15), area('queue', '', 98, 70, 16, 8)],
+    fleet: [{ vehicle: 'rigid', count: 6, when: 'Mornings' }, { vehicle: 'service', count: 8, when: 'All day' }, { vehicle: 'van', count: 10, when: 'All day' },
       { vehicle: 'forklift', count: 2, when: 'All day' }, { vehicle: 'pickcarry', count: 1, when: 'When needed' }, { vehicle: 'loader', count: 2, when: 'In for service' }],
     info: { limit: '10 km/h', signin: PLAN_EXAMPLES.signin, drivers: PLAN_EXAMPLES.drivers }
   }, cols, rows);
@@ -164,6 +165,7 @@ async function loadExampleSite(make = exampleSite) {
   toast('Example loaded. It has a few things left to look at on purpose: try the buttons in the list.');
 }
 function wireViews() {
+  wireSafety();
   for (const [id, make] of [['#wtExample', exampleSite], ['#menuExampleSite', exampleSite], ['#wtWarehouse', exampleWarehouse], ['#menuWarehouse', exampleWarehouse]])
     $(id).onclick = () => { closeMenus(); closeModals(); loadExampleSite(make); };
   $('#tmLook').onclick = () => {
