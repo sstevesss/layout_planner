@@ -4,6 +4,8 @@ const LIBRARY = [
   { key: 'rack', name: 'Racking', color: '#e07a5f', w: 3, d: 1, op: 1, wall: true, desc: 'Back sits flush against a wall. Accessed from the front.' },
   { key: 'shelf', name: 'Shelving', color: '#81b29a', w: 1.5, d: 0.5, op: 1, wall: true, desc: 'Back against a wall, accessed from the front.' },
   { key: 'cab', name: 'Tool cabinet', color: '#9b72cf', w: 1, d: 0.5, op: 1, wall: true, desc: 'Back against a wall, drawers open to the front.' },
+  { key: 'cupboard', name: 'Cupboard', color: '#a68a64', w: 1, d: 0.5, op: 1, wall: true, also: 'storage locker cabinet', desc: 'Back against a wall, opened from the front.' },
+  { key: 'table', name: 'Table', color: '#c9ada7', w: 2, d: 1, op: 0, also: 'desk trestle meeting lunch', desc: 'Usable from any free side.' },
   { key: 'bin', name: 'Waste bin', color: '#8d7b68', w: 0.5, d: 0.5, op: 0, desc: 'Usable from any free side.' },
   { key: 'spill', name: 'Spill kit', color: '#dc2626', w: 0.5, d: 0.5, op: 0, desc: 'Usable from any free side. Add a placement rule (Advanced) to keep it near the chemicals.' },
   { key: 'firstaid', name: 'First aid kit', color: '#15803d', w: 0.5, d: 0.2, op: 1, wall: true, desc: 'On the wall, with 1 m kept clear in front.' },
@@ -44,7 +46,7 @@ const LIBRARY = [
 ];
 // how the library is listed; anything not named here goes under Other
 const LIB_GROUPS = [
-  ['Benches and storage', ['bench', 'rack', 'shelf', 'cab', 'chest', 'timber', 'pallet', 'partscage']],
+  ['Benches and storage', ['bench', 'table', 'rack', 'shelf', 'cab', 'cupboard', 'chest', 'timber', 'pallet', 'partscage']],
   ['Machines', ['tablesaw', 'bandsaw', 'drill', 'lathe', 'mitre', 'planer', 'extractor', 'compressor', 'grinder', 'press', 'weld', 'washer', 'charger']],
   ['Vehicles and lifting', ['servicebay', 'ute', 'truck', 'machine', 'forklift', 'hoist', 'jib', 'gantry']],
   ['Warehouse', ['palletrack', 'packbench', 'conveyor', 'rollcage', 'wrapper']],
@@ -124,8 +126,15 @@ function filterLib() {
   });
   $$('#libGrid .libgroup').forEach(h => h.classList.toggle('hidden', !shown.some(k => libGroup(LIBRARY.find(p => p.key === k)) === h.dataset.g)));
   $('#libNone').classList.toggle('hidden', !!shown.length);
+  renderLibBuilding();
   $('#libAdd').disabled = $('#libCustom').disabled = !shown.length;
   return shown;
+}
+// the one whose own name starts with what was typed, or else the first shown; what is chosen stays if nothing is typed
+function bestInLib(shown) {
+  const typed = $('#libSearch').value.trim().toLowerCase();
+  if (!typed) return shown.includes(libSel.key) ? libSel.key : shown[0];
+  return shown.find(k => LIBRARY.find(p => p.key === k).name.toLowerCase().startsWith(typed)) || (shown.includes(libSel.key) ? libSel.key : shown[0]);
 }
 function selectLib(k) {
   libSel = LIBRARY.find(p => p.key === k);
@@ -161,6 +170,7 @@ function addFromLibrary() {
   $('#libAdded').classList.toggle('good', !waits || inWall);
   $('#libClose').textContent = 'Done';
   $('#libName').value = uniqueName(libSel.name); $('#libQty').value = 1;
+  offerStorey(t);
 }
 function placeInWall(typeId) {
   startPlacing(typeId);
@@ -214,8 +224,8 @@ function wireV5() {
   $('#addGoods').onclick = () => openLibrary({ group: 'Goods in and out' });
   $('#btnAddDoor').onclick = () => openLibrary({ group: 'Doors and windows', from: 'floor' });
   $('#btnAddWindow').onclick = () => { openLibrary({ group: 'Doors and windows', from: 'floor' }); selectLib('window'); };
-  $('#libSearch').oninput = () => { const shown = filterLib(); if (shown.length && !shown.includes(libSel.key)) selectLib(shown[0]); $('#libGrid').scrollTop = 0; };
-  $('#libSearch').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const shown = filterLib(); if (shown.length) { selectLib(shown[0]); $('#libQty').focus(); } } };
+  $('#libSearch').oninput = () => { const shown = filterLib(); const best = bestInLib(shown); if (best && best !== libSel.key) selectLib(best); $('#libGrid').scrollTop = 0; };
+  $('#libSearch').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const shown = filterLib(); if (shown.length) { selectLib(bestInLib(shown)); $('#libQty').focus(); } } };
   $('#placeWaiting').onclick = () => { lastStarterMessage = ''; $('#btnPlaceAll').click(); };
   $('#libAdd').onclick = addFromLibrary;
   $('#libCustom').onclick = () => { const t = libFromForm(); if (!t) return; closeModals(); openEditor(t, true); };

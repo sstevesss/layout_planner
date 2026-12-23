@@ -16,6 +16,7 @@ function ringOf(cells, k) {
 }
 // for the search only: a layout someone drew with things closer together is still measured as it is
 function addGaps(P) {
+  keepIndoors(P);
   addGoodsPull(P);
   if (!gapsOn()) return;
   const k = walkK(), cs = state.grid.cellSize;
@@ -99,6 +100,15 @@ function cutOff(map) {
   return out;
 }
 
+// The button above the floor must not say everything fits when a bay can't be driven to, today or in an option
+function sayNoWayIn() {
+  const cut = cutOff(ui.preview ? ui.preview.map : null), b = $('#warnBtn');
+  if (!cut || !cut.length || b.classList.contains('warnOn')) return;
+  b.innerHTML = `${icon('info')}Fits · no way to drive to ${cut.length}`;
+  if (!ui.preview) b.dataset.opens = 'review';
+}
+const noWayIn = () => (cutOff(null) || []).map(i => ({ ids: [i.id], severity: 'warning', text: `There is no clear way to drive to ${nameOf(i)} from a door.` }));
+
 /* ---------- what an option says about itself ---------- */
 // pairs one after the other in a job with nothing to walk between them
 function noWalkPairs(map) {
@@ -106,30 +116,73 @@ function noWalkPairs(map) {
   (ev?.jobs || []).forEach((_, k) => (jobLegs(ev, k) || []).forEach(l => { if (l.m < 0.05 && l.a !== l.b) out.add([l.a, l.b].sort().join(' and ')); }));
   return [...out];
 }
+// goods spaces a long way from any door they could come through: [name, metres]
+function goodsFar(map, over = 5) {
+  const items = itemsFor(map || null, false), mid = o => [o.x + o.ro.w / 2, o.y + o.ro.h / 2], doors = items.filter(o => bigDoor(o.t)).map(mid), cs = state.grid.cellSize;
+  if (!doors.length) return [];
+  return items.filter(o => GOODS.includes(o.t.libraryKey)).map(o => [nameOf(o.it), Math.max(0, Math.min(...doors.map(d => Math.hypot(d[0] - mid(o)[0], d[1] - mid(o)[1]))) - Math.max(o.ro.w, o.ro.h) / 2) * cs]).filter(x => x[1] > over);
+}
 function believeLines(r, R, map) {
   const lines = [], cut = cutOff(map), pairs = R.goal === 'space' ? [] : noWalkPairs(map);
   if (cut && cut.length) lines.push(`<span class="amber">No way to drive to ${esc(andList(cut.map(nameOf)))} from a door</span>`);
+  for (const [name, m] of goodsFar(map)) lines.push(`<span class="amber">${esc(name)} is ${fmtM(m)} m from the nearest roller door, and that way is not counted</span>`);
   if (pairs.length) lines.push(`<span class="muted">Counts no walking between ${esc(pairs[0])}${pairs.length > 1 ? `, and ${pairs.length - 1} other pair${pairs.length > 2 ? 's' : ''}` : ''}: they are used from the same spot</span>`);
   return lines;
 }
-const cutOffCount = (r, ids) => (cutOff(Object.fromEntries(ids.flatMap((id, k) => (r.PL[k] ? [[id, { x: r.X[k], y: r.Y[k], r: r.R[k] }]] : [])))) || []).length;
+// one run of the small-move search in the background: then(results), or then([]) if it can't
+function fewRun(P, words, then, fail) {
+  const done = res => { stopWorker(); then(res.results); };
+  const inline = () => setTimeout(() => { try { done(few().search(P, null)); } catch (e) { fail(e.message); } }, 0);
+  $('#optRun').classList.remove('hidden'); $('#btnOptimise').disabled = true; $('#optBar').style.width = '100%'; $('#optMsg').textContent = words;
+  let w = null;
+  try { w = new Worker(URL.createObjectURL(new Blob([workerSource()], { type: 'text/javascript' }))); } catch (e) { w = null; }
+  if (!w) { ui.worker = { terminate() {} }; return inline(); }
+  ui.worker = w;
+  w.onmessage = e => { if (e.data.type === 'done') done(e.data.res); else if (e.data.type === 'error') fail(e.data.message); };
+  w.onerror = ev => { ev.preventDefault(); w.terminate(); inline(); };
+  w.postMessage({ few: P });
+}
+// "Anything" must not lose to moving a few things. So the few-moves search is run from the layout there is now, and again from
+// the best that was found, and the best of all of them is what is offered
+function tidyUp(P, res, { ids, goal, baseline, again, params }, show, fail) {
+  const lambda = params.lambda, clean = r => errorsOf(checkLayout(optionMap(r, ids))).length === 0 && noWorse(r, goal, baseline);
+  const now = prepareSearch(buildP(), true), same = now.ids.length === ids.length && now.ids.every((id, k) => id === ids[k]);
+  now.params = { ...params, limit: 5, ms: 3000, goal };
+  addGaps(now);
+  now.gapHome = true;
+  const finish = small => {
+    const best = bestOf([...res.results, ...small, ...again], goal, ids, lambda);
+    const from = { ...P, instances: P.instances.map((it, i) => ({ ...it, x: best[0].X[i], y: best[0].Y[i], r: best[0].R[i], placed: !!best[0].PL[i] })), params: { ...params, limit: 4, ms: 3000, goal }, gapHome: true };
+    fewRun(from, 'Tidying up the best one…', more => show({ ...res, results: bestOf([...best, ...more.filter(clean)], goal, ids, lambda) }), fail);
+  };
+  if (!same || !state.instances.some(i => i.placed)) return finish([]);
+  fewRun(now, 'Trying small changes to what you have…', list => finish(list.filter(clean)), fail);
+}
+const optionMap = (r, ids) => Object.fromEntries(ids.flatMap((id, k) => (r.PL[k] ? [[id, { x: r.X[k], y: r.Y[k], r: r.R[k] }]] : [])));
+const cutOffCount = (r, ids) => (cutOff(optionMap(r, ids)) || []).length;
 // options with everything reachable come first. With a goal they came from several searches, so then by that; otherwise in the search's own order
-function bestOf(list, goal, ids) {
-  const score = r => (goal === 'space' ? -r.space.largest.area : goal ? r.cost : 0), seen = new Set();
-  return list.map((r, i) => ({ r, i, n: cutOffCount(r, ids), s: score(r) })).sort((a, b) => a.n - b.n || a.s - b.s || a.i - b.i).map(x => x.r)
-    .filter(r => { const key = [r.X, r.Y, r.R].map(a => Array.from(a).join()).join('|'); return !seen.has(key) && seen.add(key); }).slice(0, goal ? 3 : undefined);
+// how far the goods spaces are from a door they could come through, in metres, all together
+const goodsWay = (r, ids) => goodsFar(optionMap(r, ids), 0).reduce((s, x) => s + x[1], 0);
+function bestOf(all, goal, ids, lambda = 0) {
+  // moving goods in to the racking only takes that walk out of the count, so options that do it are left out when others don't
+  const way = all.map(r => goodsWay(r, ids)), near = Math.min(...way) + 2, list = all.filter((r, i) => way[i] <= near);
+  const score = r => (goal === 'space' ? -r.space.largest.area : goal === 'balanced' ? r.cost + lambda * ((r.space.exposed || 0) - r.space.largest.area) : r.cost), seen = new Set();
+  return list.map((r, i) => ({ r, i, n: cutOffCount(r, ids), b: (r.broken || 0) + (r.outside || 0), s: score(r) })).sort((a, b) => a.n - b.n || a.b - b.b || a.s - b.s || a.i - b.i).map(x => x.r)
+    .filter(r => { const key = [r.X, r.Y, r.R].map(a => Array.from(a).join()).join('|'); return !seen.has(key) && seen.add(key); }).slice(0, 3);
 }
 function assumedNote(R) {
-  if (R.few) return '';
+  if (R.few) return R.gaps ? `<div class="small muted" id="assumed" style="margin-top:6px">What it moves has ${fmtM(walkK() * state.grid.cellSize)} m round it. The rest stays as close together as it is now.</div>` : '';
   const gap = `${fmtM(walkK() * state.grid.cellSize)} m`;
-  const said = R.gaps ? `These leave ${gap} round everything people work at or drive in.` : R.gapsDropped ? `${R.gapsDropped === 'full' ? `There was no room to leave ${gap} round everything` : `Leaving ${gap} round everything gave nothing better than you have now`}, so some things are closer together.` : '';
+  const said = R.gaps ? `These leave ${gap} round everything they move that people work at or drive in. What stays put keeps the room it has now.` : R.gapsDropped ? `${R.gapsDropped === 'full' ? `There was no room to leave ${gap} round everything` : `Leaving ${gap} round everything gave nothing better than you have now`}, so some things are closer together.` : '';
+  const walls = state.instances.some(i => i.placed) && walledRooms() ? ' What is inside walls stays in the same room.' : '';
   const few = state.instances.filter(i => i.placed && !i.pinned).length > 2 ? ' These move a lot at once. <button type="button" class="link" id="tryFew">Try moving 2 things</button>' : '';
-  return said || few ? `<div class="small muted" id="assumed" style="margin-top:6px">${said}${few}</div>` : '';
+  const costs = R.list.map(r => r.cost), first = R.goal === 'walk' && Math.min(...costs) < costs[0] - 1e-6 ? ' Options with a way in for everything come before shorter walking.' : '';
+  return said || few || first || walls ? `<div class="small muted" id="assumed" style="margin-top:6px">${said}${walls}${first}${few}</div>` : '';
 }
 function renderGapChoice() {
   renderGoodsHint();
   const on = +state.settings.aisle > 0;
-  $('#gapRow').classList.toggle('hidden', !!ui.mayMove || !on);
+  $('#gapRow').classList.toggle('hidden', !on);
   $('#keepGaps').checked = state.settings.gaps !== false;
   $('#gapSays').textContent = `Leave ${fmtM(walkK() * state.grid.cellSize)} m round what people work at or drive in`;
 }

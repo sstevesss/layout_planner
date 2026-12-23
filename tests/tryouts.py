@@ -100,7 +100,7 @@ BAYS = """()=>{const [d]=add('roller',4,0.5,1,'rd'),b=nearestWall(typeOf(d),28,5
   refreshAll();evalNow();goStep(5);if(dlgOpen())dlgDone(false);}"""
 # the least clear distance, in squares, from any bench or bay to anything else on the floor
 CLOSEST = """k=>{const map=resultMap(k),its=itemsFor(map,false).filter(o=>o.t.placement!=='wall');let least=99;
-  for(const a of its)if(wantsGap(a.t))for(const b of its)if(a!==b)for(const [x,y] of a.ro.cells)for(const [u,v] of b.ro.cells)
+  for(const a of its)if(wantsGap(a.t))for(const b of its)if(a!==b&&![a,b].every(o=>o.it.placed&&o.x===o.it.x&&o.y===o.it.y))for(const [x,y] of a.ro.cells)for(const [u,v] of b.ro.cells)
     least=Math.min(least,Math.max(Math.abs(a.x+x-b.x-u),Math.abs(a.y+y-b.y-v))-1);return least;}"""
 
 
@@ -116,7 +116,7 @@ def tryouts_suggestions_leave_room(t):
     p.evaluate(BAYS)
     search(p)
     gaps = p.evaluate("ui.results.list.map((_,k)=>(%s)(k))" % CLOSEST)
-    t.ok(gaps and min(gaps) >= 2, f"every option leaves 1 m (2 squares) round benches and bays: {gaps}")
+    t.ok(gaps and min(gaps) >= 2, f"every option leaves 1 m (2 squares) round the benches and bays it moves: {gaps}")
     cut = p.evaluate("ui.results.list.map((_,k)=>cutOff(resultMap(k)).length)")
     t.same(cut, sorted(cut), "the ones you can drive to come first")
     said = p.inner_text("#results")
@@ -124,7 +124,6 @@ def tryouts_suggestions_leave_room(t):
     t.ok("100%" not in said, "no walking at all is not called a 100% saving")
     p.click("#tryFew")
     t.same(p.evaluate("ui.mayMove"), 2, "one click looks for a small change")
-    t.ok(not p.is_visible("#gapRow"), "which leaves everything else where it is")
     t.same(p.errors, [], "no errors")
 
 
@@ -182,4 +181,116 @@ def tryouts_goods_near_a_door(t):
     t.same(p.evaluate("""ui.results.list.map((_,k)=>{const its=itemsFor(resultMap(k),false),d=its.find(o=>o.t.id==='rd');
       const way=new Set(wayIn(d.ro).map(([x,y])=>(d.x+x)+','+(d.y+y)));return its.filter(o=>o!==d&&o.ro.cells.some(([x,y])=>way.has((o.x+x)+','+(o.y+y)))).length;})"""), [0] * len(after), "nothing is put in front of the door")
     t.ok("not met" not in p.inner_text("#results"), "the pull is not reported as a rule")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def tryouts_anything_beats_two_things(t):
+    """Two newcomers found "Anything" worse than "At most 2 things", and different each time."""
+    p = t.page()
+    p.evaluate(FLOOR % "12,8")
+    p.evaluate("""()=>{const [d]=add('roller',2.5,0.5,1,'rd');const b=nearestWall(typeOf(d),12,19,0);Object.assign(d,{x:b.x,y:b.y,r:b.r,placed:true,pinned:true});
+      add('goodsin',2,2,1,'gi');add('goodsout',2,2,1,'go');add('rack',2,1,2,'rk');add('bench',2,1,1,'wb');add('lathe',1.5,0.5,1,'pr');add('drill',0.5,0.5,1,'dr');
+      state.instances.filter(i=>!i.placed).forEach(i=>smartPlace(i.id));
+      state.jobs=[{id:'a',name:'Brackets',color:'#2563eb',freq:20,steps:['gi','rk','pr','wb','go']},{id:'b',name:'Shafts',color:'#dc2626',freq:12,steps:['gi','dr','wb','go']}];
+      refreshAll();evalNow();goStep(5);if(dlgOpen())dlgDone(false);}""")
+    walk = "Math.min(...ui.results.list.map(r=>r.cost))*state.grid.cellSize"
+    p.evaluate("ui.mayMove=2")
+    search(p)
+    two = p.evaluate("ui.results.list.length?%s:1e9" % walk)
+    p.evaluate("ui.mayMove=0")
+    search(p)
+    first = p.evaluate(walk)
+    lead = p.evaluate("ui.results.list[0].cost*state.grid.cellSize")
+    search(p)
+    second = p.evaluate("ui.results.list[0].cost*state.grid.cellSize")
+    t.ok(first <= two + 0.01, f"anything {first:.0f} m, two things {two:.0f} m")
+    t.ok(second <= lead + 0.01, f"pressed again: {lead:.0f} m, then {second:.0f} m")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def tryouts_draw_whats_outside(t):
+    """A newcomer drew the hall first and could not put it on a site."""
+    p = t.page()
+    p.evaluate(FLOOR % "15,9")
+    p.evaluate("""()=>{add('roller',4,0.5,1,'rd');const [d]=state.instances,b=nearestWall(typeOf(d),14,20,0);Object.assign(d,{x:b.x,y:b.y,r:b.r,placed:true,pinned:true});
+      add('table',2,1,1,'tb');smartPlace(state.instances[1].id);refreshAll();goStep(1);pushUndo();state.instances[1].x+=1;refreshAll();}""")
+    spots = "JSON.stringify(state.instances.map(i=>[i.id,i.x,i.y,i.r,i.placed]))"
+    was = p.evaluate(spots)
+    p.click("#btnOutside")
+    p.fill("#bdL", "10")
+    p.click("#bdOk")
+    t.ok("bigger" in p.inner_text("#bdWarn"), "a site smaller than the floor is refused")
+    p.fill("#bdL", "60")
+    p.fill("#bdName", "Community hall")
+    p.click("#bdOk")
+    t.same(p.evaluate("[!!site.at, trafficNow().areas.map(a=>[a.kind,a.name]), allSiteDoors().length, state.instances.length]"),
+           [False, [["building", "Community hall"]], 1, 0], "the floor is a building on the site, with its door")
+    t.ok(p.evaluate("listProjects().some(q=>/copy/.test(q.name))"), "a copy of the project before is kept")
+    saved = p.evaluate("JSON.stringify(serializeProject())")
+    p.evaluate("s=>showState(deserialize(JSON.parse(s)),true)", saved)
+    t.ok(p.is_hidden("#btnOutside"), "not offered twice")
+    p.evaluate("()=>{const a=trafficNow().areas[0];goFloor({area:a.id,storey:placeOf(a.id).storeys[0].id});}")
+    t.same(p.evaluate(spots), was, "everything inside is as it was, saved and opened again")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def tryouts_undo_after_outside(t):
+    p = t.page()
+    p.evaluate(FLOOR % "10,8")
+    p.evaluate("()=>{add('table',2,1,1,'tb');smartPlace(state.instances[0].id);refreshAll();pushUndo();state.instances[0].x+=1;refreshAll();window.x0=state.instances[0].x;drawOutside(60,40,'');undo();}")
+    t.same(p.evaluate("[!!site.at, state.instances[0].x - x0]"), [True, -1], "a step from before goes back inside the building")
+    p.evaluate("redo()")
+    t.same(p.evaluate("[!!site.at, state.instances[0].x - x0]"), [True, 0], "and redo")
+
+
+@check
+def tryouts_add_a_building_from_layout(t):
+    p = t.page()
+    p.evaluate(FLOOR % "50,40")
+    p.evaluate("goStep(2);openLibrary()")
+    p.fill("#libSearch", "shed")
+    t.ok(p.is_visible("#libBuilding"), "searching for a shed says how to add a building")
+    p.click("#libBuildingAdd")
+    p.fill("#bdStoreys", "2")
+    p.click("#bdOk")
+    t.same(p.evaluate("[trafficNow().areas[0].kind, state.places[0].storeys.map(s=>s.name)]"), ["building", ["Ground", "Level 1"]], "a two-storey building")
+    box, body = p.locator("#tpOpen").bounding_box(), p.locator("#trafficPanel .pbody").bounding_box()
+    t.ok(box["y"] + box["height"] < body["y"] + body["height"], "Open this place is in view")
+    p.evaluate("askBuilding('add')")
+    p.fill("#bdL", "90")
+    p.click("#bdOk")
+    t.ok("no clear space" in p.inner_text("#bdWarn"), "one that does not fit is explained")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def tryouts_indoors_stays_indoors(t):
+    """A supervisor painted a shed in a yard, and better layouts put the bays out in the yard."""
+    p = t.page()
+    p.evaluate(FLOOR % "10,10")
+    p.evaluate("""()=>{const s=blankState();s.grid=makeRectArea(40,30,.5,2,false);const g=s.grid;for(let y=10;y<=40;y++)for(let x=10;x<=48;x++)if(y==10||y==40||x==10||x==48)g.cells[y*g.cols+x]=2;showState(s,true);
+      add('roller',4,.5,1,'rd');const d=state.instances[0],b=nearestWall(typeOf(d),25,40,0);Object.assign(d,{x:b.x,y:b.y,r:b.r,placed:true,pinned:true});add('servicebay',4,7,2,'b');add('bench',2,1,2,'wb');
+      for(const i of state.instances)if(!i.placed)for(let y=12;y<38&&!i.placed;y++)for(let x=12;x<46&&!i.placed;x++)if(canPlace(i.id,x,y,0))Object.assign(i,{x,y,r:0,placed:true});refreshAll();evalNow();goStep(5);}""")
+    search(p)
+    rooms = p.evaluate("ui.results.list.map((r,k)=>{const m=resultMap(k),w=walledRooms();return state.instances.slice(1).map(i=>w[m[i.id].y*state.grid.cols+m[i.id].x])})")
+    t.ok(rooms and all(v == 1 for r in rooms for v in r), f"all still in the shed: {rooms}")
+    t.ok("same room" in p.inner_text("#assumed"), "and it says so")
+
+
+@check
+def tryouts_small_finds(t):
+    p = t.page()
+    p.evaluate(FLOOR % "10,8")
+    p.evaluate("()=>{add('table',2,1,1,'tb');refreshAll();deleteItem(state.instances[0].id);}")
+    t.same(p.evaluate("state.types.length"), 0, "deleting the last one takes its card away")
+    p.evaluate("undo()")
+    t.same(p.evaluate("[state.types.length,state.instances.length]"), [1, 1], "undo brings both back")
+    p.evaluate("goStep(2);openLibrary()")
+    p.fill("#libSearch", "goods out")
+    t.same(p.evaluate("libSel.key"), "goodsout", "what was typed is what is chosen")
+    p.evaluate("closeModals();openExport()")
+    t.ok(p.locator("#exBefore option[value=current]").count() == 0, "a layout is not compared with itself")
     t.same(p.errors, [], "no errors")

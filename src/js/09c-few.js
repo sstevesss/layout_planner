@@ -316,6 +316,8 @@ const thingsWord = k => k === 1 ? '1 thing' : k + ' things';
 function searchFew({ goal, baseline, zoneW, ruleW, totalF }) {
   const limit = ui.mayMove, P = prepareSearch(buildP(), true);
   P.params = { limit, ms: 4500, goal, zoneW, ruleW, lambda: 0.5 * totalF };
+  addGaps(P);
+  P.gapHome = true;
   const ids = P.ids.slice(), stamp = searchStamp(), from = mapKey(currentMap()), t0 = performance.now();
   const wrong = errorsOf(checkLayout()).length;
   const finish = res => {
@@ -325,7 +327,7 @@ function searchFew({ goal, baseline, zoneW, ruleW, totalF }) {
       ids.forEach((id, k) => { if (r.PL[k]) map[id] = { x: r.X[k], y: r.Y[k], r: r.R[k] }; });
       return errorsOf(checkLayout(map)).length <= wrong;
     });
-    ui.results = { list, ids, stamp, temp: [], goal, baseline, secs: ((performance.now() - t0) / 1000).toFixed(1), fails: [], draftBaseline: !!wrong,
+    ui.results = { gaps: !!P.gaps, list, ids, stamp, temp: [], goal, baseline, secs: ((performance.now() - t0) / 1000).toFixed(1), fails: [], draftBaseline: !!wrong,
       walksUnmet: false,
       // standing on a vehicle route is something the search moves away from, not something to fix
       few: { limit, from, wrongBefore: P.routeSquares ? wrong : res.wrongBefore } };

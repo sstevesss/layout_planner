@@ -59,6 +59,7 @@ function takeFloor(s, same) {
 function goFloor(at) {
   const to = at ? storeyAt(at) : { s: siteState() };
   if (!to || sameSpot(at, site.at)) return false;
+  $('#toast').classList.remove('show');   // what it said was about the floor being left
   if (ui.worker) stopWorker();
   if (ui.placing) stopPlacing();
   if (ui.bgTool) setBgTool(null);
@@ -122,10 +123,11 @@ function renderPlaceBar() {
 }
 // the View switches for roofs and insides, once there is something on the site they would change
 function renderPlaceSwitches() {
+  renderBuildingButtons();
   $('#btnDrawBuilding').classList.toggle('hidden', !!site.at || ui.view !== 'traffic');
   const some = !site.at && fullTraffic(state.traffic).areas.some(b => b.kind === 'building' || placeOf(b.id));
   $$('#btnView ~ .dd .places').forEach(x => x.classList.toggle('hidden', !some));
 }
 function wirePlaces() {
   $('#btnDrawBuilding').onclick = () => { goTraffic(3); ui.traffic.area = 'building'; setTool('area'); };
-  $('#placeBack').onclick = backToSite; wireStoreys(); wireDoors(); }
+  $('#placeBack').onclick = backToSite; wireStoreys(); wireDoors(); wireBuildings(); }

@@ -11,6 +11,7 @@ function resolveGoal() {
   if (g0 !== 'auto') return g0;
   return usableJobs().length ? 'walk' : 'space';
 }
+let lastFound = null;   // the best of the last search, so that pressing the button again never gives less
 function startOptimiseBase() {
   if (ui.worker) return;
   if (ui.preview) exitPreview();
@@ -59,7 +60,7 @@ function startOptimiseBase() {
   const ids = P.ids.slice(), stamp = searchStamp(), draftBaseline = !!errorsOf(checkLayout()).length;
   const t0 = performance.now();
   let tight = '', looks = 0, found = false;
-  const pool = [];
+  const pool = [], again = lastFound && lastFound.stamp === stamp && !temp.length ? lastFound.list : [];
   const finish = res => {
     res.results = res.results.filter(r => resultValid(P,r));
     stopWorker();
@@ -76,9 +77,15 @@ function startOptimiseBase() {
       if (!pool.length) { tight = tight || (found ? 'worse' : 'full'); dropGaps(P); P.keepWalksClear = true; looks = 0; found = false; return search(); }
       res.results = looks > 1 ? bestOf(pool, goal, ids) : pool;
     }
+    if (res.results.length && !temp.length) return tidyUp(P, res, { ids, goal, baseline, again, params: { zoneW, ruleW, lambda: 0.5 * totalF } }, show, fail);
+    show(res);
+  };
+  const show = res => {
+    stopWorker();
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
     if (!res.results.length) { ui.results = null; renderResults(); return lookForCause(P, res, { stamp, effort, baseline, ids }); }
-    ui.results = { gaps: !!P.gaps && !tight, gapsDropped: tight, list: bestOf(res.results, null, ids), ids, stamp, temp, goal, baseline, secs, fails: res.fails, draftBaseline, walksUnmet: !P.keepWalksClear };
+    ui.results = { gaps: !!P.gaps && !tight, gapsDropped: tight, list: res.results, ids, stamp, temp, goal, baseline, secs, fails: res.fails, draftBaseline, walksUnmet: !P.keepWalksClear };
+    lastFound = temp.length ? null : { stamp, list: res.results };
     renderResults();
     if (!resultsStale()) previewResult(0);   // something may have changed while it was searching
   };

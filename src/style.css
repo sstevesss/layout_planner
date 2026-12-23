@@ -15,7 +15,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}button:disabled{opacity:.4;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible:not(.modal){outline:2px solid var(--on);outline-offset:2px}
 .hidden{display:none!important}body.simple .adv{display:none!important}
-.spacer{flex:1}.muted{color:var(--soft)}.small{font-size:12.5px}.good{color:var(--good)}.bad{color:var(--bad)}.amber{color:var(--warn)}
+.spacer{flex:1}.muted{color:var(--soft)}.small{font-size:13px}.good{color:var(--good)}.bad{color:var(--bad)}.amber{color:var(--warn)}
 p{margin:0 0 10px}
 input[type=number],input[type=text],select,textarea{border:1px solid var(--line);border-radius:9px;padding:6px 9px;background:var(--field);min-width:0}
 input[type=number]{width:72px}textarea{width:100%;resize:vertical}
@@ -84,12 +84,13 @@ aside.left{display:flex;flex-direction:column;min-height:0;background:var(--pane
 .btn.quiet{border-color:transparent;background:none;color:var(--soft)}.btn.quiet:hover:not(:disabled){background:var(--panel);color:var(--ink)}
 .snote{margin-top:5px;font-size:13.5px}.snote p{margin:0}.snote .where{display:block;width:100%;text-align:left;border:0;background:none;padding:0}.snote .where:hover{text-decoration:underline}.snote.on .where{font-weight:600}
 .sacts{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}.sacts .btn{padding-inline:9px;font-size:12.5px}.sacts .quiet{margin-left:auto}
+@media(max-height:860px){#safeDock{padding:6px 14px 7px}#safeDock>.snote{margin-top:2px}#safeDock>.snote p.muted{display:none}#safeDock>.snote .sacts{margin-top:4px}.pintro{padding:12px 18px 8px}.pnav{padding:8px 14px}}
 .sall{max-height:min(44vh,380px);overflow:auto;scrollbar-width:thin;margin-right:-8px;padding-right:8px}.sall .snote{padding:8px 0;margin:0;border-bottom:1px solid var(--line)}.sall h3{font-size:13px;margin:12px 0 4px}.sall ul{margin:4px 0;padding-left:18px}
 .pnav{display:flex;justify-content:space-between;gap:8px;padding:11px 14px;border-top:1px solid var(--line)}
 section{padding:14px 0;border-top:1px solid var(--line)}
 section h2,h3{font-size:14.5px;font-weight:650;margin:0 0 8px}section h2{display:flex;align-items:center;justify-content:space-between;gap:8px}section h2 .muted{font-weight:400;font-size:12.5px;margin-right:auto}
-.label{font-size:12.5px;font-weight:600;color:var(--soft);margin:12px 0 5px}
-.sub{font-size:12.5px;color:var(--soft);margin-top:6px}
+.label{font-size:13px;font-weight:600;color:var(--soft);margin:12px 0 5px}
+.sub{font-size:13px;color:var(--soft);margin-top:6px}
 details summary{cursor:pointer;color:var(--soft);font-size:13px;margin-top:10px}
 .centre{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;container-type:inline-size}
 .plate{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
@@ -132,7 +133,8 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 .flag{border:0;display:inline-flex;align-items:center;gap:4px;background:var(--warnbg);color:var(--warn);border-radius:99px;padding:2px 9px 2px 6px;font-size:12.5px;font-weight:600;margin-right:4px}.flag .ic{width:15px;height:15px}
 #selTools.measuring{flex-wrap:wrap;gap:4px 8px}.mpick{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--soft)}.mpick select{max-width:136px;color:var(--ink);padding:4px 6px}
 #mSay{flex:1 1 170px;min-width:0;font-size:13px;line-height:1.3;color:var(--soft)}#mSay.got{color:var(--ink);font-weight:650;font-size:14px}
-@container (max-width:1150px){#selTools:not(.measuring) .b:not([data-a=deselect]) span{display:none}}@container (max-width:780px){#selTools .b span{display:none}}
+/* words under the pictures where there is no room beside them */
+@container (max-width:1150px) and (min-width:781px){#selTools:not(.measuring) .b{flex-direction:column;gap:0;padding:3px 6px;font-size:11.5px;line-height:1.25;white-space:nowrap}#selTools .name{max-width:110px}}@container (max-width:780px){#selTools .b span{display:none}}
 @container (max-width:780px){#modeSeg span{display:none}}
 @container (max-width:640px){#modeSeg span,footer .b span{display:none}#scoreStrip,#trafficStrip{gap:8px 18px}.metric b{font-size:15px}}
 /* narrow floor: the selected object's buttons get a row of their own. The bar keeps one height, so the floor never jumps */

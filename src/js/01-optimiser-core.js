@@ -124,7 +124,8 @@ function CORE() {
       if (!ro || x < 0 || y < 0 || x + ro.w > cols || y + ro.h > rows) return 'bounds';
       const zm = ty.zoneMust ? ty.zone : 0;
       let inDanger = false, inRoom = false;
-      const gapped = anyGap && !ty.inWall && !(inst[i].pinned && inst[i].placed);
+      // what is pinned, or (gapHome) has not moved, may stand as close to things as it does now
+      const gapped = anyGap && !ty.inWall && !(inst[i].placed && (inst[i].pinned || (P.gapHome && P.instances[i].x === x && P.instances[i].y === y && P.instances[i].r === r)));
       // Only for a search: keepWalksClear stops anything it may move putting its exclusion zone on a walkway (4) or
       // keep-clear area (3). Pinned objects stay where they are, so they are let off.
       const clearOfWalks = P.keepWalksClear && !(inst[i].pinned && inst[i].placed);
@@ -133,6 +134,7 @@ function CORE() {
         if (ty.inWall ? !P.baseCells || P.baseCells[k] !== 2 : !placeable[k]) return 'floor';
         if (P.openOwner && P.openOwner[k] >= 0 && P.openOwner[k] !== i) return 'overlap';
         if (zm && zl[k] !== zm) return 'zone';
+        if (P.roomOf && inst[i].room && P.roomOf[k] !== inst[i].room) return 'zone';
         const o = occ[k];
         if (o !== -1 && o !== i) return 'overlap';
         if (dcnt[k]) inDanger = true;
@@ -548,6 +550,7 @@ function CORE() {
   /* ---------- Reachability ----------
      Every placed object's work position must be reachable by the walker, all within one connected area. */
   function reachCheck(ctx, wm) {
+    const P = ctx.P;
     const { cols, rows, N, n, PL, PIN } = ctx, { valid, k, diag } = wm;
     const comp = new Int32Array(N).fill(-1), q = new Int32Array(N);
     const sizes = [];
@@ -584,7 +587,14 @@ function CORE() {
       if (main < 0 || pinCount[c] > pinCount[main] || (pinCount[c] === pinCount[main] && (count[c] > count[main] || (count[c] === count[main] && sizes[c] > sizes[main])))) main = c;
     }
     const unreachable = [];
-    for (let i = 0; i < n; i++) if (PL[i] && !(main >= 0 && objComps[i].has(main))) unreachable.push(i);
+    // For a search: what has to stay in a walled room only has to be reachable in there. People may not use its roller door
+    const home = {};
+    if (P.roomOf) {
+      const at = new Int32Array(nc);
+      for (let p = 0; p < N; p++) if (comp[p] >= 0 && P.roomOf[p]) at[comp[p]] = P.roomOf[p];
+      for (let c = 0; c < nc; c++) if (at[c] && (home[at[c]] === undefined || count[c] > count[home[at[c]]] || (count[c] === count[home[at[c]]] && sizes[c] > sizes[home[at[c]]]))) home[at[c]] = c;
+    }
+    for (let i = 0; i < n; i++) if (PL[i] && !(main >= 0 && objComps[i].has(main)) && !(P.instances[i].room && objComps[i].has(home[P.instances[i].room]))) unreachable.push(i);
     return { comp, main, unreachable };
   }
   /* ---------- Space ----------

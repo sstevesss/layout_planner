@@ -346,13 +346,39 @@ After every three or four medium or bigger changes, four fresh testers use the p
 - [ ] "That is fine here" for a layout problem, such as a vehicle parked behind its own door
 - [ ] "Can't be reached" names what is in the way
 - [ ] Walking as minutes, with a speed people set; capacity and cost for a business case
-- [ ] Words under the small pictures above the floor, and larger small print on the sheet
+- [x] Words under the small pictures above the floor, and larger small print in the panels
+- [ ] Larger small print on the printed sheet, and words on the pictures when the floor is narrower than about 780 pixels
 - [ ] More heavy equipment in the library; Building higher in the list of kinds
 
 - [ ] The other wishes: a "what if we move to a bigger site" view, a sheet shaped like a slide, figures as a spreadsheet, a stopwatch or pedometer figure beside the worked-out one
 - [ ] The library makes it plainer that something was added; the print preview can be read before it is sent
 - [ ] "Everything fits" while an exclusion zone goes through a wall: decide what it should say
 - [ ] To look into: the print preview may count problems differently from the screen
+
+### Try-outs, round 2 (four new people of the same kinds, after storeys, shared doors, believable suggestions and goods)
+
+Nobody would let it design the floor yet; all of them would use it to measure, compare and argue over a layout. What it led to:
+
+- [x] "Anything" never does worse than moving a few things: the small-move search runs as part of it, from today's layout and from the best one found, and pressing the button again never gives less
+- [x] Add a building from the layout side (step 1, or by searching the library for "shed", "building", "upstairs" and the like), with its storeys
+- [x] "Draw what's outside": a floor already drawn becomes a building on a bigger site
+- [x] What stands inside walls stays in that room when better layouts are looked for
+- [x] Options that shorten walking only by taking goods away from the door are left out, and a goods space far from the door says so
+- [x] The button above the floor no longer says "Everything fits" when a bay can't be driven to
+- [x] An arrow at the drive-in end of a service bay; stairs offer to add a storey; a door added from the site asks which sort
+- [x] The Safety box is smaller on short screens; Open this place is at the top; a building's name shows as it is typed
+- [x] Deleting the last of something takes its card away; "stands on its own" is in the check list too; the library picks what was typed; a plain table and cupboard
+- [ ] Racking and benches in rows with an aisle, not scattered (with "bays lined up in a row" above), and a count of pallet positions
+- [ ] New things added to a floor with a shed go inside it, not round the yard
+- [ ] A painted shed with a gap left for its door is not seen as a room, so its things can still be moved out
+- [ ] A job stop at "any rack", or a share of the picks for each
+- [ ] The walk or drive from the door to goods in, counted; loads and trolleys weighted
+- [ ] What a walking figure assumes, beside the figure (one way, no walk back, nothing from the door)
+- [ ] Walking for each job on each option, and today's open space beside the new one
+- [ ] "Some searches couldn't fit everything" says what to do about it
+- [ ] Fixed services (power, air, extraction) that machines have to stay near
+- [ ] Ask for a project's name at the start, so two are not both "Untitled work area"
+- [ ] A drawn drive path from the gate to the door to the bay
 
 ### Said "not yet", to come back to
 
@@ -364,7 +390,7 @@ After every three or four medium or bigger changes, four fresh testers use the p
 - [ ] A building resized on the site offers to resize its inside
 - [ ] Walking jobs that go through doors and between storeys (also in 2e)
 - [ ] A building with an inside says so before it is deleted
-- [ ] Inside a place, step 1 should not be called Site; Open this place should be easier to find
+- [ ] Inside a place, step 1 should not be called Site; (Open this place is now at the top of its panel)
 - [ ] Undo of a door added from the site without going inside
 - [ ] An older copy of the page left open drops places when it saves: nothing can be changed in the old copy, but the live page could say when it is out of date
 

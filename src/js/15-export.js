@@ -25,7 +25,7 @@ function openExport() {
   $('#exSheetRow').classList.toggle('hidden', !hasTraffic());
   $('#exSheet').value = hasTraffic() && ui.mode === 'traffic' ? 'traffic' : 'layout';
   const src = exportSources();
-  const opt = (sel) => src.map(o => `<option value="${o.key}" ${o.key === sel ? 'selected' : ''}>${esc(o.label)}</option>`).join('');
+  const opt = (sel, not) => src.filter(o => o.key !== not).map(o => `<option value="${o.key}" ${o.key === sel ? 'selected' : ''}>${esc(o.label)}</option>`).join('');
   let main = 'current';
   if (ui.preview && ui.preview.kind === 'opt') main = 'opt:' + ui.preview.idx;
   // only ever compared with something of their own choosing
@@ -33,7 +33,7 @@ function openExport() {
   const befores = state.snapshots.filter(sn => ownBefore(sn) && !same(sn));
   const before = befores.length ? 'snap:' + befores[befores.length - 1].id : '';
   $('#exMain').innerHTML = opt(main);
-  $('#exBefore').innerHTML = '<option value="">Nothing (single layout)</option>' + opt(before);
+  $('#exBefore').innerHTML = '<option value="">Nothing (single layout)</option>' + opt(before, main);
   $('#exTitle').value = state.name;
   $('#exPlan').disabled = !state.bg; $('#exPlan').checked = !!state.bg && ui.showPlan;
   $('#exChanges').disabled = !before;

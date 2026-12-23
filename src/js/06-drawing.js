@@ -312,6 +312,7 @@ function drawObjects(G, px, o) {
       const sel = o.interactive && it.it.id === ui.selected, hov = o.interactive && it.it.id === ui.hoverId && ui.mode === 'arrange' && !ui.preview;
       if (sel && !o.access) drawZone(it.ro, it.x, it.y, it.t.color);
       drawShape(it.t, it.ro, it.x, it.y, { ...words, stroke: sel ? '#111827' : hov ? '#374151' : null, lw: sel ? 3 : hov ? 2.2 : 1.5 });
+      if (it.t.libraryKey === 'servicebay') drawWayIn(it, px);
       if (it.it.pinned && o.interactive) drawPin((it.x + it.ro.cells[0][0]) * px, (it.y + it.ro.cells[0][1]) * px, Math.max(11, Math.min(18, px)));
     }
     if (o.zones) drawZoneLabels(items);
@@ -322,6 +323,21 @@ function drawObjects(G, px, o) {
     if (o.traffic === 'full') drawTraffic(g, px, o.interactive ? { small: px < 4, routes: ui.showRoutes, signs: ui.showSigns } : {});
     if (o.interactive) drawOverlays();
   } finally { g = sg; PX = sp; }
+}
+// an arrow in at the end of a bay that is driven into
+function drawWayIn(it, px) {
+  const { ro } = it, front = (ro.room || []).filter(([x, y]) => x < 0 || y < 0 || x >= ro.w || y >= ro.h);
+  if (!front.length || px < 3) return;
+  const mx = front.reduce((s, c) => s + c[0] + 0.5, 0) / front.length - ro.w / 2, my = front.reduce((s, c) => s + c[1] + 0.5, 0) / front.length - ro.h / 2;
+  const flat = ro.w > ro.h, sgn = (flat ? mx : my) < 0 ? -1 : 1, long = (flat ? ro.w : ro.h) / 2, len = Math.min(long * 0.5, 2 / state.grid.cellSize);
+  const at = d => flat ? [(it.x + ro.w / 2 + sgn * d) * px, (it.y + ro.h / 2) * px] : [(it.x + ro.w / 2) * px, (it.y + ro.h / 2 + sgn * d) * px];
+  const [ax, ay] = at(long - 0.3), [bx, by] = at(long - 0.3 - len), ang = Math.atan2(by - ay, bx - ax), head = Math.max(5, len * px * 0.45);
+  g.save();
+  g.strokeStyle = '#111827'; g.lineWidth = Math.max(1.5, px * 0.18); g.lineCap = 'round';
+  g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by);
+  for (const s of [-0.6, 0.6]) { g.moveTo(bx, by); g.lineTo(bx - head * Math.cos(ang + s), by - head * Math.sin(ang + s)); }
+  g.stroke();
+  g.restore();
 }
 function drawOpenings(G, px, o) {
   const live = Object.fromEntries(

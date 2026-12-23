@@ -79,7 +79,7 @@ function areaSquares(a) {
 }
 const inArea = (a, x, y) => x >= a.x && y >= a.y && x < a.x + a.w && y < a.y + a.h;
 // the words on its plate, and its name in lists: two unnamed ones of a kind are numbered
-const planAreaName = a => a.name || AREA_KINDS[a.kind].name;
+const planAreaName = a => (ui.traffic.typing?.id === a.id && ui.traffic.typing.name.trim()) || a.name || AREA_KINDS[a.kind].name;
 
 /* ---------- finding better layouts ---------- */
 const keptSquares = () => trafficNow().routes.flatMap(routeSquares).concat(keptAreas().flatMap(areaSquares));
@@ -1320,6 +1320,9 @@ function wireTraffic() {
     if (ui.traffic.sel?.kind === 'area') changeThing(a => (a.kind = e.target.value));
     else { ui.traffic.area = e.target.value; trafficChanged(); }
   };
+  // the name shows on the drawing as it is typed; it is kept, as one step, on leaving the box
+  $('#tpArea_name').oninput = e => { ui.traffic.typing = { id: ui.traffic.sel?.id, name: e.target.value }; render(); };
+  $('#tpArea_name').onblur = () => { ui.traffic.typing = null; render(); };
   for (const [f, max] of [['name', 60], ['how', 10], ...Object.entries(AREA_WORDS)]) $('#tpArea_' + f).onchange = e => {
     const v = e.target.value.trim().slice(0, max);
     changeThing(a => { if (v) a[f] = v; else delete a[f]; });

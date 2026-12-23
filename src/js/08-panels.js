@@ -183,14 +183,14 @@ function renderStatsBase() {
 }
 // Racking and the like can stand away from a wall. One click says so, for the ones that do
 const ON_WALLS = ['ext', 'firstaid', 'sink'];   // these really do need one
-function offerFreestanding(issues) {
+function offerFreestanding(issues, box = $('#warns')) {
   const ids = [...new Set(issues.filter(i => i.code === 'wall-side').flatMap(i => i.ids))].filter(id => { const t = typeOf(instById(id)); return t.placement !== 'attached' && !ON_WALLS.includes(t.libraryKey); });
   if (!ids.length) return;
   const b = document.createElement('button');
-  b.type = 'button'; b.className = 'btn sm'; b.id = 'standFree';
+  b.type = 'button'; b.className = 'btn sm'; if (box.id === 'warns') b.id = 'standFree';
   b.textContent = ids.length > 1 ? `These ${ids.length} stand on their own, not against a wall` : `${nameOf(instById(ids[0]))} stands on its own, not against a wall`;
-  b.onclick = () => standFree(ids);
-  $('#warns').append(b);
+  b.onclick = () => { hideModal('reviewModal'); standFree(ids); };
+  box.append(b);
 }
 function standFree(ids) {
   pushUndo();

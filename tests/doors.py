@@ -19,6 +19,7 @@ def with_door(t):
     p.evaluate(SITE)
     p.evaluate("()=>{ui.traffic.sel={kind:'area',id:'shed'};renderTraffic();}")
     p.click("#tpDoor")
+    p.click("#dlgOk")   # a roller door
     p.mouse.click(*p.evaluate(SPOT, [25, 29.4]))   # just inside the bottom edge, which is at 30
     return p
 

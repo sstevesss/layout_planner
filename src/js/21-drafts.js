@@ -202,6 +202,7 @@ function deleteItem(...ids) {
     state.jobs.forEach(j => (j.steps = j.steps.filter(s => s !== '@' + it.id)));
     selection.delete(it.id);
     if (ui.selected === it.id) ui.selected = null;
+    if (!t.qty && !state.instances.some(i => i.typeId === t.id)) dropType(state, t.id);   // or its card would stay as "0 of 0"
   }
   refreshAll();
 }
@@ -298,7 +299,8 @@ function renderStage() {
 // Why something can't be reached, with the width actually in use (chosen or not) and where it is set
 function noWayWords(name) {
   const w = walkK() > 1 ? ` at least ${fmtM(walkK() * state.grid.cellSize)} m wide` : '';
-  return `${name} can’t be reached: there is no way to it${w}.` + (w ? ' The walkway width is set on step 1 (Floor), under Walking, once Advanced is chosen in the Menu.' : '');
+  return `${name} can’t be reached: there is no way to it${w}.` + (w ? ' The walkway width is set on step 1 (Floor), under Walking, once Advanced is chosen in the Menu.' : '') +
+    (state.instances.some(i => i.placed && isDoor(typeOf(i)) && !typeOf(i).passage) ? ' A roller door is not counted as a way in on foot: add a pedestrian door, or tick “people can walk through” when you edit it.' : '');
 }
 // the objects and work areas nobody can get to
 const cantReach = ev => (ev.unreachable || []).length + (ev.lostAreas || []).length;
@@ -329,8 +331,10 @@ function openReview() {
     }
   }
   reviewIssues.push(...brokenRules(ui.preview ? ui.preview.map : null));
+  if (!ui.preview) reviewIssues.push(...noWayIn());
   const el = $('#reviewList');
   el.innerHTML = '';
+  if (!ui.preview) offerFreestanding(reviewIssues, el);
   if (!reviewIssues.length)
     el.innerHTML = '<p><b>Everything fits.</b> This checks the drawing only, not safety. Check real sizes, access and site rules yourself.</p>';
   for (const issue of reviewIssues) {

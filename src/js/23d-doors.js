@@ -47,13 +47,16 @@ function drawSiteDoors(G, px, a) {
 }
 
 /* ---------- a door added from the site ---------- */
-function startSiteDoor(area) {
+async function startSiteDoor(area) {
+  const sort = await dialog({ title: 'Add a door', msg: 'Which sort of door?', okText: 'Roller door, 4 m', otherText: 'Pedestrian door, 1 m' });
+  if (!sort || site.at || !areaOnSite(area)) return;
+  ui.siteDoorSort = sort === 'other' ? 'pedestrian' : 'roller';
   ui.siteDoor = area;
   cv.style.cursor = 'crosshair';
   toast('Click the edge of the building where the door goes. Esc to stop');
 }
 function endSiteDoor() { ui.siteDoor = null; cv.style.cursor = 'default'; }
-function addSiteDoor(area, sx, sy) {
+function addSiteDoor(area, sx, sy, sort = 'roller') {
   const a = areaOnSite(area), root = siteState();
   if (!a || site.at) return false;
   let p = placeOf(area);
@@ -66,7 +69,7 @@ function addSiteDoor(area, sx, sy) {
   const mx = ((at[0] - a.x) * cs0 + f.ox) / cs + (side === 'left' ? 0.5 : side === 'right' ? -0.5 : 0), my = ((at[1] - a.y) * cs0 + f.oy) / cs + (side === 'top' ? 0.5 : side === 'bottom' ? -0.5 : 0);
   const step = JSON.stringify({ onFloor: { area, storey: f.id }, ...JSON.parse(withFloor(f.s, undoEntry)) });
   const done = withFloor(f.s, () => {
-    const preset = LIBRARY.find(l => l.key === 'roller'), t = libType(preset, preset.w, preset.d, 1, uniqueName(preset.name));
+    const preset = LIBRARY.find(l => l.key === sort), t = libType(preset, preset.w, preset.d, 1, uniqueName(preset.name));
     const r = side === 'top' || side === 'bottom' ? 0 : 1;
     for (const back of [0, 1, -1, 2, -2, 3, -3, 4, -4].map(k => k * 2)) {   // a door too near a corner slides along to fit
       const ro = getRots(t)[r], bx = mx + (r ? 0 : back), by = my + (r ? back : 0), best = nearestWall(t, bx - ro.w / 2, by - ro.h / 2, r);
@@ -81,11 +84,11 @@ function addSiteDoor(area, sx, sy) {
     }
     return false;
   });
-  if (!done) { toast('There is no room for a 4 m door there. Open the building to add a smaller one'); return false; }
+  if (!done) { toast(sort === 'roller' ? 'There is no room for a 4 m door there. Open the building to add a smaller one' : 'There is no room for a door there'); return false; }
   pushUndoEntry(step);
   forgetPictures(f);
   refreshAll();
-  toast('Roller door added, 4 m wide. Open the building to change its size');
+  toast(sort === 'roller' ? 'Roller door added, 4 m wide. Open the building to change its size' : 'Pedestrian door added, 1 m wide');
   return true;
 }
 
@@ -144,7 +147,7 @@ function wireDoors() {
     e.preventDefault(); e.stopImmediatePropagation();
     const p = cellAtF(e), area = ui.siteDoor;
     endSiteDoor();
-    addSiteDoor(area, p.x, p.y);
+    addSiteDoor(area, p.x, p.y, ui.siteDoorSort);
   }, true);
   window.addEventListener('keydown', e => { if (ui.siteDoor && e.key === 'Escape') { e.stopImmediatePropagation(); endSiteDoor(); toast('Stopped'); } }, true);
 }
