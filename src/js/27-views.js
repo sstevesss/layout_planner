@@ -65,6 +65,7 @@ function goSaved() {
   ui.wantView = null;
   if (want === 'traffic') goTraffic(hasTraffic() ? 2 : 1);
   else goStep(stepFor());
+  fitZoom();   // the top bar may be a different height with these steps
 }
 
 // the figures above the floor, in the traffic view
@@ -97,7 +98,43 @@ function pickStart(which) {
   showStart(which);
   $(which === 'traffic' ? '#wtMeasure' : '#wcTut').focus();
 }
+// A finished example: a workshop with a yard, where trucks bring machines in and a forklift unloads
+function exampleTruckYard() {
+  const cols = 120, rows = 80, s = blankState(), cells = new Array(cols * rows).fill(1);
+  const fill = (x0, y0, x1, y1, v) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) cells[y * cols + x] = v; };
+  fill(8, 6, 56, 40, 2); fill(9, 7, 55, 39, 1); fill(56, 18, 56, 29, 1);
+  fill(56, 41, 58, 78, 4); fill(59, 44, 97, 46, 4);
+  s.name = 'Example truck yard';
+  s.grid = { ...s.grid, cols, rows, cellSize: 0.5, cells, zones: new Array(cols * rows).fill(0) };
+  let n = 0;
+  const area = (kind, name, x, y, w, h, more) => ({ id: 'ea' + ++n, kind, x, y, w, h, ...(name ? { name } : {}), ...more });
+  const sign = (type, x, y, more) => ({ id: 'es' + ++n, type, x, y, ...more });
+  s.traffic = cleanTraffic({
+    routes: [
+      { id: 'er1', name: 'Trucks in and out', vehicle: 'lowloader', width: 9, twoWay: true, often: 6, pts: [[120, 58], [84, 58], [84, 20]] },
+      { id: 'er2', name: 'Forklift run', vehicle: 'forklift', width: 4.5, twoWay: true, often: 30, pts: [[34, 24], [64, 24], [68, 28], [68, 34]] }],
+    crossings: [], barriers: [{ id: 'eb1', pts: [[60, 48], [60, 70]] }],
+    signs: [sign('gatein', 116, 48), sign('gateout', 116, 68), sign('gatepeople', 57, 78), sign('signin', 63, 74), sign('speed', 104, 67, { value: 10, unit: 'kmh' }),
+      sign('spotter', 96, 36), sign('radio', 100, 14), sign('spill', 14, 37), sign('light', 100, 42), sign('horn', 58, 32)],
+    areas: [area('loading', 'Machine unloading', 62, 30, 13, 12, { how: 'drive', what: 'Machines on low loaders', who: 'Forklift driver and spotter' }), area('driver', '', 94, 24, 8, 8),
+      area('plantwork', 'Forklift area', 36, 12, 18, 20), area('parkcar', 'Staff and visitor cars', 8, 56, 40, 18), area('peopleonly', 'Office', 12, 10, 18, 10),
+      area('turning', '', 76, 4, 18, 14), area('goods', 'Parts racks', 12, 28, 16, 8), area('queue', '', 98, 70, 16, 8)],
+    fleet: [{ vehicle: 'lowloader', count: 6, when: 'Mornings' }, { vehicle: 'van', count: 10, when: 'All day' }, { vehicle: 'forklift', count: 1, when: 'All day' }],
+    info: { limit: '10 km/h', signin: PLAN_EXAMPLES.signin, drivers: PLAN_EXAMPLES.drivers }
+  }, cols, rows);
+  return s;
+}
+async function loadTruckYard() {
+  if (!await makeRoom()) return;
+  const s = exampleTruckYard();
+  s.settings.uiMode = state.settings.uiMode;
+  showState(s, true);
+  goTraffic(2);
+  fitZoom();
+  toast('Example loaded. It has a few things left to look at on purpose: try the buttons in the list.');
+}
 function wireViews() {
+  for (const id of ['#wtExample', '#menuTruckYard']) $(id).onclick = () => { closeMenus(); closeModals(); loadTruckYard(); };
   $('#tmLook').onclick = () => {
     goTraffic(ui.tstep === 1 || ui.tstep === 5 ? 6 : ui.tstep);
     $('#tpLook').scrollIntoView({ block: 'nearest' });

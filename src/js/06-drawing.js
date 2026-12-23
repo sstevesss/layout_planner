@@ -34,10 +34,10 @@ function fitZoom() {
   if (seen) return inLayout(seen, fitZoom);
   const w = $('#canvasWrap');
   const aw = Math.max(200, w.clientWidth - 44), ah = Math.max(200, w.clientHeight - 44);
-  ui.px = Math.max(4, Math.min(40, Math.floor(Math.min(aw / state.grid.cols, ah / state.grid.rows))));
+  ui.px = Math.max(2, Math.min(40, Math.floor(Math.min(aw / state.grid.cols, ah / state.grid.rows))));
   sizeCanvas();
 }
-function zoom(f) { ui.px = Math.max(4, Math.min(48, Math.round(ui.px * f) || ui.px + (f > 1 ? 1 : -1))); sizeCanvas(); }
+function zoom(f) { ui.px = Math.max(2, Math.min(48, Math.round(ui.px * f) || ui.px + (f > 1 ? 1 : -1))); sizeCanvas(); }
 function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
 function shade(h, amt) { const [r, gg, b] = hexToRgb(h), f = v => Math.max(0, Math.min(255, v + amt)); return `rgb(${f(r)},${f(gg)},${f(b)})`; }
 // black or white, whichever stands out more on this colour (one of them always reaches 4.5 to 1)

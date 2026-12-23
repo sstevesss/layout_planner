@@ -61,13 +61,8 @@ header{display:flex;align-items:center;gap:8px 14px;padding:10px 14px;flex:none;
 .tools{display:flex;align-items:center;gap:3px;margin-left:auto}.tools .btn{margin-left:6px}
 @media (max-width:1320px){#steps{order:3;flex:1 1 calc(100% - 170px)}#viewSeg{order:3}.brand{flex:1;width:auto}}
 /* set by fitHeader() when the lettering is too wide for the rule above */
-<<<<<<< HEAD
-header.tight #steps{order:3;flex:1 1 calc(100% - 170px)}header.tight #viewSeg{order:3}header.tight .brand{flex:1;width:auto}header.tighter #steps{flex-basis:calc(100% - 60px)}header.tighter #viewSeg button{padding-inline:7px}
+.measured .step{font-weight:650}header.tight #steps{order:3;flex:1 1 calc(100% - 170px)}header.tight #viewSeg{order:3}header.tight .brand{flex:1;width:auto}header.tighter #steps{flex-basis:calc(100% - 60px)}header.tighter #viewSeg button{padding-inline:7px}
 @media (max-width:760px){#steps,header.tight #steps{flex-basis:100%}#viewSeg{display:none}}
-=======
-.measured .step{font-weight:650}header.tight #steps{order:3;flex:1 1 calc(100% - 170px)}header.tight #btnTraffic{order:3}header.tight .brand{flex:1;width:auto}header.tighter #steps{flex-basis:calc(100% - 60px)}header.tighter #btnTraffic{font-size:0;gap:0;padding-inline:10px}
-@media (max-width:760px){#steps,header.tight #steps{flex-basis:100%}#btnTraffic{display:none}}
->>>>>>> main
 
 /* ---------- pop-up menus ---------- */
 .menu{position:relative;display:inline-block}
@@ -252,6 +247,29 @@ body.traffic aside.left>.pintro,body.traffic aside.left>.pbody{display:none}.off
 body.traffic #selTools .b span{display:inline}
 @container (max-width:1000px){#trafficTools button{flex-direction:column;gap:0;padding:3px 7px;font-size:11.5px;line-height:1.25}}
 @container (max-width:520px){#trafficTools{width:100%;justify-content:space-between;gap:0}#trafficTools button{flex:1 1 0;min-width:0;padding:4px 0;font-size:11px}}
+
+/* ---------- traffic plan: the written plan and checklist ---------- */
+.tpfold{border:1px solid var(--line);border-radius:10px;margin-bottom:6px}
+.tpfold>summary{display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap;margin:0;padding:9px 10px;color:var(--ink);font-size:13.5px;font-weight:600;list-style-position:inside}
+.tpfold>summary::before{content:'+';width:10px;flex:none;color:var(--soft)}.tpfold[open]>summary::before{content:'\2212'}
+.tpfold>summary span:first-of-type{flex:1;min-width:0}.tpcount{font-size:12px;font-weight:400;color:var(--soft)}
+.tpfold>div{padding:0 10px 10px}
+.tpf{margin-top:9px}.tpf>label{display:block;font-size:12.5px;font-weight:600;color:var(--soft);margin-bottom:3px}
+.tpf input[type=text],.tpf textarea{width:100%;min-width:0;display:block}.tpf textarea{resize:vertical}
+.tpex{margin-top:5px}
+.tpdate{display:flex;gap:6px;position:relative}.tpdate input[type=text]{flex:1}
+.tpdate input[type=date]{position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+.tprow{border-bottom:1px solid var(--line);padding:8px 0;display:flex;flex-direction:column;gap:5px}.tprow:last-child{margin-bottom:8px}
+.tprow input[type=text]{width:100%;min-width:0}.tpline{display:flex;gap:5px;align-items:center}.tpline select,.tpline input[type=text]{flex:1;min-width:0}.tpline input[type=number]{width:70px;flex:none}.tpline .iconbtn{flex:none}
+#tpCheckCount{margin:0 0 8px;font-weight:600}
+.tpq{padding:9px 0;border-bottom:1px solid var(--line)}.tpq:last-child{border-bottom:0;padding-bottom:0}.tpqt{font-size:13px;line-height:1.35}
+.tpsrc{font-size:11.5px;color:var(--soft);margin:2px 0 6px}
+.tpans{display:flex;gap:5px}.tpans .btn{flex:1 1 auto;justify-content:center;padding-inline:4px}
+.tpans .btn.on{background:var(--on);border-color:var(--on);color:var(--onink)}
+.tpans .btn.seen{background:transparent;border:2px dashed var(--on);color:var(--on)}
+.tpq.bad .tpans .btn.on,.tpq.bad .tpans .btn.seen{background:var(--warnbg);border-color:var(--warn);color:var(--warn);font-weight:600}
+.tpwhy{margin-top:4px}.tpwhy:empty{display:none}
+@media (pointer:coarse){.tpfold>summary{padding-block:12px}.tpans .btn,.tpex{min-height:40px}}
 
 /* ---------- smaller screens ---------- */
 @media (max-width:900px){.edgrid{grid-template-columns:minmax(0,1fr)}}

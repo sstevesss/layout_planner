@@ -99,3 +99,38 @@ def start_fits_a_phone(t):
         for which in ("null", "'layout'", "'traffic'"):
             p.evaluate(f"()=>{{askStart();showStart({which});}}")
             t.ok(p.evaluate("()=>{const m=document.querySelector('#welcomeModal .modal');return m.scrollWidth<=m.clientWidth+1&&m.getBoundingClientRect().right<=innerWidth;}"), f"{w} wide, {which}: fits")
+
+
+@check
+def start_truck_yard_example(t):
+    p = t.page()
+    p.evaluate("askStart()")
+    p.click("#wqTraffic")
+    p.click("#wtExample")
+    p.wait_for_function("state.name==='Example truck yard'")
+    got = p.evaluate("""()=>{const s=trafficNow(),again=trafficSaved(deserialize(JSON.parse(JSON.stringify(serialize()))));
+      return [s.routes.length,s.areas.length,s.signs.length,ui.view,trafficKey(again)===trafficKey(trafficSaved()),!!s.info.drivers&&!!s.info.signin];}""")
+    t.same(got, [2, 8, 10, "traffic", True, True], "opens whole, in the traffic plan, and saves unchanged")
+    n = p.evaluate("trafficIssues().length")
+    t.ok(2 <= n <= 6, f"a few things to look at, not a wall of them: {n}")
+    p.click("#btnLayout")
+    t.same(p.evaluate("ui.mode"), "arrange", "and it is an ordinary project")
+
+
+@check
+def start_printed_names(t):
+    p = t.page()
+    p.evaluate("()=>loadTruckYard()")
+    p.wait_for_function("state.name==='Example truck yard'")
+    words = """k=>{const seen=[],C=CanvasRenderingContext2D.prototype,was=C.fillText;C.fillText=function(s,...a){seen.push(s);return was.call(this,s,...a);};
+      try{composeTraffic({...exportOpts(),pages:{[k]:true},title:'T',grid:true});}finally{C.fillText=was;}return seen;}"""
+    seen = p.evaluate(words, "draw")
+    for name in ("Machine unloading", "Office", "Forklift area", "Turning area", "Driver safety zone", "Trucks wait here", "Staff and visitor cars"):
+        t.ok(seen.count(name) >= 2, f"{name}: on the drawing as well as in the table or key ({seen.count(name)})")
+    seen = [w.lower() for w in p.evaluate(words, "driver")]
+    for name in ("way in", "way out", "sign in", "wait here", "drivers stand here"):
+        t.ok(name in seen, f"the driver's sheet marks: {name}")
+    q = t.page(width=390, height=844)
+    q.evaluate("()=>loadTruckYard()")
+    q.wait_for_function("state.name==='Example truck yard'")
+    t.ok(q.evaluate("()=>cv.offsetWidth<=$('#canvasWrap').clientWidth"), "the whole yard fits on a phone")

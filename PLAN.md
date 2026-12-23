@@ -186,14 +186,14 @@ Each fault gets a test that fails on the version before. Then repeat the try-out
 
 **No Australian source read gives a distance, route width or speed.** The planner must not present one as a rule. Widths it starts with are examples, and the minimum distance from mobile plant is left for the business to fill in.
 
-1. **First question.** A new project asks: arrange a layout, or plan the traffic? The answer sets the steps shown. Either can be opened from the other at any time, on the same drawing.
-2. **Kinds of traffic.** Cars and utes, delivery vans, rigid trucks, semi-trailers, low loaders, waste, fuel and emergency vehicles; forklifts, reach trucks, pallet trucks, telehandlers; loaders, skid steers, excavators, dozers, graders, dump trucks, cranes and elevating work platforms. How many a day and when they are busiest. People on foot use the green walkways.
-3. **Areas.** Loading and unloading, driver safety zone, trucks waiting, mobile plant working, mobile plant only, people only, no go, reversing, turning, parking (cars, heavy vehicles and plant kept apart), goods and stockpiles, dangerous goods, fuel and wash, overhead hazard, emergency assembly. A loading area says what is unloaded, how, who may enter, and when.
-4. **Points.** Vehicle entry and exit, people's entry, sign in, radio call point, spotter, boom gate, speed hump, wheel stops, light, spill kit.
-5. **More to look at.** Loading with no driver safety zone; a walkway through a loading or plant area; cars and heavy vehicles parked together; a dead end with nowhere to turn; no vehicle entry, no people's entry or no assembly point; reversing with no marked area.
-6. **The written plan.** Business, site, hours, review date, sign in, protective clothing, speed limit, radio channel, busy times, delivery driver rules, loading rules, mobile plant rules, who is responsible, who was consulted, training, emergencies, sign-off.
-7. **A checklist** that fills in what the drawing already shows and asks the rest: yes, no or does not apply.
-8. **To print.** The drawing with its key, the written plan, the checklist, and a one-page sheet to hand to a delivery driver.
+1. **First question (built).** A new project asks: arrange a layout, or plan the traffic? The answer sets the steps shown. Either can be opened from the other at any time, on the same drawing.
+2. **Kinds of traffic (built).** Cars and utes, delivery vans, rigid trucks, semi-trailers, low loaders, waste, fuel and emergency vehicles; forklifts, reach trucks, pallet trucks, telehandlers; loaders, skid steers, excavators, dozers, graders, dump trucks, cranes and elevating work platforms. How many a day and when they are busiest. People on foot use the green walkways.
+3. **Areas (built).** Loading and unloading, driver safety zone, trucks waiting, mobile plant working, mobile plant only, people only, no go, reversing, turning, parking (cars, heavy vehicles and plant kept apart), goods and stockpiles, dangerous goods, fuel and wash, overhead hazard, emergency assembly. A loading area says what is unloaded, how, who may enter, and when.
+4. **Points (built).** Vehicle entry and exit, people's entry, sign in, radio call point, spotter, boom gate, speed hump, wheel stops, light, spill kit.
+5. **More to look at (built).** Loading with no driver safety zone; a walkway through a loading or plant area; cars and heavy vehicles parked together; a dead end with nowhere to turn; no vehicle entry, no people's entry or no assembly point; reversing with no marked area.
+6. **The written plan (built).** Business, site, hours, review date, sign in, protective clothing, speed limit, radio channel, busy times, delivery driver rules, loading rules, mobile plant rules, who is responsible, who was consulted, training, emergencies, sign-off.
+7. **A checklist (built)** that fills in what the drawing already shows and asks the rest: yes, no or does not apply.
+8. **To print (built).** The drawing with its key, the written plan, the checklist, and a one-page sheet to hand to a delivery driver.
 
 The plan is a planning aid. It says so, and does not claim to meet any law.
 
