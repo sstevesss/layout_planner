@@ -419,7 +419,8 @@ function drawSign(G, px, s, size = signSize(px)) {
   G.save();
   G.translate(s.x * px, s.y * px);
   drawSignFace(G, s, size);
-  textPlate(G, signWords(s), 0, size / 2 + 8, 10);
+  // on a very small drawing the words would run into each other; the panel lists every sign
+  if (px >= 9) textPlate(G, signWords(s), 0, size / 2 + 8, 10);
   G.restore();
 }
 // Routes, crossings, barriers and signs of whatever state is in place. `faint` for the ordinary layout
@@ -922,11 +923,15 @@ function wireTraffic() {
     if (ui.traffic.sel?.kind === 'sign') changeThing(change);
     else { change(ui.traffic.sign); trafficChanged(); }
   };
-  $('#tpSignType').onchange = e => signChange(s => {
+  $('#tpSignType').onchange = e => {
+    // with the Sign tool the list is for the next one, not the one just placed
+    if (ui.traffic.tool === 'sign') ui.traffic.sel = null;
+    signChange(s => {
     s.type = e.target.value;
     if (s.type === 'speed') { s.value = s.value || 10; s.unit = s.unit || 'mph'; }
     if (s.type === 'oneway') s.dir = s.dir || 0;
-  });
+    });
+  };
   $('#tpSpeedValue').onchange = e => { const v = Math.round(+e.target.value); if (v >= 1 && v <= 99) signChange(s => (s.value = v)); else renderTraffic(); };
   $('#tpSpeedUnit').onchange = e => signChange(s => (s.unit = e.target.value));
   $('#tpTurnBtn').onclick = () => signChange(s => (s.dir = ((s.dir || 0) + 1) % 8));
