@@ -208,7 +208,7 @@ function wire() {
     else if (k === 'delete' && ui.selected) { e.preventDefault(); askDelete(); }
     else if (k === 'b' && ui.selected) { e.preventDefault(); removeSelected(); }
   });
-  window.addEventListener('resize', () => render());
+  window.addEventListener('resize', () => { fitHeader(); render(); });
   // say whether the figures pop-up is open, and remember which button opened it
   new MutationObserver(() => {
     const open = !$('#scorePop').classList.contains('hidden');

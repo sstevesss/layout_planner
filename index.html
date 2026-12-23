@@ -70,7 +70,9 @@ header{display:flex;align-items:center;gap:8px 14px;padding:10px 14px;flex:none;
 .step.on{background:var(--panel);color:var(--ink);font-weight:650;box-shadow:var(--shadow)}.step.on .num{background:var(--on);color:var(--onink)}
 .tools{display:flex;align-items:center;gap:3px;margin-left:auto}.tools .btn{margin-left:6px}
 @media (max-width:1320px){#steps{order:3;flex:1 1 calc(100% - 170px)}#btnTraffic{order:3}.brand{flex:1;width:auto}}
-@media (max-width:760px){#steps{flex-basis:100%}#btnTraffic{display:none}}
+/* set by fitHeader() when the lettering is too wide for the rule above */
+header.tight #steps{order:3;flex:1 1 calc(100% - 170px)}header.tight #btnTraffic{order:3}header.tight .brand{flex:1;width:auto}header.tighter #steps{flex-basis:calc(100% - 60px)}header.tighter #btnTraffic{font-size:0;gap:0;padding-inline:10px}
+@media (max-width:760px){#steps,header.tight #steps{flex-basis:100%}#btnTraffic{display:none}}
 
 /* ---------- pop-up menus ---------- */
 .menu{position:relative;display:inline-block}
@@ -7198,7 +7200,7 @@ function wire() {
     else if (k === 'delete' && ui.selected) { e.preventDefault(); askDelete(); }
     else if (k === 'b' && ui.selected) { e.preventDefault(); removeSelected(); }
   });
-  window.addEventListener('resize', () => render());
+  window.addEventListener('resize', () => { fitHeader(); render(); });
   // say whether the figures pop-up is open, and remember which button opened it
   new MutationObserver(() => {
     const open = !$('#scorePop').classList.contains('hidden');
@@ -7568,6 +7570,13 @@ function renderSteps() {
     if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
   });
 }
+// Lettering is wider on some computers. When the steps do not fit beside the rest they get a row of their own,
+// and then the Traffic plan button shows only its picture
+function fitHeader() {
+  const h = document.querySelector('header'), steps = $('#steps');
+  h.classList.remove('tight', 'tighter');
+  for (const c of ['tight', 'tighter']) if (steps.scrollWidth > steps.clientWidth + 1) h.classList.add(c);
+}
 function goStep(n) {
   n = Math.max(1, Math.min(6, n | 0));
   if (ui.step === 3 && n > 3 && !ui.askedBefore && !state.snapshots.length && state.instances.some(i => i.placed)) {
@@ -7587,7 +7596,7 @@ function goStep(n) {
   if (n < 6) $('#navNext').innerHTML = `Next: ${STEPS[n].name}${icon('right')}`;
   if (n !== 1) { if (ui.bgTool) setBgTool(null); if (ui.mode === 'paint') setMode('arrange'); }
   $('.pbody').scrollTop = 0;
-  renderSteps(); renderZones(); jobsStepChanged(n);
+  renderSteps(); fitHeader(); renderZones(); jobsStepChanged(n);
 }
 /* ---------- simple / advanced ---------- */
 function applyUiMode() {

@@ -22,6 +22,13 @@ function renderSteps() {
     if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
   });
 }
+// Lettering is wider on some computers. When the steps do not fit beside the rest they get a row of their own,
+// and then the Traffic plan button shows only its picture
+function fitHeader() {
+  const h = document.querySelector('header'), steps = $('#steps');
+  h.classList.remove('tight', 'tighter');
+  for (const c of ['tight', 'tighter']) if (steps.scrollWidth > steps.clientWidth + 1) h.classList.add(c);
+}
 function goStep(n) {
   n = Math.max(1, Math.min(6, n | 0));
   if (ui.step === 3 && n > 3 && !ui.askedBefore && !state.snapshots.length && state.instances.some(i => i.placed)) {
@@ -41,7 +48,7 @@ function goStep(n) {
   if (n < 6) $('#navNext').innerHTML = `Next: ${STEPS[n].name}${icon('right')}`;
   if (n !== 1) { if (ui.bgTool) setBgTool(null); if (ui.mode === 'paint') setMode('arrange'); }
   $('.pbody').scrollTop = 0;
-  renderSteps(); renderZones(); jobsStepChanged(n);
+  renderSteps(); fitHeader(); renderZones(); jobsStepChanged(n);
 }
 /* ---------- simple / advanced ---------- */
 function applyUiMode() {
