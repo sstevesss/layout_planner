@@ -255,42 +255,55 @@ PUT = """(k,x,y,reach)=>{const m=1/state.grid.cellSize,n=2*m,r=(reach||0)*m,cell
 SAID = "()=>checkLayout().map(i=>[i.code.split(':')[0],i.severity,i.text,i.cells.length>0])"
 
 
+# a doorway through the left wall of the shed, 4 m wide, and the edge of the drawing of the shed
+DOOR = """(y)=>{const m=2,t={id:'door',name:'Roller door',color:'#94a3b8',qty:1,rotate:true,cells:[],access:[],wall:[],danger:[],rev:0,placement:'wall',passage:true};
+  for(let j=0;j<4*m;j++)t.cells.push([0,j]);pushUndo();state.types.push(t);syncInstances(t,false);
+  Object.assign(state.instances.find(i=>i.typeId==='door'),{x:storeyAt(site.at).ox*m,y:y*m,placed:true});refreshAll();}"""
+
+
 @check
-def places_reach_is_seen_from_every_floor(t):
-    """An exclusion zone counts whichever floor is open: from the site into a building, out of it, and next door"""
+def places_walls_stop_exclusion_zones(t):
+    """A wall between them means it can't be affected. Through an open doorway it can, whichever floor is open"""
     p = t.page()
     p.evaluate(SITE)
     put = lambda *a: p.evaluate("a=>(" + PUT + ")(...a)", list(a))
-    # the site's drawing starts 2 m in; the shed is 10 to 40 m across and 10 to 30 m down. The crusher stands 1 m to its left
+    said = lambda: [i for i in p.evaluate(SAID) if i[0] not in ("wall-opening", "reach-door")]
+    # the shed is 10 to 40 m across and 10 to 30 m down. The crusher stands 1 m to its left
     put("Crusher", 7, 18, 3)
-    t.same(p.evaluate(SAID), [], "nothing is in the way yet")
     p.evaluate("()=>{openPlace('shed');endZoom();}")
-    edge = p.evaluate("[storeyAt(site.at).ox,storeyAt(site.at).oy]")
-    put("Bench", edge[0] + 1, edge[1] + 8)
-    inside = p.evaluate(SAID)
-    t.same([i[:2] + i[3:] for i in inside], [["reach-in", "error", True]], "a bench inside the wall, in the reach of a machine outside")
-    t.ok("Bench is inside the exclusion zone of Crusher, out on the site" in inside[0][2], "it says whose zone, and where")
-    t.ok(p.evaluate("()=>{const i=state.instances[0];return !!placeReason(i.id,i.x,i.y,i.r)}"), "putting it there is pointed out as well")
-    p.evaluate("x=>{state.instances[0].x=x;refreshAll();}", (edge[0] + 6) * 2)
-    t.same(p.evaluate(SAID), [], "clear of it, nothing is said")
-    # whatever finds a spot by itself keeps off it too: every spot it may use is one the check list has nothing against
-    t.same(p.evaluate('''()=>{const i=state.instances[0],m=2,out=[0,0];for(let y=4;y<state.grid.rows-8;y+=2)for(let x=4;x<18;x++)if(canPlace(i.id,x,y,0)){out[0]++;
-      const o={x:i.x,y:i.y};Object.assign(i,{x,y});if(errorsOf(checkLayout()).length)out[1]++;Object.assign(i,o);}return [out[0]>20,out[1]];}'''), [True, 0], "auto-placing keeps off it")
-    # the other way: a machine inside, reaching out through the wall
-    put("Press", edge[0] + 1, edge[1] + 14, 3)
+    ox, oy = p.evaluate("[storeyAt(site.at).ox,storeyAt(site.at).oy]")
+    put("Bench", ox + 1, oy + 8)
+    t.same(said(), [], "a wall is between them: nothing is said")
+    t.ok(p.evaluate("()=>{const i=state.instances[0];return canPlace(i.id,i.x,i.y,i.r)}"), "and it may be put there automatically")
+    p.evaluate("a=>(" + DOOR + ")(a)", oy + 7)
+    t.same([i[:2] + i[3:] for i in said()], [["reach-in", "error", True]], "with a doorway there, it reaches in")
+    t.ok("Bench is inside the exclusion zone of Crusher, out on the site" in said()[0][2], "it says whose zone, and where")
+    t.same([i[:2] for i in p.evaluate(SAID) if i[0] == "reach-door"], [["reach-door", "warning"]], "the door opening into it is a note")
+    t.ok(not p.evaluate("()=>{const i=state.instances[0];return canPlace(i.id,i.x,i.y,i.r)}"), "automatic placing keeps off it")
     p.evaluate("()=>{backToSite();endZoom();}")
-    t.same(p.evaluate(SAID), [], "nothing outside in its reach")
-    put("Skip", 7, 25)
-    outside = p.evaluate(SAID)
-    t.same([i[:2] for i in outside], [["reach-in", "error"]], "a skip outside, in the reach of a machine inside")
-    t.ok("Press, in Shed" in outside[0][2], "it names the building")
-    p.evaluate("()=>{openPlace('shed');endZoom();}")
-    t.same([i[0] for i in p.evaluate(SAID)], ["reach-out"], "and it is said inside as well")
-    p.evaluate("()=>{backToSite();endZoom();const g=state.grid;for(let y=24;y<28;y++)g.cells[y*g.cols+8]=4;state.instances.find(i=>i.typeId==='Skip').placed=false;refreshAll();}")
-    t.same([i[:2] for i in p.evaluate(SAID)], [["reach-walk", "warning"]], "a walkway outside in its reach is a warning")
-    # a storey up is not reached
-    p.evaluate("()=>{openPlace('shed');endZoom();addStorey();endZoom();}")
-    t.same(p.evaluate(SAID), [], "nothing is said a storey up")
+    t.same([i[0] for i in said()], ["reach-out"], "it is said outside as well")
+    p.evaluate("()=>{openPlace('shed');endZoom();state.instances.find(i=>i.typeId==='Bench').x+=10;refreshAll();}")
+    t.same(said(), [], "clear of it, nothing is said")
+    # a machine inside reaches out through the doorway, not through the wall beside it
+    p.evaluate("()=>{const q=siteState();q.instances.forEach(i=>i.placed=false);}")
+    put("Press", ox + 1, oy + 8, 3)
+    p.evaluate("()=>{backToSite();endZoom();}")
+    put("Skip", 8, 18)
+    t.ok([i[0] for i in said()] == ["reach-in"] and "Press, in Shed" in said()[0][2], "a skip outside the doorway is in reach of the machine inside")
+    p.evaluate("()=>{openPlace('shed');endZoom();state.instances.find(i=>i.typeId==='door').y+=20;refreshAll();backToSite();endZoom();}")
+    t.same(said(), [], "with the door further along, the wall is in the way")
+    p.evaluate("()=>{openPlace('shed');endZoom();state.instances.find(i=>i.typeId==='door').y-=20;addStorey();endZoom();}")
+    t.same(said(), [], "nothing is said a storey up")
+    # one floor by itself: an inner wall between two things
+    p.evaluate("()=>{const s=blankState();s.grid=makeRectArea(20,20,1,2,true);showState(s,true);}")
+    put("Saw", 6, 8, 3)
+    put("Desk", 10, 8)
+    t.same([i[0] for i in said()], ["danger"], "in reach on open floor")
+    engine = "()=>{const i=state.instances.find(i=>i.typeId==='Desk');const P=buildP(),n=P.ids.indexOf(i.id);P.instances[n].placed=false;return core.makeCtx(P).fitsReason(n,i.x,i.y,i.r)}"
+    t.same(p.evaluate(engine), "danger", "better layouts would not put it there")
+    p.evaluate("()=>{const g=state.grid;for(let y=0;y<g.rows;y++)g.cells[y*g.cols+9]=2;refreshAll();}")
+    t.same(said(), [], "an inner wall stops it")
+    t.same(p.evaluate(engine), "", "and better layouts know that")
     t.same(p.errors, [], "no errors")
 
 

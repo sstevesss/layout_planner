@@ -9,11 +9,25 @@ function areaOf(step) {
   const id = areaId(step);
   return (id !== null && state.zones.find(z => z.id === id)) || null;
 }
+// what stops an exclusion zone on this floor: walls, buildings and solid obstacles, but not a doorway
+function wallStops(posMap) {
+  const { cols, rows } = state.grid, cells = solidCells();
+  let gaps = null;
+  return (x, y) => {
+    if (x < 0 || y < 0 || x >= cols || y >= rows || cells[y * cols + x] !== 2) return false;
+    if (!gaps) {
+      gaps = new Set();
+      for (const i of state.instances) if (typeOf(i).passage && typeOf(i).placement === 'wall') for (const c of cellsOf(i, 'cells', posMap)) gaps.add(c[1] * cols + c[0]);
+    }
+    return !gaps.has(y * cols + x);
+  };
+}
 function cellsOf(it, kind = 'cells', posMap) {
   if (kind === 'access' && !typeOf(it).access.length) return [];
   const p = posMap ? posMap[it.id] : it;
   if (!p || (!posMap && !it.placed)) return [];
   const ro = getRots(typeOf(it))[p.r] || getRots(typeOf(it))[0];
+  if (kind === 'danger') return (ro.danger.length ? core.clipReach(ro, p.x, p.y, wallStops(posMap)) : []).map(([x, y]) => [x + p.x, y + p.y]);
   return (ro[kind] || []).map(([x, y]) => [x + p.x, y + p.y]);
 }
 // Which kind of floor an object is standing on that it should not be, and what to do about it

@@ -67,6 +67,24 @@ function CORE() {
     }
     return out;
   }
+  // How far an exclusion zone gets: it spreads out from the body, stops at walls and carries on through doorways.
+  // `solid(x, y)` says whether a square stops it. Parts drawn apart from the body stay, as no wall cut them off.
+  function clipReach(ro, x, y, solid) {
+    if (!ro.danger.some(([a, b]) => solid(x + a, y + b))) return ro.danger;
+    const id = (a, b) => (a + 512) * 4096 + b + 512, all = new Set(ro.danger.map(([a, b]) => id(a, b)));
+    const spread = stop => {
+      const seen = new Set(), q = ro.cells.slice();
+      for (const [a, b] of q) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const k = id(a + i, b + j);
+        if (!all.has(k) || seen.has(k) || (stop && solid(x + a + i, y + b + j))) continue;
+        seen.add(k); q.push([a + i, b + j]);
+      }
+      return seen;
+    };
+    const got = spread(true), could = spread(false);
+    return ro.danger.filter(([a, b]) => got.has(id(a, b)) || (!could.has(id(a, b)) && !solid(x + a, y + b)));
+  }
+
   function makeCtx(P) {
     const cols = P.cols, rows = P.rows, N = cols * rows;
     const placeable = new Uint8Array(N), walkable = new Uint8Array(N), isWall = new Uint8Array(N), isWalk = new Uint8Array(N);
@@ -95,6 +113,22 @@ function CORE() {
       const o = P.openOwner ? P.openOwner[k] : -1;
       return o >= 0 && !!P.types[P.instances[o].t].passage;
     };
+    const wallCells = P.baseCells || P.cells, someWall = wallCells.includes(2);
+    const stops = (x, y) => {
+      if (x < 0 || y < 0 || x >= cols || y >= rows) return false;
+      const k = y * cols + x, o = P.openOwner ? P.openOwner[k] : -1;
+      return wallCells[k] === 2 && !(o >= 0 && P.types[P.instances[o].t].passage);
+    };
+    const clipped = new Map();   // for each shape, by where it stands
+    function dangerAt(ro, x, y) {
+      if (!someWall || !ro.danger.length) return ro.danger;
+      let m = clipped.get(ro);
+      if (!m) clipped.set(ro, m = new Map());
+      const k = y * cols + x;
+      let d = m.get(k);
+      if (!d) m.set(k, d = clipReach(ro, x, y, stops));
+      return d;
+    }
     function roomOnFloor(ro, x, y) {
       for (const [dx, dy] of ro.room) {
         const ax = x + dx, ay = y + dy;
@@ -152,7 +186,7 @@ function CORE() {
         const ax = x + dx, ay = y + dy;
         if (ax >= 0 && ay >= 0 && ax < cols && ay < rows && bodies[ay * cols + ax]) return 'room';
       }
-      for (const [dx, dy] of ro.danger) {
+      for (const [dx, dy] of dangerAt(ro, x, y)) {
         const ax = x + dx, ay = y + dy;
         if (ax < 0 || ay < 0 || ax >= cols || ay >= rows) continue;
         if (clearOfWalks && (P.baseCells[ay * cols + ax] === 3 || P.baseCells[ay * cols + ax] === 4)) return 'walkzone';
@@ -210,7 +244,7 @@ function CORE() {
         if (!P.types[inst[i].t].inWall) add(ro.cells, bodies);
       }
       if (!ro.danger.length) return;
-      for (const [dx, dy] of ro.danger) {
+      for (const [dx, dy] of dangerAt(ro, x, y)) {
         const ax = x + dx, ay = y + dy;
         if (ax >= 0 && ay >= 0 && ax < cols && ay < rows) dcnt[ay * cols + ax] += d;
       }
@@ -1443,5 +1477,5 @@ function CORE() {
     }
     return { results: uniq.slice(0, 3), fails, goal };
   }
-  return { UNREACH, buildRots, makeCtx, validate, evaluate, pathsFrom, optimise, legsOf, walkModel, trueDist, dial, agentValid, reachCheck, spaceEval, largestRect, measureJobs, jobEval, ruleCheck, rowCount, addAreas, areaShift };
+  return { UNREACH, buildRots, clipReach, makeCtx, validate, evaluate, pathsFrom, optimise, legsOf, walkModel, trueDist, dial, agentValid, reachCheck, spaceEval, largestRect, measureJobs, jobEval, ruleCheck, rowCount, addAreas, areaShift };
 }

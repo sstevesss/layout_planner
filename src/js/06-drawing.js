@@ -164,16 +164,16 @@ function drawZone(ro, x, y, color) {
 }
 // Danger zone: dense red hatch with a dashed red outline (cells off the canvas are skipped)
 function drawDanger(ro, x, y) {
-  const px = PX, { cols, rows } = state.grid;
+  const px = PX, { cols, rows } = state.grid, zone = core.clipReach(ro, x, y, wallStops()), edges = zone === ro.danger ? ro.dangerEdges : edgesOf(zone);
   g.fillStyle = patternFor(g, 'danger');
-  for (const [dx, dy] of ro.danger) {
+  for (const [dx, dy] of zone) {
     const ax = x + dx, ay = y + dy;
     if (ax < 0 || ay < 0 || ax >= cols || ay >= rows) continue;
     g.fillRect(ax * px, ay * px, px, px);
   }
   g.strokeStyle = '#dc2626'; g.lineWidth = Math.max(1.2, px / 10); g.setLineDash([Math.max(3, px / 3), Math.max(2, px / 5)]);
   g.beginPath();
-  for (const [a, b, c, d] of ro.dangerEdges) { g.moveTo((x + a) * px, (y + b) * px); g.lineTo((x + c) * px, (y + d) * px); }
+  for (const [a, b, c, d] of edges) { g.moveTo((x + a) * px, (y + b) * px); g.lineTo((x + c) * px, (y + d) * px); }
   g.stroke(); g.setLineDash([]);
 }
 // Space to keep clear: a light fill and a thin dashed blue-grey line. The floor is white in both looks.

@@ -508,7 +508,8 @@ Going into a building or a bay changes what is on the screen, **never what is tr
 | Can someone say "that's fine"? | Accepting a warning | [ ] Kept once for the whole site, and asked again if either side moves |
 
 **Found while looking:** the app people use now had this fault between a site and its buildings. A machine in the yard could reach through a wall, and nothing was said inside. Areas in the open (a bay or a yard) that are gone into from the site also get a floor of their own today, so a thing could stand on the same spot twice.
-- [x] Exclusion zones are seen from every floor at ground level, both ways, drawn with a name, and kept clear of when a spot is found automatically. The same spot used twice is pointed out
+- [x] Walls, buildings and solid obstacles stop an exclusion zone, on one floor or between floors, as nothing behind them can be affected. A doorway lets it through (the owner, after trying it). Hard barriers drawn for traffic, and whether a shut door counts, to be worked out later
+- [x] Where a zone does get through, it is seen from every floor at ground level, both ways, drawn with a name, and kept clear of when a spot is found automatically. The same spot used twice is pointed out
 - [ ] A bay or a yard opened on the site becomes a view of the site, not a floor of its own. Work already saved in one is brought across, or left as it is where that can't be done exactly
 
 **The order for building screen 3 in the real app** (steps 5 and 6)

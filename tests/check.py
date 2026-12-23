@@ -81,9 +81,12 @@ def old_words(line):
 def same_as_v81_draft_checks(t):
     """Forty scrambled layouts get the same list of conflicts as in v8.1."""
     lists = []
-    for path in ("reference/v8.1.html", "index.html"):
+    # the last one is as people get it. The one before has walls no longer stopping exclusion zones, as in v8.1
+    for path, through in (("reference/v8.1.html", False), ("index.html", True), ("index.html", False)):
         p = t.page(path)
         p.evaluate(LOAD, "workshop")
+        if through:
+            p.evaluate("()=>{core.clipReach=ro=>ro.danger;}")
         names = p.evaluate("state.types.map(t=>t.name)")
         lists.append(p.evaluate("""()=>{reseed(11);const out=[];for(let n=0;n<40;n++){state.instances.forEach(i=>{i.x=Math.floor(Math.random()*30);i.y=Math.floor(Math.random()*20);
           i.r=Math.floor(Math.random()*getRots(typeById(i.typeId)).length);i.placed=true;});out.push(checkLayout().filter(i=>i.code!=='danger-walk').map(i=>i.code+':'+i.text));}return out;}"""))
@@ -93,6 +96,9 @@ def same_as_v81_draft_checks(t):
     # and the messages that listed alternatives now say which. Put each back into the old words
     plain = [[old_words(line) for line in one] for one in plain]
     t.same(plain, lists[0], "conflict lists")
+    gone = [line for was, now in zip(lists[1], lists[2]) for line in was if line not in now]
+    t.ok(gone and all(line.startswith(("danger:", "danger-access:")) for line in gone), f"walls take away only exclusion zone conflicts ({len(gone)})")
+    t.ok(all(set(now) <= set(was) for was, now in zip(lists[1], lists[2])), "and add none")
     t.ok(sum(map(len, lists[0])) > 100, f"{sum(map(len, lists[0]))} conflicts compared")
 
 
