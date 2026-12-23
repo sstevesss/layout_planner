@@ -175,6 +175,12 @@ Each fault gets a test that fails on the version before. Then repeat the try-out
 
 **Done when:** a new agent gets a garage plan it would print, and nothing in A to H comes up again.
 
+### Phase 2c: The owner's ideas, 23 December 2026
+1. **Work areas in job sequences.** A stop can be the area where the thing is being worked on, not only an object. Click a named area while choosing stops, or drag a new work area on the floor. Walking is measured to the middle of the area.
+2. **Deselect.** A Deselect button, a click anywhere off the objects, and Esc.
+3. **A switch for every kind of zone** under View: named areas, green walkways, keep clear, exclusion zones, working space, space to keep clear, too narrow to walk. The View button shows when something is hidden. The switches change the screen only, not the checks or the sheet.
+4. **Traffic plan.** A mode of its own for vehicles and people: vehicle routes with a width and direction, crossings, signs and barriers; warnings where a route crosses a walkway without a crossing or is too tight; the search keeps objects off routes; and a traffic management plan sheet to print. It is a planning aid and does not claim to meet any regulation.
+
 ### Phase 3: Make it easy to use (partly done with the new look: fixed toolbar, one help guide, plainer words, named controls, small screens)
 - Replace the floating box with one fixed toolbar and a selection panel that never covers the floor (8, 9).
 - Show only the controls the current step needs.
