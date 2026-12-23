@@ -2,90 +2,6 @@
    How vehicles and people move: vehicle routes, crossings, signs and barriers. Walkways are the green walkway
    squares already on the floor. Positions are in squares, widths in metres. state.traffic is only there once
    something has been drawn or typed, so projects without a plan are saved exactly as before. */
-const VEHICLES = {
-  forklift: { name: 'Forklift', one: 3, two: 4.5, colour: '#c2620a' },
-  pallet: { name: 'Pallet truck', one: 1.8, two: 2.8, colour: '#7c3aed' },
-  van: { name: 'Van or lorry', one: 3.5, two: 5.5, colour: '#1d4ed8' },
-  other: { name: 'Other', one: 3, two: 4.5, colour: '#475569' }
-};
-const SIGN_TYPES = { stop: 'Stop', giveway: 'Give way', speed: 'Speed limit', noentry: 'No entry', nopeds: 'No pedestrians', oneway: 'One way',
-  horn: 'Sound horn', mirror: 'Mirror', loading: 'Loading area', parking: 'Vehicle parking' };
-const INFO_FIELDS = { site: ['Site', 100], by: ['Prepared by', 100], date: ['Date', 40], review: ['Review date', 40], notes: ['Notes', 1000] };
-const TRAFFIC_MAX = { routes: 40, points: 100, crossings: 100, signs: 300, barriers: 60 };
-const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-
-/* ---------- the data ---------- */
-// Everything read from a file, storage or a saved layout comes through here, and so does everything saved.
-// Undefined when there is nothing to keep. Damaged items are dropped, damaged values replaced
-function cleanTraffic(raw, cols, rows) {
-  if (!raw || typeof raw !== 'object') return undefined;
-  const list = (v, max) => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object').slice(0, max) : []);
-  const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-  const clampTo = (v, max) => Math.round(Math.max(0, Math.min(max, v)) * 1000) / 1000;
-  const ids = new Set();
-  const idOf = v => { let id = typeof v === 'string' && /^[\w-]{1,40}$/.test(v) ? v : uid(); while (ids.has(id)) id = uid(); ids.add(id); return id; };
-  const points = v => {
-    const out = [];
-    for (const p of Array.isArray(v) ? v.slice(0, TRAFFIC_MAX.points) : []) {
-      if (!Array.isArray(p) || num(p[0]) === null || num(p[1]) === null) continue;
-      const q = [clampTo(p[0], cols), clampTo(p[1], rows)], last = out[out.length - 1];
-      if (!last || last[0] !== q[0] || last[1] !== q[1]) out.push(q);
-    }
-    return out.length > 1 ? out : null;
-  };
-  const width = (v, d, max) => (num(v) === null || v <= 0 ? d : Math.round(Math.max(0.5, Math.min(max, v)) * 100) / 100);
-  const routes = list(raw.routes, TRAFFIC_MAX.routes).map(r => {
-    const pts = points(r.pts);
-    if (!pts) return null;
-    const vehicle = has(VEHICLES, r.vehicle) ? r.vehicle : 'other', twoWay = !!r.twoWay;
-    return { id: idOf(r.id), name: (typeof r.name === 'string' && r.name.trim().slice(0, 60)) || 'Route', vehicle,
-      width: width(r.width, VEHICLES[vehicle][twoWay ? 'two' : 'one'], 20), twoWay, pts };
-  }).filter(Boolean);
-  const crossings = list(raw.crossings, TRAFFIC_MAX.crossings).filter(c => num(c.x) !== null && num(c.y) !== null)
-    .map(c => ({ id: idOf(c.id), x: clampTo(c.x, cols), y: clampTo(c.y, rows), width: width(c.width, 2, 30) }));
-  const signs = list(raw.signs, TRAFFIC_MAX.signs).filter(s => has(SIGN_TYPES, s.type) && num(s.x) !== null && num(s.y) !== null).map(s => {
-    const o = { id: idOf(s.id), type: s.type, x: clampTo(s.x, cols), y: clampTo(s.y, rows) };
-    if (s.type === 'speed') Object.assign(o, { value: num(s.value) === null ? 10 : Math.max(1, Math.min(99, Math.round(s.value))), unit: s.unit === 'kmh' ? 'kmh' : 'mph' });
-    if (s.type === 'oneway') o.dir = num(s.dir) === null ? 0 : ((Math.round(s.dir) % 8) + 8) % 8;
-    return o;
-  });
-  const barriers = list(raw.barriers, TRAFFIC_MAX.barriers).map(b => { const pts = points(b.pts); return pts && { id: idOf(b.id), pts }; }).filter(Boolean);
-  const info = {};
-  for (const [k, [, max]] of Object.entries(INFO_FIELDS)) {
-    const v = raw.info && typeof raw.info[k] === 'string' ? raw.info[k].slice(0, max) : '';
-    if (v.trim()) info[k] = v;
-  }
-  const out = {};
-  if (routes.length) out.routes = routes;
-  if (crossings.length) out.crossings = crossings;
-  if (signs.length) out.signs = signs;
-  if (barriers.length) out.barriers = barriers;
-  if (Object.keys(info).length) out.info = info;
-  return Object.keys(out).length ? out : undefined;
-}
-// the plan with every list present, to work with
-const fullTraffic = t => ({ routes: [], crossings: [], signs: [], barriers: [], info: {}, ...(t || {}) });
-const trafficNow = () => fullTraffic(state.traffic);
-const trafficEdit = () => (state.traffic = fullTraffic(state.traffic));
-const trafficSaved = (s = state) => cleanTraffic(s.traffic, s.grid.cols, s.grid.rows);
-const hasTraffic = (s = state) => !!trafficSaved(s);
-const trafficKey = t => JSON.stringify(t || null);
-// the same plan with every position multiplied by k, for another square size
-function scaledTraffic(t, k) {
-  if (!t) return t;
-  const c = JSON.parse(JSON.stringify(fullTraffic(t)));
-  for (const r of [...c.routes, ...c.barriers]) r.pts = r.pts.map(([x, y]) => [x * k, y * k]);
-  for (const o of [...c.crossings, ...c.signs]) { o.x *= k; o.y *= k; }
-  return c;
-}
-// The drawing has changed size or square size: the plan stays the same distance from the top left corner.
-// Says how many routes and barriers no longer had room and were removed
-function fitTraffic(k = 1) {
-  if (!state.traffic) return 0;
-  const before = trafficNow(), after = cleanTraffic(scaledTraffic(state.traffic, k), state.grid.cols, state.grid.rows);
-  state.traffic = after;
-  return before.routes.length + before.barriers.length - fullTraffic(after).routes.length - fullTraffic(after).barriers.length;
-}
 
 /* ---------- geometry, all in squares ---------- */
 const halfWidth = r => r.width / state.grid.cellSize / 2;
@@ -440,7 +356,7 @@ function drawTraffic(G, px, o = {}) {
 ui.showRoutes = true;   // the View switches
 ui.showSigns = true;
 ui.traffic = { tool: 'select', sel: null, draft: null, cursor: null, drag: null, look: null, keys: false,
-  next: { vehicle: 'forklift', twoWay: true, width: null }, sign: { type: 'stop', value: 10, unit: 'mph', dir: 0 } };
+  next: { vehicle: 'forklift', twoWay: true, width: null }, sign: { type: 'stop', value: 10, unit: 'kmh', dir: 0 } };
 const TRAFFIC_TOOLS = {
   select: 'Click a route, crossing, sign or barrier to change or move it.',
   route: 'Click along the way the vehicle goes. Enter or double-click ends it.',
@@ -928,7 +844,7 @@ function wireTraffic() {
     if (ui.traffic.tool === 'sign') ui.traffic.sel = null;
     signChange(s => {
     s.type = e.target.value;
-    if (s.type === 'speed') { s.value = s.value || 10; s.unit = s.unit || 'mph'; }
+    if (s.type === 'speed') { s.value = s.value || 10; s.unit = s.unit || 'kmh'; }
     if (s.type === 'oneway') s.dir = s.dir || 0;
     });
   };
@@ -1031,7 +947,7 @@ function composeTraffic(o) {
   for (const s of t.signs) if (s.type === 'speed') speeds.set(signWords(s), (speeds.get(signWords(s)) || 0) + 1);
   const limits = speeds.size ? [...speeds].map(([v, n]) => `${v} (${n} sign${n > 1 ? 's' : ''})`) : ['None shown on the plan'];
   measure.font = font(13);
-  const fields = Object.entries(INFO_FIELDS).map(([k, [label]]) => {
+  const fields = Object.entries(INFO_FIELDS).filter(([k]) => t.info[k] || ['site', 'by', 'date', 'review', 'notes'].includes(k)).map(([k, [label]]) => {
     const lines = t.info[k] ? wrapText(measure, t.info[k], SIDE).slice(0, 20) : k === 'notes' ? ['', '', ''] : [''];
     return { label, lines };
   });
