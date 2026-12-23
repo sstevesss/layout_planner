@@ -475,6 +475,13 @@ The owner leans to screen 3, the tool strip. Two stand-ins used it, a UI designe
 
 **Look and feel first (owner, 24 December 2026).** Only how it looks and handles is worked on until it feels right. New features wait, whoever asks for them.
 
+**Going in and out** (asked for by the owner after trying screen 3, who says it feels really good; in the mock-up, 24 December 2026)
+- [x] A trail along the top that grows as you go in, in place of a button for every building: Site > Workshop > Bay 1. Each name goes there; the small arrow beside it lists the others, with a Find box when there are more than eight
+- [x] A third step: bays, marked on the floor without walls, and rooms. Double-click one to go in. The rest fades, and gaps are measured to the bay's edge
+- [x] Going up a step, all doing the same: Esc, a click of the mouse wheel, the arrow at the start of the trail, or a double-click outside. Esc and the wheel first put down the tool or let go of what is chosen, so nobody is thrown out by accident. Holding the wheel and dragging still slides the view
+- [x] A busy site of 26 buildings to try it with
+- [ ] In the real app: bays must join up with the areas people already have saved, not be a second kind of thing
+
 **Feature ideas for after that**
 - [ ] Gaps and warnings count walkways and vehicle routes
 - [ ] Keep clear: a distance set on a thing, off until chosen, that goes with it. "1.1 m to forklift route, wants 1.5", one amber mark, "That's fine" ends it. Warn, never stop anyone
