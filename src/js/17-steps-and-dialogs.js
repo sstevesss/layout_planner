@@ -27,7 +27,9 @@ function renderSteps() {
 function fitHeader() {
   const h = document.querySelector('header'), steps = $('#steps');
   h.classList.remove('tight', 'tighter');
+  steps.classList.add('measured');   // every step at its widest, so the top bar stays the same from step to step
   for (const c of ['tight', 'tighter']) if (steps.scrollWidth > steps.clientWidth + 1) h.classList.add(c);
+  steps.classList.remove('measured');
 }
 function goStep(n) {
   n = Math.max(1, Math.min(6, n | 0));

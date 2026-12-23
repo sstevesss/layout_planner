@@ -61,8 +61,13 @@ header{display:flex;align-items:center;gap:8px 14px;padding:10px 14px;flex:none;
 .tools{display:flex;align-items:center;gap:3px;margin-left:auto}.tools .btn{margin-left:6px}
 @media (max-width:1320px){#steps{order:3;flex:1 1 calc(100% - 170px)}#viewSeg{order:3}.brand{flex:1;width:auto}}
 /* set by fitHeader() when the lettering is too wide for the rule above */
+<<<<<<< HEAD
 header.tight #steps{order:3;flex:1 1 calc(100% - 170px)}header.tight #viewSeg{order:3}header.tight .brand{flex:1;width:auto}header.tighter #steps{flex-basis:calc(100% - 60px)}header.tighter #viewSeg button{padding-inline:7px}
 @media (max-width:760px){#steps,header.tight #steps{flex-basis:100%}#viewSeg{display:none}}
+=======
+.measured .step{font-weight:650}header.tight #steps{order:3;flex:1 1 calc(100% - 170px)}header.tight #btnTraffic{order:3}header.tight .brand{flex:1;width:auto}header.tighter #steps{flex-basis:calc(100% - 60px)}header.tighter #btnTraffic{font-size:0;gap:0;padding-inline:10px}
+@media (max-width:760px){#steps,header.tight #steps{flex-basis:100%}#btnTraffic{display:none}}
+>>>>>>> main
 
 /* ---------- pop-up menus ---------- */
 .menu{position:relative;display:inline-block}

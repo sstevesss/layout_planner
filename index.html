@@ -71,8 +71,13 @@ header{display:flex;align-items:center;gap:8px 14px;padding:10px 14px;flex:none;
 .tools{display:flex;align-items:center;gap:3px;margin-left:auto}.tools .btn{margin-left:6px}
 @media (max-width:1320px){#steps{order:3;flex:1 1 calc(100% - 170px)}#viewSeg{order:3}.brand{flex:1;width:auto}}
 /* set by fitHeader() when the lettering is too wide for the rule above */
+<<<<<<< HEAD
 header.tight #steps{order:3;flex:1 1 calc(100% - 170px)}header.tight #viewSeg{order:3}header.tight .brand{flex:1;width:auto}header.tighter #steps{flex-basis:calc(100% - 60px)}header.tighter #viewSeg button{padding-inline:7px}
 @media (max-width:760px){#steps,header.tight #steps{flex-basis:100%}#viewSeg{display:none}}
+=======
+.measured .step{font-weight:650}header.tight #steps{order:3;flex:1 1 calc(100% - 170px)}header.tight #btnTraffic{order:3}header.tight .brand{flex:1;width:auto}header.tighter #steps{flex-basis:calc(100% - 60px)}header.tighter #btnTraffic{font-size:0;gap:0;padding-inline:10px}
+@media (max-width:760px){#steps,header.tight #steps{flex-basis:100%}#btnTraffic{display:none}}
+>>>>>>> main
 
 /* ---------- pop-up menus ---------- */
 .menu{position:relative;display:inline-block}
@@ -7628,7 +7633,9 @@ function renderSteps() {
 function fitHeader() {
   const h = document.querySelector('header'), steps = $('#steps');
   h.classList.remove('tight', 'tighter');
+  steps.classList.add('measured');   // every step at its widest, so the top bar stays the same from step to step
   for (const c of ['tight', 'tighter']) if (steps.scrollWidth > steps.clientWidth + 1) h.classList.add(c);
+  steps.classList.remove('measured');
 }
 function goStep(n) {
   n = Math.max(1, Math.min(6, n | 0));
@@ -12474,7 +12481,11 @@ function boot() {
   wireSpace();
   wireTutorial();
   wireProjects();
+<<<<<<< HEAD
   wireViews();
+=======
+  fitHeader();   // before the floor is sized to the room that is left
+>>>>>>> main
   const found = startProjects(), restored = found === 'opened';
   if (found === 'unreadable') setTimeout(() => dialog({ title: 'Your last project could not be read', msg: 'It has been left where it is, untouched. You are starting with an empty floor.', cancelText: null }), 250);
   else if (!restored) setTimeout(askStart, 250);
