@@ -528,6 +528,15 @@ What the wall and measuring complaints say, and so what ours must do:
 
 Still missing: factory and warehouse planners, and traffic plan programs. The owner may save some pages by hand.
 
+**Three Reddit threads about laying out factories and warehouses** (saved by the owner, read 24 December 2026; about 40 comments, two of them in different threads by a company offering its own planner, so a small sample):
+- The two people asking for a simple tool want what we are building: benches, toolboxes, machines and shelves in a tight space; not CAD; cheap or free; true sizes; **arrows for how work flows**; and **colleagues making their own versions**
+- What they use today: shapes in Excel, with cells made square as a scale; draw.io; paper first. Nobody named one easy tool that does it all
+- Engineers stay with AutoCAD for flat plans because it is quick, and most things end as a flat PDF. So 3D can wait, and a good PDF matters
+- One engineer lists what a plan needs: machine outlines, aisles, clearances, services, flow arrows
+- visTABLE, the nearest paid program, is 249 euros for one person and had no reviews on G2
+
+For us: arrows drawn straight onto the floor, and "make my own version" of someone's plan, both easy to find.
+
 **ParcelPlanner** (https://parcelplanner.app, found by the owner; tried by hand on 24 December 2026). A free planner in the browser for a warehouse game. The nearest thing to ours seen so far: a list on the left, the floor in the middle, a panel on the right, both sides folding away. Worth taking, ideas only, not its code:
 - [ ] **Runs that join themselves.** Dragging lays a line of conveyor. Start a second line from the middle of it and the junction makes itself. For us: walkways, vehicle routes, conveyors, racking rows, and walls that meet
 - [ ] **What is wrong is counted quietly at the bottom** ("Exits leading nowhere: 2") and marked on the plan. A click is meant to show each one. Fits the safety strip and "won't fit"
@@ -558,7 +567,7 @@ What went wrong there, to design against:
 - About fifteen tools as icons, and the site's own menu beside them
 
 **Workshop Floorplan** (https://workshopfloorplan.com, found by the owner; tried by hand on 24 December 2026). A free planner for home workshops, in the browser. The plainest of the three. Worth taking, ideas only:
-- [ ] **A list of real machines** (1,139, by make and model, with a picture and true size). Ours could hold common workshop things at typical sizes, plus each person's own list. Gathering makes and models is a big job, and sizes must come from the makers
+- [ ] **Ready-made things people here really use.** Later, and not from a catalogue: the owner goes round the workshops first and collects what is there and its sizes (decided 24 December 2026). Makes and models from the web are not wanted. No business names in the app
 - [ ] **Start from a common shell:** one click on "Large Workshop, 20' × 30'" draws the walls and the big door
 - [ ] **Few buttons, all in words:** Add Furniture, Add Tool, Add Wall, Lock Walls
 - [ ] **Lock Walls,** so the building stays put while things are moved
