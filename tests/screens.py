@@ -143,6 +143,19 @@ def screens_no_sideways_scrolling(t):
             t.same(p.evaluate(SIDEWAYS, root), [], f"{w}x{h} {name}")
 
 
+@check
+def screens_steps_fit_with_wider_lettering(t):
+    # other computers do not have this one's lettering. Verdana is about as wide as any (Linux uses one like it)
+    for w, h in ((1920, 1000), (1440, 850), (1366, 768), (1200, 800), (1024, 768), (768, 1024)):
+        p = workshop(t, w, h)
+        p.add_style_tag(content="*{font-family:Verdana,'DejaVu Sans',sans-serif!important}")
+        p.evaluate("()=>window.dispatchEvent(new Event('resize'))")
+        for step in (1, 3, 6):
+            p.evaluate("n=>goStep(n)", step)
+            t.same(p.evaluate("()=>{const s=$('#steps');return s.scrollWidth-s.clientWidth;}") <= 1, True, f"{w} wide, step {step}: all the steps can be seen")
+        t.ok(p.evaluate("()=>document.documentElement.scrollWidth<=innerWidth"), f"{w} wide: nothing off the side")
+
+
 # ---------- every control has a name, and a tooltip if it is only an icon ----------
 NAMES = """()=>{
   const bad=[],text=e=>(e?.textContent||'').trim();
