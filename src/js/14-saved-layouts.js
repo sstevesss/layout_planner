@@ -265,7 +265,7 @@ function differences(A, B) {
       else if (found.length) lines.push(`${words}: ${found.length}`);
     }
   }
-  if (JSON.stringify(A.traffic.info || {}) !== JSON.stringify(B.traffic.info || {})) lines.push('Traffic plan details changed (site, names, dates or notes)');
+  if (['info', 'fleet', 'people', 'answers'].some(k => JSON.stringify(A.traffic[k] || null) !== JSON.stringify(B.traffic[k] || null))) lines.push('Traffic plan details changed (written plan or checklist)');
   if (A.rules !== B.rules) lines.push('Placement rules changed');
   if (A.walk !== B.walk) lines.push('Walking settings changed (walkway width, walkway rule or diagonal walking)');
   return lines.length ? lines : ['Nothing has changed.'];

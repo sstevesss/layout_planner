@@ -806,7 +806,7 @@ function renderTraffic() {
   const drawn = Object.keys(KIND_LISTS).flatMap(k => t[KIND_LISTS[k]].map(x => [k, x]));
   $('#tpDrawn').innerHTML = drawn.map(([k, x]) => `<button type="button" class="btn sm${u.sel?.id === x.id ? ' on' : ''}" data-kind="${k}" data-id="${esc(x.id)}" data-key="${esc(x.id)}">${esc(thingName(k, x))}</button>`).join('') ||
     '<span class="small muted">Nothing yet.</span>';
-  for (const k of Object.keys(INFO_FIELDS)) set('#tpInfo_' + k, t.info[k] || '');
+  renderWritten();
   if (held) document.querySelector(`#trafficPanel [data-key="${CSS.escape(held)}"]`)?.focus({ preventScroll: true });
 }
 function wireTraffic() {
@@ -870,38 +870,13 @@ function wireTraffic() {
     selectThing(b.dataset.kind, b.dataset.id);
   });
   $('#tpPaint').onclick = () => { leaveTraffic(); goStep(1); usePaint('cells', 4); $('#paintTypes button[data-v="4"]').focus(); };
-  $('#tpInfo').innerHTML = Object.entries(INFO_FIELDS).map(([k, [label, max]]) => `<label for="tpInfo_${k}">${label}</label>` +
-    (k === 'notes' ? `<textarea id="tpInfo_${k}" rows="3" maxlength="${max}"></textarea>` : `<input type="text" id="tpInfo_${k}" maxlength="${max}">`)).join('');
-  for (const k of Object.keys(INFO_FIELDS)) $('#tpInfo_' + k).onchange = e => {
-    pushUndo();
-    trafficEdit().info[k] = e.target.value;
-    refreshAll();
-  };
+  wireWritten();
   $('#tpPrint').onclick = openExport;
   $('#optRoutes').onchange = e => { ui.showRoutes = e.target.checked; render(); };
   $('#optSigns').onchange = e => { ui.showSigns = e.target.checked; render(); };
 }
 
 /* ---------- the printed traffic management plan ---------- */
-const TRAFFIC_FOOT = 'A planning aid. Check it against your own risk assessment and site rules.';
-function wrapText(G, text, width) {
-  const out = [];
-  for (const para of String(text).split('\n')) {
-    let row = '';
-    for (const word of para.split(' ')) {
-      const next = row ? row + ' ' + word : word;
-      if (row && G.measureText(next).width > width) { out.push(row); row = word; } else row = next;
-    }
-    // a single word longer than the line is broken
-    while (G.measureText(row).width > width && row.length > 1) {
-      let n = row.length - 1;
-      while (n > 1 && G.measureText(row.slice(0, n)).width > width) n--;
-      out.push(row.slice(0, n)); row = row.slice(n);
-    }
-    out.push(row);
-  }
-  return out;
-}
 // the part of the drawing to show: the floor, and anything of the plan beyond it
 function trafficBox(t) {
   const bb = contentBBox(), { cols, rows } = state.grid;
@@ -917,145 +892,4 @@ function trafficBox(t) {
 function issueMark(G, x, y, n) {
   G.beginPath(); G.arc(x, y, 9, 0, Math.PI * 2); G.fillStyle = '#fde68a'; G.fill(); G.strokeStyle = '#111827'; G.lineWidth = 1.5; G.stroke();
   G.fillStyle = '#111827'; G.font = '700 11px Segoe UI, Arial, sans-serif'; G.textAlign = 'center'; G.textBaseline = 'middle'; G.fillText(n, x, y + 0.5);
-}
-function composeTraffic(o) {
-  const t = trafficNow(), cs = state.grid.cellSize, ev = evalFor(null), issues = trafficIssues(ev), bb = trafficBox(t);
-  const W = 1600, M = 36, HEAD = 88, SIDE = 360, GAP = 30;
-  const bw = bb.x1 - bb.x0 + 1, bh = bb.y1 - bb.y0 + 1, px = Math.max(3, Math.min(40, (W - 2 * M - SIDE - GAP) / bw, 760 / bh));
-  const pw = Math.ceil(bw * px), ph = Math.ceil(bh * px);
-  const measure = document.createElement('canvas').getContext('2d');
-  const font = (size, bold) => `${bold ? '700 ' : ''}${size}px Segoe UI, Arial, sans-serif`;
-  const say = (G, text, x, y, size = 13, bold, colour = '#111827', max) => {
-    G.font = font(size, bold); G.fillStyle = colour; G.textAlign = 'left'; G.textBaseline = 'middle'; G.fillText(text, x, y, max);
-  };
-  const title = (G, text, x, y) => say(G, text, x, y, 12, true, '#4b5563');
-
-  /* the column beside the floor: key, speed limits, the typed lines */
-  const key = [];
-  for (const v of Object.keys(VEHICLES)) if (t.routes.some(r => r.vehicle === v)) key.push([VEHICLES[v].name + ' route', 'route', v]);
-  if (t.crossings.length) key.push(['Crossing', 'crossing']);
-  if (t.barriers.length) key.push(['Barrier', 'barrier']);
-  if (hasWalkCells()) key.push(['Green walkway (people)', 'walk']);
-  key.push(['Wall / blocked', 'wall']);
-  if (state.grid.cells.includes(3)) key.push(['Keep clear', 'clear']);
-  for (const type of Object.keys(SIGN_TYPES)) {
-    const s = t.signs.find(s => s.type === type);
-    if (s) key.push([SIGN_TYPES[type], 'sign', s]);
-  }
-  if (issues.some(i => i.cells.length)) key.push(['Thing to look at (listed below)', 'issue']);
-  const speeds = new Map();
-  for (const s of t.signs) if (s.type === 'speed') speeds.set(signWords(s), (speeds.get(signWords(s)) || 0) + 1);
-  const limits = speeds.size ? [...speeds].map(([v, n]) => `${v} (${n} sign${n > 1 ? 's' : ''})`) : ['None shown on the plan'];
-  measure.font = font(13);
-  const fields = Object.entries(INFO_FIELDS).filter(([k]) => t.info[k] || ['site', 'by', 'date', 'review', 'notes'].includes(k)).map(([k, [label]]) => {
-    const lines = t.info[k] ? wrapText(measure, t.info[k], SIDE).slice(0, 20) : k === 'notes' ? ['', '', ''] : [''];
-    return { label, lines };
-  });
-  const sideH = 24 + key.length * 26 + 14 + 24 + limits.length * 19 + 14 + fields.reduce((s, f) => s + 28 + f.lines.length * 20, 0);
-
-  /* below: the table of routes, then the things to look at */
-  const routeRows = t.routes.map(r => [r.name, VEHICLES[r.vehicle].name, `${fmtSize(r.width)} m`, r.twoWay ? 'Two-way' : 'One-way']);
-  measure.font = font(13);
-  const colW = (W - 2 * M - GAP) / 2;
-  const notes = issues.map((i, n) => ({ n: n + 1, lines: wrapText(measure, i.text, colW - 34) }));
-  if (!notes.length) notes.push({ n: 0, lines: [t.routes.length ? 'Nothing found by the planner. Check the plan on site as well.' : 'No vehicle routes are drawn.'] });
-  if (ev.isDraft && usableJobs().length) notes.push({ n: 0, lines: ['Walking paths were not checked against the routes, because the layout has things to fix.'] });
-  const noteH = list => list.reduce((s, x) => s + x.lines.length * 19 + 4, 0), all = noteH(notes);
-  let split = 0, done = 0;
-  while (split < notes.length && done + noteH([notes[split]]) / 2 <= all / 2) done += noteH([notes[split++]]);
-  const columns = [notes.slice(0, split), notes.slice(split)];
-  const tableH = routeRows.length ? 46 + routeRows.length * 20 + 12 : 0, listH = 30 + Math.max(...columns.map(noteH));
-  const top = HEAD + 20, mid = top + Math.max(ph + 44, sideH), H = Math.ceil(mid + tableH + listH + 46);
-
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const G = c.getContext('2d');
-  G.fillStyle = '#fff'; G.fillRect(0, 0, W, H);
-  G.fillStyle = '#1f2937'; G.fillRect(0, 0, W, HEAD);
-  G.fillStyle = '#f5b400'; G.fillRect(0, HEAD - 5, W, 5);
-  G.textBaseline = 'alphabetic'; G.textAlign = 'left';
-  G.fillStyle = '#fff'; G.font = font(26, true); G.fillText(o.title, M, 42, W - 2 * M);
-  G.fillStyle = '#d1d5db'; G.font = font(14);
-  G.fillText(`Traffic management plan · ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} · 1 grid square = ${cs} m`, M, 68);
-
-  // the floor, with objects quietened so the plan stands out
-  const items = itemsFor(currentMap(), false);
-  const quiet = items.map(x => ({ ...x, t: { ...x.t, color: '#d9dce1' }, ro: { ...x.ro, room: [], danger: [], roomEdges: [], dangerEdges: [] } }));
-  const x0 = M + Math.round((W - 2 * M - SIDE - GAP - pw) / 2);
-  G.save(); G.translate(x0, top); G.beginPath(); G.rect(0, 0, pw, ph); G.clip(); G.translate(-bb.x0 * px, -bb.y0 * px);
-  drawObjects(G, px, { items: quiet, grid: o.grid, plan: o.plan, zones: false, paths: false });
-  drawOpenings(G, px, { items });
-  const sg = g, sp = PX;
-  g = G; PX = px;
-  try { drawTraffic(G, px); } finally { g = sg; PX = sp; }
-  issues.forEach((i, n) => {
-    if (!i.cells.length) return;
-    // on one of its own squares, the one nearest their middle
-    const mx = i.cells.reduce((s, q) => s + q[0], 0) / i.cells.length, my = i.cells.reduce((s, q) => s + q[1], 0) / i.cells.length;
-    const at = i.cells.reduce((a, b) => (Math.hypot(b[0] - mx, b[1] - my) < Math.hypot(a[0] - mx, a[1] - my) ? b : a));
-    issueMark(G, (at[0] + 0.5) * px, (at[1] + 0.5) * px, n + 1);
-  });
-  G.restore();
-  G.strokeStyle = '#9ca3af'; G.lineWidth = 1; G.strokeRect(x0 + 0.5, top + 0.5, pw - 1, ph - 1);
-  scaleBar(G, x0, top + ph + 22, px, pw);
-
-  const sx = W - M - SIDE;
-  let y = top + 8;
-  title(G, 'KEY', sx, y); y += 24;
-  for (const [label, kind, arg] of key) {
-    if (kind === 'route') {
-      G.fillStyle = VEHICLES[arg].colour; G.globalAlpha = 0.26; G.fillRect(sx, y - 9, 34, 18); G.globalAlpha = 1;
-      G.strokeStyle = VEHICLES[arg].colour; G.lineWidth = 1.5; G.strokeRect(sx + 0.5, y - 8.5, 33, 17);
-      G.setLineDash([5, 3]); G.beginPath(); G.moveTo(sx, y); G.lineTo(sx + 34, y); G.stroke(); G.setLineDash([]);
-    } else if (kind === 'crossing') {
-      G.fillStyle = '#1f2937'; for (let k = 0; k < 4; k++) G.fillRect(sx + 7, y - 9 + k * 5, 20, 2.5);
-      G.strokeStyle = '#111827'; G.lineWidth = 1; G.strokeRect(sx + 7, y - 10, 20, 20);
-    } else if (kind === 'barrier') {
-      G.lineWidth = 7; G.strokeStyle = '#facc15'; G.beginPath(); G.moveTo(sx, y); G.lineTo(sx + 34, y); G.stroke();
-      G.setLineDash([5, 5]); G.strokeStyle = '#111827'; G.stroke(); G.setLineDash([]);
-    } else if (kind === 'sign') {
-      G.save(); G.translate(sx + 17, y); drawSignFace(G, arg, 21); G.restore();
-    } else if (kind === 'issue') issueMark(G, sx + 17, y, 1);
-    else {
-      G.fillStyle = kind === 'walk' ? '#bbf7d0' : kind === 'wall' ? '#4b5563' : patternFor(G, 'clear');
-      G.fillRect(sx + 8, y - 9, 18, 18);
-      G.strokeStyle = kind === 'walk' ? '#16a34a' : '#9ca3af'; G.lineWidth = 1.5; G.strokeRect(sx + 8.5, y - 8.5, 17, 17);
-    }
-    say(G, label, sx + 46, y, 13, false, '#111827', SIDE - 46);
-    y += 26;
-  }
-  y += 14;
-  title(G, 'SPEED LIMITS', sx, y); y += 24;
-  for (const line of limits) { say(G, line, sx, y, 13, false, '#111827', SIDE); y += 19; }
-  y += 14;
-  for (const f of fields) {
-    title(G, f.label.toUpperCase(), sx, y); y += 22;
-    for (const line of f.lines) {
-      if (line) say(G, line, sx, y, 13, false, '#111827', SIDE);
-      else if (!t.info[Object.keys(INFO_FIELDS).find(k => INFO_FIELDS[k][0] === f.label)]) { G.strokeStyle = '#6b7280'; G.lineWidth = 1; G.beginPath(); G.moveTo(sx, y + 8.5); G.lineTo(sx + SIDE, y + 8.5); G.stroke(); }
-      y += 20;
-    }
-    y += 6;
-  }
-
-  y = mid;
-  if (routeRows.length) {
-    const cols = [0, 620, 860, 1010];
-    title(G, 'VEHICLE ROUTES', M, y + 6);
-    ['Name', 'Vehicle', 'Width', 'Direction'].forEach((h, i) => say(G, h, M + cols[i], y + 28, 12, true));
-    G.strokeStyle = '#d1d5db'; G.lineWidth = 1; G.beginPath(); G.moveTo(M, y + 38.5); G.lineTo(W - M, y + 38.5); G.stroke();
-    routeRows.forEach((row, k) => row.forEach((v, i) => say(G, v, M + cols[i], y + 50 + k * 20, 13, false, '#111827', (cols[i + 1] || W - 2 * M) - cols[i] - 16)));
-    y += tableH;
-  }
-  title(G, 'THINGS TO LOOK AT', M, y + 6);
-  columns.forEach((list, side) => {
-    const cx = M + side * (colW + GAP);
-    let yy = y + 30;
-    for (const item of list) {
-      if (item.n) issueMark(G, cx + 10, yy, item.n);
-      for (const line of item.lines) { say(G, line, cx + (item.n ? 28 : 0), yy, 13); yy += 19; }
-      yy += 4;
-    }
-  });
-  say(G, TRAFFIC_FOOT, M, H - 18, 12, false, '#4b5563');
-  return c;
 }

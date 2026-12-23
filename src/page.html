@@ -233,8 +233,13 @@
         <button class="btn" id="tpPaint" type="button"><svg class="ic"><use href="#i-brush"/></svg>Paint green walkways</button>
       </section>
       <section>
-        <h2>For the printed plan</h2>
-        <div class="form" id="tpInfo"></div>
+        <h2>The written plan</h2>
+        <div id="tpInfo"></div>
+      </section>
+      <section>
+        <h2>Checklist</h2>
+        <p class="small" id="tpCheckCount" role="status"></p>
+        <div id="tpCheck"></div>
       </section>
       <section><button class="btn primary big" id="tpPrint" type="button"><svg class="ic"><use href="#i-export"/></svg>Print or share</button></section>
       </div>
@@ -559,6 +564,12 @@
     <div>
       <div class="label" style="margin-top:0">Title</div><input type="text" id="exTitle" aria-label="Title" style="width:100%">
       <div id="exSheetRow" class="hidden"><div class="label">Sheet</div><select id="exSheet" aria-label="Sheet" style="width:100%"><option value="layout">Layout</option><option value="traffic">Traffic management plan</option></select></div>
+      <div data-sheet="traffic" class="hidden" id="exPages" role="group" aria-label="Pages"><div class="label">Pages</div>
+        <label class="row" style="cursor:pointer"><input type="checkbox" id="exPgDraw" checked> Drawing and key</label>
+        <label class="row" style="cursor:pointer"><input type="checkbox" id="exPgPlan" checked> Written plan</label>
+        <label class="row" style="cursor:pointer"><input type="checkbox" id="exPgCheck" checked> Checklist</label>
+        <label class="row" style="cursor:pointer"><input type="checkbox" id="exPgDriver" checked> Driver’s sheet</label>
+        <label class="row" style="cursor:pointer"><input type="checkbox" id="exA3"> Drawing on A3 paper</label></div>
       <div data-sheet="layout"><div class="label">Layout</div><select id="exMain" aria-label="Layout" style="width:100%"></select>
       <div class="label">Compare with (shown as “Before”)</div><select id="exBefore" aria-label="Compare with" style="width:100%"></select></div>
       <div class="small amber" id="exWarn" role="status"></div>

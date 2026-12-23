@@ -84,7 +84,7 @@ function wire() {
   $('#btnSnap').onclick = () => saveSnapshot(null, false);
   // export / print
   $('#btnExportImg').onclick = openExport;
-  ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exPlan', '#exLegend', '#exClear', '#exSizes', '#exGaps', '#exChanges', '#exSheet', '#exRoutes'].forEach(id => $(id).onchange = updateExportPreview);
+  ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exPlan', '#exLegend', '#exClear', '#exSizes', '#exGaps', '#exChanges', '#exSheet', '#exRoutes', '#exPgDraw', '#exPgPlan', '#exPgCheck', '#exPgDriver', '#exA3'].forEach(id => $(id).onchange = updateExportPreview);
   $('#exTitle').oninput = updateExportPreview;
   $('#exPng').onclick = downloadPNG;
   $('#exPrint').onclick = printExport;

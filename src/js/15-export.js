@@ -42,7 +42,8 @@ function openExport() {
 }
 function exportOpts() {
   return { sheet: hasTraffic() ? $('#exSheet').value : 'layout', routes: $('#exRoutes').checked, main: $('#exMain').value, before: $('#exBefore').value || null, title: $('#exTitle').value.trim() || state.name,
-    paths: $('#exPaths').checked, zones: $('#exZones').checked, grid: $('#exGrid').checked, plan: $('#exPlan').checked, legend: $('#exLegend').checked, clear: $('#exClear').checked, sizes: $('#exSizes').checked, gaps: $('#exGaps').checked, changes: $('#exChanges').checked };
+    paths: $('#exPaths').checked, zones: $('#exZones').checked, grid: $('#exGrid').checked, plan: $('#exPlan').checked, legend: $('#exLegend').checked, clear: $('#exClear').checked, sizes: $('#exSizes').checked, gaps: $('#exGaps').checked, changes: $('#exChanges').checked,
+    pages: { draw: $('#exPgDraw').checked, plan: $('#exPgPlan').checked, check: $('#exPgCheck').checked, driver: $('#exPgDriver').checked }, a3: $('#exA3').checked };
 }
 let exTimer = null;
 function updateExportPreview() {
@@ -56,9 +57,13 @@ function updateExportPreview() {
     if (!plan && o.before === o.main) { $('#exInfo').innerHTML = '<span class="amber">“Compare with” is the same layout. Pick another, or choose Nothing.</span>'; }
     $('#exWarn').textContent = plan ? '' : exportWarning(o);
     const c = composeExport(o), p = $('#exPrev');
-    p.width = c.width; p.height = c.height;
-    p.getContext('2d').drawImage(c, 0, 0);
-    if (plan || o.before !== o.main) $('#exInfo').textContent = `${c.width} × ${c.height} px · prints on one page`;
+    if (plan) showPlanPages(p, c.pages);
+    else { p.width = c.width; p.height = c.height; p.getContext('2d').drawImage(c, 0, 0); }
+    const n = plan ? c.pages.length : 1;
+    $('#exPng').disabled = $('#exPrint').disabled = !n;
+    $('#exPng').lastChild.textContent = n > 1 ? 'Download pictures' : 'Download picture';
+    if (plan) $('#exInfo').textContent = n ? `${many(n, 'page')} · each downloads as its own picture` : 'Tick at least one page.';
+    else if (o.before !== o.main) $('#exInfo').textContent = `${c.width} × ${c.height} px · prints on one page`;
     ui.lastExport = c;
   }, 60);
 }
@@ -332,17 +337,21 @@ function buildLegend(panels, jobsDiffer) {
   return { h, draw };
 }
 function downloadPNG() {
-  const c = composeExport(exportOpts());
+  const o = exportOpts(), name = ($('#exTitle').value || state.name || '5S layout').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_');
+  if (o.sheet === 'traffic') return downloadPlan(name);
+  const c = composeExport(o);
   c.toBlob(b => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(b);
-    a.download = ($('#exTitle').value || state.name || '5S layout').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') + '.png';
+    a.download = name + '.png';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 3000);
     toast('Downloaded ' + a.download);
   }, 'image/png');
 }
 function printExport() {
+  if (exportOpts().sheet === 'traffic') return printPlan();
+  clearPrintPages();
   const c = composeExport(exportOpts()), img = $('#printImg');
   img.onload = () => { img.onload = null; setTimeout(() => window.print(), 50); };
   img.src = c.toDataURL('image/png');

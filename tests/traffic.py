@@ -2,7 +2,7 @@
 
 Which squares a route covers is worked out here from distances and compared with what the planner says.
 """
-import json, math, random
+import json, math, random, re
 
 from projects import screen_at
 from search import PUT, SETUP
@@ -557,7 +557,8 @@ def traffic_sheets(t):
                  "DATE", "REVIEW DATE", "NOTES", "Line one", "Line two", "A planning aid. Check it against your own risk assessment and site rules."):
         t.ok(want in words, f"the sheet says {want!r}")
     t.ok(any("walkway with no crossing" in w or "no crossing there" in w for w in words), "with the things to look at")
-    t.ok(not any("safe" in w.lower() or "complian" in w.lower() for w in words), "never says safe")
+    # "safety zone" and "SafeWork NSW" are names of things; the pages never call a plan safe
+    t.ok(not any(re.search(r"\bsafe\b|complian|complies", w.lower()) for w in words), "never says safe")
     size = p.evaluate("[ui.lastExport.width,ui.lastExport.height]")
     t.ok(size[0] > size[1], f"landscape {size}")
 
