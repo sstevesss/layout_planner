@@ -24,6 +24,10 @@ Needs Python Playwright with Chromium. Build and commit `index.html` with every 
 - **Never edit `index.html`** (it is built) or **`reference/v8.1.html`** (the owner's original; the checks compare against it).
 - Icons come from `tools/make_icons.py` (some are copied from `tools/shared_icons.svg`). Do not edit `src/icons.svg` by hand.
 
+## One plan, many views
+
+Going into a building or bay changes the view, never what is true. Before building any feature, go through the questions in `PLAN.md`, "One plan, many views": does it reach past an edge, move through it, measure, count, change or print more than is on the screen? A bay or room is a view of its floor, not a floor of its own. Only a building's storeys are separate floors (`state` is the open one), so anything that can cross a wall goes through `20b-whole-site.js`.
+
 ## Do not change
 
 People have saved work that depends on these:

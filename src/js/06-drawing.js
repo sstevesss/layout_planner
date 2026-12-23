@@ -334,6 +334,7 @@ function drawObjects(G, px, o) {
     // on screen for what is selected, or everything with the View switch; on the sheet always
     for (const it of items) if (o.room || !o.interactive || it.it.id === ui.selected || selection.has(it.it.id)) drawRoom(it.ro, it.x, it.y);
     for (const it of items) if (it.ro.danger.length && (o.danger !== false || it.it.id === ui.selected || selection.has(it.it.id))) drawDanger(it.ro, it.x, it.y);
+    if (o.danger !== false) drawReach();
     if (o.access) for (const it of items) drawZone(it.ro, it.x, it.y, it.t.color);
     for (const it of items) {
       const words = drawnName(it.it, o.interactive);

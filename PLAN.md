@@ -455,7 +455,7 @@ Agreed by the owner after a fresh agent planned it blind and then critiqued the 
 - [x] **1. Drag and drop, and the basics.** Things dragged from a list that is always in sight, straight onto the floor. Then copy and paste, a box round several, Backspace, right-click; each also has a visible way
 - [x] **2. Trial of true measurements,** on copies of real saved projects: sizes and positions in metres, the grid only a guide to catch on, walls as lines that can be moved and given a length. Today a 3.2 m bench takes 3.5 m on 0.5 m squares, and a drawing stops at 220 squares. *Go on when* old projects look and measure the same. If not, finer squares and a higher limit
 - [x] **3. Short research, alongside 2.** About ten programs: premium site and warehouse planners, simple home planners made for beginners, a traffic plan tool, a game with a build mode. What do the good ones do, and how is it made easy? What do people hate, from 2 and 3 star reviews and forums, counted only when found in two places, with link and date? *Stop when* three in a row teach nothing new. Gives ten complaints to avoid and ten habits to copy. Then the panel, supervisor weighing most
-- [ ] **4. Three working mock-ups,** same workshop and tasks, going into a building included: today's screen tidied; panels that open and close as in online maps; the tool strip always in sight. Stand-in testers count clicks and find faults, and are not evidence of how it feels. **The owner chooses,** from one page. A tie goes to the cheapest. *Built 24 December 2026, waiting for the owner to choose.* One page kept off GitHub, same drawing engine under all three: true metres, sizes and gaps typed on the floor, walls whose ends are other walls so they cannot come apart (4,000 random pulls), outside walls locked until unlocked, lines of a kind that join themselves. Seven tasks tick themselves off and count clicks. Touch, printing, storeys and real saved projects are not in it
+- [x] **4. Three working mock-ups,** same workshop and tasks, going into a building included: today's screen tidied; panels that open and close as in online maps; the tool strip always in sight. Stand-in testers count clicks and find faults, and are not evidence of how it feels. **The owner chooses,** from one page. A tie goes to the cheapest. *Built 24 December 2026. **The owner chose screen 3, the tool strip, with the trail and bays: "that feels great, build that".*** One page kept off GitHub, same drawing engine under all three: true metres, sizes and gaps typed on the floor, walls whose ends are other walls so they cannot come apart (4,000 random pulls), outside walls locked until unlocked, lines of a kind that join themselves. Seven tasks tick themselves off and count clicks. Touch, printing, storeys and real saved projects are not in it
 - [ ] **5. Drawing and accuracy:** drag to draw, guides on middles (doors too), typed sizes and gaps, and what step 2 found
 - [ ] **6. The new screen, in pieces,** each pushed on its own: frame, tools, selection, traffic, share, small screens. The six steps go; better layouts, jobs and walking figures move to one side. About 360 named screen parts and 10,000 lines of checks lean on today's screen, so most of the work is there
 - [ ] **7. The old screen goes.** *Done when* someone who is not good with software lays out their workshop without help
@@ -481,6 +481,43 @@ The owner leans to screen 3, the tool strip. Two stand-ins used it, a UI designe
 - [x] Going up a step, all doing the same: Esc, a click of the mouse wheel, the arrow at the start of the trail, or a double-click outside. Esc and the wheel first put down the tool or let go of what is chosen, so nobody is thrown out by accident. Holding the wheel and dragging still slides the view
 - [x] A busy site of 26 buildings to try it with
 - [ ] In the real app: bays must join up with the areas people already have saved, not be a second kind of thing
+
+#### One plan, many views (set by the owner, 24 December 2026)
+Going into a building or a bay changes what is on the screen, **never what is true.** The owner's example: a machine with an exclusion zone stands beside a bay. Working inside the bay must not let anyone forget that zone because it belongs to the workshop one step up.
+
+**How it is kept true**
+1. **A bay or a room is only a view.** What stands in it is on the building's floor, with the building's checks. Going in moves the camera and fades the rest. It never makes a floor of its own
+2. **Only a building's storeys are floors of their own,** so anything that can cross a wall is worked out for the whole site (`20b-whole-site.js`) and handed to whichever floor is open
+3. **The view may fade, never hide, what matters here.** Something outside that reaches in is drawn in full, with its name and where it is
+4. **Said on both sides.** The bench in the zone and the machine whose zone it is both show it, wherever the person is standing
+5. **What finds spots by itself obeys too:** adding, copying, lining up, better layouts. A person may still put a thing where they want: it is pointed out, not refused
+6. **Totals say what they cover:** "in this bay" or "on the whole site"
+
+**Ask these of every feature before building it**
+
+| Question | For example | Today |
+|---|---|---|
+| Does it reach past an edge? | Exclusion zones, room to work, door swings, crane reach, noise, sparks | [x] Exclusion zones of things. [ ] Marked areas (no go, crane, hot work, dangerous goods) and room to work are still seen on their own floor only |
+| Does something move through the edge? | Routes, walkways, jobs, work flow, the way out | [x] Routes carry on through a shared door. [ ] A route outside is not checked against what stands just inside its door. [ ] Jobs between floors |
+| Is it above or below? | Crane hooks, mezzanines, tall racks, lifts | [ ] The drawing has no heights. Upper storeys are not checked against the ground |
+| Does it measure? | Gaps, line-up guides, tape measure | [ ] Inside a bay, show the nearest real thing even when it is past the bay's edge. The mock-up stops at the edge, which would hide it |
+| Does it count or judge? | "Nothing overlaps", walking, clear area, number of racks | [ ] The status looks at the whole building from inside a bay, and says "2 here, 1 elsewhere" |
+| Does it change more than is on the screen? | Moving a wall two rooms share, moving or deleting a bay or building, undo, Replace with | [ ] Say what else changes before it happens. [ ] Undo goes back to where the change was made |
+| Does it pick or change many at once? | Select all, box select, copy, delete | [ ] Only what is in view and not faded |
+| Does it leave the app? | Print, picture, share | [ ] A print of one bay shows what reaches in, and says it is part of a larger plan |
+| Can someone say "that's fine"? | Accepting a warning | [ ] Kept once for the whole site, and asked again if either side moves |
+
+**Found while looking:** the app people use now had this fault between a site and its buildings. A machine in the yard could reach through a wall, and nothing was said inside. Areas in the open (a bay or a yard) that are gone into from the site also get a floor of their own today, so a thing could stand on the same spot twice.
+- [x] Exclusion zones are seen from every floor at ground level, both ways, drawn with a name, and kept clear of when a spot is found automatically. The same spot used twice is pointed out
+- [ ] A bay or a yard opened on the site becomes a view of the site, not a floor of its own. Work already saved in one is brought across, or left as it is where that can't be done exactly
+
+**The order for building screen 3 in the real app** (steps 5 and 6)
+- [x] a. Checks that see the whole site
+- [ ] b. The trail, and bays and rooms as views, with Esc and the wheel button. First in today's screen, so it can be used early
+- [ ] c. The frame: tool strip, list, bar along the bottom, no panels over the floor
+- [ ] d. Handling: dragging never resizes, rooms as one thing, flush to walls, copies beside
+- [ ] e. True measurements and walls as lines, with old projects brought across
+- [ ] f. Traffic, sharing and small screens in the new frame. Better layouts, jobs and walking figures to one side. Then the old screen goes
 
 **Feature ideas for after that**
 - [ ] Gaps and warnings count walkways and vehicle routes

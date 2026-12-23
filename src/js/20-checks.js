@@ -147,6 +147,7 @@ function checkLayout(posMap = null) {
         if (d !== id) add('danger-access', [id, d], `${nameOf(instById(id))}'s working space enters ${nameOf(instById(d))}'s exclusion zone.`, 'error', [[k % cols, (k - k % cols) / cols]]);
     }
   }
+  reachIssues(add, posMap);   // what reaches in from the rest of the site, and what reaches out
   return issues;
 }
 // Was this layout saved with the objects, jobs and floor as they are now? The edit count (rev) starts again with
