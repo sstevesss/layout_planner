@@ -26,7 +26,25 @@ function refreshJobs() {
 }
 
 /* ----- names of stops ----- */
+// the name of a walking point in an evaluation: an object, or after them a work area
+const nodeName = (ev, i) => i < ev.ctx.n ? nameOf(instById(ev.P.ids[i])) : ev.P.types[ev.P.areas[i - ev.ctx.n].t].name;
+// a stop that stays the same however often it is chosen: one particular object, or an area
+const oneSpot = st => !!specificId(st) || areaId(st) !== null;
+// the named area whose floor this square is, or null
+function areaAt(c) {
+  const g = state.grid, k = c.y * g.cols + c.x;
+  return (inBounds(c) && FLOORISH(g.cells[k]) && state.zones[g.zones[k] - 1]) || null;
+}
+// the middle of an area in floor squares, for a number on it while nothing is measured
+function areaMiddle(zone) {
+  const z = zoneIndex(zone.id), g = state.grid;
+  let x = 0, y = 0, n = 0;
+  for (let k = 0; k < g.zones.length; k++) if (g.zones[k] === z) { x += k % g.cols + 0.5; y += Math.floor(k / g.cols) + 0.5; n++; }
+  return n ? [x / n, y / n] : null;
+}
 function stopInfo(st) {
+  const area = areaOf(st);
+  if (area) return { label: area.name, color: area.color, area: true };
   const id = specificId(st), it = id && instById(id), t = it ? typeOf(it) : typeById(st);
   if (!t) return { label: 'Removed object', color: '#8a8f99', gone: true };
   return { label: it ? nameOf(it) : 'Any ' + t.name, color: t.color, aside: it ? !it.placed : !state.instances.some(i => i.typeId === t.id && i.placed) };
@@ -68,7 +86,7 @@ const htmlNodes = html => { const t = document.createElement('template'); t.inne
 function stepChip(j, st, k) {
   const s = stopInfo(st), on = ui.stepSel?.jobId === j.id && ui.stepSel.k === k;
   return (k ? `<span class="arr" data-key="a${k}">${icon('right')}</span>` : '') +
-    `<button type="button" class="chip${on ? ' on' : ''}${s.aside || s.gone ? ' aside' : ''}" data-key="c${k}" data-k="${k}" aria-pressed="${on}" title="Stop ${k + 1}: ${esc(s.label)}${s.aside ? ', put aside' : ''}. Click to change it, or drag it" style="background:${s.color};color:${textOn(s.color)}"><span class="n">${k + 1}</span><span>${esc(s.label)}${s.aside ? ' (put aside)' : ''}</span></button>`;
+    `<button type="button" class="chip${s.area ? ' area' : ''}${on ? ' on' : ''}${s.aside || s.gone ? ' aside' : ''}" data-key="c${k}" data-k="${k}" aria-pressed="${on}" title="Stop ${k + 1}: ${esc(s.label)}${s.area ? ', an area' : ''}${s.aside ? ', put aside' : ''}. Click to change it, or drag it" style="background:${s.color};color:${textOn(s.color)}"><span class="n">${k + 1}</span><span>${esc(s.label)}${s.aside ? ' (put aside)' : ''}</span></button>`;
 }
 function stepBar(j) {
   const sel = ui.stepSel;
@@ -77,20 +95,21 @@ function stepBar(j) {
   return `<div class="stepbar" data-key="bar" role="group" aria-label="Stop ${sel.k + 1}">` +
     b('earlier', 'Earlier', 'left', sel.k === 0, 'Move this stop earlier (left arrow)') +
     b('later', 'Later', 'right', sel.k === j.steps.length - 1, 'Move this stop later (right arrow)') +
-    b('change', 'Change', 'edit', false, 'Click a different object for this stop') +
+    b('change', 'Change', 'edit', false, 'Click a different object or area for this stop') +
     b('before', 'Add before', 'plus', false, 'Click stops on the floor to go before this one') +
     b('after', 'Add after', 'plus', false, 'Click stops on the floor to go after this one') +
     b('remove', 'Remove', 'trash', false, 'Take this stop out (Delete)') + '</div>';
 }
 function addSelect(j) {
-  if (!state.types.length) return '<span class="small muted" data-key="none">Add some objects first (step 2)</span>';
+  if (!state.types.length && !state.zones.length) return '<span class="small muted" data-key="none">Add some objects first (step 2)</span>';
   const p = ui.picking?.jobId === j.id ? ui.picking : null;
   const first = p?.mode === 'change' ? 'Change it to…' : 'Add a step…';
   return `<select data-key="add" data-a="add" aria-label="${first.slice(0, -1)} from a list" title="Or choose from a list"><option value="">${first}</option><optgroup label="Whichever is nearest">` +
     state.types.map(t => `<option value="${t.id}">Any ${esc(t.name)}</option>`).join('') +
     '</optgroup><optgroup label="One in particular">' +
     state.instances.map(i => `<option value="@${i.id}">${esc(nameOf(i))}${i.placed ? '' : ' (put aside)'}</option>`).join('') +
-    '</optgroup></select>';
+    '</optgroup>' + (state.zones.length ? `<optgroup label="Areas">${state.zones.map(z => `<option value="#${esc(z.id)}">${esc(z.name)}</option>`).join('')}</optgroup>` : '') +
+    '</select>';
 }
 function jobCard(j) {
   const picking = ui.picking?.jobId === j.id, only = ui.only === j.id, o = cleanOften(j.often, j.freq), per = o ? o.per : 'shift';
@@ -149,7 +168,7 @@ function jobLegs(ev, k) {
     if (a === b) continue;
     const pts = legPath(ev, a, b);
     if (!pts) return null;
-    out.push({ i, from: i + 1, to: (i + 1) % n + 1, a: nameOf(instById(ev.P.ids[a])), b: nameOf(instById(ev.P.ids[b])), m: pathCells(pts) * state.grid.cellSize });
+    out.push({ i, from: i + 1, to: (i + 1) % n + 1, a: nodeName(ev, a), b: nodeName(ev, b), m: pathCells(pts) * state.grid.cellSize });
   }
   return out;
 }
@@ -166,8 +185,9 @@ function updateJobDistances() {
       if (t) h = r.missing < state.types.length ? `Place a <b>${esc(t.name)}</b> to measure this job.` : `Put <b>${esc(t.name)}</b> back on the floor to measure this job.`;
     } else if (ev.isDraft) h = 'Fix what needs attention to see the distance.';
     else if (r.unreach) {
-      const nm = i => nameOf(instById(ev.P.ids[i]));
-      h = `<span class="bad">No walkable path: ${esc([...new Set((r.bad || []).map(([a, b]) => nm(a) + ' → ' + nm(b)))].join(', '))}</span>`;
+      const nm = i => nodeName(ev, i), ends = new Set((r.bad || []).flat());
+      h = `<span class="bad">No walkable path: ${esc([...new Set((r.bad || []).map(([a, b]) => nm(a) + ' → ' + nm(b)))].join(', '))}</span>` +
+        ev.lostAreas.filter(a => ends.has(a.point)).map(a => `<div class="bad">${esc(areaLostWords(a))}</div>`).join('');
     } else {
       h = `<b>${fmtM(r.cost * cs)} m</b> per job · <b>${fmtM(r.total * cs)} m</b> per shift`;
       if (ev.hasWalk) h += ` · ${fmtM(r.off * cs)} m off walkway`;
@@ -232,6 +252,11 @@ function drawFollow(j, ev) {
     // where the person stands: the end of a leg. Without a measured line, the middle of the object
     const out = legs.find(l => l.i === i), into = legs.find(l => (l.i + 1) % j.steps.length === i);
     let at = out ? out.pts[0] : into ? into.pts[into.pts.length - 1] : null, stand = !!at;
+    if (!at && areaOf(st)) {
+      const mid = areaMiddle(areaOf(st));
+      if (!mid) return;
+      at = [mid[0] * px, mid[1] * px];
+    }
     if (!at) {
       const id = seq ? ev.P.ids[seq[i]] : specificId(st), it = id && instById(id);
       if (!it || !it.placed) return;
@@ -283,33 +308,118 @@ function endPicking() {
   updateSelTools(); renderJobs(); render();
 }
 const insertAt = (j, p) => Math.max(0, Math.min(j.steps.length, p.mode === 'change' ? p.at : j.steps.length - p.tail));
-// One stop, clicked or chosen from the list, goes in where picking is
-function takeStop(j, step) {
+// One stop, clicked or chosen from the list, goes in where picking is. `done`: this change's undo step is taken
+function takeStop(j, step, done) {
   const p = ui.picking?.jobId === j.id ? ui.picking : null;
   const at = p ? insertAt(j, p) : j.steps.length;
   if (p?.mode === 'change') {
-    if (j.steps[at] !== step) { pushUndo(); j.steps[at] = step; }
+    if (j.steps[at] !== step) { if (!done) pushUndo(); j.steps[at] = step; }
     ui.picking = null; cv.style.cursor = 'default';
     ui.stepSel = { jobId: j.id, k: at };
     updateSelTools();
   } else {
-    if (specificId(step) && j.steps[at - 1] === step) return;   // a second click on the same object
-    pushUndo(); j.steps.splice(at, 0, step);
+    if (oneSpot(step) && j.steps[at - 1] === step) return;   // a second click on the same object or area
+    if (!done) pushUndo();
+    j.steps.splice(at, 0, step);
   }
-  refreshJobs();
+  if (!done) refreshJobs();
 }
 function pickStop(c) {
   const id = instanceAt(c);
   // a name being typed is kept before the stop is added
   if (document.activeElement?.closest?.('#jobs')) document.activeElement.blur();
-  if (!id) return toast('Click on an object. Empty floor is not a stop.');
-  takeStop(jobById(ui.picking.jobId), '@' + id);
+  const area = !id && areaAt(c);
+  if (!id && !area) return toast('Click an object, or the floor inside a named area. Other floor is not a stop.');
+  takeStop(jobById(ui.picking.jobId), id ? '@' + id : '#' + area.id);
+}
+
+/* ----- a new work area, drawn while choosing stops ----- */
+// ui.picking.box is there while one is being drawn: corners a and b, and the pointer drawing it
+function toggleAreaBox() {
+  const p = ui.picking;
+  if (!p) return;
+  if (!p.box && state.zones.length >= MAX_ZONES) return toast('That’s the maximum number of named areas');
+  p.box = p.box ? null : { a: null, b: null };
+  ui.hoverId = null;
+  cv.style.cursor = 'crosshair';
+  updatePickBar(); render();
+}
+const onFloorGrid = c => ({ x: between(c.x, 0, state.grid.cols - 1), y: between(c.y, 0, state.grid.rows - 1) });
+function boxDown(e, c) {
+  Object.assign(ui.picking.box, { a: onFloorGrid(c), b: onFloorGrid(c), id: e.pointerId });
+  render();
+}
+function boxMove(e, c) {
+  const box = ui.picking.box, b = onFloorGrid(c);
+  if (box.id !== e.pointerId || (b.x === box.b.x && b.y === box.b.y)) return;
+  box.b = b;
+  render();
+}
+// the box is finished: by letting go, or with Enter
+function boxDone() {
+  const p = ui.picking, { a, b } = p.box, j = jobById(p.jobId), g0 = state.grid;
+  p.box.a = p.box.b = p.box.id = null;
+  if (a.x === b.x && a.y === b.y) { render(); return toast('Drag across the floor to make a box round the work.'); }
+  const squares = [];
+  for (let y = Math.min(a.y, b.y); y <= Math.max(a.y, b.y); y++)
+    for (let x = Math.min(a.x, b.x); x <= Math.max(a.x, b.x); x++) if (FLOORISH(g0.cells[y * g0.cols + x])) squares.push(y * g0.cols + x);
+  if (!squares.length) { render(); return toast('There is no floor in that box.'); }
+  const outside = () => checkLayout().filter(i => i.code === 'zone').map(i => i.ids[0]);
+  const was = { cells: g0.cells.slice(), zones: g0.zones.slice() }, wrong = new Set(outside());
+  pushUndo();
+  let n = 1;
+  while (state.zones.some(z => z.name === 'Work area ' + n)) n++;
+  const zone = { id: uid(), name: 'Work area ' + n, color: ZONE_COLOURS[state.zones.length % ZONE_COLOURS.length] };
+  state.zones.push(zone);
+  for (const k of squares) g0.zones[k] = state.zones.length;
+  p.box = null;
+  // a new area nobody can see would look like nothing happened
+  ui.showZones = true;
+  $('#optZones').checked = true;
+  takeStop(j, '#' + zone.id, true);
+  if (ui.picking) ui.picking.made = { step: '#' + zone.id, entry: undoStack[undoStack.length - 1] };
+  refreshAll();
+  // what it was painted over, and anything that is no longer inside the area it must stay in
+  const lost = outside().filter(id => !wrong.has(id)).map(id => nameOf(instById(id)));
+  toast([`${zone.name} added.`, coveredWords(was),
+    lost.length ? `${andList(lost)} must stay inside an area and ${lost.length > 1 ? 'are' : 'is'} now outside it.` : ''].filter(Boolean).join(' '));
+}
+// keyboard: arrows move the box, with Shift they size it
+function boxKey(e) {
+  const box = ui.picking.box, [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!box.a) {
+    const r = roomBox() || { x0: 0, y0: 0, x1: state.grid.cols - 1, y1: state.grid.rows - 1 };
+    box.a = onFloorGrid({ x: Math.floor((r.x0 + r.x1) / 2) - 1, y: Math.floor((r.y0 + r.y1) / 2) - 1 });
+    box.b = onFloorGrid({ x: box.a.x + 2, y: box.a.y + 2 });
+  } else if (e.shiftKey) box.b = onFloorGrid({ x: box.b.x + dx, y: box.b.y + dy });
+  else {
+    const g0 = state.grid;
+    const mx = between(dx, -Math.min(box.a.x, box.b.x), g0.cols - 1 - Math.max(box.a.x, box.b.x));
+    const my = between(dy, -Math.min(box.a.y, box.b.y), g0.rows - 1 - Math.max(box.a.y, box.b.y));
+    box.a = { x: box.a.x + mx, y: box.a.y + my };
+    box.b = { x: box.b.x + mx, y: box.b.y + my };
+  }
+  updatePickBar(); render();
+}
+function drawAreaBox() {
+  const box = ui.picking?.box;
+  if (!box?.a || ui.preview) return;
+  const px = ui.px, cs = state.grid.cellSize, x = Math.min(box.a.x, box.b.x), y = Math.min(box.a.y, box.b.y);
+  const w = Math.abs(box.a.x - box.b.x) + 1, h = Math.abs(box.a.y - box.b.y) + 1;
+  g.save();
+  g.fillStyle = 'rgba(46,94,170,.2)'; g.fillRect(x * px, y * px, w * px, h * px);
+  g.strokeStyle = '#2e5eaa'; g.lineWidth = 2; g.setLineDash([6, 4]); g.strokeRect(x * px + 1, y * px + 1, w * px - 2, h * px - 2);
+  g.setLineDash([]);
+  sizeLabel(sizeText(w * cs, h * cs), x * px, Math.max(2, y * px - 20), true);
+  g.restore();
 }
 function undoLastStop() {
   const p = ui.picking, j = p && jobById(p.jobId);
   if (!j || p.mode === 'change' || j.steps.length <= p.base) return;
   const at = insertAt(j, p) - 1;
   if (at < 0) return;
+  // the last thing done was drawing a new area: the area goes with its stop
+  if (p.made && j.steps[at] === p.made.step && undoStack[undoStack.length - 1] === p.made.entry) return undo();
   pushUndo(); j.steps.splice(at, 1); refreshJobs();
 }
 function updatePickBar() {
@@ -317,9 +427,13 @@ function updatePickBar() {
   bar.classList.toggle('hidden', !j);
   if (!j) return;
   const n = j.steps.length, count = `${n} stop${n === 1 ? '' : 's'}`;
-  const ask = p.mode === 'change' ? `click the object to use for stop ${p.at + 1}.`
+  const ask = p.box ? 'drag a box on the floor where the work is. Esc cancels the box.'
+    : p.mode === 'change' ? `click the object or area to use for stop ${p.at + 1}.`
     : p.tail && p.at === 0 ? 'click each stop to go at the start, in order.'
     : p.tail ? `click each stop to go after stop ${p.at}, in order.` : 'click each stop in order.';
+  const make = $('#pickArea');
+  make.setAttribute('aria-pressed', !!p.box);
+  make.classList.toggle('on', !!p.box);
   const html = `<b>${esc(j.name)}</b>: ${ask} <span class="muted">${count}</span>`;
   if ($('#pickText').innerHTML !== html) $('#pickText').innerHTML = html;
   $('#pickUndo').classList.toggle('hidden', p.mode === 'change');
@@ -330,7 +444,7 @@ function newJob() {
   const j = { id: uid(), name: 'Job ' + (state.jobs.length + 1), color: jobColour(), freq: 1, loop: false, visible: true, steps: [] };
   state.jobs.push(j);
   refreshJobs();
-  if (state.instances.some(i => i.placed)) startPicking(j);
+  if (state.instances.some(i => i.placed) || state.zones.length) startPicking(j);
   showCard(j.id);
 }
 // A new or copied job comes into view with its name ready to type. Not on a phone, where the floor matters more
@@ -404,6 +518,9 @@ function wireJobs() {
   $('#btnNewJob').onclick = newJob;
   $('#pickUndo').onclick = undoLastStop;
   $('#pickDone').onclick = endPicking;
+  $('#pickArea').onclick = toggleAreaBox;
+  window.addEventListener('pointerup', e => { const box = ui.picking?.box; if (box?.a && box.id === e.pointerId) boxDone(); });
+  window.addEventListener('pointercancel', e => { const box = ui.picking?.box; if (box && box.id === e.pointerId) { box.a = box.b = box.id = null; render(); } });
   el.addEventListener('change', e => {
     const j = jobOf(e), a = e.target.dataset.a, v = e.target.value;
     if (!j || !a) return;
@@ -488,9 +605,14 @@ function wireJobs() {
     const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName);
     if (e.key === 'Escape') {
       if (chipDrag?.moved) stop(), endDrag(false);
+      else if (ui.picking?.box) stop(), toggleAreaBox();
       else if (ui.picking) stop(), endPicking();
       else if (ui.stepSel) { stop(); const { jobId, k } = ui.stepSel; selectStep(null, null); focusChip(jobId, k); }
       return;
+    }
+    if (ui.picking?.box && !typing && !e.ctrlKey && !e.metaKey) {
+      if (e.key.startsWith('Arrow')) return stop(), boxKey(e);
+      if (e.key === 'Enter' && ui.picking.box.a) return stop(), boxDone();
     }
     const sel = ui.stepSel, j = sel && jobById(sel.jobId);
     if (j && !typing && e.target.closest('#jobs') && !e.ctrlKey && !e.metaKey) {

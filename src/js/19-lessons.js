@@ -76,7 +76,7 @@ function endChoice() {
   return 'Click <b>Restore my project</b> to get back what you had before.' + (tut.wasEmpty ? ' <b>Keep practice</b> carries on with this practice one.' : ' <b>Keep practice</b> keeps this practice one as a new project. Yours stays under Menu, My projects.');
 }
 // what a job step visits, whether it was picked as "any" or as one in particular
-const stepName = s => typeById(specificId(s) ? instById(specificId(s))?.typeId : s)?.name;
+const stepName = s => areaOf(s)?.name || typeById(specificId(s) ? instById(specificId(s))?.typeId : s)?.name;
 function makeLessonsBase(course) {
   const tail = [goalLesson(course === 'space' ? 'space' : 'walk'), optimiseLesson(), previewLesson(), applyLesson(), exportLesson(), finishLesson()];
   if (course === 'walk') {

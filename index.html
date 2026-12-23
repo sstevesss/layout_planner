@@ -119,6 +119,7 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 #pickBar{display:flex;align-items:center;gap:8px;min-height:50px;padding:6px 8px 6px 14px;border-radius:14px;background:var(--plate);border:1px solid var(--on)}
 #pickBar .spacer{display:none}#pickText{flex:1;min-width:0;line-height:1.3;font-size:13.5px}
 #pickBar:not(.hidden)~#toolbar{display:none}
+#pickArea.on{background:var(--on);color:var(--onink);border-color:var(--on)}
 #toolbar{display:flex;align-items:center;gap:10px;padding:6px;min-height:50px;overflow-x:auto;scrollbar-width:none}
 #selTools{display:flex;flex:1;align-items:center;gap:2px;min-width:0}#selTools .name{font-weight:650;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:6px}#selTools .hint{color:var(--soft);font-size:13px;line-height:1.3}
 #selTools .b[aria-pressed=true]{background:linear-gradient(90deg,var(--on) 3px,var(--plate) 3px)}
@@ -129,6 +130,7 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 @container (max-width:780px){#modeSeg span{display:none}}
 @container (max-width:640px){#modeSeg span,footer .b span{display:none}#scoreStrip{gap:8px 18px}.metric b{font-size:15px}}
 /* narrow floor: the selected object's buttons get a row of their own. The bar keeps one height, so the floor never jumps */
+@container (max-width:640px){#pickBar{flex-wrap:wrap}#pickText{flex:1 0 100%}#pickBar .spacer{display:block;flex:1}}
 @container (max-width:520px){#pickBar{min-height:100px}#toolbar{flex-wrap:wrap;align-content:center;gap:4px 10px;min-height:100px}#selTools{flex:1 1 100%;min-height:40px}#selTools .b{padding:0 6px;min-width:32px}#selTools .name{max-width:90px}#paintBadge{flex:1}#paintBadge:not(.hidden)+#selTools{flex-basis:100%}}
 #paintBadge{font-size:13px;line-height:1.3}#paintBadge:not(.hidden)+#selTools{flex:0}
 #canvasWrap{flex:1;min-height:180px;overflow:auto;display:flex;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--canvas,#ebe7df);scrollbar-width:thin}
@@ -156,6 +158,7 @@ footer{display:flex;position:relative;align-items:center;gap:2px;font-size:12.5p
 .seq{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:8px 0;padding:8px;background:var(--chip);border-radius:10px;min-height:36px}.seq select{font-size:13px;padding:3px 7px;max-width:150px}
 .chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border:0;border-radius:99px;font-size:13px;white-space:nowrap;position:relative;max-width:100%;touch-action:none;user-select:none;cursor:grab}
 .chip>span:last-child{overflow:hidden;text-overflow:ellipsis}.chip .n{font-size:11px}
+.chip.area{border-radius:6px}
 .chip.on{outline:3px solid var(--ink);outline-offset:1px}.chip.aside{box-shadow:inset 0 0 0 3px var(--warnline)}.chip.dragging{opacity:.5}
 /* where a dragged step will land */
 .chip.dropbefore::before,.chip.dropafter::after{content:"";position:absolute;top:-5px;bottom:-5px;width:4px;border-radius:4px;background:var(--on)}.chip.dropbefore::before{left:-5px}.chip.dropafter::after{right:-5px}
@@ -424,7 +427,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     <!-- ===== Step 4: Jobs ===== -->
     <section data-steps="4">
       <h2>Jobs <button class="btn sm primary" id="btnNewJob">+ New job</button></h2>
-      <div class="small muted" style="margin:-4px 0 8px">A job is the order things are visited, e.g. Rack → Bench → Press → Bench, and how often. Click the stops on the floor.</div>
+      <div class="small muted" style="margin:-4px 0 8px">A job is the order things are visited, e.g. Rack → Bench → Press → Bench, and how often. Click the stops on the floor. A stop can be an object, or the area where the work is.</div>
       <div id="jobs"></div>
     </section>
     <section data-steps="4" class="adv">
@@ -491,7 +494,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
       </div>
       <div id="scorePop" class="hidden"><h3>Figures for this layout</h3><div id="stats"></div><div class="warns" id="warns"></div></div>
     </div>
-    <div id="pickBar" class="hidden"><span id="pickText" role="status"></span><div class="spacer"></div><button class="btn" id="pickUndo" type="button">Undo last</button><button class="btn primary" id="pickDone" type="button">Done</button></div>
+    <div id="pickBar" class="hidden"><span id="pickText" role="status"></span><div class="spacer"></div><button class="btn" id="pickArea" type="button" aria-pressed="false" title="Drag a box where the work is, and use it as the stop"><svg class="ic"><use href="#i-plus"/></svg>New work area</button><button class="btn" id="pickUndo" type="button">Undo last</button><button class="btn primary" id="pickDone" type="button">Done</button></div>
     <div id="tabBar" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="tabText"></span><div class="spacer"></div><button class="btn" id="tabUse" type="button">Use that version</button><button class="btn primary" id="tabCopy" type="button">Keep mine as a copy</button></div>
     <div id="placeNote" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="placeNoteText"></span><div class="spacer"></div><button class="btn sm" id="placeByHand" type="button">Place it by hand</button><button class="iconbtn" id="placeNoteClose" type="button" aria-label="Close this note" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button><div id="pvChanges" tabindex="0" role="region" aria-label="Changed since this layout was saved"></div></div>
@@ -702,8 +705,9 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
     </ul>
     <h3>4 · Jobs (optional)</h3>
     <ul>
-      <li>A job is the order objects are visited and how often: times a shift, a day or a week. Thicker paths mean more often. Skip jobs if you only want the most open floor.</li>
-      <li><b>+ New job</b>, or <b>Click the stops on the floor</b> on a job: click each thing in order, then <b>Done</b> or <kbd>Esc</kbd>. The list in the job can also choose <b>Any</b> bench, meaning whichever is nearest.</li>
+      <li>A job is the order objects and places are visited and how often: times a shift, a day or a week. Thicker paths mean more often. Skip jobs if you only want the most open floor.</li>
+      <li><b>+ New job</b>, or <b>Click the stops on the floor</b> on a job: click each thing, or the floor of a named area, in order, then <b>Done</b> or <kbd>Esc</kbd>. The list in the job can also choose <b>Any</b> bench, meaning whichever is nearest.</li>
+      <li>Where the work itself is, such as a car in a bay, can be a stop too. While choosing stops, click the floor of a named area, or press <b>New work area</b> and drag a box. Walking is measured to the free square nearest the middle of the area.</li>
       <li>Click a step to move it, change it, add one before or after it, or remove it. You can also drag it, or move it with the left and right arrow keys.</li>
       <li>Pointing at a job shows only its line, with numbered stops. <b>Show only this job</b> keeps it so. <b>Leg by leg</b> lists each part of the walk.</li>
       <li>Advanced adds <b>placement rules</b>: keep one thing within X m of another, or at least X m away.</li>
@@ -1036,8 +1040,24 @@ function CORE() {
       }
       return out;
     }
+    /* Work areas named in jobs have no body and block nothing. P.areas holds { t: the type number standing for
+       the area in jobs, z: its zone number }, and area k is walking point n + k, after the objects. */
+    const areas = P.areas || [], na = areas.length, areaLists = [];
+    // The area's floor, nearest to its centre of mass first
+    function areaSquares(k) {
+      if (areaLists[k]) return areaLists[k];
+      const list = [];
+      let sx = 0, sy = 0;
+      for (let c = 0; c < N; c++) if (zl[c] === areas[k].z && walkable[c]) { list.push(c); sx += c % cols; sy += Math.floor(c / cols); }
+      sx /= list.length; sy /= list.length;
+      const far = c => Math.round(((c % cols - sx) ** 2 + (Math.floor(c / cols) - sy) ** 2) * 1e6);
+      return (areaLists[k] = list.sort((a, b) => far(a) - far(b) || a - b));
+    }
+    // where the person stands for area k: the free square of it nearest the middle, or -1
+    const areaStand = k => { for (const c of areaSquares(k)) if (occ[c] === -1) return c; return -1; };
     // Cells a worker walks to when using object i
     function standCells(i, out) {
+      if (i >= n) { out.length = 0; const c = areaStand(i - n); if (c >= 0) out.push(c); return out; }
       const ro = rotOf(i);
       if (!ro.stand) return freeAccess(i, out);
       out.length = 0;
@@ -1110,7 +1130,7 @@ function CORE() {
     rebuildOcc();
     return { P, cols, rows, N, placeable, walkable, isWall, isWalk, nWalk, inst, n, occ, dcnt, X, Y, R, PL, PIN,
       rotOf, fits, fitsReason, anchors, constrained, zoneOut, zl, stamp, freeAccess, standCells, hasAccess, allAccessOK,
-      accessReason, rebuildOcc, clearOcc, exposedOf, contactsOf, onWalkPos };
+      accessReason, rebuildOcc, clearOcc, exposedOf, contactsOf, onWalkPos, areas, na, areaSquares, areaStand };
   }
   // Unplaces anything breaking a rule. Returns bad indices.
   function validate(ctx) {
@@ -1266,9 +1286,9 @@ function CORE() {
   /* Distance matrices (in cells) between the stand points of used objects:
      W weighted (what the optimiser minimises), RL real length, OF off-walkway length, DG danger length. */
   function trueDist(ctx, used, wm, keep) {
-    const { n, N } = ctx, k = wm.k;
-    const ix = new Int32Array(n).fill(-1), list = [];
-    for (let i = 0; i < n; i++) if (ctx.PL[i] && used[i]) { ix[i] = list.length; list.push(i); }
+    const { n, N } = ctx, k = wm.k, points = n + ctx.na;
+    const ix = new Int32Array(points).fill(-1), list = [];
+    for (let i = 0; i < points; i++) if ((i >= n || ctx.PL[i]) && used[i]) { ix[i] = list.length; list.push(i); }
     const m = list.length;
     const cov = list.map(i => coversOf(ctx, wm.valid, k, ctx.standCells(i, [])));
     const W = new Float64Array(m * m).fill(UNREACH), RL = new Float64Array(m * m), OF = new Float64Array(m * m), DG = new Float64Array(m * m);
@@ -1590,6 +1610,24 @@ function CORE() {
     }
     return { jobs: out, wtotal: wt, total: rt, offTotal: ot, dangTotal: dt, blocked, unreachLegs, kept: TD.kept };
   }
+  // in the lists of what can do each step, a work area is its own walking point
+  function addAreas(ctx, byType) { ctx.areas.forEach((a, k) => { byType[a.t] = [ctx.n + k]; }); }
+  /* For the searches only: how far objects have pushed people from the middle of the work areas, over the legs
+     that go there. Added to what a layout costs, so that nothing is gained by standing things on a work area
+     to move where people stand. The walking reported is always the measured one. */
+  function areaShift(ctx, jobs) {
+    if (!ctx.na) return 0;
+    const { cols } = ctx, S = walkSettings(ctx.P), M = OFF_O[ctx.nWalk ? S.level : 0] / 20, shift = new Map();
+    ctx.areas.forEach((a, k) => {
+      const mid = ctx.areaSquares(k)[0], at = ctx.areaStand(k);
+      if (at < 0) return;   // nowhere to stand: the leg is blocked, which counts for far more
+      const dx = Math.abs(at % cols - mid % cols), dy = Math.abs(Math.floor(at / cols) - Math.floor(mid / cols));
+      shift.set(a.t, (S.diag ? Math.max(dx, dy) + 0.4142 * Math.min(dx, dy) : dx + dy) * M);
+    });
+    let s = 0;
+    for (const j of jobs) for (const [a, b] of legsOf(j.steps, j.loop)) if (a !== b) s += j.freq * ((shift.get(a) || 0) + (shift.get(b) || 0));
+    return s;
+  }
   // Evaluate the layout as given (for the score panel and spaghetti paths)
   function evaluate(P) {
     const ctx = makeCtx(P), n = ctx.n;
@@ -1597,7 +1635,8 @@ function CORE() {
     const byPlaced = P.types.map(() => []);
     for (let i = 0; i < n; i++) if (ctx.PL[i]) byPlaced[ctx.inst[i].t].push(i);
     for (const [t,ids] of Object.entries(P.aliases || {})) byPlaced[+t]=ids.filter(i=>ctx.PL[i]);
-    const used = new Uint8Array(n);
+    addAreas(ctx, byPlaced);
+    const used = new Uint8Array(n + ctx.na);
     for (const j of P.jobs) for (const t of j.steps) for (const i of byPlaced[t]) used[i] = 1;
     const wm = walkModel(ctx);
     const mj = measureJobs(ctx, P.jobs, byPlaced, used, wm, true);
@@ -1606,7 +1645,13 @@ function CORE() {
     const rules = ruleCheck(ctx, byPlaced, true);
     const rc = reachCheck(ctx, wm);
     const space = spaceEval(ctx, wm, rc, true);
-    return { ctx, wm, invalid, jobs: mj.jobs, total: mj.total, wtotal: mj.wtotal, offTotal: mj.offTotal, dangTotal: mj.dangTotal, blocked: mj.blocked,
+    // work areas nobody can get to, as objects are listed in unreachable
+    const lostAreas = [];
+    ctx.areas.forEach((a, k) => {
+      const at = ctx.standCells(n + k, []);
+      if (!coversOf(ctx, wm.valid, wm.k, at).some(p => rc.comp[p] === rc.main)) lostAreas.push({ point: n + k, name: P.types[a.t].name, full: !at.length, squares: ctx.areaSquares(k) });
+    });
+    return { lostAreas, ctx, wm, invalid, jobs: mj.jobs, total: mj.total, wtotal: mj.wtotal, offTotal: mj.offTotal, dangTotal: mj.dangTotal, blocked: mj.blocked,
       zoneOut: zoneOutList, rules: rules.status, rulesBroken: rules.broken, narrow: narrowCells(ctx, wm), walkNarrow: walkNarrowCells(ctx, wm),
       hasWalk: wm.hasWalk, level: wm.level, unreachable: rc.unreachable, space, pathCache: { wm, kept: mj.kept } };
   }
@@ -1666,6 +1711,8 @@ function CORE() {
     const hasReq = types.map(() => false);
     for (let i = 0; i < n; i++) if (!OPT[i]) hasReq[ctx.inst[i].t] = true;
     for (const [t,ids] of Object.entries(P.aliases || {})) hasReq[+t]=ids.some(i=>!OPT[i]);
+    for (const a of ctx.areas) hasReq[a.t] = true;
+    const points = n + ctx.na;   // the objects, then the work areas
     const jobs = goal === 'space' ? [] : P.jobs
       .map(j => ({ freq: j.freq, loop: j.loop, steps: j.steps.filter(t => hasReq[t]) }))
       .filter(j => j.steps.length >= 2 && j.freq > 0);
@@ -1673,7 +1720,7 @@ function CORE() {
     for (const j of jobs) for (const t of j.steps) inJob[t] = true;
     // Index of placed instances per type, and which are used by jobs (rebuilt when optional units are added)
     const byType = types.map(() => []);
-    const used = new Uint8Array(n);
+    const used = new Uint8Array(points);
     let usedCount = 0, placedList = [], tidyList = [];
     function reindex() {
       for (const l of byType) l.length = 0;
@@ -1685,6 +1732,8 @@ function CORE() {
         if (inJob[t] || Object.entries(P.aliases || {}).some(([a,ids])=>inJob[+a]&&ids.includes(i))) { used[i] = 1; usedCount++; } else tidyList.push(i);
       }
       for (const [t,ids] of Object.entries(P.aliases || {})) byType[+t]=ids.filter(i=>PL[i]);
+      addAreas(ctx, byType);
+      ctx.areas.forEach((a, k) => { if (inJob[a.t]) { used[n + k] = 1; usedCount++; } });
     }
     const placeCells = [];
     for (let k = 0; k < N; k++) if (ctx.placeable[k]) placeCells.push(k);
@@ -1705,6 +1754,7 @@ function CORE() {
       for (const i of softList) p += ctx.zoneOut(i);
       p *= zoneW;
       if (hasRules) p += ruleW * ruleCheck(ctx, byType, false).viol;
+      if (ctx.na) p += areaShift(ctx, jobs);
       return p;
     }
     // ---- fast walking estimate ----
@@ -1743,12 +1793,12 @@ function CORE() {
       return e;
     }
     const faX = [], faY = [], faK = [], faTmp = [];
-    for (let i = 0; i < n; i++) { faX.push([]); faY.push([]); faK.push([]); }
-    const memo = new Float64Array(n * n);
+    for (let i = 0; i < points; i++) { faX.push([]); faY.push([]); faK.push([]); }
+    const memo = new Float64Array(points * points);
     // Danger boxes of placed objects (absolute, in cells)
     const dBox = [];
     function refreshAccess() {
-      for (let i = 0; i < n; i++) {
+      for (let i = 0; i < points; i++) {
         if (!used[i]) continue;
         ctx.standCells(i, faTmp);
         const ax = faX[i], ay = faY[i], ak = faK[i];
@@ -1778,7 +1828,7 @@ function CORE() {
     }
     function Dm(a, b) {
       if (a === b) return 0;
-      const key = a * n + b;
+      const key = a * points + b;
       let v = memo[key];
       if (v >= 0) return v;
       v = UNREACH;
@@ -1799,7 +1849,7 @@ function CORE() {
             v += Math.min(dBox[s + 3] - dBox[s + 1], dBox[s + 4] - dBox[s + 2]) * 19 * M;
         }
       }
-      memo[key] = v; memo[b * n + a] = v;
+      memo[key] = v; memo[b * points + a] = v;
       return v;
     }
     const exposedSum = list => { let e = 0; for (const i of list) e += ctx.exposedOf(i); return e; };
@@ -1822,7 +1872,7 @@ function CORE() {
       const list = full || jobs;
       if (list.length) {
         let us = used;
-        if (full && !jobs.length) { us = new Uint8Array(n); for (const j of full) for (const t of j.steps) for (const i of byType[t]) us[i] = 1; }
+        if (full && !jobs.length) { us = new Uint8Array(points); for (const j of full) for (const t of j.steps) for (const i of byType[t]) us[i] = 1; }
         mj = measureJobs(ctx, list, byType, us, wm);
         if (jobs.length) { s = mj.wtotal; u += mj.unreachLegs; }
       }
@@ -2079,7 +2129,7 @@ function CORE() {
     }
     return { results: uniq.slice(0, 3), fails, goal };
   }
-  return { UNREACH, buildRots, makeCtx, validate, evaluate, pathsFrom, optimise, legsOf, walkModel, trueDist, dial, agentValid, reachCheck, spaceEval, largestRect, measureJobs, jobEval, ruleCheck };
+  return { UNREACH, buildRots, makeCtx, validate, evaluate, pathsFrom, optimise, legsOf, walkModel, trueDist, dial, agentValid, reachCheck, spaceEval, largestRect, measureJobs, jobEval, ruleCheck, addAreas, areaShift };
 }
 /* ===================== WHERE THINGS GO, AND WHAT IS IN THE WAY =====================
    Like CORE, self-contained: its source is also used in the Web Worker. Everything here gives the same answer
@@ -2542,11 +2592,24 @@ function buildP(posMap) {
       }
     }
   }
+  // a stop at a work area: a type number of its own that no object has (see CORE's areas)
+  P.areas = [];
+  const areaType = id => {
+    const z = zoneIndex(id);
+    if (!z) return -1;
+    let a = P.areas.find(a => a.z === z);
+    if (!a) {
+      P.areas.push(a = { t: P.types.length, z });
+      P.types.push({ name: state.zones[z - 1].name, zone: 0, zoneMust: false, rots: [] });
+    }
+    return a.t;
+  };
   P.jobs = saved.map(j => ({
     freq: Math.max(0, +j.freq || 0),
     loop: !!j.loop,
     steps: j.steps
       .map(st => {
+        if (areaId(st) !== null) return areaType(areaId(st));
         const iid = specificId(st);
         if (!iid) return state.types.findIndex(t => t.id === st);
         const i = P.ids.indexOf(iid);
@@ -2832,7 +2895,8 @@ function deserialize(o) {
     const often = cleanOften(raw.often, j.freq);
     if (often) j.often = often;
     j.steps = (refs[k] || j.steps).filter(st =>
-      specificId(st) ? s.instances.some(i => i.id === specificId(st)) : s.types.some(t => t.id === st),
+      areaId(st, s.types) !== null ? s.zones.some(z => z.id === areaId(st, s.types))
+        : specificId(st) ? s.instances.some(i => i.id === specificId(st)) : s.types.some(t => t.id === st),
     );
   });
   s.snapshots.forEach(sn => {
@@ -3519,6 +3583,7 @@ function render() {
   drawPointed();
   drawWas();
   drawMeasure();
+  drawAreaBox();
 }
 
 // Paths: solid on walkways, dashed (job colour) off walkways when the walkway rule is on, red dashed through danger zones
@@ -3723,7 +3788,7 @@ cv.addEventListener('pointerdown', e => {
   if (ui.bgTool === 'move') { const f = cellAtF(e); pushUndo(); ui.bgDrag = { sx: f.x, sy: f.y, ox: state.bg.x, oy: state.bg.y }; return; }
   if (ui.mode === 'measure') return measureDown(e);
   if (ui.preview) return toast('You are viewing another layout. Apply it, or go back to yours, to edit.');
-  if (ui.picking) { pickStop(c); return; }
+  if (ui.picking) { ui.picking.box ? boxDown(e, c) : pickStop(c); return; }
   if (ui.placing) {
     // Touch has no hover, so put the ghost where the finger lands first
     if (e.pointerType && e.pointerType !== 'mouse') { const p = ui.placing, gp = snapDraft(p.id, ghostFor(p.id, c, p.r).x, ghostFor(p.id, c, p.r).y, p.r); if (gp.r !== undefined) p.r = gp.r; Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r), { hasPos: true, cell: c }); p.ok = canPlace(p.id, p.x, p.y, p.r); }
@@ -3754,6 +3819,8 @@ window.addEventListener('pointermove', e => {
     markBase(); render();
   } else if (ui.bgTool === 'cal') {
     if (ui.calPts.length === 1) { ui.calMouse = cellAtF(e); render(); }
+  } else if (ui.picking?.box?.a && ui.picking.box.id !== null) {
+    boxMove(e, c);
   } else if (ui.painting) {
     if (ui.paintShape === 'brush') { if (c.x !== ui.painting.last.x || c.y !== ui.painting.last.y) { paintLine(ui.painting.last, c); ui.painting.last = c; markBase(); render(); } }
     else { const nb = { x: Math.max(0, Math.min(state.grid.cols - 1, c.x)), y: Math.max(0, Math.min(state.grid.rows - 1, c.y)) }; if (nb.x !== ui.rect.b.x || nb.y !== ui.rect.b.y) { ui.rect.b = nb; render(); } }
@@ -3774,7 +3841,8 @@ window.addEventListener('pointermove', e => {
     if (gpos.x !== p.x || gpos.y !== p.y || !p.hasPos) { p.x = gpos.x; p.y = gpos.y; p.hasPos = true; p.ok = canPlace(p.id, p.x, p.y, p.r); p.cell = c; render(); }
   } else if (ui.mode === 'arrange' && e.target === cv && !ui.preview) {
     const h = inBounds(c) ? instanceAt(c) : null;
-    if (h !== ui.hoverId) { ui.hoverId = h; cv.style.cursor = ui.picking ? (h ? 'pointer' : 'crosshair') : h ? 'grab' : 'default'; render(); }
+    if (ui.picking) cv.style.cursor = !ui.picking.box && (h || areaAt(c)) ? 'pointer' : 'crosshair';
+    if (h !== ui.hoverId) { ui.hoverId = h; if (!ui.picking) cv.style.cursor = h ? 'grab' : 'default'; render(); }
   }
 });
 window.addEventListener('pointerup', () => {
@@ -3990,8 +4058,9 @@ function renderZones() {
     row.innerHTML = `<input type="color" value="${z.color}" title="Area colour" aria-label="Area colour"><div style="flex:1;min-width:0"><input type="text" value="${esc(z.name)}" style="width:100%" aria-label="Area name">
       <div class="za" title="${users} object type${users === 1 ? '' : 's'} linked to this area">${fmtM(cnt[i + 1] * a)} m²${users ? ' · ' + users + ' linked' : ''}</div></div>
       <button class="btn sm" data-a="paint">${icon('brush')}Paint</button><button class="iconbtn" data-a="del" title="Delete area" aria-label="Delete area">${icon('trash')}</button>`;
-    row.querySelector('input[type=color]').onchange = e => { pushUndo(); z.color = e.target.value; render(); autosave(); };
-    row.querySelector('input[type=text]').onchange = e => { pushUndo(); z.name = e.target.value.trim() || 'Area'; renderBank(); render(); updatePaintBadge(); autosave(); };
+    // job stops here show the area's name and colour
+    row.querySelector('input[type=color]').onchange = e => { pushUndo(); z.color = e.target.value; renderJobs(); render(); autosave(); };
+    row.querySelector('input[type=text]').onchange = e => { pushUndo(); z.name = e.target.value.trim() || 'Area'; renderBank(); renderJobs(); scheduleEval(); render(); updatePaintBadge(); autosave(); };
     row.querySelector('[data-a=paint]').onclick = () => usePaint('zone', i + 1);
     row.querySelector('[data-a=del]').onclick = () => deleteZone(i);
     el.appendChild(row);
@@ -4013,8 +4082,15 @@ function addZone() {
 }
 async function deleteZone(i) {
   const z = state.zones[i], users = state.types.filter(t => t.zoneId === z.id);
-  if (!await ask(`Delete area “${z.name}”?` + (users.length ? ` ${users.length} object type${users.length > 1 ? 's' : ''} will be unlinked from it.` : ''))) return;
+  const stops = state.jobs.reduce((s, j) => s + j.steps.filter(st => areaId(st) === z.id).length, 0);
+  const went = `${stops} job stop${stops > 1 ? 's' : ''} there`;
+  if (!await ask(`Delete area “${z.name}”?` + (users.length ? ` ${users.length} object type${users.length > 1 ? 's' : ''} will be unlinked from it.` : '') + (stops ? ` ${went} will be taken out.` : ''))) return;
   pushUndo();
+  if (stops) {
+    endPicking();
+    ui.stepSel = null;
+    state.jobs.forEach(j => (j.steps = j.steps.filter(st => areaId(st) !== z.id)));
+  }
   const idx = i + 1, zl = state.grid.zones;
   for (let k = 0; k < zl.length; k++) { if (zl[k] === idx) zl[k] = 0; else if (zl[k] > idx) zl[k]--; }
   state.zones.splice(i, 1);
@@ -4022,6 +4098,7 @@ async function deleteZone(i) {
   if (ui.paintLayer === 'zone') { if (ui.zonePaint === idx) usePaint('cells', 1); else if (ui.zonePaint > idx) ui.zonePaint--; }
   validateLayout();
   refreshAll();
+  if (stops) toast(`‘${z.name}’ deleted, and the ${went} taken out. Undo brings them back.`);
 }
 function miniPreview(canvas, t) {
   const c = canvas.getContext('2d'), S = 56, dpr = window.devicePixelRatio || 1;
@@ -4102,6 +4179,7 @@ function renderStatsBase() {
   h += row('Gaps too narrow to use', fmtM(sp.dead * cs * cs) + ' m²', sp.dead ? 'amber' : '') + row('Floor used', Math.round(sp.usedPct * 100) + '%');
   $('#stats').innerHTML = h;
   const w = [], wIds = [];
+  for (const a of ev.lostAreas) w.push(areaLostWords(a));
   if (ev.unreachable && ev.unreachable.length) {
     const cnt = new Map();
     ev.unreachable.forEach(i => { const nm = ev.P.types[ev.P.instances[i].t].name; cnt.set(nm, (cnt.get(nm) || 0) + 1); });
@@ -4111,7 +4189,7 @@ function renderStatsBase() {
   if (ev.walkNarrow && ev.walkNarrow.length) w.push(`${fmtM(ev.walkNarrow.length * cs * cs)} m² of green walkway is narrower than the ${fmtM(walkK() * cs)} m minimum walkway, so people can’t use it.`);
   if (placed < total) w.push(`${total - placed} object${total - placed > 1 ? 's are' : ' is'} not placed yet (Find better layouts will ${leftOut().length ? `try all but the ${leftOut().length} left out` : `place ${total - placed > 1 ? 'them' : 'it'}`}).`);
   if (ev.blocked) {
-    const nm = i => ev.P.types[ev.P.instances[i].t].name, pairs = new Set();
+    const nm = i => i < ev.ctx.n ? ev.P.types[ev.P.instances[i].t].name : nodeName(ev, i), pairs = new Set();
     ev.jobs.forEach(j => (j.bad || []).forEach(([a, b]) => pairs.add(nm(a) + ' and ' + nm(b))));
     w.push(`No walkable path${walkK() > 1 ? ` at the ${fmtM(walkK() * state.grid.cellSize)} m minimum walkway` : ''}: ${[...pairs].slice(0, 4).join(', ')}${pairs.size > 4 ? '…' : ''}. Clear a way between them.`);
   }
@@ -4135,7 +4213,7 @@ function renderStats() {
   const issues = checkLayout(ui.preview?.map || null);
   // warnings alone count as things to fix, but the figures stay
   const far = brokenRules(ui.preview?.map || null).length;   // placement rules not met are things to fix too
-  if (!errorsOf(issues).length) { if (issues.length + far) setCheckButton(issues.length + far + (ui.lastEval.unreachable || []).length, 0); }
+  if (!errorsOf(issues).length) { if (issues.length + far) setCheckButton(issues.length + far + cantReach(ui.lastEval), 0); }
   else {
     $('#mWalk').textContent = $('#mClear').textContent = 'After fixes';
     setCheckButton(issues.length + far, 0);
@@ -4153,7 +4231,7 @@ onmessage=e=>{try{const d=e.data,res=d.few?few.search(d.few,p=>postMessage({type
 catch(err){postMessage({type:'error',message:String(err&&err.message||err)});}};`;
 }
 // Jobs the optimiser can use (2+ steps and a frequency above 0)
-const usableJobs = () => state.jobs.filter(j => (+j.freq || 0) > 0 && j.steps.filter(s => typeById(specificId(s) ? instById(specificId(s))?.typeId : s)).length >= 2);
+const usableJobs = () => state.jobs.filter(j => (+j.freq || 0) > 0 && j.steps.filter(s => areaOf(s) || typeById(specificId(s) ? instById(specificId(s))?.typeId : s)).length >= 2);
 function resolveGoal() {
   const g0 = GOALS[state.settings.goal] ? state.settings.goal : 'auto';
   if (g0 !== 'auto') return g0;
@@ -4665,7 +4743,8 @@ function FEW(core, spots) {
     const byType = P.types.map(() => []);
     for (const i of all) byType[P.instances[i].t].push(i);
     for (const [t, ids] of Object.entries(P.aliases || {})) byType[+t] = ids.filter(i => PL[i]);
-    const used = new Uint8Array(n);
+    core.addAreas(ctx, byType);
+    const used = new Uint8Array(n + ctx.na);
     for (const j of jobs) for (const t of j.steps) for (const i of byType[t]) used[i] = 1;
     const jobsOf = i => jobs.filter(j => j.steps.some(t => byType[t].includes(i)));
 
@@ -4706,6 +4785,7 @@ function FEW(core, spots) {
       for (const i of soft) p += ctx.zoneOut(i);
       p *= prm.zoneW;
       if (rules) p += prm.ruleW * core.ruleCheck(ctx, byType, false).viol;
+      p += core.areaShift(ctx, jobs);
       return p;
     }
     // the true score of a state. Things to fix count before everything else
@@ -4922,7 +5002,7 @@ function FEW(core, spots) {
     const results = picks.map(S => {
       load(S);
       const wm = core.walkModel(ctx), rc = core.reachCheck(ctx, wm), sp = core.spaceEval(ctx, wm, rc);
-      const u = new Uint8Array(n);
+      const u = new Uint8Array(n + ctx.na);
       for (const j of fullJobs) for (const t of j.steps) for (const i of byType[t]) u[i] = 1;
       const mj = fullJobs.length ? core.measureJobs(ctx, fullJobs, byType, u, wm) : null;
       const fill = {};
@@ -6339,7 +6419,7 @@ function composeExportBase(o) {
     let st2 = `Largest clear area ${L.area ? `${fmtM(L.w * cs)} × ${fmtM(L.h * cs)} m (${fmtM(L.area * a2)} m²)` : '–'} · gaps too narrow to use ${fmtM(pe.space.dead * a2)} m² · floor used ${Math.round(pe.space.usedPct * 100)}%`;
     if (pe.rulesBroken) st2 += ` · ${pe.rulesBroken} rule${pe.rulesBroken > 1 ? 's' : ''} not met`;
     if (pe.invalid.length) st2 += ` · ${pe.invalid.length} object${pe.invalid.length > 1 ? 's' : ''} no longer fit`;
-    if (pe.unreachable.length) st2 += ` · ${pe.unreachable.length} can’t be reached`;
+    if (cantReach(pe)) st2 += ` · ${cantReach(pe)} can’t be reached`;
     G.fillText(st, x, y0 + 40, pw);
     G.fillText(st2, x, y0 + 58, pw);
     G.save(); G.translate(x, y0 + PT); G.beginPath(); G.rect(0, 0, pw, p.ph); G.clip(); G.translate(-bb.x0 * px, -bb.y0 * px);
@@ -6387,8 +6467,8 @@ function changeBlock(lines, w, M) {
 }
 // Problems that don't stop the figures, but make "Everything fits" wrong
 function otherProblems(ev) {
-  const n = ev.rulesBroken, far = ev.unreachable.length;
-  return [n && `${n} placement rule${n > 1 ? 's are' : ' is'} not met`, far && `${far} object${far > 1 ? 's' : ''} can’t be reached`].filter(Boolean).join(' and ');
+  const n = ev.rulesBroken, far = ev.unreachable.length, lost = ev.lostAreas.map(a => `‘${a.name}’`);
+  return [n && `${n} placement rule${n > 1 ? 's are' : ' is'} not met`, far && `${far} object${far > 1 ? 's' : ''} can’t be reached`, lost.length && `${andList(lost)} can’t be reached`].filter(Boolean).join(' and ');
 }
 function composeExport(o) {
   const keys = o.before && o.before !== o.main ? [o.before, o.main] : [o.main];
@@ -7359,7 +7439,7 @@ function updateStrip(ev, nMeas, placed, total, nWarn) {
   m.title = waits ? 'Show the ones that are waiting' : '';
   if (waits) m.setAttribute('aria-label', `Objects placed ${placed} of ${total}. Show the ${waits} waiting`);
   else m.removeAttribute('aria-label');
-  setCheckButton((ev.unreachable || []).length, nWarn);
+  setCheckButton(cantReach(ev), nWarn);
 }
 // things to fix open the check list; softer notes are with the figures
 function setCheckButton(fix, notes) {
@@ -7799,7 +7879,7 @@ function endChoice() {
   return 'Click <b>Restore my project</b> to get back what you had before.' + (tut.wasEmpty ? ' <b>Keep practice</b> carries on with this practice one.' : ' <b>Keep practice</b> keeps this practice one as a new project. Yours stays under Menu, My projects.');
 }
 // what a job step visits, whether it was picked as "any" or as one in particular
-const stepName = s => typeById(specificId(s) ? instById(specificId(s))?.typeId : s)?.name;
+const stepName = s => areaOf(s)?.name || typeById(specificId(s) ? instById(specificId(s))?.typeId : s)?.name;
 function makeLessonsBase(course) {
   const tail = [goalLesson(course === 'space' ? 'space' : 'walk'), optimiseLesson(), previewLesson(), applyLesson(), exportLesson(), finishLesson()];
   if (course === 'walk') {
@@ -8213,6 +8293,14 @@ function advancedLesson(course) {
 }
 function specificId(step) {
   return typeof step === 'string' && step.startsWith('@') ? step.slice(1) : null;
+}
+// A job stop at a named area is '#' + the area's id. A type id that happens to start with # is still a type
+function areaId(step, types = state.types) {
+  return typeof step === 'string' && step.startsWith('#') && !types.some(t => t.id === step) ? step.slice(1) : null;
+}
+function areaOf(step) {
+  const id = areaId(step);
+  return (id !== null && state.zones.find(z => z.id === id)) || null;
 }
 function cellsOf(it, kind = 'cells', posMap) {
   if (kind === 'access' && !typeOf(it).access.length) return [];
@@ -8725,12 +8813,23 @@ function noWayWords(name) {
   const w = walkK() > 1 ? ` at least ${fmtM(walkK() * state.grid.cellSize)} m wide` : '';
   return `${name} can’t be reached: there is no way to it${w}.` + (w ? ' The walkway width is set on step 1 (Floor), under Walking, once Advanced is chosen in the Menu.' : '');
 }
+// the objects and work areas nobody can get to
+const cantReach = ev => (ev.unreachable || []).length + (ev.lostAreas || []).length;
+// a work area in a job that can't be walked to
+const areaLostWords = a => a.full
+  ? `There is no free floor to stand on in ‘${a.name}’, so walking there can’t be measured. Move something off it, or paint more of the area.`
+  : noWayWords(`The middle of ‘${a.name}’`);
 function openReview() {
   const seen = looking();
   // nothing in the list can be acted on while looking at a saved layout
   if (seen) return inLayout(seen, () => { openReview(); $$('#reviewList button').forEach(b => b.remove()); });
   reviewIssues = checkLayout(ui.preview ? ui.preview.map : null);
   const ev = ui.current;
+  if (!ui.preview && ev?.lostAreas?.length && !errorsOf(reviewIssues).length) {
+    const cols = state.grid.cols;
+    for (const a of ev.lostAreas)
+      reviewIssues.push({ code: 'route', ids: [], text: areaLostWords(a), severity: 'error', cells: a.squares.map(c => [c % cols, Math.floor(c / cols)]) });
+  }
   if (!ui.preview && ev?.unreachable?.length && !errorsOf(reviewIssues).length) {
     for (const i of ev.unreachable) {
       const id = ev.P.ids[i];
@@ -8759,7 +8858,7 @@ function openReview() {
       show.className = 'd-where';
       show.textContent = issue.text;
       show.title = 'Show the squares on the drawing';
-      show.onclick = () => { hideModal('reviewModal'); focusItem(issue.ids[0]); pointAt(issue.cells); };
+      show.onclick = () => { hideModal('reviewModal'); if (issue.ids.length) focusItem(issue.ids[0]); pointAt(issue.cells); };
       text.textContent = '';
       text.appendChild(show);
     }
@@ -9505,7 +9604,25 @@ function refreshJobs() {
 }
 
 /* ----- names of stops ----- */
+// the name of a walking point in an evaluation: an object, or after them a work area
+const nodeName = (ev, i) => i < ev.ctx.n ? nameOf(instById(ev.P.ids[i])) : ev.P.types[ev.P.areas[i - ev.ctx.n].t].name;
+// a stop that stays the same however often it is chosen: one particular object, or an area
+const oneSpot = st => !!specificId(st) || areaId(st) !== null;
+// the named area whose floor this square is, or null
+function areaAt(c) {
+  const g = state.grid, k = c.y * g.cols + c.x;
+  return (inBounds(c) && FLOORISH(g.cells[k]) && state.zones[g.zones[k] - 1]) || null;
+}
+// the middle of an area in floor squares, for a number on it while nothing is measured
+function areaMiddle(zone) {
+  const z = zoneIndex(zone.id), g = state.grid;
+  let x = 0, y = 0, n = 0;
+  for (let k = 0; k < g.zones.length; k++) if (g.zones[k] === z) { x += k % g.cols + 0.5; y += Math.floor(k / g.cols) + 0.5; n++; }
+  return n ? [x / n, y / n] : null;
+}
 function stopInfo(st) {
+  const area = areaOf(st);
+  if (area) return { label: area.name, color: area.color, area: true };
   const id = specificId(st), it = id && instById(id), t = it ? typeOf(it) : typeById(st);
   if (!t) return { label: 'Removed object', color: '#8a8f99', gone: true };
   return { label: it ? nameOf(it) : 'Any ' + t.name, color: t.color, aside: it ? !it.placed : !state.instances.some(i => i.typeId === t.id && i.placed) };
@@ -9547,7 +9664,7 @@ const htmlNodes = html => { const t = document.createElement('template'); t.inne
 function stepChip(j, st, k) {
   const s = stopInfo(st), on = ui.stepSel?.jobId === j.id && ui.stepSel.k === k;
   return (k ? `<span class="arr" data-key="a${k}">${icon('right')}</span>` : '') +
-    `<button type="button" class="chip${on ? ' on' : ''}${s.aside || s.gone ? ' aside' : ''}" data-key="c${k}" data-k="${k}" aria-pressed="${on}" title="Stop ${k + 1}: ${esc(s.label)}${s.aside ? ', put aside' : ''}. Click to change it, or drag it" style="background:${s.color};color:${textOn(s.color)}"><span class="n">${k + 1}</span><span>${esc(s.label)}${s.aside ? ' (put aside)' : ''}</span></button>`;
+    `<button type="button" class="chip${s.area ? ' area' : ''}${on ? ' on' : ''}${s.aside || s.gone ? ' aside' : ''}" data-key="c${k}" data-k="${k}" aria-pressed="${on}" title="Stop ${k + 1}: ${esc(s.label)}${s.area ? ', an area' : ''}${s.aside ? ', put aside' : ''}. Click to change it, or drag it" style="background:${s.color};color:${textOn(s.color)}"><span class="n">${k + 1}</span><span>${esc(s.label)}${s.aside ? ' (put aside)' : ''}</span></button>`;
 }
 function stepBar(j) {
   const sel = ui.stepSel;
@@ -9556,20 +9673,21 @@ function stepBar(j) {
   return `<div class="stepbar" data-key="bar" role="group" aria-label="Stop ${sel.k + 1}">` +
     b('earlier', 'Earlier', 'left', sel.k === 0, 'Move this stop earlier (left arrow)') +
     b('later', 'Later', 'right', sel.k === j.steps.length - 1, 'Move this stop later (right arrow)') +
-    b('change', 'Change', 'edit', false, 'Click a different object for this stop') +
+    b('change', 'Change', 'edit', false, 'Click a different object or area for this stop') +
     b('before', 'Add before', 'plus', false, 'Click stops on the floor to go before this one') +
     b('after', 'Add after', 'plus', false, 'Click stops on the floor to go after this one') +
     b('remove', 'Remove', 'trash', false, 'Take this stop out (Delete)') + '</div>';
 }
 function addSelect(j) {
-  if (!state.types.length) return '<span class="small muted" data-key="none">Add some objects first (step 2)</span>';
+  if (!state.types.length && !state.zones.length) return '<span class="small muted" data-key="none">Add some objects first (step 2)</span>';
   const p = ui.picking?.jobId === j.id ? ui.picking : null;
   const first = p?.mode === 'change' ? 'Change it to…' : 'Add a step…';
   return `<select data-key="add" data-a="add" aria-label="${first.slice(0, -1)} from a list" title="Or choose from a list"><option value="">${first}</option><optgroup label="Whichever is nearest">` +
     state.types.map(t => `<option value="${t.id}">Any ${esc(t.name)}</option>`).join('') +
     '</optgroup><optgroup label="One in particular">' +
     state.instances.map(i => `<option value="@${i.id}">${esc(nameOf(i))}${i.placed ? '' : ' (put aside)'}</option>`).join('') +
-    '</optgroup></select>';
+    '</optgroup>' + (state.zones.length ? `<optgroup label="Areas">${state.zones.map(z => `<option value="#${esc(z.id)}">${esc(z.name)}</option>`).join('')}</optgroup>` : '') +
+    '</select>';
 }
 function jobCard(j) {
   const picking = ui.picking?.jobId === j.id, only = ui.only === j.id, o = cleanOften(j.often, j.freq), per = o ? o.per : 'shift';
@@ -9628,7 +9746,7 @@ function jobLegs(ev, k) {
     if (a === b) continue;
     const pts = legPath(ev, a, b);
     if (!pts) return null;
-    out.push({ i, from: i + 1, to: (i + 1) % n + 1, a: nameOf(instById(ev.P.ids[a])), b: nameOf(instById(ev.P.ids[b])), m: pathCells(pts) * state.grid.cellSize });
+    out.push({ i, from: i + 1, to: (i + 1) % n + 1, a: nodeName(ev, a), b: nodeName(ev, b), m: pathCells(pts) * state.grid.cellSize });
   }
   return out;
 }
@@ -9645,8 +9763,9 @@ function updateJobDistances() {
       if (t) h = r.missing < state.types.length ? `Place a <b>${esc(t.name)}</b> to measure this job.` : `Put <b>${esc(t.name)}</b> back on the floor to measure this job.`;
     } else if (ev.isDraft) h = 'Fix what needs attention to see the distance.';
     else if (r.unreach) {
-      const nm = i => nameOf(instById(ev.P.ids[i]));
-      h = `<span class="bad">No walkable path: ${esc([...new Set((r.bad || []).map(([a, b]) => nm(a) + ' → ' + nm(b)))].join(', '))}</span>`;
+      const nm = i => nodeName(ev, i), ends = new Set((r.bad || []).flat());
+      h = `<span class="bad">No walkable path: ${esc([...new Set((r.bad || []).map(([a, b]) => nm(a) + ' → ' + nm(b)))].join(', '))}</span>` +
+        ev.lostAreas.filter(a => ends.has(a.point)).map(a => `<div class="bad">${esc(areaLostWords(a))}</div>`).join('');
     } else {
       h = `<b>${fmtM(r.cost * cs)} m</b> per job · <b>${fmtM(r.total * cs)} m</b> per shift`;
       if (ev.hasWalk) h += ` · ${fmtM(r.off * cs)} m off walkway`;
@@ -9711,6 +9830,11 @@ function drawFollow(j, ev) {
     // where the person stands: the end of a leg. Without a measured line, the middle of the object
     const out = legs.find(l => l.i === i), into = legs.find(l => (l.i + 1) % j.steps.length === i);
     let at = out ? out.pts[0] : into ? into.pts[into.pts.length - 1] : null, stand = !!at;
+    if (!at && areaOf(st)) {
+      const mid = areaMiddle(areaOf(st));
+      if (!mid) return;
+      at = [mid[0] * px, mid[1] * px];
+    }
     if (!at) {
       const id = seq ? ev.P.ids[seq[i]] : specificId(st), it = id && instById(id);
       if (!it || !it.placed) return;
@@ -9762,33 +9886,118 @@ function endPicking() {
   updateSelTools(); renderJobs(); render();
 }
 const insertAt = (j, p) => Math.max(0, Math.min(j.steps.length, p.mode === 'change' ? p.at : j.steps.length - p.tail));
-// One stop, clicked or chosen from the list, goes in where picking is
-function takeStop(j, step) {
+// One stop, clicked or chosen from the list, goes in where picking is. `done`: this change's undo step is taken
+function takeStop(j, step, done) {
   const p = ui.picking?.jobId === j.id ? ui.picking : null;
   const at = p ? insertAt(j, p) : j.steps.length;
   if (p?.mode === 'change') {
-    if (j.steps[at] !== step) { pushUndo(); j.steps[at] = step; }
+    if (j.steps[at] !== step) { if (!done) pushUndo(); j.steps[at] = step; }
     ui.picking = null; cv.style.cursor = 'default';
     ui.stepSel = { jobId: j.id, k: at };
     updateSelTools();
   } else {
-    if (specificId(step) && j.steps[at - 1] === step) return;   // a second click on the same object
-    pushUndo(); j.steps.splice(at, 0, step);
+    if (oneSpot(step) && j.steps[at - 1] === step) return;   // a second click on the same object or area
+    if (!done) pushUndo();
+    j.steps.splice(at, 0, step);
   }
-  refreshJobs();
+  if (!done) refreshJobs();
 }
 function pickStop(c) {
   const id = instanceAt(c);
   // a name being typed is kept before the stop is added
   if (document.activeElement?.closest?.('#jobs')) document.activeElement.blur();
-  if (!id) return toast('Click on an object. Empty floor is not a stop.');
-  takeStop(jobById(ui.picking.jobId), '@' + id);
+  const area = !id && areaAt(c);
+  if (!id && !area) return toast('Click an object, or the floor inside a named area. Other floor is not a stop.');
+  takeStop(jobById(ui.picking.jobId), id ? '@' + id : '#' + area.id);
+}
+
+/* ----- a new work area, drawn while choosing stops ----- */
+// ui.picking.box is there while one is being drawn: corners a and b, and the pointer drawing it
+function toggleAreaBox() {
+  const p = ui.picking;
+  if (!p) return;
+  if (!p.box && state.zones.length >= MAX_ZONES) return toast('That’s the maximum number of named areas');
+  p.box = p.box ? null : { a: null, b: null };
+  ui.hoverId = null;
+  cv.style.cursor = 'crosshair';
+  updatePickBar(); render();
+}
+const onFloorGrid = c => ({ x: between(c.x, 0, state.grid.cols - 1), y: between(c.y, 0, state.grid.rows - 1) });
+function boxDown(e, c) {
+  Object.assign(ui.picking.box, { a: onFloorGrid(c), b: onFloorGrid(c), id: e.pointerId });
+  render();
+}
+function boxMove(e, c) {
+  const box = ui.picking.box, b = onFloorGrid(c);
+  if (box.id !== e.pointerId || (b.x === box.b.x && b.y === box.b.y)) return;
+  box.b = b;
+  render();
+}
+// the box is finished: by letting go, or with Enter
+function boxDone() {
+  const p = ui.picking, { a, b } = p.box, j = jobById(p.jobId), g0 = state.grid;
+  p.box.a = p.box.b = p.box.id = null;
+  if (a.x === b.x && a.y === b.y) { render(); return toast('Drag across the floor to make a box round the work.'); }
+  const squares = [];
+  for (let y = Math.min(a.y, b.y); y <= Math.max(a.y, b.y); y++)
+    for (let x = Math.min(a.x, b.x); x <= Math.max(a.x, b.x); x++) if (FLOORISH(g0.cells[y * g0.cols + x])) squares.push(y * g0.cols + x);
+  if (!squares.length) { render(); return toast('There is no floor in that box.'); }
+  const outside = () => checkLayout().filter(i => i.code === 'zone').map(i => i.ids[0]);
+  const was = { cells: g0.cells.slice(), zones: g0.zones.slice() }, wrong = new Set(outside());
+  pushUndo();
+  let n = 1;
+  while (state.zones.some(z => z.name === 'Work area ' + n)) n++;
+  const zone = { id: uid(), name: 'Work area ' + n, color: ZONE_COLOURS[state.zones.length % ZONE_COLOURS.length] };
+  state.zones.push(zone);
+  for (const k of squares) g0.zones[k] = state.zones.length;
+  p.box = null;
+  // a new area nobody can see would look like nothing happened
+  ui.showZones = true;
+  $('#optZones').checked = true;
+  takeStop(j, '#' + zone.id, true);
+  if (ui.picking) ui.picking.made = { step: '#' + zone.id, entry: undoStack[undoStack.length - 1] };
+  refreshAll();
+  // what it was painted over, and anything that is no longer inside the area it must stay in
+  const lost = outside().filter(id => !wrong.has(id)).map(id => nameOf(instById(id)));
+  toast([`${zone.name} added.`, coveredWords(was),
+    lost.length ? `${andList(lost)} must stay inside an area and ${lost.length > 1 ? 'are' : 'is'} now outside it.` : ''].filter(Boolean).join(' '));
+}
+// keyboard: arrows move the box, with Shift they size it
+function boxKey(e) {
+  const box = ui.picking.box, [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!box.a) {
+    const r = roomBox() || { x0: 0, y0: 0, x1: state.grid.cols - 1, y1: state.grid.rows - 1 };
+    box.a = onFloorGrid({ x: Math.floor((r.x0 + r.x1) / 2) - 1, y: Math.floor((r.y0 + r.y1) / 2) - 1 });
+    box.b = onFloorGrid({ x: box.a.x + 2, y: box.a.y + 2 });
+  } else if (e.shiftKey) box.b = onFloorGrid({ x: box.b.x + dx, y: box.b.y + dy });
+  else {
+    const g0 = state.grid;
+    const mx = between(dx, -Math.min(box.a.x, box.b.x), g0.cols - 1 - Math.max(box.a.x, box.b.x));
+    const my = between(dy, -Math.min(box.a.y, box.b.y), g0.rows - 1 - Math.max(box.a.y, box.b.y));
+    box.a = { x: box.a.x + mx, y: box.a.y + my };
+    box.b = { x: box.b.x + mx, y: box.b.y + my };
+  }
+  updatePickBar(); render();
+}
+function drawAreaBox() {
+  const box = ui.picking?.box;
+  if (!box?.a || ui.preview) return;
+  const px = ui.px, cs = state.grid.cellSize, x = Math.min(box.a.x, box.b.x), y = Math.min(box.a.y, box.b.y);
+  const w = Math.abs(box.a.x - box.b.x) + 1, h = Math.abs(box.a.y - box.b.y) + 1;
+  g.save();
+  g.fillStyle = 'rgba(46,94,170,.2)'; g.fillRect(x * px, y * px, w * px, h * px);
+  g.strokeStyle = '#2e5eaa'; g.lineWidth = 2; g.setLineDash([6, 4]); g.strokeRect(x * px + 1, y * px + 1, w * px - 2, h * px - 2);
+  g.setLineDash([]);
+  sizeLabel(sizeText(w * cs, h * cs), x * px, Math.max(2, y * px - 20), true);
+  g.restore();
 }
 function undoLastStop() {
   const p = ui.picking, j = p && jobById(p.jobId);
   if (!j || p.mode === 'change' || j.steps.length <= p.base) return;
   const at = insertAt(j, p) - 1;
   if (at < 0) return;
+  // the last thing done was drawing a new area: the area goes with its stop
+  if (p.made && j.steps[at] === p.made.step && undoStack[undoStack.length - 1] === p.made.entry) return undo();
   pushUndo(); j.steps.splice(at, 1); refreshJobs();
 }
 function updatePickBar() {
@@ -9796,9 +10005,13 @@ function updatePickBar() {
   bar.classList.toggle('hidden', !j);
   if (!j) return;
   const n = j.steps.length, count = `${n} stop${n === 1 ? '' : 's'}`;
-  const ask = p.mode === 'change' ? `click the object to use for stop ${p.at + 1}.`
+  const ask = p.box ? 'drag a box on the floor where the work is. Esc cancels the box.'
+    : p.mode === 'change' ? `click the object or area to use for stop ${p.at + 1}.`
     : p.tail && p.at === 0 ? 'click each stop to go at the start, in order.'
     : p.tail ? `click each stop to go after stop ${p.at}, in order.` : 'click each stop in order.';
+  const make = $('#pickArea');
+  make.setAttribute('aria-pressed', !!p.box);
+  make.classList.toggle('on', !!p.box);
   const html = `<b>${esc(j.name)}</b>: ${ask} <span class="muted">${count}</span>`;
   if ($('#pickText').innerHTML !== html) $('#pickText').innerHTML = html;
   $('#pickUndo').classList.toggle('hidden', p.mode === 'change');
@@ -9809,7 +10022,7 @@ function newJob() {
   const j = { id: uid(), name: 'Job ' + (state.jobs.length + 1), color: jobColour(), freq: 1, loop: false, visible: true, steps: [] };
   state.jobs.push(j);
   refreshJobs();
-  if (state.instances.some(i => i.placed)) startPicking(j);
+  if (state.instances.some(i => i.placed) || state.zones.length) startPicking(j);
   showCard(j.id);
 }
 // A new or copied job comes into view with its name ready to type. Not on a phone, where the floor matters more
@@ -9883,6 +10096,9 @@ function wireJobs() {
   $('#btnNewJob').onclick = newJob;
   $('#pickUndo').onclick = undoLastStop;
   $('#pickDone').onclick = endPicking;
+  $('#pickArea').onclick = toggleAreaBox;
+  window.addEventListener('pointerup', e => { const box = ui.picking?.box; if (box?.a && box.id === e.pointerId) boxDone(); });
+  window.addEventListener('pointercancel', e => { const box = ui.picking?.box; if (box && box.id === e.pointerId) { box.a = box.b = box.id = null; render(); } });
   el.addEventListener('change', e => {
     const j = jobOf(e), a = e.target.dataset.a, v = e.target.value;
     if (!j || !a) return;
@@ -9967,9 +10183,14 @@ function wireJobs() {
     const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName);
     if (e.key === 'Escape') {
       if (chipDrag?.moved) stop(), endDrag(false);
+      else if (ui.picking?.box) stop(), toggleAreaBox();
       else if (ui.picking) stop(), endPicking();
       else if (ui.stepSel) { stop(); const { jobId, k } = ui.stepSel; selectStep(null, null); focusChip(jobId, k); }
       return;
+    }
+    if (ui.picking?.box && !typing && !e.ctrlKey && !e.metaKey) {
+      if (e.key.startsWith('Arrow')) return stop(), boxKey(e);
+      if (e.key === 'Enter' && ui.picking.box.a) return stop(), boxDone();
     }
     const sel = ui.stepSel, j = sel && jobById(sel.jobId);
     if (j && !typing && e.target.closest('#jobs') && !e.ctrlKey && !e.metaKey) {

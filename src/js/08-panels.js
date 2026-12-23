@@ -31,8 +31,9 @@ function renderZones() {
     row.innerHTML = `<input type="color" value="${z.color}" title="Area colour" aria-label="Area colour"><div style="flex:1;min-width:0"><input type="text" value="${esc(z.name)}" style="width:100%" aria-label="Area name">
       <div class="za" title="${users} object type${users === 1 ? '' : 's'} linked to this area">${fmtM(cnt[i + 1] * a)} m²${users ? ' · ' + users + ' linked' : ''}</div></div>
       <button class="btn sm" data-a="paint">${icon('brush')}Paint</button><button class="iconbtn" data-a="del" title="Delete area" aria-label="Delete area">${icon('trash')}</button>`;
-    row.querySelector('input[type=color]').onchange = e => { pushUndo(); z.color = e.target.value; render(); autosave(); };
-    row.querySelector('input[type=text]').onchange = e => { pushUndo(); z.name = e.target.value.trim() || 'Area'; renderBank(); render(); updatePaintBadge(); autosave(); };
+    // job stops here show the area's name and colour
+    row.querySelector('input[type=color]').onchange = e => { pushUndo(); z.color = e.target.value; renderJobs(); render(); autosave(); };
+    row.querySelector('input[type=text]').onchange = e => { pushUndo(); z.name = e.target.value.trim() || 'Area'; renderBank(); renderJobs(); scheduleEval(); render(); updatePaintBadge(); autosave(); };
     row.querySelector('[data-a=paint]').onclick = () => usePaint('zone', i + 1);
     row.querySelector('[data-a=del]').onclick = () => deleteZone(i);
     el.appendChild(row);
@@ -54,8 +55,15 @@ function addZone() {
 }
 async function deleteZone(i) {
   const z = state.zones[i], users = state.types.filter(t => t.zoneId === z.id);
-  if (!await ask(`Delete area “${z.name}”?` + (users.length ? ` ${users.length} object type${users.length > 1 ? 's' : ''} will be unlinked from it.` : ''))) return;
+  const stops = state.jobs.reduce((s, j) => s + j.steps.filter(st => areaId(st) === z.id).length, 0);
+  const went = `${stops} job stop${stops > 1 ? 's' : ''} there`;
+  if (!await ask(`Delete area “${z.name}”?` + (users.length ? ` ${users.length} object type${users.length > 1 ? 's' : ''} will be unlinked from it.` : '') + (stops ? ` ${went} will be taken out.` : ''))) return;
   pushUndo();
+  if (stops) {
+    endPicking();
+    ui.stepSel = null;
+    state.jobs.forEach(j => (j.steps = j.steps.filter(st => areaId(st) !== z.id)));
+  }
   const idx = i + 1, zl = state.grid.zones;
   for (let k = 0; k < zl.length; k++) { if (zl[k] === idx) zl[k] = 0; else if (zl[k] > idx) zl[k]--; }
   state.zones.splice(i, 1);
@@ -63,6 +71,7 @@ async function deleteZone(i) {
   if (ui.paintLayer === 'zone') { if (ui.zonePaint === idx) usePaint('cells', 1); else if (ui.zonePaint > idx) ui.zonePaint--; }
   validateLayout();
   refreshAll();
+  if (stops) toast(`‘${z.name}’ deleted, and the ${went} taken out. Undo brings them back.`);
 }
 function miniPreview(canvas, t) {
   const c = canvas.getContext('2d'), S = 56, dpr = window.devicePixelRatio || 1;
@@ -143,6 +152,7 @@ function renderStatsBase() {
   h += row('Gaps too narrow to use', fmtM(sp.dead * cs * cs) + ' m²', sp.dead ? 'amber' : '') + row('Floor used', Math.round(sp.usedPct * 100) + '%');
   $('#stats').innerHTML = h;
   const w = [], wIds = [];
+  for (const a of ev.lostAreas) w.push(areaLostWords(a));
   if (ev.unreachable && ev.unreachable.length) {
     const cnt = new Map();
     ev.unreachable.forEach(i => { const nm = ev.P.types[ev.P.instances[i].t].name; cnt.set(nm, (cnt.get(nm) || 0) + 1); });
@@ -152,7 +162,7 @@ function renderStatsBase() {
   if (ev.walkNarrow && ev.walkNarrow.length) w.push(`${fmtM(ev.walkNarrow.length * cs * cs)} m² of green walkway is narrower than the ${fmtM(walkK() * cs)} m minimum walkway, so people can’t use it.`);
   if (placed < total) w.push(`${total - placed} object${total - placed > 1 ? 's are' : ' is'} not placed yet (Find better layouts will ${leftOut().length ? `try all but the ${leftOut().length} left out` : `place ${total - placed > 1 ? 'them' : 'it'}`}).`);
   if (ev.blocked) {
-    const nm = i => ev.P.types[ev.P.instances[i].t].name, pairs = new Set();
+    const nm = i => i < ev.ctx.n ? ev.P.types[ev.P.instances[i].t].name : nodeName(ev, i), pairs = new Set();
     ev.jobs.forEach(j => (j.bad || []).forEach(([a, b]) => pairs.add(nm(a) + ' and ' + nm(b))));
     w.push(`No walkable path${walkK() > 1 ? ` at the ${fmtM(walkK() * state.grid.cellSize)} m minimum walkway` : ''}: ${[...pairs].slice(0, 4).join(', ')}${pairs.size > 4 ? '…' : ''}. Clear a way between them.`);
   }
@@ -176,7 +186,7 @@ function renderStats() {
   const issues = checkLayout(ui.preview?.map || null);
   // warnings alone count as things to fix, but the figures stay
   const far = brokenRules(ui.preview?.map || null).length;   // placement rules not met are things to fix too
-  if (!errorsOf(issues).length) { if (issues.length + far) setCheckButton(issues.length + far + (ui.lastEval.unreachable || []).length, 0); }
+  if (!errorsOf(issues).length) { if (issues.length + far) setCheckButton(issues.length + far + cantReach(ui.lastEval), 0); }
   else {
     $('#mWalk').textContent = $('#mClear').textContent = 'After fixes';
     setCheckButton(issues.length + far, 0);

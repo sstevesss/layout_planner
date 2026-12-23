@@ -216,8 +216,24 @@ function CORE() {
       }
       return out;
     }
+    /* Work areas named in jobs have no body and block nothing. P.areas holds { t: the type number standing for
+       the area in jobs, z: its zone number }, and area k is walking point n + k, after the objects. */
+    const areas = P.areas || [], na = areas.length, areaLists = [];
+    // The area's floor, nearest to its centre of mass first
+    function areaSquares(k) {
+      if (areaLists[k]) return areaLists[k];
+      const list = [];
+      let sx = 0, sy = 0;
+      for (let c = 0; c < N; c++) if (zl[c] === areas[k].z && walkable[c]) { list.push(c); sx += c % cols; sy += Math.floor(c / cols); }
+      sx /= list.length; sy /= list.length;
+      const far = c => Math.round(((c % cols - sx) ** 2 + (Math.floor(c / cols) - sy) ** 2) * 1e6);
+      return (areaLists[k] = list.sort((a, b) => far(a) - far(b) || a - b));
+    }
+    // where the person stands for area k: the free square of it nearest the middle, or -1
+    const areaStand = k => { for (const c of areaSquares(k)) if (occ[c] === -1) return c; return -1; };
     // Cells a worker walks to when using object i
     function standCells(i, out) {
+      if (i >= n) { out.length = 0; const c = areaStand(i - n); if (c >= 0) out.push(c); return out; }
       const ro = rotOf(i);
       if (!ro.stand) return freeAccess(i, out);
       out.length = 0;
@@ -290,7 +306,7 @@ function CORE() {
     rebuildOcc();
     return { P, cols, rows, N, placeable, walkable, isWall, isWalk, nWalk, inst, n, occ, dcnt, X, Y, R, PL, PIN,
       rotOf, fits, fitsReason, anchors, constrained, zoneOut, zl, stamp, freeAccess, standCells, hasAccess, allAccessOK,
-      accessReason, rebuildOcc, clearOcc, exposedOf, contactsOf, onWalkPos };
+      accessReason, rebuildOcc, clearOcc, exposedOf, contactsOf, onWalkPos, areas, na, areaSquares, areaStand };
   }
   // Unplaces anything breaking a rule. Returns bad indices.
   function validate(ctx) {
@@ -446,9 +462,9 @@ function CORE() {
   /* Distance matrices (in cells) between the stand points of used objects:
      W weighted (what the optimiser minimises), RL real length, OF off-walkway length, DG danger length. */
   function trueDist(ctx, used, wm, keep) {
-    const { n, N } = ctx, k = wm.k;
-    const ix = new Int32Array(n).fill(-1), list = [];
-    for (let i = 0; i < n; i++) if (ctx.PL[i] && used[i]) { ix[i] = list.length; list.push(i); }
+    const { n, N } = ctx, k = wm.k, points = n + ctx.na;
+    const ix = new Int32Array(points).fill(-1), list = [];
+    for (let i = 0; i < points; i++) if ((i >= n || ctx.PL[i]) && used[i]) { ix[i] = list.length; list.push(i); }
     const m = list.length;
     const cov = list.map(i => coversOf(ctx, wm.valid, k, ctx.standCells(i, [])));
     const W = new Float64Array(m * m).fill(UNREACH), RL = new Float64Array(m * m), OF = new Float64Array(m * m), DG = new Float64Array(m * m);
@@ -770,6 +786,24 @@ function CORE() {
     }
     return { jobs: out, wtotal: wt, total: rt, offTotal: ot, dangTotal: dt, blocked, unreachLegs, kept: TD.kept };
   }
+  // in the lists of what can do each step, a work area is its own walking point
+  function addAreas(ctx, byType) { ctx.areas.forEach((a, k) => { byType[a.t] = [ctx.n + k]; }); }
+  /* For the searches only: how far objects have pushed people from the middle of the work areas, over the legs
+     that go there. Added to what a layout costs, so that nothing is gained by standing things on a work area
+     to move where people stand. The walking reported is always the measured one. */
+  function areaShift(ctx, jobs) {
+    if (!ctx.na) return 0;
+    const { cols } = ctx, S = walkSettings(ctx.P), M = OFF_O[ctx.nWalk ? S.level : 0] / 20, shift = new Map();
+    ctx.areas.forEach((a, k) => {
+      const mid = ctx.areaSquares(k)[0], at = ctx.areaStand(k);
+      if (at < 0) return;   // nowhere to stand: the leg is blocked, which counts for far more
+      const dx = Math.abs(at % cols - mid % cols), dy = Math.abs(Math.floor(at / cols) - Math.floor(mid / cols));
+      shift.set(a.t, (S.diag ? Math.max(dx, dy) + 0.4142 * Math.min(dx, dy) : dx + dy) * M);
+    });
+    let s = 0;
+    for (const j of jobs) for (const [a, b] of legsOf(j.steps, j.loop)) if (a !== b) s += j.freq * ((shift.get(a) || 0) + (shift.get(b) || 0));
+    return s;
+  }
   // Evaluate the layout as given (for the score panel and spaghetti paths)
   function evaluate(P) {
     const ctx = makeCtx(P), n = ctx.n;
@@ -777,7 +811,8 @@ function CORE() {
     const byPlaced = P.types.map(() => []);
     for (let i = 0; i < n; i++) if (ctx.PL[i]) byPlaced[ctx.inst[i].t].push(i);
     for (const [t,ids] of Object.entries(P.aliases || {})) byPlaced[+t]=ids.filter(i=>ctx.PL[i]);
-    const used = new Uint8Array(n);
+    addAreas(ctx, byPlaced);
+    const used = new Uint8Array(n + ctx.na);
     for (const j of P.jobs) for (const t of j.steps) for (const i of byPlaced[t]) used[i] = 1;
     const wm = walkModel(ctx);
     const mj = measureJobs(ctx, P.jobs, byPlaced, used, wm, true);
@@ -786,7 +821,13 @@ function CORE() {
     const rules = ruleCheck(ctx, byPlaced, true);
     const rc = reachCheck(ctx, wm);
     const space = spaceEval(ctx, wm, rc, true);
-    return { ctx, wm, invalid, jobs: mj.jobs, total: mj.total, wtotal: mj.wtotal, offTotal: mj.offTotal, dangTotal: mj.dangTotal, blocked: mj.blocked,
+    // work areas nobody can get to, as objects are listed in unreachable
+    const lostAreas = [];
+    ctx.areas.forEach((a, k) => {
+      const at = ctx.standCells(n + k, []);
+      if (!coversOf(ctx, wm.valid, wm.k, at).some(p => rc.comp[p] === rc.main)) lostAreas.push({ point: n + k, name: P.types[a.t].name, full: !at.length, squares: ctx.areaSquares(k) });
+    });
+    return { lostAreas, ctx, wm, invalid, jobs: mj.jobs, total: mj.total, wtotal: mj.wtotal, offTotal: mj.offTotal, dangTotal: mj.dangTotal, blocked: mj.blocked,
       zoneOut: zoneOutList, rules: rules.status, rulesBroken: rules.broken, narrow: narrowCells(ctx, wm), walkNarrow: walkNarrowCells(ctx, wm),
       hasWalk: wm.hasWalk, level: wm.level, unreachable: rc.unreachable, space, pathCache: { wm, kept: mj.kept } };
   }
@@ -846,6 +887,8 @@ function CORE() {
     const hasReq = types.map(() => false);
     for (let i = 0; i < n; i++) if (!OPT[i]) hasReq[ctx.inst[i].t] = true;
     for (const [t,ids] of Object.entries(P.aliases || {})) hasReq[+t]=ids.some(i=>!OPT[i]);
+    for (const a of ctx.areas) hasReq[a.t] = true;
+    const points = n + ctx.na;   // the objects, then the work areas
     const jobs = goal === 'space' ? [] : P.jobs
       .map(j => ({ freq: j.freq, loop: j.loop, steps: j.steps.filter(t => hasReq[t]) }))
       .filter(j => j.steps.length >= 2 && j.freq > 0);
@@ -853,7 +896,7 @@ function CORE() {
     for (const j of jobs) for (const t of j.steps) inJob[t] = true;
     // Index of placed instances per type, and which are used by jobs (rebuilt when optional units are added)
     const byType = types.map(() => []);
-    const used = new Uint8Array(n);
+    const used = new Uint8Array(points);
     let usedCount = 0, placedList = [], tidyList = [];
     function reindex() {
       for (const l of byType) l.length = 0;
@@ -865,6 +908,8 @@ function CORE() {
         if (inJob[t] || Object.entries(P.aliases || {}).some(([a,ids])=>inJob[+a]&&ids.includes(i))) { used[i] = 1; usedCount++; } else tidyList.push(i);
       }
       for (const [t,ids] of Object.entries(P.aliases || {})) byType[+t]=ids.filter(i=>PL[i]);
+      addAreas(ctx, byType);
+      ctx.areas.forEach((a, k) => { if (inJob[a.t]) { used[n + k] = 1; usedCount++; } });
     }
     const placeCells = [];
     for (let k = 0; k < N; k++) if (ctx.placeable[k]) placeCells.push(k);
@@ -885,6 +930,7 @@ function CORE() {
       for (const i of softList) p += ctx.zoneOut(i);
       p *= zoneW;
       if (hasRules) p += ruleW * ruleCheck(ctx, byType, false).viol;
+      if (ctx.na) p += areaShift(ctx, jobs);
       return p;
     }
     // ---- fast walking estimate ----
@@ -923,12 +969,12 @@ function CORE() {
       return e;
     }
     const faX = [], faY = [], faK = [], faTmp = [];
-    for (let i = 0; i < n; i++) { faX.push([]); faY.push([]); faK.push([]); }
-    const memo = new Float64Array(n * n);
+    for (let i = 0; i < points; i++) { faX.push([]); faY.push([]); faK.push([]); }
+    const memo = new Float64Array(points * points);
     // Danger boxes of placed objects (absolute, in cells)
     const dBox = [];
     function refreshAccess() {
-      for (let i = 0; i < n; i++) {
+      for (let i = 0; i < points; i++) {
         if (!used[i]) continue;
         ctx.standCells(i, faTmp);
         const ax = faX[i], ay = faY[i], ak = faK[i];
@@ -958,7 +1004,7 @@ function CORE() {
     }
     function Dm(a, b) {
       if (a === b) return 0;
-      const key = a * n + b;
+      const key = a * points + b;
       let v = memo[key];
       if (v >= 0) return v;
       v = UNREACH;
@@ -979,7 +1025,7 @@ function CORE() {
             v += Math.min(dBox[s + 3] - dBox[s + 1], dBox[s + 4] - dBox[s + 2]) * 19 * M;
         }
       }
-      memo[key] = v; memo[b * n + a] = v;
+      memo[key] = v; memo[b * points + a] = v;
       return v;
     }
     const exposedSum = list => { let e = 0; for (const i of list) e += ctx.exposedOf(i); return e; };
@@ -1002,7 +1048,7 @@ function CORE() {
       const list = full || jobs;
       if (list.length) {
         let us = used;
-        if (full && !jobs.length) { us = new Uint8Array(n); for (const j of full) for (const t of j.steps) for (const i of byType[t]) us[i] = 1; }
+        if (full && !jobs.length) { us = new Uint8Array(points); for (const j of full) for (const t of j.steps) for (const i of byType[t]) us[i] = 1; }
         mj = measureJobs(ctx, list, byType, us, wm);
         if (jobs.length) { s = mj.wtotal; u += mj.unreachLegs; }
       }
@@ -1259,5 +1305,5 @@ function CORE() {
     }
     return { results: uniq.slice(0, 3), fails, goal };
   }
-  return { UNREACH, buildRots, makeCtx, validate, evaluate, pathsFrom, optimise, legsOf, walkModel, trueDist, dial, agentValid, reachCheck, spaceEval, largestRect, measureJobs, jobEval, ruleCheck };
+  return { UNREACH, buildRots, makeCtx, validate, evaluate, pathsFrom, optimise, legsOf, walkModel, trueDist, dial, agentValid, reachCheck, spaceEval, largestRect, measureJobs, jobEval, ruleCheck, addAreas, areaShift };
 }

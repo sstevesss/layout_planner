@@ -141,7 +141,7 @@
     <!-- ===== Step 4: Jobs ===== -->
     <section data-steps="4">
       <h2>Jobs <button class="btn sm primary" id="btnNewJob">+ New job</button></h2>
-      <div class="small muted" style="margin:-4px 0 8px">A job is the order things are visited, e.g. Rack → Bench → Press → Bench, and how often. Click the stops on the floor.</div>
+      <div class="small muted" style="margin:-4px 0 8px">A job is the order things are visited, e.g. Rack → Bench → Press → Bench, and how often. Click the stops on the floor. A stop can be an object, or the area where the work is.</div>
       <div id="jobs"></div>
     </section>
     <section data-steps="4" class="adv">
@@ -208,7 +208,7 @@
       </div>
       <div id="scorePop" class="hidden"><h3>Figures for this layout</h3><div id="stats"></div><div class="warns" id="warns"></div></div>
     </div>
-    <div id="pickBar" class="hidden"><span id="pickText" role="status"></span><div class="spacer"></div><button class="btn" id="pickUndo" type="button">Undo last</button><button class="btn primary" id="pickDone" type="button">Done</button></div>
+    <div id="pickBar" class="hidden"><span id="pickText" role="status"></span><div class="spacer"></div><button class="btn" id="pickArea" type="button" aria-pressed="false" title="Drag a box where the work is, and use it as the stop"><svg class="ic"><use href="#i-plus"/></svg>New work area</button><button class="btn" id="pickUndo" type="button">Undo last</button><button class="btn primary" id="pickDone" type="button">Done</button></div>
     <div id="tabBar" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="tabText"></span><div class="spacer"></div><button class="btn" id="tabUse" type="button">Use that version</button><button class="btn primary" id="tabCopy" type="button">Keep mine as a copy</button></div>
     <div id="placeNote" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="placeNoteText"></span><div class="spacer"></div><button class="btn sm" id="placeByHand" type="button">Place it by hand</button><button class="iconbtn" id="placeNoteClose" type="button" aria-label="Close this note" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button><div id="pvChanges" tabindex="0" role="region" aria-label="Changed since this layout was saved"></div></div>
@@ -419,8 +419,9 @@
     </ul>
     <h3>4 · Jobs (optional)</h3>
     <ul>
-      <li>A job is the order objects are visited and how often: times a shift, a day or a week. Thicker paths mean more often. Skip jobs if you only want the most open floor.</li>
-      <li><b>+ New job</b>, or <b>Click the stops on the floor</b> on a job: click each thing in order, then <b>Done</b> or <kbd>Esc</kbd>. The list in the job can also choose <b>Any</b> bench, meaning whichever is nearest.</li>
+      <li>A job is the order objects and places are visited and how often: times a shift, a day or a week. Thicker paths mean more often. Skip jobs if you only want the most open floor.</li>
+      <li><b>+ New job</b>, or <b>Click the stops on the floor</b> on a job: click each thing, or the floor of a named area, in order, then <b>Done</b> or <kbd>Esc</kbd>. The list in the job can also choose <b>Any</b> bench, meaning whichever is nearest.</li>
+      <li>Where the work itself is, such as a car in a bay, can be a stop too. While choosing stops, click the floor of a named area, or press <b>New work area</b> and drag a box. Walking is measured to the free square nearest the middle of the area.</li>
       <li>Click a step to move it, change it, add one before or after it, or remove it. You can also drag it, or move it with the left and right arrow keys.</li>
       <li>Pointing at a job shows only its line, with numbered stops. <b>Show only this job</b> keeps it so. <b>Leg by leg</b> lists each part of the walk.</li>
       <li>Advanced adds <b>placement rules</b>: keep one thing within X m of another, or at least X m away.</li>
