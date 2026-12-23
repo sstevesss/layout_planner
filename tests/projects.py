@@ -73,6 +73,12 @@ def reload(p):
 def menu(p, item):
     p.click(".menu:has(#btnImport) > button")
     p.click(item)
+    # a new project asks what is being planned: close the question to carry on
+    if item == "#btnNewProject":
+        p.wait_for_timeout(200)
+        if p.is_visible("#welcomeModal"):
+            p.keyboard.press("Escape")
+            p.wait_for_selector("#welcomeModal", state="hidden")
 
 
 def example(p, kind="workshop"):

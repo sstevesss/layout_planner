@@ -3385,12 +3385,14 @@ function sizeCanvas() {
   mainG.setTransform(dpr, 0, 0, dpr, 0, 0);
   render();
 }
+// whole points for a sharp grid; on a small screen with a big site, quarters, so the room is used
+const fitPx = v => (v < 4 ? Math.floor(v * 4) / 4 : Math.floor(v));
 function fitZoom() {
   const seen = looking();
   if (seen) return inLayout(seen, fitZoom);
   const w = $('#canvasWrap');
   const aw = Math.max(200, w.clientWidth - 44), ah = Math.max(200, w.clientHeight - 44);
-  ui.px = Math.max(2, Math.min(40, Math.floor(Math.min(aw / state.grid.cols, ah / state.grid.rows))));
+  ui.px = Math.max(2, Math.min(40, fitPx(Math.min(aw / state.grid.cols, ah / state.grid.rows))));
   sizeCanvas();
 }
 function zoom(f) { ui.px = Math.max(2, Math.min(48, Math.round(ui.px * f) || ui.px + (f > 1 ? 1 : -1))); sizeCanvas(); }
@@ -3637,7 +3639,7 @@ function drawObjects(G, px, o) {
   try {
     if (o.base) g.drawImage(o.base, 0, 0, o.W, o.H); else drawBase(o);
     // in the ordinary layout, routes lie faintly on the floor, under the objects
-    if (o.traffic === 'faint') drawTraffic(g, px, { faint: true, routes: ui.showRoutes, signs: ui.showSigns });
+    if (o.traffic === 'faint') drawTraffic(g, px, { faint: true, small: px < 4, routes: ui.showRoutes, signs: ui.showSigns });
     const ev = o.ev;
     const cols = state.grid.cols;
     if (o.narrow !== false) for (const list of [ev && ev.narrow, ev && ev.walkNarrow]) {
@@ -3662,7 +3664,7 @@ function drawObjects(G, px, o) {
     if (follow) drawFollow(follow, ev);
     else if (o.paths && ev && ev.paths) drawPaths(ev.paths, ev);
     if (o.clear && ev && ev.space) drawClearArea(ev.space);
-    if (o.traffic === 'full') drawTraffic(g, px, o.interactive ? { routes: ui.showRoutes, signs: ui.showSigns } : {});
+    if (o.traffic === 'full') drawTraffic(g, px, o.interactive ? { small: px < 4, routes: ui.showRoutes, signs: ui.showSigns } : {});
     if (o.interactive) drawOverlays();
   } finally { g = sg; PX = sp; }
 }
@@ -4315,7 +4317,7 @@ function brushSizes(cs) {
   if (el.dataset.cs === String(cs)) return;
   el.dataset.cs = cs;
   el.innerHTML = [1, 2, 3, 5, ...(cs < 0.5 ? [10] : []), ...(cs < 0.25 ? [20] : [])]
-    .map(n => `<option value="${n}">${n} cell${n > 1 ? 's' : ''} (${fmtSize(n * cs)} m)</option>`).join('');
+    .map(n => `<option value="${n}">${n} square${n > 1 ? 's' : ''} (${fmtSize(n * cs)} m)</option>`).join('');
   if (!el.querySelector(`option[value="${ui.brush}"]`)) ui.brush = 1;
   el.value = ui.brush;
 }
@@ -7896,7 +7898,7 @@ function openLibrary({ group = null, from = null } = {}) {
     LIBRARY.filter(p => libGroup(p) === title).sort((a, b) => at(a) - at(b)).forEach(p => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'libitem'; b.dataset.k = p.key;
-      const size = p.door ? '1 cell' : p.placement === 'wall' ? `${p.w} m wide` : `${p.w} × ${p.d} m`;
+      const size = p.door ? '1 square' : p.placement === 'wall' ? `${p.w} m wide` : `${p.w} × ${p.d} m`;
       b.innerHTML = `<canvas></canvas><div><b>${esc(p.name)}</b><div class="small muted">${size}</div></div>`;
       miniPreview(b.querySelector('canvas'), libType(p, p.w, p.d, 1, p.name));
       b.onclick = () => selectLib(p.key);
@@ -11302,9 +11304,11 @@ function drawAreaPatch(G, x, y, w, h, kind, alpha = G.globalAlpha) {
   G.restore();
 }
 const drawArea = (G, px, a) => drawAreaPatch(G, a.x * px, a.y * px, a.w * px, a.h * px, a.kind);
-function drawAreaName(G, px, a) {
+// drawn very small on screen, a name much wider than its area is left out: it would cover its neighbours
+function drawAreaName(G, px, a, small) {
   G.font = '700 11px Segoe UI, Arial, sans-serif';
   const w = G.measureText(planAreaName(a)).width + 8;
+  if (small && w > a.w * px * 1.3) return;
   textPlate(G, planAreaName(a), Math.max(w / 2 + 1, (a.x + a.w / 2) * px), a.y * px + 12, 11, AREA_LOOK[AREA_KINDS[a.kind].fill][1]);
 }
 function drawRouteName(G, px, r) {
@@ -11441,8 +11445,8 @@ function drawTraffic(G, px, o = {}) {
   if (routes) { t.routes.forEach(r => drawRoute(G, px, r)); t.crossings.forEach(c => drawCrossing(G, px, c)); }
   if (signs) t.barriers.forEach(b => drawBarrier(G, px, b));
   if (routes && !o.faint) t.routes.forEach(r => drawRouteName(G, px, r));
-  if (signs && !o.faint) t.areas.forEach(a => drawAreaName(G, px, a));
-  const size = o.faint ? signSize(px) * 0.8 : signSize(px), spots = signSpots(t.signs, px, size);
+  if (signs && !o.faint) t.areas.forEach(a => drawAreaName(G, px, a, o.small));
+  const size = o.faint ? signSize(px) * 0.8 : signSize(px) * (o.small ? 0.75 : 1), spots = signSpots(t.signs, px, size);
   // words that would lie on an earlier sign's go above their sign instead
   const words = [];
   if (signs) t.signs.forEach((s, i) => {

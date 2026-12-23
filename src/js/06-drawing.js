@@ -29,12 +29,14 @@ function sizeCanvas() {
   mainG.setTransform(dpr, 0, 0, dpr, 0, 0);
   render();
 }
+// whole points for a sharp grid; on a small screen with a big site, quarters, so the room is used
+const fitPx = v => (v < 4 ? Math.floor(v * 4) / 4 : Math.floor(v));
 function fitZoom() {
   const seen = looking();
   if (seen) return inLayout(seen, fitZoom);
   const w = $('#canvasWrap');
   const aw = Math.max(200, w.clientWidth - 44), ah = Math.max(200, w.clientHeight - 44);
-  ui.px = Math.max(2, Math.min(40, Math.floor(Math.min(aw / state.grid.cols, ah / state.grid.rows))));
+  ui.px = Math.max(2, Math.min(40, fitPx(Math.min(aw / state.grid.cols, ah / state.grid.rows))));
   sizeCanvas();
 }
 function zoom(f) { ui.px = Math.max(2, Math.min(48, Math.round(ui.px * f) || ui.px + (f > 1 ? 1 : -1))); sizeCanvas(); }
@@ -281,7 +283,7 @@ function drawObjects(G, px, o) {
   try {
     if (o.base) g.drawImage(o.base, 0, 0, o.W, o.H); else drawBase(o);
     // in the ordinary layout, routes lie faintly on the floor, under the objects
-    if (o.traffic === 'faint') drawTraffic(g, px, { faint: true, routes: ui.showRoutes, signs: ui.showSigns });
+    if (o.traffic === 'faint') drawTraffic(g, px, { faint: true, small: px < 4, routes: ui.showRoutes, signs: ui.showSigns });
     const ev = o.ev;
     const cols = state.grid.cols;
     if (o.narrow !== false) for (const list of [ev && ev.narrow, ev && ev.walkNarrow]) {
@@ -306,7 +308,7 @@ function drawObjects(G, px, o) {
     if (follow) drawFollow(follow, ev);
     else if (o.paths && ev && ev.paths) drawPaths(ev.paths, ev);
     if (o.clear && ev && ev.space) drawClearArea(ev.space);
-    if (o.traffic === 'full') drawTraffic(g, px, o.interactive ? { routes: ui.showRoutes, signs: ui.showSigns } : {});
+    if (o.traffic === 'full') drawTraffic(g, px, o.interactive ? { small: px < 4, routes: ui.showRoutes, signs: ui.showSigns } : {});
     if (o.interactive) drawOverlays();
   } finally { g = sg; PX = sp; }
 }

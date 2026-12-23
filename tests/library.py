@@ -290,7 +290,7 @@ def fine_squares_elsewhere(t):
     p = t.page()
     p.evaluate(FLOOR, [6.2, 4.1, 0.1, 10])
     p.click(STEP % 1)
-    t.same(p.eval_on_selector("#brushSize option:nth-child(3)", "e=>e.textContent"), "3 cells (0.3 m)", "brushes say how wide")
+    t.same(p.eval_on_selector("#brushSize option:nth-child(3)", "e=>e.textContent"), "3 squares (0.3 m)", "brushes say how wide")
     t.same(p.eval_on_selector_all("#brushSize option", "els=>els.map(e=>+e.value)"), [1, 2, 3, 5, 10, 20], "wider brushes")
     p.click(STEP % 2)
     p.click("#btnNewObj")

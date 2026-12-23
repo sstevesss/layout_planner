@@ -427,9 +427,11 @@ function drawAreaPatch(G, x, y, w, h, kind, alpha = G.globalAlpha) {
   G.restore();
 }
 const drawArea = (G, px, a) => drawAreaPatch(G, a.x * px, a.y * px, a.w * px, a.h * px, a.kind);
-function drawAreaName(G, px, a) {
+// drawn very small on screen, a name much wider than its area is left out: it would cover its neighbours
+function drawAreaName(G, px, a, small) {
   G.font = '700 11px Segoe UI, Arial, sans-serif';
   const w = G.measureText(planAreaName(a)).width + 8;
+  if (small && w > a.w * px * 1.3) return;
   textPlate(G, planAreaName(a), Math.max(w / 2 + 1, (a.x + a.w / 2) * px), a.y * px + 12, 11, AREA_LOOK[AREA_KINDS[a.kind].fill][1]);
 }
 function drawRouteName(G, px, r) {
@@ -566,8 +568,8 @@ function drawTraffic(G, px, o = {}) {
   if (routes) { t.routes.forEach(r => drawRoute(G, px, r)); t.crossings.forEach(c => drawCrossing(G, px, c)); }
   if (signs) t.barriers.forEach(b => drawBarrier(G, px, b));
   if (routes && !o.faint) t.routes.forEach(r => drawRouteName(G, px, r));
-  if (signs && !o.faint) t.areas.forEach(a => drawAreaName(G, px, a));
-  const size = o.faint ? signSize(px) * 0.8 : signSize(px), spots = signSpots(t.signs, px, size);
+  if (signs && !o.faint) t.areas.forEach(a => drawAreaName(G, px, a, o.small));
+  const size = o.faint ? signSize(px) * 0.8 : signSize(px) * (o.small ? 0.75 : 1), spots = signSpots(t.signs, px, size);
   // words that would lie on an earlier sign's go above their sign instead
   const words = [];
   if (signs) t.signs.forEach((s, i) => {

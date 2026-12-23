@@ -14,7 +14,7 @@ function brushSizes(cs) {
   if (el.dataset.cs === String(cs)) return;
   el.dataset.cs = cs;
   el.innerHTML = [1, 2, 3, 5, ...(cs < 0.5 ? [10] : []), ...(cs < 0.25 ? [20] : [])]
-    .map(n => `<option value="${n}">${n} cell${n > 1 ? 's' : ''} (${fmtSize(n * cs)} m)</option>`).join('');
+    .map(n => `<option value="${n}">${n} square${n > 1 ? 's' : ''} (${fmtSize(n * cs)} m)</option>`).join('');
   if (!el.querySelector(`option[value="${ui.brush}"]`)) ui.brush = 1;
   el.value = ui.brush;
 }

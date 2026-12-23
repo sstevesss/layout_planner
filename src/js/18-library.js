@@ -78,7 +78,7 @@ function openLibrary({ group = null, from = null } = {}) {
     LIBRARY.filter(p => libGroup(p) === title).sort((a, b) => at(a) - at(b)).forEach(p => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'libitem'; b.dataset.k = p.key;
-      const size = p.door ? '1 cell' : p.placement === 'wall' ? `${p.w} m wide` : `${p.w} × ${p.d} m`;
+      const size = p.door ? '1 square' : p.placement === 'wall' ? `${p.w} m wide` : `${p.w} × ${p.d} m`;
       b.innerHTML = `<canvas></canvas><div><b>${esc(p.name)}</b><div class="small muted">${size}</div></div>`;
       miniPreview(b.querySelector('canvas'), libType(p, p.w, p.d, 1, p.name));
       b.onclick = () => selectLib(p.key);
