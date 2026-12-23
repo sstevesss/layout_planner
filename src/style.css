@@ -240,10 +240,13 @@ body.traffic aside.left>.pintro,body.traffic aside.left>.pbody{display:none}.off
 .tpissue{border:1px solid var(--warnline);background:var(--warnbg);color:var(--warn);border-radius:10px;padding:7px 9px;margin-bottom:6px;font-size:13px}
 .tpissue.on{box-shadow:0 0 0 2px var(--warn)}.tpissue .where{display:block;width:100%;text-align:left;border:0;background:none;padding:0;color:inherit}.tpissue .btn{margin-top:6px;color:var(--ink)}
 #tpDrawn .btn{flex:0 1 auto;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#tpDrawn summary{cursor:pointer;font-weight:600;font-size:13px;padding:5px 0}#tpDrawn details .btnrow{margin:0 0 6px}
+#trafficPanel .form input[type=checkbox]{width:16px}#tpArea textarea{resize:vertical}#tpWalk .seg{justify-self:start}
+#selTools select{max-width:100%}
 #menuTraffic{display:none}
 body.traffic #selTools .b span{display:inline}
-@container (max-width:780px){#trafficTools span{display:none}}
-@container (max-width:520px){#trafficTools span{display:inline;font-size:13px}#trafficTools .ic{display:none}#trafficTools button{padding:6px 9px}}
+@container (max-width:1000px){#trafficTools button{flex-direction:column;gap:0;padding:3px 7px;font-size:11.5px;line-height:1.25}}
+@container (max-width:520px){#trafficTools{width:100%;justify-content:space-between;gap:0}#trafficTools button{flex:1 1 0;min-width:0;padding:4px 0;font-size:11px}}
 
 /* ---------- smaller screens ---------- */
 @media (max-width:900px){.edgrid{grid-template-columns:minmax(0,1fr)}}

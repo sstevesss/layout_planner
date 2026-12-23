@@ -255,8 +255,8 @@ function differences(A, B) {
   list('Jobs changed', changed, 'jobs changed', false);
   // the traffic plan: routes by name, the rest counted. Places are compared in metres
   const inMetres = (d, o, x) => JSON.stringify(x, (key, v) => (key === 'pts' ? v.map(([px, py]) => [m(px * d.cs - o.x), m(py * d.cs - o.y)])
-    : key === 'x' ? m(v * d.cs - o.x) : key === 'y' ? m(v * d.cs - o.y) : v));
-  for (const [kind, head, name] of [['routes', 'Vehicle routes', r => r.name], ['crossings', 'Crossings'], ['signs', 'Signs', s => SIGN_TYPES[s.type]], ['barriers', 'Barriers']]) {
+    : key === 'w' || key === 'h' ? m(v * d.cs) : key === 'x' ? m(v * d.cs - o.x) : key === 'y' ? m(v * d.cs - o.y) : v));
+  for (const [kind, head, name] of [['routes', 'Vehicle routes', r => r.name], ['areas', 'Areas', planAreaName], ['crossings', 'Crossings'], ['signs', 'Signs', s => SIGN_TYPES[s.type]], ['barriers', 'Barriers']]) {
     const a = new Map((A.traffic[kind] || []).map(x => [x.id, x])), b = new Map((B.traffic[kind] || []).map(x => [x.id, x]));
     const parts = [[`${head} added`, [...b.values()].filter(x => !a.has(x.id))], [`${head} taken away`, [...a.values()].filter(x => !b.has(x.id))],
       [`${head} changed`, [...b.values()].filter(x => a.has(x.id) && inMetres(A, oa, a.get(x.id)) !== inMetres(B, ob, x))]];

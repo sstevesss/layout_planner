@@ -209,14 +209,33 @@
           <label for="tpName" id="tpNameRow">Name</label><input type="text" id="tpName" maxlength="60">
           <label for="tpVehicle">Vehicle</label><select id="tpVehicle"></select>
           <label for="tpWidth">Width (m)</label><input type="number" id="tpWidth" min="0.5" max="20" step="0.1">
+          <div class="small muted takes">Example width. Measure your own vehicles and loads.</div>
           <label for="tpWay">Direction</label><select id="tpWay"><option value="1">One-way</option><option value="2">Two-way</option></select>
-          <div class="small muted takes">Widths are examples (forklift: 3 m one-way, 4.5 m two-way). Check them for your vehicles and loads.</div>
+          <label for="tpOften" data-f="often">Times a day</label><input type="number" id="tpOften" data-f="often" min="1" max="9999" step="1" placeholder="Optional">
+          <label class="row takes" data-f="reverse"><input type="checkbox" id="tpReverse"> Vehicles reverse along here</label>
+        </div>
+        <div id="tpArea" class="form">
+          <label for="tpAreaKind">Kind</label><select id="tpAreaKind"></select>
+          <label for="tpArea_name" data-f="name">Name</label><input type="text" id="tpArea_name" data-f="name" maxlength="60" placeholder="Optional">
+          <label for="tpArea_how" data-f="how">How loaded</label><select id="tpArea_how" data-f="how"></select>
+          <label for="tpArea_what" data-f="what" id="tpAreaWhat">What is loaded</label><input type="text" id="tpArea_what" data-f="what" maxlength="80">
+          <label for="tpArea_who" data-f="who">Who may go in</label><input type="text" id="tpArea_who" data-f="who" maxlength="120">
+          <label for="tpArea_hours" data-f="hours">Hours</label><input type="text" id="tpArea_hours" data-f="hours" maxlength="60">
+          <label for="tpArea_note" data-f="note">Note</label><textarea id="tpArea_note" data-f="note" rows="2" maxlength="300"></textarea>
+          <label for="tpArea_w" data-f="w">Across (m)</label><input type="number" id="tpArea_w" data-f="w" min="0.1" step="0.5">
+          <label for="tpArea_h" data-f="h">Down (m)</label><input type="number" id="tpArea_h" data-f="h" min="0.1" step="0.5">
+          <div class="small muted takes" id="tpAreaHint">Choose the kind, then drag a box on the floor.</div>
+        </div>
+        <div id="tpWalk" class="form">
+          <span class="seg takes" role="group" aria-label="Paint or rub out"><button type="button" data-rub="0">Paint</button><button type="button" data-rub="1">Rub out</button></span>
+          <label for="tpBrush">Width</label><select id="tpBrush"></select>
+          <div class="small muted takes">Drag where people walk. From the keyboard: arrows, then <kbd>Space</kbd> to start and end.</div>
         </div>
         <div id="tpCrossing" class="form"><label for="tpCrossWidth">Width (m)</label><input type="number" id="tpCrossWidth" min="0.5" max="30" step="0.5"><div class="small muted takes">It lies across the route it is on.</div></div>
         <div id="tpSignNew" class="form">
-          <label for="tpSignType">Sign</label><select id="tpSignType"></select>
+          <label for="tpSignType">Kind</label><select id="tpSignType"></select>
         </div>
-        <div id="tpSpeed" class="form"><label for="tpSpeedValue">Speed</label><span class="row"><input type="number" id="tpSpeedValue" min="1" max="99" step="1"><select id="tpSpeedUnit" aria-label="Speed unit"><option value="mph">mph</option><option value="kmh">km/h</option></select></span></div>
+        <div id="tpSpeed" class="form"><label for="tpSpeedValue">Speed</label><span class="row"><input type="number" id="tpSpeedValue" min="1" max="99" step="1"><select id="tpSpeedUnit" aria-label="Speed unit"><option value="kmh">km/h</option><option value="mph">mph</option></select></span></div>
         <div id="tpTurn" class="btnrow"><button class="btn sm" id="tpTurnBtn" type="button"><svg class="ic"><use href="#i-rotate"/></svg>Turn the arrow</button></div>
         <div id="tpSelActs" class="btnrow"><button class="btn sm" id="tpAddPoint" type="button">Add a point</button><button class="btn sm" id="tpRemovePoint" type="button">Remove point</button><button class="btn sm danger" id="tpDelete" type="button">Delete</button><button class="btn sm" id="tpDeselect" type="button">Deselect</button></div>
       </section>
@@ -226,11 +245,11 @@
       </section>
       <section data-tstep="2 3 4">
         <h2>Drawn</h2>
-        <div id="tpDrawn" class="btnrow"></div>
+        <div id="tpDrawn"></div>
       </section>
       <section data-tstep="2">
         <h2>Walkways</h2>
-        <p class="small muted" style="margin:0 0 8px">People’s walkways are the green walkway squares painted on the floor. They are part of the plan.</p>
+        <p class="small muted" style="margin:0 0 8px">People walk on the green walkways. They are part of the plan.</p>
         <button class="btn" id="tpPaint" type="button"><svg class="ic"><use href="#i-brush"/></svg>Paint green walkways</button>
       </section>
       <section data-tstep="5">
@@ -265,7 +284,7 @@
     <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button><div id="pvChanges" tabindex="0" role="region" aria-label="Changed since this layout was saved"></div></div>
     <div id="toolbar" class="plate">
       <div class="seg" id="modeSeg"><button data-mode="arrange" type="button" title="Select, drag and turn objects"><svg class="ic"><use href="#i-move"/></svg><span>Move objects</span></button><button data-mode="paint" type="button" title="Paint floor, walls and walkways"><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button><button data-mode="measure" type="button" title="Measure a distance"><svg class="ic"><use href="#i-ruler"/></svg><span>Measure</span></button></div>
-      <div class="seg hidden" id="trafficTools" role="group" aria-label="Traffic tools"><button data-tool="select" type="button" title="Select and move what is drawn"><svg class="ic"><use href="#i-select"/></svg><span>Select</span></button><button data-tool="route" type="button" title="Draw a vehicle route"><svg class="ic"><use href="#i-route"/></svg><span>Route</span></button><button data-tool="crossing" type="button" title="Add a crossing"><svg class="ic"><use href="#i-person"/></svg><span>Crossing</span></button><button data-tool="sign" type="button" title="Place a sign or marker"><svg class="ic"><use href="#i-pin"/></svg><span>Sign</span></button><button data-tool="barrier" type="button" title="Draw a barrier"><svg class="ic"><use href="#i-wallside"/></svg><span>Barrier</span></button></div>
+      <div class="seg hidden" id="trafficTools" role="group" aria-label="Traffic tools"><button data-tool="select" type="button" title="Select and move what is drawn"><svg class="ic"><use href="#i-select"/></svg><span>Select</span></button><button data-tool="route" type="button" title="Draw a vehicle route"><svg class="ic"><use href="#i-route"/></svg><span>Route</span></button><button data-tool="area" type="button" title="Draw an area: loading, parking, no go and more"><svg class="ic"><use href="#i-zone"/></svg><span>Area</span></button><button data-tool="walkway" type="button" title="Paint green walkways for people"><svg class="ic"><use href="#i-walkway"/></svg><span>Walkway</span></button><button data-tool="crossing" type="button" title="Add a crossing"><svg class="ic"><use href="#i-person"/></svg><span>Crossing</span></button><button data-tool="sign" type="button" title="Place a sign or a point on the site"><svg class="ic"><use href="#i-pin"/></svg><span>Sign</span></button><button data-tool="barrier" type="button" title="Draw a barrier"><svg class="ic"><use href="#i-wallside"/></svg><span>Barrier</span></button></div>
       <span id="paintBadge"></span>
       <div id="selTools" role="toolbar" aria-label="Selected object"></div>
     </div>
@@ -287,7 +306,7 @@
           <label title="The space some objects need kept clear round them. Always shown for what is selected"><input type="checkbox" id="optRoom"> Space to keep clear</label>
           <label><input type="checkbox" id="optNarrow" checked> Too narrow to walk</label>
           <label><input type="checkbox" id="optRoutes" checked> Vehicle routes</label>
-          <label><input type="checkbox" id="optSigns" checked> Signs and barriers</label>
+          <label><input type="checkbox" id="optSigns" checked> Signs, areas and barriers</label>
           <label title="The biggest empty rectangle of floor"><input type="checkbox" id="optClear"> Largest clear area</label>
           <button type="button" id="viewAll" class="hidden">Show the hidden zones</button>
           <hr><label><input type="checkbox" id="optGrid" checked> Grid</label>
@@ -519,11 +538,12 @@
     <ul>
       <li><b>Traffic plan</b> (top bar, or the Menu on a small screen) is for how vehicles and people move. <b>Back to layout</b> leaves it. Objects stay where they are while you are in it.</li>
       <li><b>Route</b>: click along the way a vehicle goes, then <kbd>Enter</kbd>, double-click or <b>Finish</b>. Points snap to half squares and to straight or 45° lines; hold <kbd>Alt</kbd> to ignore that. Set the vehicle, width and direction in the panel. Widths are examples to check for your own vehicles.</li>
-      <li>Walkways for people are the green walkway squares on the floor. <b>Crossing</b> marks where people cross a route. <b>Sign</b> and <b>Barrier</b> add the rest.</li>
+      <li><b>Area</b>: choose the kind (loading, driver safety zone, parking, no go and so on), then drag a box. Drag its corners to change the size.</li>
+      <li><b>Walkway</b> paints or rubs out the green walkways people use. <b>Crossing</b> marks where people cross a route. <b>Sign</b> places road signs and points such as the vehicle entry. <b>Barrier</b> draws a barrier.</li>
       <li>With <b>Select</b>, drag a point to move it, a + to add one, or the whole thing. <kbd>Delete</kbd> removes, <kbd>Esc</kbd> deselects. From the keyboard: arrows move, and while drawing <kbd>Space</kbd> puts a point.</li>
       <li><b>Things to look at</b> lists places where the plan may need thought. Click one to see where. It is a planning aid: it cannot tell you a site is all right.</li>
       <li><b>Print or share</b> makes the traffic management plan: the floor, a key, the routes, speed limits, things to look at and your notes.</li>
-      <li><b>Find better layouts</b> puts no movable object on a vehicle route.</li>
+      <li><b>Find better layouts</b> puts no movable object on a vehicle route, or in areas that must stay clear (no go, assembly, parking, turning, reversing and driver safety).</li>
     </ul>
     <h3>Your projects</h3>
     <ul>

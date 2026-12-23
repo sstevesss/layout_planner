@@ -118,7 +118,10 @@ def traffic_band_against_an_independent_calculation(t):
 def traffic_things_to_look_at_come_and_go(t):
     p = build(t, [["Bench", 4, 2, 1, {"access": [[0, 2], [1, 2], [2, 2], [3, 2]]}]], [["Bench", 10, 2]])
     t.same(texts(p), [], "no routes, nothing to say")
-    route(p, [[4, 20], [38, 20]], 2, "Goods in")
+    # what every plan is asked for, so that only the thing under test is listed (checked in traffic_site.py)
+    p.evaluate("""()=>{const t=trafficEdit();t.areas.push({id:'turn',kind:'turning',x:0,y:0,w:state.grid.cols,h:state.grid.rows},{id:'mu',kind:'muster',x:36,y:25,w:4,h:3});
+      t.signs.push({id:'gi',type:'gatein',x:3,y:28},{id:'gp',type:'gatepeople',x:6,y:28});refreshAll();}""")
+    route(p, [[4, 20], [38, 20]], 2, "Goods in", vehicle="other")
     t.same(texts(p), ["There is no speed limit sign anywhere."], "a clear route")
     p.evaluate("()=>{trafficEdit().signs.push({id:'sp',type:'speed',x:4,y:25,value:5,unit:'mph'});refreshAll();}")
     t.same(texts(p), [], "speed sign added")
@@ -163,7 +166,7 @@ def traffic_things_to_look_at_come_and_go(t):
     p.evaluate("()=>{state.traffic.signs.push({id:'st',type:'giveway',x:26,y:24});refreshAll();}")
     t.same(texts(p), [], "one near does")
     # a route ending on another is a meeting too
-    p.evaluate("()=>{state.traffic.signs=state.traffic.signs.filter(s=>s.type==='speed');state.traffic.routes[1].pts=[[30,10],[30,20]];refreshAll();}")
+    p.evaluate("()=>{state.traffic.signs=state.traffic.signs.filter(s=>s.type!=='stop'&&s.type!=='giveway');state.traffic.routes[1].pts=[[30,10],[30,20]];refreshAll();}")
     t.same(texts(p), [said], "a T junction")
     t.ok("safe" not in p.inner_text("#trafficPanel").lower() and "complian" not in p.inner_text("#trafficPanel").lower(), "never says safe or compliant")
     before = p.evaluate("[errorsOf(checkLayout()).length,checkLayout().length,$('#warnBtn').textContent]")
@@ -301,7 +304,7 @@ def traffic_draw_with_the_mouse(t):
     t.same(p.evaluate("state.instances[0].x"), where[0] + 5, "and objects drag again")
     p.click("#btnTraffic")
     p.click("#tpPaint")
-    t.same([p.evaluate("ui.mode"), p.evaluate("ui.paintVal"), p.evaluate("ui.step"), p.is_visible("#paintTypes")], ["paint", 4, 1, True], "Paint green walkways")
+    t.same([p.evaluate("ui.mode"), p.evaluate("ui.traffic.tool"), p.is_visible("#tpWalk")], ["traffic", "walkway", True], "Paint green walkways, without leaving the plan")
 
 
 @check

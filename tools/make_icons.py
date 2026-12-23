@@ -54,6 +54,8 @@ OURS = {
     "wallside": f("M6 5H12V43H6Z", "k") + f("M20 13H41V35H20Z", "b"),
     "person": o(24, 13, 8, "a") + f("M11 42C11 31 16 27 24 27S37 31 37 42Z", "a"),
     "body": f("M8 12H40V36H8Z", "b"),
+    "zone": f("M11 13H37V35H11Z", "a") + s("M6 14V8H12M22 8H26M36 8H42V14M42 22V26M42 34V40H36M26 40H22M12 40H6V34M6 26V22", "k", 4),
+    "walkway": f("M15 4H33V44H15Z", "c") + s("M24 9V15M24 21V27M24 33V39", "w", 4),
     "loop": s("M38 14V20A8 8 0 0 1 30 28H14", "k", 5) + f("M15 20V36L6 28Z", "k"),
 }
 SHARED = "undo redo plus minus fit x eye eyeoff sun moon help export designs new more brush erase info select".split()
