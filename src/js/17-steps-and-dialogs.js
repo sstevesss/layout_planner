@@ -135,7 +135,7 @@ function updateStrip(ev, nMeas, placed, total, nWarn) {
   m.title = waits ? 'Show the ones that are waiting' : '';
   if (waits) m.setAttribute('aria-label', `Objects placed ${placed} of ${total}. Show the ${waits} waiting`);
   else m.removeAttribute('aria-label');
-  setCheckButton((ev.unreachable || []).length, nWarn);
+  setCheckButton(cantReach(ev), nWarn);
 }
 // things to fix open the check list; softer notes are with the figures
 function setCheckButton(fix, notes) {

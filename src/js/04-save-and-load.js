@@ -121,7 +121,8 @@ function deserialize(o) {
     const often = cleanOften(raw.often, j.freq);
     if (often) j.often = often;
     j.steps = (refs[k] || j.steps).filter(st =>
-      specificId(st) ? s.instances.some(i => i.id === specificId(st)) : s.types.some(t => t.id === st),
+      areaId(st, s.types) !== null ? s.zones.some(z => z.id === areaId(st, s.types))
+        : specificId(st) ? s.instances.some(i => i.id === specificId(st)) : s.types.some(t => t.id === st),
     );
   });
   s.snapshots.forEach(sn => {

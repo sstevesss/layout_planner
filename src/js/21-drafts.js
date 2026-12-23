@@ -300,12 +300,23 @@ function noWayWords(name) {
   const w = walkK() > 1 ? ` at least ${fmtM(walkK() * state.grid.cellSize)} m wide` : '';
   return `${name} can’t be reached: there is no way to it${w}.` + (w ? ' The walkway width is set on step 1 (Floor), under Walking, once Advanced is chosen in the Menu.' : '');
 }
+// the objects and work areas nobody can get to
+const cantReach = ev => (ev.unreachable || []).length + (ev.lostAreas || []).length;
+// a work area in a job that can't be walked to
+const areaLostWords = a => a.full
+  ? `There is no free floor to stand on in ‘${a.name}’, so walking there can’t be measured. Move something off it, or paint more of the area.`
+  : noWayWords(`The middle of ‘${a.name}’`);
 function openReview() {
   const seen = looking();
   // nothing in the list can be acted on while looking at a saved layout
   if (seen) return inLayout(seen, () => { openReview(); $$('#reviewList button').forEach(b => b.remove()); });
   reviewIssues = checkLayout(ui.preview ? ui.preview.map : null);
   const ev = ui.current;
+  if (!ui.preview && ev?.lostAreas?.length && !errorsOf(reviewIssues).length) {
+    const cols = state.grid.cols;
+    for (const a of ev.lostAreas)
+      reviewIssues.push({ code: 'route', ids: [], text: areaLostWords(a), severity: 'error', cells: a.squares.map(c => [c % cols, Math.floor(c / cols)]) });
+  }
   if (!ui.preview && ev?.unreachable?.length && !errorsOf(reviewIssues).length) {
     for (const i of ev.unreachable) {
       const id = ev.P.ids[i];
@@ -334,7 +345,7 @@ function openReview() {
       show.className = 'd-where';
       show.textContent = issue.text;
       show.title = 'Show the squares on the drawing';
-      show.onclick = () => { hideModal('reviewModal'); focusItem(issue.ids[0]); pointAt(issue.cells); };
+      show.onclick = () => { hideModal('reviewModal'); if (issue.ids.length) focusItem(issue.ids[0]); pointAt(issue.cells); };
       text.textContent = '';
       text.appendChild(show);
     }

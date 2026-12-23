@@ -32,7 +32,8 @@ function FEW(core, spots) {
     const byType = P.types.map(() => []);
     for (const i of all) byType[P.instances[i].t].push(i);
     for (const [t, ids] of Object.entries(P.aliases || {})) byType[+t] = ids.filter(i => PL[i]);
-    const used = new Uint8Array(n);
+    core.addAreas(ctx, byType);
+    const used = new Uint8Array(n + ctx.na);
     for (const j of jobs) for (const t of j.steps) for (const i of byType[t]) used[i] = 1;
     const jobsOf = i => jobs.filter(j => j.steps.some(t => byType[t].includes(i)));
 
@@ -73,6 +74,7 @@ function FEW(core, spots) {
       for (const i of soft) p += ctx.zoneOut(i);
       p *= prm.zoneW;
       if (rules) p += prm.ruleW * core.ruleCheck(ctx, byType, false).viol;
+      p += core.areaShift(ctx, jobs);
       return p;
     }
     // the true score of a state. Things to fix count before everything else
@@ -289,7 +291,7 @@ function FEW(core, spots) {
     const results = picks.map(S => {
       load(S);
       const wm = core.walkModel(ctx), rc = core.reachCheck(ctx, wm), sp = core.spaceEval(ctx, wm, rc);
-      const u = new Uint8Array(n);
+      const u = new Uint8Array(n + ctx.na);
       for (const j of fullJobs) for (const t of j.steps) for (const i of byType[t]) u[i] = 1;
       const mj = fullJobs.length ? core.measureJobs(ctx, fullJobs, byType, u, wm) : null;
       const fill = {};

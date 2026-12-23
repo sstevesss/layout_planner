@@ -1,6 +1,14 @@
 function specificId(step) {
   return typeof step === 'string' && step.startsWith('@') ? step.slice(1) : null;
 }
+// A job stop at a named area is '#' + the area's id. A type id that happens to start with # is still a type
+function areaId(step, types = state.types) {
+  return typeof step === 'string' && step.startsWith('#') && !types.some(t => t.id === step) ? step.slice(1) : null;
+}
+function areaOf(step) {
+  const id = areaId(step);
+  return (id !== null && state.zones.find(z => z.id === id)) || null;
+}
 function cellsOf(it, kind = 'cells', posMap) {
   if (kind === 'access' && !typeOf(it).access.length) return [];
   const p = posMap ? posMap[it.id] : it;

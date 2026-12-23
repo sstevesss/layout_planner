@@ -160,11 +160,24 @@ function buildP(posMap) {
       }
     }
   }
+  // a stop at a work area: a type number of its own that no object has (see CORE's areas)
+  P.areas = [];
+  const areaType = id => {
+    const z = zoneIndex(id);
+    if (!z) return -1;
+    let a = P.areas.find(a => a.z === z);
+    if (!a) {
+      P.areas.push(a = { t: P.types.length, z });
+      P.types.push({ name: state.zones[z - 1].name, zone: 0, zoneMust: false, rots: [] });
+    }
+    return a.t;
+  };
   P.jobs = saved.map(j => ({
     freq: Math.max(0, +j.freq || 0),
     loop: !!j.loop,
     steps: j.steps
       .map(st => {
+        if (areaId(st) !== null) return areaType(areaId(st));
         const iid = specificId(st);
         if (!iid) return state.types.findIndex(t => t.id === st);
         const i = P.ids.indexOf(iid);

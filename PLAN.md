@@ -176,10 +176,29 @@ Each fault gets a test that fails on the version before. Then repeat the try-out
 **Done when:** a new agent gets a garage plan it would print, and nothing in A to H comes up again.
 
 ### Phase 2c: The owner's ideas, 23 December 2026
-1. **Work areas in job sequences.** A stop can be the area where the thing is being worked on, not only an object. Click a named area while choosing stops, or drag a new work area on the floor. Walking is measured to the middle of the area.
+1. **Work areas in job sequences (built).** A stop can be the area where the thing is being worked on, not only an object. Click a named area while choosing stops, or drag a new work area on the floor. Walking is measured to the middle of the area.
 2. **Deselect (built).** A Deselect button, a click anywhere off the objects, and Esc.
 3. **A switch for every kind of zone (built)** under View: named areas, green walkways, keep clear, exclusion zones, working space, space to keep clear, too narrow to walk. The View button shows when something is hidden. The switches change the screen only, not the checks or the sheet.
 4. **Traffic plan (built).** A mode of its own for vehicles and people: vehicle routes with a width and direction, crossings, signs and barriers; warnings where a route crosses a walkway without a crossing or is too tight; the search keeps objects off routes; and a traffic management plan sheet to print. It is a planning aid and does not claim to meet any regulation.
+
+### Phase 2d: A full traffic management plan
+**What it is based on.** Australian guidance sets what the plan covers. Read in full: SafeWork NSW's sample traffic management plan, its road freight, forklift and mobile plant pages, and WorkSafe Victoria's forklift and quarry traffic pages. UK HSE pages are used only for wider good practice, and anything from them is labelled as good practice. Safe Work Australia's guides and Queensland's template could not be opened, so they still need reading. Caterpillar and its Australian dealers: nothing about traffic plans was found on the pages that could be opened.
+
+**No Australian source read gives a distance, route width or speed.** The planner must not present one as a rule. Widths it starts with are examples, and the minimum distance from mobile plant is left for the business to fill in.
+
+1. **First question.** A new project asks: arrange a layout, or plan the traffic? The answer sets the steps shown. Either can be opened from the other at any time, on the same drawing.
+2. **Kinds of traffic.** Cars and utes, delivery vans, rigid trucks, semi-trailers, low loaders, waste, fuel and emergency vehicles; forklifts, reach trucks, pallet trucks, telehandlers; loaders, skid steers, excavators, dozers, graders, dump trucks, cranes and elevating work platforms. How many a day and when they are busiest. People on foot use the green walkways.
+3. **Areas.** Loading and unloading, driver safety zone, trucks waiting, mobile plant working, mobile plant only, people only, no go, reversing, turning, parking (cars, heavy vehicles and plant kept apart), goods and stockpiles, dangerous goods, fuel and wash, overhead hazard, emergency assembly. A loading area says what is unloaded, how, who may enter, and when.
+4. **Points.** Vehicle entry and exit, people's entry, sign in, radio call point, spotter, boom gate, speed hump, wheel stops, light, spill kit.
+5. **More to look at.** Loading with no driver safety zone; a walkway through a loading or plant area; cars and heavy vehicles parked together; a dead end with nowhere to turn; no vehicle entry, no people's entry or no assembly point; reversing with no marked area.
+6. **The written plan.** Business, site, hours, review date, sign in, protective clothing, speed limit, radio channel, busy times, delivery driver rules, loading rules, mobile plant rules, who is responsible, who was consulted, training, emergencies, sign-off.
+7. **A checklist** that fills in what the drawing already shows and asks the rest: yes, no or does not apply.
+8. **To print.** The drawing with its key, the written plan, the checklist, and a one-page sheet to hand to a delivery driver.
+
+The plan is a planning aid. It says so, and does not claim to meet any law.
+
+### Phase 2e: The whole site in one view
+Last, once 2d is in use. One drawing holds the workshop inside and the yard outside, shown as layout, traffic or both. Pick one area, such as the yard or a single bay, to work on it alone with the rest dimmed.
 
 ### Phase 3: Make it easy to use (partly done with the new look: fixed toolbar, one help guide, plainer words, named controls, small screens)
 - Replace the floating box with one fixed toolbar and a selection panel that never covers the floor (8, 9).
