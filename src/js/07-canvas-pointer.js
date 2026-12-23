@@ -125,8 +125,8 @@ cv.addEventListener('pointerdown', e => {
     const id = instanceAt(c);
     if (e.shiftKey && id) { if(selection.has(id))selection.delete(id);else selection.add(id);ui.selected=id;updateSelTools();render();return; }
     if (id && !selection.has(id)) { const group=instById(id).group;selection=new Set(group?state.instances.filter(i=>i.group===group&&i.placed).map(i=>i.id):[id]); }
-    if(!id)selection.clear();
-    ui.selected = id;
+    if (!id) { if (!e.shiftKey) selection.clear(); bandStart(e); }
+    ui.selected = id || [...selection].pop() || null;
     if (id) { const it = instById(id); ui.drag = { id, offX: cellAtF(e).x - it.x, offY: cellAtF(e).y - it.y, r: it.r, x: it.x, y: it.y, atX: it.x, atY: it.y, moved: false, ok: true, from: { x: e.clientX, y: e.clientY }, far: 0, touch: e.pointerType === 'touch' }; cv.style.cursor = 'grabbing'; }
     updateSelTools(); render();
   }
@@ -296,22 +296,13 @@ function selectAll() {
   updateSelTools();
   render();
 }
-function updateSelTools() {
-  const el = $('#selTools'), hint = t => { el.innerHTML = `<span class="hint">${t}</span>`; };
-  if (!state || ui.bgTool || ui.mode === 'paint') return void (el.innerHTML = '');
-  if (ui.mode === 'traffic') return trafficBar(el);
-  el.classList.toggle('measuring', ui.mode === 'measure');
-  if (ui.mode === 'measure') return measureBar(el);
-  if (ui.preview) return hint('You’re looking at another layout. Go back to yours to move things.');
-  if (ui.placing) return hint(`Click ${typeById(ui.placing.typeId)?.placement === 'wall' ? 'a wall' : 'the floor'} to place <b>${esc(typeById(ui.placing.typeId)?.name || 'it')}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
-  const its = (selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean)).filter(i => i.placed);
-  if (!its.length) return hint(state.instances.length ? 'Click an object to see what you can do with it. Shift-click for more than one.' : 'Drag something from the list onto the floor.');
-  const one = its.length === 1, ids = new Set(its.map(i => i.id)), n = checkLayout().filter(x => x.ids.some(id => ids.has(id))).length;
-  const pinned = its.every(i => i.pinned), grouped = its.some(i => i.group);
-  const acts = [
+// what can be done with these: [action, icon, words, tooltip, on]
+function selActs(its) {
+  const one = its.length === 1, pinned = its.every(i => i.pinned), grouped = its.some(i => i.group);
+  return [
     ['rotate', 'rotate', 'Turn', 'Turn a quarter (R)'],
     ['pin', 'pin', pinned ? 'Pinned' : 'Pin', pinned ? 'Pinned: it stays here when looking for better layouts. Click to unpin (P)' : 'Keep it here when looking for better layouts (P)', pinned],
-    ['duplicate', 'copy', 'Copy', 'Make another one (Ctrl+D)'],
+    ['duplicate', 'copy', 'Copy', 'Make another beside it (Ctrl+D)'],
     one && ['edit', 'edit', 'Edit', 'Change its size, shape and working space'],
     one && ['details', 'info', 'Name', 'Give this one its own name and notes'],
     one && ['measure', 'ruler', 'Distance to…', 'Measure from this object to another'],
@@ -321,11 +312,23 @@ function updateSelTools() {
     ['delete', 'trash', 'Delete', 'Remove from the project (Delete). Undo brings it back'],
     ['deselect', 'x', 'Deselect', 'Select nothing (Esc, or click empty floor)'],
   ].filter(Boolean);
+}
+function updateSelTools() {
+  const el = $('#selTools'), hint = t => { el.innerHTML = `<span class="hint">${t}</span>`; };
+  if (!state || ui.bgTool || ui.mode === 'paint') return void (el.innerHTML = '');
+  if (ui.mode === 'traffic') return trafficBar(el);
+  el.classList.toggle('measuring', ui.mode === 'measure');
+  if (ui.mode === 'measure') return measureBar(el);
+  if (ui.preview) return hint('You’re looking at another layout. Go back to yours to move things.');
+  if (ui.placing) return hint(`Click ${typeById(ui.placing.typeId)?.placement === 'wall' ? 'a wall' : 'the floor'} to place <b>${esc(typeById(ui.placing.typeId)?.name || 'it')}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
+  const its = (selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean)).filter(i => i.placed);
+  if (!its.length) return hint(state.instances.length ? 'Click an object to see what you can do with it. Drag a box round several.' : 'Drag something from the list onto the floor.');
+  const one = its.length === 1, ids = new Set(its.map(i => i.id)), n = checkLayout().filter(x => x.ids.some(id => ids.has(id))).length;
   const held = el.contains(document.activeElement) && document.activeElement.dataset.a;
   el.innerHTML = `<span class="name">${esc(one ? nameOf(its[0]).replace(SIZE_END, '') : its.length + ' objects')}</span>` +
     (one && canResize(its[0]) ? `<button class="size" data-a="size" type="button" title="Type an exact size" aria-label="Size: ${floorSize(typeOf(its[0]), its[0], getRots(typeOf(its[0]))[its[0].r])}">${floorSize(typeOf(its[0]), its[0], getRots(typeOf(its[0]))[its[0].r])}</button>` : '') +
     (n ? `<button class="flag" data-a="review" type="button" title="See what needs attention">${icon('warn')}${n}</button>` : '') +
-    acts.map(([a, i, words, tip, on]) => `<button class="b" type="button" data-a="${a}" title="${tip}" aria-label="${words}"${a === 'pin' ? ` aria-pressed="${!!on}"` : ''}>${icon(i)}<span>${words}</span></button>`).join('');
+    selActs(its).map(([a, i, words, tip, on]) => `<button class="b" type="button" data-a="${a}" title="${tip}" aria-label="${words}"${a === 'pin' ? ` aria-pressed="${!!on}"` : ''}>${icon(i)}<span>${words}</span></button>`).join('');
   if (held) el.querySelector(`[data-a="${held}"]`)?.focus();
 }
 $('#selTools').addEventListener('click', e => {
@@ -337,8 +340,8 @@ function deselect() { ui.selected = null; selection.clear(); updateSelTools(); r
 // the space round the drawing counts as empty floor
 $('#canvasWrap').addEventListener('pointerdown', e => {
   const w = e.currentTarget, r = w.getBoundingClientRect();
-  if (e.target !== w || e.button !== 0 || ui.mode !== 'arrange' || ui.placing || ui.picking || !(ui.selected || selection.size)) return;
-  if (e.clientX - r.left < w.clientWidth && e.clientY - r.top < w.clientHeight) deselect();   // not on a scroll bar
+  if (e.target !== w || e.button !== 0 || ui.mode !== 'arrange' || ui.placing || ui.picking || ui.preview || ui.bgTool) return;
+  if (e.clientX - r.left < w.clientWidth && e.clientY - r.top < w.clientHeight) { if (!e.shiftKey) deselect(); bandStart(e); }   // not on a scroll bar
 });
 function setMode(m) {
   ui.mode = m;

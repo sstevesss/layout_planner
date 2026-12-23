@@ -646,7 +646,7 @@ function wireJobs() {
       if (e.key === 'Delete') return stop(), removeStep(j, sel.k);
     }
     // while stops are being clicked, the keys that move or change objects do nothing
-    if (ui.picking && !typing && (e.key.startsWith('Arrow') || e.key === 'Delete' || ((e.ctrlKey || e.metaKey) && ['a', 'd'].includes(e.key.toLowerCase())))) stop();
+    if (ui.picking && !typing && (e.key.startsWith('Arrow') || e.key === 'Delete' || e.key === 'Backspace' || ((e.ctrlKey || e.metaKey) && ['a', 'c', 'd', 'v', 'x'].includes(e.key.toLowerCase())))) stop();
   }, true);
   $('#instanceName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#saveMeta').click(); } });
 }

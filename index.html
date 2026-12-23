@@ -156,6 +156,7 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 #shelf{flex:none;width:106px;display:flex;flex-direction:column;gap:6px;min-height:0;padding:8px 6px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}#shelf input{width:100%;min-width:0;padding:5px 7px;font-size:13px}
 #shelfList{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px;scrollbar-width:thin}#shelfList h3{margin:8px 2px 2px;font-size:11.5px;font-weight:650;color:var(--soft)}#shelfList h3:first-child{margin-top:0}
 .shelfitem{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 3px;border:1px solid transparent;border-radius:10px;background:var(--chip);color:var(--ink);font-size:12px;line-height:1.2;text-align:center;cursor:grab;touch-action:pan-y;user-select:none}.shelfitem:hover{border-color:var(--on)}.shelfitem small{color:var(--soft);font-size:11px}.shelfitem canvas,#shelfChip canvas{width:38px;height:38px;background:#faf8f4;border-radius:8px;pointer-events:none}
+#ctxMenu{position:fixed;z-index:70;min-width:220px;max-height:calc(100vh - 8px);overflow:auto;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--lift)}#ctxMenu button{display:flex;gap:18px;align-items:center;width:100%;padding:6px 10px;border:0;border-radius:9px;background:none;color:var(--ink);text-align:left;white-space:nowrap;cursor:pointer}#ctxMenu button:hover:not(:disabled),#ctxMenu button:focus{background:var(--chip)}#ctxMenu button:disabled{opacity:.5;cursor:default}#ctxMenu kbd{margin-left:auto}#ctxMenu hr{border:0;border-top:1px solid var(--line);margin:5px 4px}
 #shelfChip{position:fixed;left:0;top:0;z-index:60;pointer-events:none}#shelfChip canvas{width:56px;height:56px;box-shadow:var(--shadow)}body.tview #shelf{display:none}
 #canvasWrap{flex:1;min-height:180px;overflow:auto;display:flex;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--canvas,#ebe7df);scrollbar-width:thin}
 #grid{display:block;margin:auto;flex:none;cursor:crosshair}#grid,#edCanvas{touch-action:none}
@@ -962,8 +963,9 @@ body.traffic #selTools .b span{display:inline}
     <h3>Rough drafts</h3>
     <ul>
       <li>You can drop things anywhere, even overlapping. An orange outline means it needs attention, and the check button above the floor says why. Nothing is ever removed for you.</li>
+      <li>Right-click the floor or an object for what you can do there. <b>Copy</b> puts another beside it; move that one and the next copy keeps the same spacing. <kbd>Ctrl</kbd>+<kbd>C</kbd> and <kbd>Ctrl</kbd>+<kbd>V</kbd> also work, from one floor to another too.</li>
       <li><b>Put aside</b> (<kbd>B</kbd>) takes an object off the floor but keeps it in your project. <b>Delete</b> (<kbd>Delete</kbd>) removes it; <b>Undo</b> brings it back.</li>
-      <li>Shift-click to select several, then <b>Group</b> to keep them together when you drag. Double-click a pile to choose one.</li>
+      <li>Drag a box round several, or Shift-click each, then <b>Group</b> to keep them together when you drag. Double-click a pile to choose one.</li>
       <li>Turn the mouse wheel over the floor to zoom towards the pointer. Hold the middle button and drag to move around. Shift and the wheel scrolls sideways.</li>
       <li>To resize, click an object and pull one of its white squares, or click its size in the bar above the floor and type one. Only that object changes.</li>
       <li>Arrow keys nudge by one square, or five with Shift. Presses close together undo in one go. While dragging, the dashed outline shows where it will land. Esc puts it back, and holding Alt ignores snapping.</li>
@@ -977,7 +979,7 @@ body.traffic #selTools .b span{display:inline}
     </ul>
     <h3>Score bar</h3>
     <p>The bar above the floor shows walking per shift, the largest clear area and objects placed. Click the check button for details. Click an issue with <u>Show</u> to select the object involved.</p>
-    <p class="muted small">Shortcuts: <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo · <kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>R</kbd> rotate · <kbd>P</kbd> pin · <kbd>B</kbd> put aside · <kbd>Delete</kbd> remove · <kbd>Esc</kbd> cancel</p>
+    <p class="muted small">Shortcuts: <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo · <kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>R</kbd> rotate · <kbd>P</kbd> pin · <kbd>B</kbd> put aside · <kbd>Ctrl</kbd>+<kbd>C</kbd> copy · <kbd>Ctrl</kbd>+<kbd>V</kbd> paste · <kbd>Delete</kbd> remove · <kbd>Esc</kbd> cancel</p>
   </div>
 </div></div>
 <!-- Small windows -->
@@ -4013,6 +4015,7 @@ function drawPin(x, y, size) {
 function drawOverlays() {
   const px = PX, cs = state.grid.cellSize;
   drawPulled();
+  drawBand();
   const gh = ui.drag && ui.drag.moved ? ui.drag : ui.placing && ui.placing.hasPos ? ui.placing : null;
   if (gh && gh === ui.drag) {
     // where each will land, then the things themselves, right under the pointer
@@ -4383,8 +4386,8 @@ cv.addEventListener('pointerdown', e => {
     const id = instanceAt(c);
     if (e.shiftKey && id) { if(selection.has(id))selection.delete(id);else selection.add(id);ui.selected=id;updateSelTools();render();return; }
     if (id && !selection.has(id)) { const group=instById(id).group;selection=new Set(group?state.instances.filter(i=>i.group===group&&i.placed).map(i=>i.id):[id]); }
-    if(!id)selection.clear();
-    ui.selected = id;
+    if (!id) { if (!e.shiftKey) selection.clear(); bandStart(e); }
+    ui.selected = id || [...selection].pop() || null;
     if (id) { const it = instById(id); ui.drag = { id, offX: cellAtF(e).x - it.x, offY: cellAtF(e).y - it.y, r: it.r, x: it.x, y: it.y, atX: it.x, atY: it.y, moved: false, ok: true, from: { x: e.clientX, y: e.clientY }, far: 0, touch: e.pointerType === 'touch' }; cv.style.cursor = 'grabbing'; }
     updateSelTools(); render();
   }
@@ -4554,22 +4557,13 @@ function selectAll() {
   updateSelTools();
   render();
 }
-function updateSelTools() {
-  const el = $('#selTools'), hint = t => { el.innerHTML = `<span class="hint">${t}</span>`; };
-  if (!state || ui.bgTool || ui.mode === 'paint') return void (el.innerHTML = '');
-  if (ui.mode === 'traffic') return trafficBar(el);
-  el.classList.toggle('measuring', ui.mode === 'measure');
-  if (ui.mode === 'measure') return measureBar(el);
-  if (ui.preview) return hint('You’re looking at another layout. Go back to yours to move things.');
-  if (ui.placing) return hint(`Click ${typeById(ui.placing.typeId)?.placement === 'wall' ? 'a wall' : 'the floor'} to place <b>${esc(typeById(ui.placing.typeId)?.name || 'it')}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
-  const its = (selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean)).filter(i => i.placed);
-  if (!its.length) return hint(state.instances.length ? 'Click an object to see what you can do with it. Shift-click for more than one.' : 'Drag something from the list onto the floor.');
-  const one = its.length === 1, ids = new Set(its.map(i => i.id)), n = checkLayout().filter(x => x.ids.some(id => ids.has(id))).length;
-  const pinned = its.every(i => i.pinned), grouped = its.some(i => i.group);
-  const acts = [
+// what can be done with these: [action, icon, words, tooltip, on]
+function selActs(its) {
+  const one = its.length === 1, pinned = its.every(i => i.pinned), grouped = its.some(i => i.group);
+  return [
     ['rotate', 'rotate', 'Turn', 'Turn a quarter (R)'],
     ['pin', 'pin', pinned ? 'Pinned' : 'Pin', pinned ? 'Pinned: it stays here when looking for better layouts. Click to unpin (P)' : 'Keep it here when looking for better layouts (P)', pinned],
-    ['duplicate', 'copy', 'Copy', 'Make another one (Ctrl+D)'],
+    ['duplicate', 'copy', 'Copy', 'Make another beside it (Ctrl+D)'],
     one && ['edit', 'edit', 'Edit', 'Change its size, shape and working space'],
     one && ['details', 'info', 'Name', 'Give this one its own name and notes'],
     one && ['measure', 'ruler', 'Distance to…', 'Measure from this object to another'],
@@ -4579,11 +4573,23 @@ function updateSelTools() {
     ['delete', 'trash', 'Delete', 'Remove from the project (Delete). Undo brings it back'],
     ['deselect', 'x', 'Deselect', 'Select nothing (Esc, or click empty floor)'],
   ].filter(Boolean);
+}
+function updateSelTools() {
+  const el = $('#selTools'), hint = t => { el.innerHTML = `<span class="hint">${t}</span>`; };
+  if (!state || ui.bgTool || ui.mode === 'paint') return void (el.innerHTML = '');
+  if (ui.mode === 'traffic') return trafficBar(el);
+  el.classList.toggle('measuring', ui.mode === 'measure');
+  if (ui.mode === 'measure') return measureBar(el);
+  if (ui.preview) return hint('You’re looking at another layout. Go back to yours to move things.');
+  if (ui.placing) return hint(`Click ${typeById(ui.placing.typeId)?.placement === 'wall' ? 'a wall' : 'the floor'} to place <b>${esc(typeById(ui.placing.typeId)?.name || 'it')}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
+  const its = (selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean)).filter(i => i.placed);
+  if (!its.length) return hint(state.instances.length ? 'Click an object to see what you can do with it. Drag a box round several.' : 'Drag something from the list onto the floor.');
+  const one = its.length === 1, ids = new Set(its.map(i => i.id)), n = checkLayout().filter(x => x.ids.some(id => ids.has(id))).length;
   const held = el.contains(document.activeElement) && document.activeElement.dataset.a;
   el.innerHTML = `<span class="name">${esc(one ? nameOf(its[0]).replace(SIZE_END, '') : its.length + ' objects')}</span>` +
     (one && canResize(its[0]) ? `<button class="size" data-a="size" type="button" title="Type an exact size" aria-label="Size: ${floorSize(typeOf(its[0]), its[0], getRots(typeOf(its[0]))[its[0].r])}">${floorSize(typeOf(its[0]), its[0], getRots(typeOf(its[0]))[its[0].r])}</button>` : '') +
     (n ? `<button class="flag" data-a="review" type="button" title="See what needs attention">${icon('warn')}${n}</button>` : '') +
-    acts.map(([a, i, words, tip, on]) => `<button class="b" type="button" data-a="${a}" title="${tip}" aria-label="${words}"${a === 'pin' ? ` aria-pressed="${!!on}"` : ''}>${icon(i)}<span>${words}</span></button>`).join('');
+    selActs(its).map(([a, i, words, tip, on]) => `<button class="b" type="button" data-a="${a}" title="${tip}" aria-label="${words}"${a === 'pin' ? ` aria-pressed="${!!on}"` : ''}>${icon(i)}<span>${words}</span></button>`).join('');
   if (held) el.querySelector(`[data-a="${held}"]`)?.focus();
 }
 $('#selTools').addEventListener('click', e => {
@@ -4595,8 +4601,8 @@ function deselect() { ui.selected = null; selection.clear(); updateSelTools(); r
 // the space round the drawing counts as empty floor
 $('#canvasWrap').addEventListener('pointerdown', e => {
   const w = e.currentTarget, r = w.getBoundingClientRect();
-  if (e.target !== w || e.button !== 0 || ui.mode !== 'arrange' || ui.placing || ui.picking || !(ui.selected || selection.size)) return;
-  if (e.clientX - r.left < w.clientWidth && e.clientY - r.top < w.clientHeight) deselect();   // not on a scroll bar
+  if (e.target !== w || e.button !== 0 || ui.mode !== 'arrange' || ui.placing || ui.picking || ui.preview || ui.bgTool) return;
+  if (e.clientX - r.left < w.clientWidth && e.clientY - r.top < w.clientHeight) { if (!e.shiftKey) deselect(); bandStart(e); }   // not on a scroll bar
 });
 function setMode(m) {
   ui.mode = m;
@@ -7971,7 +7977,14 @@ function wire() {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); exportJSON(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelected(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); selectAll(); return; }
-    if (e.ctrlKey || e.metaKey) return;
+    if (e.ctrlKey || e.metaKey) {
+      const k = e.key.toLowerCase(), words = String(getSelection());   // words picked out on the page are copied as usual
+      if (ui.mode === 'traffic' || e.shiftKey || e.altKey) return;
+      if (k === 'c' && !words && copySelected()) e.preventDefault();
+      else if (k === 'x' && !words && chosen().length) { e.preventDefault(); cutSelected(); }
+      else if (k === 'v') { e.preventDefault(); pasteByKey(); }
+      return;
+    }
     const d = e.shiftKey ? 5 : 1, by = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
     if (by) { if (nudge(...by)) e.preventDefault(); return; }
     const k = e.key.toLowerCase();
@@ -7982,7 +7995,7 @@ function wire() {
       else if (ui.selected) rotateSelected();
     }
     else if (k === 'p' && ui.selected) togglePin();
-    else if (k === 'delete' && ui.selected) { e.preventDefault(); askDelete(); }
+    else if ((k === 'delete' || k === 'backspace') && ui.selected) { e.preventDefault(); askDelete(); }
     else if (k === 'b' && ui.selected) { e.preventDefault(); removeSelected(); }
   });
   window.addEventListener('resize', () => { fitHeader(); render(); });
@@ -9770,7 +9783,7 @@ function duplicateSelected() {
   if (!items.length) return;
   pushUndo();
   selection.clear();
-  const at = copyPlaces(items);
+  const at = copyBeside(items);
   for (const it of items) {
     const t = typeOf(it);
     t.qty++;
@@ -9778,10 +9791,11 @@ function duplicateSelected() {
     state.instances.push(n);
     selection.add(n.id);
     ui.selected = n.id;
+    lastCopied = [it.id, n.id];
   }
   refreshAll();
 }
-// Where copies go: one square down and right, or up and left at the edge, together and on the drawing
+// Where copies go when there is no room beside: one square down and right, or up and left at the edge, together and on the drawing
 function copyPlaces(items) {
   const on = items.filter(i => i.placed), { cols, rows } = state.grid;
   const step = (lo, hi) => { const d = between(1, lo, hi); return d === 0 && lo <= -1 ? -1 : d; };
@@ -9793,7 +9807,7 @@ function copyPlaces(items) {
 }
 function groupSelected() {
   const items = selectedItems();
-  if (items.length < 2) return toast('Shift-click two or more objects first');
+  if (items.length < 2) return toast('Choose two or more first: drag a box round them, or Shift-click each');
   pushUndo();
   const group = uid();
   items.forEach(i => (i.group = group));
@@ -12067,7 +12081,7 @@ function wireJobs() {
       if (e.key === 'Delete') return stop(), removeStep(j, sel.k);
     }
     // while stops are being clicked, the keys that move or change objects do nothing
-    if (ui.picking && !typing && (e.key.startsWith('Arrow') || e.key === 'Delete' || ((e.ctrlKey || e.metaKey) && ['a', 'd'].includes(e.key.toLowerCase())))) stop();
+    if (ui.picking && !typing && (e.key.startsWith('Arrow') || e.key === 'Delete' || e.key === 'Backspace' || ((e.ctrlKey || e.metaKey) && ['a', 'c', 'd', 'v', 'x'].includes(e.key.toLowerCase())))) stop();
   }, true);
   $('#instanceName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#saveMeta').click(); } });
 }
@@ -15740,6 +15754,227 @@ function wireShelf() {
   });
 }
 wireShelf();
+/* ===================== COPYING, A BOX ROUND SEVERAL, AND THE RIGHT-CLICK MENU =====================
+   Everything here can also be done with the buttons above the floor; nobody has to know a shortcut. */
+let clip = null;        // { cellSize, items: [{ type, it }], last }: what was copied, and where it last went
+let lastCopied = null;  // [from, to] ids of the last copy made, so that the next one keeps the same spacing
+let mouseCell = null;   // the square under the mouse, while it is over the floor
+
+/* ---------- where a copy goes ---------- */
+const roundOf = items => {
+  const all = items.map(i => { const b = bodyBox(i, i.r); return [i.x + b.x0, i.y + b.y0, i.x + b.x1, i.y + b.y1]; });
+  return { x0: Math.min(...all.map(b => b[0])), y0: Math.min(...all.map(b => b[1])), x1: Math.max(...all.map(b => b[2])), y1: Math.max(...all.map(b => b[3])) };
+};
+// would another set of these fit, moved by dx,dy? Their kinds must be in the project
+function copiesFit(items, dx, dy) {
+  const [x, y] = keepOnDrawing(items.map(it => ({ it })), dx, dy);
+  if (x !== dx || y !== dy) return false;
+  const news = items.map(i => ({ ...i, id: uid(), x: i.x + dx, y: i.y + dy, placed: true })), was = state.instances;
+  state.instances = was.concat(news);
+  try {
+    if (news.length === 1) { news[0].placed = false; return canPlace(news[0].id, news[0].x, news[0].y, news[0].r); }
+    const bad = new Set(errorsOf(checkLayout()).flatMap(i => i.ids));
+    return !news.some(i => bad.has(i.id));
+  } finally { state.instances = was; }
+}
+// The nearest place beside them where all of it fits: along the row first. No place found: null
+function besideThem(items, first = []) {
+  const b = roundOf(items), w = b.x1 - b.x0 + 1, h = b.y1 - b.y0 + 1, room = Math.ceil(3 / state.grid.cellSize), stop = performance.now() + 250;
+  const across = [[1, 0], [-1, 0]], down = [[0, 1], [0, -1]], ways = items[0].r % 2 ? down.concat(across) : across.concat(down);
+  for (const [dx, dy] of first) if (copiesFit(items, dx, dy)) return [dx, dy];
+  for (const [sx, sy] of ways)
+    for (let gap = 0; gap <= room; gap++) {
+      if (performance.now() > stop) return null;
+      const dx = sx * (w + gap), dy = sy * (h + gap);
+      if (copiesFit(items, dx, dy)) return [dx, dy];
+    }
+  return null;
+}
+// The same step again, if the last copy is what is being copied now and has been moved to where it is wanted
+function sameStep(items) {
+  if (!lastCopied) return [];
+  const [from, to] = lastCopied.map(instById);
+  if (!from?.placed || !to?.placed || from.r !== to.r || !items.some(i => i.id === to.id)) return [];
+  return [[to.x - from.x, to.y - from.y]];
+}
+function copyBeside(items) {
+  const on = items.filter(i => i.placed), by = on.length ? besideThem(on, sameStep(on)) : null;
+  return by ? new Map(items.map(i => [i, { x: i.x + by[0], y: i.y + by[1] }])) : copyPlaces(items);
+}
+
+/* ---------- copy, cut and paste ---------- */
+const chosen = () => (selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean)).filter(i => i.placed);
+function copySelected(quiet) {
+  const items = chosen();
+  if (!items.length || ui.preview) return false;
+  clip = { cellSize: state.grid.cellSize, items: items.map(it => ({ type: clone(typeOf(it)), it: clone(it) })), last: null };
+  if (!quiet) toast(`Copied ${items.length === 1 ? nameOf(items[0]) : items.length + ' objects'}. Ctrl+V, or right-click the floor, to paste.`);
+  return true;
+}
+function cutSelected() { if (copySelected(true)) askDelete(); }
+const looks = t => JSON.stringify([t.name.replace(/ \d+$/, ''), t.cells, t.access || [], t.wall || [], t.danger || [], t.clear || null, t.placement || '', t.color]);
+// the kind a copied thing belongs to on this floor: the same one, one just like it, or a new one
+function kindHere(was) {
+  let t = typeById(was.id);
+  if (!t || looks(t) !== looks(was)) t = state.types.find(q => looks(q) === looks(was));
+  if (!t) {
+    t = { ...clone(was), id: uid(), qty: 0, zoneId: null, name: uniqueName(was.name) };
+    state.types.push(t);
+  }
+  return t;
+}
+// `at`: the square to put it round. Without one it goes back where it was if that is free, or beside the last one
+function pasteCopied(at) {
+  if (ui.preview || ui.picking || ui.placing || ui.mode === 'traffic') return;
+  if (!clip) return toast('Nothing has been copied yet');
+  if (Math.abs(clip.cellSize - state.grid.cellSize) > 1e-9) return toast('That was copied from a drawing with a different size of square. Drag a new one from the list instead.');
+  pushUndo();
+  if (ui.mode !== 'arrange') setMode('arrange');
+  const groups = new Map(), from = clip.last || clip.items.map(c => c.it);
+  const news = clip.items.map(({ type, it }, k) => {
+    const t = kindHere(type);
+    t.qty++;
+    if (it.group && !groups.has(it.group)) groups.set(it.group, uid());
+    return { ...clone(it), id: uid(), typeId: t.id, x: from[k].x, y: from[k].y, r: from[k].r, placed: true, pinned: false, group: it.group ? groups.get(it.group) : null, label: it.label ? it.label + ' copy' : '' };
+  });
+  let by = null;
+  if (at) {
+    const b = roundOf(news);
+    by = keepOnDrawing(news.map(it => ({ it })), at.x - Math.floor((b.x0 + b.x1) / 2), at.y - Math.floor((b.y0 + b.y1) / 2));
+  } else {
+    by = besideThem(news, [[0, 0]]) || keepOnDrawing(news.map(it => ({ it })), 1, 1);
+  }
+  news.forEach(i => { i.x += by[0]; i.y += by[1]; });
+  state.instances.push(...news);
+  selection = new Set(news.map(i => i.id));
+  ui.selected = news[news.length - 1].id;
+  if (at && news.length === 1) {   // a door turns to the wall it is put on
+    const s = snapDraft(news[0].id, news[0].x, news[0].y, news[0].r);
+    Object.assign(news[0], onDrawing(news[0], s.x, s.y, s.r), { r: s.r });
+  }
+  clip.last = news.map(({ x, y, r }) => ({ x, y, r }));
+  refreshAll();
+}
+// with the keyboard: under the mouse if the floor there is empty, or else beside the last one
+const pasteByKey = () => pasteCopied(mouseCell && inBounds(mouseCell) && !instanceAt(mouseCell) ? mouseCell : null);
+
+/* ---------- a box round several ---------- */
+// Dragging from empty floor. What the box touches is chosen as it grows; doors and windows only when there is nothing else
+function bandStart(e) {
+  const f = cellAtF(e);
+  ui.band = { a: f, b: f, from: { x: e.clientX, y: e.clientY }, id: e.pointerId, had: [...selection], on: false };
+}
+function bandMove(e) {
+  const n = ui.band;
+  if (!n.on && Math.hypot(e.clientX - n.from.x, e.clientY - n.from.y) < 5) return;
+  n.on = true; n.b = cellAtF(e);
+  const x0 = Math.min(n.a.x, n.b.x), x1 = Math.max(n.a.x, n.b.x), y0 = Math.min(n.a.y, n.b.y), y1 = Math.max(n.a.y, n.b.y);
+  let hit = state.instances.filter(i => i.placed && (!ui.layer || ui.layer === 'all' || (typeOf(i).layer || 'contents') === ui.layer)
+    && cellsOf(i).some(([x, y]) => x < x1 && x + 1 > x0 && y < y1 && y + 1 > y0));
+  if (hit.some(i => !byHand(i))) hit = hit.filter(i => !byHand(i));
+  const groups = new Set(hit.map(i => i.group).filter(Boolean));
+  const next = new Set([...n.had, ...hit.map(i => i.id), ...state.instances.filter(i => i.placed && groups.has(i.group)).map(i => i.id)]);
+  if (next.size !== selection.size || [...next].some(id => !selection.has(id))) {
+    selection = next; ui.selected = [...next].pop() || null;
+    updateSelTools();
+  }
+  render();
+}
+function bandEnd(cancel) {
+  const n = ui.band;
+  ui.band = null;
+  if (cancel) { selection = new Set(n.had); ui.selected = n.had[n.had.length - 1] || null; updateSelTools(); }
+  render();
+}
+function drawBand() {
+  if (!ui.band?.on) return;
+  const { a, b } = ui.band, x = Math.min(a.x, b.x) * PX, y = Math.min(a.y, b.y) * PX, w = Math.abs(a.x - b.x) * PX, h = Math.abs(a.y - b.y) * PX;
+  g.save();
+  g.fillStyle = 'rgba(46,94,170,.12)'; g.strokeStyle = '#2e5eaa'; g.lineWidth = 1.5;
+  g.fillRect(x, y, w, h); g.strokeRect(x, y, w, h);
+  g.restore();
+}
+
+/* ---------- the right-click menu ---------- */
+const MENU_KEYS = { rotate: 'R', pin: 'P', duplicate: 'Ctrl+D', aside: 'B', delete: 'Delete' };
+let menuCell = null;
+function menuItems(its) {
+  const paste = ['paste', 'Paste here', 'Ctrl+V', !clip];
+  if (!its.length) return [paste, ['all', 'Select everything', 'Ctrl+A', !state.instances.some(i => i.placed)], ['fit', 'Fit the drawing to the window', '']];
+  const more = selActs(its).filter(([a]) => a !== 'deselect').map(([a, , words]) => [a, a === 'duplicate' ? (its.length > 1 ? 'Make another set beside them' : 'Make another beside it') : a === 'pin' && words === 'Pinned' ? 'Unpin' : words, MENU_KEYS[a] || '']);
+  return [['copy', 'Copy', 'Ctrl+C'], ['cut', 'Cut', 'Ctrl+X'], paste, null, ...(its.length === 1 && canResize(its[0]) ? [['size', 'Size…', '']] : []), ...more];
+}
+function openCtxMenu(x, y, cell) {
+  const el = $('#ctxMenu');
+  menuCell = cell;
+  el.innerHTML = menuItems(chosen()).map(m => m ? `<button type="button" role="menuitem" data-m="${m[0]}"${m[3] ? ' disabled' : ''}>${m[1]}${m[2] ? `<kbd>${m[2]}</kbd>` : ''}</button>` : '<hr>').join('');
+  el.classList.remove('hidden');
+  const r = el.getBoundingClientRect();
+  el.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 4)) + 'px';
+  el.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 4)) + 'px';
+  el.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
+}
+const closeCtxMenu = () => $('#ctxMenu').classList.add('hidden');
+const ctxOpen = () => !$('#ctxMenu').classList.contains('hidden');
+const canMenu = () => ui.mode === 'arrange' && !ui.preview && !ui.picking && !ui.placing && !ui.bgTool && !modalOpen() && !tut;
+
+function wireCopying() {
+  const el = document.createElement('div');
+  el.id = 'ctxMenu'; el.className = 'hidden'; el.setAttribute('role', 'menu'); el.setAttribute('aria-label', 'What to do here');
+  document.body.appendChild(el);
+  const run = { copy: () => copySelected(), cut: cutSelected, paste: () => pasteCopied(menuCell), all: selectAll, fit: fitZoom };
+  el.addEventListener('click', e => {
+    const m = e.target.closest('[data-m]')?.dataset.m;
+    if (!m) return;
+    closeCtxMenu();
+    (run[m] || SEL_ACTIONS[m])();
+  });
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  $('#canvasWrap').addEventListener('contextmenu', e => {
+    e.preventDefault();
+    if (!canMenu()) return;
+    // a long press with a finger opens it too, and lets go of what was under the finger
+    if (ui.drag) { ui.drag = null; }
+    if (ui.band) bandEnd(true);
+    const c = cellAt(e), id = instanceAt(c);
+    if (!id) deselect();
+    else if (!selection.has(id)) {
+      const group = instById(id).group;
+      selection = new Set(group ? state.instances.filter(i => i.group === group && i.placed).map(i => i.id) : [id]);
+      ui.selected = id; updateSelTools(); render();
+    }
+    openCtxMenu(e.clientX, e.clientY, c);
+  });
+  window.addEventListener('pointerdown', e => { if (ctxOpen() && !el.contains(e.target)) closeCtxMenu(); }, true);
+  window.addEventListener('wheel', e => { if (!el.contains(e.target)) closeCtxMenu(); }, { passive: true, capture: true });
+  window.addEventListener('resize', closeCtxMenu);
+  window.addEventListener('blur', closeCtxMenu);
+  document.addEventListener('keydown', e => {
+    if (ctxOpen()) {
+      const all = [...el.querySelectorAll('button:not(:disabled)')], k = all.indexOf(document.activeElement);
+      const to = { ArrowDown: k + 1, ArrowUp: k - 1, Home: 0, End: all.length - 1 }[e.key];
+      if (to !== undefined) all[(to + all.length) % all.length]?.focus();
+      else if (e.key === 'Escape' || e.key === 'Tab') closeCtxMenu();
+      else if (e.key === 'Enter' || e.key === ' ') return;
+      e.preventDefault(); e.stopPropagation();
+      return;
+    }
+    if (ui.band && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return bandEnd(true); }
+    // the menu key, for what is selected
+    if ((e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) && canMenu() && chosen().length && !['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) {
+      e.preventDefault();
+      const b = roundOf(chosen()), r = cv.getBoundingClientRect();
+      openCtxMenu(r.left + (b.x1 + 1) * ui.px, r.top + b.y0 * ui.px, null);
+    }
+  }, true);
+  window.addEventListener('pointermove', e => {
+    mouseCell = e.target === cv && e.pointerType !== 'touch' ? cellAt(e) : null;
+    if (ui.band && e.pointerId === ui.band.id) bandMove(e);
+  });
+  window.addEventListener('pointerup', e => { if (ui.band && e.pointerId === ui.band.id) bandEnd(false); });
+  window.addEventListener('pointercancel', e => { if (ui.band && e.pointerId === ui.band.id) bandEnd(true); });
+}
+wireCopying();
 /* ---------- start ---------- */
 function boot() {
   wire();

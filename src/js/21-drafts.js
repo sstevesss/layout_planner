@@ -171,7 +171,7 @@ function duplicateSelected() {
   if (!items.length) return;
   pushUndo();
   selection.clear();
-  const at = copyPlaces(items);
+  const at = copyBeside(items);
   for (const it of items) {
     const t = typeOf(it);
     t.qty++;
@@ -179,10 +179,11 @@ function duplicateSelected() {
     state.instances.push(n);
     selection.add(n.id);
     ui.selected = n.id;
+    lastCopied = [it.id, n.id];
   }
   refreshAll();
 }
-// Where copies go: one square down and right, or up and left at the edge, together and on the drawing
+// Where copies go when there is no room beside: one square down and right, or up and left at the edge, together and on the drawing
 function copyPlaces(items) {
   const on = items.filter(i => i.placed), { cols, rows } = state.grid;
   const step = (lo, hi) => { const d = between(1, lo, hi); return d === 0 && lo <= -1 ? -1 : d; };
@@ -194,7 +195,7 @@ function copyPlaces(items) {
 }
 function groupSelected() {
   const items = selectedItems();
-  if (items.length < 2) return toast('Shift-click two or more objects first');
+  if (items.length < 2) return toast('Choose two or more first: drag a box round them, or Shift-click each');
   pushUndo();
   const group = uid();
   items.forEach(i => (i.group = group));

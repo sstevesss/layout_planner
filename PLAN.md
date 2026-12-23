@@ -443,7 +443,7 @@ The slide program was only a yardstick for everyday drawing. In this order:
 - [x] 2. Pull edges and corners to resize, with the size in metres showing, and type an exact size; only this one unless asked. Undo keeps what was selected
 - [ ] 2b. A job stop for "any" of a kind also counts the ones that have been resized
 - [x] 2c. The mouse wheel zooms towards the pointer, and holding the middle button moves the view (asked for by the owner)
-- [ ] 3. Copy, paste, a box round several, Backspace, and a right-click menu
+- [x] 3. Copy, paste, a box round several, Backspace, and a right-click menu (24 December 2026). A copy goes beside the first where it fits, and the next keeps the spacing the person gave it
 - [ ] 4. Draw a rectangle on the floor, and write on it
 - [ ] 5. Things added go where the person puts them: they follow the pointer, side by side when there are several. "Place all for me" stays as a choice
 - [ ] 6. The search box in the library is ready to type in
@@ -452,15 +452,48 @@ The slide program was only a yardstick for everyday drawing. In this order:
 ### Redesign: the agreed plan (24 December 2026)
 Agreed by the owner after a fresh agent planned it blind and then critiqued the first version. The question behind it: is a fixed canvas with menus on the left and top too constrained? On a 1366 × 768 laptop the floor gets about 45% of the screen. Both plans, made apart, came to the same likely answer: a canvas that fills the window, a slim tool strip with words that is always in sight, and one side panel only when needed. Not everything hidden as in online maps: those are for looking, this is for making. It would change the design rule "Nothing covers the floor".
 
-- [ ] **1. Drag and drop, and the basics.** Things dragged from a list that is always in sight, straight onto the floor. Then copy and paste, a box round several, Backspace, right-click; each also has a visible way
+- [x] **1. Drag and drop, and the basics.** Things dragged from a list that is always in sight, straight onto the floor. Then copy and paste, a box round several, Backspace, right-click; each also has a visible way
 - [ ] **2. Trial of true measurements,** on copies of real saved projects: sizes and positions in metres, the grid only a guide to catch on, walls as lines that can be moved and given a length. Today a 3.2 m bench takes 3.5 m on 0.5 m squares, and a drawing stops at 220 squares. *Go on when* old projects look and measure the same. If not, finer squares and a higher limit
-- [ ] **3. Short research, alongside 2.** About ten programs: premium site and warehouse planners, simple home planners made for beginners, a traffic plan tool, a game with a build mode. What do the good ones do, and how is it made easy? What do people hate, from 2 and 3 star reviews and forums, counted only when found in two places, with link and date? *Stop when* three in a row teach nothing new. Gives ten complaints to avoid and ten habits to copy. Then the panel, supervisor weighing most
+- [x] **3. Short research, alongside 2.** About ten programs: premium site and warehouse planners, simple home planners made for beginners, a traffic plan tool, a game with a build mode. What do the good ones do, and how is it made easy? What do people hate, from 2 and 3 star reviews and forums, counted only when found in two places, with link and date? *Stop when* three in a row teach nothing new. Gives ten complaints to avoid and ten habits to copy. Then the panel, supervisor weighing most
 - [ ] **4. Three working mock-ups,** same workshop and tasks, going into a building included: today's screen tidied; panels that open and close as in online maps; the tool strip always in sight. Stand-in testers count clicks and find faults, and are not evidence of how it feels. **The owner chooses,** from one page. A tie goes to the cheapest
 - [ ] **5. Drawing and accuracy:** drag to draw, guides on middles (doors too), typed sizes and gaps, and what step 2 found
 - [ ] **6. The new screen, in pieces,** each pushed on its own: frame, tools, selection, traffic, share, small screens. The six steps go; better layouts, jobs and walking figures move to one side. About 360 named screen parts and 10,000 lines of checks lean on today's screen, so most of the work is there
 - [ ] **7. The old screen goes.** *Done when* someone who is not good with software lays out their workshop without help
 
 Most useful from the owner: watching one or two coworkers try the app cold, without helping.
+
+#### Step 3: what the research found (24 December 2026)
+Looked at: SmartDraw, Visio, SketchUp, RoomSketcher, Floorplanner, Planner 5D, magicplan, visTABLE, RapidPlan, IKEA's kitchen planner, The Sims 4, and warehouse tools in general.
+
+**How far to trust it.** The review sites and the game's forum refuse automatic reading, so complaints come from search summaries, not from reading the reviews. No independent review at all turned up for visTABLE, RapidPlan or the warehouse tools. What the makers' own help pages say was read directly for Floorplanner, Visio and RapidPlan. Nothing was found on how people feel about walls and snapping. Mock-ups will have to tell us that.
+
+**Habits to copy**
+1. A room is started by dragging out a rectangle, with walls included, not one wall at a time (Floorplanner, Visio, The Sims 4)
+2. A room or wall is changed by taking hold of it and pulling, after it is built and with things in it (The Sims 4, Visio)
+3. A wall's size is typed straight into the measurement shown on it (Floorplanner, Visio, RoomSketcher)
+4. When a length is typed, the person can see which end will move (RoomSketcher shows arrows)
+5. A door is dragged to a wall, turns to suit, takes the wall's thickness and moves with the wall (Visio, Floorplanner). Ours turns and catches, but does not move with the wall
+6. A whole room is picked up, turned or copied (The Sims 4)
+7. A picture of a plan is brought to scale by clicking both ends of something known and typing its length (Floorplanner). Ours does this already
+8. Tools on the left and the chosen thing's details on the right; panels can be pinned, closed or floated (RapidPlan)
+9. The buttons for a thing appear beside it (Floorplanner)
+10. People who only need to look can open a plan without the program (visTABLE)
+
+**Complaints to avoid**
+1. Things that will not turn, or get stuck in a corner (IKEA, two people, about 2015)
+2. Slow or freezing (IKEA; SketchUp on big drawings)
+3. Easy at first, then steep as soon as it is more than simple (Visio, SmartDraw)
+4. Clumsy ways of getting about the drawing (SketchUp); an unsteady zoom (SmartDraw, one person)
+5. Work held back at the end, by payment or a sign-in (SmartDraw, RoomSketcher, IKEA)
+6. Walls held to whole squares when a half is wanted, and jumping while drawn (The Sims 4, several posts)
+7. Too few things to choose from, and no way to make your own (Planner 5D, SmartDraw)
+8. A length that does not say whether it is inside, outside or to the middle of the wall (a Houzz Pro help page has to explain it)
+
+Only 3, 5 and 6 were seen in two places or more. The rest are single reports.
+
+**Whole-screen canvas with hidden menus, like online maps?** The best evidence found is about websites: a study by Nielsen Norman Group with 179 people found hidden menus were used less, found later and made tasks feel harder, more so on computers than on phones (https://www.nngroup.com/articles/hamburger-menus/). A popular design tool tried floating panels and went back to fixed ones. So: a big canvas, yes; tools out of sight, no. It fits the third mock-up, and the second is still worth building to test that.
+
+No try-outs or panel rounds until the redesign has something to try (owner, 24 December 2026): findings on today's screen would lead down paths that will not matter in a cycle or two. The next round is step 4's.
 
 ### Round 3 of the try-outs (23 December 2026): what to do about it
 Four people who came back with last time's notes and four new ones, same tasks. The supervisor's points lead.

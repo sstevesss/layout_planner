@@ -195,7 +195,14 @@ function wire() {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); exportJSON(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelected(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); selectAll(); return; }
-    if (e.ctrlKey || e.metaKey) return;
+    if (e.ctrlKey || e.metaKey) {
+      const k = e.key.toLowerCase(), words = String(getSelection());   // words picked out on the page are copied as usual
+      if (ui.mode === 'traffic' || e.shiftKey || e.altKey) return;
+      if (k === 'c' && !words && copySelected()) e.preventDefault();
+      else if (k === 'x' && !words && chosen().length) { e.preventDefault(); cutSelected(); }
+      else if (k === 'v') { e.preventDefault(); pasteByKey(); }
+      return;
+    }
     const d = e.shiftKey ? 5 : 1, by = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
     if (by) { if (nudge(...by)) e.preventDefault(); return; }
     const k = e.key.toLowerCase();
@@ -206,7 +213,7 @@ function wire() {
       else if (ui.selected) rotateSelected();
     }
     else if (k === 'p' && ui.selected) togglePin();
-    else if (k === 'delete' && ui.selected) { e.preventDefault(); askDelete(); }
+    else if ((k === 'delete' || k === 'backspace') && ui.selected) { e.preventDefault(); askDelete(); }
     else if (k === 'b' && ui.selected) { e.preventDefault(); removeSelected(); }
   });
   window.addEventListener('resize', () => { fitHeader(); render(); });
