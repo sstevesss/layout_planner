@@ -35,7 +35,6 @@ function wallProps(seed, rounds) {
     return g;
   }
   const same = (g, plan) => paintWalls(plan, g).every((v, i) => v === (g.cells[i] === 2 ? 1 : 0));
-  const area = plan => { const f = wallFaults(plan); return f; };
   // which walls and blocks touch: nothing that touched may come apart
   const touching = p => { const l = []; p.walls.forEach((a, i) => { p.walls.slice(i + 1).forEach(b => { if (wallsTouch(p, a, b)) l.push(a.id + '+' + b.id); }); p.blocks.forEach((b, n) => { if (wallBoxes(p, a).some(q => boxesTouch(q, blockBox(b)))) l.push(a.id + '+b' + n); }); }); return l; };
   const joins = p => p.walls.map(w => w.ends.map(e => e.wall || '-').join('/')).join();
@@ -44,11 +43,14 @@ function wallProps(seed, rounds) {
     count('floors'); count('walls', plan.walls.length);
     const sq = g.cells.filter(v => v === 2).length;
     if (!same(g, plan)) fail('repaints other squares', { g: { ...g, cells: [...g.cells].join('') } });
-    if (area(plan).length) fail('faults after reading', area(plan));
+    if (wallFaults(plan).length) fail('faults after reading', wallFaults(plan));
     if (sq && !plan.walls.length && real) fail('a building read as blocks only', { cols: g.cols, rows: g.rows });
     if (!plan.walls.length) continue;
     const rooms = wallRooms(plan).length, was = joins(plan);
     if (rooms) count('rooms', rooms);
+    // an end left free at a doorway may be pulled away from it, and that opens the loop
+    const loose = plan.walls.some(w => w.ends.some(e => e.wall === undefined));
+    if (rooms && !loose) count('floors with every end joined');
     let held = new Set(touching(plan));
     for (let k = 0; k < 12; k++) {
       const w = pick(plan.walls), before = JSON.stringify(plan), by = pick([0.001, 0.05, 0.1, 0.5, 1, 3, 40, rnd() * 4]) * pick([-1, 1]);
@@ -73,7 +75,7 @@ function wallProps(seed, rounds) {
       if (lost.length) { fail('came apart after ' + what, { lost, before }); break; }
       if (joins(plan) !== was) { fail('a join changed after ' + what, before); break; }
       if (plan.walls.some(o => !(wallLength(plan, o.id) > 0) && wallLength(JSON.parse(before), o.id) > 0)) { fail('no length left after ' + what, before); break; }
-      if (real && wallRooms(plan).length !== rooms) { fail('rooms ' + rooms + ' to ' + wallRooms(plan).length + ' after ' + what, before); break; }
+      if (real && rooms !== wallRooms(plan).length && !loose) { fail('rooms ' + rooms + ' to ' + wallRooms(plan).length + ' after ' + what, before); break; }
       held = now;
       // on whatever squares, a joined end is still painted against its wall
       const cs = pick([1, 0.5, 0.25]), G = { cols: Math.ceil(g.cols * g.cellSize / cs) + 60, rows: Math.ceil(g.rows * g.cellSize / cs) + 60, cellSize: cs };
@@ -83,7 +85,7 @@ function wallProps(seed, rounds) {
           if (e.wall === undefined) return;
           const c = wallById(plan, e.wall), x = first(o.flat ? c.at : o.at), y = first(o.flat ? o.at : c.at);
           const some = [0, -1].some(a => [0, -1].some(b => m[(y + b) * G.cols + x + a]));
-          if (x > 0 && y > 0 && !some) fail('a corner lost on coarse squares', { o, c, cs });
+          if (x > 0 && y > 0 && x < G.cols && y < G.rows && !some) fail('a corner lost on coarse squares', { o, c, cs });
         });
         count('coarse floors');
       }
