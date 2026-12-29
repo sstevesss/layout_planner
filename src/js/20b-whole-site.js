@@ -173,3 +173,106 @@ function drawReach() {
     g.restore();
   }
 }
+
+
+/* ---------- marked areas across floors ----------
+   AREA_REACH in 25c-zone-rules.js says which kinds reach, and what stops them. */
+// the squares of floor `to` that area `a`, marked on floor `from`, takes in
+function areaReach(near, from, a, to) {
+  const how = AREA_REACH[a.kind], cs = from.s.grid.cellSize, m0 = Math.max(1, siteState().grid.cellSize);
+  if (!how) return [];
+  const box = { x0: from.x + a.x * cs, y0: from.y + a.y * cs, x1: from.x + (a.x + a.w) * cs, y1: from.y + (a.y + a.h) * cs };
+  const home = isWalled(from) && boxOnSite(from.area), goal = isWalled(to) ? boxOnSite(to.area) : groundOf(to);
+  if (!share(box, goal) || (home && boxHolds(home, box))) return [];
+  const on = b => floorAt(near.all, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
+  if (how === 'line' || (how === 'above' && !home)) {
+    // a box drawn up against a wall often laps over it by a square: that is not meant for the other side
+    const laps = home ? Math.max(home.x0 - box.x0, home.y0 - box.y0, box.x1 - home.x1, box.y1 - home.y1)
+      : Math.min(Math.min(box.x1, goal.x1) - Math.max(box.x0, goal.x0), Math.min(box.y1, goal.y1) - Math.max(box.y0, goal.y0));
+    if (isWalled(to) || home ? laps <= m0 + 0.01 : false) return [];
+    const c = to.s.grid.cellSize, solid = isWalled(to) ? [] : solidAreas(to.s.traffic);
+    return paintedUnder(to, [box], [1, 3, 4]).filter(([x, y]) => !solid.some(b => inArea(b, x, y)) && on({ x0: to.x + x * c, y0: to.y + y * c, x1: to.x + (x + 1) * c, y1: to.y + (y + 1) * c }) === to);
+  }
+  // the rest only get through a doorway, so there has to be one under the area
+  for (const f of [from, to]) if (isWalled(f) && !doorwaysOf(f).some(d => share(d, box))) return [];
+  const s = Math.min(cs, to.s.grid.cellSize), cells = [], danger = [];
+  // only what is near the building matters: 2 m each side of its walls
+  const cut = isWalled(to) ? { x0: goal.x0 - 2, y0: goal.y0 - 2, x1: goal.x1 + 2, y1: goal.y1 + 2 } : box, deep = home && { x0: home.x0 + 2, y0: home.y0 + 2, x1: home.x1 - 2, y1: home.y1 - 2 };
+  const nx = Math.round((box.x1 - box.x0) / s), ny = Math.round((box.y1 - box.y0) / s), at = (i, j) => ({ x0: box.x0 + i * s, y0: box.y0 + j * s, x1: box.x0 + (i + 1) * s, y1: box.y0 + (j + 1) * s });
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const b = at(i, j), x = (b.x0 + b.x1) / 2, y = (b.y0 + b.y1) / 2;
+    if (x < cut.x0 || y < cut.y0 || x > cut.x1 || y > cut.y1 || (deep && x > deep.x0 && y > deep.y0 && x < deep.x1 && y < deep.y1)) continue;
+    (on(b) === from && !near.how.wall(x, y) ? cells : danger).push([i, j]);
+  }
+  if (!cells.length || !danger.length) return [];
+  const got = core.clipReach({ cells, danger }, 0, 0, (i, j) => { const b = at(i, j); return near.how.wall((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2); });
+  return paintedUnder(to, got.map(([i, j]) => at(i, j)).filter(b => on(b) === to), [1, 3, 4]);
+}
+// the openings in a floor's walls that let things through, in metres on the site
+function doorwaysOf(f) {
+  return withFloor(f.s, () => { const cs = f.s.grid.cellSize; return f.s.instances.filter(i => i.placed && typeOf(i).passage && typeOf(i).placement === 'wall').map(i => {
+    const ro = getRots(typeOf(i))[i.r] || getRots(typeOf(i))[0];
+    return { x0: f.x + i.x * cs, y0: f.y + i.y * cs, x1: f.x + (i.x + ro.w) * cs, y1: f.y + (i.y + ro.h) * cs };
+  }); });
+}
+// every area that reaches from one of these floors to another, with the open floor at one end: { from, a, to, on }
+function areasAcross(near, { out = true } = {}) {
+  const list = [], ends = f => !f.area || isWalled(f);
+  if (!ends(near.here)) return list;
+  for (const f of near.others.filter(ends)) for (const [from, to] of out ? [[f, near.here], [near.here, f]] : [[f, near.here]])
+    for (const a of (from.s.traffic && from.s.traffic.areas) || []) { const on = areaReach(near, from, a, to); if (on.length) list.push({ from, a, to, on }); }
+  return list;
+}
+// squares of the open floor that areas and routes on other floors need left free: the search keeps off them, as it does here
+function keptAcross() {
+  const near = floorsAround();
+  return near ? areasAcross(near, { out: false }).filter(q => KEPT_KINDS.includes(q.a.kind)).flatMap(q => q.on) : [];
+}
+// one number for how things stand on both sides, the same from either, so that a warning accepted on one is accepted on the other
+const markOn = (...facts) => { let h = 7; for (const c of JSON.stringify(facts)) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0; return (h >>> 0).toString(36); };
+const inCm = (f, pts) => pts.map(([x, y]) => [Math.round((f.x + x * f.s.grid.cellSize) * 100), Math.round((f.y + y * f.s.grid.cellSize) * 100)]);
+const floorKey = f => (f.area ? f.area.id : '');
+// Things to look at that lie across two floors: trafficIssues' own rules, one line for each, said on both floors
+function acrossIssues() {
+  const near = floorsAround(), out = [];
+  if (!near) return out;
+  const put = (rank, rule, id, ends, facts, text, cells, hint = '') => out.push({ rank, key: `${rule}:${markOn(ends)}:${id}`, text, cells, fix: null, hint, wide: true, mark: markOn(rule, facts) });
+  const where = f => (f === near.here ? '' : f.name ? ` in ${f.name}` : ' out on the site'), comma = f => where(f) && ',' + where(f);
+  // hot work and fuel that reach each other are one problem: it is said from the hot work
+  const sparks = new Set(), hotFirst = (p, q) => (q.a.kind === 'hotwork') - (p.a.kind === 'hotwork');
+  for (const { from, a, to, on } of areasAcross(near).sort(hotFirst)) {
+    const name = withFloor(from.s, () => quoted(thingName('area', a))) + (a.name ? ` (${AREA_KINDS[a.kind].name.toLowerCase()})` : '');
+    const corners = [[a.x, a.y], [a.x + a.w, a.y + a.h]];
+    for (const p of withFloor(to.s, () => reachedBy(a, on))) {
+      // a route that carries on from one this area is already told about is not a second problem
+      const told = r => from === near.here && r.from && fullTraffic(from.s.traffic).routes.some(q => q.id === r.from && withFloor(from.s, () => routeSquares(q).some(([x, y]) => inArea(a, x, y))));
+      const pair = q => [floorKey(from) + a.id, floorKey(to) + (q.b && q.b.id)].sort().join();
+      const things = p.things.filter(q => !(q.pts && told(q)) && !(p.rule === 'spark' && sparks.has(pair(q))));
+      if (p.rule === 'spark') things.forEach(q => sparks.add(pair(q)));
+      if (!things.length) continue;
+      const what = someOf(things.map(q => q.said)) + where(to), many = things.length > 1;
+      put(p.rank, p.rule, a.id, [floorKey(from), a.id, floorKey(to)], [a.kind, inCm(from, corners), p.things.map(q => [q.width || q.kind || 0, inCm(to, q.pts || q.cells)])],
+        `${what} ${many ? p.does[1] : p.does[0]} ${name}${comma(from)}${p.tail || '.'}`, from === near.here ? areaSquares(a) : things.flatMap(q => q.cells), p.hint);
+    }
+  }
+  return out;
+}
+// areas on other floors that reach onto the open one, drawn as they are, with the name and where they are
+function drawAreasAcross(faint) {
+  const near = floorsAround();
+  if (!near) return;
+  for (const { from, a, on } of areasAcross(near, { out: false })) {
+    const q = spanOf(on.map(([x, y]) => ({ x0: x, y0: y, x1: x + 1, y1: y + 1 }))), k = PX;
+    g.save();
+    g.beginPath();
+    for (const [x, y] of on) g.rect(x * k, y * k, k + 0.5, k + 0.5);
+    g.save(); g.clip();
+    drawAreaPatch(g, q.x0 * k, q.y0 * k, (q.x1 - q.x0) * k, (q.y1 - q.y0) * k, a.kind, faint ? 0.6 : 1);
+    g.restore();
+    const words = withFloor(from.s, () => thingName('area', a)) + (from.name ? ', ' + from.name : ', on the site');
+    g.font = '700 11px Segoe UI, Arial, sans-serif';
+    const w = g.measureText(words).width + 8;
+    if ((q.x1 - q.x0) * k > 34) textPlate(g, words, Math.max(w / 2 + 1, Math.min(state.grid.cols * k - w / 2 - 1, (q.x0 + q.x1) / 2 * k)), q.y0 * k + 12, 11, AREA_LOOK[AREA_KINDS[a.kind].fill][1]);
+    g.restore();
+  }
+}

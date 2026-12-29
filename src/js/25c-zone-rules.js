@@ -9,6 +9,17 @@ const PLANT_ZONES = ['plantwork', 'plantonly', 'lift', 'testing'];
 // machines that can reach up, or carry high
 const REACHING_UP = ['cranetruck', 'lowloader', 'container', 'forklift', 'reach', 'picker', 'telehandler', 'ewp', 'crane', 'pickcarry', 'loader', 'excavator', 'dump'];
 const SPARK_ZONES = ['danger', 'service', 'charging'];
+// nobody should be walking here, and a driver should not be waiting here
+const NO_WALKING = ['loading', 'dock', 'plantwork', 'plantonly', 'reversing', 'nogo', 'lift', 'testing'];
+const NO_WAITING = ['loading', 'dock', 'plantwork', 'plantonly', 'reversing', 'crane', 'lift', 'testing'];
+/* Which areas count past the walls of a building (20b-whole-site.js), and what stops them:
+   line   someone drew a line for people to stay out of. It means what it covers, whatever walls are under it
+   above  a load goes over the roof, so walls don't stop it from outside. Under a roof the walls do, and a doorway lets it out
+   door   what happens on the floor: sparks, fumes, machines and forklifts. Walls stop it, a doorway lets it through
+   A kind that is not here stays on its own floor. It is a place for something (parking, racking, people), not something that
+   reaches. An overhead hazard is above the roof, so nothing inside can touch it. */
+const AREA_REACH = { nogo: 'line', crane: 'above', lift: 'above', danger: 'door', hotwork: 'door', testing: 'door', charging: 'door', service: 'door',
+  loading: 'door', dock: 'door', plantwork: 'door', plantonly: 'door', reversing: 'door' };
 const isPlant = r => !!VEHICLES[r.vehicle].plant, isBig = r => isPlant(r) || !!VEHICLES[r.vehicle].heavy;
 const boxesMeet = (a, b) => a.x <= b.x + b.w && b.x <= a.x + a.w && a.y <= b.y + b.h && b.y <= a.y + a.h;
 const boxInside = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
@@ -93,6 +104,28 @@ function driverWalk(a, zones, t, solid) {
   const z = zones[0], from = [a.x + a.w / 2, a.y + a.h / 2], to = [z.x + z.w / 2, z.y + z.h / 2], n = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) * 2), names = new Set(), cells = [];
   for (let i = 0; i <= n; i++) { const c = [Math.floor(from[0] + (to[0] - from[0]) * i / n), Math.floor(from[1] + (to[1] - from[1]) * i / n)], k = String(c); if (risky.has(k)) { names.add(risky.get(k)); cells.push(c); } }
   return { names: [...names], cells };
+}
+// What on the open floor an area from another floor does not go with, by the same rules as on one floor. `squares` are the ones it takes in.
+// Each: { rule, rank, things: [{ said, cells }], does: [for one, for more] }
+function reachedBy(a, squares) {
+  const t = trafficNow(), { cols, cells } = state.grid, on = new Set(squares.map(([x, y]) => y * cols + x)), out = [], inIt = ([x, y]) => on.has(y * cols + x);
+  const add = (rank, rule, things, does, tail, hint) => { if (things.length) out.push({ rank, rule, things, does, tail, hint }); };
+  const routes = t.routes.map(r => ({ said: quoted(r.name), pts: r.pts, width: r.width, from: r.from, r, cells: routeSquares(r).filter(c => inIt(c) && pointInBand(c[0] + 0.5, c[1] + 0.5, { ...r, width: r.width - 0.02 })) })).filter(q => q.cells.length);
+  // goes through without either end stopping there
+  const past = routes.filter(({ r, cells: c }) => c.some(([x, y]) => nearestRoute(x + 0.5, y + 0.5, [r]).d < 0.75) &&
+    ![r.pts[0], r.pts[r.pts.length - 1]].some(([x, y]) => squares.some(([p, q]) => Math.hypot(Math.max(p - x, 0, x - p - 1), Math.max(q - y, 0, y - q - 1)) <= halfWidth(r) + 1)));
+  const painted = v => { const c = squares.filter(([x, y]) => cells[y * cols + x] === v); return c.length ? [{ said: v === 4 ? 'A green walkway' : 'Floor marked keep clear', cells: c }] : []; };
+  const areas = kinds => t.areas.filter(b => kinds.includes(b.kind)).map(b => ({ said: quoted(thingName('area', b)), kind: b.kind, cells: areaSquares(b), b })).filter(q => q.cells.some(inIt));
+  if (PEOPLE_ZONES[a.kind]) add(1, 'through', routes.filter(q => !PEOPLE_ZONES[a.kind].includes(q.r.vehicle)), ['goes through', 'go through']);
+  if (a.kind === 'plantonly') add(3, 'plantonly', routes.filter(q => !VEHICLES[q.r.vehicle].plant), ['is not for mobile plant, but goes through', 'are not for mobile plant, but go through']);
+  if (WORK_ZONES.includes(a.kind)) add(3, 'workthrough', past, ['drives through', 'drive through'], ' without stopping there.', 'Send through traffic another way, so nobody passes while work is going on.');
+  if (a.kind === 'crane') { add(6, 'undercrane', past, ['goes under', 'go under'], '. Keep vehicles out while it lifts.'); add(6, 'walkcrane', painted(4), ['goes under'], '. Keep people out while it lifts.'); }
+  if (NO_WALKING.includes(a.kind)) add(2, 'walkarea', painted(4), ['goes through']);
+  if (NO_WAITING.includes(a.kind)) add(2, 'driverin', areas(['driver']), ['overlaps', 'overlap'], '. A driver needs to wait clear of it.');
+  if (a.kind === 'hotwork') add(1, 'spark', areas(SPARK_ZONES), ['is in reach of', 'are in reach of'], '. Keep sparks and flames away from fuel, gas and batteries.');
+  if (SPARK_ZONES.includes(a.kind)) add(1, 'spark', areas(['hotwork']), ['reaches', 'reach'], '. Keep sparks and flames away from fuel, gas and batteries.');
+  if (a.kind === 'danger') add(3, 'keepclear', painted(3), ['is covered by']);
+  return out;
 }
 // the warnings that come from what each area is for. `add` is trafficIssues' own
 function zoneIssues(t, add, on, draw) {

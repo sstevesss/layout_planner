@@ -35,7 +35,7 @@ function renderSafety() {
   const box = $('#safeDock');
   if (!state || !box) return;
   if (safety.press) { safety.wait = true; return; }   // redrawn between press and release, a button would lose the click
-  const traffic = trafficView(), started = traffic ? trafficDrawn() : state.instances.filter(i => i.placed).length >= 3;
+  const traffic = trafficView(), started = traffic ? trafficDrawn() || trafficIssues().length > 0 : state.instances.filter(i => i.placed).length >= 3;
   const show = started && !tut && !ui.preview;
   box.classList.toggle('hidden', !show);
   if (!show) return;
