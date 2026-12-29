@@ -486,7 +486,7 @@ function drawGaps(G, px, items) {
       if (at) break;
     }
     if (!at) continue;
-    const { box, turned, a, b, v } = at, t = Math.min(4, px / 2);
+    const { box, turned, a, b, v } = at, t = Math.min(4, markPx(px) / 2);
     G.strokeStyle = '#111827'; G.lineWidth = 1;
     G.beginPath();
     if (g.across) { G.moveTo(a, v); G.lineTo(b, v); G.moveTo(a + 0.5, v - t); G.lineTo(a + 0.5, v + t); G.moveTo(b - 0.5, v - t); G.lineTo(b - 0.5, v + t); }

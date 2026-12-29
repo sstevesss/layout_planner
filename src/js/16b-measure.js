@@ -278,7 +278,7 @@ function drawDragGaps() {
   g.setLineDash([]);
   g.font = '600 11px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   for (const q of ui.dragGaps) {
-    const a = q.from * px, b = (q.from + q.n) * px, v = (q.line + 0.5) * px, t = Math.min(4, px / 3);
+    const a = q.from * px, b = (q.from + q.n) * px, v = (q.line + 0.5) * px, t = Math.min(4, markPx(px) / 3);
     g.beginPath();
     if (q.across) { g.moveTo(a, v); g.lineTo(b, v); g.moveTo(a + .5, v - t); g.lineTo(a + .5, v + t); g.moveTo(b - .5, v - t); g.lineTo(b - .5, v + t); }
     else { g.moveTo(v, a); g.lineTo(v, b); g.moveTo(v - t, a + .5); g.lineTo(v + t, a + .5); g.moveTo(v - t, b - .5); g.lineTo(v + t, b - .5); }
