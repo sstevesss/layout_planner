@@ -331,10 +331,10 @@ function allTrafficIssues(ev = ui.lastEval) {
     humps.filter(s => bumped.some(r => pointInBand(s.x, s.y, r))).map(s => [Math.min(cols - 1, Math.floor(s.x)), Math.min(state.grid.rows - 1, Math.floor(s.y))]));
 
   const point = (type, label) => ({ label, run: () => startTool('sign', type) });
-  if (!t.signs.some(s => s.type === 'gatein' || s.type === 'gateboth')) add(6, 'noentrance', 'No vehicle entry is marked.', [], point('gatein', 'Mark the vehicle entry'));
-  if (!t.signs.some(s => s.type === 'gatepeople')) add(6, 'nopeopleentry', 'No entry for people is marked.', [], point('gatepeople', 'Mark the people’s entry'));
-  if (!t.areas.some(a => a.kind === 'muster')) add(6, 'nomuster', 'No emergency assembly area is marked.', [], draw('area', 'muster', 'Draw the assembly area'));
-  if (t.routes.length && !t.signs.some(s => s.type === 'speed')) add(7, 'speed', 'There is no speed limit sign anywhere.', [], point('speed', 'Place a speed sign'));
+  if (!anyFloor(q => q.signs.some(s => s.type === 'gatein' || s.type === 'gateboth'))) add(6, 'noentrance', 'No vehicle entry is marked.', [], point('gatein', 'Mark the vehicle entry'));
+  if (!anyFloor(q => q.signs.some(s => s.type === 'gatepeople'))) add(6, 'nopeopleentry', 'No entry for people is marked.', [], point('gatepeople', 'Mark the people’s entry'));
+  if (!anyFloor(q => q.areas.some(a => a.kind === 'muster'))) add(6, 'nomuster', 'No emergency assembly area is marked.', [], draw('area', 'muster', 'Draw the assembly area'));
+  if (t.routes.length && !anyFloor(q => q.signs.some(s => s.type === 'speed'))) add(7, 'speed', 'There is no speed limit sign anywhere.', [], point('speed', 'Place a speed sign'));
   return sorted();
 }
 

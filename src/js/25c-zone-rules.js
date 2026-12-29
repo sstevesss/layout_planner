@@ -179,11 +179,21 @@ const isSafety = i => SAFETY_CHECKS.includes(i.key.split(':')[0]);
 const workIssues = () => trafficIssues().filter(i => !isSafety(i));
 
 /* ---------- accepted, with a reason ---------- */
-const markOf = i => { let h = 7; for (const c of i.text + JSON.stringify(i.cells)) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0; return (h >>> 0).toString(36); };
-const acceptedFor = (t, i) => t.accepted.find(a => a.key === i.key && a.mark === markOf(i));
+// Something that concerns more than one floor is accepted once for them all: a line that lies across two floors (`wide`, with a mark
+// for how both sides stand, see acrossIssues), and what a site needs only one of. It is kept on the floor it was accepted on
+const SITE_WIDE = ['noentrance', 'nopeopleentry', 'nomuster', 'speed'];
+const isWide = i => !!i.wide || SITE_WIDE.includes(i.key);
+function otherFloors() {
+  const root = siteState();
+  return (root.places || []).length ? [{ s: root, at: null }, ...root.places.flatMap(p => p.storeys.map(f => ({ s: f.s, at: { area: p.area, storey: f.id } })))].filter(f => f.s !== state) : [];
+}
+const anyFloor = fn => fn(trafficNow()) || otherFloors().some(f => f.s.traffic && fn(fullTraffic(f.s.traffic)));
+const markOf = i => { if (i.mark) return i.mark; let h = 7; for (const c of i.text + JSON.stringify(i.cells)) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0; return (h >>> 0).toString(36); };
+const acceptedIn = (t, i) => ((t && t.accepted) || []).find(a => a.key === i.key && a.mark === markOf(i));
+const acceptedFor = (t, i) => acceptedIn(t, i) || (isWide(i) ? otherFloors().map(f => acceptedIn(f.s.traffic, i)).find(Boolean) : undefined);
 // what is still open: anything accepted comes back if the drawing changes there
-function trafficIssues(ev = ui.lastEval) { const t = trafficNow(), all = allTrafficIssues(ev); return t.accepted.length ? all.filter(i => isHard(i) || !acceptedFor(t, i)) : all; }
-function acceptedIssues(ev = ui.lastEval) { const t = trafficNow(); return t.accepted.length ? allTrafficIssues(ev).map(i => ({ ...i, by: acceptedFor(t, i) })).filter(i => i.by) : []; }
+function trafficIssues(ev = ui.lastEval) { const t = trafficNow(), all = allTrafficIssues(ev); return t.accepted.length || all.some(isWide) ? all.filter(i => isHard(i) || !acceptedFor(t, i)) : all; }
+function acceptedIssues(ev = ui.lastEval) { const t = trafficNow(); return t.accepted.length || otherFloors().length ? allTrafficIssues(ev).map(i => ({ ...i, by: acceptedFor(t, i) })).filter(i => i.by) : []; }
 function acceptIssue(key, why, who) {
   const i = trafficIssues().find(q => q.key === key);
   if (!i || !why.trim() || !who.trim()) return false;
@@ -194,7 +204,14 @@ function acceptIssue(key, why, who) {
   refreshAll();
   return true;
 }
-function reopenIssue(key) { pushUndo(); const t = trafficEdit(); t.accepted = t.accepted.filter(a => a.key !== key); refreshAll(); }
+function reopenIssue(key) {
+  const i = allTrafficIssues().find(q => q.key === key), far = i && isWide(i) ? otherFloors().filter(f => acceptedIn(f.s.traffic, i)) : [];
+  // Undo goes to the floor the reason was on
+  if (!far.length || trafficNow().accepted.some(a => a.key === key)) pushUndo();
+  else pushUndoEntry(JSON.stringify({ ...JSON.parse(withFloor(far[0].s, undoEntry)), onFloor: far[0].at || undefined }));
+  for (const s of [state, ...far.map(f => f.s)]) if (s.traffic && s.traffic.accepted) s.traffic.accepted = s.traffic.accepted.filter(a => a.key !== key);
+  refreshAll();
+}
 
 /* ---------- what the planner has not looked at ---------- */
 function notChecked(t = trafficNow()) {

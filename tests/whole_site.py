@@ -34,6 +34,7 @@ def whole_site_no_go_covers_a_building(t):
     p.evaluate(WALK, [8, 20, 30])
     said = p.evaluate(SHOWN)
     t.same(said, [["walkarea", "A green walkway goes through ‘Demolition’ (no go), out on the site."]], "said inside, though a wall is between")
+    p.evaluate("evalNow()")
     t.ok("Demolition" in p.evaluate("document.querySelector('#tpLook').textContent"), "it is in the list, with nothing drawn for traffic in here")
     p.evaluate("()=>{pushUndo();trafficEdit().routes.push({id:'q',name:'Tug',vehicle:'tug',width:2,twoWay:true,pts:[[10,24],[50,24]]});refreshAll();}")
     t.same([k for k, _ in p.evaluate(SHOWN)], ["through", "walkarea"], "a route through it as well")
@@ -142,6 +143,7 @@ def whole_site_room_to_work_through_a_doorway(t):
     t.same(sorted({k for k, _, _ in p.evaluate(room)}), ["room-wall"], "against a wall, it has no room")
     p.evaluate("a=>(" + DOOR + ")(a)", oy + 7)
     t.same(p.evaluate(room), [], "out through the doorway it has")
+    p.evaluate("evalNow()")
     t.same(p.evaluate("ui.lastEval.invalid.length"), 0, "and it counts as standing there in the figures")
     p.evaluate(OUT)
     put("Skip", 7, 18)
@@ -150,3 +152,51 @@ def whole_site_room_to_work_through_a_doorway(t):
     t.same(p.evaluate(room), [["reach-need", "error", "Skip, out on the site, is in the space Saw needs kept clear."]], "said inside as well")
     p.evaluate("()=>{siteState().instances.find(i=>i.typeId==='Skip').y+=6;refreshAll();}")
     t.same(p.evaluate(room), [], "moved along, it is not")
+
+
+@check
+def whole_site_accepted_once(t):
+    p = start(t)
+    p.evaluate(AREA, {"id": "ng", "kind": "crane", "name": "Yard crane", "x": 5, "y": 15, "w": 15, "h": 10})
+    p.evaluate(IN)
+    p.evaluate(WALK, [8, 20, 30])
+    open_ = "()=>trafficIssues().filter(i=>i.wide).length"
+    done = "()=>acceptedIssues().filter(i=>i.wide).map(i=>i.by.why)"
+    key = p.evaluate("trafficIssues().find(i=>i.wide).key")
+    t.ok(p.evaluate("k=>acceptIssue(k,'Never used in work hours','Site manager')", key), "accepted inside")
+    t.same([p.evaluate(open_), p.evaluate(done)], [0, ["Never used in work hours"]], "gone from the list inside")
+    p.evaluate(OUT)
+    t.same([p.evaluate(open_), p.evaluate(done)], [0, ["Never used in work hours"]], "and out on the site, with the reason")
+    p.evaluate("()=>{const o=serializeProject();showState(deserialize(JSON.parse(JSON.stringify(o))),true);}")
+    t.same(p.evaluate(open_), 0, "kept in the file")
+    # either side moving asks again, and moving back is as it was
+    p.evaluate("()=>{state.traffic.areas.find(a=>a.id==='ng').x+=1;refreshAll();}")
+    t.same(p.evaluate(open_), 1, "the crane moved: asked again")
+    p.evaluate("()=>{state.traffic.areas.find(a=>a.id==='ng').x-=1;refreshAll();openPlace('shed');endZoom();}")
+    t.same(p.evaluate(open_), 0, "moved back")
+    p.evaluate(WALK, [8, 21, 30])
+    t.same(p.evaluate(open_), 1, "the walkway changed: asked again")
+    p.evaluate("()=>{for(let i=0;i<30;i++)state.grid.cells[21*state.grid.cols+8+i]=1;refreshAll();backToSite();endZoom();}")
+    # taken off from the other side, and Undo brings it back
+    p.evaluate("k=>reopenIssue(k)", key)
+    t.same(p.evaluate(open_), 1, "the reason is taken off from outside")
+    p.evaluate("()=>{undo();endZoom();}")
+    t.same([p.evaluate("site.at&&site.at.area"), p.evaluate(open_)], ["shed", 0], "Undo goes to where it was kept and puts it back")
+
+
+@check
+def whole_site_needs_one_assembly_area(t):
+    """What a site needs one of is asked for once, and reasons saved on one floor by earlier versions count for all"""
+    p = start(t)
+    asked = "()=>trafficIssues().map(i=>i.key).filter(k=>['nomuster','noentrance','nopeopleentry'].includes(k)).sort()"
+    every = ["noentrance", "nomuster", "nopeopleentry"]
+    p.evaluate(IN)
+    p.evaluate(AREA, {"id": "park", "kind": "parkplant", "x": 8, "y": 8, "w": 6, "h": 6})
+    t.same(p.evaluate(asked), every, "asked for inside while the site has none")
+    # as earlier versions kept it: the key, and a number made from the words and squares
+    p.evaluate("()=>{const i=allTrafficIssues().find(i=>i.key==='nomuster');let h=7;for(const c of i.text+JSON.stringify(i.cells))h=(Math.imul(h,31)+c.charCodeAt(0))|0;state.traffic.accepted.push({key:'nomuster',mark:(h>>>0).toString(36),why:'On the street',who:'Owner',when:'1 June'});refreshAll();}")
+    t.same(p.evaluate(asked), ["noentrance", "nopeopleentry"], "an earlier reason still counts")
+    p.evaluate(OUT)
+    t.same(p.evaluate(asked), ["noentrance", "nopeopleentry"], "for the whole site")
+    p.evaluate("()=>{trafficEdit().signs.push({id:'g',type:'gatein',x:3,y:3});refreshAll();openPlace('shed');endZoom();}")
+    t.same(p.evaluate(asked), ["nopeopleentry"], "an entry on the site is enough")
