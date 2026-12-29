@@ -16121,7 +16121,7 @@ function besideThem(items, first = []) {
 // The first of these places with nothing wrong with it, or failing that the first that is at least clear: [dx, dy, poor]
 function firstFit(q, tries) {
   for (const poor of [false, true]) {
-    const until = performance.now() + 1500;   // each look has its own time, so a slow first one does not lose the second
+    const until = performance.now() + 500;   // each look has its own time, so a slow first one does not lose the second
     for (const [dx, dy] of tries) {
       if (performance.now() > until) break;
       if (copiesFit(q, dx, dy, poor)) return [dx, dy, poor];
