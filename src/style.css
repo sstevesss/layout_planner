@@ -301,5 +301,77 @@ body.traffic #selTools .b span{display:inline}
 /* phone: the name has its own line, and only the current step is spelled out */
 @media (max-width:600px){.brand{flex-basis:100%}.tools{flex:1;gap:2px}.tools .btn.primary{margin-left:auto}#steps{justify-content:space-between}.step{padding:6px}.step.on{padding-right:11px}.tools{position:relative}header .menu{position:static}.step.done .nn{display:inline}.step.done .num .ic{display:none}.step:not(.on) .sl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ---------- the new screen (28-new-screen.js), only while body has new-screen ----------
+   A strip of tools, a list or a panel beside it, a bar at the top and one at the bottom. The floor is all the rest */
+body:not(.new-screen) .nsonly{display:none!important}
+#strip .tool{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;padding:8px 2px;border:0;border-radius:10px;background:none;color:var(--ink);font-size:12.5px;line-height:1.15;text-align:center}
+@media screen{
+body.new-screen{display:grid;overflow:hidden;height:100vh;height:100dvh;grid-template-columns:84px auto minmax(0,1fr);grid-template-rows:52px auto minmax(0,1fr) 60px}
+.new-screen main,.new-screen .centre,.new-screen #floorRow{display:contents}
+.new-screen :is(#steps,.logo,#btnHelp,.pnav,.ptitle,#modeSeg,#stHover,#stArea,footer>.spacer,#scoreStrip>.metric:not(.waits),#trafficStrip>.metric){display:none}
+.new-screen.tview .inlayout,.new-screen:not(.tview) .intraffic,.new-screen:not(.tview) #btnDetails,.new-screen.traffic :is(.notraffic,[data-lay]){display:none!important}
+/* the strip */
+.new-screen #strip{grid-column:1;grid-row:1/-1;display:flex;flex-direction:column;gap:3px;min-height:0;padding:8px 6px;overflow:hidden auto;scrollbar-width:none;background:var(--panel);border-right:1px solid var(--line)}
+.new-screen #strip hr{width:100%;margin:2px 0;flex:none}.new-screen #strip .menu{position:static;display:block}.new-screen #strip>*{flex:none}
+.new-screen #strip .tool .ic{width:24px;height:24px}.new-screen #strip .tool:hover{background:var(--chip)}.new-screen #strip .tool.open{background:var(--chip)}
+.new-screen #strip .tool.on,.new-screen:not(.ns-hand) #trafficTools button.on{background:var(--plate);box-shadow:inset 0 0 0 1.5px var(--on);font-weight:600}
+.new-screen #strip .dd{position:fixed}
+.new-screen #strip [data-tool3=safe]{margin-top:auto;position:relative}.new-screen #strip .has::after{content:"";position:absolute;top:7px;right:20px;width:9px;height:9px;border-radius:50%;background:var(--warn);border:1.5px solid var(--panel)}
+.new-screen #trafficTools{flex-direction:column;align-items:stretch;gap:3px;padding:0;background:none}
+.new-screen #trafficTools button{flex-direction:column;gap:3px;padding:8px 2px;border-radius:10px;font-size:12.5px;line-height:1.15;color:var(--ink);background:none;box-shadow:none;font-weight:400}.new-screen #trafficTools button:hover{background:var(--chip)}.new-screen #trafficTools .ic{width:24px;height:24px}.new-screen #trafficTools [data-tool=select]{display:none}
+/* the list, or a panel in its place */
+.phead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
+.new-screen :is(#shelf,aside.left){grid-column:2;grid-row:1/-1;min-height:0;border:0;border-right:1px solid var(--line);border-radius:0;box-shadow:none;background:var(--panel)}
+.new-screen:not(.ns-list) #shelf,.new-screen:not(.ns-side) aside.left{display:none}
+.new-screen.ns-list.tview:not(.traffic) #shelf{display:flex}
+.new-screen aside.left{width:320px}.new-screen aside.left>.phead{padding:11px 10px 0 18px;font-size:16px}.new-screen .pintro{padding:4px 18px 10px}
+.new-screen.ns-safe aside.left>:not(.phead,#safeDock){display:none!important}.new-screen.ns-safe #safeDock{border:0;background:none;padding:12px 18px;overflow:auto}.new-screen.ns-safe .sall{max-height:none}
+.new-screen #canvasWrap{grid-column:3;grid-row:3;height:auto;min-height:0;border:0;border-radius:0}.new-screen #zoomOver{border-radius:0}.ns-hand #grid,.ns-hand #canvasWrap{cursor:grab!important;touch-action:none}
+/* the bar at the top */
+.new-screen header{grid-column:3;grid-row:1;flex-wrap:nowrap;gap:6px 10px;min-width:0;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.new-screen .brand,.new-screen header.tight .brand{flex:0 1 210px;width:auto;min-width:96px}.new-screen .tools{flex:none;margin-left:0}.new-screen #viewSeg{order:0;margin-left:auto}
+.new-screen header .dd{max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px)}
+/* room for three steps: Site, a building, a bay */
+.new-screen #placeBar{flex:1 1 0;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0;border:0;background:none}.new-screen #storeyBits{flex:none;margin-left:0}.new-screen #trail{flex:none}.new-screen #placeBar select{max-width:150px}.new-screen #bayNote{flex:none;white-space:nowrap}.new-screen #storeyBits .btn{padding-inline:7px}
+.new-screen header:has(#placeBar:not(.hidden)) .brand{flex-basis:130px}
+/* messages are said here, never over the floor */
+.new-screen #toast{left:auto!important;right:12px;top:4px;bottom:auto!important;max-width:min(560px,calc(100vw - 24px))!important;max-height:44px;overflow:auto;z-index:60}
+.new-screen #nsNotes{grid-column:3;grid-row:2;min-width:0}.new-screen #nsNotes>:not(.hidden){margin:6px 12px}.new-screen:has(#previewBanner.saved:not(.hidden)) #pvChanges{display:block}
+/* the bar at the bottom */
+.new-screen footer{grid-column:3;grid-row:4;gap:6px;min-width:0;height:60px;padding:0 10px;background:var(--panel);border-top:1px solid var(--line);container-type:inline-size}
+.new-screen footer>*{flex:none}.new-screen footer .plate{border:0;box-shadow:none;background:none;border-radius:0;padding:0}
+.new-screen #scorePop{right:auto;left:0;top:auto;bottom:calc(100% + 14px)}.new-screen .stripacts{margin:0;gap:4px}.new-screen .stripacts .btn{border-color:transparent}.new-screen .stripacts .warnOn{border-color:var(--warnline)}
+.new-screen footer>:is(#toolbar,#pickBar,#previewBanner){flex:1 1 0;min-width:0;min-height:0;height:46px;flex-wrap:nowrap;overflow:auto hidden;scrollbar-width:none}
+.new-screen footer>#toolbar{border-left:1px solid var(--line);padding-left:12px}.new-screen footer>:is(#pickBar,#previewBanner){padding:0 6px 0 12px;border-radius:10px}.new-screen #previewBanner .btn{flex:none}.new-screen #previewText{flex:1;min-width:90px;line-height:1.25;max-height:2.5em;overflow:hidden}
+.new-screen #selTools{flex-wrap:nowrap;min-height:0}.new-screen #selTools>*{flex:none}.new-screen #selTools .hint{flex:1 1 0;min-width:0;max-height:2.6em;overflow:hidden}.new-screen #selTools.measuring{flex-wrap:nowrap}.new-screen #selTools .name{display:block;max-width:130px}.new-screen #paintBadge:not(.hidden)+#selTools{display:none}
+/* the thing chosen needs the room more than these */
+.new-screen:has(#selTools :is(.b,select),#pickBar:not(.hidden),#previewBanner:not(.hidden)) :is(#btnScore,#btnView span,#zoomFit span,#mPlacedBtn){display:none}
+.new-screen #pickDone{position:sticky;right:0}.new-screen #pickText{flex:1 1 0;min-width:84px;max-height:2.6em;overflow:hidden}.new-screen #storeyAdd{font-size:0;gap:0}
+}
+@container (max-width:800px){.new-screen:has(#selTools :is(.b,select),#pickBar:not(.hidden),#previewBanner:not(.hidden)) :is(#scoreStrip,#trafficStrip){display:none}}
+@container (max-width:520px){.new-screen #pickArea{font-size:0;gap:0}}
+/* not enough room for the trail beside the rest: a row of its own */
+@media screen and (max-width:1180px) and (min-width:761px){.new-screen header:has(#placeBar:not(.hidden)){flex-wrap:wrap;padding-block:7px 6px}.new-screen header #placeBar{order:3;flex:1 0 100%}body.new-screen:has(#placeBar:not(.hidden)){grid-template-rows:auto auto minmax(0,1fr) 60px}}
+/* three steps, the last one a bay, sooner */
+@media screen and (max-width:1440px) and (min-width:761px){.new-screen header:has(#bayStep:not(.hidden)){flex-wrap:wrap;padding-block:7px 6px}.new-screen header:has(#bayStep:not(.hidden)) #placeBar{order:3;flex:1 0 100%}body.new-screen:has(#bayStep:not(.hidden)){grid-template-rows:auto auto minmax(0,1fr) 60px}}
+@media screen and (max-height:740px) and (min-width:761px){.new-screen #strip{gap:1px;padding:5px 6px}.new-screen #strip .tool,.new-screen #trafficTools button{padding:4px 2px;font-size:12px;gap:1px}.new-screen #strip .tool .ic,.new-screen #trafficTools .ic{width:21px;height:21px}}
+@media screen and (min-width:761px){
+.new-screen #shelf{width:248px;flex-direction:column;align-items:stretch;gap:0;padding:0}.new-screen #shelf .phead{padding:10px 8px 6px 14px;font-size:15px}.new-screen #shelf #shelfFind{width:auto;flex:none;margin:0 12px 6px;padding:7px 10px;font-size:14px}
+.new-screen #shelfList{flex-direction:column;gap:0;padding:0 8px 8px;overflow:hidden auto}.new-screen #shelfList h3{display:block;margin:9px 6px 3px;font-size:12px}
+.new-screen .shelfitem{flex-direction:row;gap:9px;width:100%;padding:4px 6px;border-radius:9px;background:none;font-size:13.5px;text-align:left;touch-action:pan-y}.new-screen .shelfitem:hover{background:var(--chip)}.new-screen .shelfitem canvas{width:32px;height:32px}.new-screen .shelfitem span{flex:1;min-width:0}.new-screen .shelfitem small{font-size:12px;white-space:nowrap}
+.new-screen #shelfMore{margin:8px 12px;flex:none}.new-screen #shelfNone{margin:8px 14px}
+}
+@media screen and (min-width:761px){.new-screen .onphone{display:none!important}}
+/* a phone: the strip goes along the bottom, and the list or panel comes up under the floor */
+@media screen and (max-width:760px){
+body.new-screen{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(120px,1fr) auto 60px 66px}
+.new-screen :is(header,#nsNotes,#canvasWrap,footer,#strip,#shelf,aside.left){grid-column:1}
+.new-screen header{min-height:52px;flex-wrap:wrap;padding:4px 8px}.new-screen .brand,.new-screen header.tight .brand,.new-screen header:has(#placeBar:not(.hidden)) .brand{flex:1 1 0}.new-screen .tools{flex:none}.new-screen #placeBar{order:3;flex:1 0 100%;flex-wrap:wrap}.new-screen #placeBar select{max-width:108px}.new-screen .tools .btn.primary{margin-left:2px}
+.new-screen :is(#shelf,aside.left){grid-row:4;border:0;border-top:1px solid var(--line)}.new-screen aside.left{width:auto;max-height:44vh;overflow:hidden}.new-screen #shelf{width:auto;padding:5px 6px}.new-screen #shelf .phead b{display:none}.new-screen #shelf .phead{order:3}
+.new-screen footer{grid-row:5}.new-screen #strip{grid-row:6;flex-direction:row;padding:4px 6px;overflow:auto hidden;border:0;border-top:1px solid var(--line)}.new-screen #strip hr{display:none}
+.new-screen #strip .tool,.new-screen #trafficTools button{width:68px;min-width:68px;height:56px;padding:4px 2px;font-size:11.5px;justify-content:flex-start}.new-screen #trafficTools{flex-direction:row;width:auto}.new-screen #strip [data-tool3=safe]{margin:0 0 0 auto}
+.new-screen footer{gap:3px;padding:0 6px}.new-screen footer .b{min-width:32px;padding:0 5px}.new-screen #selTools .name{max-width:90px}.new-screen #btnDetails{padding:0 8px}
+.new-screen:has(#selTools :is(.b,select),#pickBar:not(.hidden),#previewBanner:not(.hidden)) :is(#btnView,#zoomIn,#zoomOut){display:none}.new-screen #toast{top:auto;bottom:5px!important;max-height:116px}.new-screen footer .b{padding:0 3px}.new-screen #btnScore{display:none}.new-screen #selTools .hint{font-size:12px}.new-screen footer>#toolbar{padding-left:6px}.new-screen #scoreStrip>.metric{display:none}.new-screen .stripacts .btn{padding:0 8px;font-size:12.5px;line-height:1.15;max-width:116px;white-space:normal;text-align:left}
+}
 #printArea{display:none}
 @media print{@page{size:landscape;margin:8mm}body>*:not(#printArea){display:none!important}html,body{height:auto;background:#fff;display:block}#printArea{display:block!important}#printImg{display:block;margin:0 auto;max-width:100%;max-height:190mm}}

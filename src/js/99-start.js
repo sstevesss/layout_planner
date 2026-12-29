@@ -41,5 +41,6 @@ function boot() {
     }
   } catch (e) {}
   refreshAll();
+  startNewScreen();   // moves parts of the page about, so after everything is wired
 }
 boot();
