@@ -148,3 +148,66 @@ def true_place_what_this_version_understands_opens(t):
     t.same([p.evaluate("state.name"), p.evaluate("state.instances.length>0")], ["This year", True], "a number this version knows opens as usual")
     t.same(p.evaluate("[0,1,null,undefined,2,1.5,'2','x',NaN].map(tooNew)"), [False, False, False, False, True, True, True, True, True], "anything else in its place is not guessed at")
     t.same(p.evaluate("()=>'needs' in serializeProject()"), False, "and it is not written yet")
+
+
+# ---------- e1: a true place beside the squares ----------
+# one bench 1.2 x 0.6 m on half-metre squares, 13 cm right of and 7 cm below where its squares would put it
+BENCH = """()=>{state.types=[];state.instances=[];state.jobs=[];state.snapshots=[];state.grid=makeRectArea(12,8,0.5,4,true);
+  const t=libType(LIBRARY.find(l=>l.key==='bench'),1.2,0.6,1,'Bench');state.types.push(t);syncInstances(t,false);
+  const it=state.instances[0];Object.assign(it,{x:8,y:8,r:0,placed:true});const b=trueBoxes(t,it,0.5)[0];
+  window.off=(i=state.instances[0])=>{const m=trueAt(i);if(!m)return null;const b=trueBoxes(typeOf(i),i,state.grid.cellSize)[0];return [m.x-b.x0,m.y-b.y0].map(v=>Math.round(v*1e4)/1e4);};
+  setTrueAt(it,b.x0+0.13,b.y0+0.07);refreshAll();return off();}"""
+OFF = [0.13, 0.07]
+
+
+@check
+def true_place_is_carried(t):
+    p = tab(t, profile(t))
+    t.same(p.evaluate(BENCH), OFF, "a thing can have a true place")
+    settle(p)
+    reload_off = "()=>{const i=state.instances[0],m=trueAt(i);if(!m)return null;const b=trueBoxes(typeOf(i),i,state.grid.cellSize)[0];return [m.x-b.x0,m.y-b.y0].map(v=>Math.round(v*1e4)/1e4);}"
+    saved = p.evaluate("()=>contentOf(serializeProject())")
+    t.ok('"m":{"x":' in saved, "it is in what is saved")
+    reload(p)
+    t.same([p.evaluate(reload_off), p.evaluate("()=>contentOf(serializeProject())") == saved], [OFF, True], "and there after opening it again, with nothing else changed")
+    p.evaluate(BENCH)
+    got = p.evaluate("""()=>{const out={},it=()=>state.instances[0];
+      saveSnapshot('Kept',true);const sn=state.snapshots[0];out.kept=!!sn.pos[it().id].m;
+      pushUndo();it().x+=3;refreshAll();out.moved=[off(),'m' in serialize().instances[0]];
+      undo();out.undone=off();redo();out.redone=off();
+      restorePositions(sn);out.back=off();it().x+=2;moveBack(sn);out.moveBack=off();
+      loadState(openKept(sn.kept,sn.pos),{same:true});out.whole=off();
+      it().placed=false;out.aside=[off(),'m' in serialize().instances[0]];return out;}""")
+    t.same(got, {"kept": True, "moved": [None, False], "undone": OFF, "redone": None, "back": OFF, "moveBack": OFF, "whole": OFF, "aside": [None, False]},
+           "kept by saved layouts and undo, and left out once the squares are others")
+    got = p.evaluate(BENCH) and p.evaluate("""()=>{pick([state.instances[0].id]);duplicateSelected();const a=off(state.instances[1]);
+      pick([state.instances[0].id]);copySelected();pasteCopied();const b=off(state.instances[2]),p=state.instances.map(i=>[i.x,i.y].join());return [a,b,new Set(p).size];}""")
+    t.same(got, [OFF, OFF, 3], "copies stand as far off their squares as the first one")
+
+
+@check
+def true_place_gives_way_to_the_squares(t):
+    p = t.page()
+    p.evaluate(BENCH)
+    got = p.evaluate("""()=>{const good=JSON.stringify(serialize()),out={},read=(k,fn)=>{const o=JSON.parse(good);fn(o,o.instances[0]);const i=deserialize(o).instances[0];out[k]=!!i.m;};
+      read('as saved',()=>{});read('moved by an older version',(o,i)=>i.x++);read('turned',(o,i)=>i.r=1);read('put aside',(o,i)=>i.placed=false);
+      read('other squares',o=>o.grid.cellSize=0.25);read('another shape',o=>o.types[0].cells.push([9,0]));
+      read('not a number',(o,i)=>i.m.x='a');read('miles off',(o,i)=>i.m.y+=40);read('no squares',(o,i)=>delete i.m.from);read('nonsense',(o,i)=>i.m=7);return out;}""")
+    t.same(got, {k: k == "as saved" for k in got}, "anything that does not go with the squares is dropped")
+    t.same(len(got), 10, "all ten were tried")
+    # one put in a building with stairs goes up with them, though the storeys are measured from corners of their own
+    got = p.evaluate("""()=>{const s=(cs,ox)=>{const s=blankState();s.grid=makeRectArea(12,8,cs,4,true);return {s,ox,oy:ox};},a=s(0.5,2),b=s(0.5,3),c=s(0.25,1);
+      const t=libType(LIBRARY.find(l=>l.key==='stairs'),1.2,2.6,1,'Stairs',0.5);const i={id:'i1',typeId:t.id,x:9,y:9,r:0,placed:true,pinned:false};
+      a.s.types.push(t);a.s.instances.push(i);const q=trueBoxes(t,i,0.5)[0];if(!setTrueAt(i,q.x0+0.1,q.y0+0.05,t,0.5))return 'no';
+      passJoiners(a,b);passJoiners(a,c);
+      return [b,c].map(f=>{const n=f.s.instances[0],m=trueAt(n,f.s.types[0],f.s.grid.cellSize);return m&&[m.x-f.ox-(i.m.x-a.ox),m.y-f.oy-(i.m.y-a.oy)].map(v=>Math.abs(v)<1e-5);});}""")
+    t.same(got, [[True, True], [True, True]], "stairs are in the same true spot of the building on every storey")
+
+
+@check
+def true_place_is_in_nobodys_project_yet(t):
+    p = t.page()
+    for kind in ("workshop", "yard", "storage", "site"):
+        got = p.evaluate("""async k=>{await (k==='site'?loadExampleSite():loadExample(k));const a=contentOf(serializeProject()),s=deserialize(JSON.parse(a));
+          showState(s);const b=contentOf(serializeProject());return [/"m":|"needs":/.test(a),a.replace(/"openPlace".*/,'')===b.replace(/"openPlace".*/,'')];}""", kind)
+        t.same(got, [False, True], f"{kind}: saved with no true places, and the same after opening it again")

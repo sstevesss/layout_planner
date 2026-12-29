@@ -179,6 +179,8 @@ function duplicateSelected() {
     const t = typeOf(it);
     t.qty++;
     const n = { ...clone(it), id: uid(), ...at.get(it), pinned: false, group: null, label: it.label ? it.label + ' copy' : '' };
+    const m = trueAt(it), cs = state.grid.cellSize;   // as far off its squares as the first one
+    if (m) setTrueAt(n, m.x + (n.x - it.x) * cs, m.y + (n.y - it.y) * cs, t);
     state.instances.push(n);
     selection.add(n.id);
     ui.selected = n.id;

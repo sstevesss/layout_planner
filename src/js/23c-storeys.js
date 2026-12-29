@@ -26,8 +26,11 @@ function passJoiners(from, to) {
     const at = b.types.findIndex(x => x.id === t.id);
     copy.rev = (at >= 0 ? b.types[at].rev || 0 : 0) + 1;
     if (at >= 0) b.types[at] = copy; else b.types.push(copy);
-    b.instances = b.instances.filter(i => i.typeId !== t.id).concat(a.instances.filter(i => i.typeId === t.id).map(i => ({ ...i,
-      x: Math.round((i.x * ca - from.ox + to.ox) / cb), y: Math.round((i.y * ca - from.oy + to.oy) / cb) })));
+    b.instances = b.instances.filter(i => i.typeId !== t.id).concat(a.instances.filter(i => i.typeId === t.id).map(i => {
+      const { m, ...n } = { ...i, x: Math.round((i.x * ca - from.ox + to.ox) / cb), y: Math.round((i.y * ca - from.oy + to.oy) / cb) }, was = trueAt(i, t, ca);
+      if (was) setTrueAt(n, was.x - from.ox + to.ox, was.y - from.oy + to.oy, copy, cb);
+      return n;
+    }));
   }
 }
 // called as a floor inside a place is left

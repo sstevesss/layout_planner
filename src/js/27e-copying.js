@@ -157,6 +157,10 @@ function pasteCopied(at) {
     const s = snapDraft(news[0].id, news[0].x, news[0].y, news[0].r);
     Object.assign(news[0], onDrawing(news[0], s.x, s.y, s.r), { r: s.r });
   }
+  news.forEach((n, k) => {   // as far off its squares as the one copied, unless it was turned since
+    const { it, type } = clip.items[k], m = trueAt(it, type), cs = state.grid.cellSize;
+    if (m && n.r === it.r) setTrueAt(n, m.x + (n.x - it.x) * cs, m.y + (n.y - it.y) * cs); else delete n.m;
+  });
   clip.last = news.map(({ x, y, r }) => ({ x, y, r }));
   refreshAll();
   if (full || poor) toast(full ? NO_ROOM : POOR_ROOM);

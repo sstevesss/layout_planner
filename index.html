@@ -3308,6 +3308,34 @@ function gapsAround(boxes, others) {
 }
 // Do two things share floor? Touching is not sharing
 const boxesOverlap = (A, B) => A.some(a => B.some(b => shareX(a, b) > TRUE_NEAR && shareY(a, b) > TRUE_NEAR));
+/* ===================== TRUE PLACES =====================
+   A thing stands on squares: x, y, r. It may also have its true place, `m`: { x, y, from }. x and y are metres on its floor to the
+   top left corner of its body's true box (02c-true-size.js), and `from` the squares it goes with: [x, y, r, cellSize, w, h].
+   The squares win: once they are no longer those, `m` counts for nothing and is not saved. Nothing in the app makes one yet. */
+const squaresFor = (it, t, cs) => {
+  const xs = t.cells.map(c => c[0]), ys = t.cells.map(c => c[1]);
+  return [it.x, it.y, it.r, cs, Math.max(...xs) - Math.min(...xs) + 1, Math.max(...ys) - Math.min(...ys) + 1];
+};
+// its `m`, if it has one that still goes with its squares and is within a square of where they put it. Otherwise null
+function trueAt(it, t = typeOf(it), cs = state.grid.cellSize) {
+  const m = it.m;
+  if (!m || !it.placed || !t || !Number.isFinite(m.x) || !Number.isFinite(m.y) || !Array.isArray(m.from)) return null;
+  const now = squaresFor(it, t, cs);
+  if (m.from.length !== now.length || now.some((v, k) => v !== m.from[k])) return null;
+  const boxes = trueBoxes(t, it, cs), x = Math.min(...boxes.map(b => b.x0)), y = Math.min(...boxes.map(b => b.y0));
+  return Math.abs(m.x - x) <= cs + TRUE_NEAR && Math.abs(m.y - y) <= cs + TRUE_NEAR ? m : null;
+}
+const trueSaved = (it, t, cs) => { const m = it.m && trueAt(it, t, cs); return m ? { m: { x: m.x, y: m.y, from: m.from.slice() } } : {}; };
+// give it this one, or none if it does not go with its squares. An `m` is never changed, only replaced: saved layouts share them
+function takeTrue(it, m, t, cs) {
+  if (m) it.m = m;
+  if (it.m && (!m || !trueAt(it, t, cs))) delete it.m;
+}
+// say where it truly is, in metres, on the squares it has now. False if that is not where they are
+function setTrueAt(it, x, y, t = typeOf(it), cs = state.grid.cellSize) {
+  takeTrue(it, { x: Math.round(x * 1e6) / 1e6, y: Math.round(y * 1e6) / 1e6, from: squaresFor(it, t, cs) }, t, cs);
+  return !!it.m;
+}
 /* ---------- state helpers ---------- */
 function blankState() {
   return { name: 'Untitled work area', grid: { cols: 10, rows: 10, cellSize: 0.5, cells: new Uint8Array(100), zones: new Uint8Array(100) }, zones: [], types: [], instances: [], jobs: [],
@@ -3746,7 +3774,7 @@ function serialize(...a) {
   });
   o.instances.forEach(i => {
     const src = instById(i.id);
-    Object.assign(i, { label: src.label || '', note: src.note || '', group: src.group || null });
+    Object.assign(i, { label: src.label || '', note: src.note || '', group: src.group || null }, trueSaved(src));
   });
   o.jobs = state.jobs.map(j => ({ ...j, steps: j.steps.slice() }));
   o.snapshots = state.snapshots.map(({ came, kept, ...s }) => ({ ...s, v8meta: s.v8meta || null, ...(kept ? { kept } : {}) }));
@@ -3827,6 +3855,7 @@ function deserialize(o) {
   s.instances.forEach(i => {
     const src = o.instances?.find(x => x.id === i.id);
     if (src) Object.assign(i, { label: src.label || '', note: src.note || '', group: src.group || null });
+    if (src && src.m) Object.assign(i, trueSaved({ ...i, m: src.m }, s.types.find(t => t.id === i.typeId), s.grid.cellSize));
   });
   s.jobs.forEach((j, k) => {
     const raw = o.jobs[k];
@@ -7385,7 +7414,7 @@ function addRule() {
 // A saved layout is {id, name, created, pos, v8meta, kept}. pos and v8meta are what earlier versions know.
 // kept holds everything else needed to draw and measure it as it was (not the site plan picture). Layouts
 // saved by earlier versions have none, and are positions only.
-function currentMap() { const m = {}; state.instances.forEach(i => { if (i.placed) m[i.id] = { x: i.x, y: i.y, r: i.r }; }); return m; }
+function currentMap() { const m = {}; state.instances.forEach(i => { if (i.placed) m[i.id] = { x: i.x, y: i.y, r: i.r, ...trueSaved(i) }; }); return m; }
 function snapMap(sn) { const m = {}; for (const it of state.instances) { const p = sn.pos[it.id]; if (p) m[it.id] = p; } return m; }
 const mapKey = m => Object.keys(m).sort().map(k => k + ':' + m[k].x + ',' + m[k].y + ',' + m[k].r).join('|');
 
@@ -7445,7 +7474,7 @@ function openKept(kept, pos) {
   const instances = kept.instances.map(i => {
     const p = pos[i.id];
     if (p && ![p.x, p.y, p.r].every(v => Number.isInteger(v) && v >= (v === p.r ? 0 : -1000))) throw new Error('damaged');
-    return { ...i, x: p ? p.x : 0, y: p ? p.y : 0, r: p ? p.r : 0, placed: !!p, pinned: !!i.pinned };
+    return { ...i, x: p ? p.x : 0, y: p ? p.y : 0, r: p ? p.r : 0, placed: !!p, pinned: !!i.pinned, ...(p && p.m ? { m: p.m } : {}) };
   });
   return deserialize({
     app: APP_ID, version: 8, name: '', grid: { cols, rows, cellSize, data: cut(kept.f), zoneData: cut(kept.z) }, zones: kept.zones,
@@ -7833,13 +7862,13 @@ async function restoreSnapshot(id) {
 function moveBack(sn) {
   pushUndo();
   const had = new Set(sn.kept.instances.map(i => i.id));
-  state.instances.forEach(it => { const p = sn.pos[it.id]; if (p) Object.assign(it, { x: p.x, y: p.y, r: p.r, placed: true }); else if (had.has(it.id)) { it.placed = false; it.pinned = false; } });
+  state.instances.forEach(it => { const p = sn.pos[it.id]; if (p) { Object.assign(it, { x: p.x, y: p.y, r: p.r, placed: true }); takeTrue(it, p.m); } else if (had.has(it.id)) { it.placed = false; it.pinned = false; } });
   refreshAll();
   toast(`Things are back where they were in “${sn.name}” · Ctrl+Z to undo`);
 }
 function restorePositions(sn) {
   pushUndo();
-  state.instances.forEach(it => { const p = sn.pos[it.id]; if (p) { it.x = p.x; it.y = p.y; it.r = p.r; it.placed = true; } else { it.placed = false; it.pinned = false; } });
+  state.instances.forEach(it => { const p = sn.pos[it.id]; if (p) { it.x = p.x; it.y = p.y; it.r = p.r; it.placed = true; takeTrue(it, p.m); } else { it.placed = false; it.pinned = false; } });
   ui.preview = null; $('#previewBanner').classList.add('hidden');
   const n = validateLayout();
   renderResults(); refreshAll();
@@ -10705,6 +10734,8 @@ function duplicateSelected() {
     const t = typeOf(it);
     t.qty++;
     const n = { ...clone(it), id: uid(), ...at.get(it), pinned: false, group: null, label: it.label ? it.label + ' copy' : '' };
+    const m = trueAt(it), cs = state.grid.cellSize;   // as far off its squares as the first one
+    if (m) setTrueAt(n, m.x + (n.x - it.x) * cs, m.y + (n.y - it.y) * cs, t);
     state.instances.push(n);
     selection.add(n.id);
     ui.selected = n.id;
@@ -11998,8 +12029,11 @@ function passJoiners(from, to) {
     const at = b.types.findIndex(x => x.id === t.id);
     copy.rev = (at >= 0 ? b.types[at].rev || 0 : 0) + 1;
     if (at >= 0) b.types[at] = copy; else b.types.push(copy);
-    b.instances = b.instances.filter(i => i.typeId !== t.id).concat(a.instances.filter(i => i.typeId === t.id).map(i => ({ ...i,
-      x: Math.round((i.x * ca - from.ox + to.ox) / cb), y: Math.round((i.y * ca - from.oy + to.oy) / cb) })));
+    b.instances = b.instances.filter(i => i.typeId !== t.id).concat(a.instances.filter(i => i.typeId === t.id).map(i => {
+      const { m, ...n } = { ...i, x: Math.round((i.x * ca - from.ox + to.ox) / cb), y: Math.round((i.y * ca - from.oy + to.oy) / cb) }, was = trueAt(i, t, ca);
+      if (was) setTrueAt(n, was.x - from.ox + to.ox, was.y - from.oy + to.oy, copy, cb);
+      return n;
+    }));
   }
 }
 // called as a floor inside a place is left
@@ -16993,6 +17027,10 @@ function pasteCopied(at) {
     const s = snapDraft(news[0].id, news[0].x, news[0].y, news[0].r);
     Object.assign(news[0], onDrawing(news[0], s.x, s.y, s.r), { r: s.r });
   }
+  news.forEach((n, k) => {   // as far off its squares as the one copied, unless it was turned since
+    const { it, type } = clip.items[k], m = trueAt(it, type), cs = state.grid.cellSize;
+    if (m && n.r === it.r) setTrueAt(n, m.x + (n.x - it.x) * cs, m.y + (n.y - it.y) * cs); else delete n.m;
+  });
   clip.last = news.map(({ x, y, r }) => ({ x, y, r }));
   refreshAll();
   if (full || poor) toast(full ? NO_ROOM : POOR_ROOM);
