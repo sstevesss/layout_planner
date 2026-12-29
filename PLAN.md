@@ -504,7 +504,7 @@ Going into a building or a bay changes what is on the screen, **never what is tr
 | Does it count or judge? | "Nothing overlaps", walking, clear area, number of racks | The status looks at the whole building from inside a bay, and says "2 here, 1 elsewhere": [x] done for bays |
 | Does it change more than is on the screen? | Moving a wall two rooms share, moving or deleting a bay or building, undo, Replace with | [ ] Say what else changes before it happens. [ ] Undo goes back to where the change was made |
 | Does it pick or change many at once? | Select all, box select, copy, delete | [x] Select all takes what is in the bay. [ ] So should a box drawn round things |
-| Does it leave the app? | Print, picture, share | [ ] A print of one bay shows what reaches in, and says it is part of a larger plan |
+| Does it leave the app? | Print, picture, share | [x] The site's plan covers every floor, and one building says it is part of a larger site. [ ] A print of one bay shows what reaches in, and says it is part of a larger plan |
 | Can someone say "that's fine"? | Accepting a warning | [x] Kept once for the whole site, and asked again if either side moves |
 
 **Found while looking:** the app people use now had this fault between a site and its buildings. A machine in the yard could reach through a wall, and nothing was said inside. Areas in the open (a bay or a yard) that are gone into from the site also get a floor of their own today, so a thing could stand on the same spot twice.
@@ -520,7 +520,9 @@ Going into a building or a bay changes what is on the screen, **never what is tr
 - [x] b3. On the new screen the site has a trail too, to go to any building or area. [ ] A Find box when there are more than eight
 - [x] The check `search cancel` no longer depends on how fast the computer is, nor do four others like it
 - [x] The workshop in the example site is a real building that can be gone into, and so is the store shed
-- [ ] The site's written plan and print do not cover what is inside buildings (cranes, bays, doors). They should, or say so
+- [x] The site's written plan and print cover what is inside buildings, or say what they leave out
+- [ ] The site's list on the screen ("2 to look at") and its counts cover the site only, while the print covers the insides too. They should agree
+- [ ] The driver's sheet draws the site only. A drawing with tables can run onto a second, mostly blank page. An answer given inside a building can only be cleared there
 - [x] The floor can be pulled about at any zoom, even when all of it is in view (the owner)
 - [x] c. The frame, behind "Try the new screen" in the menu (`28-new-screen.js`, kept in `layout-planner-screen-v1`). It moves the existing parts and puts them back; it does not copy them. The floor's share of a 1366 x 768 window goes from 40% to 65%, or 80% with the list shut
 - [ ] c2. Left over from the frame: the lessons still switch to the old screen; some help wording still names steps; a Note tool (nothing in the app holds a loose note yet); messages cover part of the top bar for a moment; printing from the new screen has no check of its own

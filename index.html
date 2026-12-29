@@ -1134,6 +1134,7 @@ body.new-screen{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto
         <label class="row" style="cursor:pointer"><input type="checkbox" id="exPgPlan" checked> Written plan</label>
         <label class="row" style="cursor:pointer"><input type="checkbox" id="exPgCheck" checked> Checklist</label>
         <label class="row" style="cursor:pointer"><input type="checkbox" id="exPgDriver" checked> Driver’s sheet</label>
+        <label class="row hidden" id="exInsideRow" style="cursor:pointer"><input type="checkbox" id="exInside" checked> Inside the buildings</label>
         <label class="row" style="cursor:pointer"><input type="checkbox" id="exA3"> Drawing on A3 paper</label></div>
       <div data-sheet="layout"><div class="label">Layout</div><select id="exMain" aria-label="Layout" style="width:100%"></select>
       <div class="label">Compare with (shown as “Before”)</div><select id="exBefore" aria-label="Compare with" style="width:100%"></select></div>
@@ -8002,7 +8003,7 @@ function openExport() {
 function exportOpts() {
   return { sheet: hasTraffic() ? $('#exSheet').value : 'layout', routes: $('#exRoutes').checked, main: $('#exMain').value, before: $('#exBefore').value || null, title: $('#exTitle').value.trim() || state.name,
     paths: $('#exPaths').checked, zones: $('#exZones').checked, grid: $('#exGrid').checked, plan: $('#exPlan').checked, legend: $('#exLegend').checked, clear: $('#exClear').checked, sizes: $('#exSizes').checked, gaps: $('#exGaps').checked, changes: $('#exChanges').checked,
-    pages: { draw: $('#exPgDraw').checked, plan: $('#exPgPlan').checked, check: $('#exPgCheck').checked, driver: $('#exPgDriver').checked }, a3: $('#exA3').checked };
+    pages: { draw: $('#exPgDraw').checked, plan: $('#exPgPlan').checked, check: $('#exPgCheck').checked, driver: $('#exPgDriver').checked }, a3: $('#exA3').checked, inside: $('#exInside').checked };
 }
 let exTimer = null;
 function updateExportPreview() {
@@ -8012,6 +8013,7 @@ function updateExportPreview() {
     // only what that sheet uses is offered
     $$('#expModal [data-sheet]').forEach(el => el.classList.toggle('hidden', el.dataset.sheet !== o.sheet || (el.id === 'exRoutesRow' && !hasTraffic())));
     $('#exInfo').textContent = '';
+    $('#exInsideRow').classList.toggle('hidden', !plan || !insideDrawn().length);
     $('#exChanges').disabled = !o.before || o.before === o.main;
     if (!plan && o.before === o.main) { $('#exInfo').innerHTML = '<span class="amber">“Compare with” is the same layout. Pick another, or choose Nothing.</span>'; }
     $('#exWarn').textContent = plan ? '' : exportWarning(o);
@@ -8076,6 +8078,11 @@ function composeExportBase(o) {
   G.fillStyle = '#f5b400'; G.fillRect(0, HEAD - 5, W, 5);
   G.textBaseline = 'alphabetic'; G.textAlign = 'left';
   G.fillStyle = '#fff'; G.font = '700 26px Segoe UI, Arial, sans-serif'; G.fillText(o.title, M, 42);
+  // a picture of one building says so
+  if (site.at) {
+    const after = M + G.measureText(o.title).width + 16;
+    G.fillStyle = '#f5b400'; G.font = '700 15px Segoe UI, Arial, sans-serif'; G.fillText(coverWords(), after, 42, Math.max(200, W * 0.55 - after));
+  }
   G.fillStyle = '#d1d5db'; G.font = '14px Segoe UI, Arial, sans-serif';
   const k = walkK();
   const hw = panels[0].ev.hasWalk, lvl = walkLevel();
@@ -8558,7 +8565,7 @@ function wire() {
   $('#btnSnap').onclick = () => saveSnapshot(null, false);
   // export / print
   $('#btnExportImg').onclick = openExport;
-  ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exPlan', '#exLegend', '#exClear', '#exSizes', '#exGaps', '#exChanges', '#exSheet', '#exRoutes', '#exPgDraw', '#exPgPlan', '#exPgCheck', '#exPgDriver', '#exA3'].forEach(id => $(id).onchange = updateExportPreview);
+  ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exPlan', '#exLegend', '#exClear', '#exSizes', '#exGaps', '#exChanges', '#exSheet', '#exRoutes', '#exPgDraw', '#exPgPlan', '#exPgCheck', '#exPgDriver', '#exInside', '#exA3'].forEach(id => $(id).onchange = updateExportPreview);
   $('#exTitle').oninput = updateExportPreview;
   $('#exPng').onclick = downloadPNG;
   $('#exPrint').onclick = printExport;
@@ -15447,6 +15454,76 @@ function submitReason(e) {
 /* ===================== TRAFFIC PLAN: THE WRITTEN PLAN, THE CHECKLIST AND THE PRINTED PAGES =====================
    What is typed and ticked lives in state.traffic (info, fleet, people, answers). The data is in 24b. */
 
+/* ---------- the whole site: what is inside the buildings counts in the site's plan ----------
+   Each floor keeps its own drawing and its own written answers. From the site they are read together, each saying where it
+   is, and the same words are said once. Nothing is copied from one floor to another. */
+// every floor of every place on the site, in order: { at, s, name }. None from inside a place: its plan is that floor's
+function insideFloors() {
+  if (site.at) return [];
+  return (state.places || []).flatMap(p => {
+    const a = areaOnSite(p.area);
+    return a ? p.storeys.map(f => ({ at: { area: p.area, storey: f.id }, s: f.s, name: thingName('area', a) + (p.storeys.length > 1 ? ', ' + f.name : '') })) : [];
+  });
+}
+// run something as if that floor were the one open, so that its checks see the rest of the site round it
+function onStorey(f, fn) {
+  const was = site;
+  site = { root: siteState(), at: f.at };
+  try { return withFloor(f.s, fn); } finally { site = was; }
+}
+// is there anything on it to show: things standing there, painted walkway or keep-clear floor, or some of the traffic plan.
+// A door shows on the site already, and stairs alone are how the floor is reached
+const hasInside = f => trafficDrawn(fullTraffic(f.s.traffic)) || f.s.grid.cells.some(v => v === 3 || v === 4) ||
+  withFloor(f.s, () => state.instances.some(i => i.placed && typeOf(i).placement !== 'wall' && !isJoiner(typeOf(i))));
+const insideDrawn = () => insideFloors().filter(hasInside);
+// what a floor's plan says, floor by floor: the open one first, with no name
+const byFloor = (t, floors, pick) => [['', pick(t)], ...floors.map(f => [f.name, pick(fullTraffic(f.s.traffic))])];
+// the same words on several floors are said once. `where` is empty when the open floor has them
+function onceEach(list) {
+  const seen = new Map();
+  for (const [where, words] of list) {
+    const v = String(words || '').trim();
+    if (v) (seen.get(v) || seen.set(v, []).get(v)).push(where);
+  }
+  return [...seen].map(([v, where]) => ({ v, where: where.includes('') ? '' : andList(where) }));
+}
+const inPlace = m => (m.where ? `In ${m.where}:${m.v.includes('\n') ? '\n' : ' '}${m.v}` : m.v);
+// a written answer as it stands for the whole site
+function wholeInfo(k, t = trafficNow(), floors = insideFloors()) {
+  const all = onceEach(byFloor(t, floors, q => q.info[k]));
+  // the name, address and dates of the site need no building's name before them when only one floor has them
+  if (all.length === 1 && PLAN_GROUPS[0].fields.includes(k)) return all[0].v;
+  return all.map(inPlace).join('\n');
+}
+// vehicles or people from every floor. The same line again on another floor is left out: { row, where }
+function wholeList(list, keys, t = trafficNow(), floors = insideFloors()) {
+  const seen = new Set();
+  return byFloor(t, floors, q => q[list]).flatMap(([where, rows]) => {
+    const key = r => JSON.stringify(keys.map(k => r[k] || '')), add = rows.filter(r => !seen.has(key(r)));
+    rows.forEach(r => seen.add(key(r)));
+    return add.map(row => ({ row, where }));
+  });
+}
+const wholeFleet = (t, floors) => wholeList('fleet', ['vehicle', 'count', 'when', 'note'], t, floors);
+const wholePeople = (t, floors) => wholeList('people', ['who', 'duty'], t, floors).filter(({ row }) => row.who.trim() || row.duty.trim());
+// the speed limit as written, or as the signs show it, with any other shown inside a building
+function wholeLimit(t, typed, drawn) {
+  const own = wholeInfo('limit', t, typed), out = [own || speedWords(t).join(', ')];
+  for (const f of drawn) {
+    const words = speedWords(fullTraffic(f.s.traffic)).join(', ');
+    if (words && !(f.s.traffic && f.s.traffic.info && f.s.traffic.info.limit)) out.push(`In ${f.name}: ${words}`);
+  }
+  return out.filter(Boolean).join('\n');
+}
+// which part of the plan this is, when it is not all of it
+function coverWords(leftOut = []) {
+  if (site.at) {
+    const p = placeOf(site.at.area), a = areaOnSite(site.at.area);
+    return `${placeName(a)}${p.storeys.length > 1 ? ', ' + storeyAt(site.at).name : ''} only, part of a larger site`;
+  }
+  return leftOut.length ? `What is inside ${andList(leftOut.map(f => f.name))} is left out` : '';
+}
+
 /* ---------- the written plan: folding groups in the panel ---------- */
 const PLAN_GROUPS = [
   { title: 'About the site', fields: ['business', 'site', 'address', 'open', 'by', 'date', 'review', 'approved'] },
@@ -15488,13 +15565,14 @@ function fieldHtml(k) {
   if (DATE_FIELDS.includes(k)) box = `<div class="tpdate">${box}<button type="button" class="btn sm" data-pick="${k}" aria-label="Pick ${label.toLowerCase()} from a calendar">Pick</button><input type="date" id="tpDay_${k}" data-day="${k}" tabindex="-1" aria-hidden="true" aria-label="${label}, from a calendar"></div>`;
   const example = PLAN_EXAMPLES[k] ? `<button type="button" class="btn sm tpex" data-starter="${k}">Start with an example</button>` : '';
   const hint = k === 'distance' ? '<div class="small muted">No distance is given as a rule. Decide what your machines need.</div>' : '';
-  return `<div class="tpf"><label for="${id}">${label}</label>${box}${example}${hint}</div>`;
+  return `<div class="tpf"><label for="${id}">${label}</label>${box}${example}${hint}<div class="small muted hidden" data-also="${k}"></div></div>`;
 }
 function groupHtml(g, i) {
   const body = g.fields ? g.fields.map(fieldHtml).join('')
     : g.list === 'fleet' ? '<div id="tpFleet"></div><div class="btnrow"><button type="button" class="btn sm" data-add="fleet">Add a vehicle</button><button type="button" class="btn sm" data-add="drawn">Add those on the drawing</button></div>'
     : '<div id="tpPeople"></div><div class="btnrow"><button type="button" class="btn sm" data-add="people">Add a person or role</button></div>';
-  return `<details class="tpfold" data-group="${i}"${i ? '' : ' open'}><summary><span>${g.title}</span><span class="tpcount"></span></summary><div>${body}</div></details>`;
+  const also = g.list ? `<div class="small muted hidden" data-also-list="${g.list}"></div>` : '';
+  return `<details class="tpfold" data-group="${i}"${i ? '' : ' open'}><summary><span>${g.title}</span><span class="tpcount"></span></summary><div>${body}${also}</div></details>`;
 }
 const fleetRow = f => `<div class="tprow" data-row="${esc(f.id)}"><div class="tpline"><select data-k="vehicle" aria-label="Vehicle">${vehicleOptions()}</select>
   <input type="number" data-k="count" min="1" max="9999" step="1" aria-label="How many a day" placeholder="A day" inputmode="numeric">
@@ -15511,8 +15589,9 @@ function renderRows(box, list, html) {
   if (box.dataset.ids !== ids) { box.innerHTML = list.map(html).join(''); box.dataset.ids = ids; }
   list.forEach((item, i) => box.children[i].querySelectorAll('[data-k]').forEach(el => putValue(el, String(item[el.dataset.k] ?? ''))));
 }
-const drawnKinds = t => [...new Set(t.routes.map(r => r.vehicle))].filter(v => !t.fleet.some(f => f.vehicle === v));
-function renderCounts(t) {
+const drawnKinds = (t, floors = insideFloors()) => [...new Set(byFloor(t, floors, q => q.routes).flatMap(([, l]) => l.map(r => r.vehicle)))]
+  .filter(v => !wholeFleet(t, floors).some(f => f.row.vehicle === v));
+function renderCounts(t, floors = insideFloors()) {
   PLAN_GROUPS.forEach((g, i) => {
     const el = $(`#tpInfo [data-group="${i}"] .tpcount`);
     let words;
@@ -15523,16 +15602,33 @@ function renderCounts(t) {
     }
     el.textContent = words;
   });
-  for (const k of Object.keys(PLAN_EXAMPLES)) $(`#tpInfo [data-starter="${k}"]`).classList.toggle('hidden', !!(t.info[k] || '').trim());
+  for (const k of Object.keys(PLAN_EXAMPLES)) $(`#tpInfo [data-starter="${k}"]`).classList.toggle('hidden', byFloor(t, floors, q => q.info[k]).some(([, v]) => (v || '').trim()));
+}
+// what the panel covers, and under each box what is written inside a building as well, so that it is not written twice
+function renderInside(t, floors) {
+  const used = floors.filter(f => hasInside(f) || f.s.traffic), cover = $('#tpCover');
+  cover.textContent = site.at ? `This is the plan of ${coverWords().replace(' only, part', ' only. It is part')}. Go back to the site for the whole plan.`
+    : used.length ? `This is the plan of the whole site. What is inside ${andList(used.map(f => f.name))} counts too.` : '';
+  cover.classList.toggle('hidden', !cover.textContent);
+  const short = v => (v.length > 90 ? v.slice(0, 88).trim() + '…' : v);
+  const note = (el, words) => { el.textContent = words; el.classList.toggle('hidden', !words); };
+  for (const el of $$('#tpInfo [data-also]')) {
+    const k = el.dataset.also;
+    note(el, onceEach(byFloor(t, floors, q => q.info[k])).filter(m => m.where).map(m => `Also printed, from ${m.where}: ${short(m.v)}`).join(' '));
+  }
+  const listed = (rows, words) => [...new Set(rows.filter(r => r.where).map(r => r.where))].map(w => `Also listed in ${w}: ${andList(rows.filter(r => r.where === w).map(r => words(r.row)))}.`).join(' ');
+  note($('#tpInfo [data-also-list="fleet"]'), listed(wholeFleet(t, floors), v => VEHICLES[v.vehicle].name));
+  note($('#tpInfo [data-also-list="people"]'), listed(wholePeople(t, floors), p => p.who || p.duty));
 }
 function renderWritten() {
-  const t = trafficNow();
+  const t = trafficNow(), floors = insideFloors();
   for (const k of Object.keys(INFO_FIELDS)) putValue($('#tpInfo_' + k), t.info[k] || '');
   renderRows($('#tpFleet'), t.fleet, fleetRow);
   renderRows($('#tpPeople'), t.people, peopleRow);
   $('#tpInfo [data-add="drawn"]').classList.toggle('hidden', !drawnKinds(t).length);
-  renderCounts(t);
-  renderChecklist(t);
+  renderCounts(t, floors);
+  renderInside(t, floors);
+  renderChecklist(t, floors);
 }
 // One Undo step for each visit to a box, however much is typed. What is typed is saved as it goes
 let typingIn = null;
@@ -15559,6 +15655,7 @@ function addRows(list, rows) {
 function wireWritten() {
   const box = $('#tpInfo');
   box.innerHTML = PLAN_GROUPS.map(groupHtml).join('');
+  box.insertAdjacentHTML('beforebegin', '<p class="small muted hidden" id="tpCover" role="status"></p>');
   box.addEventListener('input', e => {
     const el = e.target;
     if (el.dataset.info) typed(el.id, t => setInfo(t, el.dataset.info, el.value));
@@ -15734,13 +15831,32 @@ function checkAuto(t = trafficNow()) {
   return out;
 }
 const FROM_PLAN = { yes: 'Shown on the plan', no: 'The plan shows a gap' };
-// each question with the answer that stands: the person's own if there is one, else what the plan settles
-function checkAnswers(t = trafficNow()) {
-  const auto = checkAuto(t);
+// What the drawings of every floor say together. A gap on any floor is a gap; else one floor settling it settles it
+function autoFor(t, floors) {
+  const found = [['', checkAuto(t)], ...floors.map(f => [f.name, onStorey(f, () => checkAuto(trafficNow()))])];
+  if (found.length === 1) return found[0][1];
+  const twoWay = byFloor(t, floors, q => q.routes).some(([, l]) => l.some(r => r.twoWay || r.reverse)), out = {};
+  for (const { key } of CHECK_ITEMS) {
+    const all = found.filter(([, a]) => a[key] && !(twoWay && a[key][1].includes('every route is one-way'))).map(([where, a]) => [where, ...a[key]]);
+    if (!all.length) continue;
+    const value = ['no', 'yes'].find(v => all.some(q => q[1] === v)) || null, said = onceEach(all.filter(q => q[1] === value).map(([where, , words]) => [where, words]));
+    out[key] = [value, value ? said.map(m => (m.where ? `in ${m.where}, ${m.v}` : m.v)).join('; ')
+      : said.map(m => (m.where ? `In ${m.where}: ${m.v.replace(/^On the drawing: /, '')}` : m.v)).join(' ')];
+  }
+  return out;
+}
+// Each question with the answer that stands: the person's own if there is one, else one given inside a building, else
+// what the drawings settle. `floors` are those whose drawings are counted; an answer given on any floor is kept
+function checkAnswers(t = trafficNow(), floors = insideFloors(), typed = floors) {
+  const auto = autoFor(t, floors);
   return CHECK_ITEMS.map(q => {
     const own = t.answers[q.key], [found, words] = auto[q.key] || [null, ''];
-    const why = !words ? '' : !found ? words : !own ? `${FROM_PLAN[found]}: ${words}.` : own === found ? `On the plan: ${words}.` : `The plan suggests ${ANSWERS[found]}: ${words}.`;
-    return { ...q, own, found, value: own || found, why };
+    const given = typed.map(f => [f.name, f.s.traffic && f.s.traffic.answers && f.s.traffic.answers[q.key]]).filter(([, v]) => v);
+    const inside = given.some(([, v]) => v === 'no') ? 'no' : given.length ? given[0][1] : undefined, has = own || inside;
+    const why = !words ? '' : !found ? words : !has ? `${FROM_PLAN[found]}: ${words}.` : has === found ? `On the plan: ${words}.` : `The plan suggests ${ANSWERS[found]}: ${words}.`;
+    const also = Object.keys(ANSWERS).filter(v => v !== own).map(v => [v, given.filter(g => g[1] === v).map(g => g[0])]).filter(([, l]) => l.length)
+      .map(([v, l]) => `Answered ${ANSWERS[v]} in ${andList(l)}.`);
+    return { ...q, own, inside, found, value: has || found, why: [why, ...also].filter(Boolean).join(' ') };
   });
 }
 function checkCount(list) {
@@ -15764,8 +15880,8 @@ function wireChecklist() {
     refreshAll();
   });
 }
-function renderChecklist(t) {
-  const all = checkAnswers(t);
+function renderChecklist(t, floors) {
+  const all = checkAnswers(t, floors);
   $('#tpCheckCount').textContent = checkCount(all);
   for (const [group, list] of CHECKLIST) {
     const keys = list.map(q => q[0]);
@@ -15896,8 +16012,8 @@ function pageFlow(all, name, { land = false, a3 = false } = {}) {
   return f;
 }
 // the bar along the top and the foot of every page
-function finishPages(all, title) {
-  const review = trafficNow().info.review;
+function finishPages(all, title, cover = '') {
+  const review = wholeInfo('review').split('\n')[0];
   all.forEach((p, i) => {
     const G = p.canvas.getContext('2d'), W = p.canvas.width, H = p.canvas.height;
     G.setTransform(1, 0, 0, 1, 0, 0); G.globalAlpha = 1; G.setLineDash([]);
@@ -15907,7 +16023,7 @@ function finishPages(all, title) {
     G.font = pageFont(20, true);
     const dueW = Math.min(G.measureText(due).width, W / 3);
     say(G, title, PM + 20, 62, 32, true, '#fff', W - 2 * PM - 60 - dueW);
-    say(G, `Traffic management plan · ${p.name}${p.more ? ' (continued)' : ''}`, PM + 20, 96, 19, false, '#d1d5db');
+    say(G, `Traffic management plan · ${p.name}${p.more ? ' (continued)' : ''}${cover ? ' · ' + cover : ''}`, PM + 20, 96, 19, false, '#d1d5db', W - 2 * PM - 40);
     G.textAlign = 'right'; G.fillStyle = '#fff'; G.font = pageFont(20, true); G.textBaseline = 'middle';
     G.fillText(due, W - PM - 20, 62, dueW);
     say(G, TRAFFIC_FOOT, PM, H - 36, 17, false, '#4b5563', W - 2 * PM - 180);
@@ -16017,10 +16133,34 @@ const speedWords = t => {
   for (const s of t.signs) if (s.type === 'speed') speeds.set(signWords(s), (speeds.get(signWords(s)) || 0) + 1);
   return speeds.size ? [...speeds].map(([v, n]) => `${v} (${n} sign${n > 1 ? 's' : ''})`) : [];
 };
-function drawingPages(all, o) {
-  const t = trafficNow(), cs = state.grid.cellSize, ev = evalFor(null), issues = trafficIssues(ev), bb = planBox(t);
-  const f = pageFlow(all, 'Drawing and key', { land: true, a3: !!o.a3 }), G = f.G;
-  const key = keyEntries(t, issues), limits = speedWords(t);
+// What there is to say about one floor: its things to look at, what the site accepted and what was not checked
+function floorFacts(f) {
+  const facts = () => {
+    const ev = evalFor(null);
+    return { issues: trafficIssues(ev), accepted: acceptedIssues(ev), not: notChecked(), draft: ev.isDraft && usableJobs().length > 0, routes: trafficNow().routes.length };
+  };
+  return { floor: f, ...(f ? onStorey(f, facts) : facts()) };
+}
+// The things to look at on every floor, numbered through: what stops the plan working, then safety. One that lies on two
+// floors, or concerns the whole site, is said once. With more than one floor, each line says which it is on
+function siteList(facts) {
+  const many = facts.length > 1, seen = new Set(), wide = [];
+  const prefix = (f, i) => (!many || SITE_WIDE.includes(i.key) ? '' : f.floor ? f.floor.name + ': ' : i.wide ? '' : 'Out on the site: ');
+  const once = i => { if (!isWide(i)) return true; if (seen.has(i.key)) return false; seen.add(i.key); return true; };
+  for (const f of facts) for (const i of f.issues) if (once(i)) wide.push({ f, i, safety: isSafety(i), text: prefix(f, i) + i.text });
+  const list = [...wide.filter(q => !q.safety), ...wide.filter(q => q.safety)].map((q, n) => ({ ...q, n: n + 1 }));
+  seen.clear();
+  const accepted = [];
+  for (const f of facts) for (const i of f.accepted) if (once(i)) accepted.push(`${prefix(f, i)}${i.text} Reason: ${i.by.why} (${i.by.who}, ${i.by.when})`);
+  return { list, accepted };
+}
+// One floor's drawing with its key, speed limits and tables, on a page of its own. `numbers` are its things to look at.
+// Called with that floor open
+function drawingSheet(all, o, { name, heading, numbers, routeName }) {
+  const t = trafficNow(), cs = state.grid.cellSize, bb = planBox(t);
+  const f = pageFlow(all, name, { land: true, a3: !!o.a3 }), G = f.G;
+  if (heading) f.heading(heading);
+  const key = keyEntries(t, numbers), limits = speedWords(t);
   const KEY = 380, GAP = 30, availH = f.bottom - f.y - 56;
   // the key is one column, or two when it is long
   const under = 56 + Math.max(1, limits.length) * 30, step = 36;
@@ -16031,40 +16171,56 @@ function drawingPages(all, o) {
   const items = itemsFor(currentMap(), false);
   drawPlan(G, t, bb, px, zoom, x0, top, o, items, t.areas, names => {
     const z = signSize(px), taken = [...names, ...t.signs.map(s => ({ x: s.x * px - z / 2, y: s.y * px - z / 2, w: z, h: z }))];
-    issues.forEach((i, n) => {
+    // areas marked on another floor that reach onto this one
+    if (o.inside !== false) drawAreasAcross(false);
+    numbers.forEach(i => {
       if (!i.cells.length) return;
       const at = markSpot(i.cells, px, taken);
-      issueMark(G, at.x, at.y, n + 1);
+      issueMark(G, at.x, at.y, i.n);
       taken.push({ x: at.x - 9, y: at.y - 9, w: 18, h: 18 });
     });
   });
   G.save(); G.translate(x0, top + ph + 34); G.scale(1.6, 1.6); scaleBar(G, 0, 0, px, pw / 1.6); G.restore();
   say(G, `1 grid square = ${cs} m`, x0 + Math.min(pw, availW) - 240, top + ph + 34, 18, false, '#4b5563', 240);
 
-  const sx = f.W - PM - keyW, perCol = two ? Math.ceil(key.length / 2) : key.length, colW = two ? keyW / 2 : keyW;
-  f.label('Key', sx);
+  const sx = f.W - PM - keyW, perCol = two ? Math.ceil(key.length / 2) : key.length, colW = two ? keyW / 2 : keyW, ky = top - 4;
+  f.label('Key', sx, ky);
   key.forEach(([label, kind, arg], i) => {
-    const x = sx + Math.floor(i / perCol) * colW, y = f.y + 46 + (i % perCol) * step;
+    const x = sx + Math.floor(i / perCol) * colW, y = ky + 46 + (i % perCol) * step;
     keyMark(G, kind, arg, x, y);
     say(G, label, x + 52, y, 19, false, '#111827', colW - 58);
   });
-  let y = f.y + 46 + perCol * step + 8;
+  let y = ky + 46 + perCol * step + 8;
   f.label('Speed limits', sx, y); y += 42;
   for (const line of limits.length ? limits : ['None shown on the plan']) { say(G, line, sx, y, 20, false, '#111827', keyW); y += 30; }
 
   f.y = Math.max(top + ph + 68, y + 10);
   if (t.routes.length) f.table('Vehicle routes', ['Name', 'Vehicle', 'Width (example)', 'Direction'], [4, 3, 2, 2],
-    t.routes.map(r => [r.name, VEHICLES[r.vehicle].name, `${fmtSize(r.width)} m`, (r.twoWay ? 'Two-way' : 'One-way') + (r.reverse ? ', reversing' : '')]));
+    t.routes.map(r => [routeName(r), VEHICLES[r.vehicle].name, `${fmtSize(r.width)} m`, (r.twoWay ? 'Two-way' : 'One-way') + (r.reverse ? ', reversing' : '')]));
   if (t.areas.length) f.table('Areas', ['Kind', 'Name', 'What', 'How', 'Who may enter', 'Hours', 'Note'], [4, 3, 3, 3, 3, 2, 4],
     t.areas.map(a => [AREA_KINDS[a.kind].name, a.name || '', a.what || '', LOAD_WAYS[a.how] || '', a.who || '', a.hours || '', [a.clear && `Clear height: ${a.clear}`, a.note].filter(Boolean).join('. ')]));
+  return f;
+}
+// a route that carries on through a door is one route: each drawing of it says where the rest is
+function routeNamer(floors) {
+  return r => {
+    if (r.from) return `${r.name} (comes in from outside)`;
+    const into = floors.filter(f => fullTraffic(f.s.traffic).routes.some(q => q.from === r.id)).map(f => f.name);
+    return into.length ? `${r.name} (carries on inside ${andList(into)})` : r.name;
+  };
+}
+function drawingPages(all, o) {
+  const floors = o.inside === false ? [] : insideDrawn(), t = trafficNow(), routeName = routeNamer(floors);
+  const facts = [null, ...floors].map(floorFacts), { list, accepted } = siteList(facts);
+  const here = f => list.filter(q => q.f.floor === f).map(q => ({ ...q.i, n: q.n }));
+  const f = drawingSheet(all, o, { name: 'Drawing and key', numbers: here(null), routeName });
 
-  const safety = issues.filter(isSafety), work = issues.length - safety.length;
-  const notes = issues.slice(0, work).map((i, n) => ({ n: n + 1, text: i.text }));
-  if (!notes.length) notes.push({ n: 0, text: t.routes.length ? 'Nothing found that stops the plan working. Check it on site as well.' : 'No vehicle routes are drawn.' });
-  if (ev.isDraft && usableJobs().length) notes.push({ n: 0, text: 'Walking paths were not checked against the routes, because the layout has things to fix.' });
+  const notes = list.filter(q => !q.safety), safety = list.filter(q => q.safety);
+  const none = facts.some(q => q.routes) ? 'Nothing found that stops the plan working. Check it on site as well.' : 'No vehicle routes are drawn.';
+  const extra = facts.filter(q => q.draft).map(q => ({ n: 0, text: (q.floor ? q.floor.name + ': w' : 'W') + 'alking paths were not checked against the routes, because the layout has things to fix.' }));
   f.need(90);
   f.label('Things to look at'); f.y += 38;
-  const list = note => {
+  const item = note => {
     f.G.font = pageFont(20);
     const lines = wrapText(f.G, note.text, f.width - 44);
     f.need(lines.length * 28 + 8);
@@ -16072,27 +16228,54 @@ function drawingPages(all, o) {
     for (const line of lines) { say(f.G, line, PM + (note.n ? 40 : 0), f.y + 14, 20); f.y += 28; }
     f.y += 8;
   };
-  notes.forEach(list);
+  [...(notes.length ? notes : [{ n: 0, text: none }]), ...extra].forEach(item);
   const more = (title, lines) => {
     if (!lines.length) return;
     f.need(90); f.y += 12; f.label(title); f.y += 38;
     for (const text of lines) { f.G.font = pageFont(20); const w = wrapText(f.G, text, f.width); f.need(w.length * 28 + 8); for (const line of w) { say(f.G, line, PM, f.y + 14, 20); f.y += 28; } f.y += 8; }
   };
-  if (safety.length) { f.need(90); f.y += 12; f.label('Safety'); f.y += 38; safety.forEach((i, n) => list({ n: work + n + 1, text: i.text })); }
-  more('Accepted by the site', acceptedLines(ev));
-  more('Not checked by the planner', notChecked(t));
+  if (safety.length) { f.need(90); f.y += 12; f.label('Safety'); f.y += 38; safety.forEach(item); }
+  more('Accepted by the site', accepted);
+  more('Not checked by the planner', [...new Set(facts.flatMap(q => q.not))]);
+  // then each building, with the same numbers on it
+  for (const floor of floors) onStorey(floor, () => {
+    const numbers = here(floor);
+    const page = drawingSheet(all, o, { name: `Inside ${floor.name}`, heading: `Inside ${floor.name}`, numbers, routeName });
+    if (numbers.some(q => q.cells.length)) {
+      page.need(40);
+      say(page.G, 'The numbers on this drawing are in the list of things to look at, after the site’s drawing.', PM, page.y + 14, 19, false, '#4b5563', page.width);
+    }
+  });
+}
+// one line for each floor: what of the traffic plan is marked there
+function markedRows(floors) {
+  const inside = new Set((state.places || []).map(p => p.area)), name = routeNamer(floors);
+  const row = (where, carried) => {
+    const t = trafficNow(), points = new Map();
+    for (const s of t.signs) { const w = thingName('sign', s); points.set(w, (points.get(w) || 0) + 1); }
+    const count = (n, one) => (n ? many(n, one) : '');
+    return [where, t.routes.filter(r => !carried || !r.from).map(r => `${name(r)}: ${VEHICLES[r.vehicle].name.toLowerCase()}`).join('\n'),
+      t.areas.filter(a => carried || !inside.has(a.id)).map(a => thingName('area', a) + (a.name ? ` (${AREA_KINDS[a.kind].name.toLowerCase()})` : '')).join(', '),
+      [...[...points].map(([w, n]) => (n > 1 ? `${w} (${n})` : w)), count(t.crossings.length, 'crossing'), count(t.barriers.length, 'barrier'), hasWalkCells() ? 'Green walkway' : ''].filter(Boolean).join(', ')];
+  };
+  const rows = [row('Out on the site', false), ...floors.map(f => onStorey(f, () => row(f.name, true)))];
+  return rows.map(r => (r.slice(1).some(Boolean) ? r : [r[0], '', 'Nothing of the traffic plan is marked', '']));
 }
 
 /* ----- the written plan ----- */
-function writtenPages(all) {
-  const t = trafficNow(), f = pageFlow(all, 'Written plan');
-  const value = k => t.info[k] || '';
+function writtenPages(all, o) {
+  const t = trafficNow(), f = pageFlow(all, 'Written plan'), typed = insideFloors(), drawn = o.inside === false ? [] : insideDrawn();
+  const value = k => wholeInfo(k, t, typed);
   const field = (k, blanks, label = INFO_FIELDS[k][0]) => f.field(label, value(k), blanks);
-  const limit = value('limit') || speedWords(t).join(', ');
+  const limit = wholeLimit(t, typed, drawn);
   f.heading('About the site');
   f.pair(['business', 'site', 'address', 'open', 'by', 'date', 'review', 'approved'].map(k => [INFO_FIELDS[k][0], value(k)]));
+  if (drawn.length) {
+    f.heading('What is marked where', 160);
+    f.table('', ['Where', 'Vehicle routes', 'Areas', 'Signs, points and walkways'], [2, 4, 4, 4], markedRows(drawn));
+  }
   f.heading('What comes here', 120);
-  f.table('', ['Vehicle', 'How many a day', 'When', 'Note'], [4, 2, 3, 4], t.fleet.map(v => [VEHICLES[v.vehicle].name, v.count || '', v.when || '', v.note || '']), 3);
+  f.table('', ['Vehicle', 'How many a day', 'When', 'Note'], [4, 2, 3, 4], wholeFleet(t, typed).map(({ row: v, where }) => [VEHICLES[v.vehicle].name + (where ? ` (in ${where})` : ''), v.count || '', v.when || '', v.note || '']), 3);
   f.heading('Arriving', 160);
   field('signin', 3);
   f.pair([[INFO_FIELDS.ppe[0], value('ppe')], [INFO_FIELDS.limit[0], limit], [INFO_FIELDS.radio[0], value('radio')], [INFO_FIELDS.busy[0], value('busy')]]);
@@ -16106,7 +16289,7 @@ function writtenPages(all) {
   f.heading('Docks, racking and picking', 160);
   field('warerules', 4);
   f.heading('Who does what', 120);
-  f.table('', ['Person or role', 'Looks after'], [2, 5], t.people.filter(p => p.who.trim() || p.duty.trim()).map(p => [p.who, p.duty]), 3);
+  f.table('', ['Person or role', 'Looks after'], [2, 5], wholePeople(t, typed).map(({ row: p, where }) => [where ? `${p.who} (in ${where})`.trim() : p.who, p.duty]), 3);
   f.heading('Emergencies and training', 160);
   field('emergency', 2); field('consulted', 1); field('training', 1);
   f.heading('Notes', 120);
@@ -16122,8 +16305,8 @@ function writtenPages(all) {
 }
 
 /* ----- the checklist ----- */
-function checklistPages(all) {
-  const f = pageFlow(all, 'Checklist'), list = checkAnswers(), BOX = [f.width - 240, f.width - 160, f.width - 70], textW = f.width - 280;
+function checklistPages(all, o) {
+  const f = pageFlow(all, 'Checklist'), list = checkAnswers(trafficNow(), o.inside === false ? [] : insideFloors(), insideFloors()), BOX = [f.width - 240, f.width - 160, f.width - 70], textW = f.width - 280;
   const heads = () => {
     ['Yes', 'No', 'Does not apply'].forEach((h, i) => { f.G.font = pageFont(16, true); f.G.textAlign = 'center'; f.G.textBaseline = 'middle'; f.G.fillStyle = '#4b5563'; f.G.fillText(h, PM + BOX[i] + 12, f.y + 10, i === 2 ? 130 : 70); });
     f.y += 30;
@@ -16149,7 +16332,7 @@ function checklistPages(all) {
       for (const line of why) { say(f.G, line, PM, y - 2, 16, false, '#4b5563'); y += 21; }
       ['yes', 'no', 'na'].forEach((v, i) => {
         const x = PM + BOX[i], top = f.y + 3;
-        const shown = q.value === v && !q.own;
+        const shown = q.value === v && !q.own && !q.inside;
         f.G.strokeStyle = '#111827'; f.G.lineWidth = 1.5; f.G.setLineDash(shown ? [5, 3] : []); f.G.strokeRect(x, top, 24, 24); f.G.setLineDash([]);
         if (shown) f.G.strokeStyle = '#6b7280';
         if (q.value === v) { f.G.lineWidth = 3.5; f.G.beginPath(); f.G.moveTo(x + 4, top + 13); f.G.lineTo(x + 10, top + 19); f.G.lineTo(x + 21, top + 4); f.G.stroke(); }
@@ -16166,11 +16349,18 @@ function checklistPages(all) {
 const DRIVER_AREAS = { building: 'Building', solid: 'Obstacle', loading: 'Load here', dock: 'Loading dock', queue: 'Wait here', driver: 'Drivers stand here', nogo: 'No go', lift: 'Lifting: keep out', peopleonly: 'People only', muster: 'Assembly point', parkheavy: 'Truck parking' };
 const DRIVER_POINTS = { gatein: 'Way in', gateout: 'Way out', gateboth: 'Way in and out', signin: 'Sign in' };
 function driverPages(all, o) {
-  const t = trafficNow(), f = pageFlow(all, 'Driver’s sheet'), G = f.G, info = t.info;
+  const t = trafficNow(), f = pageFlow(all, 'Driver’s sheet'), G = f.G, typed = insideFloors(), drawn = o.inside === false ? [] : insideDrawn();
+  const info = Object.fromEntries(Object.keys(INFO_FIELDS).map(k => [k, wholeInfo(k, t, typed)]));
   const has = (...types) => t.signs.some(s => types.includes(s.type));
   const of = kind => t.areas.filter(a => a.kind === kind);
   const marked = words => `Follow the drawing to “${words}”.`;
-  const names = kind => {
+  // loading and waiting places inside a building are named too: the drawing on this page is of the site
+  const within = kind => drawn.map(d => {
+    const list = fullTraffic(d.s.traffic).areas.filter(a => a.kind === kind).map(a => (a.name || DRIVER_AREAS[kind]) + (a.hours ? ` (${a.hours})` : ''));
+    return list.length ? `Inside ${d.name}: ${list.join('; ')}.` : '';
+  }).filter(Boolean);
+  const names = kind => [outside(kind), ...within(kind)].filter(Boolean).join(' ');
+  const outside = kind => {
     const list = of(kind).filter(a => a.name || a.hours).map(a => (a.name || DRIVER_AREAS[kind]) + (a.hours ? ` (${a.hours})` : ''));
     return list.length ? list.join('; ') + '. See the drawing.' : of(kind).length ? marked(DRIVER_AREAS[kind]) : '';
   };
@@ -16180,7 +16370,7 @@ function driverPages(all, o) {
     ['Wait', names('queue')], ['Load or unload', [names('loading'), names('dock')].filter(Boolean).join(' ')], ['Stand while loading', names('driver')],
     ['Leave', has('gateout') ? marked('Way out') : has('gateboth') ? marked('Way in and out') : '']
   ];
-  const facts = [['Speed limit', info.limit || speedWords(t).map(s => s.replace(/ \(.*\)$/, '')).join(', ')], ['Radio or phone', info.radio || ''], ['Wear', info.ppe || '']];
+  const facts = [['Speed limit', wholeLimit(t, typed, drawn).replace(/ \(\d+ signs?\)/g, '')], ['Radio or phone', info.radio || ''], ['Wear', info.ppe || '']];
   const place = [info.site || info.business || '', info.address || ''].filter(Boolean).join(' · ');
   const rules = (info.drivers || '').trim(), emergency = [(info.emergency || '').trim(), of('muster').length ? 'Assembly point: see the drawing.' : ''].filter(Boolean).join('\n');
 
@@ -16249,7 +16439,7 @@ const PLAN_PAGES = { draw: drawingPages, plan: writtenPages, check: checklistPag
 function composeTraffic(o) {
   const all = [], want = o.pages || { draw: true, plan: true, check: true, driver: true };
   for (const [k, make] of Object.entries(PLAN_PAGES)) if (want[k]) make(all, o);
-  finishPages(all, o.title);
+  finishPages(all, o.title, coverWords(o.inside === false ? insideDrawn() : []));
   const first = all.length ? all[0].canvas : Object.assign(document.createElement('canvas'), { width: 4, height: 3 });
   first.pages = all;
   return first;
