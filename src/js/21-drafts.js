@@ -95,7 +95,10 @@ function snapDraft(id, x, y, r, bypass = false) {
   const it = instById(id),
     t = it && typeOf(it);
   if (!t) return { x, y, r };
-  if (bypass || state.settings.snap === false) return { x: Math.round(x), y: Math.round(y), r };
+  // not partly in a wall (Alt puts it exactly where it is held)
+  const clear = (bx, by) => { if (bypass) return { x: bx, y: by, r }; const [dx, dy] = offWalls([{ it, x: bx, y: by, r }], x - bx, y - by); return { x: bx + dx, y: by + dy, r }; };
+  if ((bypass || state.settings.snap === false) && t.placement === 'wall') return { x: Math.round(x), y: Math.round(y), r };
+  if (bypass || state.settings.snap === false) return clear(Math.round(x), Math.round(y));
   if (t.placement === 'wall') {
     const best = nearestWall(t, x, y, r);
     if (best) return best;
@@ -124,7 +127,7 @@ function snapDraft(id, x, y, r, bypass = false) {
           dy = Math.abs(a - y);
         }
     }
-    return { x: bx, y: by, r };
+    return clear(bx, by);
   }
   return { x, y, r };
 }

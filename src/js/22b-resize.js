@@ -50,20 +50,24 @@ function handleItem() {
   const it = instById(ui.selected);
   return ui.mode === 'arrange' && !ui.preview && !ui.placing && !ui.picking && !ui.bgTool && selection.size <= 1 && canResize(it) ? it : null;
 }
-// The handles sit just outside, so that even a small thing can still be taken hold of and moved
+// The handles sit just outside, so that even a small thing can still be taken hold of and moved. A thing only a few
+// pixels across gets none (they come back on zooming in; its size can be typed), and none is drawn over another thing
 function handlesOf(it) {
   const px = ui.px, ro = getRots(typeOf(it))[it.r], out = 6, x0 = it.x * px - out, y0 = it.y * px - out, x1 = (it.x + ro.w) * px + out, y1 = (it.y + ro.h) * px + out, list = [];
   const inWall = typeOf(it).placement === 'wall', along = turned(it) ? 'y' : 'x';
+  if (Math.max(ro.w, ro.h) * px < 24) return list;
   for (const [hx, hy] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [1, 0], [0, 1], [-1, 0]]) {
     if (inWall && (along === 'x' ? hy : hx)) continue;   // as deep as its wall
     if (!inWall && !hx && x1 - x0 < 48 || !inWall && !hy && y1 - y0 < 48) continue;   // no room beside the corners
-    list.push({ hx, hy, x: hx < 0 ? x0 : hx ? x1 : (x0 + x1) / 2, y: hy < 0 ? y0 : hy ? y1 : (y0 + y1) / 2 });
+    const h = { hx, hy, x: hx < 0 ? x0 : hx ? x1 : (x0 + x1) / 2, y: hy < 0 ? y0 : hy ? y1 : (y0 + y1) / 2 };
+    const under = instanceAt({ x: Math.floor(h.x / px), y: Math.floor(h.y / px) });
+    if (!under || under === it.id) list.push(h);
   }
   return list;
 }
 function handleAt(e) {
   const it = handleItem();
-  if (!it) return null;
+  if (!it || instanceAt(cellAt(e))) return null;   // over a thing's body it is always a move
   const f = cellAtF(e), x = f.x * ui.px, y = f.y * ui.px, reach = e.pointerType === 'touch' ? 16 : 8;
   let best = null;
   for (const h of handlesOf(it)) { const d = Math.max(Math.abs(h.x - x), Math.abs(h.y - y)); if (d <= reach && (!best || d < best.d)) best = { ...h, d }; }
