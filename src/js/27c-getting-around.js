@@ -53,3 +53,4 @@ function wireGettingAround() {
 // whole points for a sharp grid, quarters when far out
 const zoomStep = v => (v < 4 ? Math.round(v * 4) / 4 : Math.round(v));
 wireGettingAround();
+new ResizeObserver(() => { if (state) roomRound(); }).observe($('#canvasWrap'));

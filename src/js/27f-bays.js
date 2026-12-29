@@ -57,16 +57,12 @@ const goBay = ref => !ui.preview && !!bayBoxOf(ref) && lookAt(ref);
 const goUp = () => (bayBox() ? lookAt(null) : backToSite());
 
 /* ---------- the view ---------- */
-// The bay in the middle with some of what is round it. A bay at the edge of the drawing gets room beside it
+// The bay in the middle with some of what is round it
 function fitBay(b) {
-  const w = $('#canvasWrap'), W = w.clientWidth, H = w.clientHeight, { cols, rows } = state.grid;
+  const w = $('#canvasWrap'), W = w.clientWidth, H = w.clientHeight;
   ui.px = Math.max(2, Math.min(mostPx(), 40, fitPx(Math.min(Math.max(200, W - 44) / (b.w * 1.3 + 2), Math.max(200, H - 44) / (b.h * 1.3 + 2)))));
-  const mx = (b.x + b.w / 2) * ui.px, my = (b.y + b.h / 2) * ui.px, room = (half, before) => Math.max(0, Math.ceil(half - before));
-  cv.style.margin = [room(H / 2, my), room(W / 2, cols * ui.px - mx), room(H / 2, rows * ui.px - my), room(W / 2, mx)].map(v => v + 'px').join(' ');
   sizeCanvas();
-  const v = w.getBoundingClientRect(), r = cv.getBoundingClientRect();
-  w.scrollLeft += r.left + mx - (v.left + W / 2);
-  w.scrollTop += r.top + my - (v.top + H / 2);
+  lookTo((b.x + b.w / 2) * ui.px, (b.y + b.h / 2) * ui.px);
 }
 // Fades what is outside the bay. A thing out there whose exclusion zone or room to work reaches in stays clear, zone and all
 function drawVeil() {
@@ -94,7 +90,6 @@ function drawVeil() {
 function renderBayBar() {
   if (ui.focus && !bayBox()) { ui.focus = null; }
   const b = bayBox(), all = baysHere(), sel = $('#bayGo'), show = !!b || (!!site.at && all.length > 0), whole = site.at ? 'All of ' + placeName(areaOnSite(site.at.area)) : 'The whole site';
-  if (!b) cv.style.margin = '';
   $('#canvasWrap').classList.toggle('inbay', !!b);
   $('#bayStep').classList.toggle('hidden', !show);
   sel.replaceChildren(new Option(b ? whole : 'Choose a bay or area', '', false, !b), ...all.map(({ ref, box }) => new Option(box.name, ref.kind + ':' + ref.id, false, !!b && ref.kind === ui.focus.kind && ref.id === ui.focus.id)));

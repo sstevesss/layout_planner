@@ -80,8 +80,9 @@ function flashItems(ids) {
     const it = instById(ids[ids.length - 1]), wrap = $('#canvasWrap');
     if (!it || !it.placed) return;
     const ro = getRots(typeOf(it))[it.r], x = it.x * ui.px, y = it.y * ui.px;
-    if (x < wrap.scrollLeft || y < wrap.scrollTop || x + ro.w * ui.px > wrap.scrollLeft + wrap.clientWidth || y + ro.h * ui.px > wrap.scrollTop + wrap.clientHeight)
-      wrap.scrollTo({ left: Math.max(0, x + ro.w * ui.px / 2 - wrap.clientWidth / 2), top: Math.max(0, y + ro.h * ui.px / 2 - wrap.clientHeight / 2) });
+    const v = wrap.getBoundingClientRect(), r = cv.getBoundingClientRect(), left = v.left - r.left, top = v.top - r.top;   // the part of the floor in view
+    if (x < left || y < top || x + ro.w * ui.px > left + wrap.clientWidth || y + ro.h * ui.px > top + wrap.clientHeight)
+      lookTo(x + ro.w * ui.px / 2, y + ro.h * ui.px / 2);
   }, 0);
 }
 function drawFlash() {

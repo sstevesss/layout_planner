@@ -153,7 +153,7 @@ def several_in_a_row(t):
 
 def click_square(p, x, y):
     """Clicks the middle of a square of the floor with the mouse."""
-    p.evaluate("([x,y])=>{const w=document.querySelector('#canvasWrap');w.scrollTo(x*ui.px-w.clientWidth/2,y*ui.px-w.clientHeight/2);}", [x, y])
+    p.evaluate("([x,y])=>{lookTo(x*ui.px,y*ui.px);}", [x, y])
     box = p.locator("#grid").bounding_box()
     px = p.evaluate("ui.px")
     p.mouse.click(box["x"] + (x + 0.5) * px, box["y"] + (y + 0.5) * px)

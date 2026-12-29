@@ -25,7 +25,7 @@ def getting_around_wheel(t):
     spot = p.evaluate(AT, [60, 40])
     p.mouse.move(*spot)
     p.evaluate("()=>{ui.px=14;sizeCanvas();}")
-    w = p.evaluate("(w=>{w.scrollLeft=300;w.scrollTop=200;const r=w.getBoundingClientRect();return [r.left+r.width*.7,r.top+r.height*.3]})($('#canvasWrap'))")
+    w = p.evaluate("(w=>{lookTo(300+w.clientWidth/2,200+w.clientHeight/2);const r=w.getBoundingClientRect();return [r.left+r.width*.7,r.top+r.height*.3]})($('#canvasWrap'))")
     p.mouse.move(*w)
     was, px = p.evaluate(UNDER, w), p.evaluate("ui.px")
     for k in range(4):
@@ -58,7 +58,7 @@ def getting_around_wheel(t):
     t.same(p.evaluate("[stretching===null,cv.width===Math.round(state.grid.cols*ui.px*devicePixelRatio)]"), [True, True], "and drawn sharp once the wheel rests")
     t.same(p.evaluate("ui.px<=mostPx()&&cv.width<=16000&&cv.width*cv.height<=65e6"), True, "never larger than a browser can draw")
     p.click("#zoomFit")
-    p.evaluate("()=>{ui.px=20;sizeCanvas();$('#canvasWrap').scrollLeft=200;$('#canvasWrap').scrollTop=150;}")
+    p.evaluate("()=>{ui.px=20;sizeCanvas();(w=>lookTo(200+w.clientWidth/2,150+w.clientHeight/2))($('#canvasWrap'));}")
     mid = p.evaluate("(w=>{const r=w.getBoundingClientRect();return [r.left+w.clientWidth/2,r.top+w.clientHeight/2]})($('#canvasWrap'))")
     was = p.evaluate(UNDER, mid)
     p.click("#zoomIn")
@@ -70,11 +70,11 @@ def getting_around_wheel(t):
 @check
 def getting_around_middle_button(t):
     p = floor(t, "60,40")
-    p.evaluate("()=>{ui.px=24;sizeCanvas();$('#canvasWrap').scrollLeft=0;$('#canvasWrap').scrollTop=0;}")
+    p.evaluate("()=>{ui.px=24;sizeCanvas();(w=>lookTo(0+w.clientWidth/2,0+w.clientHeight/2))($('#canvasWrap'));}")
     x, y = p.evaluate(AT, [12, 11])   # on a bench
     kept = p.evaluate("JSON.stringify(serializeProject().instances)")
     for mode in ("arrange", "paint", "measure", "traffic"):
-        p.evaluate("m=>{setMode(m);$('#canvasWrap').scrollLeft=100;$('#canvasWrap').scrollTop=100;}", mode)
+        p.evaluate("m=>{setMode(m);(w=>lookTo(100+w.clientWidth/2,100+w.clientHeight/2))($('#canvasWrap'));}", mode)
         a = p.evaluate(VIEW)
         p.mouse.move(x, y)
         p.mouse.down(button="middle")
@@ -88,7 +88,7 @@ def getting_around_middle_button(t):
     p.evaluate("setMode('arrange')")
     t.same(p.evaluate("JSON.stringify(serializeProject().instances)"), kept, "nothing in the project has changed")
     # half way through a drag, zooming keeps hold of the object
-    p.evaluate("()=>{$('#canvasWrap').scrollLeft=0;$('#canvasWrap').scrollTop=0;}")
+    p.evaluate("()=>{(w=>lookTo(0+w.clientWidth/2,0+w.clientHeight/2))($('#canvasWrap'));}")
     a = p.evaluate(AT, [12, 11])
     p.mouse.move(*a)
     p.mouse.down()
@@ -99,4 +99,42 @@ def getting_around_middle_button(t):
     p.mouse.up()
     got = p.evaluate(SPOTS)[0]
     t.ok(abs(got[0] + 2 - under[0]) <= 1 and abs(got[1] + 1 - under[1]) <= 1, f"zooming while dragging keeps hold: {got} under {under}")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def getting_around_pan_when_all_is_in_view(t):
+    """The owner: zoomed out far enough to see it all, the floor should still move when it is pulled"""
+    p = t.page()
+    p.evaluate("async k=>{closeModals();await loadExample(k);}", "workshop")
+    spot = "()=>{const r=cv.getBoundingClientRect(),v=document.querySelector('#canvasWrap').getBoundingClientRect();return [Math.round(r.left+r.width/2-v.left-v.width/2),Math.round(r.top+r.height/2-v.top-v.height/2)]}"
+    p.evaluate("()=>{goStep(3);fitZoom();}")
+    near = lambda a, b: abs(a[0] - b[0]) <= 2 and abs(a[1] - b[1]) <= 2
+    t.ok(near(p.evaluate(spot), [0, 0]), "it starts in the middle")
+    box = p.locator("#canvasWrap").bounding_box()
+    mid = (box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    for zoomed in (False, True):
+        if zoomed:
+            p.evaluate("()=>{ui.px=4;sizeCanvas();lookTo(state.grid.cols*2,state.grid.rows*2);}")
+        for dx, dy in ((180, 90), (-180, -90)):
+            was = p.evaluate(spot)
+            p.mouse.move(*mid)
+            p.mouse.down(button="middle")
+            p.mouse.move(mid[0] + dx, mid[1] + dy, steps=6)
+            p.mouse.up(button="middle")
+            t.ok(near(p.evaluate(spot), [was[0] + dx, was[1] + dy]), f"it follows the pointer by {dx}, {dy}{' when far out' if zoomed else ''}")
+    # never lost: however far it is pulled some of it is in view, and Fit brings it back
+    p.evaluate("fitZoom()")
+    for _ in range(5):
+        p.mouse.move(*mid)
+        p.mouse.down(button="middle")
+        p.mouse.move(mid[0] + 400, mid[1] + 200, steps=4)
+        p.mouse.up(button="middle")
+    t.ok(p.evaluate("()=>{const r=cv.getBoundingClientRect(),v=document.querySelector('#canvasWrap').getBoundingClientRect();return r.left<v.right-60&&r.top<v.bottom-40}"), "some of the floor stays in view")
+    p.evaluate("fitZoom()")
+    t.ok(near(p.evaluate(spot), [0, 0]), "Fit brings it back to the middle")
+    # the window changing size keeps the same spot in the middle
+    p.set_viewport_size({"width": 1100, "height": 640})
+    p.wait_for_timeout(200)
+    t.ok(near(p.evaluate(spot), [0, 0]), "and it stays there when the window changes")
     t.same(p.errors, [], "no errors")

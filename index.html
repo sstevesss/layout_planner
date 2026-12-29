@@ -152,7 +152,7 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 @container (max-width:640px){#pickBar{flex-wrap:wrap}#pickText{flex:1 0 100%}#pickBar .spacer{display:block;flex:1}}
 @container (max-width:520px){#pickBar{min-height:100px}#toolbar{flex-wrap:wrap;align-content:center;gap:4px 10px;min-height:100px}#selTools{flex:1 1 100%;min-height:40px}#selTools .b{padding:0 6px;min-width:32px}#selTools .name{max-width:90px}#selTools .name:has(+.size){display:none}#selTools:not(.measuring){gap:0}#selTools .size~.b{flex:1 1 27px;min-width:27px;padding:0}#paintBadge{flex:1}#paintBadge:not(.hidden)+#selTools{flex-basis:100%}}
 #paintBadge{font-size:13px;line-height:1.3}#paintBadge:not(.hidden)+#selTools{flex:0}
-#canvasWrap.panning,#canvasWrap.panning canvas{cursor:grabbing!important}#floorRow{flex:1;display:flex;gap:8px;min-height:0;min-width:0}#floorRow>#canvasWrap{min-width:0}
+#canvasWrap.panning,#canvasWrap.panning canvas{cursor:grabbing!important}#floorRow{flex:1;display:flex;gap:8px;min-height:0;min-width:0}#floorRow>#canvasWrap{min-width:0}#canvasWrap.roomy{scrollbar-width:none}
 #shelf{flex:none;width:106px;display:flex;flex-direction:column;gap:6px;min-height:0;padding:8px 6px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}#shelf input{width:100%;min-width:0;padding:5px 7px;font-size:13px}
 #shelfList{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px;scrollbar-width:thin}#shelfList h3{margin:8px 2px 2px;font-size:11.5px;font-weight:650;color:var(--soft)}#shelfList h3:first-child{margin-top:0}
 .shelfitem{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 3px;border:1px solid transparent;border-radius:10px;background:var(--chip);color:var(--ink);font-size:12px;line-height:1.2;text-align:center;cursor:grab;touch-action:pan-y;user-select:none}.shelfitem:hover{border-color:var(--on)}.shelfitem small{color:var(--soft);font-size:11px}.shelfitem canvas,#shelfChip canvas{width:38px;height:38px;background:#faf8f4;border-radius:8px;pointer-events:none}
@@ -3208,8 +3208,9 @@ function flashItems(ids) {
     const it = instById(ids[ids.length - 1]), wrap = $('#canvasWrap');
     if (!it || !it.placed) return;
     const ro = getRots(typeOf(it))[it.r], x = it.x * ui.px, y = it.y * ui.px;
-    if (x < wrap.scrollLeft || y < wrap.scrollTop || x + ro.w * ui.px > wrap.scrollLeft + wrap.clientWidth || y + ro.h * ui.px > wrap.scrollTop + wrap.clientHeight)
-      wrap.scrollTo({ left: Math.max(0, x + ro.w * ui.px / 2 - wrap.clientWidth / 2), top: Math.max(0, y + ro.h * ui.px / 2 - wrap.clientHeight / 2) });
+    const v = wrap.getBoundingClientRect(), r = cv.getBoundingClientRect(), left = v.left - r.left, top = v.top - r.top;   // the part of the floor in view
+    if (x < left || y < top || x + ro.w * ui.px > left + wrap.clientWidth || y + ro.h * ui.px > top + wrap.clientHeight)
+      lookTo(x + ro.w * ui.px / 2, y + ro.h * ui.px / 2);
   }, 0);
 }
 function drawFlash() {
@@ -3667,8 +3668,27 @@ function sizeCanvas() {
   cv.width = Math.round(cols * ui.px * dpr); cv.height = Math.round(rows * ui.px * dpr);
   cv.style.width = cols * ui.px + 'px'; cv.style.height = rows * ui.px + 'px';
   mainG.setTransform(dpr, 0, 0, dpr, 0, 0);
+  roomRound();
   render();
   drawCost = performance.now() - t0;
+}
+// Room round the floor, so it can be moved about however far out the view is. Up to 30% of the view always has floor in it.
+// When the space for it changes, what was in the middle stays there
+let viewRoom = null;
+function roomRound() {
+  const w = $('#canvasWrap'), W = w.clientWidth, H = w.clientHeight;
+  w.classList.toggle('roomy', state.grid.cols * ui.px <= W && state.grid.rows * ui.px <= H);   // no scroll bars when all of it can be seen
+  if (viewRoom && viewRoom.W === W && viewRoom.H === H) return;
+  const was = viewRoom, pad = parseFloat(getComputedStyle(w).paddingLeft) || 0, at = was && was.W ? [w.scrollLeft + was.W / 2 - was.x - pad, w.scrollTop + was.H / 2 - was.y - pad] : [state.grid.cols * ui.px / 2, state.grid.rows * ui.px / 2];
+  viewRoom = { W, H, x: Math.round(W * 0.7), y: Math.round(H * 0.7) };
+  cv.style.margin = `${viewRoom.y}px ${viewRoom.x}px`;
+  lookTo(...at);
+}
+// put this point of the floor, in points from its corner, in the middle of the view
+function lookTo(x, y) {
+  const w = $('#canvasWrap'), v = w.getBoundingClientRect(), r = cv.getBoundingClientRect();
+  w.scrollLeft += r.left + x - (v.left + w.clientWidth / 2);
+  w.scrollTop += r.top + y - (v.top + w.clientHeight / 2);
 }
 // whole points for a sharp grid; on a small screen with a big site, quarters, so the room is used
 const fitPx = v => (v < 4 ? Math.floor(v * 4) / 4 : Math.floor(v));
@@ -3680,6 +3700,7 @@ function fitZoom() {
   const aw = Math.max(200, w.clientWidth - 44), ah = Math.max(200, w.clientHeight - 44);
   ui.px = Math.max(2, Math.min(40, fitPx(Math.min(aw / state.grid.cols, ah / state.grid.rows))));
   sizeCanvas();
+  lookTo(state.grid.cols * ui.px / 2, state.grid.rows * ui.px / 2);
 }
 // how far in: a drawing much larger than this is more than some browsers can hold
 function mostPx() {
@@ -15826,6 +15847,7 @@ function wireGettingAround() {
 // whole points for a sharp grid, quarters when far out
 const zoomStep = v => (v < 4 ? Math.round(v * 4) / 4 : Math.round(v));
 wireGettingAround();
+new ResizeObserver(() => { if (state) roomRound(); }).observe($('#canvasWrap'));
 /* ===================== THE LIST BESIDE THE FLOOR =====================
    Always in sight while laying out. Drag a thing onto the floor and it is there, where it was let go. A click picks it up
    instead, and the next click on the floor puts it down. Enter puts it in a free spot, ready for the arrow keys.
@@ -16266,16 +16288,12 @@ const goBay = ref => !ui.preview && !!bayBoxOf(ref) && lookAt(ref);
 const goUp = () => (bayBox() ? lookAt(null) : backToSite());
 
 /* ---------- the view ---------- */
-// The bay in the middle with some of what is round it. A bay at the edge of the drawing gets room beside it
+// The bay in the middle with some of what is round it
 function fitBay(b) {
-  const w = $('#canvasWrap'), W = w.clientWidth, H = w.clientHeight, { cols, rows } = state.grid;
+  const w = $('#canvasWrap'), W = w.clientWidth, H = w.clientHeight;
   ui.px = Math.max(2, Math.min(mostPx(), 40, fitPx(Math.min(Math.max(200, W - 44) / (b.w * 1.3 + 2), Math.max(200, H - 44) / (b.h * 1.3 + 2)))));
-  const mx = (b.x + b.w / 2) * ui.px, my = (b.y + b.h / 2) * ui.px, room = (half, before) => Math.max(0, Math.ceil(half - before));
-  cv.style.margin = [room(H / 2, my), room(W / 2, cols * ui.px - mx), room(H / 2, rows * ui.px - my), room(W / 2, mx)].map(v => v + 'px').join(' ');
   sizeCanvas();
-  const v = w.getBoundingClientRect(), r = cv.getBoundingClientRect();
-  w.scrollLeft += r.left + mx - (v.left + W / 2);
-  w.scrollTop += r.top + my - (v.top + H / 2);
+  lookTo((b.x + b.w / 2) * ui.px, (b.y + b.h / 2) * ui.px);
 }
 // Fades what is outside the bay. A thing out there whose exclusion zone or room to work reaches in stays clear, zone and all
 function drawVeil() {
@@ -16303,7 +16321,6 @@ function drawVeil() {
 function renderBayBar() {
   if (ui.focus && !bayBox()) { ui.focus = null; }
   const b = bayBox(), all = baysHere(), sel = $('#bayGo'), show = !!b || (!!site.at && all.length > 0), whole = site.at ? 'All of ' + placeName(areaOnSite(site.at.area)) : 'The whole site';
-  if (!b) cv.style.margin = '';
   $('#canvasWrap').classList.toggle('inbay', !!b);
   $('#bayStep').classList.toggle('hidden', !show);
   sel.replaceChildren(new Option(b ? whole : 'Choose a bay or area', '', false, !b), ...all.map(({ ref, box }) => new Option(box.name, ref.kind + ':' + ref.id, false, !!b && ref.kind === ui.focus.kind && ref.id === ui.focus.id)));

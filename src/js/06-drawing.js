@@ -30,8 +30,27 @@ function sizeCanvas() {
   cv.width = Math.round(cols * ui.px * dpr); cv.height = Math.round(rows * ui.px * dpr);
   cv.style.width = cols * ui.px + 'px'; cv.style.height = rows * ui.px + 'px';
   mainG.setTransform(dpr, 0, 0, dpr, 0, 0);
+  roomRound();
   render();
   drawCost = performance.now() - t0;
+}
+// Room round the floor, so it can be moved about however far out the view is. Up to 30% of the view always has floor in it.
+// When the space for it changes, what was in the middle stays there
+let viewRoom = null;
+function roomRound() {
+  const w = $('#canvasWrap'), W = w.clientWidth, H = w.clientHeight;
+  w.classList.toggle('roomy', state.grid.cols * ui.px <= W && state.grid.rows * ui.px <= H);   // no scroll bars when all of it can be seen
+  if (viewRoom && viewRoom.W === W && viewRoom.H === H) return;
+  const was = viewRoom, pad = parseFloat(getComputedStyle(w).paddingLeft) || 0, at = was && was.W ? [w.scrollLeft + was.W / 2 - was.x - pad, w.scrollTop + was.H / 2 - was.y - pad] : [state.grid.cols * ui.px / 2, state.grid.rows * ui.px / 2];
+  viewRoom = { W, H, x: Math.round(W * 0.7), y: Math.round(H * 0.7) };
+  cv.style.margin = `${viewRoom.y}px ${viewRoom.x}px`;
+  lookTo(...at);
+}
+// put this point of the floor, in points from its corner, in the middle of the view
+function lookTo(x, y) {
+  const w = $('#canvasWrap'), v = w.getBoundingClientRect(), r = cv.getBoundingClientRect();
+  w.scrollLeft += r.left + x - (v.left + w.clientWidth / 2);
+  w.scrollTop += r.top + y - (v.top + w.clientHeight / 2);
 }
 // whole points for a sharp grid; on a small screen with a big site, quarters, so the room is used
 const fitPx = v => (v < 4 ? Math.floor(v * 4) / 4 : Math.floor(v));
@@ -43,6 +62,7 @@ function fitZoom() {
   const aw = Math.max(200, w.clientWidth - 44), ah = Math.max(200, w.clientHeight - 44);
   ui.px = Math.max(2, Math.min(40, fitPx(Math.min(aw / state.grid.cols, ah / state.grid.rows))));
   sizeCanvas();
+  lookTo(state.grid.cols * ui.px / 2, state.grid.rows * ui.px / 2);
 }
 // how far in: a drawing much larger than this is more than some browsers can hold
 function mostPx() {
