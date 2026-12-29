@@ -87,17 +87,25 @@ function drawVeil() {
 }
 
 /* ---------- the trail's last step, and what it says ---------- */
+// on the new screen the site has a trail too, once there is somewhere to go
+const siteTrail = () => ns.on && !site.at && (baysHere().length > 0 || trafficNow().areas.some(goesIn));
+const trailKey = () => JSON.stringify([siteTrail(), ui.focus, baysHere().map(b => [b.ref.id, b.box.name]), siteState().traffic?.areas.filter(goesIn).map(a => [a.id, placeName(a)])]);
+let trailWas = '';
+// an area drawn, named or taken away changes what the trail offers
+function trailAgain() { const k = trailKey(); if (k !== trailWas) { trailWas = k; renderPlaceBar(); } }
 function renderBayBar() {
   if (ui.focus && !bayBox()) { ui.focus = null; }
-  const b = bayBox(), all = baysHere(), sel = $('#bayGo'), show = !!b || (!!site.at && all.length > 0), whole = site.at ? 'All of ' + placeName(areaOnSite(site.at.area)) : 'The whole site';
+  const b = bayBox(), all = baysHere(), sel = $('#bayGo'), show = !!b || siteTrail() || (!!site.at && all.length > 0), places = site.at ? [] : trafficNow().areas.filter(goesIn), whole = site.at ? 'All of ' + placeName(areaOnSite(site.at.area)) : 'The whole site';
   $('#canvasWrap').classList.toggle('inbay', !!b);
   $('#bayStep').classList.toggle('hidden', !show);
-  sel.replaceChildren(new Option(b ? whole : 'Choose a bay or area', '', false, !b), ...all.map(({ ref, box }) => new Option(box.name, ref.kind + ':' + ref.id, false, !!b && ref.kind === ui.focus.kind && ref.id === ui.focus.id)));
+  $('#placeBar').classList.toggle('three', show && !!site.at);
+  sel.replaceChildren(new Option(b ? whole : places.length ? 'Go to a building or area' : 'Choose a bay or area', '', false, !b), ...places.map(a => new Option(placeName(a), 'place:' + a.id)), ...all.map(({ ref, box }) => new Option(box.name, ref.kind + ':' + ref.id, false, !!b && ref.kind === ui.focus.kind && ref.id === ui.focus.id)));
   sel.classList.toggle('empty', !b);
   bayStatus();
 }
 // "2 to look at here, 1 elsewhere": the button above counts the whole floor
 function bayStatus() {
+  if (ns.on) trailAgain();
   const el = $('#bayNote'), b = !ui.preview && bayBox();
   if (!b) { el.textContent = ''; return; }
   const on = cells => (cells || []).some(([x, y]) => inArea(b, x, y));
@@ -113,6 +121,7 @@ function keepInBay(P) {
 function wireBays() {
   $('#bayGo').onchange = e => {
     const [kind, id] = e.target.value.split(/:(.*)/s);
+    if (kind === 'place') { ui.focus = null; if (!openPlace(id)) renderBayBar(); return; }
     if (kind ? !goBay({ kind, id }) : !lookAt(null)) renderBayBar();
     $('#bayGo').focus();
   };

@@ -332,7 +332,7 @@ body.new-screen{display:grid;overflow:hidden;height:100vh;height:100dvh;grid-tem
 .new-screen .brand,.new-screen header.tight .brand{flex:0 1 210px;width:auto;min-width:96px}.new-screen .tools{flex:none;margin-left:0}.new-screen #viewSeg{order:0;margin-left:auto}
 .new-screen header .dd{max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px)}
 /* room for three steps: Site, a building, a bay */
-.new-screen #placeBar{flex:1 1 0;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0;border:0;background:none}.new-screen #storeyBits{flex:none;margin-left:0}.new-screen #trail{flex:none}.new-screen #placeBar select{max-width:150px}.new-screen #bayNote{flex:none;white-space:nowrap}.new-screen #storeyBits .btn{padding-inline:7px}
+.new-screen #placeBar{flex:1 1 0;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0;border:0;background:none}.new-screen #storeyBits{flex:none;margin-left:0}.new-screen #trail{flex:none}.new-screen #placeBar select{max-width:150px}.new-screen #placeBar #bayGo{max-width:230px}.new-screen #bayNote{flex:none;white-space:nowrap}.new-screen #storeyBits .btn{padding-inline:7px}
 .new-screen header:has(#placeBar:not(.hidden)) .brand{flex-basis:130px}
 /* messages are said here, never over the floor */
 .new-screen #toast{left:auto!important;right:12px;top:4px;bottom:auto!important;max-width:min(560px,calc(100vw - 24px))!important;max-height:44px;overflow:auto;z-index:60}
@@ -353,7 +353,7 @@ body.new-screen{display:grid;overflow:hidden;height:100vh;height:100dvh;grid-tem
 /* not enough room for the trail beside the rest: a row of its own */
 @media screen and (max-width:1180px) and (min-width:761px){.new-screen header:has(#placeBar:not(.hidden)){flex-wrap:wrap;padding-block:7px 6px}.new-screen header #placeBar{order:3;flex:1 0 100%}body.new-screen:has(#placeBar:not(.hidden)){grid-template-rows:auto auto minmax(0,1fr) 60px}}
 /* three steps, the last one a bay, sooner */
-@media screen and (max-width:1440px) and (min-width:761px){.new-screen header:has(#bayStep:not(.hidden)){flex-wrap:wrap;padding-block:7px 6px}.new-screen header:has(#bayStep:not(.hidden)) #placeBar{order:3;flex:1 0 100%}body.new-screen:has(#bayStep:not(.hidden)){grid-template-rows:auto auto minmax(0,1fr) 60px}}
+@media screen and (max-width:1440px) and (min-width:761px){.new-screen header:has(#placeBar.three){flex-wrap:wrap;padding-block:7px 6px}.new-screen header:has(#placeBar.three) #placeBar{order:3;flex:1 0 100%}body.new-screen:has(#placeBar.three){grid-template-rows:auto auto minmax(0,1fr) 60px}}
 @media screen and (max-height:740px) and (min-width:761px){.new-screen #strip{gap:1px;padding:5px 6px}.new-screen #strip .tool,.new-screen #trafficTools button{padding:4px 2px;font-size:12px;gap:1px}.new-screen #strip .tool .ic,.new-screen #trafficTools .ic{width:21px;height:21px}}
 @media screen and (min-width:761px){
 .new-screen #shelf{width:248px;flex-direction:column;align-items:stretch;gap:0;padding:0}.new-screen #shelf .phead{padding:10px 8px 6px 14px;font-size:15px}.new-screen #shelf #shelfFind{width:auto;flex:none;margin:0 12px 6px;padding:7px 10px;font-size:14px}

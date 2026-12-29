@@ -517,12 +517,14 @@ Going into a building or a bay changes what is on the screen, **never what is tr
 - [x] b1. The trail in today's screen: Site > Shed, with the other buildings in a list to go straight to. Up a step by Esc, a click of the wheel, the Site button or a double-click outside the walls
 - [x] b2. Bays and areas as views of the floor they are on (`27f-bays.js`): double-click one or pick it from the trail. The view moves to it and the rest fades, but a machine outside that reaches in stays clear with its zone. The trail says "1 to look at here, 2 elsewhere". New things given a spot by themselves land in the bay. Works for areas on the traffic plan and those painted in the layout. An open bay that an earlier version gave a floor of its own still opens that way if anything is on it, so nothing is lost; an empty one is a view
 - [ ] Bring the things on such an old floor across to the site, once positions are true metres and it can be done exactly
-- [ ] b3. The trail shown on the site too, with a Find box when there are more than eight buildings
+- [x] b3. On the new screen the site has a trail too, to go to any building or area. [ ] A Find box when there are more than eight
 - [x] The check `search cancel` no longer depends on how fast the computer is, nor do four others like it
 - [x] The workshop in the example site is a real building that can be gone into, and so is the store shed
 - [ ] The site's written plan and print do not cover what is inside buildings (cranes, bays, doors). They should, or say so
 - [x] The floor can be pulled about at any zoom, even when all of it is in view (the owner)
-- [ ] c. The frame: tool strip, list, bar along the bottom, no panels over the floor
+- [x] c. The frame, behind "Try the new screen" in the menu (`28-new-screen.js`, kept in `layout-planner-screen-v1`). It moves the existing parts and puts them back; it does not copy them. The floor's share of a 1366 x 768 window goes from 40% to 65%, or 80% with the list shut
+- [ ] c2. Left over from the frame: the lessons still switch to the old screen; some help wording still names steps; a Note tool (nothing in the app holds a loose note yet); messages cover part of the top bar for a moment; printing from the new screen has no check of its own
+- [ ] c3. For the owner: on the new screen Safety is a button with an amber dot in the strip, not words always in view. Is that present enough?
 - [x] d1. Handling: dragging never resizes, flush to walls, copies take the nearest free spot in the same room
 - [ ] d2. Rooms as one thing, once walls are lines. Turn, Copy and Take away beside the thing, in the new frame
 - [ ] e. True measurements and walls as lines, with old projects brought across. The groundwork is in (24-30 December 2026): marks and lettering follow the zoom, not the size of a square; `02b-walls.js` reads painted walls as lines and paints exactly the same squares back; `02c-true-size.js` has true boxes and gaps. Nothing uses the last two yet. The rest in steps, each fit to release:

@@ -82,6 +82,7 @@ function goFloor(at) {
   loadState(s, { fit: true, going: true });
   ui.wantView = view;
   goSaved();
+  if (ns.on && ns.side === 'step') closeSide();   // the floor just gone to is what matters, not the panel of the one before
   return true;
 }
 // The first time a place is opened it gets an empty floor the size it is on the site. A building has walls all round
@@ -132,7 +133,8 @@ function goToStep(step) {
 /* ---------- the way back ---------- */
 function renderPlaceBar() {
   const a = site.at && areaOnSite(site.at.area), el = $('#placeBar');
-  el.classList.toggle('hidden', !a && !bayBox());
+  el.classList.toggle('hidden', !a && !bayBox() && !siteTrail());
+  $('#placeBack').disabled = !a && !bayBox();
   $('#placeWhere').classList.toggle('hidden', !a);
   $('#placeGo').classList.toggle('hidden', !a);
   $('#placeBack + .ic').classList.toggle('hidden', !a);

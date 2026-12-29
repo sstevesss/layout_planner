@@ -271,7 +271,7 @@ def new_screen_traffic(t):
     p.evaluate("()=>showBuilding(state.traffic.areas.find(a=>a.kind==='building').id)")
     p.wait_for_timeout(60)
     p.click("#btnDetails")
-    t.ok(p.is_visible("#tpOpen") and p.input_value("#tpArea_name") == "Store shed", "Details has its name and the way in")
+    t.ok(p.is_visible("#tpOpen") and p.input_value("#tpArea_name") == "Workshop", "Details has its name and the way in")
     p.click("#sideClose")
     p.click("#trafficTools [data-tool=sign]")
     t.same([p.evaluate("ui.traffic.tool"), p.is_visible("#tpSignType")], ["sign", True], "a tool brings the kinds to choose from")
@@ -341,3 +341,29 @@ def new_screen_names_and_contrast(t):
             t.same(p.evaluate(CONTRAST, "#strip,header,main")["bad"], [], f"{look}, {name}: contrast")
     p = new(t, 390, 844)
     t.same(p.evaluate(SIDEWAYS, "header"), [], "phone: nothing off the side of the top bar")
+
+
+@check
+def new_screen_trail_on_the_site(t):
+    """From the site the trail goes to any building or area, and follows what is drawn"""
+    p = new(t)
+    p.evaluate("()=>{chooseScreen(true);loadState(exampleSite(),{fit:true});goTraffic(2);}")
+    names = "[...document.querySelector('#bayGo').options].map(o=>o.text)"
+    got = p.evaluate(names)
+    t.ok(p.is_visible("#bayGo") and got[0] == "Go to a building or area" and "Workshop" in got and "Goods in and out" in got, "the buildings and areas are in the trail")
+    t.ok(p.is_disabled("#placeBack"), "there is nowhere further up")
+    p.evaluate("()=>openSide('t2')")
+    p.select_option("#bayGo", label="Workshop")
+    p.evaluate("endZoom()")
+    t.same(p.evaluate("[placeName(areaOnSite(site.at.area)),ns.side]"), ["Workshop", None], "straight in, with the panel out of the way")
+    p.evaluate("()=>{backToSite();endZoom();}")
+    p.select_option("#bayGo", label="Goods in and out")
+    p.evaluate("endZoom()")
+    t.same(p.evaluate("[!!ui.focus,site.at]"), [True, None], "an area is looked at closer")
+    p.click("#placeBack")
+    t.same(p.evaluate("ui.focus"), None, "and Site comes back out")
+    p.evaluate("()=>{endZoom();trafficEdit().areas.find(a=>a.name==='Store shed').name='Paint shed';trafficChanged();}")
+    p.wait_for_function("[...document.querySelector('#bayGo').options].some(o=>o.text==='Paint shed')")
+    p.evaluate("()=>{endZoom();chooseScreen(false);renderPlaceBar();}")
+    t.ok(not p.is_visible("#placeBar"), "the old screen's site has no trail, as before")
+    t.same(p.errors, [], "no errors")
