@@ -93,3 +93,42 @@ function wallProps(seed, rounds) {
   }
   return { bad, did };
 }
+/* True sizes: against a plain search over fine points, and against the squares the app uses now */
+function trueSizeProps(seed, rounds) {
+  let s = seed;
+  const rnd = () => { s = Math.imul(s ^ s >>> 15, 2246822519) + 0x9E3779B9 | 0; return ((s ^ s >>> 13) >>> 0) / 4294967296; }, int = (a, b) => a + Math.floor(rnd() * (b - a + 1)), pick = l => l[int(0, l.length - 1)];
+  const bad = [], did = { typed: 0, drawn: 0, gaps: 0, overlaps: 0 }, fail = (w, m) => { if (bad.length < 8) bad.push(w + ': ' + JSON.stringify(m).slice(0, 600)); };
+  const key = l => l.map(c => c.join()).sort().join(' ');
+  const rect = (w, h) => Array.from({ length: w * h }, (_, k) => [k % w, Math.floor(k / w)]);
+  for (let n = 0; n < rounds; n++) {
+    const cs = pick([1, 0.5, 0.25, 0.1]);
+    const make = () => {
+      if (rnd() < 0.6) { const w = int(5, 600) / 100, d = int(5, 300) / 100; return { cells: rect(cellsUp(w, cs), cellsUp(d, cs)), access: [], size: { w, d } }; }
+      return { cells: rect(int(2, 6), int(2, 5)).filter(([x, y]) => !(x > 0 && y > 0) || rnd() < 0.4), access: [] };
+    };
+    const a = make(), b = make(), ia = { x: int(0, 12), y: int(0, 12), r: int(0, 3) }, ib = { x: int(0, 12), y: int(0, 12), r: int(0, 3) };
+    for (const [t, i] of [[a, ia], [b, ib]]) {
+      did[t.size ? 'typed' : 'drawn']++;
+      const boxes = trueBoxes(t, i, cs), now = core.buildRots(t.cells, [], true, [[0, -1]], [], [])[i.r].cells.map(([x, y]) => [x + i.x, y + i.y]);
+      if (key(squaresUnder(boxes, cs)) !== key(now)) fail('takes other squares than now', { cs, size: t.size, i });
+      const z = trueSize(t, cs), turn = i.r % 2, W = Math.max(...boxes.map(q => q.x1)) - Math.min(...boxes.map(q => q.x0)), H = Math.max(...boxes.map(q => q.y1)) - Math.min(...boxes.map(q => q.y0));
+      if (Math.abs(W - (turn ? z.d : z.w)) > 1e-9 || Math.abs(H - (turn ? z.w : z.d)) > 1e-9) fail('another size', { cs, z, W, H });
+    }
+    const A = trueBoxes(a, ia, cs), B = trueBoxes(b, ib, cs), g = thingGap(a, ia, b, ib, cs), h = thingGap(b, ib, a, ia, cs), over = boxesOverlap(A, B);
+    did.gaps++; if (over) did.overlaps++;
+    if (![g.gap, ...g.from, ...g.to].every(Number.isFinite)) fail('not a number', g);
+    if (Math.abs(g.gap - h.gap) > 1e-9) fail('another gap the other way round', { g, h });
+    if (over !== g.gap < -1e-6) fail('overlap and gap disagree', { g, over });
+    if (g.gap > 0 && Math.abs(Math.hypot(g.to[0] - g.from[0], g.to[1] - g.from[1]) - g.gap) > 1e-9) fail('the line is not as long as the gap', g);
+    if (g.gap >= 0) {   // no pair of points on the edges is nearer
+      const edge = b => { const p = []; for (let k = 0; k <= 12; k++) { const x = b.x0 + (b.x1 - b.x0) * k / 12, y = b.y0 + (b.y1 - b.y0) * k / 12; p.push([x, b.y0], [x, b.y1], [b.x0, y], [b.x1, y]); } return p; };
+      let least = Infinity;
+      for (const p of A.flatMap(edge)) for (const q of B.flatMap(edge)) least = Math.min(least, Math.hypot(p[0] - q[0], p[1] - q[1]));
+      if (least < g.gap - 1e-9 || least > g.gap + 1) fail('something is nearer', { least, g });
+    }
+    // what the squares keep apart is never on top of each other in truth
+    const sq = new Set(squaresUnder(A, cs).map(String));
+    if (over && !squaresUnder(B, cs).some(q => sq.has(String(q)))) fail('overlap that the squares did not have', { a, ia, b, ib, cs });
+  }
+  return { bad, did };
+}
