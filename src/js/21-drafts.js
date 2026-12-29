@@ -53,13 +53,8 @@ function focusItem(id) {
     if ($('#stage').offsetParent) $('#stage').scrollIntoView({ block: 'nearest' });
     else toast(`${nameOf(it)} is under Put aside, on step 3 (Current layout).`);
   } else {
-    const r = getRots(typeOf(it))[it.r],
-      wrap = $('#canvasWrap');
-    wrap.scrollTo({
-      left: Math.max(0, (it.x + r.w / 2) * ui.px - wrap.clientWidth / 2),
-      top: Math.max(0, (it.y + r.h / 2) * ui.px - wrap.clientHeight / 2),
-      behavior: 'smooth',
-    });
+    const r = getRots(typeOf(it))[it.r];
+    showSpot((it.x + r.w / 2) * ui.px, (it.y + r.h / 2) * ui.px);
   }
   updateSelTools();
   render();
@@ -415,9 +410,9 @@ function openReview() {
 function pointAt(cells) {
   ui.pointed = cells?.length ? cells : null;
   render();
-  const c = ui.pointed?.[0], wrap = $('#canvasWrap');
+  const c = ui.pointed?.[0];
   // bring them into view on a floor bigger than the window
-  if (c) wrap.scrollTo({ left: Math.max(0, c[0] * ui.px - wrap.clientWidth / 2), top: Math.max(0, c[1] * ui.px - wrap.clientHeight / 2) });
+  if (c) showSpot((c[0] + 0.5) * ui.px, (c[1] + 0.5) * ui.px);
 }
 function drawPointed() {
   if (!ui.pointed || ui.preview) return;

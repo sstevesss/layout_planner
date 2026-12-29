@@ -26,6 +26,14 @@ EXAMPLES = ["workshop", "yard", "storage"]
 
 
 @check
+def built_page_has_each_name_once(t):
+    """All of src/js shares one scope: a second function of the same name silently takes the place of the first"""
+    names = re.findall(r"^(?:async )?(?:function\*?|const|let|class) (\w+)", "\n".join(f.read_text(encoding="utf-8") for f in sorted((ROOT / "src/js").glob("*.js"))), re.M)
+    t.ok(len(names) > 500, "the names are found")
+    t.same(sorted({n for n in names if names.count(n) > 1}), [], "names used twice")
+
+
+@check
 def built_page_matches_source(t):
     t.same((ROOT / "index.html").read_bytes().decode("utf-8"), builder.build(), "index.html is a fresh build of src/")
 

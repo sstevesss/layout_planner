@@ -138,3 +138,19 @@ def getting_around_pan_when_all_is_in_view(t):
     p.wait_for_timeout(200)
     t.ok(near(p.evaluate(spot), [0, 0]), "and it stays there when the window changes")
     t.same(p.errors, [], "no errors")
+
+
+@check
+def getting_shown_a_spot(t):
+    """Being shown a problem or a thing brings it into view, and leaves the floor still when it can be seen already"""
+    p = t.page()
+    p.evaluate("()=>{const s=blankState();s.grid=makeRectArea(60,40,0.5,1,true);showState(s,true);goStep(3);fitZoom();}")
+    where = "([x,y])=>{const v=$('#canvasWrap').getBoundingClientRect(),r=cv.getBoundingClientRect();return [r.left+(x+.5)*ui.px-v.left,r.top+(y+.5)*ui.px-v.top,v.width,v.height]}"
+    was = p.evaluate(where, [0, 0])
+    p.evaluate("()=>pointAt([[30,20]])")
+    t.same(p.evaluate(where, [0, 0]), was, "in view already: nothing moves")
+    p.evaluate("()=>{zoomAt(40);lookTo(0,0);}")
+    for c in ([100, 60], [5, 70], [110, 4]):
+        p.evaluate("c=>pointAt([c])", c)
+        x, y, w, h = p.evaluate(where, c)
+        t.ok(abs(x - w / 2) < 12 and abs(y - h / 2) < 12, f"{c} is brought to the middle: {x:.0f},{y:.0f} of {w:.0f},{h:.0f}")

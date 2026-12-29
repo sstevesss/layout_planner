@@ -158,4 +158,4 @@ function renderPlaceSwitches() {
 }
 function wirePlaces() {
   $('#btnDrawBuilding').onclick = () => { goTraffic(3); ui.traffic.area = 'building'; setTool('area'); };
-  wireBays(); $('#placeBack').onclick = () => (site.at ? backToSite() : lookAt(null)); $('#placeGo').onchange = e => { if (hopTo(e.target.value)) $('#placeGo').focus(); }; wireStoreys(); wireDoors(); wireBuildings(); }
+  wireBays(); $('#placeBack').onclick = () => (site.at ? backToSite() : lookCloser(null)); $('#placeGo').onchange = e => { if (hopTo(e.target.value)) $('#placeGo').focus(); }; wireStoreys(); wireDoors(); wireBuildings(); }

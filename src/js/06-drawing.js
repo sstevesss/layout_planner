@@ -113,13 +113,23 @@ function sizeCanvas() {
 // When the space for it changes, what was in the middle stays there
 let viewRoom = null;
 function roomRound() {
-  const w = $('#canvasWrap'), W = w.clientWidth, H = w.clientHeight;
+  const w = $('#canvasWrap'), W = w.clientWidth, H = w.clientHeight, v = w.getBoundingClientRect(), was = viewRoom;
   w.classList.toggle('roomy', state.grid.cols * ui.px <= W && state.grid.rows * ui.px <= H);   // no scroll bars when all of it can be seen
-  if (viewRoom && viewRoom.W === W && viewRoom.H === H) return;
-  const was = viewRoom, pad = parseFloat(getComputedStyle(w).paddingLeft) || 0, at = was && was.W ? [w.scrollLeft + was.W / 2 - was.x - pad, w.scrollTop + was.H / 2 - was.y - pad] : [state.grid.cols * ui.px / 2, state.grid.rows * ui.px / 2];
-  viewRoom = { W, H, x: Math.round(W * 0.7), y: Math.round(H * 0.7) };
+  if (was && was.W === W && was.H === H) { was.left = v.left; was.top = v.top; return; }
+  const pad = (parseFloat(getComputedStyle(w).paddingLeft) || 0) + w.clientLeft, sx = w.scrollLeft, sy = w.scrollTop;
+  viewRoom = { W, H, x: Math.round(W * 0.7), y: Math.round(H * 0.7), left: v.left, top: v.top };
   cv.style.margin = `${viewRoom.y}px ${viewRoom.x}px`;
-  lookTo(...at);
+  if (was && was.W && Math.abs(was.W - W) < 24 && Math.abs(was.H - H) < 24) {   // a bar a little taller than the last one: the floor stays where it was
+    const r = cv.getBoundingClientRect();
+    w.scrollLeft += r.left - (was.left + pad + was.x - sx);
+    w.scrollTop += r.top - (was.top + pad + was.y - sy);
+  } else if (was && was.W) lookTo(sx + was.W / 2 - was.x - pad, sy + was.H / 2 - was.y - pad);
+  else lookTo(state.grid.cols * ui.px / 2, state.grid.rows * ui.px / 2);
+}
+// brings a spot on the floor, in points from its corner, into view. The floor stays still when it can be seen already
+function showSpot(x, y) {
+  const v = $('#canvasWrap').getBoundingClientRect(), r = cv.getBoundingClientRect(), X = r.left + x, Y = r.top + y;
+  if (X < v.left + 40 || Y < v.top + 40 || X > v.right - 40 || Y > v.bottom - 40) lookTo(x, y);
 }
 // put this point of the floor, in points from its corner, in the middle of the view
 function lookTo(x, y) {

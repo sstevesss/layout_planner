@@ -4286,13 +4286,23 @@ function sizeCanvas() {
 // When the space for it changes, what was in the middle stays there
 let viewRoom = null;
 function roomRound() {
-  const w = $('#canvasWrap'), W = w.clientWidth, H = w.clientHeight;
+  const w = $('#canvasWrap'), W = w.clientWidth, H = w.clientHeight, v = w.getBoundingClientRect(), was = viewRoom;
   w.classList.toggle('roomy', state.grid.cols * ui.px <= W && state.grid.rows * ui.px <= H);   // no scroll bars when all of it can be seen
-  if (viewRoom && viewRoom.W === W && viewRoom.H === H) return;
-  const was = viewRoom, pad = parseFloat(getComputedStyle(w).paddingLeft) || 0, at = was && was.W ? [w.scrollLeft + was.W / 2 - was.x - pad, w.scrollTop + was.H / 2 - was.y - pad] : [state.grid.cols * ui.px / 2, state.grid.rows * ui.px / 2];
-  viewRoom = { W, H, x: Math.round(W * 0.7), y: Math.round(H * 0.7) };
+  if (was && was.W === W && was.H === H) { was.left = v.left; was.top = v.top; return; }
+  const pad = (parseFloat(getComputedStyle(w).paddingLeft) || 0) + w.clientLeft, sx = w.scrollLeft, sy = w.scrollTop;
+  viewRoom = { W, H, x: Math.round(W * 0.7), y: Math.round(H * 0.7), left: v.left, top: v.top };
   cv.style.margin = `${viewRoom.y}px ${viewRoom.x}px`;
-  lookTo(...at);
+  if (was && was.W && Math.abs(was.W - W) < 24 && Math.abs(was.H - H) < 24) {   // a bar a little taller than the last one: the floor stays where it was
+    const r = cv.getBoundingClientRect();
+    w.scrollLeft += r.left - (was.left + pad + was.x - sx);
+    w.scrollTop += r.top - (was.top + pad + was.y - sy);
+  } else if (was && was.W) lookTo(sx + was.W / 2 - was.x - pad, sy + was.H / 2 - was.y - pad);
+  else lookTo(state.grid.cols * ui.px / 2, state.grid.rows * ui.px / 2);
+}
+// brings a spot on the floor, in points from its corner, into view. The floor stays still when it can be seen already
+function showSpot(x, y) {
+  const v = $('#canvasWrap').getBoundingClientRect(), r = cv.getBoundingClientRect(), X = r.left + x, Y = r.top + y;
+  if (X < v.left + 40 || Y < v.top + 40 || X > v.right - 40 || Y > v.bottom - 40) lookTo(x, y);
 }
 // put this point of the floor, in points from its corner, in the middle of the view
 function lookTo(x, y) {
@@ -10681,13 +10691,8 @@ function focusItem(id) {
     if ($('#stage').offsetParent) $('#stage').scrollIntoView({ block: 'nearest' });
     else toast(`${nameOf(it)} is under Put aside, on step 3 (Current layout).`);
   } else {
-    const r = getRots(typeOf(it))[it.r],
-      wrap = $('#canvasWrap');
-    wrap.scrollTo({
-      left: Math.max(0, (it.x + r.w / 2) * ui.px - wrap.clientWidth / 2),
-      top: Math.max(0, (it.y + r.h / 2) * ui.px - wrap.clientHeight / 2),
-      behavior: 'smooth',
-    });
+    const r = getRots(typeOf(it))[it.r];
+    showSpot((it.x + r.w / 2) * ui.px, (it.y + r.h / 2) * ui.px);
   }
   updateSelTools();
   render();
@@ -11043,9 +11048,9 @@ function openReview() {
 function pointAt(cells) {
   ui.pointed = cells?.length ? cells : null;
   render();
-  const c = ui.pointed?.[0], wrap = $('#canvasWrap');
+  const c = ui.pointed?.[0];
   // bring them into view on a floor bigger than the window
-  if (c) wrap.scrollTo({ left: Math.max(0, c[0] * ui.px - wrap.clientWidth / 2), top: Math.max(0, c[1] * ui.px - wrap.clientHeight / 2) });
+  if (c) showSpot((c[0] + 0.5) * ui.px, (c[1] + 0.5) * ui.px);
 }
 function drawPointed() {
   if (!ui.pointed || ui.preview) return;
@@ -12061,7 +12066,7 @@ function renderPlaceSwitches() {
 }
 function wirePlaces() {
   $('#btnDrawBuilding').onclick = () => { goTraffic(3); ui.traffic.area = 'building'; setTool('area'); };
-  wireBays(); $('#placeBack').onclick = () => (site.at ? backToSite() : lookAt(null)); $('#placeGo').onchange = e => { if (hopTo(e.target.value)) $('#placeGo').focus(); }; wireStoreys(); wireDoors(); wireBuildings(); }
+  wireBays(); $('#placeBack').onclick = () => (site.at ? backToSite() : lookCloser(null)); $('#placeGo').onchange = e => { if (hopTo(e.target.value)) $('#placeGo').focus(); }; wireStoreys(); wireDoors(); wireBuildings(); }
 /* ===================== STOREYS =====================
    A building can have several floors, each a storey of its place. Stairs, lifts and ramps go through all of them: they
    are ordinary objects with the same id on every storey, and the floor you are leaving passes them on to the others. */
@@ -17250,7 +17255,7 @@ const bayAt = (x, y) => baysHere().filter(({ ref, box }) => inArea(box, x, y) &&
   .sort((a, b) => a.box.w * a.box.h - b.box.w * b.box.h)[0];
 
 /* ---------- going in and out ---------- */
-function lookAt(ref) {
+function lookCloser(ref) {
   const at = bayBoxOf(ref) || bayBox();
   if (!at) return false;
   return zoomWhile(true, true, () => {
@@ -17263,9 +17268,9 @@ function lookAt(ref) {
     return true;
   }, r => ({ x: r.left + at.x * ui.px, y: r.top + at.y * ui.px, w: at.w * ui.px }), !!ref);
 }
-const goBay = ref => !ui.preview && !!bayBoxOf(ref) && lookAt(ref);
+const goBay = ref => !ui.preview && !!bayBoxOf(ref) && lookCloser(ref);
 // one step up: out of the bay, then out of the building
-const goUp = () => (bayBox() ? lookAt(null) : backToSite());
+const goUp = () => (bayBox() ? lookCloser(null) : backToSite());
 
 /* ---------- the view ---------- */
 // The bay in the middle with some of what is round it
@@ -17333,7 +17338,7 @@ function wireBays() {
   $('#bayGo').onchange = e => {
     const [kind, id] = e.target.value.split(/:(.*)/s);
     if (kind === 'place') { ui.focus = null; if (!openPlace(id)) renderBayBar(); return; }
-    if (kind ? !goBay({ kind, id }) : !lookAt(null)) renderBayBar();
+    if (kind ? !goBay({ kind, id }) : !lookCloser(null)) renderBayBar();
     $('#bayGo').focus();
   };
 }

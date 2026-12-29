@@ -39,7 +39,7 @@ const bayAt = (x, y) => baysHere().filter(({ ref, box }) => inArea(box, x, y) &&
   .sort((a, b) => a.box.w * a.box.h - b.box.w * b.box.h)[0];
 
 /* ---------- going in and out ---------- */
-function lookAt(ref) {
+function lookCloser(ref) {
   const at = bayBoxOf(ref) || bayBox();
   if (!at) return false;
   return zoomWhile(true, true, () => {
@@ -52,9 +52,9 @@ function lookAt(ref) {
     return true;
   }, r => ({ x: r.left + at.x * ui.px, y: r.top + at.y * ui.px, w: at.w * ui.px }), !!ref);
 }
-const goBay = ref => !ui.preview && !!bayBoxOf(ref) && lookAt(ref);
+const goBay = ref => !ui.preview && !!bayBoxOf(ref) && lookCloser(ref);
 // one step up: out of the bay, then out of the building
-const goUp = () => (bayBox() ? lookAt(null) : backToSite());
+const goUp = () => (bayBox() ? lookCloser(null) : backToSite());
 
 /* ---------- the view ---------- */
 // The bay in the middle with some of what is round it
@@ -122,7 +122,7 @@ function wireBays() {
   $('#bayGo').onchange = e => {
     const [kind, id] = e.target.value.split(/:(.*)/s);
     if (kind === 'place') { ui.focus = null; if (!openPlace(id)) renderBayBar(); return; }
-    if (kind ? !goBay({ kind, id }) : !lookAt(null)) renderBayBar();
+    if (kind ? !goBay({ kind, id }) : !lookCloser(null)) renderBayBar();
     $('#bayGo').focus();
   };
 }

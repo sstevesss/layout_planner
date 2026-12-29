@@ -100,7 +100,8 @@ def jobs_nine_stops_in_twelve_clicks(t):
     settle(p)
     t.same(p.evaluate("document.activeElement.dataset.a"), "name", "the new job's name is ready to type")
     t.ok(p.is_visible("#pickBar") and not p.is_visible("#toolbar"), "the toolbar's place says what to do")
-    t.same({k: round(v) for k, v in p.locator("#grid").bounding_box().items()}, {k: round(v) for k, v in canvas.items()}, "and the floor does not move")
+    now = p.locator("#grid").bounding_box()
+    t.ok(all(abs(now[k] - canvas[k]) < 1 for k in canvas), f"and the floor does not move: {canvas} then {now}")
     t.ok("Job 1: click each stop in order. 0 stops" in p.inner_text("#pickBar"), p.inner_text("#pickBar"))
     for n in NINE:
         floor(p, *n)
