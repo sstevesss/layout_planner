@@ -36,7 +36,7 @@ function wallProps(seed, rounds) {
   }
   const same = (g, plan) => paintWalls(plan, g).every((v, i) => v === (g.cells[i] === 2 ? 1 : 0));
   // which walls and blocks touch: nothing that touched may come apart
-  const touching = p => { const l = []; p.walls.forEach((a, i) => { p.walls.slice(i + 1).forEach(b => { if (wallsTouch(p, a, b)) l.push(a.id + '+' + b.id); }); p.blocks.forEach((b, n) => { if (wallBoxes(p, a).some(q => boxesTouch(q, blockBox(b)))) l.push(a.id + '+b' + n); }); }); return l; };
+  const touching = p => { const l = []; p.walls.forEach((a, i) => { p.walls.slice(i + 1).forEach(b => { if (wallsTouch(p, a, b)) l.push(a.id + '+' + b.id); }); p.blocks.forEach((b, n) => { if (wallBoxes(p, a).some(q => solidsTouch(q, blockBox(b)))) l.push(a.id + '+b' + n); }); }); return l; };
   const joins = p => p.walls.map(w => w.ends.map(e => e.wall || '-').join('/')).join();
   for (let n = 0; n < rounds; n++) {
     const real = rnd() < 0.6, g = real ? building() : mess(), plan = readWalls(g);

@@ -34,8 +34,8 @@ function wallBoxes(plan, w, whole = false) {
 }
 // how much two boxes share each way: above 0 they overlap, 0 they touch, below 0 they are apart
 const shareX = (a, b) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), shareY = (a, b) => Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
-const boxesTouch = (a, b) => { const x = shareX(a, b), y = shareY(a, b); return x > -WALL_NEAR && y > -WALL_NEAR && (x > WALL_NEAR || y > WALL_NEAR); };
-const wallsTouch = (plan, a, b) => wallBoxes(plan, a).some(p => wallBoxes(plan, b).some(q => boxesTouch(p, q)));
+const solidsTouch = (a, b) => { const x = shareX(a, b), y = shareY(a, b); return x > -WALL_NEAR && y > -WALL_NEAR && (x > WALL_NEAR || y > WALL_NEAR); };
+const wallsTouch = (plan, a, b) => wallBoxes(plan, a).some(p => wallBoxes(plan, b).some(q => solidsTouch(p, q)));
 // does solid wall (not an opening) of w lie right across this stretch?
 function wallCovers(plan, w, [a, b]) {
   const [lo, hi] = wallSpan(plan, w);
@@ -43,14 +43,23 @@ function wallCovers(plan, w, [a, b]) {
 }
 
 /* ---------- joins ---------- */
-// Free ends that lie on a wall across them become that wall's. Returns how many were joined
+// Free ends that lie on a wall across them become that wall's. At a corner drawn only to the middle of the walls, both ends join.
+// Returns how many were joined
 function joinEnds(plan, only = plan.walls) {
   let n = 0;
   for (const w of only) for (const k of [0, 1]) {
     if (w.ends[k].wall !== undefined) continue;
-    const at = w.ends[k].at;
-    const on = plan.walls.find(o => o.flat !== w.flat && o.id !== w.ends[1 - k].wall && at >= wallBand(o)[0] - WALL_NEAR && at <= wallBand(o)[1] + WALL_NEAR && wallCovers(plan, o, wallBand(w)));
-    if (on) { w.ends[k] = { wall: on.id }; n++; }
+    const at = w.ends[k].at, [a, b] = wallBand(w);
+    for (const o of plan.walls) {
+      if (o.flat === w.flat || o.id === w.ends[1 - k].wall || at < wallBand(o)[0] - WALL_NEAR || at > wallBand(o)[1] + WALL_NEAR) continue;
+      if (wallCovers(plan, o, [a, b])) { w.ends[k] = { wall: o.id }; n++; break; }
+      const c = [0, 1].find(c => o.ends[c].wall === undefined && o.ends[c].at >= a - WALL_NEAR && o.ends[c].at <= b + WALL_NEAR && o.ends[1 - c].wall !== w.id);
+      if (c === undefined) continue;
+      const was = [w.ends[k], o.ends[c]];
+      w.ends[k] = { wall: o.id }; o.ends[c] = { wall: w.id };
+      if (wallCovers(plan, o, [a, b]) && wallCovers(plan, w, wallBand(o))) { n += 2; break; }
+      [w.ends[k], o.ends[c]] = was;
+    }
   }
   return n;
 }
@@ -122,7 +131,7 @@ function wallRoom(plan, pack, dir) {
     }
     for (const b of plan.blocks) {
       const q = blockBox(b), [along, side] = p.flat ? [[q.x0, q.x1], [q.y0, q.y1]] : [[q.y0, q.y1], [q.x0, q.x1]];
-      if (solid.some(s => boxesTouch(s, q))) limit(0, b);   // painted onto it: it would be left behind
+      if (solid.some(s => solidsTouch(s, q))) limit(0, b);   // painted onto it: it would be left behind
       else if (beside(along) && ahead(back, side[1 - f]) > 0) limit(ahead(front, side[1 - f]) - WALL_LEAST, b);
     }
   }
@@ -135,7 +144,7 @@ function limitPull(plan, w, k, but, limit) {
   const others = [...plan.walls.filter(o => o !== w && !but.has(o.id)).map(o => ({ what: o.id, boxes: wallBoxes(plan, o) })), ...plan.blocks.map(b => ({ what: b, boxes: [blockBox(b)] }))];
   const solid = wallBoxes(plan, w);
   for (const g of w.gaps) limit((g[k ? 'to' : 'from'] - near) * inner, w.id);
-  for (const o of others) for (const b of o.boxes) if (solid.some(s => boxesTouch(s, b))) limit(((w.flat ? [b.x0, b.x1] : [b.y0, b.y1])[k] - far) * inner, o.what);
+  for (const o of others) for (const b of o.boxes) if (solid.some(s => solidsTouch(s, b))) limit(((w.flat ? [b.x0, b.x1] : [b.y0, b.y1])[k] - far) * inner, o.what);
 }
 /* Move a wall across itself to `to` metres. It goes as far as it can and says what stopped it.
    Only it moves, with any wall that is one lump with it. Walls that end on it get longer or shorter: `changed` */

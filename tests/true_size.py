@@ -75,15 +75,15 @@ def true_size_walls_by_hand(t):
     """Two rooms side by side, worked out by hand: moving the wall between them changes both, and a typed length is the inside one."""
     p = t.page()
     got = p.evaluate("""()=>{
-      // 10 x 6 m inside, walls 0.2 m, a wall between at 4 m, a doorway in it
-      const make=()=>{const plan={blocks:[],walls:[{id:'T',flat:true,at:0,t:.2,ends:[{at:-.1},{at:10.3}],gaps:[]},{id:'B',flat:true,at:6.2,t:.2,ends:[{at:-.1},{at:10.3}],gaps:[]},
-        {id:'L',flat:false,at:0,t:.2,ends:[{at:0},{at:6.2}],gaps:[]},{id:'R',flat:false,at:10.2,t:.2,ends:[{at:0},{at:6.2}],gaps:[]},{id:'M',flat:false,at:4.2,t:.2,ends:[{at:0},{at:6.2}],gaps:[{from:2,to:3}]}]};
+      // 10.2 x 6 m inside, all lines drawn to the middle of the walls they meet, walls 0.2 m, a wall between at 4 m, a doorway in it
+      const make=()=>{const plan={blocks:[],walls:[{id:'T',flat:true,at:0,t:.2,ends:[{at:0},{at:10.4}],gaps:[]},{id:'B',flat:true,at:6.2,t:.2,ends:[{at:0},{at:10.4}],gaps:[]},
+        {id:'L',flat:false,at:0,t:.2,ends:[{at:0},{at:6.2}],gaps:[]},{id:'R',flat:false,at:10.4,t:.2,ends:[{at:0},{at:6.2}],gaps:[]},{id:'M',flat:false,at:4.2,t:.2,ends:[{at:0},{at:6.2}],gaps:[{from:2,to:3}]}]};
         joinEnds(plan);return plan;};
       const r=v=>Math.round(v*1000)/1000,size=p=>wallRooms(p).map(q=>[r(q.w),r(q.d)]),out={};
       let p=make();out.free=p.walls.flatMap(w=>w.ends).filter(e=>e.wall===undefined).length;out.start=size(p);
       out.shows=wallsChangedBy(p,'R').sort();out.m=moveWall(p,'M',5.2);out.both=size(p);
       out.past=moveWall(p,'M',40);out.pastRooms=size(p);
-      p=make();out.right=moveWall(p,'R',12.2).changed.sort();out.wider=size(p);
+      p=make();out.right=moveWall(p,'R',12.4).changed.sort();out.wider=size(p);
       p=make();const l=setWallLength(p,'T',12.35);out.len=[r(l.length),l.moved,l.stop];out.lenRooms=size(p);
       p=make();const d=moveWall(p,'B',2);out.door=[r(d.at),d.stop];
       p=make();const s=setWallLength(p,'M',7,0);out.up=[r(s.length),s.moved,size(p)];
@@ -100,7 +100,7 @@ def true_size_walls_by_hand(t):
     t.same([got["len"], got["lenRooms"]], [[12.35, "R", None], [[4, 6], [8.15, 6]]], "a typed length is the inside length, to the centimetre")
     t.same(got["door"], [3.1, "M"], "a wall stops at a doorway in the wall it would shorten")
     t.same(got["up"], [7, "T", [[4, 7], [6, 7]]], "the other end can be the one that moves")
-    t.same([got["one"], got["left"]], [[[10, 6]], []], "without the wall between there is one room")
+    t.same([got["one"], got["left"]], [[[10.2, 6]], []], "without the wall between there is one room")
     t.same(got["block"], [5.6, True], "a pillar in the way stops it, and is named")
     t.same([p2 for _, p2 in got["pillar"]], [True, True], "a room with a pillar is still a plain room")
     t.ok(got["thin"] > 50, "thin walls are not lost on half-metre squares")
@@ -171,7 +171,7 @@ def functions_in_squares():
 def true_size_list_of_functions_in_squares(t):
     """The list for the switch to true positions finds the ones known to matter."""
     names = {n for l in functions_in_squares().values() for n, _ in l}
-    t.same(sorted({"cellsOf", "placeReason", "autoPlace", "buildPBase", "drawShape", "drawConflicts", "footprints", "getRots", "itemsFor"} - names - {"itemsFor"}), [], "known ones are in it")
+    t.same(sorted({"cellsOf", "autoPlace", "buildPBase", "drawShape", "drawConflicts", "footprints", "getRots"} - names), [], "known ones are in it")
 
 
 if __name__ == "__main__":
