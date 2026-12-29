@@ -109,6 +109,25 @@ def new_screen_frame(t):
             t.ok(p.evaluate("$('#toast').getBoundingClientRect().bottom<=$('#canvasWrap').getBoundingClientRect().top"), f"{w}: a message is not over the floor")
 
 
+# a trail as long as it gets: the site, a building among others and a bay in it
+LONG_TRAIL = """()=>{$('#placeWhere').classList.add('hidden');const g=$('#placeGo');g.classList.remove('hidden');g.innerHTML='<option>Fabrication workshop</option>';
+  $('#bayStep')?.remove();const s=document.createElement('span');s.id='bayStep';s.innerHTML='<select aria-label="Bay"><option>Welding bay 1</option></select>';$('#trail').append(s);
+  const n=document.createElement('span');n.textContent='2 here, 1 elsewhere';$('#trail').after(n);}"""
+
+
+@check
+def new_screen_long_trail(t):
+    for w, h in ((1366, 768), (1920, 960), (1024, 700)):
+        p = new(t, w, h)
+        p.evaluate("async()=>{await loadExampleSite();openPlace(state.traffic.areas.find(a=>a.kind==='building').id);}")
+        p.wait_for_timeout(700)
+        p.evaluate(LONG_TRAIL)
+        p.wait_for_timeout(400)
+        p.evaluate("$('#toast').classList.remove('show')")
+        t.ok(p.evaluate("$('#placeBar').scrollWidth<=$('#placeBar').clientWidth+1"), f"{w}: three steps and their note, none cut off")
+        t.same(p.evaluate(OVER), [], f"{w}: and nothing over anything else")
+
+
 @check
 def new_screen_tools(t):
     p = new(t)
