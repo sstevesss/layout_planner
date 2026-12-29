@@ -131,3 +131,18 @@ def resizing_doors_and_edges(t):
     pull(p, -1, -1, (-20, 0))
     t.same(p.evaluate("JSON.stringify([state.instances,state.types.length])"), was, "with only drops that fit allowed, a size that does not fit is not taken")
     t.same(p.errors, [], "no errors")
+
+
+@check
+def resizing_small_things_by_typing_or_zooming(t):
+    p = floor(t)
+    p.evaluate("()=>{add('ext',.5,.5,1,'ex');Object.assign(state.instances[2],{x:20,y:5,r:0,placed:true});ui.px=12;sizeCanvas();refreshAll();}")
+    pick(p, 2)
+    t.same(p.evaluate("handlesOf(instById(ui.selected)).length"), 0, "no squares on a thing a few pixels across")
+    p.click("#selTools [data-a=size]")
+    p.fill("#szA", "1.5")
+    p.click("#szSave")
+    t.same(p.evaluate("(r=>[r.w,r.h])(getRots(typeOf(state.instances[2]))[0])"), [3, 1], "its size can still be typed")
+    p.evaluate("()=>{setItemSize(state.instances[2],1,1,20,5);ui.px=40;sizeCanvas();refreshAll();}")
+    t.ok(p.evaluate("handlesOf(instById(ui.selected)).length") >= 4, "and they come back on zooming in")
+    t.same(p.errors, [], "no errors")

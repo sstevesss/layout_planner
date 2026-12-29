@@ -75,7 +75,7 @@ def shelf_let_go_elsewhere(t):
     t.ok(p.evaluate("ui.placing.hasPos") and not p.is_visible("#shelfChip"), "over the floor it is drawn on it, to scale")
     t.ok("Let go to put it here" in p.inner_text("#selTools"), "the bar says to let go")
     p.mouse.move(*p.evaluate(AT, [20, 4]), steps=4)
-    p.mouse.move(*p.evaluate(AT, [20, 2]), steps=2)
+    p.mouse.move(*p.evaluate(AT, [20, .5]), steps=2)   # off the floor: partly in the wall would sit flush
     p.wait_for_timeout(250)
     t.ok(not p.evaluate("ui.placing.ok") and "Let go" not in p.inner_text("#selTools"), f"where it can't go the bar says why: {p.inner_text('#selTools')}")
     p.keyboard.press("Escape")

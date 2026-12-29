@@ -100,6 +100,37 @@ function dragTarget(d, x, y) {
   const it = instById(d.id), [dx, dy] = dragStep(d, x, y);
   return { x: it.x + dx, y: it.y + dy };
 }
+/* ---------- walls ---------- */
+// A thing let go partly in a wall sits flush against it, on whichever side more of it is. Doors, windows and other
+// building parts belong in walls. `moves`: [{ it, x, y, r }] going there; px, py: where the pointer really has them,
+// in squares from there. Returns the whole squares to shift them all by
+function offWalls(moves, px = 0, py = 0) {
+  const { cols, rows, cells } = state.grid;
+  const body = moves.filter(m => !byHand(m.it)).flatMap(m => getRots(typeOf(m.it))[m.r].cells.map(([x, y]) => [m.x + x, m.y + y]));
+  const at = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows ? cells[y * cols + x] : -1;
+  if (!body.some(([x, y]) => at(x, y) === 2)) return [0, 0];
+  const size = k => Math.min(40, Math.max(...body.map(c => c[k])) - Math.min(...body.map(c => c[k])) + 1), w = size(0), h = size(1), tries = [];
+  for (let dy = -h; dy <= h; dy++) for (let dx = -w; dx <= w; dx++) {
+    // going right through to where there is no floor takes a clearer pull than staying in
+    const off = body.some(([x, y]) => at(x + dx, y + dy) === 0) ? 1 : 0;
+    tries.push([Math.hypot(dx - px, dy - py) + off, dx, dy]);
+  }
+  const found = tries.sort((a, b) => a[0] - b[0]).find(([, dx, dy]) => body.every(([x, y]) => at(x + dx, y + dy) >= 0 && at(x + dx, y + dy) !== 2));
+  return found ? [found[1], found[2]] : [0, 0];
+}
+// the same for several dragged together: one that stands in a wall already is left as it was
+function groupOffWalls(d, to) {
+  const its = dragged(d), held = instById(d.id);
+  if (its.length < 2) return to;
+  const free = its.filter(it => it === held || offWalls([{ it, x: it.x, y: it.y, r: it.r }]).every(v => !v));
+  const [dx, dy] = offWalls(free.map(it => ({ it, x: it.x + to.x - held.x, y: it.y + to.y - held.y, r: it === held ? d.r : it.r })));
+  return dx || dy ? dragTarget(d, to.x + dx, to.y + dy) : to;
+}
+// what the pointer shows while something is being put down: refused only when View says only drops that fit
+const dropCursor = (ok, going) => !ok && state.settings.strictDrops ? 'not-allowed' : going;
+function placingCursor(p) {
+  cv.style.cursor = p.wallOnly && !p.ok && !inWallAt(p.id, p.x, p.y, p.r) ? 'not-allowed' : dropCursor(p.ok, 'copy');
+}
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
@@ -155,16 +186,17 @@ window.addEventListener('pointermove', e => {
     if (d.moved) {
       // a door turns as it moves, so it is held by its middle
       const f = cellAtF(e), inWall = typeOf(instById(d.id)).placement === 'wall', held = inWall ? ghostFor(d.id, c, d.r) : { x: f.x - d.offX, y: f.y - d.offY };
-      const snapped = snapDraft(d.id,held.x,held.y,d.r,e.altKey); d.r=snapped.r; const { x: nx, y: ny } = dragTarget(d, snapped.x, snapped.y);
+      const snapped = snapDraft(d.id,held.x,held.y,d.r,e.altKey); d.r=snapped.r; const to = dragTarget(d, snapped.x, snapped.y), { x: nx, y: ny } = e.altKey ? to : groupOffWalls(d, to);
       // drawn right under the pointer; x and y are the squares it will land on
       if (inWall) { d.atX = nx; d.atY = ny; } else { const it = instById(d.id), [mx, my] = dragStep(d, held.x, held.y); d.atX = it.x + mx; d.atY = it.y + my; }
       if (nx !== d.x || ny !== d.y || !d.fresh) { d.x = nx; d.y = ny; d.ok = dragFits(d, nx, ny); d.fresh = true; }
+      cv.style.cursor = dropCursor(d.ok, 'grabbing');
       render();
     }
   } else if (ui.placing && e.target === cv) {
     const p = ui.placing, gp0=ghostFor(p.id,c,p.r),gsnap=snapDraft(p.id,gp0.x,gp0.y,p.r,e.altKey);p.r=gsnap.r;
     const gpos = onDrawing(instById(p.id), gsnap.x, gsnap.y, p.r);
-    if (gpos.x !== p.x || gpos.y !== p.y || !p.hasPos) { p.x = gpos.x; p.y = gpos.y; p.hasPos = true; p.ok = canPlace(p.id, p.x, p.y, p.r); p.cell = c; render(); }
+    if (gpos.x !== p.x || gpos.y !== p.y || !p.hasPos) { p.x = gpos.x; p.y = gpos.y; p.hasPos = true; p.ok = canPlace(p.id, p.x, p.y, p.r); p.cell = c; placingCursor(p); render(); }
   } else if (ui.mode === 'arrange' && e.target === cv && !ui.preview) {
     const h = inBounds(c) ? instanceAt(c) : null;
     if (ui.picking) cv.style.cursor = !ui.picking.box && (h || areaAt(c)) ? 'pointer' : 'crosshair';

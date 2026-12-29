@@ -106,3 +106,64 @@ def dragging_doors_and_far_out(t):
         p.mouse.up()
         t.ok(p.evaluate(SPOTS)[0] != a, f"moved by {by} at 4 pixels a square")
     t.same(p.errors, [], "no errors")
+
+
+BOXES = "state.instances.map(i=>{const r=getRots(typeOf(i))[i.r];return [i.x,i.y,r.w,r.h]})"
+
+
+@check
+def dragging_by_the_body_never_resizes(t):
+    p = floor(t)
+    # flush side by side, the first one chosen: its handles are over the second
+    p.evaluate("()=>{ui.px=20;sizeCanvas();Object.assign(state.instances[1],{x:14,y:10});refreshAll();}")
+    p.mouse.click(*p.evaluate(AT, [11, 11]))
+    hold(p, [14.1, 10.05], (3, 0))
+    p.mouse.up()
+    t.same(p.evaluate(BOXES), [[10, 10, 4, 2], [17, 10, 4, 2]], "the neighbour moves; nothing changes size")
+    # a finger reaches further for a handle, but never into the thing's own body
+    p.mouse.click(*p.evaluate(AT, [11, 11]))
+    t.same(p.evaluate("""()=>{const r=cv.getBoundingClientRect();
+      return [[10.1,10.1],[13.9,11.9],[10.2,11]].map(([x,y])=>handleAt({clientX:r.left+x*ui.px,clientY:r.top+y*ui.px,pointerType:'touch'}))}"""), [None, None, None], "nor by touch")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def dragging_let_go_partly_in_a_wall_sits_flush(t):
+    p = floor(t)
+    wall = 30
+    p.evaluate("x=>{const g=state.grid;for(let y=0;y<g.rows;y++)if(g.cells[y*g.cols+x]===1)g.cells[y*g.cols+x]=2;refreshAll();}", wall)
+    start = lambda: p.evaluate("()=>{Object.assign(state.instances[0],{x:10,y:10});refreshAll();}")
+    def go(by, alt=False):
+        start()
+        if alt:
+            p.keyboard.down("Alt")
+        hold(p, [11, 11], (by, 0))
+        p.mouse.up()
+        if alt:
+            p.keyboard.up("Alt")
+        return p.evaluate(SPOTS)[0][0]
+    t.same(go(wall - 3 - 10), wall - 4, "one square into the wall: flush against this side of it")
+    t.same(p.evaluate("errorsOf(checkLayout()).length"), 0, "with nothing to fix")
+    t.same(go(wall - 1 - 10), wall + 1, "pulled well past the middle: through to the other side")
+    t.same(go(wall - 3 - 10, alt=True), wall - 3, "Alt puts it exactly where it is held")
+    # several together keep their arrangement
+    p.evaluate("()=>{Object.assign(state.instances[0],{x:10,y:10});Object.assign(state.instances[1],{x:10,y:14});refreshAll();selection=new Set(state.instances.map(i=>i.id));ui.selected=state.instances[0].id;render();}")
+    hold(p, [11, 15], (wall - 3 - 10, 0))
+    p.mouse.up()
+    t.same(p.evaluate(SPOTS), [[wall - 4, 10], [wall - 4, 14]], "both sit flush")
+    # a door belongs in the wall
+    t.same(p.evaluate("()=>{const i=state.instances[0],t=typeOf(i);t.placement='wall';const s=offWalls([{it:i,x:%d,y:10,r:0}]);t.placement='floor';return s}" % wall), [0, 0], "doors and windows are left in it")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def dragging_pointer_says_when_refused(t):
+    p = floor(t)
+    p.evaluate("()=>{Object.assign(state.instances[1],{x:16,y:10});refreshAll();}")
+    for strict, shown in ((False, "grabbing"), (True, "not-allowed")):
+        p.evaluate("s=>{state.settings.strictDrops=s;}", strict)
+        hold(p, [11, 11], (6, 0))
+        t.same(p.evaluate("cv.style.cursor"), shown, f"only drops that fit: {strict}")
+        p.keyboard.press("Escape")
+        p.mouse.up()
+    t.same(p.errors, [], "no errors")

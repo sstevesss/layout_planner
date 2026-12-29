@@ -184,3 +184,49 @@ def copying_right_click(t):
     click(p, 40, 24, button="right")
     t.ok(not p.is_visible("#ctxMenu"), "no menu while painting")
     t.same(p.errors, [], "no errors")
+
+
+@check
+def copying_stays_in_the_room_and_says_when_full(t):
+    p = empty(t, "20,10")
+    # a wall right across, a bench at the left of it
+    mid, y = p.evaluate("""()=>{const g=state.grid,f=g.cells.indexOf(1),x0=f%g.cols,y0=(f/g.cols)|0,mid=x0+12;for(let y=0;y<g.rows;y++)if(g.cells[y*g.cols+mid]===1)g.cells[y*g.cols+mid]=2;
+      const t=libType(LIBRARY.find(l=>l.key==='bench'),2,1,1,'Bench');state.types.push(t);syncInstances(t);Object.assign(state.instances[0],{x:x0+1,y:y0+1,r:0,placed:true});refreshAll();return [mid,y0+1]}""")
+    said = ""
+    for _ in range(60):
+        p.evaluate("()=>{pick([state.instances[0].id]);updateSelTools();}")
+        p.keyboard.press("Control+d")
+        said = p.inner_text("#toast")
+        if "no free spot" in said:
+            break
+        t.same(p.evaluate("state.instances.every(i=>cellsOf(i).every(([x])=>x<%d))" % mid), True, "never through the wall")
+    t.ok(len(p.evaluate(AT_ALL)) > 4, "it fills the room first, not only the row")
+    t.ok("no free spot" in said, f"and says so when there is none: {said!r}")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def copying_paste_on_a_crowded_spot_moves_over(t):
+    p = empty(t, "40,24")
+    drag(p, "bench", [20, 20])
+    p.keyboard.press("Control+c")
+    at = p.evaluate("(i=>[i.x,i.y])(state.instances[0])")
+    click(p, at[0] + 4.5, at[1] + 1, button="right")
+    p.keyboard.press("Escape")
+    p.evaluate("c=>pasteCopied(c)", {"x": at[0] + 3, "y": at[1] + 1})
+    got = p.evaluate(AT_ALL)[1]
+    t.same(p.evaluate(BAD), 0, "pasted over something: it takes the free place closest by")
+    t.ok(abs(got[1] - at[0]) <= 8 and abs(got[2] - at[1]) <= 6, f"close to where it was asked for: {at} {got}")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def copying_says_when_only_a_poor_spot_is_left(t):
+    p = empty(t, "20,10")
+    # all the open floor but the bench's own patch is walkway
+    p.evaluate("""()=>{const t=libType(LIBRARY.find(l=>l.key==='bench'),2,1,1,'Bench');state.types.push(t);syncInstances(t);const g=state.grid,f=g.cells.indexOf(1),x=f%g.cols,y=(f/g.cols)|0;
+      Object.assign(state.instances[0],{x:x+1,y:y+1,r:0,placed:true});g.cells.forEach((v,k)=>{if(v===1)g.cells[k]=4;});for(const [a,b] of cellsOf(state.instances[0]))g.cells[b*g.cols+a]=1;refreshAll();pick([state.instances[0].id]);updateSelTools();}""")
+    p.keyboard.press("Control+d")
+    t.ok("has a problem" in p.inner_text("#toast"), p.inner_text("#toast"))
+    t.same(p.evaluate("errorsOf(checkLayout()).some(e=>e.code==='overlap')"), False, "still on top of nothing")
+    t.same(p.errors, [], "no errors")
