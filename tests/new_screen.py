@@ -266,8 +266,8 @@ def new_screen_traffic(t):
 @check
 def new_screen_keyboard(t):
     p = new(t)
-    p.evaluate("document.activeElement.blur()")
-    seen, plain = [], []
+    p.focus(TOOL % "things")
+    seen, plain = ["things"], []
     for _ in range(110):
         p.keyboard.press("Tab")
         got = p.evaluate("()=>{const e=document.activeElement,s=getComputedStyle(e);return e===document.body?null:[e.id||e.dataset.tool3||e.className,s.outlineStyle!=='none'&&parseFloat(s.outlineWidth)>0]}")
