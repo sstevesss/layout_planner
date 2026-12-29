@@ -35,7 +35,7 @@ function copySearch(items) {
     for (const kind of ['access', 'danger']) for (const c of cellsOf(it, kind)) taken.add(key(c));
   }
   const rooms = items.map(it => roomOf(it, solid));
-  return { items, rooms, body, taken, shapes: items.map(it => cellsOf({ ...it, x: 0, y: 0, placed: true })), until: performance.now() + 2500 };
+  return { items, rooms, body, taken, shapes: items.map(it => cellsOf({ ...it, x: 0, y: 0, placed: true })) };
 }
 // Would another set of them go there, moved by dx,dy? Their kinds must be in the project.
 // `any`: it need only be clear of other things and exclusion zones, and in the same room
@@ -66,12 +66,17 @@ function besideThem(items, first = []) {
   const far = [];
   for (let dy = -b.y0; dy < rows - b.y1; dy++) for (let dx = -b.x0; dx < cols - b.x1; dx++) far.push([dx, dy]);
   far.sort((p, o) => p[0] * p[0] + p[1] * p[1] - o[0] * o[0] - o[1] * o[1]);
-  // a place with nothing wrong with it, or failing that one that is at least clear
-  for (const any of [false, true])
-    for (const [dx, dy] of near.concat(far)) {
-      if (performance.now() > q.until) break;
-      if (copiesFit(q, dx, dy, any)) return [dx, dy];
+  return firstFit(q, near.concat(far));
+}
+// The first of these places with nothing wrong with it, or failing that the first that is at least clear: [dx, dy, poor]
+function firstFit(q, tries) {
+  for (const poor of [false, true]) {
+    const until = performance.now() + 1500;   // each look has its own time, so a slow first one does not lose the second
+    for (const [dx, dy] of tries) {
+      if (performance.now() > until) break;
+      if (copiesFit(q, dx, dy, poor)) return [dx, dy, poor];
     }
+  }
   return null;
 }
 // where it was asked for, or the free place closest by, within about its own size
@@ -80,16 +85,12 @@ function freeNear(items, by) {
   // the room is the one asked for, wherever the copied things were
   const there = items.map(i => roomOf({ ...i, x: i.x + by[0], y: i.y + by[1] }, new Set()));
   q.rooms = there;
-  for (let dy = -far; dy <= far; dy++) for (let dx = -far; dx <= far; dx++) tries.push([dx * dx + dy * dy, by[0] + dx, by[1] + dy]);
-  tries.sort((p, o) => p[0] - o[0]);
-  for (const any of [false, true])
-    for (const [, dx, dy] of tries) {
-      if (performance.now() > q.until) break;
-      if (copiesFit(q, dx, dy, any)) return [dx, dy];
-    }
-  return null;
+  for (let dy = -far; dy <= far; dy++) for (let dx = -far; dx <= far; dx++) tries.push([by[0] + dx, by[1] + dy]);
+  const off = ([x, y]) => (x - by[0]) ** 2 + (y - by[1]) ** 2;
+  return firstFit(q, tries.sort((p, o) => off(p) - off(o)));
 }
 const NO_ROOM = 'There is no free spot for a copy here, so it overlaps something. Drag it to where you want it.';
+const POOR_ROOM = 'The only space left for the copy has a problem. See what needs attention, or drag it elsewhere.';
 // The same step again, if the last copy is what is being copied now and has been moved to where it is wanted
 function sameStep(items) {
   if (!lastCopied) return [];
@@ -99,7 +100,7 @@ function sameStep(items) {
 }
 function copyBeside(items) {
   const on = items.filter(i => i.placed), by = on.length ? besideThem(on, sameStep(on)) : null;
-  if (on.length && !by) toast(NO_ROOM);
+  if (on.length && (!by || by[2])) toast(by ? POOR_ROOM : NO_ROOM);
   return by ? new Map(items.map(i => [i, { x: i.x + by[0], y: i.y + by[1] }])) : copyPlaces(items);
 }
 
@@ -138,14 +139,14 @@ function pasteCopied(at) {
     if (it.group && !groups.has(it.group)) groups.set(it.group, uid());
     return { ...clone(it), id: uid(), typeId: t.id, x: from[k].x, y: from[k].y, r: from[k].r, placed: true, pinned: false, group: it.group ? groups.get(it.group) : null, label: it.label ? it.label + ' copy' : '' };
   });
-  let by = null, full = false;
+  let by = null, full = false, poor = false;
   if (at) {
     const b = roundOf(news);
     by = keepOnDrawing(news.map(it => ({ it })), at.x - Math.floor((b.x0 + b.x1) / 2), at.y - Math.floor((b.y0 + b.y1) / 2));
-    if (!news.every(byHand)) { const free = freeNear(news, by); full = !free; by = free || by; }
+    if (!news.every(byHand)) { const free = freeNear(news, by); full = !free; poor = !!free?.[2]; by = free || by; }
   } else {
     by = besideThem(news, [[0, 0]]);
-    full = !by;
+    full = !by; poor = !!by?.[2];
     by = by || keepOnDrawing(news.map(it => ({ it })), 1, 1);
   }
   news.forEach(i => { i.x += by[0]; i.y += by[1]; });
@@ -158,7 +159,7 @@ function pasteCopied(at) {
   }
   clip.last = news.map(({ x, y, r }) => ({ x, y, r }));
   refreshAll();
-  if (full) toast(NO_ROOM);
+  if (full || poor) toast(full ? NO_ROOM : POOR_ROOM);
 }
 // with the keyboard: under the mouse if the floor there is empty, or else beside the last one
 const pasteByKey = () => pasteCopied(mouseCell && inBounds(mouseCell) && !instanceAt(mouseCell) ? mouseCell : null);
