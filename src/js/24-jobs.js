@@ -229,7 +229,7 @@ function followedJob() {
 }
 // Called from drawObjects: this job's line with arrows, where the person stands, and the stop numbers
 function drawFollow(j, ev) {
-  const px = PX, k = state.jobs.indexOf(j), r = ev?.jobs[k], marks = [];
+  const px = PX, mp = markPx(px), k = state.jobs.indexOf(j), r = ev?.jobs[k], marks = [];
   const seq = r && r.seq && !ev.isDraft && r.seq.length === j.steps.length ? r.seq : null;
   const legs = [];
   if (seq) for (let i = 0; i < (j.loop ? seq.length : seq.length - 1); i++) {
@@ -245,13 +245,13 @@ function drawFollow(j, ev) {
   const line = (pts, colour, w) => { g.strokeStyle = colour; g.lineWidth = w; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
   const lit = ui.leg?.jobId === j.id ? ui.leg.i : -1;
   for (const l of legs.slice().sort((a, b) => (a.i === lit) - (b.i === lit))) {
-    const on = l.i === lit, w = Math.max(2, px * (on ? 0.34 : 0.16));
+    const on = l.i === lit, w = Math.max(2, mp * (on ? 0.34 : 0.16));
     if (on) line(l.pts, '#111827', w + 5), line(l.pts, '#ffffff', w + 2);
     g.globalAlpha = lit >= 0 && !on ? 0.35 : 1;
     line(l.pts, j.color, w);
     // small arrows along the way
     const len = l.pts.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - l.pts[i - 1][0], p[1] - l.pts[i - 1][1]) : 0), 0);
-    const count = Math.max(1, Math.round(len / (px * 5))), s = Math.max(5, px * 0.4);
+    const count = Math.max(1, Math.round(len / (mp * 5))), s = Math.max(5, mp * 0.4);
     let done = 0, n = 0;
     for (let i = 1; i < l.pts.length && n < count; i++) {
       const [x0, y0] = l.pts[i - 1], [x1, y1] = l.pts[i], d = Math.hypot(x1 - x0, y1 - y0);
@@ -283,7 +283,7 @@ function drawFollow(j, ev) {
       const ro = getRots(typeOf(it))[it.r];
       at = [(it.x + ro.w / 2) * px, (it.y + ro.h / 2) * px];
     }
-    const m = marks.find(m => Math.hypot(m.at[0] - at[0], m.at[1] - at[1]) < px * 0.6);
+    const m = marks.find(m => Math.hypot(m.at[0] - at[0], m.at[1] - at[1]) < mp * 0.6);
     if (m) { if (!m.nums.includes(i + 1)) m.nums.push(i + 1); }
     else marks.push({ at, stand, nums: [i + 1] });
   });
@@ -293,7 +293,7 @@ function drawFollow(j, ev) {
     const [x, y] = m.at;
     if (m.stand) {
       g.fillStyle = j.color; g.strokeStyle = '#ffffff'; g.lineWidth = 2;
-      g.beginPath(); g.arc(x, y, Math.max(3.5, px * 0.22), 0, Math.PI * 2); g.fill(); g.stroke();
+      g.beginPath(); g.arc(x, y, Math.max(3.5, mp * 0.22), 0, Math.PI * 2); g.fill(); g.stroke();
     }
     const text = m.nums.join(' '), w = Math.max(18, g.measureText(text).width + 10);
     const bx = between(x + 3, 1, W - w - 1);

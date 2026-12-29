@@ -40,7 +40,7 @@ function drawSiteDoors(G, px, a) {
   for (const d of doors) {
     const x = d.mid[0] * px, y = d.mid[1] * px, w = d.wide * px;
     const box = d.flat ? [x - w / 2, d.side === 'top' ? y - 1 : y - t + 1, w, t] : [d.side === 'left' ? x - 1 : x - t + 1, y - w / 2, t, w];
-    G.fillStyle = '#dbeafe'; G.strokeStyle = '#0369a1'; G.lineWidth = Math.max(1, px * 0.08);
+    G.fillStyle = '#dbeafe'; G.strokeStyle = '#0369a1'; G.lineWidth = Math.max(1, markPx(px) * 0.08);
     G.fillRect(...box); G.strokeRect(...box);
   }
   G.restore();

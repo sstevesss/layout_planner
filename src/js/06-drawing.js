@@ -22,6 +22,81 @@ function patternFor(G, kind) {
   c.beginPath(); c.moveTo(-2, 10); c.lineTo(10, -2); c.moveTo(-2, 2); c.lineTo(2, -2); c.moveTo(6, 10); c.lineTo(10, 6); c.stroke();
   return (m[kind] = G.createPattern(p, 'repeat'));
 }
+/* Lettering, lines and marks follow the zoom (points for each metre), not the size of a square: a plan on 0.1 m squares looks
+   like the same plan on 0.5 m squares. They were made for half-metre squares, so finer squares are drawn as if they were those.
+   Squares of half a metre or more are drawn as they always were. */
+const MARK_SQUARE = 0.5;
+const markPx = (px, cs = state.grid.cellSize) => (cs < MARK_SQUARE ? px * MARK_SQUARE / cs : px);
+const markN = (cs = state.grid.cellSize) => Math.max(1, Math.round(MARK_SQUARE / cs));   // squares along one mark: tiles and dashes
+// joins the runs of each row into as few boxes [x0, y0, x1, y1] as it easily can. Give it the rows from the top down
+function boxJoiner() {
+  const out = [];
+  let above = new Map();
+  return { out, row(y, runs) {
+    const now = new Map();
+    for (const [a, b] of runs) {
+      const key = a + ',' + b, was = above.get(key), box = was && was[3] === y ? was : [a, y, b, y];
+      if (box !== was) out.push(box);
+      box[3] = y + 1; now.set(key, box);
+    }
+    above = now;
+  } };
+}
+// squares [x, y] as boxes, cut on every n-th line so that no box is longer than one mark (0: as large as they come)
+const boxCache = new WeakMap();
+function boxesOf(list, n = 0) {
+  const had = boxCache.get(list);
+  if (had && had.n === n && had.size === list.length) return had.out;
+  const tiles = new Map(), out = [];
+  for (const [x, y] of list) {
+    const key = n ? Math.floor(x / n) + ',' + Math.floor(y / n) : '';
+    let rows = tiles.get(key); if (!rows) tiles.set(key, rows = new Map());
+    let row = rows.get(y); if (!row) rows.set(y, row = new Set());
+    row.add(x);
+  }
+  for (const rows of tiles.values()) {
+    const join = boxJoiner();
+    for (const y of [...rows.keys()].sort((a, b) => a - b)) {
+      const runs = [];
+      for (const x of [...rows.get(y)].sort((a, b) => a - b)) { const l = runs[runs.length - 1]; if (l && l[1] === x) l[1]++; else runs.push([x, x + 1]); }
+      join.row(y, runs);
+    }
+    out.push(...join.out);
+  }
+  boxCache.set(list, { n, size: list.length, out });
+  return out;
+}
+// one path for all of them: no hair lines between squares that are not whole points wide
+function fillBoxes(G, boxes, px, x = 0, y = 0, inset = 0) {
+  if (!boxes.length) return;
+  G.beginPath();
+  for (const [a, b, c, d] of boxes) G.rect((x + a) * px + inset, (y + b) * px + inset, (c - a) * px - inset * 2, (d - b) * px - inset * 2);
+  G.fill();
+}
+// the edges of single squares joined into lines one mark long, so that dashes fall the same whatever the squares
+const lineCache = new WeakMap();
+function markLines(edges, n = markN()) {
+  if (n === 1) return edges;
+  const had = lineCache.get(edges);
+  if (had && had.n === n) return had.out;
+  const lines = new Map(), out = [];
+  for (const [a, b, c, d] of edges) {
+    const flat = b === d, along = flat ? a : b, key = (flat ? 'h' : 'v') + (flat ? b : a) + ',' + Math.floor(along / n);
+    if (!lines.has(key)) lines.set(key, { flat, at: flat ? b : a, l: [] });
+    lines.get(key).l.push(along);
+  }
+  for (const { flat, at, l } of lines.values()) {
+    l.sort((p, q) => p - q);
+    for (let i = 0, j; i < l.length; i = j) {
+      for (j = i + 1; j < l.length && l[j] <= l[j - 1] + 1;) j++;
+      out.push(flat ? [l[i], at, l[j - 1] + 1, at] : [at, l[i], at, l[j - 1] + 1]);
+    }
+  }
+  lineCache.set(edges, { n, out });
+  return out;
+}
+const linesTo = (G, lines, px, x, y) => { for (const [a, b, c, d] of lines) { G.moveTo((x + a) * px, (y + b) * px); G.lineTo((x + c) * px, (y + d) * px); } };
+const outlineOf = ro => ro.outline || (ro.outline = edgesOf(ro.cells));
 let stretching = null, drawCost = 0;   // a picture stretched for now, to be drawn again; and how long the last drawing took
 function sizeCanvas() {
   clearTimeout(stretching); stretching = null;
@@ -111,24 +186,18 @@ function itemsFor(map, interactive) {
   return out;
 }
 function drawShape(t, ro, x, y, o = {}) {
-  const px = PX;
+  const px = PX, mp = markPx(px);
   const marked = t.libraryKey === 'goodsin' || t.libraryKey === 'goodsout';   // marked on the floor, not a thing standing there
   g.globalAlpha = o.alpha ?? (marked ? 0.5 : 1);
   g.fillStyle = t.color;
-  for (const [dx, dy] of ro.cells) g.fillRect((x + dx) * px, (y + dy) * px, px, px);
+  fillBoxes(g, boxesOf(ro.cells), px, x, y);
   g.globalAlpha = 1;
   g.strokeStyle = o.stroke || shade(t.color, -60);
   g.lineWidth = o.lw || 1.5;
   g.lineCap = 'butt';
-  if (o.dash || marked) g.setLineDash(o.dash || [Math.max(4, px * 0.6), Math.max(3, px * 0.35)]);
+  if (o.dash || marked) g.setLineDash(o.dash || [Math.max(4, mp * 0.6), Math.max(3, mp * 0.35)]);
   g.beginPath();
-  for (const [dx, dy] of ro.cells) {
-    const X0 = (x + dx) * px, Y0 = (y + dy) * px;
-    if (!ro.set.has(dx + ',' + (dy - 1))) { g.moveTo(X0, Y0); g.lineTo(X0 + px, Y0); }
-    if (!ro.set.has(dx + ',' + (dy + 1))) { g.moveTo(X0, Y0 + px); g.lineTo(X0 + px, Y0 + px); }
-    if (!ro.set.has((dx - 1) + ',' + dy)) { g.moveTo(X0, Y0); g.lineTo(X0, Y0 + px); }
-    if (!ro.set.has((dx + 1) + ',' + dy)) { g.moveTo(X0 + px, Y0); g.lineTo(X0 + px, Y0 + px); }
-  }
+  linesTo(g, markLines(outlineOf(ro)), px, x, y);
   g.stroke();
   g.setLineDash([]);
   if (t.libraryKey === 'stairs') {   // treads across the way you walk
@@ -141,13 +210,13 @@ function drawShape(t, ro, x, y, o = {}) {
     g.stroke();
   }
   if (ro.wallEdges.length) {
-    g.strokeStyle = '#111827'; g.lineWidth = Math.max(3, px * 0.3);
+    g.strokeStyle = '#111827'; g.lineWidth = Math.max(3, mp * 0.3);
     g.beginPath();
-    for (const [a, b, c, d] of ro.wallEdges) { g.moveTo((x + a) * px, (y + b) * px); g.lineTo((x + c) * px, (y + d) * px); }
+    linesTo(g, markLines(ro.wallEdges), px, x, y);
     g.stroke();
   }
   if (o.label !== false) {
-    const fs = Math.max(9, Math.min(13, px * 0.75));
+    const fs = Math.max(9, Math.min(13, mp * 0.75));
     g.font = `600 ${fs}px Segoe UI, Arial, sans-serif`;
     const wpx = ro.w * px - 4, hpx = ro.h * px;
     // a numbered name keeps its number however little room there is
@@ -168,50 +237,44 @@ function drawShape(t, ro, x, y, o = {}) {
     }
   }
 }
+// the ones that are on the drawing, for a thing at x, y
+function onFloor(list, x, y) {
+  const { cols, rows } = state.grid, on = ([a, b]) => x + a >= 0 && y + b >= 0 && x + a < cols && y + b < rows;
+  return list.every(on) ? list : list.filter(on);
+}
 function drawZone(ro, x, y, color) {
-  const px = PX, { cols, rows } = state.grid;
-  for (const [dx, dy] of ro.access) {
-    const ax = x + dx, ay = y + dy;
-    if (ax < 0 || ay < 0 || ax >= cols || ay >= rows) continue;
-    g.fillStyle = color; g.globalAlpha = 0.22;
-    g.fillRect(ax * px + 1, ay * px + 1, px - 2, px - 2);
-    g.globalAlpha = 1;
-  }
+  const px = PX;
+  g.fillStyle = color; g.globalAlpha = 0.22;
+  fillBoxes(g, boxesOf(onFloor(ro.access, x, y), markN()), px, x, y, 1);
+  g.globalAlpha = 1;
   if (ro.stand) {
     const [sx, sy] = ro.stand[0];
-    g.beginPath(); g.arc((x + sx + 0.5) * px, (y + sy + 0.5) * px, Math.max(2, px * 0.22), 0, Math.PI * 2);
+    g.beginPath(); g.arc((x + sx + 0.5) * px, (y + sy + 0.5) * px, Math.max(2, markPx(px) * 0.22), 0, Math.PI * 2);
     g.fillStyle = color; g.fill();
   }
 }
 // Danger zone: dense red hatch with a dashed red outline (cells off the canvas are skipped)
 function drawDanger(ro, x, y) {
-  const px = PX, { cols, rows } = state.grid, zone = core.clipReach(ro, x, y, wallStops()), edges = zone === ro.danger ? ro.dangerEdges : edgesOf(zone);
+  const px = PX, mp = markPx(px), zone = core.clipReach(ro, x, y, wallStops()), edges = zone === ro.danger ? ro.dangerEdges : edgesOf(zone);
   g.fillStyle = patternFor(g, 'danger');
-  for (const [dx, dy] of zone) {
-    const ax = x + dx, ay = y + dy;
-    if (ax < 0 || ay < 0 || ax >= cols || ay >= rows) continue;
-    g.fillRect(ax * px, ay * px, px, px);
-  }
-  g.strokeStyle = '#dc2626'; g.lineWidth = Math.max(1.2, px / 10); g.setLineDash([Math.max(3, px / 3), Math.max(2, px / 5)]);
+  fillBoxes(g, boxesOf(onFloor(zone, x, y)), px, x, y);
+  g.strokeStyle = '#dc2626'; g.lineWidth = Math.max(1.2, mp / 10); g.setLineDash([Math.max(3, mp / 3), Math.max(2, mp / 5)]);
   g.beginPath();
-  for (const [a, b, c, d] of edges) { g.moveTo((x + a) * px, (y + b) * px); g.lineTo((x + c) * px, (y + d) * px); }
+  linesTo(g, markLines(edges), px, x, y);
   g.stroke(); g.setLineDash([]);
 }
 // Space to keep clear: a light fill and a thin dashed blue-grey line. The floor is white in both looks.
 const ROOM_LINE = '#4d6d8f', ROOM_FILL = 'rgba(95,128,166,.13)';
 function drawRoom(ro, x, y) {
   if (!ro.room.length) return;
-  const px = PX, { cols, rows } = state.grid;
+  const px = PX, mp = markPx(px);
   g.fillStyle = ROOM_FILL;
-  for (const [dx, dy] of ro.room) {
-    const ax = x + dx, ay = y + dy;
-    if (ax >= 0 && ay >= 0 && ax < cols && ay < rows) g.fillRect(ax * px, ay * px, px, px);
-  }
+  fillBoxes(g, boxesOf(onFloor(ro.room, x, y)), px, x, y);
   g.beginPath();
-  for (const [a, b, c, d] of ro.roomEdges) { g.moveTo((x + a) * px, (y + b) * px); g.lineTo((x + c) * px, (y + d) * px); }
+  linesTo(g, markLines(ro.roomEdges), px, x, y);
   // a pale line under the dashes keeps it visible where it runs over a wall
-  g.lineWidth = Math.max(2.5, px / 7); g.strokeStyle = 'rgba(255,255,255,.75)'; g.stroke();
-  g.lineWidth = Math.max(1.2, px / 14); g.strokeStyle = ROOM_LINE; g.setLineDash([Math.max(4, px / 3), Math.max(3, px / 4)]); g.stroke();
+  g.lineWidth = Math.max(2.5, mp / 7); g.strokeStyle = 'rgba(255,255,255,.75)'; g.stroke();
+  g.lineWidth = Math.max(1.2, mp / 14); g.strokeStyle = ROOM_LINE; g.setLineDash([Math.max(4, mp / 3), Math.max(3, mp / 4)]); g.stroke();
   g.setLineDash([]);
 }
 // Largest clear rectangle (dashed blue) and, when zones exist, the largest in each zone (zone colour)
@@ -232,55 +295,68 @@ function drawClearArea(sp) {
   const L = sp.largest;
   box(L, '#2e5eaa', 3, `Clear ${fmtM(L.w * cs)} × ${fmtM(L.h * cs)} m (${fmtM(L.area * cs * cs)} m²)`);
 }
+// the whole floor as boxes, by what `at` says each square is
+function floorBoxes(at) {
+  const { cols, rows } = state.grid, by = new Map();
+  for (let y = 0; y < rows; y++) {
+    const runs = new Map();
+    for (let x = 0; x < cols;) { const v = at(x, y), from = x; while (x < cols && at(x, y) === v) x++; if (!runs.has(v)) runs.set(v, []); runs.get(v).push([from, x]); }
+    for (const [v, l] of runs) { if (!by.has(v)) by.set(v, boxJoiner()); by.get(v).row(y, l); }
+  }
+  return new Map([...by].map(([v, j]) => [v, j.out]));
+}
 function drawAreaZones(pass) {
   const { cols, rows, zones } = state.grid, px = PX;
   if (!state.zones.length) return;
   if (pass === 'fill') {
     g.globalAlpha = 0.16;
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-      const z = zones[y * cols + x];
-      if (z && state.zones[z - 1]) { g.fillStyle = state.zones[z - 1].color; g.fillRect(x * px, y * px, px, px); }
-    }
+    for (const [z, boxes] of floorBoxes((x, y) => zones[y * cols + x])) if (z && state.zones[z - 1]) { g.fillStyle = state.zones[z - 1].color; fillBoxes(g, boxes, px); }
     g.globalAlpha = 1;
     return;
   }
-  // borders + labels
-  const box = state.zones.map(() => ({ n: 0, x0: 1e9, y0: 1e9, x1: -1, y1: -1 }));
+  // borders, one point inside the area. Whole runs, so that they stay unbroken however small the squares
   g.lineWidth = 2; g.lineCap = 'square';
-  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-    const z = zones[y * cols + x];
-    if (!z || !state.zones[z - 1]) continue;
-    const b = box[z - 1]; b.n++; b.x0 = Math.min(b.x0, x); b.y0 = Math.min(b.y0, y); b.x1 = Math.max(b.x1, x); b.y1 = Math.max(b.y1, y);
-    g.strokeStyle = state.zones[z - 1].color;
-    g.beginPath();
-    if (y === 0 || zones[(y - 1) * cols + x] !== z) { g.moveTo(x * px + 1, y * px + 1); g.lineTo((x + 1) * px - 1, y * px + 1); }
-    if (y === rows - 1 || zones[(y + 1) * cols + x] !== z) { g.moveTo(x * px + 1, (y + 1) * px - 1); g.lineTo((x + 1) * px - 1, (y + 1) * px - 1); }
-    if (x === 0 || zones[y * cols + x - 1] !== z) { g.moveTo(x * px + 1, y * px + 1); g.lineTo(x * px + 1, (y + 1) * px - 1); }
-    if (x === cols - 1 || zones[y * cols + x + 1] !== z) { g.moveTo((x + 1) * px - 1, y * px + 1); g.lineTo((x + 1) * px - 1, (y + 1) * px - 1); }
-    g.stroke();
+  const at = (x, y) => (x < 0 || y < 0 || x >= cols || y >= rows ? 0 : zones[y * cols + x]), paths = new Map();
+  const run = (z, a, b, c, d) => { if (!paths.has(z)) paths.set(z, []); paths.get(z).push([a, b, c, d]); };
+  for (const way of [-1, 1]) {
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols;) {
+      const z = at(x, y), from = x++;
+      if (!z || at(from, y + way) === z) continue;
+      while (x < cols && at(x, y) === z && at(x, y + way) !== z) x++;
+      const Y = (y + (way > 0 ? 1 : 0)) * px - way;
+      run(z, from * px + 1, Y, x * px - 1, Y);
+    }
+    for (let x = 0; x < cols; x++) for (let y = 0; y < rows;) {
+      const z = at(x, y), from = y++;
+      if (!z || at(x + way, from) === z) continue;
+      while (y < rows && at(x, y) === z && at(x + way, y) !== z) y++;
+      const X = (x + (way > 0 ? 1 : 0)) * px - way;
+      run(z, X, from * px + 1, X, y * px - 1);
+    }
   }
+  for (const [z, lines] of paths) if (state.zones[z - 1]) { g.strokeStyle = state.zones[z - 1].color; g.beginPath(); linesTo(g, lines, 1, 0, 0); g.stroke(); }
 }
 // Zone names go on top of objects, in the first free run of zone cells so they stay readable
 function drawZoneLabels(items) {
   if (!state.zones.length) return;
-  const { cols, rows, zones } = state.grid, px = PX, occ = new Uint8Array(cols * rows);
+  const { cols, rows, zones } = state.grid, px = PX, mp = markPx(px), n = markN(), occ = new Uint8Array(cols * rows);
   for (const it of items) for (const [dx, dy] of it.ro.cells) { const x = it.x + dx, y = it.y + dy; if (x >= 0 && y >= 0 && x < cols && y < rows) occ[y * cols + x] = 1; }
-  g.font = `600 ${Math.max(10, Math.min(12, px * 0.7))}px Segoe UI, Arial, sans-serif`;
+  g.font = `600 ${Math.max(10, Math.min(12, mp * 0.7))}px Segoe UI, Arial, sans-serif`;
   g.textAlign = 'left'; g.textBaseline = 'top';
   state.zones.forEach((z, i) => {
-    const label = z.name.toUpperCase(), need = Math.max(1, Math.ceil((g.measureText(label).width + 6) / px));
+    const label = z.name.toUpperCase(), need = Math.max(1, Math.ceil((g.measureText(label).width + 6) / (n * px))) * n;
     let spot = null, first = null;
-    for (let y = 0; y < rows && !spot; y++) for (let x = 0; x < cols; x++) {
+    for (let y = 0; y < rows && !spot; y += n) for (let x = 0; x < cols; x += n) {
       if (zones[y * cols + x] !== i + 1) continue;
       if (!first) first = [x, y];
       let ok = x + need <= cols;
-      for (let k = 0; ok && k < need; k++) { const c = y * cols + x + k; if (zones[c] !== i + 1 || occ[c]) ok = false; }
+      for (let k = 0; ok && k < need * n; k++) { const c = (y + k % n) * cols + x + Math.floor(k / n); if (zones[c] !== i + 1 || occ[c]) ok = false; }
       if (ok) { spot = [x, y]; break; }
     }
     spot = spot || first;
     if (!spot) return;
     g.fillStyle = shade(z.color, -70); g.globalAlpha = 0.9;
-    g.fillText(label, spot[0] * px + 3, spot[1] * px + Math.max(1, (px - 12) / 2));
+    g.fillText(label, spot[0] * px + 3, spot[1] * px + Math.max(1, (mp - 12) / 2));
     g.globalAlpha = 1;
   });
 }
@@ -290,18 +366,13 @@ let baseKey = '';
 // Everything that doesn't move while dragging: cells, site plan, zones, grid lines
 function drawBase(o) {
   const { cols, rows, cells, cellSize } = state.grid, px = PX, W = cols * px, H = rows * px;
-  const clr = patternFor(g, 'clear');
-  let anyWalk = false;
-  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-    let v = cells[y * cols + x];
-    if ((v === 4 && o.walk === false) || (v === 3 && o.keep === false)) v = 1;   // switched off under View: plain floor
-    if (v === 4) anyWalk = true;
-    g.fillStyle = v === 0 ? o.outside || '#e9ebef' : v === 1 ? '#ffffff' : v === 2 ? '#4b5563' : v === 4 ? '#bbf7d0' : clr;
-    g.fillRect(x * px, y * px, px, px);
-  }
-  if (anyWalk) {
+  // switched off under View: plain floor
+  const kinds = floorBoxes((x, y) => { const v = cells[y * cols + x]; return (v === 4 && o.walk === false) || (v === 3 && o.keep === false) ? 1 : v; });
+  g.fillStyle = o.outside || '#e9ebef'; g.fillRect(0, 0, W, H);
+  for (const [v, boxes] of kinds) if (v) { g.fillStyle = v === 1 ? '#ffffff' : v === 2 ? '#4b5563' : v === 4 ? '#bbf7d0' : patternFor(g, 'clear'); fillBoxes(g, boxes, px); }
+  if (kinds.has(4)) {
     // Thin darker green edge where a walkway meets anything else
-    g.strokeStyle = '#16a34a'; g.lineWidth = Math.max(1, px / 10); g.beginPath();
+    g.strokeStyle = '#16a34a'; g.lineWidth = Math.max(1, markPx(px) / 10); g.beginPath();
     const W = k => k < 0 || k >= cols * rows ? false : cells[k] === 4;
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
       const k = y * cols + x;
@@ -322,14 +393,16 @@ function drawBase(o) {
     g.globalAlpha = 1;
   }
   if (o.zones) drawAreaZones('fill');
-  const major = Math.max(1, Math.round(1 / cellSize)), fine = px >= 5;   // too small for every line: metre lines only
+  const major = Math.max(1, Math.round(1 / cellSize)), mp = markPx(px);
+  // half-metre lines at the zoom where they can be told apart, and every square when painting or right in close
+  const step = o.squares || mp > 48 ? 1 : markN(), fine = px * step >= 5, every = fine ? (ui.gridEvery || 1) * step : major;   // too small for every line: metre lines only
   if (o.grid && (fine || px * major >= 20)) {
     g.lineWidth = 1;
     for (let pass = 0; pass < 2; pass++) {
       g.strokeStyle = pass ? 'rgba(107,114,128,.35)' : 'rgba(107,114,128,.14)';
       g.beginPath();
-      for (let x = 0; x <= cols; x += (fine ? ui.gridEvery || 1 : major)) if ((x % major === 0) === !!pass) { g.moveTo(x * px + 0.5, 0); g.lineTo(x * px + 0.5, H); }
-      for (let y = 0; y <= rows; y += (fine ? ui.gridEvery || 1 : major)) if ((y % major === 0) === !!pass) { g.moveTo(0, y * px + 0.5); g.lineTo(W, y * px + 0.5); }
+      for (let x = 0; x <= cols; x += every) if ((x % major === 0) === !!pass) { g.moveTo(x * px + 0.5, 0); g.lineTo(x * px + 0.5, H); }
+      for (let y = 0; y <= rows; y += every) if ((y % major === 0) === !!pass) { g.moveTo(0, y * px + 0.5); g.lineTo(W, y * px + 0.5); }
       g.stroke();
     }
   }
@@ -337,19 +410,19 @@ function drawBase(o) {
 }
 // Draw a full scene into context G at px pixels per cell. Used for the screen and for exports.
 function drawObjects(G, px, o) {
-  const sg = g, sp = PX;
+  const sg = g, sp = PX, mp = markPx(px);
   g = G; PX = px;
   try {
     if (o.base) g.drawImage(o.base, 0, 0, o.W, o.H); else drawBase(o);
     // in the ordinary layout, routes lie faintly on the floor, under the objects
-    if (o.traffic === 'faint') drawTraffic(g, px, { faint: true, small: px < 4, routes: ui.showRoutes, signs: ui.showSigns });
-    else if (!o.traffic) solidAreas().forEach(a => { drawArea(g, px, a); drawInside(g, px, a); drawAreaName(g, px, a, px < 4); });   // part of the site on every picture
+    if (o.traffic === 'faint') drawTraffic(g, px, { faint: true, small: mp < 4, routes: ui.showRoutes, signs: ui.showSigns });
+    else if (!o.traffic) solidAreas().forEach(a => { drawArea(g, px, a); drawInside(g, px, a); drawAreaName(g, px, a, mp < 4); });   // part of the site on every picture
     const ev = o.ev;
     const cols = state.grid.cols;
     if (o.narrow !== false) for (const list of [ev && ev.narrow, ev && ev.walkNarrow]) {
       if (!list || !list.length) continue;
       g.fillStyle = patternFor(g, 'narrow');
-      for (const c of list) { const x = c % cols; g.fillRect(x * px, (c - x) / cols * px, px, px); }
+      fillBoxes(g, boxesOf(list.map(c => [c % cols, Math.floor(c / cols)])), px);
     }
     const items = o.items;
     // on screen for what is selected, or everything with the View switch; on the sheet always
@@ -364,27 +437,28 @@ function drawObjects(G, px, o) {
       if (sel && !o.access) drawZone(it.ro, it.x, it.y, it.t.color);
       drawShape(it.t, it.ro, it.x, it.y, { ...words, stroke: sel ? '#111827' : hov ? '#374151' : null, lw: sel ? 3 : hov ? 2.2 : 1.5 });
       if (it.t.libraryKey === 'servicebay') drawWayIn(it, px);
-      if (it.it.pinned && o.interactive) drawPin((it.x + it.ro.cells[0][0]) * px, (it.y + it.ro.cells[0][1]) * px, Math.max(11, Math.min(18, px)));
+      if (it.it.pinned && o.interactive) drawPin((it.x + it.ro.cells[0][0]) * px, (it.y + it.ro.cells[0][1]) * px, Math.max(11, Math.min(18, mp)));
     }
     if (o.zones) drawZoneLabels(items);
     const follow = o.interactive && followedJob();
     if (follow) drawFollow(follow, ev);
     else if (o.paths && ev && ev.paths) drawPaths(ev.paths, ev);
     if (o.clear && ev && ev.space) drawClearArea(ev.space);
-    if (o.traffic === 'full') drawTraffic(g, px, o.interactive ? { small: px < 4, routes: ui.showRoutes, signs: ui.showSigns } : {});
+    if (o.traffic === 'full') drawTraffic(g, px, o.interactive ? { small: mp < 4, routes: ui.showRoutes, signs: ui.showSigns } : {});
     if (o.interactive) drawOverlays();
   } finally { g = sg; PX = sp; }
 }
 // an arrow in at the end of a bay that is driven into
 function drawWayIn(it, px) {
   const { ro } = it, front = (ro.room || []).filter(([x, y]) => x < 0 || y < 0 || x >= ro.w || y >= ro.h);
-  if (!front.length || px < 3) return;
+  const mp = markPx(px), gap = 0.3 * mp / px;
+  if (!front.length || mp < 3) return;
   const mx = front.reduce((s, c) => s + c[0] + 0.5, 0) / front.length - ro.w / 2, my = front.reduce((s, c) => s + c[1] + 0.5, 0) / front.length - ro.h / 2;
   const flat = ro.w > ro.h, sgn = (flat ? mx : my) < 0 ? -1 : 1, long = (flat ? ro.w : ro.h) / 2, len = Math.min(long * 0.5, 2 / state.grid.cellSize);
   const at = d => flat ? [(it.x + ro.w / 2 + sgn * d) * px, (it.y + ro.h / 2) * px] : [(it.x + ro.w / 2) * px, (it.y + ro.h / 2 + sgn * d) * px];
-  const [ax, ay] = at(long - 0.3), [bx, by] = at(long - 0.3 - len), ang = Math.atan2(by - ay, bx - ax), head = Math.max(5, len * px * 0.45);
+  const [ax, ay] = at(long - gap), [bx, by] = at(long - gap - len), ang = Math.atan2(by - ay, bx - ax), head = Math.max(5, len * px * 0.45);
   g.save();
-  g.strokeStyle = '#111827'; g.lineWidth = Math.max(1.5, px * 0.18); g.lineCap = 'round';
+  g.strokeStyle = '#111827'; g.lineWidth = Math.max(1.5, mp * 0.18); g.lineCap = 'round';
   g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by);
   for (const s of [-0.6, 0.6]) { g.moveTo(bx, by); g.lineTo(bx - head * Math.cos(ang + s), by - head * Math.sin(ang + s)); }
   g.stroke();
@@ -403,11 +477,9 @@ function drawOpenings(G, px, o) {
     if (t.placement === 'wall') {
       G.fillStyle = t.passage ? '#dbeafe' : '#bae6fd';
       G.strokeStyle = t.passage ? '#0369a1' : '#475569';
-      G.lineWidth = Math.max(1, px * 0.08);
-      for (const [dx, dy] of ro.cells) {
-        G.fillRect((p.x + dx) * px, (p.y + dy) * px, px, px);
-        G.strokeRect((p.x + dx) * px + 1, (p.y + dy) * px + 1, px - 2, px - 2);
-      }
+      G.lineWidth = Math.max(1, markPx(px) * 0.08);
+      fillBoxes(G, boxesOf(ro.cells, markN()), px, p.x, p.y);
+      for (const [a, b, c, d] of boxesOf(ro.cells, markN())) G.strokeRect((p.x + a) * px + 1, (p.y + b) * px + 1, (c - a) * px - 2, (d - b) * px - 2);
       // a window gets a line of glass along it
       if (t.libraryKey === 'window') {
         G.beginPath();
@@ -495,13 +567,13 @@ function renderFloor() {
   // what is being painted is always shown, or it would look as if nothing happened
   const paint = ui.mode === 'paint', zones = ui.showZones || (paint && ui.paintLayer === 'zone'), walk = ui.showWalk || paint, keep = ui.showKeep || paint;
   showHidden();
-  const key = [ui.baseVer, ui.preview && ui.preview.id, px, cols, rows, dpr, ui.showGrid, zones, walk, keep, ui.showPlan, site.at && site.at.storey, lookNow()].join('|');
+  const key = [ui.baseVer, ui.preview && ui.preview.id, px, cols, rows, dpr, ui.showGrid, zones, walk, keep, ui.showPlan, paint && markN() > 1, site.at && site.at.storey, lookNow()].join('|');
   if (key !== baseKey) {
     baseCanvas.width = Math.round(W * dpr); baseCanvas.height = Math.round(H * dpr);
     const bgc = baseCanvas.getContext('2d');
     bgc.setTransform(dpr, 0, 0, dpr, 0, 0);
     const sg = g, sp = PX; g = bgc; PX = px;
-    try { drawBase({ zones, walk, keep, grid: ui.showGrid, plan: ui.showPlan, outside: getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim() }); if (site.at) drawSurroundings(px); } finally { g = sg; PX = sp; }
+    try { drawBase({ squares: paint, zones, walk, keep, grid: ui.showGrid, plan: ui.showPlan, outside: getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim() }); if (site.at) drawSurroundings(px); } finally { g = sg; PX = sp; }
     baseKey = key;
   }
   mainG.clearRect(0, 0, W, H);
@@ -591,10 +663,10 @@ function render() {
 
 // Paths: solid on walkways, dashed (job colour) off walkways when the walkway rule is on, red dashed through danger zones
 function drawPaths(paths, ev) {
-  const px = PX, dashOff = ev && ev.hasWalk && ev.level > 0;
+  const px = PX, mp = markPx(px), dashOff = ev && ev.hasWalk && ev.level > 0;
   for (const p of paths) {
-    const off = (p.slot - (p.nVis - 1) / 2) * Math.min(3, px / 5);
-    const lw = Math.min(6, 1.5 + Math.log2(1 + Math.max(0, p.freq)) * 0.8) * Math.max(0.7, Math.min(1.3, px / 16));
+    const off = (p.slot - (p.nVis - 1) / 2) * Math.min(3, mp / 5);
+    const lw = Math.min(6, 1.5 + Math.log2(1 + Math.max(0, p.freq)) * 0.8) * Math.max(0.7, Math.min(1.3, mp / 16));
     g.strokeStyle = p.color; g.fillStyle = p.color; g.lineWidth = lw; g.globalAlpha = 0.8; g.lineJoin = 'round'; g.lineCap = 'round';
     for (const leg of p.legs) {
       const pts = leg.map(([x, y, f]) => [x * px + off, y * px + off, f === 2 ? 2 : f === 1 && dashOff ? 1 : 0]);
@@ -635,34 +707,14 @@ function drawConflicts(G, px, map) {
     const it = instById(id),
       p = map ? map[id] : it;
     if (!it || !p || (!map && !it.placed)) continue;
-    const ro = getRots(typeOf(it))[p.r] || getRots(typeOf(it))[0],
-      set = ro.set;
+    const ro = getRots(typeOf(it))[p.r] || getRots(typeOf(it))[0];
     G.fillStyle = 'rgba(245,158,11,.22)';
-    for (const [dx, dy] of ro.cells) G.fillRect((p.x + dx) * px, (p.y + dy) * px, px, px);
+    fillBoxes(G, boxesOf(ro.cells), px, p.x, p.y);
     G.strokeStyle = '#d97706';
-    G.lineWidth = Math.max(2, px * 0.14);
+    G.lineWidth = Math.max(2, markPx(px) * 0.14);
     G.setLineDash([]);
     G.beginPath();
-    for (const [dx, dy] of ro.cells) {
-      const x = (p.x + dx) * px,
-        y = (p.y + dy) * px;
-      if (!set.has(dx + ',' + (dy - 1))) {
-        G.moveTo(x, y);
-        G.lineTo(x + px, y);
-      }
-      if (!set.has(dx + ',' + (dy + 1))) {
-        G.moveTo(x, y + px);
-        G.lineTo(x + px, y + px);
-      }
-      if (!set.has(dx - 1 + ',' + dy)) {
-        G.moveTo(x, y);
-        G.lineTo(x, y + px);
-      }
-      if (!set.has(dx + 1 + ',' + dy)) {
-        G.moveTo(x + px, y);
-        G.lineTo(x + px, y + px);
-      }
-    }
+    linesTo(G, markLines(outlineOf(ro)), px, p.x, p.y);
     G.stroke();
     const x = (p.x + ro.w) * px - 10,
       y = p.y * px + 10;

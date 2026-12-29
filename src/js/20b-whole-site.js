@@ -143,7 +143,7 @@ function roomBeyond(posMap) {
 function drawReach() {
   const near = floorsAround();
   if (!near) return;
-  const { cols, rows, cellSize: cs } = state.grid, h = near.here, k = PX / cs, at = b => [(b.x0 - h.x) * k, (b.y0 - h.y) * k, (b.x1 - b.x0) * k, (b.y1 - b.y0) * k];
+  const { cols, rows, cellSize: cs } = state.grid, h = near.here, k = PX / cs, mk = markPx(PX), at = b => [(b.x0 - h.x) * k, (b.y0 - h.y) * k, (b.x1 - b.x0) * k, (b.y1 - b.y0) * k];
   for (const { f, o } of reachers(near)) {
     // only what lands on this floor: outside it, the picture of the surroundings shows it already
     const seen = o.danger.filter(b => paintedUnder(h, [b], [1, 3, 4]).length);
@@ -153,7 +153,7 @@ function drawReach() {
     g.fillStyle = patternFor(g, 'danger');
     for (const b of seen) g.fillRect(...at(b));
     const has = new Set(o.danger.map(b => b.i.join())), s = seen[0].x1 - seen[0].x0;
-    g.strokeStyle = '#dc2626'; g.lineWidth = Math.max(1.2, PX / 10); g.setLineDash([Math.max(3, PX / 3), Math.max(2, PX / 5)]);
+    g.strokeStyle = '#dc2626'; g.lineWidth = Math.max(1.2, mk / 10); g.setLineDash([Math.max(3, mk / 3), Math.max(2, mk / 5)]);
     g.beginPath();
     for (const b of seen) {
       const [x, y, w] = at(b), [c, r] = b.i;
@@ -164,7 +164,7 @@ function drawReach() {
     }
     g.stroke(); g.setLineDash([]);
     if (s * k * Math.sqrt(seen.length) > 34) {
-      const q = spanOf(seen), words = o.name + (f.name ? ', ' + f.name : ', on the site'), size = Math.max(9, Math.min(13, PX * 0.8));
+      const q = spanOf(seen), words = o.name + (f.name ? ', ' + f.name : ', on the site'), size = Math.max(9, Math.min(13, mk * 0.8));
       g.font = `600 ${size}px system-ui,"Segoe UI",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
       const w = g.measureText(words).width + 8, X = Math.max(w / 2, Math.min(cols * PX - w / 2, ((q.x0 + q.x1) / 2 - h.x) * k)), Y = Math.max(size, (q.y0 - h.y) * k - size * 0.8);   // above it, so a thing standing in it does not hide the name
       g.fillStyle = 'rgba(255,255,255,.88)'; g.fillRect(X - w / 2, Y - size * 0.75, w, size * 1.5);

@@ -339,7 +339,7 @@ function allTrafficIssues(ev = ui.lastEval) {
 }
 
 /* ---------- drawing (fixed colours: the floor is always light) ---------- */
-const signSize = px => Math.max(18, Math.min(34, px * 1.8));
+const signSize = px => Math.max(18, Math.min(34, markPx(px) * 1.8));
 function polyline(G, pts, px) {
   G.beginPath();
   pts.forEach(([x, y], i) => (i ? G.lineTo(x * px, y * px) : G.moveTo(x * px, y * px)));
@@ -377,7 +377,7 @@ function drawRoute(G, px, r) {
   G.stroke(); G.setLineDash([]); G.lineCap = 'butt';
   // arrows along the middle: one way, or back to back for two-way
   G.lineWidth = 2.5; G.strokeStyle = '#111827';
-  const s = Math.max(4, Math.min(7, px * 0.4));
+  const s = Math.max(4, Math.min(7, markPx(px) * 0.4));
   for (const { a, b } of segsOf(r.pts)) {
     const dx = (b[0] - a[0]) * px, dy = (b[1] - a[1]) * px, len = Math.hypot(dx, dy), ang = Math.atan2(dy, dx), n = Math.max(1, Math.floor(len / 90));
     if (len < s * 4) continue;
@@ -487,7 +487,7 @@ function drawCrossing(G, px, c) {
 }
 function drawBarrier(G, px, b) {
   G.lineJoin = 'round'; G.lineCap = 'butt';
-  const w = Math.max(3, Math.min(8, px * 0.35));
+  const w = Math.max(3, Math.min(8, markPx(px) * 0.35));
   polyline(G, b.pts, px);
   G.setLineDash([]); G.strokeStyle = '#111827'; G.lineWidth = w + 2; G.stroke();
   G.strokeStyle = '#facc15'; G.lineWidth = w; G.stroke();
@@ -589,7 +589,7 @@ function drawSign(G, px, s, size = signSize(px), spot = [s.x, s.y], above = fals
   G.translate(spot[0] * px, spot[1] * px);
   drawSignFace(G, s, size);
   // on a very small drawing the words would run into each other; the panel lists every sign
-  if (px >= 9) textPlate(G, signWords(s), 0, (size / 2 + 8) * (above ? -1 : 1), 10);
+  if (markPx(px) >= 9) textPlate(G, signWords(s), 0, (size / 2 + 8) * (above ? -1 : 1), 10);
   G.restore();
 }
 // Areas, routes, crossings, barriers and signs of whatever state is in place. `faint` for the ordinary layout
