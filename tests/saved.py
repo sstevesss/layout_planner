@@ -393,7 +393,8 @@ def saved_change_list_other_kinds(t):
 def saved_two_tabs(t):
     a = yard(t)
     a.click("#btnSaveBefore")
-    a.wait_for_timeout(900)
+    # wait for the save itself: it can take longer than any set time on a busy computer
+    a.wait_for_function("Object.entries(localStorage).some(([k,v])=>k.startsWith('5s-layout-project-')&&v.includes('Current state (before)'))", timeout=20000)
     b = a.context.new_page()
     b.errors = []
     b.on("pageerror", lambda e: b.errors.append(str(e)))
@@ -405,7 +406,7 @@ def saved_two_tabs(t):
     t.ok(not a.is_visible("#tabBar") and not b.is_visible("#tabBar"), "opening it twice is no change")
     b.evaluate("goStep(5)")
     b.click("#btnSnap")
-    b.wait_for_timeout(900)
+    a.wait_for_selector("#tabBar", state="visible", timeout=20000)
     t.ok(a.is_visible("#tabBar"), "saving a layout in one tab warns the other")
     a.click("#tabUse")
     a.wait_for_timeout(300)
