@@ -34,7 +34,7 @@ def whole_site_no_go_covers_a_building(t):
     p.evaluate(WALK, [8, 20, 30])
     said = p.evaluate(SHOWN)
     t.same(said, [["walkarea", "A green walkway goes through ‘Demolition’ (no go), out on the site."]], "said inside, though a wall is between")
-    t.ok("Demolition" in p.inner_text("#tpLook"), "it is in the list, with nothing drawn for traffic in here")
+    t.ok("Demolition" in p.evaluate("document.querySelector('#tpLook').textContent"), "it is in the list, with nothing drawn for traffic in here")
     p.evaluate("()=>{pushUndo();trafficEdit().routes.push({id:'q',name:'Tug',vehicle:'tug',width:2,twoWay:true,pts:[[10,24],[50,24]]});refreshAll();}")
     t.same([k for k, _ in p.evaluate(SHOWN)], ["through", "walkarea"], "a route through it as well")
     p.evaluate(OUT)
@@ -63,7 +63,7 @@ def whole_site_walls_stop_some_areas(t):
     p.evaluate(IN)
     p.evaluate("a=>(" + DOOR + ")(a)", oy + 7)
     p.evaluate(OUT)
-    t.same(p.evaluate("kinds()"), sorted(["crane", "lift", "nogo", "danger", "testing", "loading", "dock", "plantwork", "plantonly", "reversing"]), "with a doorway there")
+    t.same(p.evaluate("kinds()"), sorted(["crane", "lift", "nogo", "testing", "loading", "dock", "plantwork", "plantonly", "reversing"]), "with a doorway there. Dangerous goods say nothing about a walkway, on one floor or two")
     # from inside out: a jib crane and a lifting area need the doorway too. The walkway is outside now
     p.evaluate("()=>{state.traffic.areas=state.traffic.areas.filter(a=>a.id!=='z');for(let y=15;y<23;y++)state.grid.cells[y*state.grid.cols+9]=4;refreshAll();openPlace('shed');endZoom();}")
     p.evaluate(AREA, {"id": "jib", "kind": "crane", "x": 0, "y": 16, "w": 14, "h": 12})
@@ -98,3 +98,55 @@ def whole_site_areas_are_drawn_inside(t):
     before = p.evaluate(shot)
     p.evaluate("()=>{siteState().traffic.areas.find(a=>a.id==='ng').kind='parkcar';}")
     t.ok(p.evaluate(shot) != before, "parking on the other side of the wall does not")
+
+
+BODY = """()=>acrossIssues().filter(i=>i.key.startsWith('into:')).map(i=>i.text)"""
+
+
+@check
+def whole_site_routes_meet_what_is_inside_the_door(t):
+    p = start(t)
+    put = lambda *a: p.evaluate("a=>(" + PUT + ")(...a)", list(a))
+    t.ok(p.evaluate("addSiteDoor('shed',10,20,'roller')"), "a roller door in the left wall, 18 to 22 m down")
+    p.evaluate("()=>{trafficEdit().routes.push({id:'q',name:'Forklift',vehicle:'forklift',width:3,twoWay:true,pts:[[2,20],[10,20]]});refreshAll();}")
+    t.same(p.evaluate(BODY), [], "nothing in the way")
+    p.evaluate(IN)
+    ox, oy = p.evaluate("[storeyAt(site.at).ox,storeyAt(site.at).oy]")
+    put("Bench", ox + 2, oy + 9)
+    t.same(p.evaluate(BODY), ["‘Forklift’ out on the site goes through Roller door, and Bench is in its way just inside."], "said inside, where the bench is")
+    t.ok(p.evaluate("()=>{const s=new Set(keptSquares().map(String));return s.size>0&&cellsOf(state.instances.find(i=>i.typeId==='Bench')).some(c=>s.has(String(c)))}"), "better layouts keep that spot free")
+    p.evaluate(OUT)
+    t.same(p.evaluate(BODY), ["‘Forklift’ goes through Roller door, and Bench is in its way just inside, in Shed."], "and outside, where the route is")
+    p.evaluate("()=>{openPlace('shed');endZoom();state.instances.find(i=>i.typeId==='Bench').y+=10;refreshAll();}")
+    t.same(p.evaluate(BODY), [], "beside the way in it is not in the way")
+    # carried on inside, the route there is looked at as any other
+    p.evaluate("()=>{state.instances.find(i=>i.typeId==='Bench').y-=10;trafficEdit().routes.push({id:'r',name:'Forklift',vehicle:'forklift',width:3,twoWay:true,from:'q',fromEnd:1,pts:[[4.5,24],[40,24]]});refreshAll();}")
+    t.same([p.evaluate(BODY), p.evaluate("allTrafficIssues().filter(i=>i.key==='into:r').length")], [[], 1], "one line, from the route inside")
+    # the other way: a route inside that nothing carries on from outside
+    p.evaluate("()=>{delete state.traffic.routes[0].from;state.instances.find(i=>i.typeId==='Bench').placed=false;siteState().traffic.routes=[];refreshAll();backToSite();endZoom();}")
+    put("Skip", 7, 19)
+    t.same(p.evaluate(BODY), ["‘Forklift’ in Shed goes through Roller door, and Skip is in its way just outside."], "a skip outside the door")
+    p.evaluate(IN)
+    t.same(p.evaluate(BODY), ["‘Forklift’ goes through Roller door, and Skip is in its way just outside."], "said inside as well")
+
+
+@check
+def whole_site_room_to_work_through_a_doorway(t):
+    p = start(t)
+    put = lambda *a: p.evaluate("a=>(" + PUT + ")(...a)", list(a))
+    room = "()=>checkLayout().filter(i=>/room|need/.test(i.code)).map(i=>[i.code.split(':')[0],i.severity,i.text])"
+    p.evaluate(IN)
+    ox, oy = p.evaluate("[storeyAt(site.at).ox,storeyAt(site.at).oy]")
+    put("Saw", ox + 1, oy + 8)
+    p.evaluate("()=>{const t=state.types.find(t=>t.id==='Saw');t.clear={left:4};t.rev++;refreshAll();}")
+    t.same(sorted({k for k, _, _ in p.evaluate(room)}), ["room-wall"], "against a wall, it has no room")
+    p.evaluate("a=>(" + DOOR + ")(a)", oy + 7)
+    t.same(p.evaluate(room), [], "out through the doorway it has")
+    t.same(p.evaluate("ui.lastEval.invalid.length"), 0, "and it counts as standing there in the figures")
+    p.evaluate(OUT)
+    put("Skip", 7, 18)
+    t.same(p.evaluate(room), [["reach-room", "error", "Skip is in the space Saw, in Shed, needs kept clear."]], "something out there is in its way")
+    p.evaluate(IN)
+    t.same(p.evaluate(room), [["reach-need", "error", "Skip, out on the site, is in the space Saw needs kept clear."]], "said inside as well")
+    p.evaluate("()=>{siteState().instances.find(i=>i.typeId==='Skip').y+=6;refreshAll();}")
+    t.same(p.evaluate(room), [], "moved along, it is not")

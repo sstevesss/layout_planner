@@ -226,7 +226,33 @@ function areasAcross(near, { out = true } = {}) {
 // squares of the open floor that areas and routes on other floors need left free: the search keeps off them, as it does here
 function keptAcross() {
   const near = floorsAround();
-  return near ? areasAcross(near, { out: false }).filter(q => KEPT_KINDS.includes(q.a.kind)).flatMap(q => q.on) : [];
+  return near ? areasAcross(near, { out: false }).filter(q => KEPT_KINDS.includes(q.a.kind)).flatMap(q => q.on)
+    .concat(doorWays(near).filter(w => w.to === near.here).flatMap(w => paintedUnder(w.to, [w.way], [1, 3, 4]))) : [];
+}
+// Routes that end at a shared door and are not carried on: { from, to, route, end, door, way }. `way` is the floor just past the
+// door that whatever comes through needs, as wide as the route, no wider than the door, and as deep as the route is wide
+function doorWays(near) {
+  const root = near.all[0], m = root.s.grid.cellSize, out = [], routesOf = f => (f.s.traffic && f.s.traffic.routes) || [];
+  for (const f of near.all) {
+    if (!isWalled(f) || (f !== near.here && root !== near.here) || (!routesOf(f).length && !routesOf(root).length)) continue;
+    const doors = siteDoors(f.area), cs = f.s.grid.cellSize;
+    if (!doors.length) continue;
+    const atDoors = routesAtDoors(f.area.id), linked = r => atDoors.find(q => r.from === q.route.id && r.fromEnd === q.end);
+    const push = (from, to, route, end, door, along, inward) => {
+      const mid = door.flat ? door.mid[0] * m : door.mid[1] * m, half = door.wide * m / 2, edge = door.flat ? door.mid[1] * m : door.mid[0] * m;
+      const a = Math.max(mid - half, along - route.width / 2), b = Math.min(mid + half, along + route.width / 2), into = ['top', 'left'].includes(door.side) === inward ? 1 : -1;
+      const far = edge + into * (route.width + (inward ? cs : 0)), lo = Math.min(edge, far), hi = Math.max(edge, far);
+      if (b - a > 0.01) out.push({ from, to, route, end, door, way: door.flat ? { x0: a, x1: b, y0: lo, y1: hi } : { x0: lo, x1: hi, y0: a, y1: b } });
+    };
+    for (const { route, end, door } of atDoors)
+      if (!routesOf(f).some(r => r.from === route.id && r.fromEnd === end)) push(root, f, route, end, door, route.pts[end ? route.pts.length - 1 : 0][door.flat ? 0 : 1] * m, true);
+    for (const route of routesOf(f)) for (const end of [0, 1]) {
+      const [px, py] = route.pts[end ? route.pts.length - 1 : 0], x = f.x + px * cs, y = f.y + py * cs, on = linked(route);
+      const door = doors.find(d => Math.abs(d.flat ? x - d.mid[0] * m : y - d.mid[1] * m) <= d.wide * m / 2 + 0.5 && Math.abs(d.flat ? y - d.mid[1] * m : x - d.mid[0] * m) <= 2);
+      if (door && !(on && on.door.id === door.id)) push(f, root, route, end, door, door.flat ? x : y, false);
+    }
+  }
+  return out;
 }
 // one number for how things stand on both sides, the same from either, so that a warning accepted on one is accepted on the other
 const markOn = (...facts) => { let h = 7; for (const c of JSON.stringify(facts)) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0; return (h >>> 0).toString(36); };
@@ -254,6 +280,17 @@ function acrossIssues() {
       put(p.rank, p.rule, a.id, [floorKey(from), a.id, floorKey(to)], [a.kind, inCm(from, corners), p.things.map(q => [q.width || q.kind || 0, inCm(to, q.pts || q.cells)])],
         `${what} ${many ? p.does[1] : p.does[0]} ${name}${comma(from)}${p.tail || '.'}`, from === near.here ? areaSquares(a) : things.flatMap(q => q.cells), p.hint);
     }
+  }
+  // what stands just past a door that a route goes to
+  const stands = new Map(), standing = f => stands.get(f) || stands.set(f, footprints(f, null, near.how).filter(o => !o.wall)).get(f), m = near.all[0].s.grid.cellSize;
+  for (const { from, to, route, end, door, way } of doorWays(near)) {
+    const hit = standing(to).filter(o => share(o.span, way)).map(o => ({ said: o.name, boxes: o.body.filter(b => share(b, way)), all: spanOf(o.body) })).filter(q => q.boxes.length);
+    if (!to.area) for (const b of solidAreas(to.s.traffic)) if (b.id !== door.area && share(boxOnSite(b), way)) hit.push({ said: withFloor(to.s, () => quoted(thingName('area', b))), boxes: [], area: b, all: boxOnSite(b) });
+    if (!hit.length) continue;
+    const pt = route.pts[end ? route.pts.length - 1 : 0], round = b => ['x0', 'y0', 'x1', 'y1'].map(k => Math.round(b[k] * 100));
+    const cells = from === near.here ? [pt.map(Math.floor)] : hit.flatMap(q => (q.area ? areaSquares(q.area).filter(([x, y]) => share({ x0: x * m, y0: y * m, x1: (x + 1) * m, y1: (y + 1) * m }, way)) : q.boxes.map(b => b.c)));
+    put(4, 'into', route.id, [floorKey(from), route.id, end, door.area, door.id], [round(way), hit.map(q => round(q.all))],
+      `${quoted(route.name)}${where(from)} goes through ${door.name}, and ${someOf(hit.map(q => q.said))} ${hit.length > 1 ? 'are' : 'is'} in its way just ${to.area ? 'inside' : 'outside'}${to.area ? comma(to) : ''}.`, cells);
   }
   return out;
 }
