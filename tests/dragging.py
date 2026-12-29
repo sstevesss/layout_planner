@@ -144,7 +144,7 @@ def dragging_let_go_partly_in_a_wall_sits_flush(t):
         return p.evaluate(SPOTS)[0][0]
     t.same(go(wall - 3 - 10), wall - 4, "one square into the wall: flush against this side of it")
     t.same(p.evaluate("errorsOf(checkLayout()).length"), 0, "with nothing to fix")
-    t.same(go(wall + 2 - 10), wall + 1, "pulled well past the middle: through to the other side")
+    t.same(go(wall - 1 - 10), wall + 1, "pulled well past the middle: through to the other side")
     t.same(go(wall - 3 - 10, alt=True), wall - 3, "Alt puts it exactly where it is held")
     # several together keep their arrangement
     p.evaluate("()=>{Object.assign(state.instances[0],{x:10,y:10});Object.assign(state.instances[1],{x:10,y:14});refreshAll();selection=new Set(state.instances.map(i=>i.id));ui.selected=state.instances[0].id;render();}")
