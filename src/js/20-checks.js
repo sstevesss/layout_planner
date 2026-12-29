@@ -63,6 +63,7 @@ function checkLayout(posMap = null) {
     } else if (cells.length) issues.find(i => i.code + i.ids.join('|') === key).cells.push(...cells);
   };
   const idx = (x, y) => y * cols + x;
+  let beyond;   // is there floor past this one's edge? Only worked out when it is needed
   for (const it of placed) {
     const t = typeOf(it),
       name = nameOf(it),
@@ -126,6 +127,8 @@ function checkLayout(posMap = null) {
       const off = x < 0 || y < 0 || x >= cols || y >= rows, k = idx(x, y);
       if (!off && (cells[k] === 1 || cells[k] === 3 || cells[k] === 4)) continue;
       if (!off && placed.some(o => typeOf(o).passage && typeOf(o).placement === 'wall' && cellsOf(o, 'cells', posMap).some(([a, b]) => a === x && b === y))) continue;
+      if (beyond === undefined) beyond = floorBeyond();
+      if (beyond && beyond(x, y)) continue;   // out through a doorway: what stands there is looked at in reachIssues
       if (!off && cells[k] === 2) add('room-wall', [it.id], `${name}'s space to keep clear runs into a wall.`, 'error', [[x, y]]);
       else add('room-outside', [it.id], `${name}'s space to keep clear runs outside the room.`, 'error', off ? [] : [[x, y]]);
     }
