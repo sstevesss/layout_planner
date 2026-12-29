@@ -90,6 +90,8 @@ function deserializeBase(o) {
   return s;
 }
 function deserialize(o) {
+  // before anything else is looked at: what is in it may not be what this version expects
+  if (o && o.app === APP_ID && newerThanThis(o)) throw Object.assign(new Error(NEWER_SAYS), { newer: true });
   // Preserve specific-instance steps while allowing the legacy parser to handle all older fields.
   const source = clone(o),
     refs = source.jobs?.map(j => j.steps.slice()) || [];
