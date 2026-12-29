@@ -155,6 +155,7 @@ function setCheckButton(fix, notes) {
   b.innerHTML = fix ? `${icon('warn')}${fix} to fix` : notes ? `${icon('info')}Fits · ${notes} note${notes > 1 ? 's' : ''}` : `${icon('check')}Everything fits`;
   b.classList.toggle('warnOn', !!fix);
   b.dataset.opens = fix || !notes ? 'review' : 'figures';
+  bayStatus();
 }
 // From "Objects placed 10 of 12" to the ones that are waiting
 function showWaiting() {

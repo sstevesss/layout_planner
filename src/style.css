@@ -114,7 +114,7 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 #previewBanner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 9px 8px 16px;border-radius:14px;background:var(--plate);border:1px solid var(--on)}
 #zoomOver{position:fixed;z-index:30;border-radius:16px;overflow:hidden}#zoomOver canvas{position:absolute}
 #storeyBits{display:flex;align-items:center;gap:6px;margin-left:auto;min-width:0}#storeySeg{overflow-x:auto;min-width:0}
-#trail{display:flex;align-items:center;gap:6px;min-width:0}#trail>.ic{color:var(--soft);flex:none}#placeGo{font-weight:600;min-width:0;max-width:260px;padding:6px 8px}#placeWhere{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#trail{display:flex;align-items:center;gap:6px;min-width:0}#trail>.ic{color:var(--soft);flex:none}#bayStep{display:flex;align-items:center;gap:6px;min-width:0}#bayStep .ic{color:var(--soft);flex:none}#bayNote{color:var(--soft);font-size:13px}#bayGo.empty{font-weight:400}#placeGo,#bayGo{font-weight:600;min-width:0;max-width:260px;padding:6px 8px}#placeWhere{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #placeBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:5px 12px 5px 6px;border-radius:14px;background:var(--plate);border:1px solid var(--line)}
 /* it takes the toolbar's place, so the floor keeps its size */
 #previewBanner:not(.hidden){min-height:50px}#previewBanner:not(.hidden)+#toolbar{display:none}

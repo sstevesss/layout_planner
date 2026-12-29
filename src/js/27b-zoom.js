@@ -86,12 +86,12 @@ function placeOnScreen(a, f, r) {
   return { x: r.left + f.ox * k, y: r.top + f.oy * k, w: a.w * cs0 * k };
 }
 // `change` opens the other floor. Everything is changed at once; only the picture over it moves
-function zoomWhile(a, f, change) {
+function zoomWhile(a, f, change, boxAt = r => placeOnScreen(a, f, r), goingIn = !site.at) {
   endZoom();
   if (!a || !f || stillPlease() || document.hidden) return change();
-  const from = floorShot(), boxFrom = placeOnScreen(a, f, from.r), goingIn = !site.at;
+  const from = floorShot(), boxFrom = boxAt(from.r);
   if (!change()) return false;
-  const to = floorShot(), boxTo = placeOnScreen(a, f, to.r), wrap = $('#canvasWrap'), w = wrap.getBoundingClientRect();
+  const to = floorShot(), boxTo = boxAt(to.r), wrap = $('#canvasWrap'), w = wrap.getBoundingClientRect();
   if (!(boxFrom.w > 0 && boxTo.w > 0 && w.width > 0)) return true;
   const c = document.createElement('canvas'), dpr = window.devicePixelRatio || 1, G = c.getContext('2d');
   c.id = 'zoomOver';
@@ -146,20 +146,21 @@ function endZoom() {
 }
 function wireZoom() {
   for (const [id, key] of [['optRoofs', 'showRoofs'], ['optInside', 'showInside']]) $('#' + id).onchange = e => { ui[key] = e.target.checked; render(); };
-  // a double click goes into a building, or any other place that already has an inside
+  // a double click goes into a building, or looks closer at a bay
   cv.addEventListener('dblclick', e => {
-    if (e.defaultPrevented || site.at || ui.preview || ui.picking || ui.placing || ui.bgTool || !['arrange', 'traffic'].includes(ui.mode) || (ui.mode === 'traffic' && ui.traffic.tool !== 'select')) return;
+    if (e.defaultPrevented || bayBox() || ui.preview || ui.picking || ui.placing || ui.bgTool || !['arrange', 'traffic'].includes(ui.mode) || (ui.mode === 'traffic' && ui.traffic.tool !== 'select')) return;
     const p = cellAt(e);
     if (ui.mode === 'arrange' && state.instances.some(i => i.placed && cellsOf(i).some(([x, y]) => x === p.x && y === p.y))) return;
-    const a = trafficNow().areas.filter(b => goesIn(b) && inArea(b, p.x, p.y)).sort((b, c) => b.w * b.h - c.w * c.h)[0];
-    if (a) { e.preventDefault(); ui.traffic.drag = null; openPlace(a.id); }   // prevented: the same click is not one outside the walls as well
+    const bay = bayAt(p.x, p.y), a = !site.at && trafficNow().areas.filter(b => goesIn(b) && inArea(b, p.x, p.y)).sort((b, c) => b.w * b.h - c.w * c.h)[0];
+    if (bay && (!a || bay.box.w * bay.box.h < a.w * a.h)) { e.preventDefault(); ui.traffic.drag = null; goBay(bay.ref); }
+    else if (a) { e.preventDefault(); ui.traffic.drag = null; openPlace(a.id); }   // prevented: the same click is not one outside the walls as well
   });
-  // and one outside the walls goes back up to the site
+  // and one outside the walls, or outside the bay, goes up a step
   $('#canvasWrap').addEventListener('dblclick', e => {
-    if (e.defaultPrevented || !site.at || ui.preview || ui.picking || ui.placing || ui.bgTool || !['arrange', 'traffic'].includes(ui.mode) || (ui.mode === 'traffic' && ui.traffic.tool !== 'select')) return;
+    if (e.defaultPrevented || !(site.at || bayBox()) || ui.preview || ui.picking || ui.placing || ui.bgTool || !['arrange', 'traffic'].includes(ui.mode) || (ui.mode === 'traffic' && ui.traffic.tool !== 'select')) return;
     const p = cellAt(e);
-    if (inBounds(p) && state.grid.cells[p.y * state.grid.cols + p.x]) return;
+    if (bayBox() ? inArea(bayBox(), p.x, p.y) : inBounds(p) && state.grid.cells[p.y * state.grid.cols + p.x]) return;
     if (state.instances.some(i => i.placed && cellsOf(i).some(([x, y]) => x === p.x && y === p.y))) return;
-    backToSite();
+    goUp();
   });
 }

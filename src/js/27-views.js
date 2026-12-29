@@ -78,6 +78,7 @@ function trafficStrip() {
   $('#tmSigns').textContent = t.signs.length;
   b.innerHTML = n ? `${icon('warn')}${n} to look at` : `${icon('info')}Nothing listed to look at`;
   b.classList.toggle('warnOn', n > 0);
+  bayStatus();
 }
 
 /* ---------- the first question ---------- */

@@ -291,7 +291,7 @@ function selectAll() {
   if (ui.preview || ui.placing) return;
   setMode('arrange');
   selection.clear();
-  state.instances.forEach(i => i.placed && selection.add(i.id));
+  state.instances.forEach(i => i.placed && inBay(i) && selection.add(i.id));
   ui.selected = [...selection].pop() || null;
   updateSelTools();
   render();

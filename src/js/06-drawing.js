@@ -38,6 +38,7 @@ const fitPx = v => (v < 4 ? Math.floor(v * 4) / 4 : Math.floor(v));
 function fitZoom() {
   const seen = looking();
   if (seen) return inLayout(seen, fitZoom);
+  if (bayBox()) return fitBay(bayBox());
   const w = $('#canvasWrap');
   const aw = Math.max(200, w.clientWidth - 44), ah = Math.max(200, w.clientHeight - 44);
   ui.px = Math.max(2, Math.min(40, fitPx(Math.min(aw / state.grid.cols, ah / state.grid.rows))));
@@ -546,6 +547,7 @@ function render() {
   // a saved layout's floor may be another size from the one just shown
   if (cv.style.width !== state.grid.cols * ui.px + 'px' || cv.style.height !== state.grid.rows * ui.px + 'px') return sizeCanvas();
   renderFloor();
+  drawVeil();
   renderGuides();
   g.save();
   g.setLineDash([]);

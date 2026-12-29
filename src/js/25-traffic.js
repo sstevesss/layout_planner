@@ -1033,7 +1033,7 @@ function trafficKeydown(e) {
     if (u.draft) cancelDraft();
     else if (u.sel || u.look) selectThing(null);
     else if (u.tool !== 'select') setTool('select');
-    else backToSite();
+    else goUp();
   } else if (k === 'enter') {
     if (button || !u.draft) return false;
     finishDraft();
@@ -1247,7 +1247,8 @@ function renderTraffic() {
   if (sign && sign.type === 'speed') { set('#tpSpeedValue', sign.value); set('#tpSpeedUnit', sign.unit); }
   if (!o && u.tool === 'sign') { show('#tpThing', true); $('#tpThingHead').textContent = 'The next sign or point'; }
   show('#tpSelActs', !!o);
-  show('#tpOpen', !!area && !site.at && canOpen(area));
+  show('#tpOpen', !!area && canOpen(area) && (!site.at || area.kind !== 'building'));
+  if (area) $('#tpOpen').textContent = goesIn(area) ? 'Open this place' : 'Look closer';
   show('#tpDoor', !!area && !site.at && area.kind === 'building');
   show('#tpAddPoint', !!(o && o.pts));
   show('#tpRemovePoint', !!(o && o.pts && u.sel.pt !== undefined && o.pts.length > 2));
@@ -1305,7 +1306,7 @@ function renderDrawn(t) {
 function wireTraffic() {
   $$('#trafficTools button').forEach(b => b.onclick = () => setTool(b.dataset.tool));
   $('#selTools').addEventListener('click', e => { const a = e.target.closest('[data-t]')?.dataset.t; if (a) TRAFFIC_ACTS[a](); });
-  $('#tpOpen').onclick = () => openPlace(selThing().id);
+  $('#tpOpen').onclick = () => { const a = selThing(); if (goesIn(a)) openPlace(a.id); else goBay({ kind: 'area', id: a.id }); };
   $('#tpDelete').onclick = deleteSelected;
   $('#tpDeselect').onclick = () => selectThing(null);
   $('#tpAddPoint').onclick = addPoint;

@@ -501,21 +501,22 @@ Going into a building or a bay changes what is on the screen, **never what is tr
 | Does something move through the edge? | Routes, walkways, jobs, work flow, the way out | [x] Routes carry on through a shared door. [ ] A route outside is not checked against what stands just inside its door. [ ] Jobs between floors |
 | Is it above or below? | Crane hooks, mezzanines, tall racks, lifts | [ ] The drawing has no heights. Upper storeys are not checked against the ground |
 | Does it measure? | Gaps, line-up guides, tape measure | [ ] Inside a bay, show the nearest real thing even when it is past the bay's edge. The mock-up stops at the edge, which would hide it |
-| Does it count or judge? | "Nothing overlaps", walking, clear area, number of racks | [ ] The status looks at the whole building from inside a bay, and says "2 here, 1 elsewhere" |
+| Does it count or judge? | "Nothing overlaps", walking, clear area, number of racks | The status looks at the whole building from inside a bay, and says "2 here, 1 elsewhere": [x] done for bays |
 | Does it change more than is on the screen? | Moving a wall two rooms share, moving or deleting a bay or building, undo, Replace with | [ ] Say what else changes before it happens. [ ] Undo goes back to where the change was made |
-| Does it pick or change many at once? | Select all, box select, copy, delete | [ ] Only what is in view and not faded |
+| Does it pick or change many at once? | Select all, box select, copy, delete | [x] Select all takes what is in the bay. [ ] So should a box drawn round things |
 | Does it leave the app? | Print, picture, share | [ ] A print of one bay shows what reaches in, and says it is part of a larger plan |
 | Can someone say "that's fine"? | Accepting a warning | [ ] Kept once for the whole site, and asked again if either side moves |
 
 **Found while looking:** the app people use now had this fault between a site and its buildings. A machine in the yard could reach through a wall, and nothing was said inside. Areas in the open (a bay or a yard) that are gone into from the site also get a floor of their own today, so a thing could stand on the same spot twice.
 - [x] Walls, buildings and solid obstacles stop an exclusion zone, on one floor or between floors, as nothing behind them can be affected. A doorway lets it through (the owner, after trying it). Hard barriers drawn for traffic, and whether a shut door counts, to be worked out later
 - [x] Where a zone does get through, it is seen from every floor at ground level, both ways, drawn with a name, and kept clear of when a spot is found automatically. The same spot used twice is pointed out
-- [ ] A bay or a yard opened on the site becomes a view of the site, not a floor of its own. Work already saved in one is brought across, or left as it is where that can't be done exactly
+- [x] A bay or a yard opened on the site is a view of the site, not a floor of its own. Work already saved in one is left as it is
 
 **The order for building screen 3 in the real app** (steps 5 and 6)
 - [x] a. Checks that see the whole site
 - [x] b1. The trail in today's screen: Site > Shed, with the other buildings in a list to go straight to. Up a step by Esc, a click of the wheel, the Site button or a double-click outside the walls
-- [ ] b2. Bays and rooms as views of the floor they are on: a third step in the trail, the camera moves, the rest fades and every check still covers the whole floor. **Next.** First settle what happens to bays and yards on a site that already have a floor of their own saved
+- [x] b2. Bays and areas as views of the floor they are on (`27f-bays.js`): double-click one or pick it from the trail. The view moves to it and the rest fades, but a machine outside that reaches in stays clear with its zone. The trail says "1 to look at here, 2 elsewhere". New things given a spot by themselves land in the bay. Works for areas on the traffic plan and those painted in the layout. An open bay that an earlier version gave a floor of its own still opens that way if anything is on it, so nothing is lost; an empty one is a view
+- [ ] Bring the things on such an old floor across to the site, once positions are true metres and it can be done exactly
 - [ ] b3. The trail shown on the site too, with a Find box when there are more than eight buildings
 - [ ] The check `search cancel` missed its Cancel button once in a full run (24 December 2026) and passed four times out of four by itself. Probably the search ending first on a busy computer; make the check not depend on speed
 - [ ] c. The frame: tool strip, list, bar along the bottom, no panels over the floor

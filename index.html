@@ -124,7 +124,7 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 #previewBanner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 9px 8px 16px;border-radius:14px;background:var(--plate);border:1px solid var(--on)}
 #zoomOver{position:fixed;z-index:30;border-radius:16px;overflow:hidden}#zoomOver canvas{position:absolute}
 #storeyBits{display:flex;align-items:center;gap:6px;margin-left:auto;min-width:0}#storeySeg{overflow-x:auto;min-width:0}
-#trail{display:flex;align-items:center;gap:6px;min-width:0}#trail>.ic{color:var(--soft);flex:none}#placeGo{font-weight:600;min-width:0;max-width:260px;padding:6px 8px}#placeWhere{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#trail{display:flex;align-items:center;gap:6px;min-width:0}#trail>.ic{color:var(--soft);flex:none}#bayStep{display:flex;align-items:center;gap:6px;min-width:0}#bayStep .ic{color:var(--soft);flex:none}#bayNote{color:var(--soft);font-size:13px}#bayGo.empty{font-weight:400}#placeGo,#bayGo{font-weight:600;min-width:0;max-width:260px;padding:6px 8px}#placeWhere{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #placeBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:5px 12px 5px 6px;border-radius:14px;background:var(--plate);border:1px solid var(--line)}
 /* it takes the toolbar's place, so the floor keeps its size */
 #previewBanner:not(.hidden){min-height:50px}#previewBanner:not(.hidden)+#toolbar{display:none}
@@ -656,7 +656,7 @@ body.traffic #selTools .b span{display:inline}
     <div id="pickBar" class="hidden"><span id="pickText" role="status"></span><div class="spacer"></div><button class="btn" id="pickArea" type="button" aria-pressed="false" title="Drag a box where the work is, and use it as the stop"><svg class="ic"><use href="#i-plus"/></svg>New work area</button><button class="btn" id="pickUndo" type="button">Undo last</button><button class="btn primary" id="pickDone" type="button">Done</button></div>
     <div id="tabBar" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="tabText"></span><div class="spacer"></div><button class="btn" id="tabUse" type="button">Use that version</button><button class="btn primary" id="tabCopy" type="button">Keep mine as a copy</button></div>
     <div id="placeNote" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="placeNoteText"></span><div class="spacer"></div><button class="btn sm" id="placeRoom" type="button" title="Move one or two other things so it fits. Undo puts them back">Make room</button><button class="btn sm" id="placeByHand" type="button">Place it by hand</button><button class="iconbtn" id="placeNoteClose" type="button" aria-label="Close this note" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-    <div id="placeBar" class="hidden"><nav id="trail" aria-label="Where you are"><button class="btn" id="placeBack" type="button" title="Up to the site (Esc, a click of the mouse wheel, or a double-click outside)"><svg class="ic"><use href="#i-up"/></svg>Site</button><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg><b id="placeWhere" aria-current="true"></b><select id="placeGo" aria-label="Go to another building or place" title="Go to another building or place"></select></nav><div id="storeyBits"><div class="seg" id="storeySeg" role="group" aria-label="Storeys, lowest first" title="Page Up and Page Down go up and down"></div><button class="btn icon" id="storeyName" type="button" title="Rename this storey" aria-label="Rename this storey"><svg class="ic"><use href="#i-edit"/></svg></button><button class="btn icon" id="storeyDrop" type="button" title="Remove this storey" aria-label="Remove this storey"><svg class="ic"><use href="#i-trash"/></svg></button><button class="btn" id="storeyAdd" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add a storey</button></div></div>
+    <div id="placeBar" class="hidden"><nav id="trail" aria-label="Where you are"><button class="btn" id="placeBack" type="button" title="Up to the site (Esc, a click of the mouse wheel, or a double-click outside)"><svg class="ic"><use href="#i-up"/></svg>Site</button><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg><b id="placeWhere" aria-current="true"></b><select id="placeGo" aria-label="Go to another building or place" title="Go to another building or place"></select><span id="bayStep"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg><select id="bayGo" aria-label="Look closer at a bay or area" title="Look closer at a bay or area. The rest of the floor stays, faded"></select></span></nav><span id="bayNote" role="status"></span><div id="storeyBits"><div class="seg" id="storeySeg" role="group" aria-label="Storeys, lowest first" title="Page Up and Page Down go up and down"></div><button class="btn icon" id="storeyName" type="button" title="Rename this storey" aria-label="Rename this storey"><svg class="ic"><use href="#i-edit"/></svg></button><button class="btn icon" id="storeyDrop" type="button" title="Remove this storey" aria-label="Remove this storey"><svg class="ic"><use href="#i-trash"/></svg></button><button class="btn" id="storeyAdd" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add a storey</button></div></div>
     <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button><div id="pvChanges" tabindex="0" role="region" aria-label="Changed since this layout was saved"></div></div>
     <div id="toolbar" class="plate">
       <div class="seg" id="modeSeg"><button data-mode="arrange" type="button" title="Select, drag and turn objects"><svg class="ic"><use href="#i-move"/></svg><span>Move objects</span></button><button data-mode="paint" type="button" title="Paint floor, walls and walkways"><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button><button data-mode="measure" type="button" title="Measure a distance"><svg class="ic"><use href="#i-ruler"/></svg><span>Measure</span></button></div>
@@ -3136,9 +3136,11 @@ function doorFacts(P) {
 // Puts one waiting object in a sensible free spot. autoPlace (first free spot) is left for the examples and lessons
 function smartPlace(id) {
   let at = null;
-  // off the vehicle routes if it can be
-  for (const off of hasTraffic() ? [true, false] : [false]) {
+  // in the bay being looked at, and off the vehicle routes, if it can be
+  for (const near of bayBox() ? [true, false] : [false]) for (const off of hasTraffic() ? [true, false] : [false]) {
+    if (at) break;
     const P = doorFacts(buildP());
+    if (near) keepInBay(P);
     if (off) keepOffRoutes(P);
     at = at || spots().spot(P, P.ids.indexOf(id));
   }
@@ -3425,6 +3427,7 @@ function setBgImage() {
 }
 function loadStateBase(s, opts = {}) {
   if (!opts.going) takeFloor(s, opts.same);
+  if (!opts.same) ui.focus = null;   // the bay looked at was on the floor before
   state = s;
   rotCache.clear();   // each type's edit count (rev) starts again, so shapes kept from before could be the wrong ones
   applyUiMode();
@@ -3672,6 +3675,7 @@ const fitPx = v => (v < 4 ? Math.floor(v * 4) / 4 : Math.floor(v));
 function fitZoom() {
   const seen = looking();
   if (seen) return inLayout(seen, fitZoom);
+  if (bayBox()) return fitBay(bayBox());
   const w = $('#canvasWrap');
   const aw = Math.max(200, w.clientWidth - 44), ah = Math.max(200, w.clientHeight - 44);
   ui.px = Math.max(2, Math.min(40, fitPx(Math.min(aw / state.grid.cols, ah / state.grid.rows))));
@@ -4180,6 +4184,7 @@ function render() {
   // a saved layout's floor may be another size from the one just shown
   if (cv.style.width !== state.grid.cols * ui.px + 'px' || cv.style.height !== state.grid.rows * ui.px + 'px') return sizeCanvas();
   renderFloor();
+  drawVeil();
   renderGuides();
   g.save();
   g.setLineDash([]);
@@ -4588,7 +4593,7 @@ function selectAll() {
   if (ui.preview || ui.placing) return;
   setMode('arrange');
   selection.clear();
-  state.instances.forEach(i => i.placed && selection.add(i.id));
+  state.instances.forEach(i => i.placed && inBay(i) && selection.add(i.id));
   ui.selected = [...selection].pop() || null;
   updateSelTools();
   render();
@@ -8024,7 +8029,7 @@ function wire() {
     const d = e.shiftKey ? 5 : 1, by = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
     if (by) { if (nudge(...by)) e.preventDefault(); return; }
     const k = e.key.toLowerCase();
-    if (k === 'escape') { if (ui.resize) resizeCancel(); else if (ui.drag) { ui.drag = null; cv.style.cursor = 'default'; render(); } else if (ui.bgTool) setBgTool(null); else if (ui.placing) stopPlacing(); else if (ui.preview) exitPreview(); else if (ui.selected || selection.size || ui.mode !== 'arrange') deselect(); else backToSite(); }
+    if (k === 'escape') { if (ui.resize) resizeCancel(); else if (ui.drag) { ui.drag = null; cv.style.cursor = 'default'; render(); } else if (ui.bgTool) setBgTool(null); else if (ui.placing) stopPlacing(); else if (ui.preview) exitPreview(); else if (ui.selected || selection.size || ui.mode !== 'arrange') deselect(); else goUp(); }
     else if (k === 'r') {
       if (ui.drag && ui.drag.moved) { const n = getRots(typeById(instById(ui.drag.id).typeId)).length; ui.drag.r = (ui.drag.r + 1) % n; Object.assign(ui.drag, dragTarget(ui.drag, ui.drag.x, ui.drag.y)); ui.drag.ok = dragFits(ui.drag, ui.drag.x, ui.drag.y); render(); }
       else if (ui.placing) { const p = ui.placing, n = getRots(typeById(p.typeId)).length; p.r = (p.r + 1) % n; if (p.cell) { const gp = typeById(p.typeId).placement === 'wall' ? snapDraft(p.id, ghostFor(p.id, p.cell, p.r).x, ghostFor(p.id, p.cell, p.r).y, p.r) : ghostFor(p.id, p.cell, p.r); if (gp.r !== undefined) p.r = gp.r; Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r)); p.ok = canPlace(p.id, p.x, p.y, p.r); } render(); }
@@ -8537,6 +8542,7 @@ function setCheckButton(fix, notes) {
   b.innerHTML = fix ? `${icon('warn')}${fix} to fix` : notes ? `${icon('info')}Fits · ${notes} note${notes > 1 ? 's' : ''}` : `${icon('check')}Everything fits`;
   b.classList.toggle('warnOn', !!fix);
   b.dataset.opens = fix || !notes ? 'review' : 'figures';
+  bayStatus();
 }
 // From "Objects placed 10 of 12" to the ones that are waiting
 function showWaiting() {
@@ -11065,7 +11071,8 @@ function wireProjects() {
    A building, yard or other area on the site can have an inside: its own floors, one for each storey.
    The site's state keeps them in `places`: [{ area, storeys: [{ id, name, ox, oy, s }] }], where `area` is the id of the
    area it is the inside of, `s` a floor like `state`, and ox, oy how many metres the area's corner is from that floor's corner.
-   Two levels only: a floor inside a place has no places of its own. */
+   Two levels only: a floor inside a place has no places of its own. A bay or room is not one of these: it is a closer
+   look at part of a floor (27f-bays.js). Only one that an earlier version gave a floor, and that was used, still opens here. */
 let site = { root: null, at: null };   // root: the site's state while a place is open. at: { area, storey }, or null on the site
 const NO_INSIDE = ['solid', 'overhead', 'nogo', 'danger', 'crane'];
 const siteState = () => site.root || state;
@@ -11164,12 +11171,13 @@ function placeMade(a) {
 function openPlace(area) {
   const a = areaOnSite(area);
   if (site.at || !a || !canOpen(a)) return false;
+  if (!goesIn(a)) return goBay({ kind: 'area', id: area });
   const p = placeMade(a);
   return zoomWhile(a, p.storeys[0], () => goFloor({ area, storey: p.storeys[0].id }));
 }
 const backToSite = () => !!site.at && zoomWhile(areaOnSite(site.at.area), storeyAt(site.at), () => goFloor(null));
 // buildings, and other places that have an inside already
-const goesIn = a => canOpen(a) && (a.kind === 'building' || !!placeOf(a.id));
+const goesIn = a => canOpen(a) && (a.kind === 'building' || ownFloor(a));
 // straight from one place to another, without going up first
 function hopTo(area) {
   const a = areaOnSite(area);
@@ -11192,7 +11200,10 @@ function goToStep(step) {
 /* ---------- the way back ---------- */
 function renderPlaceBar() {
   const a = site.at && areaOnSite(site.at.area), el = $('#placeBar');
-  el.classList.toggle('hidden', !a);
+  el.classList.toggle('hidden', !a && !bayBox());
+  $('#placeWhere').classList.toggle('hidden', !a);
+  $('#placeGo').classList.toggle('hidden', !a);
+  $('#placeBack + .ic').classList.toggle('hidden', !a);
   if (a) {
     const others = siteState().traffic.areas.filter(b => b.id === a.id || goesIn(b));
     $('#placeWhere').textContent = placeName(a);
@@ -11200,6 +11211,7 @@ function renderPlaceBar() {
     $('#placeGo').classList.toggle('hidden', others.length < 2);
     $('#placeGo').replaceChildren(...others.map(b => new Option(placeName(b), b.id, false, b.id === a.id)));
   }
+  renderBayBar();
   renderStoreys(a);
   fitHeader();
 }
@@ -11212,7 +11224,7 @@ function renderPlaceSwitches() {
 }
 function wirePlaces() {
   $('#btnDrawBuilding').onclick = () => { goTraffic(3); ui.traffic.area = 'building'; setTool('area'); };
-  $('#placeBack').onclick = backToSite; $('#placeGo').onchange = e => { if (hopTo(e.target.value)) $('#placeGo').focus(); }; wireStoreys(); wireDoors(); wireBuildings(); }
+  wireBays(); $('#placeBack').onclick = () => (site.at ? backToSite() : lookAt(null)); $('#placeGo').onchange = e => { if (hopTo(e.target.value)) $('#placeGo').focus(); }; wireStoreys(); wireDoors(); wireBuildings(); }
 /* ===================== STOREYS =====================
    A building can have several floors, each a storey of its place. Stairs, lifts and ramps go through all of them: they
    are ordinary objects with the same id on every storey, and the floor you are leaving passes them on to the others. */
@@ -13728,7 +13740,7 @@ function trafficKeydown(e) {
     if (u.draft) cancelDraft();
     else if (u.sel || u.look) selectThing(null);
     else if (u.tool !== 'select') setTool('select');
-    else backToSite();
+    else goUp();
   } else if (k === 'enter') {
     if (button || !u.draft) return false;
     finishDraft();
@@ -13942,7 +13954,8 @@ function renderTraffic() {
   if (sign && sign.type === 'speed') { set('#tpSpeedValue', sign.value); set('#tpSpeedUnit', sign.unit); }
   if (!o && u.tool === 'sign') { show('#tpThing', true); $('#tpThingHead').textContent = 'The next sign or point'; }
   show('#tpSelActs', !!o);
-  show('#tpOpen', !!area && !site.at && canOpen(area));
+  show('#tpOpen', !!area && canOpen(area) && (!site.at || area.kind !== 'building'));
+  if (area) $('#tpOpen').textContent = goesIn(area) ? 'Open this place' : 'Look closer';
   show('#tpDoor', !!area && !site.at && area.kind === 'building');
   show('#tpAddPoint', !!(o && o.pts));
   show('#tpRemovePoint', !!(o && o.pts && u.sel.pt !== undefined && o.pts.length > 2));
@@ -14000,7 +14013,7 @@ function renderDrawn(t) {
 function wireTraffic() {
   $$('#trafficTools button').forEach(b => b.onclick = () => setTool(b.dataset.tool));
   $('#selTools').addEventListener('click', e => { const a = e.target.closest('[data-t]')?.dataset.t; if (a) TRAFFIC_ACTS[a](); });
-  $('#tpOpen').onclick = () => openPlace(selThing().id);
+  $('#tpOpen').onclick = () => { const a = selThing(); if (goesIn(a)) openPlace(a.id); else goBay({ kind: 'area', id: a.id }); };
   $('#tpDelete').onclick = deleteSelected;
   $('#tpDeselect').onclick = () => selectThing(null);
   $('#tpAddPoint').onclick = addPoint;
@@ -15480,6 +15493,7 @@ function trafficStrip() {
   $('#tmSigns').textContent = t.signs.length;
   b.innerHTML = n ? `${icon('warn')}${n} to look at` : `${icon('info')}Nothing listed to look at`;
   b.classList.toggle('warnOn', n > 0);
+  bayStatus();
 }
 
 /* ---------- the first question ---------- */
@@ -15679,12 +15693,12 @@ function placeOnScreen(a, f, r) {
   return { x: r.left + f.ox * k, y: r.top + f.oy * k, w: a.w * cs0 * k };
 }
 // `change` opens the other floor. Everything is changed at once; only the picture over it moves
-function zoomWhile(a, f, change) {
+function zoomWhile(a, f, change, boxAt = r => placeOnScreen(a, f, r), goingIn = !site.at) {
   endZoom();
   if (!a || !f || stillPlease() || document.hidden) return change();
-  const from = floorShot(), boxFrom = placeOnScreen(a, f, from.r), goingIn = !site.at;
+  const from = floorShot(), boxFrom = boxAt(from.r);
   if (!change()) return false;
-  const to = floorShot(), boxTo = placeOnScreen(a, f, to.r), wrap = $('#canvasWrap'), w = wrap.getBoundingClientRect();
+  const to = floorShot(), boxTo = boxAt(to.r), wrap = $('#canvasWrap'), w = wrap.getBoundingClientRect();
   if (!(boxFrom.w > 0 && boxTo.w > 0 && w.width > 0)) return true;
   const c = document.createElement('canvas'), dpr = window.devicePixelRatio || 1, G = c.getContext('2d');
   c.id = 'zoomOver';
@@ -15739,21 +15753,22 @@ function endZoom() {
 }
 function wireZoom() {
   for (const [id, key] of [['optRoofs', 'showRoofs'], ['optInside', 'showInside']]) $('#' + id).onchange = e => { ui[key] = e.target.checked; render(); };
-  // a double click goes into a building, or any other place that already has an inside
+  // a double click goes into a building, or looks closer at a bay
   cv.addEventListener('dblclick', e => {
-    if (e.defaultPrevented || site.at || ui.preview || ui.picking || ui.placing || ui.bgTool || !['arrange', 'traffic'].includes(ui.mode) || (ui.mode === 'traffic' && ui.traffic.tool !== 'select')) return;
+    if (e.defaultPrevented || bayBox() || ui.preview || ui.picking || ui.placing || ui.bgTool || !['arrange', 'traffic'].includes(ui.mode) || (ui.mode === 'traffic' && ui.traffic.tool !== 'select')) return;
     const p = cellAt(e);
     if (ui.mode === 'arrange' && state.instances.some(i => i.placed && cellsOf(i).some(([x, y]) => x === p.x && y === p.y))) return;
-    const a = trafficNow().areas.filter(b => goesIn(b) && inArea(b, p.x, p.y)).sort((b, c) => b.w * b.h - c.w * c.h)[0];
-    if (a) { e.preventDefault(); ui.traffic.drag = null; openPlace(a.id); }   // prevented: the same click is not one outside the walls as well
+    const bay = bayAt(p.x, p.y), a = !site.at && trafficNow().areas.filter(b => goesIn(b) && inArea(b, p.x, p.y)).sort((b, c) => b.w * b.h - c.w * c.h)[0];
+    if (bay && (!a || bay.box.w * bay.box.h < a.w * a.h)) { e.preventDefault(); ui.traffic.drag = null; goBay(bay.ref); }
+    else if (a) { e.preventDefault(); ui.traffic.drag = null; openPlace(a.id); }   // prevented: the same click is not one outside the walls as well
   });
-  // and one outside the walls goes back up to the site
+  // and one outside the walls, or outside the bay, goes up a step
   $('#canvasWrap').addEventListener('dblclick', e => {
-    if (e.defaultPrevented || !site.at || ui.preview || ui.picking || ui.placing || ui.bgTool || !['arrange', 'traffic'].includes(ui.mode) || (ui.mode === 'traffic' && ui.traffic.tool !== 'select')) return;
+    if (e.defaultPrevented || !(site.at || bayBox()) || ui.preview || ui.picking || ui.placing || ui.bgTool || !['arrange', 'traffic'].includes(ui.mode) || (ui.mode === 'traffic' && ui.traffic.tool !== 'select')) return;
     const p = cellAt(e);
-    if (inBounds(p) && state.grid.cells[p.y * state.grid.cols + p.x]) return;
+    if (bayBox() ? inArea(bayBox(), p.x, p.y) : inBounds(p) && state.grid.cells[p.y * state.grid.cols + p.x]) return;
     if (state.instances.some(i => i.placed && cellsOf(i).some(([x, y]) => x === p.x && y === p.y))) return;
-    backToSite();
+    goUp();
   });
 }
 /* ===================== GETTING AROUND WITH THE MOUSE =====================
@@ -16192,6 +16207,130 @@ function wireCopying() {
   window.addEventListener('pointercancel', e => { if (ui.band && e.pointerId === ui.band.id) bandEnd(true); });
 }
 wireCopying();
+/* ===================== BAYS AND ROOMS: A CLOSER LOOK AT PART OF A FLOOR =====================
+   Going into a bay moves the view and fades the rest. Nothing else changes: it is the same floor, with the same checks,
+   so a machine next door still reaches in. `ui.focus` is the one gone into: { kind: 'area' | 'zone', id }, or null.
+   An area is one drawn on the traffic plan, a zone one painted in the layout. It is never saved.
+   Earlier versions gave an open bay a floor of its own. One with something on it still opens that way (ownFloor). */
+const VEIL = 'rgba(224,220,211,.74)';
+
+// an inside from an earlier version that someone has used
+const floorUsed = s => !!(s.instances.length || s.types.length || s.jobs.length || s.zones.length || s.bg || hasTraffic(s) || s.grid.cells.some(v => v > 1));
+const ownFloor = a => { const p = placeOf(a.id); return !!p && p.storeys.some(f => floorUsed(f.s)); };
+
+function bayBoxOf(ref) {
+  if (!ref) return null;
+  if (ref.kind === 'area') {
+    const a = trafficNow().areas.find(b => b.id === ref.id);
+    return a ? { x: a.x, y: a.y, w: a.w, h: a.h, name: placeName(a) } : null;
+  }
+  const k = zoneIndex(ref.id), { cols, zones } = state.grid;
+  if (!k) return null;
+  let x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
+  zones.forEach((z, i) => {
+    if (z !== k) return;
+    const x = i % cols, y = (i - x) / cols;
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+  });
+  return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, name: state.zones[k - 1].name };
+}
+const bayBox = () => bayBoxOf(ui.focus);
+const isBay = a => canOpen(a) && !goesIn(a);
+const baysHere = () => [...trafficNow().areas.filter(isBay).map(a => ({ kind: 'area', id: a.id })), ...state.zones.map(z => ({ kind: 'zone', id: z.id }))]
+  .map(ref => ({ ref, box: bayBoxOf(ref) })).filter(b => b.box);
+// is any of a thing in the open bay? With none open everything is
+function inBay(it) {
+  const b = bayBox();
+  return !b || cellsOf(it).some(([x, y]) => inArea(b, x, y));
+}
+// the smallest bay at a spot
+const bayAt = (x, y) => baysHere().filter(({ ref, box }) => inArea(box, x, y) && (ref.kind === 'area' || state.grid.zones[y * state.grid.cols + x] === zoneIndex(ref.id)))
+  .sort((a, b) => a.box.w * a.box.h - b.box.w * b.box.h)[0];
+
+/* ---------- going in and out ---------- */
+function lookAt(ref) {
+  const at = bayBoxOf(ref) || bayBox();
+  if (!at) return false;
+  return zoomWhile(true, true, () => {
+    ui.focus = ref;
+    if (ref) { selection.clear(); ui.selected = null; ui.traffic.sel = ui.traffic.draft = null; updateSelTools(); }
+    renderPlaceBar();
+    fitZoom();
+    if (ui.mode === 'traffic') renderTraffic();
+    render();
+    return true;
+  }, r => ({ x: r.left + at.x * ui.px, y: r.top + at.y * ui.px, w: at.w * ui.px }), !!ref);
+}
+const goBay = ref => !ui.preview && !!bayBoxOf(ref) && lookAt(ref);
+// one step up: out of the bay, then out of the building
+const goUp = () => (bayBox() ? lookAt(null) : backToSite());
+
+/* ---------- the view ---------- */
+// The bay in the middle with some of what is round it. A bay at the edge of the drawing gets room beside it
+function fitBay(b) {
+  const w = $('#canvasWrap'), W = w.clientWidth, H = w.clientHeight, { cols, rows } = state.grid;
+  ui.px = Math.max(2, Math.min(mostPx(), 40, fitPx(Math.min(Math.max(200, W - 44) / (b.w * 1.3 + 2), Math.max(200, H - 44) / (b.h * 1.3 + 2)))));
+  const mx = (b.x + b.w / 2) * ui.px, my = (b.y + b.h / 2) * ui.px, room = (half, before) => Math.max(0, Math.ceil(half - before));
+  cv.style.margin = [room(H / 2, my), room(W / 2, cols * ui.px - mx), room(H / 2, rows * ui.px - my), room(W / 2, mx)].map(v => v + 'px').join(' ');
+  sizeCanvas();
+  const v = w.getBoundingClientRect(), r = cv.getBoundingClientRect();
+  w.scrollLeft += r.left + mx - (v.left + W / 2);
+  w.scrollTop += r.top + my - (v.top + H / 2);
+}
+// Fades what is outside the bay. A thing out there whose exclusion zone or room to work reaches in stays clear, zone and all
+function drawVeil() {
+  const b = !ui.preview && bayBox();
+  if (!b) return;
+  const px = ui.px, { cols, rows } = state.grid, clear = new Set();
+  for (const it of state.instances) {
+    if (!it.placed) continue;
+    const body = cellsOf(it), reach = [...cellsOf(it, 'danger'), ...cellsOf(it, 'room')], all = body.concat(reach);
+    if (all.some(([x, y]) => inArea(b, x, y))) for (const [x, y] of all) if (!inArea(b, x, y) && x >= 0 && y >= 0 && x < cols && y < rows) clear.add(y * cols + x);
+  }
+  g.save();
+  g.beginPath();
+  g.rect(0, 0, cols * px, rows * px);
+  g.rect(b.x * px, b.y * px, b.w * px, b.h * px);
+  for (const k of clear) g.rect((k % cols) * px, Math.floor(k / cols) * px, px, px);
+  g.fillStyle = VEIL;
+  g.fill('evenodd');
+  g.strokeStyle = '#2e5eaa'; g.lineWidth = 2;
+  g.strokeRect(b.x * px, b.y * px, b.w * px, b.h * px);
+  g.restore();
+}
+
+/* ---------- the trail's last step, and what it says ---------- */
+function renderBayBar() {
+  if (ui.focus && !bayBox()) { ui.focus = null; }
+  const b = bayBox(), all = baysHere(), sel = $('#bayGo'), show = !!b || (!!site.at && all.length > 0), whole = site.at ? 'All of ' + placeName(areaOnSite(site.at.area)) : 'The whole site';
+  if (!b) cv.style.margin = '';
+  $('#canvasWrap').classList.toggle('inbay', !!b);
+  $('#bayStep').classList.toggle('hidden', !show);
+  sel.replaceChildren(new Option(b ? whole : 'Choose a bay or area', '', false, !b), ...all.map(({ ref, box }) => new Option(box.name, ref.kind + ':' + ref.id, false, !!b && ref.kind === ui.focus.kind && ref.id === ui.focus.id)));
+  sel.classList.toggle('empty', !b);
+  bayStatus();
+}
+// "2 to look at here, 1 elsewhere": the button above counts the whole floor
+function bayStatus() {
+  const el = $('#bayNote'), b = !ui.preview && bayBox();
+  if (!b) { el.textContent = ''; return; }
+  const on = cells => (cells || []).some(([x, y]) => inArea(b, x, y));
+  const list = trafficView() ? workIssues() : checkLayout().filter(i => i.severity === 'error');
+  const here = list.filter(i => on(i.cells) || (i.ids || []).some(id => { const it = instById(id); return it && it.placed && on(cellsOf(it)); })).length, off = list.length - here;
+  el.textContent = here || off ? `${here || 'Nothing'} to look at here${off ? `, ${off} elsewhere` : ''}` : 'Nothing listed to look at here';
+}
+// finding a spot by itself: keep to the bay if there is room in it
+function keepInBay(P) {
+  const b = bayBox();
+  if (b) for (let k = 0; k < P.cells.length; k++) if (P.cells[k] === 1 && !inArea(b, k % P.cols, Math.floor(k / P.cols))) P.cells[k] = 3;
+}
+function wireBays() {
+  $('#bayGo').onchange = e => {
+    const [kind, id] = e.target.value.split(/:(.*)/s);
+    if (kind ? !goBay({ kind, id }) : !lookAt(null)) renderBayBar();
+    $('#bayGo').focus();
+  };
+}
 /* ---------- start ---------- */
 function boot() {
   wire();

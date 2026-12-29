@@ -3,7 +3,8 @@
    A building, yard or other area on the site can have an inside: its own floors, one for each storey.
    The site's state keeps them in `places`: [{ area, storeys: [{ id, name, ox, oy, s }] }], where `area` is the id of the
    area it is the inside of, `s` a floor like `state`, and ox, oy how many metres the area's corner is from that floor's corner.
-   Two levels only: a floor inside a place has no places of its own. */
+   Two levels only: a floor inside a place has no places of its own. A bay or room is not one of these: it is a closer
+   look at part of a floor (27f-bays.js). Only one that an earlier version gave a floor, and that was used, still opens here. */
 let site = { root: null, at: null };   // root: the site's state while a place is open. at: { area, storey }, or null on the site
 const NO_INSIDE = ['solid', 'overhead', 'nogo', 'danger', 'crane'];
 const siteState = () => site.root || state;
@@ -102,12 +103,13 @@ function placeMade(a) {
 function openPlace(area) {
   const a = areaOnSite(area);
   if (site.at || !a || !canOpen(a)) return false;
+  if (!goesIn(a)) return goBay({ kind: 'area', id: area });
   const p = placeMade(a);
   return zoomWhile(a, p.storeys[0], () => goFloor({ area, storey: p.storeys[0].id }));
 }
 const backToSite = () => !!site.at && zoomWhile(areaOnSite(site.at.area), storeyAt(site.at), () => goFloor(null));
 // buildings, and other places that have an inside already
-const goesIn = a => canOpen(a) && (a.kind === 'building' || !!placeOf(a.id));
+const goesIn = a => canOpen(a) && (a.kind === 'building' || ownFloor(a));
 // straight from one place to another, without going up first
 function hopTo(area) {
   const a = areaOnSite(area);
@@ -130,7 +132,10 @@ function goToStep(step) {
 /* ---------- the way back ---------- */
 function renderPlaceBar() {
   const a = site.at && areaOnSite(site.at.area), el = $('#placeBar');
-  el.classList.toggle('hidden', !a);
+  el.classList.toggle('hidden', !a && !bayBox());
+  $('#placeWhere').classList.toggle('hidden', !a);
+  $('#placeGo').classList.toggle('hidden', !a);
+  $('#placeBack + .ic').classList.toggle('hidden', !a);
   if (a) {
     const others = siteState().traffic.areas.filter(b => b.id === a.id || goesIn(b));
     $('#placeWhere').textContent = placeName(a);
@@ -138,6 +143,7 @@ function renderPlaceBar() {
     $('#placeGo').classList.toggle('hidden', others.length < 2);
     $('#placeGo').replaceChildren(...others.map(b => new Option(placeName(b), b.id, false, b.id === a.id)));
   }
+  renderBayBar();
   renderStoreys(a);
   fitHeader();
 }
@@ -150,4 +156,4 @@ function renderPlaceSwitches() {
 }
 function wirePlaces() {
   $('#btnDrawBuilding').onclick = () => { goTraffic(3); ui.traffic.area = 'building'; setTool('area'); };
-  $('#placeBack').onclick = backToSite; $('#placeGo').onchange = e => { if (hopTo(e.target.value)) $('#placeGo').focus(); }; wireStoreys(); wireDoors(); wireBuildings(); }
+  wireBays(); $('#placeBack').onclick = () => (site.at ? backToSite() : lookAt(null)); $('#placeGo').onchange = e => { if (hopTo(e.target.value)) $('#placeGo').focus(); }; wireStoreys(); wireDoors(); wireBuildings(); }

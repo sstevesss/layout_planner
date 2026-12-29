@@ -8,9 +8,11 @@ function doorFacts(P) {
 // Puts one waiting object in a sensible free spot. autoPlace (first free spot) is left for the examples and lessons
 function smartPlace(id) {
   let at = null;
-  // off the vehicle routes if it can be
-  for (const off of hasTraffic() ? [true, false] : [false]) {
+  // in the bay being looked at, and off the vehicle routes, if it can be
+  for (const near of bayBox() ? [true, false] : [false]) for (const off of hasTraffic() ? [true, false] : [false]) {
+    if (at) break;
     const P = doorFacts(buildP());
+    if (near) keepInBay(P);
     if (off) keepOffRoutes(P);
     at = at || spots().spot(P, P.ids.indexOf(id));
   }

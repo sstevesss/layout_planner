@@ -158,6 +158,7 @@ function setBgImage() {
 }
 function loadStateBase(s, opts = {}) {
   if (!opts.going) takeFloor(s, opts.same);
+  if (!opts.same) ui.focus = null;   // the bay looked at was on the floor before
   state = s;
   rotCache.clear();   // each type's edit count (rev) starts again, so shapes kept from before could be the wrong ones
   applyUiMode();

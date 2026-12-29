@@ -39,7 +39,7 @@ def places_open_and_come_back(t):
     t.same(p.evaluate(WHERE), ["shed", 0.5, 1, False], "the bench is still there")
     t.ok(not p.evaluate("openPlace('bay')"), "no places inside places")
     p.evaluate("backToSite();openPlace('bay')")
-    t.same(p.evaluate("[state.grid.cells.includes(2),state.instances.length]"), [False, 0], "an open bay has no walls, and a floor of its own")
+    t.same(p.evaluate("[site.at,ui.focus.id,!!state.places.find(p=>p.area==='bay')]"), [None, "bay", False], "a bay is a closer look at the site, not a floor of its own")
     t.same(p.errors, [], "no errors")
 
 
@@ -309,13 +309,13 @@ def places_walls_stop_exclusion_zones(t):
 
 @check
 def places_reach_into_an_open_bay(t):
-    """A bay opened on the site, and what stands beside it or on the same spot"""
+    """A bay that an earlier version gave a floor of its own, with things on it, still opens that way and sees what is round it"""
     p = t.page()
     p.evaluate(SITE)
     put = lambda *a: p.evaluate("a=>(" + PUT + ")(...a)", list(a))
     put("Crusher", 46, 12, 3)      # the bay is 50 to 62 m across
     put("Pallet", 58, 14)
-    p.evaluate("()=>{openPlace('bay');endZoom();}")
+    p.evaluate("()=>{const f=placeMade(areaOnSite('bay')).storeys[0];goFloor({area:'bay',storey:f.id});}")
     edge = p.evaluate("[storeyAt(site.at).ox,storeyAt(site.at).oy]")
     picture = """on=>{const c=document.createElement('canvas'),w=state.grid.cols*8,h=state.grid.rows*8;c.width=w;c.height=h;
       drawObjects(c.getContext('2d'),8,{items:[],danger:on,W:w,H:h,ev:null});return c.toDataURL();}"""
@@ -324,6 +324,9 @@ def places_reach_into_an_open_bay(t):
     put("Trolley", edge[0] + 8, edge[1] + 4)
     t.same(sorted(i[0] for i in p.evaluate(SAID)), ["reach-in", "reach-on"], "in the reach of the machine next door, and on a spot already taken")
     t.ok(drawn, "the zone from outside is drawn on this floor")
+    p.evaluate("()=>{backToSite();endZoom();const o=JSON.parse(JSON.stringify(serializeProject()));loadState(deserialize(o),{fit:true});openPlace('bay');endZoom();}")
+    t.same(p.evaluate("[site.at&&site.at.area,state.instances.length,ui.focus]"), ["bay", 2, None], "saved and opened again, its things are still there")
+    p.evaluate("()=>{backToSite();endZoom();}")
     # a plan of one floor is untouched
     p.evaluate("()=>{const s=blankState();s.grid=makeRectArea(20,20,1,2,true);showState(s,true);}")
     t.ok(p.evaluate("floorsAround()===null"), "one floor has nothing around it")
@@ -381,3 +384,96 @@ def places_double_click_goes_in_and_stays(t):
             p.wait_for_timeout(60)
             t.same(p.evaluate("site.at&&site.at.area"), area, f"{area}, {fx} across and {fy} down")
     t.same(p.errors, [], "no errors")
+
+
+BAYS = """()=>{const s=blankState();s.name='Works';s.grid=makeRectArea(40,30,0.5,2,true);
+  s.traffic=fullTraffic({areas:[{id:'b1',kind:'bay',name:'Bay 1',x:12,y:10,w:12,h:16},{id:'b2',kind:'bay',name:'Bay 2',x:60,y:40,w:20,h:18}]});
+  s.zones=[{id:'z1',name:'Welding',color:'#0ea5e9'}];for(let y=40;y<50;y++)for(let x=10;x<30;x++)s.grid.zones[y*s.grid.cols+x]=1;
+  showState(s,true);goLayout();goStep(3);}"""
+SEEN = """b=>{const v=document.querySelector('#canvasWrap').getBoundingClientRect(),r=cv.getBoundingClientRect(),o=bayBoxOf(b);
+  const x=r.left+(o.x+o.w/2)*ui.px,y=r.top+(o.y+o.h/2)*ui.px;
+  return [Math.abs(x-v.left-v.width/2)<12&&Math.abs(y-v.top-v.height/2)<12,o.w*ui.px<v.width&&o.h*ui.px<v.height&&Math.max(o.w*ui.px/v.width,o.h*ui.px/v.height)>.5]}"""
+
+
+@check
+def places_bay_is_only_a_view(t):
+    """The owner's example: a machine with an exclusion zone beside a bay. Inside the bay the zone still counts"""
+    p = t.page()
+    p.evaluate(BAYS)
+    put = lambda *a: p.evaluate("a=>(" + PUT + ")(...a)", list(a))
+    put("Crusher", 1.5, 8, 4)      # stands left of bay 1, which starts at 6 m, and reaches 1.5 m into it
+    before = p.evaluate("JSON.stringify(serializeProject().grid)")
+    p.evaluate("()=>{goBay({kind:'area',id:'b1'});endZoom();}")
+    t.same(p.evaluate(SEEN, {"kind": "area", "id": "b1"}), [True, True], "the bay is in the middle and fills the view")
+    put("Bench", 6.5, 8.5)
+    t.same([i[0] for i in p.evaluate(SAID)], ["danger"], "a bench in the bay, in reach of the machine outside it, is pointed out")
+    t.ok("1 to look at here" in p.inner_text("#bayNote"), "and the bay says so")
+    t.ok(not p.evaluate("()=>{const i=state.instances.find(i=>i.typeId==='Bench');return canPlace(i.id,i.x,i.y,i.r)}"), "nothing is put there by itself")
+    p.evaluate("()=>{state.instances.find(i=>i.typeId==='Bench').x+=4;refreshAll();}")
+    t.same(p.evaluate(SAID), [], "clear of it, nothing is said")
+    p.wait_for_function("document.querySelector('#bayNote').textContent.startsWith('Nothing listed')")
+    # nothing about the plan has changed, and it is not saved as a place
+    t.same(p.evaluate("JSON.stringify(serializeProject().grid)"), before, "the floor is the same floor")
+    t.ok(p.evaluate("()=>{const o=serializeProject();return !o.places&&!o.openPlace&&!JSON.stringify(o).includes('focus')}"), "looking closer is not saved")
+    # the machine that reaches in stays clear, a thing that does not is faded
+    put("Rack", 30, 8)
+    clear = """id=>{const i=state.instances.find(i=>i.typeId===id),d=window.devicePixelRatio||1,at=()=>[...g.getImageData(Math.round((i.x+.5)*ui.px*d),Math.round((i.y+3.5)*ui.px*d),1,1).data].join();
+      render();const a=at(),was=ui.focus;ui.focus=null;renderFloor();const b=at();ui.focus=was;render();return a===b}"""
+    t.same([p.evaluate(clear, "Crusher"), p.evaluate(clear, "Rack")], [True, False], "what reaches in is drawn in full, the rest is faded")
+    # elsewhere is counted apart
+    put("Trolley", 30.5, 8.5)
+    p.wait_for_function("/^Nothing to look at here, \\d elsewhere$/.test(document.querySelector('#bayNote').textContent)")
+    p.evaluate("selectAll()")
+    t.same(p.evaluate("[...selection].map(i=>instById(i).typeId)"), ["Bench"], "Select all takes what is in the bay")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def places_bays_in_and_out(t):
+    """Double-click in, and Esc, the wheel, a double-click outside or the list to come out, one step at a time"""
+    p = t.page()
+    p.evaluate(BAYS)
+    at = lambda: p.evaluate("ui.focus&&ui.focus.id")
+    centre = lambda ref: p.evaluate("ref=>{const b=bayBoxOf(ref),r=cv.getBoundingClientRect();return [r.left+(b.x+b.w/2)*ui.px,r.top+(b.y+b.h/2)*ui.px]}", ref)
+    outside = lambda: p.evaluate("()=>{const r=document.querySelector('#canvasWrap').getBoundingClientRect();return [r.left+15,r.top+15]}")
+    for ref in ({"kind": "area", "id": "b1"}, {"kind": "area", "id": "b2"}, {"kind": "zone", "id": "z1"}):
+        p.mouse.dblclick(*centre(ref))
+        t.same(at(), ref["id"], f"a double-click goes into {ref['id']}")
+        p.wait_for_function("!document.querySelector('#zoomOver')")
+        t.same(p.evaluate(SEEN, ref), [True, True], "it is in the middle")
+        p.mouse.dblclick(*centre(ref))
+        t.same(at(), ref["id"], "one inside it stays")
+        p.mouse.dblclick(*outside())
+        t.same(at(), None, "one outside comes out")
+        p.wait_for_function("!document.querySelector('#zoomOver')")
+    p.evaluate("()=>{goBay({kind:'area',id:'b1'});endZoom();}")
+    t.same(p.evaluate("[...document.querySelector('#bayGo').options].map(o=>o.text)"), ["The whole site", "Bay 1", "Bay 2", "Welding"], "the list has the bays and the painted areas")
+    p.select_option("#bayGo", "area:b2")
+    t.same(at(), "b2", "straight to the next one")
+    p.evaluate("endZoom()")
+    p.mouse.click(*centre({"kind": "area", "id": "b2"}), button="middle")
+    t.same(at(), None, "a click of the wheel comes out")
+    # inside a building it is one step at a time
+    p.evaluate(SITE)
+    p.evaluate("()=>{openPlace('shed');endZoom();trafficEdit().areas.push({id:'in',kind:'bay',name:'Bay 1',x:20,y:14,w:14,h:12});goLayout();goStep(3);}")
+    p.evaluate("renderPlaceBar()")
+    t.ok(p.is_visible("#bayGo"), "a building with a bay in it offers it in the trail")
+    p.select_option("#bayGo", "area:in")
+    p.evaluate("()=>{endZoom();document.activeElement.blur();}")
+    p.keyboard.press("Escape")
+    t.same([at(), p.evaluate("site.at.area")], [None, "shed"], "Escape goes up to the building")
+    p.keyboard.press("Escape")
+    t.same(p.evaluate("site.at"), None, "then to the site")
+    # what goes away while it is looked at
+    p.evaluate(BAYS)
+    p.evaluate("()=>{goBay({kind:'area',id:'b1'});endZoom();state.traffic.areas.shift();refreshAll();renderPlaceBar();}")
+    t.same([at(), p.errors], [None, []], "a bay that is taken away is not looked at any more")
+
+
+@check
+def places_new_things_land_in_the_bay(t):
+    p = t.page()
+    p.evaluate(BAYS)
+    p.evaluate("()=>{goBay({kind:'area',id:'b2'});endZoom();}")
+    p.evaluate("()=>{const c=[];for(let y=0;y<2;y++)for(let x=0;x<4;x++)c.push([x,y]);const t={id:'new',name:'Bench',color:'#4f86c6',qty:3,rotate:true,cells:c,access:[],wall:[],danger:[],rev:0};state.types.push(t);syncInstances(t,false);state.instances.forEach(i=>smartPlace(i.id));refreshAll();}")
+    t.same(p.evaluate("state.instances.map(i=>i.placed&&cellsOf(i).every(([x,y])=>inArea(bayBox(),x,y)))"), [True] * 3, "a thing given a spot by itself is put in the bay")
