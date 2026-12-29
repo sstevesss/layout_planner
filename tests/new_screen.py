@@ -19,7 +19,7 @@ OVER = """()=>{const bad=[],box=s=>[s,$(s).getBoundingClientRect()],w=$('#canvas
   const parts=['#strip','header','#canvasWrap','footer','#shelf','aside.left','#nsNotes'].map(box).filter(p=>p[1].width&&p[1].height);
   for(const [n,a] of parts){if(a.left<-1||a.top<-1||a.right>innerWidth+1||a.bottom>innerHeight+1)bad.push(n+' off the screen');
     for(const [m,b] of parts)if(n<m&&Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)bad.push(n+' over '+m);}
-  for(const s of ['#btnUndo','header .menu>button','#btnExportImg','#zoomFit','#pickDone','#pvApply','#pvExit','#btnDetails'])for(const e of [$(s)]){if(!e.getClientRects().length)continue;
+  for(const s of ['#btnUndo','header .menu>button','#btnExportImg','#zoomFit','#pickDone','#pickUndo','#pickArea','#pvApply','#pvExit','#btnDetails'])for(const e of [$(s)]){if(!e.getClientRects().length)continue;
     const q=e.getBoundingClientRect(),t=document.elementFromPoint(q.left+q.width/2,q.top+q.height/2);if(!e.contains(t))bad.push(s+' is under '+(t&&(t.id||t.className)));}
   return [...new Set(bad)].slice(0,6);}"""
 TOOL = "#strip [data-tool3=%s]"
