@@ -99,31 +99,80 @@ function pickStart(which) {
   showStart(which);
   $(which === 'traffic' ? '#wtMeasure' : '#wcTut').focus();
 }
+// A floor for the inside of one of an example's buildings, walls all round, the same shape makeStorey gives.
+// `things` are [library key, name, width, depth (m), where each one goes], a spot being [x, y, side its front faces]
+function exampleInside(site, a, things, traffic) {
+  const cs = site.grid.cellSize, margin = 4, s = blankState();
+  s.grid = makeRectArea((a.w - 2) * cs, (a.h - 2) * cs, cs, margin, true);
+  s.settings.aisle = site.settings.aisle;
+  withFloor(s, () => {
+    const FRONT = { down: [0, 1], left: [-1, 0], up: [0, -1], right: [1, 0] };
+    things.forEach(([key, name, w, d, spots], n) => {
+      const t = libType(LIBRARY.find(q => q.key === key), w, d, spots.length, name, cs);
+      t.id = `${a.id}t${n}`;
+      s.types.push(t);
+      spots.forEach(([x, y, side], k) => {
+        // the turn whose working space, or else whose longer side, lies the way asked
+        const rots = getRots(t), mid = l => l.reduce((m, c) => [m[0] + c[0] / l.length, m[1] + c[1] / l.length], [0, 0]);
+        const faces = ro => { if (!ro.access.length) return 0; const [fx, fy] = mid(ro.access), [bx, by] = mid(ro.cells); return (fx - bx) * FRONT[side][0] + (fy - by) * FRONT[side][1]; };
+        const wide = side === 'up' || side === 'down';
+        const r = rots.map((ro, i) => [i, faces(ro) + ((ro.w >= ro.h) === wide ? 0.1 : 0)]).sort((m, n) => n[1] - m[1])[0][0];
+        s.instances.push({ id: `${t.id}i${k}`, typeId: t.id, x, y, r, placed: true, pinned: !!t.defaultFixed });
+      });
+    });
+    rotCache.clear();
+  });
+  if (traffic) s.traffic = cleanTraffic(traffic, s.grid.cols, s.grid.rows);
+  return { area: a.id, storeys: [{ id: a.id + 'g', name: 'Ground', ox: margin * cs, oy: margin * cs, s }] };
+}
 // A finished example: an industrial workshop with a yard, trucks, a forklift, a crane and service bays
 function exampleSite() {
   const cols = 120, rows = 80, s = blankState(), cells = new Array(cols * rows).fill(1);
   const fill = (x0, y0, x1, y1, v) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) cells[y * cols + x] = v; };
-  fill(8, 6, 56, 40, 2); fill(9, 7, 55, 39, 1); fill(56, 18, 56, 29, 1);
-  fill(56, 41, 58, 78, 4); fill(59, 44, 97, 46, 4);
+  fill(56, 41, 58, 78, 4); fill(54, 41, 55, 42, 4); fill(59, 44, 97, 46, 4);
   s.name = 'Example workshop site';
   s.grid = { ...s.grid, cols, rows, cellSize: 0.5, cells, zones: new Array(cols * rows).fill(0) };
   let n = 0;
   const area = (kind, name, x, y, w, h, more) => ({ id: 'ea' + ++n, kind, x, y, w, h, ...(name ? { name } : {}), ...more });
   const sign = (type, x, y, more) => ({ id: 'es' + ++n, type, x, y, ...more });
+  const forklift = { vehicle: 'forklift', width: 4.5, twoWay: true, often: 30 };
+  const workshop = area('building', 'Workshop', 8, 6, 49, 35), shed = area('building', 'Store shed', 104, 20, 13, 16);
   s.traffic = cleanTraffic({
     routes: [
       { id: 'er1', name: 'Trucks in and out', vehicle: 'rigid', width: 7, twoWay: true, often: 6, pts: [[120, 58], [84, 58], [84, 30]] },
-      { id: 'er2', name: 'Forklift run', vehicle: 'forklift', width: 4.5, twoWay: true, often: 30, pts: [[34, 24], [66, 24]] }],
+      { id: 'er2', name: 'Forklift run', ...forklift, pts: [[57, 24], [66, 24]] }],
     crossings: [], barriers: [{ id: 'eb1', pts: [[60, 48], [60, 70]] }],
     signs: [sign('gatein', 116, 48), sign('gateout', 116, 68), sign('gatepeople', 57, 78), sign('signin', 63, 74), sign('speed', 104, 67, { value: 10, unit: 'kmh' }),
-      sign('spotter', 96, 36), sign('radio', 119, 18), sign('spill', 14, 37), sign('light', 100, 42), sign('horn', 58, 32)],
-    areas: [area('loading', 'Goods in and out', 62, 8, 28, 24, { how: 'forklift', what: 'Pallets, parts and machines', who: 'Forklift driver and spotter' }), area('driver', '', 94, 24, 8, 8), area('building', 'Store shed', 104, 20, 13, 16),
-      area('crane', 'Overhead crane', 33, 8, 21, 11), area('bay', 'Service bays', 33, 29, 21, 9), area('peopleonly', 'Office', 10, 8, 18, 10), area('goods', 'Parts racks', 12, 28, 16, 8),
+      sign('spotter', 96, 36), sign('radio', 119, 18), sign('light', 100, 42), sign('horn', 58, 32)],
+    areas: [workshop, area('loading', 'Goods in and out', 62, 8, 28, 24, { how: 'forklift', what: 'Pallets, parts and machines', who: 'Forklift driver and spotter' }), area('driver', '', 94, 24, 8, 8), shed,
       area('parkcar', 'Staff and visitor cars', 8, 56, 26, 18), area('parkplant', 'Mobile plant', 38, 56, 16, 18), area('turning', '', 94, 3, 22, 15), area('queue', '', 98, 70, 16, 8)],
     fleet: [{ vehicle: 'rigid', count: 6, when: 'Mornings' }, { vehicle: 'service', count: 8, when: 'All day' }, { vehicle: 'van', count: 10, when: 'All day' },
       { vehicle: 'forklift', count: 2, when: 'All day' }, { vehicle: 'pickcarry', count: 1, when: 'When needed' }, { vehicle: 'loader', count: 2, when: 'In for service' }],
     info: { limit: '10 km/h', signin: PLAN_EXAMPLES.signin, drivers: PLAN_EXAMPLES.drivers }
   }, cols, rows);
+  // inside, a square of the floor is the site's square less 4 across and 2 down in the workshop, 100 and 16 in the shed
+  s.places = [
+    exampleInside(s, workshop, [
+      ['roller', 'Roller door', 5, 0.5, [[52, 17, 'left']]],
+      ['pedestrian', 'Pedestrian door', 1, 0.5, [[50, 38, 'up']]],
+      ['table', 'Desk', 2, 1, [[8, 8, 'down'], [16, 8, 'down']]],
+      ['cupboard', 'Cupboard', 1, 0.5, [[20, 5, 'down']]],
+      ['bench', 'Workbench', 2, 1, [[30, 5, 'down'], [36, 5, 'down'], [42, 5, 'down']]],
+      ['cab', 'Tool cabinet', 1, 0.5, [[50, 5, 'down']]],
+      ['drill', 'Pillar drill', 0.5, 0.5, [[51, 9, 'left']]],
+      ['washer', 'Parts washer', 1.5, 1, [[50, 12, 'left']]],
+      ['rack', 'Racking', 3, 1, [[5, 36, 'up'], [11, 36, 'up'], [17, 36, 'up']]],
+      ['ute', 'Ute in for service', 5.5, 2, [[33, 29, 'down']]]
+    ], {
+      routes: [{ id: 'er3', name: 'Forklift run', ...forklift, from: 'er2', fromEnd: 0, pts: [[52, 22], [30, 22]] }],
+      areas: [area('peopleonly', 'Office', 6, 6, 18, 10), area('crane', 'Overhead crane', 29, 6, 21, 11), area('bay', 'Service bays', 29, 27, 21, 9), area('goods', 'Parts racks', 5, 28, 20, 10)],
+      signs: [sign('spill', 27, 35), sign('gatein', 49, 19), sign('gatepeople', 49, 35), sign('speed', 49, 25, { value: 5, unit: 'kmh' })]
+    }),
+    exampleInside(s, shed, [
+      ['roller', 'Roller door', 4, 0.5, [[4, 8, 'right']]],
+      ['rack', 'Racking', 3, 1, [[14, 5, 'left'], [14, 11, 'left']]],
+      ['shelf', 'Shelving', 1.5, 0.5, [[5, 18, 'up'], [8, 18, 'up']]]
+    ])];
   return s;
 }
 // and a warehouse: docks along one wall, racking, picking and packing, forklifts and order pickers

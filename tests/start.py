@@ -110,9 +110,21 @@ def start_workshop_site_example(t):
     p.wait_for_function("state.name==='Example workshop site'")
     got = p.evaluate("""()=>{const s=trafficNow(),again=trafficSaved(deserialize(JSON.parse(JSON.stringify(serialize()))));
       return [s.routes.length,s.areas.length,s.signs.length,ui.view,trafficKey(again)===trafficKey(trafficSaved()),!!s.info.drivers&&!!s.info.signin];}""")
-    t.same(got, [2, 11, 10, "traffic", True, True], "opens whole, in the traffic plan, and saves unchanged")
-    n = p.evaluate("trafficIssues().length")
-    t.ok(2 <= n <= 6, f"a few things to look at, not a wall of them: {n}")
+    t.same(got, [2, 8, 9, "traffic", True, True], "opens whole, in the traffic plan, and saves unchanged")
+    t.same(p.evaluate("trafficIssues().map(i=>i.key.split(':')[0])"), ["walk", "deadend", "nomuster"], "the two on the truck route to look at, and one safety suggestion")
+    # the workshop and the shed are buildings, each with its own inside
+    t.same(p.evaluate("()=>serializeProject().places.map(q=>[areaOnSite(q.area).name,q.storeys[0].floor.instances.length])"), [["Workshop", 15], ["Store shed", 5]], "both buildings have things inside")
+    whole = "()=>{const o=serializeProject();delete o.savedAt;return JSON.stringify(o);}"
+    t.ok(p.evaluate(f"()=>{{const a=({whole})();showState(deserialize(JSON.parse(a)),true);return a===({whole})();}}"), "saving and opening gives the same, insides and all")
+    p.evaluate("()=>{goTraffic(2);fitZoom();}")
+    p.mouse.dblclick(*p.evaluate("()=>{const r=cv.getBoundingClientRect();return [r.left+25*ui.px,r.top+20*ui.px]}"))
+    p.wait_for_function("!!site.at&&!zooming")
+    t.same(p.evaluate("[areaOnSite(site.at.area).name,state.traffic.areas.map(a=>a.name),state.traffic.routes[0].name,state.traffic.routes[0].from]"),
+           ["Workshop", ["Office", "Overhead crane", "Service bays", "Parts racks"], "Forklift run", "er2"], "a double click goes into the workshop, where the forklift carries on")
+    for name in ("Workshop", "Store shed"):
+        p.evaluate("n=>{if(site.at)backToSite();endZoom();openPlace(siteState().traffic.areas.find(a=>a.name===n).id);endZoom();}", name)
+        t.same(p.evaluate("[trafficIssues().filter(i=>!isSafety(i)).map(i=>i.text),checkLayout().map(i=>i.text)]"), [[], []], f"nothing amiss inside the {name}")
+    p.evaluate("()=>{backToSite();endZoom();}")
     p.click("#btnLayout")
     t.same(p.evaluate("ui.mode"), "arrange", "and it is an ordinary project")
 
@@ -125,8 +137,13 @@ def start_printed_names(t):
     words = """k=>{const seen=[],C=CanvasRenderingContext2D.prototype,was=C.fillText;C.fillText=function(s,...a){seen.push(s);return was.call(this,s,...a);};
       try{composeTraffic({...exportOpts(),pages:{[k]:true},title:'T',grid:true});}finally{C.fillText=was;}return seen;}"""
     seen = p.evaluate(words, "draw")
-    for name in ("Goods in and out", "Office", "Overhead crane", "Service bays", "Turning area", "Driver safety zone", "Trucks wait here", "Staff and visitor cars"):
+    for name in ("Goods in and out", "Workshop", "Store shed", "Turning area", "Driver safety zone", "Trucks wait here", "Staff and visitor cars"):
         t.ok(seen.count(name) >= 2, f"{name}: on the drawing as well as in the table or key ({seen.count(name)})")
+    p.evaluate("()=>{openPlace('ea1');endZoom();}")
+    inside = p.evaluate(words, "draw")
+    for name in ("Office", "Overhead crane", "Service bays", "Parts racks"):
+        t.ok(inside.count(name) >= 2, f"{name}: on the workshop's drawing as well as in the table or key ({inside.count(name)})")
+    p.evaluate("()=>{backToSite();endZoom();}")
     seen = [w.lower() for w in p.evaluate(words, "driver")]
     for name in ("way in", "way out", "sign in", "wait here", "drivers stand here"):
         t.ok(name in seen, f"the driver's sheet marks: {name}")
