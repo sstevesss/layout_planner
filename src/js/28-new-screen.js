@@ -1,0 +1,247 @@
+/* ===================== THE NEW SCREEN =====================
+   The frame of screen 3, behind a switch in the Menu: a tool strip on the left, a list that closes, a bar along the bottom,
+   and the floor in all the rest. It has no parts of its own that do anything new. The parts of today's screen are moved to
+   other places in the page (body.new-screen in style.css says how they look there) and put back exactly where they were on the way
+   out. Nothing here changes the project; only the choice of screen is kept, in this browser. */
+const SCREEN_KEY = 'layout-planner-screen-v1';
+const ns = { on: false, wanted: false, list: true, side: null, hand: false, homes: [], from: null, tool: '' };   // side: null, 'step' or 'safe'
+const SIDE_TITLES = { 1: 'Floor and site plan', 2: 'Things on the plan', 3: 'Things on the plan', 4: 'Jobs and walking', 5: 'Better layouts (experimental)', 6: 'Saved layouts' };
+const SIDE_TRAFFIC = { 1: 'Floor and site plan', 2: 'Routes and walkways', 3: 'Areas', 4: 'Signs', 5: 'Written plan', 6: 'Print or share' };
+const onPhone = () => innerWidth <= 760;
+
+/* ---------- moving the parts, and putting them back ---------- */
+function rehome(el, into, before = null) {
+  const mark = document.createComment('');
+  el.before(mark);
+  ns.homes.push([el, mark]);
+  into.insertBefore(el, before);
+}
+function movePartsIn() {
+  const foot = $('footer'), first = foot.firstElementChild, notes = document.createElement('div');
+  notes.id = 'nsNotes';
+  $('.centre').prepend(notes);
+  // whatever stood above the floor and speaks up only now and then
+  for (const el of [...$('.centre').children]) if (el !== notes && (el.matches('#tabBar,#placeNote') || el.matches('button'))) rehome(el, notes);
+  rehome($('#pvChanges'), notes);
+  for (const id of ['#scoreStrip', '#trafficStrip', '#pickBar', '#previewBanner', '#toolbar']) rehome($(id), foot, first);
+  rehome($('#placeBar'), $('header'), $('#viewSeg'));
+  rehome($('#trafficTools'), $('#strip'), $('#strip [data-tool3=safe]'));
+}
+function movePartsBack() {
+  for (const [el, mark] of ns.homes.reverse()) mark.replaceWith(el);
+  ns.homes = [];
+  $('#nsNotes')?.remove();
+}
+function showScreen(on) {
+  if (on === ns.on) return;
+  ns.on = on;
+  ns.side = null;
+  setHand(false);
+  document.body.classList.toggle('new-screen', on);
+  if (on) movePartsIn(); else movePartsBack();
+  drawFrame();
+  oldWords($('#paintBadge')); oldWords($('#warnBtn'));
+  fitHeader();
+  settle();
+  fitZoom();
+}
+function chooseScreen(on) {
+  ns.wanted = on;
+  try { localStorage.setItem(SCREEN_KEY, on ? 'new' : 'old'); } catch (e) {}
+  showScreen(on);
+  if (!on) updateStripWords();
+  $('header .menu > button').focus({ preventScroll: true });
+}
+// words that were put another way for the new screen are written again by whoever wrote them
+function updateStripWords() { updatePaintBadge(); scheduleEval(); }
+
+/* ---------- the list and the side panel: one place, one at a time ---------- */
+// the floor is fitted again only if it was fitted before; a view someone has zoomed to is left alone
+function keepFit(change) {
+  const w = $('#canvasWrap'), aw = Math.max(200, w.clientWidth - 44), ah = Math.max(200, w.clientHeight - 44);
+  const was = ui.px === Math.max(2, Math.min(40, fitPx(Math.min(aw / state.grid.cols, ah / state.grid.rows))));
+  change();
+  drawFrame();
+  if (was) fitZoom();
+}
+// `step`: a step of the layout, 't' and a step of the traffic plan, or 'safe'
+function openSide(step, focus = true) {
+  if (!ns.on) return;
+  if (!ns.side) ns.from = opener();
+  keepFit(() => {
+    ns.side = step === 'safe' ? 'safe' : 'step';
+    if (step === 'safe') return;
+    const t = String(step).startsWith('t'), n = +String(step).replace('t', '');
+    if (t || (n === 1 && trafficView())) goTraffic(n); else goStep(n);
+  });
+  if (focus && !dlgOpen()) $('#sideClose').focus({ preventScroll: true });
+}
+function closeSide() {
+  if (!ns.side) return;
+  const held = $('aside.left').contains(document.activeElement);
+  keepFit(() => {
+    ns.side = null;
+    // painting goes on without the panel. Anything else a step had going, such as clicking a job's stops, ends with it
+    if (!trafficView() && ui.mode !== 'paint' && !ui.bgTool) goStep(2);
+  });
+  if (held) (ns.from?.isConnected && ns.from.getClientRects().length ? ns.from : $('#strip .tool')).focus({ preventScroll: true });
+  ns.from = null;
+}
+// the Jobs step draws its own marks on the floor: not while its panel is shut
+function settle() { if (ns.on && !ns.side && !trafficView() && ui.step === 4 && !ui.picking) goStep(2); }
+function drawFrame() {
+  const b = document.body.classList, list = ns.on && ns.list && !ns.side;
+  if (ns.side === 'safe' && $('#safeDock').classList.contains('hidden')) ns.side = null;
+  b.toggle('ns-list', list);
+  b.toggle('ns-side', ns.on && !!ns.side);
+  b.toggle('ns-safe', ns.on && ns.side === 'safe');
+  $('#btnScreen span').textContent = ns.on ? 'Back to the old screen' : 'Try the new screen';
+  $('#sideTitle').textContent = ns.side === 'safe' ? 'Safety' : (trafficView() ? SIDE_TRAFFIC : SIDE_TITLES)[viewStep()];
+  drawStrip();
+}
+
+/* ---------- the strip ---------- */
+const LAY_TOOLS = {
+  things() {
+    if (trafficView()) return keepFit(() => { goLayout(); ns.side = null; ns.list = true; });
+    if (ns.side) { closeSide(); ns.list = true; return keepFit(() => {}); }
+    keepFit(() => (ns.list = !ns.list));
+  },
+  choose() { if (ui.placing) stopPlacing(); if (ui.mode === 'traffic') setTool('select'); else setMode('arrange'); },
+  hand() { setHand(!ns.hand); },
+  door() {
+    if (ui.preview) exitPreview();
+    // out on a site the walls are those of its buildings
+    const sheds = site.at || state.grid.cells.includes(2) ? [] : fullTraffic(state.traffic).areas.filter(a => a.kind === 'building');
+    if (sheds.length === 1) return startSiteDoor(sheds[0].id);
+    if (sheds.length) { openSide('t3'); setTool('select'); return toast('Click the building the door is for, then Add a door in the panel'); }
+    if (!state.grid.cells.includes(2)) return toast('A door goes in a wall, and there are no walls yet. Room or bay draws some.');
+    takeFromShelf('pedestrian');
+    toast('Now click a wall. Wider doors are at the top of Things. Esc puts it back.');
+  },
+  route() { goTraffic(2); setTool('route'); trafficPanelFor('route'); },
+  paint() { openSide(1, false); setMode('paint'); },
+  measure() { if (ui.placing) stopPlacing(); setMode('measure'); },
+  safe() { if (ns.side === 'safe') closeSide(); else openSide('safe'); },
+};
+// what is drawn next is chosen in the panel. On a phone the bar has the kinds, and the floor needs the room
+const TRAFFIC_PANELS = { route: 't2', crossing: 't2', walkway: 't2', area: 't3', sign: 't4', barrier: 't4' };
+function trafficPanelFor(tool) { if (TRAFFIC_PANELS[tool] && !onPhone()) openSide(TRAFFIC_PANELS[tool], false); }
+function drawStrip() {
+  if (!ns.on || !state) return;
+  const m = ui.mode, tool = m === 'traffic' ? ui.traffic.tool : m, door = !!(ui.siteDoor || ui.placing?.wallOnly);
+  // choosing any tool puts the hand away
+  if (ns.hand && ns.tool !== tool) { ns.tool = tool; return setHand(false); }
+  ns.tool = tool;
+  const on = { hand: ns.hand, door: !ns.hand && door, choose: !ns.hand && !door && (tool === 'select' || tool === 'arrange'), paint: !ns.hand && tool === 'paint', measure: !ns.hand && tool === 'measure' };
+  for (const [k, is] of Object.entries(on)) { const b = $(`#strip [data-tool3=${k}]`); b.classList.toggle('on', is); b.setAttribute('aria-pressed', is); }
+  const things = $('#strip [data-tool3=things]'), open = document.body.classList.contains('ns-list') && !trafficView();
+  things.classList.toggle('open', open); things.setAttribute('aria-expanded', open);
+  // the words of the one safety suggestion are in the panel; here only that there is one
+  const safe = $('#strip [data-tool3=safe]'), dock = $('#safeDock'), says = dock.querySelector('.shead .muted')?.textContent || '';
+  safe.classList.toggle('hidden', dock.classList.contains('hidden'));
+  safe.classList.toggle('has', !!dock.querySelector('.snote'));
+  safe.title = says; safe.setAttribute('aria-label', 'Safety: ' + says); safe.setAttribute('aria-expanded', ns.side === 'safe');
+}
+
+/* ---------- Move about: the middle button's way of moving, with the first button or a finger ---------- */
+function setHand(on) {
+  ns.hand = on;
+  document.body.classList.toggle('ns-hand', on);
+  drawStrip();
+}
+function wireHand() {
+  const w = $('#canvasWrap');
+  w.addEventListener('pointerdown', e => {
+    if (!ns.hand || e.button !== 0) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    endZoom();
+    // at: long ago, so that letting go without moving is not taken for a click of the wheel, which goes up a step
+    panning = { id: e.pointerId, x: e.clientX, y: e.clientY, left: w.scrollLeft, top: w.scrollTop, far: 0, at: -1e9 };
+    w.classList.add('panning');
+    try { w.setPointerCapture(e.pointerId); } catch (err) { /* the pointer has already gone */ }
+  }, true);
+  window.addEventListener('keydown', e => {
+    if (!ns.hand || modalOpen() || $('.menu.open') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+    const by = { ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -60], ArrowDown: [0, 60] }[e.key];
+    if (by) w.scrollBy(...by); else if (e.key === 'Escape') setHand(false); else return;
+    e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
+  $('#shelfList').addEventListener('pointerdown', () => ns.hand && setHand(false));
+  $('#shelfList').addEventListener('click', () => ns.hand && setHand(false), true);
+}
+
+/* ---------- messages that name a step, or a place on the old screen ---------- */
+const OLD_WORDS = [[/ to fix$/, ' to look at'], [/on step 3 \(Current layout\)/, 'in the Menu, Things on the plan'], [/on step 1 \(Floor\), under Walking,/, 'in the Menu, Floor and site plan, under Walking,'],
+  [/on step 4 \(Jobs\)/, 'in the Menu, Jobs and walking'], [/ on step 5,/, ' in the Menu,'], [/ \(step 2\)/, ''], [/Check them in step 2/, 'Check them in the Menu, Things on the plan'],
+  [/Pick another in step 1/, 'Pick another in the panel'], [/above the floor/, 'below the floor']];
+function oldWords(el) {
+  if (!ns.on || !el) return;
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const n = walk.currentNode, to = OLD_WORDS.reduce((s, [a, b]) => s.replace(a, b), n.data);
+    if (to !== n.data) n.data = to;
+  }
+}
+
+/* ---------- start ---------- */
+function startNewScreen() {
+  for (const b of $$('#strip [data-tool3]')) if (LAY_TOOLS[b.dataset.tool3]) b.addEventListener('click', e => {
+    const k = b.dataset.tool3;
+    if (k !== 'hand' && k !== 'things' && k !== 'safe') setHand(false);
+    LAY_TOOLS[k]();
+    drawStrip();
+    if (k === 'things' && !e.detail && document.body.classList.contains('ns-list')) $('#shelfFind').focus();
+  });
+  // Room or bay. The strip can scroll, so its choices are placed on the page and not in it
+  $('#roomMenu > button').addEventListener('click', e => {
+    setHand(false);
+    $('#roomBuilding').classList.toggle('hidden', !!site.at);
+    $('#roomOutside').classList.toggle('hidden', !canGoOutside());
+    const r = e.currentTarget.getBoundingClientRect(), s = $('#roomMenu .dd').style;
+    s.left = (onPhone() ? 8 : r.right + 8) + 'px'; s.top = onPhone() ? 'auto' : r.top + 'px'; s.bottom = onPhone() ? innerHeight - r.top + 8 + 'px' : 'auto';
+  });
+  const shape = k => $(`#paintShapes [data-s=${k}]`).click();
+  $('#roomWalls').addEventListener('click', () => { openSide(1, false); usePaint('cells', 2); shape('outline'); toast('Drag a box on the floor. Its edge becomes the walls'); });
+  $('#roomBay').addEventListener('click', () => { openSide(1, false); shape('fill'); addZone(); $('#zoneList').scrollIntoView({ block: 'nearest' }); });
+  $('#roomBuilding').addEventListener('click', () => askBuilding('add'));
+  $('#roomOutside').addEventListener('click', () => askBuilding('outside'));
+  $$('#trafficTools button').forEach(b => b.addEventListener('click', () => { if (ns.on) { setHand(false); trafficPanelFor(b.dataset.tool); } }));
+  // the Menu, the bar and the panels
+  $$('header [data-side]').forEach(b => b.addEventListener('click', () => openSide(b.dataset.side)));
+  $('#btnScreen').addEventListener('click', () => chooseScreen(!ns.on));
+  $('#menuHelp').addEventListener('click', () => openModal('#helpModal'));
+  $('#sideClose').onclick = closeSide;
+  $('#shelfClose').onclick = () => { keepFit(() => (ns.list = false)); $('#strip [data-tool3=things]').focus(); };
+  $('#btnDetails').onclick = () => openSide({ area: 't3', sign: 't4', barrier: 't4' }[ui.traffic.sel?.kind] || 't2');
+  $('#tmLook').addEventListener('click', () => openSide('t' + ui.tstep, false));
+  $('#mPlacedBtn').addEventListener('click', () => openSide(3, false));
+  $('#wcPlan').addEventListener('click', () => openSide(1, false));
+  $('#wtPlan').addEventListener('click', () => openSide('t1', false));
+  for (const [el, shut] of [['aside.left', closeSide], ['#shelf', () => $('#shelfClose').click()]]) $(el).addEventListener('keydown', e => {
+    if (!ns.on || e.key !== 'Escape' || e.defaultPrevented || $('.menu.open') || ui.bgTool || ui.placing || ui.picking || ui.drag) return;
+    e.stopPropagation(); shut();
+  });
+  wireHand();
+
+  // which tool is in use is read off the page, so nothing else has to know about the strip
+  const watch = (els, opts, fn) => { const o = new MutationObserver(fn); els.forEach(s => o.observe($(s), opts)); };
+  const strip = () => { if (ns.on) drawStrip(); };
+  watch(['body'], { attributes: true, attributeFilter: ['class'] }, strip);
+  watch(['#modeSeg', '#trafficTools'], { attributes: true, subtree: true, attributeFilter: ['class'] }, strip);
+  watch(['#selTools', '#safeDock'], { childList: true, attributes: true, attributeFilter: ['class'] }, () => { if (ns.on) drawFrame(); });
+  // a step was opened from somewhere else: the panel follows
+  watch(['#stepTitle', '#tpTitle'], { childList: true }, () => {
+    if (!ns.on) return;
+    if (ns.side === 'safe') ns.side = 'step';
+    if (!ns.side && trafficView() && ui.tstep === 1) return openSide('t1', false);   // a traffic plan with no floor yet
+    settle(); drawFrame();
+  });
+  watch(['#toast', '#warnBtn', '#paintBadge', '#persistent', '#reviewList', '#jobs'], { childList: true }, all => new Set(all.map(m => m.target)).forEach(oldWords));
+  // lessons point at today's steps and buttons, so they run on today's screen
+  watch(['#tutCoach'], { attributes: true, attributeFilter: ['class'] }, () => showScreen(ns.wanted && !tut));
+
+  ns.list = !onPhone();
+  try { ns.wanted = localStorage.getItem(SCREEN_KEY) === 'new'; } catch (e) {}
+  if (ns.wanted) showScreen(true);
+}

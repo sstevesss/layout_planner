@@ -15,6 +15,25 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <!-- build.py puts src/icons.svg here -->
 </defs></svg>
+<!-- The new screen's tool strip. 28-new-screen.js shows it, and moves parts of today's screen round it -->
+<nav id="strip" class="nsonly" aria-label="Tools">
+  <button class="tool" type="button" data-tool3="things" title="Open or close the list of things to add"><svg class="ic"><use href="#i-library"/></svg><span>Things</span></button>
+  <hr>
+  <button class="tool" type="button" data-tool3="choose" title="Pick things on the floor, move them and turn them"><svg class="ic"><use href="#i-select"/></svg><span>Choose</span></button>
+  <button class="tool" type="button" data-tool3="hand" title="Drag the floor to see another part of it. Or hold the middle button of the mouse"><svg class="ic"><use href="#i-move"/></svg><span>Move about</span></button>
+  <div class="menu notraffic" id="roomMenu"><button class="tool" type="button" data-tool3="room" title="A room, a bay or area, or a building" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-floor"/></svg><span>Room or bay</span></button>
+    <div class="dd">
+      <button type="button" id="roomWalls"><svg class="ic"><use href="#i-floor"/></svg>Room: drag out its walls</button>
+      <button type="button" id="roomBay"><svg class="ic"><use href="#i-zone"/></svg>Bay or named area: drag it out</button>
+      <button type="button" id="roomBuilding"><svg class="ic"><use href="#i-new"/></svg>Building, with its own inside…</button>
+      <button type="button" id="roomOutside"><svg class="ic"><use href="#i-area"/></svg>Draw what’s outside…</button>
+    </div></div>
+  <button class="tool" type="button" data-tool3="door" title="Put a door in a wall" data-lay><svg class="ic"><use href="#i-door"/></svg><span>Door</span></button>
+  <button class="tool" type="button" data-tool3="route" title="Draw the way a vehicle goes. This opens the traffic plan" data-lay><svg class="ic"><use href="#i-route"/></svg><span>Route or arrow</span></button>
+  <button class="tool" type="button" data-tool3="paint" title="Paint floor, walls and walkways" data-lay><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button>
+  <button class="tool" type="button" data-tool3="measure" title="Measure a distance" data-lay><svg class="ic"><use href="#i-ruler"/></svg><span>Measure</span></button>
+  <button class="tool" type="button" data-tool3="safe" title="See the safety suggestion"><svg class="ic"><use href="#i-safety"/></svg><span>Safety</span></button>
+</nav>
 <header>
   <div class="brand"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#2e5eaa"/><path d="M26 38H10V10H38V38H35" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="16" y="16" width="11" height="8" rx="1.5" fill="#f0a640"/><rect x="28" y="27" width="6" height="6" rx="1.5" fill="#7cc476"/></svg>
     <div class="who"><input id="projName" type="text" value="Untitled work area" aria-label="Project name" title="Click to rename. Also used for the file name"><span id="stSave" role="status"></span></div></div>
@@ -34,6 +53,16 @@
     <div class="menu">
       <button class="b" type="button" title="New, open, save, examples and settings" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-more"/></svg>Menu</button>
       <div class="dd right">
+        <div class="ddh nsonly">This plan</div>
+        <button type="button" class="nsonly " data-side="1"><svg class="ic"><use href="#i-floor"/></svg>Floor and site plan</button>
+        <button type="button" class="nsonly inlayout" data-side="3"><svg class="ic"><use href="#i-library"/></svg>Things on the plan</button>
+        <button type="button" class="nsonly inlayout" data-side="4"><svg class="ic"><use href="#i-loop"/></svg>Jobs and walking</button>
+        <button type="button" class="nsonly inlayout" data-side="6"><svg class="ic"><use href="#i-camera"/></svg>Saved layouts</button>
+        <button type="button" class="nsonly inlayout" data-side="5"><svg class="ic"><use href="#i-bolt"/></svg>Better layouts (experimental)</button>
+        <button type="button" class="nsonly intraffic" data-side="t2"><svg class="ic"><use href="#i-route"/></svg>Routes, areas and signs</button>
+        <button type="button" class="nsonly intraffic" data-side="t5"><svg class="ic"><use href="#i-edit"/></svg>Written plan and checklist</button>
+        <button type="button" class="nsonly intraffic" data-side="t6"><svg class="ic"><use href="#i-print"/></svg>Print the traffic plan</button>
+        <hr class="nsonly">
         <button type="button" id="btnProjects"><svg class="ic"><use href="#i-library"/></svg>My projects…</button>
         <button type="button" id="btnNewProject"><svg class="ic"><use href="#i-new"/></svg>New project</button>
         <button type="button" id="menuTraffic"><svg class="ic"><use href="#i-route"/></svg><span id="menuTrafficWords">Traffic plan</span></button>
@@ -50,6 +79,8 @@
         <hr>
         <button type="button" id="btnTutMenu"><svg class="ic"><use href="#i-learn"/></svg>Lessons</button>
         <button type="button" id="btnWelcome"><svg class="ic"><use href="#i-info"/></svg>Welcome screen</button>
+        <button type="button" class="nsonly" id="menuHelp"><svg class="ic"><use href="#i-help"/></svg>How everything works</button>
+        <hr><button type="button" id="btnScreen"><svg class="ic"><use href="#i-designs"/></svg><span>Try the new screen</span></button>
         <hr><div class="ddh">Settings shown</div>
         <div class="seg wide" id="uiModeSeg" title="Simple hides the fine-tuning. Anything you already set still counts"><button type="button" data-ui="simple">Simple</button><button type="button" data-ui="advanced">Advanced</button></div>
         <div class="ddh">Look</div>
@@ -62,6 +93,7 @@
 </header>
 <main>
   <aside class="left" aria-label="This step">
+    <div class="phead nsonly"><b id="sideTitle"></b><button class="iconbtn" id="sideClose" type="button" title="Close" aria-label="Close this panel"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div class="pintro"><div class="ptitle" id="stepTitle"></div><div id="stepIntro"></div></div>
     <div class="pbody">
     <!-- ===== Step 1: Floor ===== -->
@@ -309,6 +341,7 @@
     </div>
     <div id="floorRow">
       <section id="shelf" aria-label="Things to drag onto the floor">
+        <div class="phead nsonly"><b>Things to add</b><button class="iconbtn" id="shelfClose" type="button" title="Close" aria-label="Close the list"><svg class="ic"><use href="#i-x"/></svg></button></div>
         <input type="search" id="shelfFind" placeholder="Find" aria-label="Find something to add">
         <div id="shelfList"></div>
         <p id="shelfNone" class="small muted hidden">Nothing by that name. Try More.</p>
@@ -317,6 +350,7 @@
       <div id="canvasWrap"><canvas id="grid"></canvas></div>
     </div>
     <footer>
+      <button class="btn nsonly" id="btnDetails" type="button" title="Name, kind, sizes and everything drawn"><svg class="ic"><use href="#i-edit"/></svg><span>Details</span></button>
       <span id="stHover"></span><span id="stArea"></span><div class="spacer"></div>
       <div class="menu up">
         <button class="b" id="btnView" type="button" title="View: choose what is drawn, and how dragging behaves" aria-label="View" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-eye"/></svg><span>View</span></button>
