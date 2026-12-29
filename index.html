@@ -355,8 +355,13 @@ body.new-screen{display:grid;overflow:hidden;height:100vh;height:100dvh;grid-tem
 .new-screen footer>#toolbar{border-left:1px solid var(--line);padding-left:12px}.new-screen footer>:is(#pickBar,#previewBanner){padding:0 6px 0 12px;border-radius:10px}.new-screen #previewBanner .btn{flex:none}.new-screen #previewText{flex:1;min-width:90px;line-height:1.25;max-height:2.5em;overflow:hidden}
 .new-screen #selTools{flex-wrap:nowrap;min-height:0}.new-screen #selTools>*{flex:none}.new-screen #selTools .hint{flex:1 1 0;min-width:0;max-height:2.6em;overflow:hidden}.new-screen #selTools.measuring{flex-wrap:nowrap}.new-screen #selTools .name{display:block;max-width:130px}.new-screen #paintBadge:not(.hidden)+#selTools{display:none}
 /* the thing chosen needs the room more than these */
-.new-screen:has(#selTools .name) :is(#btnScore,#btnView span,#zoomFit span,#mPlacedBtn){display:none}
+.new-screen:has(#selTools :is(.b,select),#pickBar:not(.hidden),#previewBanner:not(.hidden)) :is(#btnScore,#btnView span,#zoomFit span,#mPlacedBtn){display:none}
+.new-screen #pickDone{position:sticky;right:0}.new-screen #storeyAdd{font-size:0;gap:0}
 }
+@container (max-width:800px){.new-screen:has(#selTools :is(.b,select),#pickBar:not(.hidden),#previewBanner:not(.hidden)) :is(#scoreStrip,#trafficStrip){display:none}}
+@container (max-width:520px){.new-screen #pickArea{font-size:0;gap:0}}
+/* not enough room for the trail beside the rest: a row of its own */
+@media screen and (max-width:1180px) and (min-width:761px){.new-screen header:has(#placeBar:not(.hidden)){flex-wrap:wrap;padding-block:7px 6px}.new-screen header #placeBar{order:3;flex:1 0 100%}body.new-screen:has(#placeBar:not(.hidden)){grid-template-rows:auto auto minmax(0,1fr) 60px}}
 @media screen and (max-height:740px) and (min-width:761px){.new-screen #strip{gap:1px;padding:5px 6px}.new-screen #strip .tool,.new-screen #trafficTools button{padding:4px 2px;font-size:12px;gap:1px}.new-screen #strip .tool .ic,.new-screen #trafficTools .ic{width:21px;height:21px}}
 @media screen and (min-width:761px){
 .new-screen #shelf{width:248px;flex-direction:column;align-items:stretch;gap:0;padding:0}.new-screen #shelf .phead{padding:10px 8px 6px 14px;font-size:15px}.new-screen #shelf #shelfFind{width:auto;flex:none;margin:0 12px 6px;padding:7px 10px;font-size:14px}
@@ -374,7 +379,7 @@ body.new-screen{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto
 .new-screen footer{grid-row:5}.new-screen #strip{grid-row:6;flex-direction:row;padding:4px 6px;overflow:auto hidden;border:0;border-top:1px solid var(--line)}.new-screen #strip hr{display:none}
 .new-screen #strip .tool,.new-screen #trafficTools button{width:68px;min-width:68px;height:56px;padding:4px 2px;font-size:11.5px;justify-content:flex-start}.new-screen #trafficTools{flex-direction:row;width:auto}.new-screen #strip [data-tool3=safe]{margin:0 0 0 auto}
 .new-screen footer{gap:3px;padding:0 6px}.new-screen footer .b{min-width:32px;padding:0 5px}.new-screen #selTools .name{max-width:90px}.new-screen #btnDetails{padding:0 8px}
-.new-screen:has(#selTools .name) :is(#scoreStrip,#trafficStrip,#btnView,#zoomIn,#zoomOut){display:none}.new-screen #btnScore{display:none}.new-screen #selTools .hint{font-size:12px}.new-screen footer>#toolbar{padding-left:6px}.new-screen .stripacts .btn{padding:0 8px;font-size:13px}
+.new-screen:has(#selTools :is(.b,select),#pickBar:not(.hidden),#previewBanner:not(.hidden)) :is(#btnView,#zoomIn,#zoomOut){display:none}.new-screen #toast{top:auto;bottom:5px!important;max-height:116px}.new-screen footer .b{padding:0 3px}.new-screen #btnScore{display:none}.new-screen #selTools .hint{font-size:12px}.new-screen footer>#toolbar{padding-left:6px}.new-screen .stripacts .btn{padding:0 8px;font-size:13px}
 }
 #printArea{display:none}
 @media print{@page{size:landscape;margin:8mm}body>*:not(#printArea){display:none!important}html,body{height:auto;background:#fff;display:block}#printArea{display:block!important}#printImg{display:block;margin:0 auto;max-width:100%;max-height:190mm}}
@@ -16469,7 +16474,7 @@ function wireHand() {
 
 /* ---------- messages that name a step, or a place on the old screen ---------- */
 const OLD_WORDS = [[/ to fix$/, ' to look at'], [/on step 3 \(Current layout\)/, 'in the Menu, Things on the plan'], [/on step 1 \(Floor\), under Walking,/, 'in the Menu, Floor and site plan, under Walking,'],
-  [/on step 4 \(Jobs\)/, 'in the Menu, Jobs and walking'], [/ on step 5,/, ' in the Menu,'], [/ \(step 2\)/, ''], [/Check them in step 2/, 'Check them in the Menu, Things on the plan'],
+  [/on step 4 \(Jobs\)/, 'in the Menu, Jobs and walking'], [/ \(steps 5 and 6\)/, ' in the Menu'], [/ on step 5,/, ' in the Menu,'], [/ \(step 2\)/, ''], [/Check them in step 2/, 'Check them in the Menu, Things on the plan'],
   [/Pick another in step 1/, 'Pick another in the panel'], [/above the floor/, 'below the floor']];
 function oldWords(el) {
   if (!ns.on || !el) return;
@@ -16506,6 +16511,7 @@ function startNewScreen() {
   // the Menu, the bar and the panels
   $$('header [data-side]').forEach(b => b.addEventListener('click', () => openSide(b.dataset.side)));
   $('#btnScreen').addEventListener('click', () => chooseScreen(!ns.on));
+  $('#storeyAdd').title = 'Add a storey';   // its words do not fit here
   $('#menuHelp').addEventListener('click', () => openModal('#helpModal'));
   $('#menuFigures').addEventListener('click', e => { e.stopPropagation(); $('#scorePop').classList.remove('hidden'); });
   $('#sideClose').onclick = closeSide;

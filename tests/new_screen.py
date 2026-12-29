@@ -1,0 +1,320 @@
+"""The new screen, behind its switch in the Menu: a tool strip, a list, a bar along the bottom, and the floor in all the rest.
+
+    python tests/check.py new_screen
+"""
+from dragging import AT
+from screens import CONTRAST, NAMES, SELECT, SIDEWAYS, workshop
+
+CHECKS = []
+ON = "()=>chooseScreen(true)"
+PROJECT = "JSON.stringify([(o=>{delete o.savedAt;return o})(serializeProject()),undoStack.length,redoStack.length])"
+SAVED = "JSON.stringify(Object.keys(localStorage).filter(k=>k.startsWith('5s-layout-project')).sort().map(k=>[k,localStorage[k]]))"
+# every element of the page in order, with what it is inside
+TREE = "[...document.querySelectorAll('body *')].filter(e=>!e.closest('svg,script')).map(e=>e.tagName+'#'+e.id+'<'+e.parentElement.tagName+'#'+e.parentElement.id).join()"
+PLACES = "JSON.stringify(['header','#steps','aside.left','#scoreStrip','#toolbar','#shelf','#canvasWrap','footer','#btnView'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [s,r.x,r.y,r.width,r.height]}))"
+FLOOR = "()=>{const r=$('#canvasWrap').getBoundingClientRect();return r.width*r.height/innerWidth/innerHeight}"
+# parts of the floor under something else, and parts of the frame that lie over each other or off the screen
+OVER = """()=>{const bad=[],box=s=>[s,$(s).getBoundingClientRect()],w=$('#canvasWrap'),r=w.getBoundingClientRect();
+  for(let i=0;i<=8;i++)for(let j=0;j<=8;j++){const e=document.elementFromPoint(r.left+3+(r.width-6)*i/8,r.top+3+(r.height-6)*j/8);if(e!==w&&e!==$('#grid'))bad.push('floor under '+(e&&(e.id||e.className)));}
+  const parts=['#strip','header','#canvasWrap','footer','#shelf','aside.left','#nsNotes'].map(box).filter(p=>p[1].width&&p[1].height);
+  for(const [n,a] of parts){if(a.left<-1||a.top<-1||a.right>innerWidth+1||a.bottom>innerHeight+1)bad.push(n+' off the screen');
+    for(const [m,b] of parts)if(n<m&&Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)bad.push(n+' over '+m);}
+  for(const s of ['#btnUndo','header .menu>button','#btnExportImg','#zoomFit','#pickDone','#pvApply','#pvExit','#btnDetails'])for(const e of [$(s)]){if(!e.getClientRects().length)continue;
+    const q=e.getBoundingClientRect(),t=document.elementFromPoint(q.left+q.width/2,q.top+q.height/2);if(!e.contains(t))bad.push(s+' is under '+(t&&(t.id||t.className)));}
+  return [...new Set(bad)].slice(0,6);}"""
+TOOL = "#strip [data-tool3=%s]"
+
+
+def check(fn):
+    CHECKS.append(fn)
+    return fn
+
+
+def new(t, width=1366, height=768, look="light"):
+    p = workshop(t, width, height, look)
+    p.evaluate(ON)
+    p.wait_for_timeout(80)
+    return p
+
+
+def tool(p, name):
+    p.click(TOOL % name)
+    p.wait_for_timeout(60)
+
+
+def menu(p, item):
+    p.click("header .menu>button")
+    p.click(item)
+    p.wait_for_timeout(60)
+
+
+@check
+def new_screen_switch(t):
+    p = workshop(t, 1366, 768)
+    p.evaluate("()=>{goStep(2);flushSave();$('#toast').classList.remove('show');}")
+    p.wait_for_timeout(100)
+    look = [p.evaluate(x) for x in (TREE, PLACES, PROJECT, SAVED)]
+    t.same(p.evaluate("[document.body.classList.contains('new-screen'),localStorage.getItem('layout-planner-screen-v1')]"), [False, None], "today's screen unless asked")
+    t.ok(not p.is_visible("#strip"), "and nothing of the new one in it")
+    menu(p, "text=Try the new screen")
+    t.ok(p.evaluate("document.body.classList.contains('new-screen')") and p.is_visible("#strip"), "the Menu turns it on")
+    p.wait_for_timeout(500)
+    t.same([p.evaluate(x) for x in (PROJECT, SAVED)], look[2:], "the project and its saved copy are not touched")
+    menu(p, "text=Back to the old screen")
+    p.evaluate("()=>{flushSave();$('#toast').classList.remove('show');}")
+    p.wait_for_timeout(500)
+    for what, was, x in zip(("every part back where it was", "at the same size", "the project the same", "and its saved copy"), look, (TREE, PLACES, PROJECT, SAVED)):
+        t.same(p.evaluate(x), was, what)
+    t.same(p.evaluate("$('#warnBtn').textContent"), "1 to fix", "with its own words")
+    p.evaluate(ON)
+    p.reload()
+    p.wait_for_function("state&&document.body.classList.contains('new-screen')")
+    t.ok(p.is_visible("#strip") and not p.is_visible("#steps"), "it is remembered")
+    p.evaluate("()=>chooseScreen(false)")
+    p.reload()
+    p.wait_for_function("!!state")
+    t.ok(p.is_visible("#steps") and not p.is_visible("#strip"), "and so is going back")
+
+
+@check
+def new_screen_frame(t):
+    for w, h, look in ((1366, 768, "light"), (1920, 960, "dark"), (1024, 700, "light"), (390, 844, "light")):
+        p = workshop(t, w, h, look)
+        p.evaluate("goStep(2)")
+        was = p.evaluate(FLOOR)
+        p.evaluate(ON)
+        if w > 760:
+            sizes = p.evaluate("['#strip','#shelf','header','footer'].map(s=>$(s).getBoundingClientRect()).map((r,i)=>i<2?r.width:r.height)")
+            t.same([round(s) for s in sizes], [84, 248, 52, 60], f"{w}: strip, list, top bar and bottom bar")
+        t.ok(p.evaluate(FLOOR) > was * 1.25, f"{w}: more floor than today: {was:.3f} then {p.evaluate(FLOOR):.3f}")
+        if (w, h) == (1366, 768):
+            t.ok(p.evaluate(FLOOR) > .64, "about two thirds of a laptop's screen with the list open")
+        states = [("as it opens", "()=>{}"), ("one chosen", f"()=>({SELECT})(1)"), ("several", f"()=>({SELECT})(3)"), ("painting", "()=>$('[data-tool3=paint]').click()"),
+                  ("measuring", "()=>{closeSide();$('[data-tool3=measure]').click()}"), ("jobs, clicking stops", "()=>{openSide(4);$('#btnNewJob').click();}"),
+                  ("a saved layout", "()=>{endPicking();closeSide();saveSnapshot('Before',false);state.instances[2].x++;refreshAll();previewSnapshot(state.snapshots.at(-1).id);}"),
+                  ("better layouts", "()=>{exitPreview();openSide(5);}"), ("safety", "()=>openSide('safe')"),
+                  ("something waiting", "()=>{closeSide();const i=state.instances[1];i.placed=false;ui.addNote={ids:[i.id]};refreshAll();renderPlaceNote();}"),
+                  ("a site", "async()=>{await loadExampleSite();}"), ("a building on it", "()=>showBuilding(state.traffic.areas.find(a=>a.kind==='building').id)"),
+                  ("inside it", "()=>openPlace(state.traffic.areas.find(a=>a.kind==='building').id)")]
+        for name, code in states:
+            p.evaluate(code)
+            p.wait_for_timeout(450 if name == "inside it" else 120)
+            p.evaluate("$('#toast').classList.remove('show')")
+            p.wait_for_timeout(300)
+            t.same(p.evaluate(OVER), [], f"{w}: {name}")
+            t.ok(p.evaluate("document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight"), f"{w}: {name}: the page does not scroll")
+        if w > 760:
+            p.evaluate("()=>toast('Placed 3 objects. Drag things to tidy up. Something else worth saying at length, so that it takes two lines of this.')")
+            p.wait_for_timeout(300)
+            t.ok(p.evaluate("$('#toast').getBoundingClientRect().bottom<=$('#canvasWrap').getBoundingClientRect().top"), f"{w}: a message is not over the floor")
+
+
+@check
+def new_screen_tools(t):
+    p = new(t)
+    on = "[...document.querySelectorAll('#strip .on')].map(b=>b.textContent.trim())"
+    t.same(p.evaluate("[...document.querySelectorAll('#strip .tool')].filter(b=>b.getClientRects().length).map(b=>b.textContent.trim())"),
+           ["Things", "Choose", "Move about", "Room or bay", "Door", "Route or arrow", "Paint floor", "Measure", "Safety"], "the tools, in words")
+    t.same(p.evaluate(on), ["Choose"], "Choose to begin with")
+    wide = p.evaluate("$('#canvasWrap').clientWidth")
+    tool(p, "things")
+    t.same([p.is_visible("#shelf"), p.evaluate("$('#canvasWrap').clientWidth") - wide, p.get_attribute(TOOL % "things", "aria-expanded")], [False, 248, "false"], "Things shuts the list, and the floor gets its room")
+    tool(p, "things")
+    t.ok(p.is_visible("#shelf"), "and opens it")
+    p.click("#shelfClose")
+    t.ok(not p.is_visible("#shelf"), "it has a way to shut of its own")
+
+    n = p.evaluate("state.instances.length")
+    tool(p, "door")
+    t.same([p.evaluate(on), p.evaluate("!!ui.placing")], [["Door"], True], "Door puts a door in hand")
+    spot = p.evaluate("""()=>{const {cols,cells}=state.grid,full=new Set(state.instances.filter(i=>i.placed).flatMap(i=>cellsOf(i).map(String)));
+      for(let k=0;k<cells.length;k++){const x=k%cols,y=(k-x)/cols;if([0,1,2,3].every(d=>cells[k+d]===2&&!full.has(String([x+d,y])))&&cells[k+cols+1]===1)return [x+1.5,y+.5];}}""")
+    p.mouse.click(*p.evaluate(AT, spot))
+    t.same(p.evaluate("[state.instances.length,typeOf(state.instances.at(-1)).libraryKey,state.instances.at(-1).placed]"), [n + 1, "pedestrian", True], "a click on a wall puts it in")
+    t.same(p.evaluate(on), ["Choose"], "and Choose is back")
+
+    tool(p, "measure")
+    t.same([p.evaluate("ui.mode"), p.evaluate(on), p.is_visible("#selTools select")], ["measure", ["Measure"], True], "Measure")
+    tool(p, "paint")
+    t.same([p.evaluate("ui.mode"), p.evaluate(on), p.is_visible("#paintTypes")], ["paint", ["Paint floor"], True], "Paint floor, with its colours in the panel")
+    t.ok("step" not in p.inner_text("#paintBadge"), f"no steps are named: {p.inner_text('#paintBadge')}")
+    p.click("#sideClose")
+    t.same(p.evaluate("ui.mode"), "paint", "painting goes on with the panel shut")
+    tool(p, "choose")
+    t.same(p.evaluate("ui.mode"), "arrange", "Choose ends it")
+
+    p.click(TOOL % "room")
+    t.same(p.evaluate("[...document.querySelectorAll('#roomMenu .dd button')].filter(b=>b.getClientRects().length).length"), 4, "Room or bay asks which")
+    p.click("#roomWalls")
+    a, b = p.evaluate(AT, [1, 1]), p.evaluate(AT, [4, 3])
+    before = p.evaluate("state.grid.cells.filter(v=>v===2).length")
+    p.mouse.move(*a); p.mouse.down(); p.mouse.move(*b, steps=4); p.mouse.up()
+    t.ok(p.evaluate("state.grid.cells.filter(v=>v===2).length") > before, "a room is walls dragged out")
+    zones = p.evaluate("state.zones.length")
+    p.click(TOOL % "room")
+    p.click("#roomBay")
+    t.same([p.evaluate("state.zones.length"), p.evaluate("ui.paintLayer"), p.is_visible("#zoneList")], [zones + 1, "zone", True], "a bay is a named area, with its name in the panel")
+    p.click(TOOL % "room")
+    p.click("#roomBuilding")
+    t.ok(p.is_visible("#buildModal"), "a building asks its size")
+    p.keyboard.press("Escape")
+
+    tool(p, "route")
+    t.same([p.evaluate("[ui.mode,ui.traffic.tool]"), p.is_visible("#tpVehicle")], [["traffic", "route"], True], "Route or arrow draws a vehicle route, with its kind in the panel")
+
+
+@check
+def new_screen_move_about(t):
+    p = new(t)
+    p.evaluate("()=>{zoomAt(40);$('#canvasWrap').scrollTo(200,100);}")
+    was = p.evaluate(PROJECT)
+    tool(p, "hand")
+    t.same(p.get_attribute(TOOL % "hand", "aria-pressed"), "true", "Move about is on")
+    r = p.evaluate("(r=>[r.left+r.width/2,r.top+r.height/2])($('#canvasWrap').getBoundingClientRect())")
+    p.mouse.move(*r); p.mouse.down(); p.mouse.move(r[0] - 70, r[1] - 40, steps=5); p.mouse.up()
+    t.same(p.evaluate("[$('#canvasWrap').scrollLeft,$('#canvasWrap').scrollTop]"), [270, 140], "the floor goes with the pointer")
+    p.keyboard.press("ArrowRight")
+    t.same(p.evaluate("$('#canvasWrap').scrollLeft"), 330, "or with the arrow keys")
+    p.mouse.click(*r)
+    t.same([p.evaluate("ui.selected"), p.evaluate(PROJECT) == was], [None, True], "nothing is chosen or changed")
+    p.keyboard.press("Escape")
+    t.same([p.get_attribute(TOOL % "hand", "aria-pressed"), p.get_attribute(TOOL % "choose", "aria-pressed")], ["false", "true"], "Esc goes back to Choose")
+    tool(p, "hand")
+    tool(p, "measure")
+    t.same([p.evaluate("ns.hand"), p.evaluate("ui.mode")], [False, "measure"], "another tool puts it away")
+    # a click with it, inside a building, does not go up a step as a click of the wheel does
+    p.evaluate("async()=>{await loadExampleSite();openPlace(state.traffic.areas.find(a=>a.kind==='building').id);}")
+    p.wait_for_timeout(900)
+    tool(p, "hand")
+    p.mouse.click(*r)
+    p.wait_for_timeout(100)
+    t.ok(p.evaluate("!!site.at"), "a click with it stays in the building")
+
+
+@check
+def new_screen_ways_in(t):
+    """Everything that was behind the six steps."""
+    p = new(t)
+    for item, title, inside in ((1, "Floor and site plan", ["#btnPlanLoad", "#btnNewArea2", "#walkSimple", "#btnNewZone"]), (3, "Things on the plan", ["#btnPlaceAll", "#btnSaveBefore", "#btnLib", "#simple", "#bank", "#stage"]),
+                                (4, "Jobs and walking", ["#btnNewJob"]), (6, "Saved layouts", ["#btnSnap", "#btnExport2", "#btnExportImg2"]), (5, "Better layouts (experimental)", ["#btnOptimise", "#goal"])):
+        menu(p, f"header [data-side='{item}']")
+        if p.evaluate("dlgOpen()"):
+            p.click("#dlgCancel")
+        t.same([p.inner_text("#sideTitle"), p.evaluate("s=>s.filter(x=>!$(x).getClientRects().length)", inside)], [title, []], f"{title}: all there")
+        t.ok(not p.is_visible("#shelf"), "in the list's place")
+        p.click("#sideClose")
+        t.ok(not p.is_visible("aside.left") and p.is_visible("#shelf"), "and the list comes back")
+    t.same(p.evaluate("ui.step"), 2, "no step's marks are left on the floor")
+    tool(p, "safe")
+    t.ok(p.is_visible("#safeDock [data-do]") and not p.is_visible(".pbody"), "the safety suggestion by itself")
+    p.evaluate("()=>{for(const b of [1,2,3])$('#safeDock [data-later]')?.click();}")
+    t.ok(p.is_visible("#safeDock"), "dealt with in the same place")
+    p.click("#sideClose")
+    p.click("#warnBtn")
+    t.ok(p.is_visible("#reviewModal") and "to look at" in p.evaluate("$('#warnBtn').textContent"), "N to look at opens the list there is")
+    p.keyboard.press("Escape")
+    p.click("#btnScore")
+    t.ok(p.is_visible("#scorePop"), "the figures")
+    p.keyboard.press("Escape")
+    p.click("#btnExportImg")
+    t.ok(p.is_visible("#expModal"), "sharing")
+    p.keyboard.press("Escape")
+    menu(p, "#menuHelp")
+    t.ok(p.is_visible("#helpModal"), "and help")
+    p.keyboard.press("Escape")
+    p.evaluate("()=>{state.instances[1].placed=false;refreshAll();}")
+    p.wait_for_function("!$('#mPlacedBtn').disabled")
+    p.click("#mPlacedBtn")
+    t.ok(p.is_visible("#stage"), "what is waiting, from the bar")
+
+
+@check
+def new_screen_view_kept(t):
+    p = new(t)
+    fit = p.evaluate("ui.px")
+    p.evaluate("openSide(5)")
+    p.evaluate("()=>{closeSide();}")
+    t.same(p.evaluate("ui.px"), fit, "a fitted floor is fitted again")
+    p.evaluate("()=>zoomAt(37)")
+    tool(p, "things")
+    t.same(p.evaluate("ui.px"), 37, "a view someone zoomed to is left alone")
+
+
+@check
+def new_screen_traffic(t):
+    p = new(t)
+    p.evaluate("async()=>{await loadExampleSite();}")
+    t.same(p.evaluate("[...document.querySelectorAll('#strip button')].filter(b=>b.getClientRects().length).map(b=>b.textContent.trim())"),
+           ["Things", "Choose", "Move about", "Route", "Area", "Walkway", "Crossing", "Sign", "Barrier", "Safety"], "the traffic tools are in the strip")
+    p.evaluate("()=>showBuilding(state.traffic.areas.find(a=>a.kind==='building').id)")
+    p.wait_for_timeout(60)
+    p.click("#btnDetails")
+    t.ok(p.is_visible("#tpOpen") and p.input_value("#tpArea_name") == "Store shed", "Details has its name and the way in")
+    p.click("#trafficTools [data-tool=sign]")
+    t.same([p.evaluate("ui.traffic.tool"), p.is_visible("#tpSignType")], ["sign", True], "a tool brings the kinds to choose from")
+    menu(p, "header [data-side=t5]")
+    t.ok(p.is_visible("#tpInfo") and p.is_visible("#tpCheck"), "the written plan and checklist")
+    menu(p, "header [data-side=t6]")
+    t.ok(p.is_visible("#tpPrint"), "and printing")
+    tool(p, "things")
+    t.same([p.evaluate("ui.view"), p.is_visible("#shelf")], ["layout", True], "Things goes back to the layout and its list")
+    p.click("#btnTraffic")
+    p.wait_for_timeout(60)
+    t.ok(p.is_visible("#trafficTools"), "Traffic is one click away")
+
+
+@check
+def new_screen_keyboard(t):
+    p = new(t)
+    p.evaluate("document.activeElement.blur()")
+    seen, plain = [], []
+    for _ in range(110):
+        p.keyboard.press("Tab")
+        got = p.evaluate("()=>{const e=document.activeElement,s=getComputedStyle(e);return e===document.body?null:[e.id||e.dataset.tool3||e.className,s.outlineStyle!=='none'&&parseFloat(s.outlineWidth)>0]}")
+        if got:
+            seen.append(got[0])
+            plain += [got[0]] * (not got[1])
+    t.same(plain, [], "all with a ring round them")
+    order = [seen.index(x) if x in seen else -1 for x in ("things", "choose", "measure", "projName", "btnUndo", "btnExportImg", "shelfFind", "warnBtn", "zoomFit")]
+    t.ok(-1 not in order and order == sorted(order), f"strip, top bar, list, bottom bar: {order}")
+    p.focus(TOOL % "safe")
+    p.keyboard.press("Enter")
+    t.same(p.evaluate("document.activeElement.id"), "sideClose", "a panel takes the focus")
+    p.keyboard.press("Escape")
+    t.same([p.is_visible("aside.left"), p.evaluate("document.activeElement.dataset.tool3")], [False, "safe"], "Esc shuts it and goes back to its button")
+    p.focus(TOOL % "things")
+    p.keyboard.press("Enter")
+    p.keyboard.press("Enter")
+    t.same(p.evaluate("document.activeElement.id"), "shelfFind", "the list opens ready to type in")
+    p.keyboard.press("Escape")
+    t.same([p.is_visible("#shelf"), p.evaluate("document.activeElement.dataset.tool3")], [False, "things"], "and shuts the same way")
+    p.focus(TOOL % "room")
+    p.keyboard.press("Enter")
+    p.focus("#roomBay")
+    p.keyboard.press("Escape")
+    t.same([p.is_visible("#roomBay"), p.evaluate("document.activeElement.dataset.tool3")], [False, "room"], "so do the choices of Room or bay")
+
+
+@check
+def new_screen_lessons_on_the_old_one(t):
+    p = new(t)
+    p.evaluate("tutStart('space')")
+    p.wait_for_function("!document.body.classList.contains('new-screen')")
+    t.ok(p.is_visible("#steps"), "a lesson points at today's steps, so it runs there")
+    p.evaluate("tutEnd(true)")
+    p.wait_for_function("document.body.classList.contains('new-screen')")
+    t.same([p.is_visible("#steps"), p.evaluate("localStorage.getItem('layout-planner-screen-v1')")], [False, "new"], "and the new screen comes back after it")
+
+
+@check
+def new_screen_names_and_contrast(t):
+    for look in ("light", "dark"):
+        p = new(t, look=look)
+        for name, code in (("list", "()=>{}"), ("chosen", f"()=>({SELECT})(1)"), ("panel", "()=>openSide(5)"), ("room", "()=>{closeSide();$('#roomMenu>button').click()}"),
+                           ("menu", "()=>{closeMenus();$('header .menu>button').click()}"), ("traffic", "async()=>{closeMenus();await loadExampleSite();$('#trafficTools [data-tool=area]').click()}")):
+            p.evaluate(code)
+            p.wait_for_timeout(100)
+            t.same(p.evaluate(NAMES), [], f"{look}, {name}: names")
+            t.same(p.evaluate(CONTRAST, "#strip,header,main")["bad"], [], f"{look}, {name}: contrast")
+    p = new(t, 390, 844)
+    t.same(p.evaluate(SIDEWAYS, "header"), [], "phone: nothing off the side of the top bar")

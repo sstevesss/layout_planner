@@ -173,7 +173,7 @@ function wireHand() {
 
 /* ---------- messages that name a step, or a place on the old screen ---------- */
 const OLD_WORDS = [[/ to fix$/, ' to look at'], [/on step 3 \(Current layout\)/, 'in the Menu, Things on the plan'], [/on step 1 \(Floor\), under Walking,/, 'in the Menu, Floor and site plan, under Walking,'],
-  [/on step 4 \(Jobs\)/, 'in the Menu, Jobs and walking'], [/ on step 5,/, ' in the Menu,'], [/ \(step 2\)/, ''], [/Check them in step 2/, 'Check them in the Menu, Things on the plan'],
+  [/on step 4 \(Jobs\)/, 'in the Menu, Jobs and walking'], [/ \(steps 5 and 6\)/, ' in the Menu'], [/ on step 5,/, ' in the Menu,'], [/ \(step 2\)/, ''], [/Check them in step 2/, 'Check them in the Menu, Things on the plan'],
   [/Pick another in step 1/, 'Pick another in the panel'], [/above the floor/, 'below the floor']];
 function oldWords(el) {
   if (!ns.on || !el) return;
@@ -210,6 +210,7 @@ function startNewScreen() {
   // the Menu, the bar and the panels
   $$('header [data-side]').forEach(b => b.addEventListener('click', () => openSide(b.dataset.side)));
   $('#btnScreen').addEventListener('click', () => chooseScreen(!ns.on));
+  $('#storeyAdd').title = 'Add a storey';   // its words do not fit here
   $('#menuHelp').addEventListener('click', () => openModal('#helpModal'));
   $('#menuFigures').addEventListener('click', e => { e.stopPropagation(); $('#scorePop').classList.remove('hidden'); });
   $('#sideClose').onclick = closeSide;
