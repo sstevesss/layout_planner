@@ -249,11 +249,14 @@ def new_screen_ways_in(t):
 
 @check
 def new_screen_view_kept(t):
-    p = new(t)
+    p = new(t, 1024, 900)   # narrow enough for the list's width to matter to the fit
+    p.evaluate("fitZoom()")
     fit = p.evaluate("ui.px")
-    p.evaluate("openSide(5)")
-    p.evaluate("()=>{closeSide();}")
-    t.same(p.evaluate("ui.px"), fit, "a fitted floor is fitted again")
+    tool(p, "things")
+    wide = p.evaluate("ui.px")
+    t.ok(wide > fit, f"a fitted floor grows into the list's room: {fit} then {wide}")
+    tool(p, "things")
+    t.same(p.evaluate("ui.px"), fit, "and is fitted again when the list is back")
     p.evaluate("()=>zoomAt(37)")
     tool(p, "things")
     t.same(p.evaluate("ui.px"), 37, "a view someone zoomed to is left alone")
@@ -269,6 +272,7 @@ def new_screen_traffic(t):
     p.wait_for_timeout(60)
     p.click("#btnDetails")
     t.ok(p.is_visible("#tpOpen") and p.input_value("#tpArea_name") == "Store shed", "Details has its name and the way in")
+    p.click("#sideClose")
     p.click("#trafficTools [data-tool=sign]")
     t.same([p.evaluate("ui.traffic.tool"), p.is_visible("#tpSignType")], ["sign", True], "a tool brings the kinds to choose from")
     menu(p, "header [data-side=t5]")
