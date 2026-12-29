@@ -3062,6 +3062,8 @@ function setWallLength(plan, id, length, k = 1) {
   const by = (length - wallLength(plan, id)) * (k ? 1 : -1), e = w.ends[k];
   if (Math.abs(by) < 5e-4) return { length: wallLength(plan, id), moved: null, stop: null };
   if (e.wall !== undefined) {
+    // both ends on one lump of wall: moving it would take the other end along
+    if (wallPack(plan, e.wall).some(o => o.id === w.ends[1 - k].wall)) return { length: wallLength(plan, id), moved: null, stop: e.wall };
     const other = wallById(plan, e.wall), r = moveWall(plan, other.id, other.at + by);
     return { length: wallLength(plan, id), moved: r.moved ? other.id : null, stop: r.stop };
   }

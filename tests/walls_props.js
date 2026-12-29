@@ -3,7 +3,7 @@ function wallProps(seed, rounds) {
   let s = seed;
   const rnd = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const int = (a, b) => a + Math.floor(rnd() * (b - a + 1)), pick = l => l[int(0, l.length - 1)], bad = [], did = {};
-  const fail = (what, more) => { if (bad.length < 12) bad.push(what + ': ' + JSON.stringify(more).slice(0, 900)); };
+  const fail = (what, more) => { if (bad.length < 12) bad.push(what + ': ' + JSON.stringify(more).slice(0, 6000)); };
   const count = (k, n = 1) => { did[k] = (did[k] || 0) + n; };
   const grid = (cols, rows, cellSize, v = 1) => ({ cols, rows, cellSize, cells: new Uint8Array(cols * rows).fill(v) });
   const fill = (g, x, y, w, h, v = 2) => { for (let b = Math.max(0, y); b < Math.min(g.rows, y + h); b++) for (let a = Math.max(0, x); a < Math.min(g.cols, x + w); a++) g.cells[b * g.cols + a] = v; };
