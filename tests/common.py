@@ -18,6 +18,17 @@ Math.random=next;window.reseed=n=>{s=n;};})();
 """
 
 
+# A search in the background can end before a check gets to its Cancel button. This keeps back what is sent to the
+# searches that `which` (a function of the message, in JavaScript) picks, so they stay running until let go. A search
+# that has been stopped is marked, and never gets what was kept back for it
+HOLD_SEARCHES = """which=>{const W=window.realWorker||(window.realWorker=window.Worker),held=window.heldSearches=[],pick=eval(which);
+  window.Worker=class extends W{postMessage(m){if(pick(m))held.push({w:this,m});else super.postMessage(m);}terminate(){this.stopped=true;super.terminate();}send(m){super.postMessage(m);}};}"""
+# how many are being kept back, and how many of those have not been stopped
+HELD_SEARCHES = "()=>[heldSearches.length,heldSearches.filter(h=>!h.w.stopped).length]"
+# let them go, and have no more kept back
+LET_SEARCHES_GO = "()=>{window.Worker=window.realWorker;heldSearches.forEach(h=>{if(!h.w.stopped)h.w.send(h.m);});}"
+
+
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass

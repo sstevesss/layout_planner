@@ -3,6 +3,7 @@
 A garage like the newcomer's is used throughout: 6 x 4 m on the 0.25 m grid.
 Set-ups that would take long by hand are built in the page; what is being checked is done with real clicks.
 """
+from common import HELD_SEARCHES, HOLD_SEARCHES, LET_SEARCHES_GO
 from using import STEP, settle, undo
 
 CHECKS = []
@@ -361,8 +362,11 @@ def search_blocked_by_a_setting(t):
     if "Show Stage" in buttons(p):
         press(p, "Show Stage")
         t.same(p.evaluate("[ui.step,!!ui.selected]"), [5, True], "Show selects it and stays on the step")
+    p.evaluate(HOLD_SEARCHES, "m=>true")   # or it may be over before it is looked for
     press(p, "Try for longer")
+    p.wait_for_function("heldSearches.length>0")
     t.ok(p.is_visible("#optRun"), "Try for longer searches again")
+    p.evaluate(LET_SEARCHES_GO)
     p.wait_for_function("!ui.worker&&!!ui.none", timeout=60000)
     t.same(p.evaluate("[ui.none.effort,document.querySelector('#effort').value,state.settings.uiMode]"), ["thorough", "standard", "simple"], "the longest try, without Advanced")
     t.ok("Try for longer" not in buttons(p), "which is not offered twice")
@@ -371,13 +375,24 @@ def search_blocked_by_a_setting(t):
 @check
 def search_cancel(t):
     p = made(t, [["Stage", 6, 3, 2]], 4, 2)
+    # the search is held, so that it cannot end before Cancel is clicked however busy the computer is
+    p.evaluate(HOLD_SEARCHES, "m=>true")
     p.click("#btnOptimise")
+    p.wait_for_function("heldSearches.length>0")
     p.click("#btnCancelOpt")
+    n, running = p.evaluate(HELD_SEARCHES)
+    t.ok(n > 0 and running == 0, f"Cancel stops every search that was running: {running} of {n} left")
+    p.evaluate(LET_SEARCHES_GO)
     p.wait_for_timeout(1500)
     t.ok(not p.is_visible("#persistent") and p.evaluate("!ui.worker&&!ui.none&&!ui.results"), "Cancel during the search leaves nothing behind")
+    # the first search runs, and the one that works out why is held
+    p.evaluate(HOLD_SEARCHES, "m=>!!m.explain")
     p.click("#btnOptimise")
-    p.wait_for_function("/in the way/.test(document.querySelector('#optMsg').textContent)", timeout=30000, polling=20)
+    p.wait_for_function("heldSearches.length>0&&/in the way/.test(document.querySelector('#optMsg').textContent)", timeout=60000)
     p.click("#btnCancelOpt")
+    n, running = p.evaluate(HELD_SEARCHES)
+    t.ok(n == 1 and running == 0, f"Cancel stops the search for the cause: {running} of {n} left")
+    p.evaluate(LET_SEARCHES_GO)
     p.wait_for_timeout(3000)
     t.ok(not p.is_visible("#persistent") and p.evaluate("!ui.worker&&!ui.none"), "nor while working out why")
     t.ok(p.is_enabled("#btnOptimise") and not p.is_visible("#optRun"), "and it can be run again")

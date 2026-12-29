@@ -2,6 +2,7 @@
 
 Gaps and best single moves are worked out here (or the long way in the page) and compared with what the planner says.
 """
+from common import HELD_SEARCHES, HOLD_SEARCHES, LET_SEARCHES_GO
 from search import PUT, SETUP
 from projects import screen_at
 from using import settle
@@ -340,8 +341,12 @@ def few_nothing_better_fixes_and_cancel(t):
     t.ok(got and got[0]["errors"] == 0, "two moves fix both")
     p.evaluate("()=>{ui.results=null;renderResults();exitPreview();}")
     p.select_option("#mayMove", "5")
+    p.evaluate(HOLD_SEARCHES, "m=>true")   # or it may end before Cancel is clicked
     p.click("#btnOptimise")
+    p.wait_for_function("heldSearches.length>0")
     p.click("#btnCancelOpt")
+    t.same(p.evaluate(HELD_SEARCHES)[1], 0, "Cancel stops the search that was running")
+    p.evaluate(LET_SEARCHES_GO)
     settle(p, 400)
     t.same(p.evaluate("[!!ui.worker,ui.results]"), [False, None], "Cancel stops it")
 
