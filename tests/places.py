@@ -133,11 +133,13 @@ def places_zoom_in_and_out(t):
     p = t.page()
     p.evaluate(SITE)
     p.wait_for_timeout(200)
+    # the movement lasts half a second and can be over before a busy computer looks, so count it as it starts
+    p.evaluate("""()=>{window.played=0;new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(n=>{if(n.id==='zoomOver')played++;}))).observe(document.body,{childList:true});}""")
     p.mouse.dblclick(*on_shed(p))
-    t.same(p.evaluate("[site.at&&site.at.area,!!document.querySelector('#zoomOver')]"), ["shed", True], "a double click goes in, with the movement playing")
+    t.same(p.evaluate("[site.at&&site.at.area,played]"), ["shed", 1], "a double click goes in, with the movement playing")
     p.wait_for_function("!document.querySelector('#zoomOver')")
     p.keyboard.press("Escape")
-    t.same(p.evaluate("[site.at,!!document.querySelector('#zoomOver')]"), [None, True], "Escape comes back out")
+    t.same(p.evaluate("[site.at,played]"), [None, 2], "Escape comes back out")
     p.wait_for_function("!document.querySelector('#zoomOver')")
     # in the layout view too, and Escape first lets go of what is selected
     p.evaluate("goLayout()")

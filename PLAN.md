@@ -518,9 +518,13 @@ Going into a building or a bay changes what is on the screen, **never what is tr
 - [x] b2. Bays and areas as views of the floor they are on (`27f-bays.js`): double-click one or pick it from the trail. The view moves to it and the rest fades, but a machine outside that reaches in stays clear with its zone. The trail says "1 to look at here, 2 elsewhere". New things given a spot by themselves land in the bay. Works for areas on the traffic plan and those painted in the layout. An open bay that an earlier version gave a floor of its own still opens that way if anything is on it, so nothing is lost; an empty one is a view
 - [ ] Bring the things on such an old floor across to the site, once positions are true metres and it can be done exactly
 - [ ] b3. The trail shown on the site too, with a Find box when there are more than eight buildings
-- [ ] The check `search cancel` missed its Cancel button once in a full run (24 December 2026) and passed four times out of four by itself. Probably the search ending first on a busy computer; make the check not depend on speed
+- [x] The check `search cancel` no longer depends on how fast the computer is, nor do four others like it
+- [x] The workshop in the example site is a real building that can be gone into, and so is the store shed
+- [ ] The site's written plan and print do not cover what is inside buildings (cranes, bays, doors). They should, or say so
+- [x] The floor can be pulled about at any zoom, even when all of it is in view (the owner)
 - [ ] c. The frame: tool strip, list, bar along the bottom, no panels over the floor
-- [ ] d. Handling: dragging never resizes, rooms as one thing, flush to walls, copies beside
+- [x] d1. Handling: dragging never resizes, flush to walls, copies take the nearest free spot in the same room
+- [ ] d2. Rooms as one thing, once walls are lines. Turn, Copy and Take away beside the thing, in the new frame
 - [ ] e. True measurements and walls as lines, with old projects brought across
 - [ ] f. Traffic, sharing and small screens in the new frame. Better layouts, jobs and walking figures to one side. Then the old screen goes
 
