@@ -117,7 +117,7 @@ function CORE() {
     const stops = (x, y) => {
       if (x < 0 || y < 0 || x >= cols || y >= rows) return false;
       const k = y * cols + x, o = P.openOwner ? P.openOwner[k] : -1;
-      return wallCells[k] === 2 && !(o >= 0 && P.types[P.instances[o].t].passage);
+      return wallCells[k] === 2 && !(o >= 0 && P.types[P.instances[o].t].opens);
     };
     const clipped = new Map();   // for each shape, by where it stands
     function dangerAt(ro, x, y) {
@@ -129,10 +129,11 @@ function CORE() {
       if (!d) m.set(k, d = clipReach(ro, x, y, stops));
       return d;
     }
+    const beyond = P.beyond && new Set(P.beyond);   // squares past a doorway that are floor all the same
     function roomOnFloor(ro, x, y) {
       for (const [dx, dy] of ro.room) {
         const ax = x + dx, ay = y + dy;
-        if (ax < 0 || ay < 0 || ax >= cols || ay >= rows || !isFloor(ay * cols + ax)) return false;
+        if ((ax < 0 || ay < 0 || ax >= cols || ay >= rows || !isFloor(ay * cols + ax)) && !(beyond && beyond.has(ax + ',' + ay))) return false;
       }
       return true;
     }
@@ -180,7 +181,7 @@ function CORE() {
       if (inRoom) return 'room';
       if (anyRoom && ro.room.length) {
         if (!roomOnFloor(ro, x, y)) return 'room';
-        for (const [dx, dy] of ro.room) if (bodies[(y + dy) * cols + x + dx]) return 'room';
+        for (const [dx, dy] of ro.room) if (x + dx >= 0 && x + dx < cols && bodies[(y + dy) * cols + x + dx]) return 'room';
       }
       if (gapped && ro.gap) for (const [dx, dy] of ro.gap) {
         const ax = x + dx, ay = y + dy;

@@ -497,18 +497,18 @@ Going into a building or a bay changes what is on the screen, **never what is tr
 
 | Question | For example | Today |
 |---|---|---|
-| Does it reach past an edge? | Exclusion zones, room to work, door swings, crane reach, noise, sparks | [x] Exclusion zones of things. [ ] Marked areas (no go, crane, hot work, dangerous goods) and room to work are still seen on their own floor only |
-| Does something move through the edge? | Routes, walkways, jobs, work flow, the way out | [x] Routes carry on through a shared door. [ ] A route outside is not checked against what stands just inside its door. [ ] Jobs between floors |
+| Does it reach past an edge? | Exclusion zones, room to work, door swings, crane reach, noise, sparks | [x] Exclusion zones of things. [x] Marked areas and space to keep clear. `AREA_REACH` in `25c-zone-rules.js` says which kinds a wall stops: a new kind needs a decision there. [ ] Working space through a doorway is still an error |
+| Does something move through the edge? | Routes, walkways, jobs, work flow, the way out | [x] Routes carry on through a shared door. [x] A route is checked against what stands just past its door, both ways. [ ] Jobs between floors |
 | Is it above or below? | Crane hooks, mezzanines, tall racks, lifts | [ ] The drawing has no heights. Upper storeys are not checked against the ground |
 | Does it measure? | Gaps, line-up guides, tape measure | [ ] Inside a bay, show the nearest real thing even when it is past the bay's edge. The mock-up stops at the edge, which would hide it |
 | Does it count or judge? | "Nothing overlaps", walking, clear area, number of racks | The status looks at the whole building from inside a bay, and says "2 here, 1 elsewhere": [x] done for bays |
 | Does it change more than is on the screen? | Moving a wall two rooms share, moving or deleting a bay or building, undo, Replace with | [ ] Say what else changes before it happens. [ ] Undo goes back to where the change was made |
 | Does it pick or change many at once? | Select all, box select, copy, delete | [x] Select all takes what is in the bay. [ ] So should a box drawn round things |
 | Does it leave the app? | Print, picture, share | [ ] A print of one bay shows what reaches in, and says it is part of a larger plan |
-| Can someone say "that's fine"? | Accepting a warning | [ ] Kept once for the whole site, and asked again if either side moves |
+| Can someone say "that's fine"? | Accepting a warning | [x] Kept once for the whole site, and asked again if either side moves |
 
 **Found while looking:** the app people use now had this fault between a site and its buildings. A machine in the yard could reach through a wall, and nothing was said inside. Areas in the open (a bay or a yard) that are gone into from the site also get a floor of their own today, so a thing could stand on the same spot twice.
-- [x] Walls, buildings and solid obstacles stop an exclusion zone, on one floor or between floors, as nothing behind them can be affected. A doorway lets it through (the owner, after trying it). Hard barriers drawn for traffic, and whether a shut door counts, to be worked out later
+- [x] Walls, buildings and solid obstacles stop an exclusion zone, on one floor or between floors, as nothing behind them can be affected. A doorway lets it through (the owner, after trying it). Any door counts as open, roller doors too; a window does not. Hard barriers drawn for traffic, and doors kept shut, to be worked out later
 - [x] Where a zone does get through, it is seen from every floor at ground level, both ways, drawn with a name, and kept clear of when a spot is found automatically. The same spot used twice is pointed out
 - [x] A bay or a yard opened on the site is a view of the site, not a floor of its own. Work already saved in one is left as it is
 

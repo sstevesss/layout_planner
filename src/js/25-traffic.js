@@ -82,7 +82,7 @@ const inArea = (a, x, y) => x >= a.x && y >= a.y && x < a.x + a.w && y < a.y + a
 const planAreaName = a => (ui.traffic.typing?.id === a.id && ui.traffic.typing.name.trim()) || a.name || AREA_KINDS[a.kind].name;
 
 /* ---------- finding better layouts ---------- */
-const keptSquares = () => trafficNow().routes.flatMap(routeSquares).concat(keptAreas().flatMap(areaSquares));
+const keptSquares = () => trafficNow().routes.flatMap(routeSquares).concat(keptAreas().flatMap(areaSquares)).concat(keptAcross());
 const keptWords = () => (keptAreas().length ? 'a vehicle route or an area kept clear' : 'a vehicle route');
 // For measuring open space as the search does, on the floor as it is. Unlike keepOffRoutes, what stands on a route stays there
 function openSpace(map) {
@@ -193,7 +193,9 @@ function allTrafficIssues(ev = ui.lastEval) {
   const t = trafficNow(), out = [], { cols, cells, cellSize } = state.grid;
   const add = (rank, key, text, squares = [], fix = null, hint = '') => out.push({ rank, key, text, cells: squares, fix, hint });
   for (const c of routesToCarryOn()) add(5, 'carry:' + c.route.id + c.end, `${quoted(c.route.name)} comes to ${c.door.name} on the site and stops there.`, [c.door.inside.map(Math.floor)], { label: 'Carry it on inside', run: () => carryOn(c) });
-  if (!state.traffic || !trafficDrawn(t)) return out;
+  out.push(...acrossIssues());
+  const sorted = () => out.sort((a, b) => isSafety(a) - isSafety(b) || a.rank - b.rank);
+  if (!state.traffic || !trafficDrawn(t)) return sorted();
   const items = itemsFor(null, false), body = new Map(), space = new Map(), doorway = new Set();
   const note = (map, x, y, it) => { const k = x + ',' + y; (map.get(k) || map.set(k, []).get(k)).push(it); };
   for (const o of items) {
@@ -278,7 +280,7 @@ function allTrafficIssues(ev = ui.lastEval) {
   }
 
   // a green walkway where people should not be walking
-  const walked = ofKind('loading', 'dock', 'plantwork', 'plantonly', 'reversing', 'nogo', 'lift', 'testing')
+  const walked = ofKind(...NO_WALKING)
     .map(a => [a, areaSquares(a).filter(([x, y]) => cells[y * cols + x] === 4)]).filter(([, c]) => c.length);
   if (walked.length) add(2, 'walkarea', `A green walkway goes through ${someOf(walked.map(([a]) => withKind(a)))}.`, walked.flatMap(([, c]) => c));
 
@@ -286,7 +288,7 @@ function allTrafficIssues(ev = ui.lastEval) {
   const draw = (tool, kind, label) => ({ label, run: () => startTool(tool, kind) });
   if (loading.length && !zones.length) add(3, 'nodriver', `There is no driver safety zone for ${someOf(loading.map(called))}.`, loading.flatMap(areaSquares), draw('area', 'driver', 'Draw a driver safety zone'));
   for (const z of zones) {
-    const over = ofKind('loading', 'dock', 'plantwork', 'plantonly', 'reversing', 'crane', 'lift', 'testing').filter(a => areaSquares(z).some(([x, y]) => inArea(a, x, y)));
+    const over = ofKind(...NO_WAITING).filter(a => areaSquares(z).some(([x, y]) => inArea(a, x, y)));
     if (over.length) add(2, 'driverin:' + z.id, `${called(z)} overlaps ${someOf(over.map(called))}. A driver needs to wait clear of it.`, areaSquares(z));
   }
   // can't see, can't load
@@ -329,11 +331,11 @@ function allTrafficIssues(ev = ui.lastEval) {
     humps.filter(s => bumped.some(r => pointInBand(s.x, s.y, r))).map(s => [Math.min(cols - 1, Math.floor(s.x)), Math.min(state.grid.rows - 1, Math.floor(s.y))]));
 
   const point = (type, label) => ({ label, run: () => startTool('sign', type) });
-  if (!t.signs.some(s => s.type === 'gatein' || s.type === 'gateboth')) add(6, 'noentrance', 'No vehicle entry is marked.', [], point('gatein', 'Mark the vehicle entry'));
-  if (!t.signs.some(s => s.type === 'gatepeople')) add(6, 'nopeopleentry', 'No entry for people is marked.', [], point('gatepeople', 'Mark the people’s entry'));
-  if (!t.areas.some(a => a.kind === 'muster')) add(6, 'nomuster', 'No emergency assembly area is marked.', [], draw('area', 'muster', 'Draw the assembly area'));
-  if (t.routes.length && !t.signs.some(s => s.type === 'speed')) add(7, 'speed', 'There is no speed limit sign anywhere.', [], point('speed', 'Place a speed sign'));
-  return out.sort((a, b) => isSafety(a) - isSafety(b) || a.rank - b.rank);
+  if (!anyFloor(q => q.signs.some(s => s.type === 'gatein' || s.type === 'gateboth'))) add(6, 'noentrance', 'No vehicle entry is marked.', [], point('gatein', 'Mark the vehicle entry'));
+  if (!anyFloor(q => q.signs.some(s => s.type === 'gatepeople'))) add(6, 'nopeopleentry', 'No entry for people is marked.', [], point('gatepeople', 'Mark the people’s entry'));
+  if (!anyFloor(q => q.areas.some(a => a.kind === 'muster'))) add(6, 'nomuster', 'No emergency assembly area is marked.', [], draw('area', 'muster', 'Draw the assembly area'));
+  if (t.routes.length && !anyFloor(q => q.signs.some(s => s.type === 'speed'))) add(7, 'speed', 'There is no speed limit sign anywhere.', [], point('speed', 'Place a speed sign'));
+  return sorted();
 }
 
 /* ---------- drawing (fixed colours: the floor is always light) ---------- */
@@ -1263,7 +1265,7 @@ function renderTraffic() {
   const typing = $('#tpLook form'), typed = typing && typing.dataset.keyForm === ui.traffic.accepting ? [typing.elements.why.value, typing.elements.who.value] : null;
   const card = i => `<div class="tpissue${u.look === i.key ? ' on' : ''}"><button type="button" class="where" data-key="${esc(i.key)}" aria-pressed="${u.look === i.key}">${esc(i.text)}</button>${i.hint ? `<p class="small hint">${esc(i.hint)}</p>` : ''}` +
     (i.fix ? `<button type="button" class="btn sm" data-fix="${esc(i.key)}" data-key="fix:${esc(i.key)}">${esc(i.fix.label)}</button> ` : '') + acceptHtml(i) + '</div>';
-  $('#tpLook').innerHTML = !trafficDrawn(t) ? '<div class="empty">Draw a vehicle route or an area, and anything to look at is listed here.</div>'
+  $('#tpLook').innerHTML = !trafficDrawn(t) && !issues.length ? '<div class="empty">Draw a vehicle route or an area, and anything to look at is listed here.</div>'
     : (work.length ? work.map(card).join('') : '<div class="small muted">Nothing found that stops the plan working.</div>') + acceptedHtml() +
     (ui.lastEval?.isDraft && usableJobs().length ? '<div class="small muted">Walking paths are only checked when everything fits (see the button above the floor).</div>' : '');
   if (typed && $('#tpLook form')) { $('#tpLook form').elements.why.value = typed[0]; $('#tpLook form').elements.who.value = typed[1]; }

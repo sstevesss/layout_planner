@@ -479,3 +479,18 @@ def places_new_things_land_in_the_bay(t):
     p.evaluate("()=>{goBay({kind:'area',id:'b2'});endZoom();}")
     p.evaluate("()=>{const c=[];for(let y=0;y<2;y++)for(let x=0;x<4;x++)c.push([x,y]);const t={id:'new',name:'Bench',color:'#4f86c6',qty:3,rotate:true,cells:c,access:[],wall:[],danger:[],rev:0};state.types.push(t);syncInstances(t,false);state.instances.forEach(i=>smartPlace(i.id));refreshAll();}")
     t.same(p.evaluate("state.instances.map(i=>i.placed&&cellsOf(i).every(([x,y])=>inArea(bayBox(),x,y)))"), [True] * 3, "a thing given a spot by itself is put in the bay")
+
+
+@check
+def places_any_door_lets_a_zone_through(t):
+    """The library's roller door is not for walking through, but it may be open. A window stops a zone as a wall does"""
+    p = t.page()
+    put = lambda *a: p.evaluate("a=>(" + PUT + ")(...a)", list(a))
+    for key, codes in (("rollerdoor", ["danger"]), ("window", [])):
+        p.evaluate("()=>{const s=blankState();s.grid=makeRectArea(20,20,0.5,2,true);for(let y=0;y<s.grid.rows;y++)s.grid.cells[y*s.grid.cols+20]=2;showState(s,true);}")
+        p.evaluate("""key=>{const t={id:'open',name:key,color:'#94a3b8',qty:1,rotate:true,cells:[],access:[],wall:[],danger:[],rev:0,placement:'wall',passage:false,libraryKey:key==='window'?'window':'roller'};
+          for(let j=0;j<8;j++)t.cells.push([0,j]);state.types.push(t);syncInstances(t,false);Object.assign(state.instances[0],{x:20,y:16,placed:true});refreshAll();}""", key)
+        put("Saw", 7, 9, 3)
+        put("Desk", 11, 9)
+        t.same([i[0] for i in p.evaluate(SAID) if i[0] == "danger" and "Desk" in i[2]], codes, f"through a {key}")
+        t.same(p.evaluate("()=>{const i=state.instances.find(i=>i.typeId==='Desk'),P=buildP(),n=P.ids.indexOf(i.id);P.instances[n].placed=false;return core.makeCtx(P).fitsReason(n,i.x,i.y,i.r)}"), codes[0] if codes else "", "better layouts agree")

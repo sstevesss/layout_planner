@@ -9,7 +9,7 @@ function areaOf(step) {
   const id = areaId(step);
   return (id !== null && state.zones.find(z => z.id === id)) || null;
 }
-// what stops an exclusion zone on this floor: walls, buildings and solid obstacles, but not a doorway
+// what stops an exclusion zone on this floor: walls, buildings and solid obstacles, but not a door of any sort, as it may be open. A window does
 function wallStops(posMap) {
   const { cols, rows } = state.grid, cells = solidCells();
   let gaps = null;
@@ -17,7 +17,7 @@ function wallStops(posMap) {
     if (x < 0 || y < 0 || x >= cols || y >= rows || cells[y * cols + x] !== 2) return false;
     if (!gaps) {
       gaps = new Set();
-      for (const i of state.instances) if (typeOf(i).passage && typeOf(i).placement === 'wall') for (const c of cellsOf(i, 'cells', posMap)) gaps.add(c[1] * cols + c[0]);
+      for (const i of state.instances) if (isDoor(typeOf(i))) for (const c of cellsOf(i, 'cells', posMap)) gaps.add(c[1] * cols + c[0]);
     }
     return !gaps.has(y * cols + x);
   };
@@ -63,6 +63,7 @@ function checkLayout(posMap = null) {
     } else if (cells.length) issues.find(i => i.code + i.ids.join('|') === key).cells.push(...cells);
   };
   const idx = (x, y) => y * cols + x;
+  let beyond;   // is there floor past this one's edge? Only worked out when it is needed
   for (const it of placed) {
     const t = typeOf(it),
       name = nameOf(it),
@@ -126,6 +127,8 @@ function checkLayout(posMap = null) {
       const off = x < 0 || y < 0 || x >= cols || y >= rows, k = idx(x, y);
       if (!off && (cells[k] === 1 || cells[k] === 3 || cells[k] === 4)) continue;
       if (!off && placed.some(o => typeOf(o).passage && typeOf(o).placement === 'wall' && cellsOf(o, 'cells', posMap).some(([a, b]) => a === x && b === y))) continue;
+      if (beyond === undefined) beyond = floorBeyond();
+      if (beyond && beyond(x, y)) continue;   // out through a doorway: what stands there is looked at in reachIssues
       if (!off && cells[k] === 2) add('room-wall', [it.id], `${name}'s space to keep clear runs into a wall.`, 'error', [[x, y]]);
       else add('room-outside', [it.id], `${name}'s space to keep clear runs outside the room.`, 'error', off ? [] : [[x, y]]);
     }

@@ -139,11 +139,14 @@ function buildP(posMap) {
   P.baseCells = solidCells().slice();
   P.cells = P.cells.slice();
   for (const k of reachedSquares()) if (P.cells[k] === 1) P.cells[k] = 3;   // nothing may stand there, as on keep-clear floor. Walking is fine
+  const past = roomBeyond(posMap);
+  if (past.length) P.beyond = past.map(String);   // space to keep clear that goes out through a doorway onto real floor
   P.openOwner = new Int32Array(P.cells.length).fill(-1);
   P.aliases = {};
   state.types.forEach((t, k) => {
     P.types[k].inWall = t.placement === 'wall';
     P.types[k].passage = !!t.passage;
+    P.types[k].opens = isDoor(t);   // an exclusion zone gets through any door, walked through or not
   });
   for (let i = 0; i < P.instances.length; i++) {
     const it = P.instances[i],

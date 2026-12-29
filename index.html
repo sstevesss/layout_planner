@@ -1187,7 +1187,7 @@ function CORE() {
     const stops = (x, y) => {
       if (x < 0 || y < 0 || x >= cols || y >= rows) return false;
       const k = y * cols + x, o = P.openOwner ? P.openOwner[k] : -1;
-      return wallCells[k] === 2 && !(o >= 0 && P.types[P.instances[o].t].passage);
+      return wallCells[k] === 2 && !(o >= 0 && P.types[P.instances[o].t].opens);
     };
     const clipped = new Map();   // for each shape, by where it stands
     function dangerAt(ro, x, y) {
@@ -1199,10 +1199,11 @@ function CORE() {
       if (!d) m.set(k, d = clipReach(ro, x, y, stops));
       return d;
     }
+    const beyond = P.beyond && new Set(P.beyond);   // squares past a doorway that are floor all the same
     function roomOnFloor(ro, x, y) {
       for (const [dx, dy] of ro.room) {
         const ax = x + dx, ay = y + dy;
-        if (ax < 0 || ay < 0 || ax >= cols || ay >= rows || !isFloor(ay * cols + ax)) return false;
+        if ((ax < 0 || ay < 0 || ax >= cols || ay >= rows || !isFloor(ay * cols + ax)) && !(beyond && beyond.has(ax + ',' + ay))) return false;
       }
       return true;
     }
@@ -1250,7 +1251,7 @@ function CORE() {
       if (inRoom) return 'room';
       if (anyRoom && ro.room.length) {
         if (!roomOnFloor(ro, x, y)) return 'room';
-        for (const [dx, dy] of ro.room) if (bodies[(y + dy) * cols + x + dx]) return 'room';
+        for (const [dx, dy] of ro.room) if (x + dx >= 0 && x + dx < cols && bodies[(y + dy) * cols + x + dx]) return 'room';
       }
       if (gapped && ro.gap) for (const [dx, dy] of ro.gap) {
         const ax = x + dx, ay = y + dy;
@@ -3021,11 +3022,14 @@ function buildP(posMap) {
   P.baseCells = solidCells().slice();
   P.cells = P.cells.slice();
   for (const k of reachedSquares()) if (P.cells[k] === 1) P.cells[k] = 3;   // nothing may stand there, as on keep-clear floor. Walking is fine
+  const past = roomBeyond(posMap);
+  if (past.length) P.beyond = past.map(String);   // space to keep clear that goes out through a doorway onto real floor
   P.openOwner = new Int32Array(P.cells.length).fill(-1);
   P.aliases = {};
   state.types.forEach((t, k) => {
     P.types[k].inWall = t.placement === 'wall';
     P.types[k].passage = !!t.passage;
+    P.types[k].opens = isDoor(t);   // an exclusion zone gets through any door, walked through or not
   });
   for (let i = 0; i < P.instances.length; i++) {
     const it = P.instances[i],
@@ -3994,6 +3998,7 @@ function drawObjects(G, px, o) {
     for (const it of items) if (o.room || !o.interactive || it.it.id === ui.selected || selection.has(it.it.id)) drawRoom(it.ro, it.x, it.y);
     for (const it of items) if (it.ro.danger.length && (o.danger !== false || it.it.id === ui.selected || selection.has(it.it.id))) drawDanger(it.ro, it.x, it.y);
     if (o.danger !== false) drawReach();
+    if (o.traffic && (o.interactive || o.danger !== false) && (!o.interactive || ui.showSigns)) drawAreasAcross(o.traffic === 'faint');
     if (o.access) for (const it of items) drawZone(it.ro, it.x, it.y, it.t.color);
     for (const it of items) {
       const words = drawnName(it.it, o.interactive);
@@ -9494,7 +9499,7 @@ function areaOf(step) {
   const id = areaId(step);
   return (id !== null && state.zones.find(z => z.id === id)) || null;
 }
-// what stops an exclusion zone on this floor: walls, buildings and solid obstacles, but not a doorway
+// what stops an exclusion zone on this floor: walls, buildings and solid obstacles, but not a door of any sort, as it may be open. A window does
 function wallStops(posMap) {
   const { cols, rows } = state.grid, cells = solidCells();
   let gaps = null;
@@ -9502,7 +9507,7 @@ function wallStops(posMap) {
     if (x < 0 || y < 0 || x >= cols || y >= rows || cells[y * cols + x] !== 2) return false;
     if (!gaps) {
       gaps = new Set();
-      for (const i of state.instances) if (typeOf(i).passage && typeOf(i).placement === 'wall') for (const c of cellsOf(i, 'cells', posMap)) gaps.add(c[1] * cols + c[0]);
+      for (const i of state.instances) if (isDoor(typeOf(i))) for (const c of cellsOf(i, 'cells', posMap)) gaps.add(c[1] * cols + c[0]);
     }
     return !gaps.has(y * cols + x);
   };
@@ -9548,6 +9553,7 @@ function checkLayout(posMap = null) {
     } else if (cells.length) issues.find(i => i.code + i.ids.join('|') === key).cells.push(...cells);
   };
   const idx = (x, y) => y * cols + x;
+  let beyond;   // is there floor past this one's edge? Only worked out when it is needed
   for (const it of placed) {
     const t = typeOf(it),
       name = nameOf(it),
@@ -9611,6 +9617,8 @@ function checkLayout(posMap = null) {
       const off = x < 0 || y < 0 || x >= cols || y >= rows, k = idx(x, y);
       if (!off && (cells[k] === 1 || cells[k] === 3 || cells[k] === 4)) continue;
       if (!off && placed.some(o => typeOf(o).passage && typeOf(o).placement === 'wall' && cellsOf(o, 'cells', posMap).some(([a, b]) => a === x && b === y))) continue;
+      if (beyond === undefined) beyond = floorBeyond();
+      if (beyond && beyond(x, y)) continue;   // out through a doorway: what stands there is looked at in reachIssues
       if (!off && cells[k] === 2) add('room-wall', [it.id], `${name}'s space to keep clear runs into a wall.`, 'error', [[x, y]]);
       else add('room-outside', [it.id], `${name}'s space to keep clear runs outside the room.`, 'error', off ? [] : [[x, y]]);
     }
@@ -9746,23 +9754,39 @@ function wallsOnSite(floors) {
     return X >= 0 && Y >= 0 && X < root.grid.cols && Y < root.grid.rows && root.grid.cells[k] === 2 && at(0, x, y);
   };
 }
-// An exclusion zone across floors, cut off by every wall in its way, in squares as fine as the finest floor has.
-// `c` is the square of its own floor each one is in
-function zoneOnSite(f, i, posMap, fine, wall) {
+// How far something reaches across floors ('danger' its exclusion zone, 'room' its space to keep clear), cut off by every wall in
+// its way, in squares as fine as the finest floor has. `c` is the square of its own floor each one is in
+function zoneOnSite(f, i, posMap, { fine, wall }, kind = 'danger') {
   const cs = f.s.grid.cellSize, n = Math.max(1, Math.min(10, Math.ceil(cs / fine - 0.01))), s = cs / n, t = typeOf(i), p = posMap ? posMap[i.id] : i, ro = getRots(t)[p.r] || getRots(t)[0];
   const split = l => l.flatMap(([a, b]) => Array.from({ length: n * n }, (_, k) => [a * n + k % n, b * n + Math.floor(k / n)]));
   const X = f.x + p.x * cs, Y = f.y + p.y * cs;
-  return core.clipReach({ cells: split(ro.cells), danger: split(ro.danger) }, 0, 0, (a, b) => wall(X + (a + 0.5) * s, Y + (b + 0.5) * s))
+  return core.clipReach({ cells: split(ro.cells), danger: split(ro[kind]) }, 0, 0, (a, b) => wall(X + (a + 0.5) * s, Y + (b + 0.5) * s))
     .map(([a, b]) => ({ x0: X + a * s, y0: Y + b * s, x1: X + (a + 1) * s, y1: Y + (b + 1) * s, i: [a, b], c: [p.x + Math.floor(a / n), p.y + Math.floor(b / n)] }));
 }
-// what stands on a floor and how far it reaches, as boxes in metres on the site
-function footprints(f, posMap, { fine, wall }) {
+// What stands on a floor and how far it reaches, as boxes in metres on the site. `span` is the box round all of it before any wall
+// is looked at. The rest is worked out only when it is asked for, as most things are nowhere near another floor
+function footprints(f, posMap, how) {
   return withFloor(f.s, () => {
     const cs = f.s.grid.cellSize, box = ([x, y]) => ({ x0: f.x + x * cs, y0: f.y + y * cs, x1: f.x + (x + 1) * cs, y1: f.y + (y + 1) * cs, c: [x, y] });
-    return f.s.instances.filter(i => (posMap ? posMap[i.id] : i.placed)).map(i => ({ id: i.id, name: nameOf(i), wall: typeOf(i).placement === 'wall',
-      body: cellsOf(i, 'cells', posMap).map(box), danger: typeOf(i).danger?.length ? zoneOnSite(f, i, posMap, fine, wall) : [] }));
+    return f.s.instances.filter(i => (posMap ? posMap[i.id] : i.placed)).map(i => {
+      const t = typeOf(i), p = posMap ? posMap[i.id] : i, ro = getRots(t)[p.r] || getRots(t)[0], kept = {};
+      const once = (k, fn) => kept[k] || (kept[k] = withFloor(f.s, fn));
+      let [x0, y0, x1, y1] = [0, 0, ro.w, ro.h];
+      for (const l of [ro.danger, ro.room]) for (const [x, y] of l) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x >= x1) x1 = x + 1; if (y >= y1) y1 = y + 1; }
+      return { id: i.id, wall: t.placement === 'wall', span: { x0: f.x + (p.x + x0) * cs, y0: f.y + (p.y + y0) * cs, x1: f.x + (p.x + x1) * cs, y1: f.y + (p.y + y1) * cs },
+        get name() { return withFloor(f.s, () => nameOf(i)); },
+        get body() { return once('body', () => cellsOf(i, 'cells', posMap).map(box)); },
+        get danger() { return once('danger', () => (ro.danger.length ? zoneOnSite(f, i, posMap, how) : [])); },
+        get room() { return once('room', () => (ro.room.length ? zoneOnSite(f, i, posMap, how, 'room') : [])); } };
+    });
   });
 }
+// the ground a floor covers, and whether something on floor `f` could reach floor `to` at all: nothing does that stays inside its own building
+const groundOf = f => ({ x0: f.x, y0: f.y, x1: f.x + f.s.grid.cols * f.s.grid.cellSize, y1: f.y + f.s.grid.rows * f.s.grid.cellSize });
+const isWalled = f => !!f.area && f.area.kind === 'building';
+function boxOnSite(a) { const cs = siteState().grid.cellSize; return { x0: a.x * cs, y0: a.y * cs, x1: (a.x + a.w) * cs, y1: (a.y + a.h) * cs }; }
+const boxHolds = (a, b) => b.x0 >= a.x0 - 0.01 && b.y0 >= a.y0 - 0.01 && b.x1 <= a.x1 + 0.01 && b.y1 <= a.y1 + 0.01;
+const mayReach = (f, span, to) => share(span, groundOf(to)) && !(isWalled(f) && boxHolds(boxOnSite(f.area), span));
 const spanOf = l => ({ x0: Math.min(...l.map(b => b.x0)), y0: Math.min(...l.map(b => b.y0)), x1: Math.max(...l.map(b => b.x1)), y1: Math.max(...l.map(b => b.y1)) });
 // touching edges do not count: a centimetre has to be shared
 const share = (a, b) => a.x0 < b.x1 - 0.01 && b.x0 < a.x1 - 0.01 && a.y0 < b.y1 - 0.01 && b.y0 < a.y1 - 0.01;
@@ -9781,11 +9805,13 @@ function paintedUnder(f, boxes, kinds) {
   }
   return out;
 }
+// the floor at ground level that this spot is on: a building's own, or the site
+const floorAt = (all, x, y) => all.find(f => isWalled(f) && share({ x0: x, y0: y, x1: x + 0.02, y1: y + 0.02 }, boxOnSite(f.area))) || all[0];
 // the open floor and the others it can reach, or null when there is only one
 function floorsAround() {
   if (!(siteState().places || []).length) return null;
   const all = groundFloors(), here = all.find(f => f.s === state);
-  return here ? { here, others: all.filter(f => f !== here), how: { fine: Math.min(...all.map(f => f.s.grid.cellSize)), wall: wallsOnSite(all) } } : null;
+  return here ? { here, all, others: all.filter(f => f !== here), how: { fine: Math.min(...all.map(f => f.s.grid.cellSize)), wall: wallsOnSite(all) } } : null;
 }
 /* What the open floor has to know about the others, the same rules as on one floor. `add` is checkLayout's own */
 function reachIssues(add, posMap = null) {
@@ -9796,33 +9822,59 @@ function reachIssues(add, posMap = null) {
     const where = f.name ? `in ${f.name}` : 'out on the site';
     for (const o of footprints(f, null, near.how)) {
       for (const i of mine) {
+        if (!share(i.span, o.span)) continue;
         const inTheirs = sharedBoxes(i.body, o.danger), inMine = sharedBoxes(i.danger, o.body), both = i.wall || o.wall ? [] : sharedBoxes(i.body, o.body);
         if (inTheirs.length && i.wall) add('reach-door:' + o.id, [i.id], `${i.name} opens into the exclusion zone of ${o.name}, ${where}.`, 'warning', at(inTheirs));
         else if (inTheirs.length) add('reach-in:' + o.id, [i.id], `${i.name} is inside the exclusion zone of ${o.name}, ${where}.`, 'error', at(inTheirs));
         if (inMine.length && !o.wall) add('reach-out:' + o.id, [i.id], `${o.name}, ${where}, is inside ${i.name}'s exclusion zone.`, 'error', at(inMine));
-        if (both.length) add('reach-on:' + o.id, [i.id], `${i.name} is in the same spot as ${o.name}, ${where}.`, 'error', at(both));
+        if (both.length) { add('reach-on:' + o.id, [i.id], `${i.name} is in the same spot as ${o.name}, ${where}.`, 'error', at(both)); continue; }
+        // space to keep clear, through a doorway
+        const needed = i.wall ? [] : sharedBoxes(i.body, o.room), taken = o.wall ? [] : sharedBoxes(i.room, o.body);
+        if (needed.length) add('reach-room:' + o.id, [i.id], `${i.name} is in the space ${o.name}, ${where}, needs kept clear.`, 'error', at(needed));
+        if (taken.length) add('reach-need:' + o.id, [i.id], `${o.name}, ${where}, is in the space ${i.name} needs kept clear.`, 'error', at(taken));
       }
-      const walked = paintedUnder(near.here, o.danger, [3, 4]);
+      const walked = mayReach(f, o.span, near.here) ? paintedUnder(near.here, o.danger, [3, 4]) : [];
       if (walked.length) add('reach-walk:' + o.id, [], `The exclusion zone of ${o.name}, ${where}, covers a walkway or keep-clear floor here.`, 'warning', walked);
     }
     for (const i of mine) {
+      if (!mayReach(near.here, i.span, f)) continue;
       const out = paintedUnder(f, i.danger, [3, 4]);
       if (out.length) add('reach-floor:' + f.name, [i.id], `${i.name}'s exclusion zone covers a walkway or keep-clear floor ${where}.`, 'warning', at(i.danger.filter(b => paintedUnder(f, [b], [3, 4]).length)));
     }
   }
 }
+// what stands on the other floors and could reach the open one
+const reachers = near => near.others.flatMap(f => footprints(f, null, near.how).filter(o => mayReach(f, o.span, near.here)).map(o => ({ f, o })));
 // squares of the open floor that something on another floor reaches over. Whatever finds a spot by itself keeps off them
 function reachedSquares() {
   const near = floorsAround(), cols = state.grid.cols;
   if (!near) return [];
-  return near.others.flatMap(f => footprints(f, null, near.how).flatMap(o => paintedUnder(near.here, o.danger, [1]).map(([x, y]) => y * cols + x)));
+  return reachers(near).flatMap(({ o }) => paintedUnder(near.here, o.danger.concat(o.room), [1]).map(([x, y]) => y * cols + x));
+}
+// Is there real floor on the far side of a doorway, where the open floor has none? Answers for one of its squares, or null
+// when no other floor is near. All of the square has to be floor
+function floorBeyond() {
+  const near = floorsAround();
+  if (!near) return null;
+  const { here, all, how } = near, cs = state.grid.cellSize, n = Math.max(1, Math.min(10, Math.ceil(cs / how.fine - 0.01))), s = cs / n;
+  const real = (x, y) => {
+    const f = floorAt(all, x, y), g0 = f.s.grid, a = Math.floor((x - f.x) / g0.cellSize), b = Math.floor((y - f.y) / g0.cellSize);
+    return f !== here && a >= 0 && b >= 0 && a < g0.cols && b < g0.rows && !!g0.cells[b * g0.cols + a] && !how.wall(x, y);
+  };
+  return (x, y) => { for (let k = 0; k < n * n; k++) if (!real(here.x + x * cs + (k % n + 0.5) * s, here.y + y * cs + (Math.floor(k / n) + 0.5) * s)) return false; return true; };
+}
+// the squares off this floor that the space round something standing on it takes up through a doorway
+function roomBeyond(posMap) {
+  const wide = state.instances.filter(i => typeOf(i).clear && (posMap ? posMap[i.id] : i.placed));
+  const beyond = wide.length ? floorBeyond() : null, { cols, rows } = state.grid, cells = beyond && solidCells();
+  return beyond ? wide.flatMap(i => cellsOf(i, 'room', posMap)).filter(([x, y]) => (x < 0 || y < 0 || x >= cols || y >= rows || cells[y * cols + x] === 0 || cells[y * cols + x] === 2) && beyond(x, y)) : [];
 }
 // exclusion zones that reach in from other floors, drawn like any other, with the name of what they belong to
 function drawReach() {
   const near = floorsAround();
   if (!near) return;
   const { cols, rows, cellSize: cs } = state.grid, h = near.here, k = PX / cs, at = b => [(b.x0 - h.x) * k, (b.y0 - h.y) * k, (b.x1 - b.x0) * k, (b.y1 - b.y0) * k];
-  for (const f of near.others) for (const o of footprints(f, null, near.how)) {
+  for (const { f, o } of reachers(near)) {
     // only what lands on this floor: outside it, the picture of the surroundings shows it already
     const seen = o.danger.filter(b => paintedUnder(h, [b], [1, 3, 4]).length);
     if (!seen.length) continue;
@@ -9848,6 +9900,146 @@ function drawReach() {
       g.fillStyle = 'rgba(255,255,255,.88)'; g.fillRect(X - w / 2, Y - size * 0.75, w, size * 1.5);
       g.fillStyle = '#b91c1c'; g.fillText(words, X, Y);
     }
+    g.restore();
+  }
+}
+
+
+/* ---------- marked areas across floors ----------
+   AREA_REACH in 25c-zone-rules.js says which kinds reach, and what stops them. */
+// the squares of floor `to` that area `a`, marked on floor `from`, takes in
+function areaReach(near, from, a, to) {
+  const how = AREA_REACH[a.kind], cs = from.s.grid.cellSize, m0 = Math.max(1, siteState().grid.cellSize);
+  if (!how) return [];
+  const box = { x0: from.x + a.x * cs, y0: from.y + a.y * cs, x1: from.x + (a.x + a.w) * cs, y1: from.y + (a.y + a.h) * cs };
+  const home = isWalled(from) && boxOnSite(from.area), goal = isWalled(to) ? boxOnSite(to.area) : groundOf(to);
+  if (!share(box, goal) || (home && boxHolds(home, box))) return [];
+  const on = b => floorAt(near.all, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
+  if (how === 'line' || (how === 'above' && !home)) {
+    // a box drawn up against a wall often laps over it by a square: that is not meant for the other side
+    const laps = home ? Math.max(home.x0 - box.x0, home.y0 - box.y0, box.x1 - home.x1, box.y1 - home.y1)
+      : Math.min(Math.min(box.x1, goal.x1) - Math.max(box.x0, goal.x0), Math.min(box.y1, goal.y1) - Math.max(box.y0, goal.y0));
+    if (isWalled(to) || home ? laps <= m0 + 0.01 : false) return [];
+    const c = to.s.grid.cellSize, solid = isWalled(to) ? [] : solidAreas(to.s.traffic);
+    return paintedUnder(to, [box], [1, 3, 4]).filter(([x, y]) => !solid.some(b => inArea(b, x, y)) && on({ x0: to.x + x * c, y0: to.y + y * c, x1: to.x + (x + 1) * c, y1: to.y + (y + 1) * c }) === to);
+  }
+  // the rest only get through a doorway, so there has to be one under the area
+  for (const f of [from, to]) if (isWalled(f) && !doorwaysOf(f).some(d => share(d, box))) return [];
+  const s = Math.min(cs, to.s.grid.cellSize), cells = [], danger = [];
+  // only what is near the building matters: 2 m each side of its walls
+  const cut = isWalled(to) ? { x0: goal.x0 - 2, y0: goal.y0 - 2, x1: goal.x1 + 2, y1: goal.y1 + 2 } : box, deep = home && { x0: home.x0 + 2, y0: home.y0 + 2, x1: home.x1 - 2, y1: home.y1 - 2 };
+  const nx = Math.round((box.x1 - box.x0) / s), ny = Math.round((box.y1 - box.y0) / s), at = (i, j) => ({ x0: box.x0 + i * s, y0: box.y0 + j * s, x1: box.x0 + (i + 1) * s, y1: box.y0 + (j + 1) * s });
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const b = at(i, j), x = (b.x0 + b.x1) / 2, y = (b.y0 + b.y1) / 2;
+    if (x < cut.x0 || y < cut.y0 || x > cut.x1 || y > cut.y1 || (deep && x > deep.x0 && y > deep.y0 && x < deep.x1 && y < deep.y1)) continue;
+    (on(b) === from && !near.how.wall(x, y) ? cells : danger).push([i, j]);
+  }
+  if (!cells.length || !danger.length) return [];
+  const got = core.clipReach({ cells, danger }, 0, 0, (i, j) => { const b = at(i, j); return near.how.wall((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2); });
+  return paintedUnder(to, got.map(([i, j]) => at(i, j)).filter(b => on(b) === to), [1, 3, 4]);
+}
+// the openings in a floor's walls that let things through, in metres on the site
+function doorwaysOf(f) {
+  return withFloor(f.s, () => { const cs = f.s.grid.cellSize; return f.s.instances.filter(i => i.placed && isDoor(typeOf(i))).map(i => {
+    const ro = getRots(typeOf(i))[i.r] || getRots(typeOf(i))[0];
+    return { x0: f.x + i.x * cs, y0: f.y + i.y * cs, x1: f.x + (i.x + ro.w) * cs, y1: f.y + (i.y + ro.h) * cs };
+  }); });
+}
+// every area that reaches from one of these floors to another, with the open floor at one end: { from, a, to, on }
+function areasAcross(near, { out = true } = {}) {
+  const list = [], ends = f => !f.area || isWalled(f);
+  if (!ends(near.here)) return list;
+  for (const f of near.others.filter(ends)) for (const [from, to] of out ? [[f, near.here], [near.here, f]] : [[f, near.here]])
+    for (const a of (from.s.traffic && from.s.traffic.areas) || []) { const on = areaReach(near, from, a, to); if (on.length) list.push({ from, a, to, on }); }
+  return list;
+}
+// squares of the open floor that areas and routes on other floors need left free: the search keeps off them, as it does here
+function keptAcross() {
+  const near = floorsAround();
+  return near ? areasAcross(near, { out: false }).filter(q => KEPT_KINDS.includes(q.a.kind)).flatMap(q => q.on)
+    .concat(doorWays(near).filter(w => w.to === near.here).flatMap(w => paintedUnder(w.to, [w.way], [1, 3, 4]))) : [];
+}
+// Routes that end at a shared door and are not carried on: { from, to, route, end, door, way }. `way` is the floor just past the
+// door that whatever comes through needs, as wide as the route, no wider than the door, and as deep as the route is wide
+function doorWays(near) {
+  const root = near.all[0], m = root.s.grid.cellSize, out = [], routesOf = f => (f.s.traffic && f.s.traffic.routes) || [];
+  for (const f of near.all) {
+    if (!isWalled(f) || (f !== near.here && root !== near.here) || (!routesOf(f).length && !routesOf(root).length)) continue;
+    const doors = siteDoors(f.area), cs = f.s.grid.cellSize;
+    if (!doors.length) continue;
+    const atDoors = routesAtDoors(f.area.id), linked = r => atDoors.find(q => r.from === q.route.id && r.fromEnd === q.end);
+    const push = (from, to, route, end, door, along, inward) => {
+      const mid = door.flat ? door.mid[0] * m : door.mid[1] * m, half = door.wide * m / 2, edge = door.flat ? door.mid[1] * m : door.mid[0] * m;
+      const a = Math.max(mid - half, along - route.width / 2), b = Math.min(mid + half, along + route.width / 2), into = ['top', 'left'].includes(door.side) === inward ? 1 : -1;
+      const far = edge + into * (route.width + (inward ? cs : 0)), lo = Math.min(edge, far), hi = Math.max(edge, far);
+      if (b - a > 0.01) out.push({ from, to, route, end, door, way: door.flat ? { x0: a, x1: b, y0: lo, y1: hi } : { x0: lo, x1: hi, y0: a, y1: b } });
+    };
+    for (const { route, end, door } of atDoors)
+      if (!routesOf(f).some(r => r.from === route.id && r.fromEnd === end)) push(root, f, route, end, door, route.pts[end ? route.pts.length - 1 : 0][door.flat ? 0 : 1] * m, true);
+    for (const route of routesOf(f)) for (const end of [0, 1]) {
+      const [px, py] = route.pts[end ? route.pts.length - 1 : 0], x = f.x + px * cs, y = f.y + py * cs, on = linked(route);
+      const door = doors.find(d => Math.abs(d.flat ? x - d.mid[0] * m : y - d.mid[1] * m) <= d.wide * m / 2 + 0.5 && Math.abs(d.flat ? y - d.mid[1] * m : x - d.mid[0] * m) <= 2);
+      if (door && !(on && on.door.id === door.id)) push(f, root, route, end, door, door.flat ? x : y, false);
+    }
+  }
+  return out;
+}
+// one number for how things stand on both sides, the same from either, so that a warning accepted on one is accepted on the other
+const markOn = (...facts) => { let h = 7; for (const c of JSON.stringify(facts)) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0; return (h >>> 0).toString(36); };
+const inCm = (f, pts) => pts.map(([x, y]) => [Math.round((f.x + x * f.s.grid.cellSize) * 100), Math.round((f.y + y * f.s.grid.cellSize) * 100)]);
+const floorKey = f => (f.area ? f.area.id : '');
+// Things to look at that lie across two floors: trafficIssues' own rules, one line for each, said on both floors
+function acrossIssues() {
+  const near = floorsAround(), out = [];
+  if (!near) return out;
+  const put = (rank, rule, id, ends, facts, text, cells, hint = '') => out.push({ rank, key: `${rule}:${markOn(ends)}:${id}`, text, cells, fix: null, hint, wide: true, mark: markOn(rule, facts) });
+  const where = f => (f === near.here ? '' : f.name ? ` in ${f.name}` : ' out on the site'), comma = f => where(f) && ',' + where(f);
+  // hot work and fuel that reach each other are one problem: it is said from the hot work
+  const sparks = new Set(), hotFirst = (p, q) => (q.a.kind === 'hotwork') - (p.a.kind === 'hotwork');
+  for (const { from, a, to, on } of areasAcross(near).sort(hotFirst)) {
+    const name = withFloor(from.s, () => quoted(thingName('area', a))) + (a.name ? ` (${AREA_KINDS[a.kind].name.toLowerCase()})` : '');
+    const corners = [[a.x, a.y], [a.x + a.w, a.y + a.h]];
+    for (const p of withFloor(to.s, () => reachedBy(a, on))) {
+      // a route that carries on from one this area is already told about is not a second problem
+      const told = r => from === near.here && r.from && fullTraffic(from.s.traffic).routes.some(q => q.id === r.from && withFloor(from.s, () => routeSquares(q).some(([x, y]) => inArea(a, x, y))));
+      const pair = q => [floorKey(from) + a.id, floorKey(to) + (q.b && q.b.id)].sort().join();
+      const things = p.things.filter(q => !(q.pts && told(q)) && !(p.rule === 'spark' && sparks.has(pair(q))));
+      if (p.rule === 'spark') things.forEach(q => sparks.add(pair(q)));
+      if (!things.length) continue;
+      const what = someOf(things.map(q => q.said)) + where(to), many = things.length > 1;
+      put(p.rank, p.rule, a.id, [floorKey(from), a.id, floorKey(to)], [a.kind, inCm(from, corners), p.things.map(q => [q.width || q.kind || 0, inCm(to, q.pts || q.cells)])],
+        `${what} ${many ? p.does[1] : p.does[0]} ${name}${comma(from)}${p.tail || '.'}`, from === near.here ? areaSquares(a) : things.flatMap(q => q.cells), p.hint);
+    }
+  }
+  // what stands just past a door that a route goes to
+  const stands = new Map(), standing = f => stands.get(f) || stands.set(f, footprints(f, null, near.how).filter(o => !o.wall)).get(f), m = near.all[0].s.grid.cellSize;
+  for (const { from, to, route, end, door, way } of doorWays(near)) {
+    const hit = standing(to).filter(o => share(o.span, way)).map(o => ({ said: o.name, boxes: o.body.filter(b => share(b, way)), all: spanOf(o.body) })).filter(q => q.boxes.length);
+    if (!to.area) for (const b of solidAreas(to.s.traffic)) if (b.id !== door.area && share(boxOnSite(b), way)) hit.push({ said: withFloor(to.s, () => quoted(thingName('area', b))), boxes: [], area: b, all: boxOnSite(b) });
+    if (!hit.length) continue;
+    const pt = route.pts[end ? route.pts.length - 1 : 0], round = b => ['x0', 'y0', 'x1', 'y1'].map(k => Math.round(b[k] * 100));
+    const cells = from === near.here ? [pt.map(Math.floor)] : hit.flatMap(q => (q.area ? areaSquares(q.area).filter(([x, y]) => share({ x0: x * m, y0: y * m, x1: (x + 1) * m, y1: (y + 1) * m }, way)) : q.boxes.map(b => b.c)));
+    put(4, 'into', route.id, [floorKey(from), route.id, end, door.area, door.id], [round(way), hit.map(q => round(q.all))],
+      `${quoted(route.name)}${where(from)} goes through ${door.name}, and ${someOf(hit.map(q => q.said))} ${hit.length > 1 ? 'are' : 'is'} in its way just ${to.area ? 'inside' : 'outside'}${to.area ? comma(to) : ''}.`, cells);
+  }
+  return out;
+}
+// areas on other floors that reach onto the open one, drawn as they are, with the name and where they are
+function drawAreasAcross(faint) {
+  const near = floorsAround();
+  if (!near) return;
+  for (const { from, a, on } of areasAcross(near, { out: false })) {
+    const q = spanOf(on.map(([x, y]) => ({ x0: x, y0: y, x1: x + 1, y1: y + 1 }))), k = PX;
+    g.save();
+    g.beginPath();
+    for (const [x, y] of on) g.rect(x * k, y * k, k + 0.5, k + 0.5);
+    g.save(); g.clip();
+    drawAreaPatch(g, q.x0 * k, q.y0 * k, (q.x1 - q.x0) * k, (q.y1 - q.y0) * k, a.kind, faint ? 0.6 : 1);
+    g.restore();
+    const words = withFloor(from.s, () => thingName('area', a)) + (from.name ? ', ' + from.name : ', on the site');
+    g.font = '700 11px Segoe UI, Arial, sans-serif';
+    const w = g.measureText(words).width + 8;
+    if ((q.x1 - q.x0) * k > 34) textPlate(g, words, Math.max(w / 2 + 1, Math.min(state.grid.cols * k - w / 2 - 1, (q.x0 + q.x1) / 2 * k)), q.y0 * k + 12, 11, AREA_LOOK[AREA_KINDS[a.kind].fill][1]);
     g.restore();
   }
 }
@@ -12849,7 +13041,7 @@ const inArea = (a, x, y) => x >= a.x && y >= a.y && x < a.x + a.w && y < a.y + a
 const planAreaName = a => (ui.traffic.typing?.id === a.id && ui.traffic.typing.name.trim()) || a.name || AREA_KINDS[a.kind].name;
 
 /* ---------- finding better layouts ---------- */
-const keptSquares = () => trafficNow().routes.flatMap(routeSquares).concat(keptAreas().flatMap(areaSquares));
+const keptSquares = () => trafficNow().routes.flatMap(routeSquares).concat(keptAreas().flatMap(areaSquares)).concat(keptAcross());
 const keptWords = () => (keptAreas().length ? 'a vehicle route or an area kept clear' : 'a vehicle route');
 // For measuring open space as the search does, on the floor as it is. Unlike keepOffRoutes, what stands on a route stays there
 function openSpace(map) {
@@ -12960,7 +13152,9 @@ function allTrafficIssues(ev = ui.lastEval) {
   const t = trafficNow(), out = [], { cols, cells, cellSize } = state.grid;
   const add = (rank, key, text, squares = [], fix = null, hint = '') => out.push({ rank, key, text, cells: squares, fix, hint });
   for (const c of routesToCarryOn()) add(5, 'carry:' + c.route.id + c.end, `${quoted(c.route.name)} comes to ${c.door.name} on the site and stops there.`, [c.door.inside.map(Math.floor)], { label: 'Carry it on inside', run: () => carryOn(c) });
-  if (!state.traffic || !trafficDrawn(t)) return out;
+  out.push(...acrossIssues());
+  const sorted = () => out.sort((a, b) => isSafety(a) - isSafety(b) || a.rank - b.rank);
+  if (!state.traffic || !trafficDrawn(t)) return sorted();
   const items = itemsFor(null, false), body = new Map(), space = new Map(), doorway = new Set();
   const note = (map, x, y, it) => { const k = x + ',' + y; (map.get(k) || map.set(k, []).get(k)).push(it); };
   for (const o of items) {
@@ -13045,7 +13239,7 @@ function allTrafficIssues(ev = ui.lastEval) {
   }
 
   // a green walkway where people should not be walking
-  const walked = ofKind('loading', 'dock', 'plantwork', 'plantonly', 'reversing', 'nogo', 'lift', 'testing')
+  const walked = ofKind(...NO_WALKING)
     .map(a => [a, areaSquares(a).filter(([x, y]) => cells[y * cols + x] === 4)]).filter(([, c]) => c.length);
   if (walked.length) add(2, 'walkarea', `A green walkway goes through ${someOf(walked.map(([a]) => withKind(a)))}.`, walked.flatMap(([, c]) => c));
 
@@ -13053,7 +13247,7 @@ function allTrafficIssues(ev = ui.lastEval) {
   const draw = (tool, kind, label) => ({ label, run: () => startTool(tool, kind) });
   if (loading.length && !zones.length) add(3, 'nodriver', `There is no driver safety zone for ${someOf(loading.map(called))}.`, loading.flatMap(areaSquares), draw('area', 'driver', 'Draw a driver safety zone'));
   for (const z of zones) {
-    const over = ofKind('loading', 'dock', 'plantwork', 'plantonly', 'reversing', 'crane', 'lift', 'testing').filter(a => areaSquares(z).some(([x, y]) => inArea(a, x, y)));
+    const over = ofKind(...NO_WAITING).filter(a => areaSquares(z).some(([x, y]) => inArea(a, x, y)));
     if (over.length) add(2, 'driverin:' + z.id, `${called(z)} overlaps ${someOf(over.map(called))}. A driver needs to wait clear of it.`, areaSquares(z));
   }
   // can't see, can't load
@@ -13096,11 +13290,11 @@ function allTrafficIssues(ev = ui.lastEval) {
     humps.filter(s => bumped.some(r => pointInBand(s.x, s.y, r))).map(s => [Math.min(cols - 1, Math.floor(s.x)), Math.min(state.grid.rows - 1, Math.floor(s.y))]));
 
   const point = (type, label) => ({ label, run: () => startTool('sign', type) });
-  if (!t.signs.some(s => s.type === 'gatein' || s.type === 'gateboth')) add(6, 'noentrance', 'No vehicle entry is marked.', [], point('gatein', 'Mark the vehicle entry'));
-  if (!t.signs.some(s => s.type === 'gatepeople')) add(6, 'nopeopleentry', 'No entry for people is marked.', [], point('gatepeople', 'Mark the people’s entry'));
-  if (!t.areas.some(a => a.kind === 'muster')) add(6, 'nomuster', 'No emergency assembly area is marked.', [], draw('area', 'muster', 'Draw the assembly area'));
-  if (t.routes.length && !t.signs.some(s => s.type === 'speed')) add(7, 'speed', 'There is no speed limit sign anywhere.', [], point('speed', 'Place a speed sign'));
-  return out.sort((a, b) => isSafety(a) - isSafety(b) || a.rank - b.rank);
+  if (!anyFloor(q => q.signs.some(s => s.type === 'gatein' || s.type === 'gateboth'))) add(6, 'noentrance', 'No vehicle entry is marked.', [], point('gatein', 'Mark the vehicle entry'));
+  if (!anyFloor(q => q.signs.some(s => s.type === 'gatepeople'))) add(6, 'nopeopleentry', 'No entry for people is marked.', [], point('gatepeople', 'Mark the people’s entry'));
+  if (!anyFloor(q => q.areas.some(a => a.kind === 'muster'))) add(6, 'nomuster', 'No emergency assembly area is marked.', [], draw('area', 'muster', 'Draw the assembly area'));
+  if (t.routes.length && !anyFloor(q => q.signs.some(s => s.type === 'speed'))) add(7, 'speed', 'There is no speed limit sign anywhere.', [], point('speed', 'Place a speed sign'));
+  return sorted();
 }
 
 /* ---------- drawing (fixed colours: the floor is always light) ---------- */
@@ -14030,7 +14224,7 @@ function renderTraffic() {
   const typing = $('#tpLook form'), typed = typing && typing.dataset.keyForm === ui.traffic.accepting ? [typing.elements.why.value, typing.elements.who.value] : null;
   const card = i => `<div class="tpissue${u.look === i.key ? ' on' : ''}"><button type="button" class="where" data-key="${esc(i.key)}" aria-pressed="${u.look === i.key}">${esc(i.text)}</button>${i.hint ? `<p class="small hint">${esc(i.hint)}</p>` : ''}` +
     (i.fix ? `<button type="button" class="btn sm" data-fix="${esc(i.key)}" data-key="fix:${esc(i.key)}">${esc(i.fix.label)}</button> ` : '') + acceptHtml(i) + '</div>';
-  $('#tpLook').innerHTML = !trafficDrawn(t) ? '<div class="empty">Draw a vehicle route or an area, and anything to look at is listed here.</div>'
+  $('#tpLook').innerHTML = !trafficDrawn(t) && !issues.length ? '<div class="empty">Draw a vehicle route or an area, and anything to look at is listed here.</div>'
     : (work.length ? work.map(card).join('') : '<div class="small muted">Nothing found that stops the plan working.</div>') + acceptedHtml() +
     (ui.lastEval?.isDraft && usableJobs().length ? '<div class="small muted">Walking paths are only checked when everything fits (see the button above the floor).</div>' : '');
   if (typed && $('#tpLook form')) { $('#tpLook form').elements.why.value = typed[0]; $('#tpLook form').elements.who.value = typed[1]; }
@@ -14334,6 +14528,17 @@ const PLANT_ZONES = ['plantwork', 'plantonly', 'lift', 'testing'];
 // machines that can reach up, or carry high
 const REACHING_UP = ['cranetruck', 'lowloader', 'container', 'forklift', 'reach', 'picker', 'telehandler', 'ewp', 'crane', 'pickcarry', 'loader', 'excavator', 'dump'];
 const SPARK_ZONES = ['danger', 'service', 'charging'];
+// nobody should be walking here, and a driver should not be waiting here
+const NO_WALKING = ['loading', 'dock', 'plantwork', 'plantonly', 'reversing', 'nogo', 'lift', 'testing'];
+const NO_WAITING = ['loading', 'dock', 'plantwork', 'plantonly', 'reversing', 'crane', 'lift', 'testing'];
+/* Which areas count past the walls of a building (20b-whole-site.js), and what stops them:
+   line   someone drew a line for people to stay out of. It means what it covers, whatever walls are under it
+   above  a load goes over the roof, so walls don't stop it from outside. Under a roof the walls do, and a doorway lets it out
+   door   what happens on the floor: sparks, fumes, machines and forklifts. Walls stop it, a doorway lets it through
+   A kind that is not here stays on its own floor. It is a place for something (parking, racking, people), not something that
+   reaches. An overhead hazard is above the roof, so nothing inside can touch it. */
+const AREA_REACH = { nogo: 'line', crane: 'above', lift: 'above', danger: 'door', hotwork: 'door', testing: 'door', charging: 'door', service: 'door',
+  loading: 'door', dock: 'door', plantwork: 'door', plantonly: 'door', reversing: 'door' };
 const isPlant = r => !!VEHICLES[r.vehicle].plant, isBig = r => isPlant(r) || !!VEHICLES[r.vehicle].heavy;
 const boxesMeet = (a, b) => a.x <= b.x + b.w && b.x <= a.x + a.w && a.y <= b.y + b.h && b.y <= a.y + a.h;
 const boxInside = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
@@ -14419,6 +14624,28 @@ function driverWalk(a, zones, t, solid) {
   for (let i = 0; i <= n; i++) { const c = [Math.floor(from[0] + (to[0] - from[0]) * i / n), Math.floor(from[1] + (to[1] - from[1]) * i / n)], k = String(c); if (risky.has(k)) { names.add(risky.get(k)); cells.push(c); } }
   return { names: [...names], cells };
 }
+// What on the open floor an area from another floor does not go with, by the same rules as on one floor. `squares` are the ones it takes in.
+// Each: { rule, rank, things: [{ said, cells }], does: [for one, for more] }
+function reachedBy(a, squares) {
+  const t = trafficNow(), { cols, cells } = state.grid, on = new Set(squares.map(([x, y]) => y * cols + x)), out = [], inIt = ([x, y]) => on.has(y * cols + x);
+  const add = (rank, rule, things, does, tail, hint) => { if (things.length) out.push({ rank, rule, things, does, tail, hint }); };
+  const routes = t.routes.map(r => ({ said: quoted(r.name), pts: r.pts, width: r.width, from: r.from, r, cells: routeSquares(r).filter(c => inIt(c) && pointInBand(c[0] + 0.5, c[1] + 0.5, { ...r, width: r.width - 0.02 })) })).filter(q => q.cells.length);
+  // goes through without either end stopping there
+  const past = routes.filter(({ r, cells: c }) => c.some(([x, y]) => nearestRoute(x + 0.5, y + 0.5, [r]).d < 0.75) &&
+    ![r.pts[0], r.pts[r.pts.length - 1]].some(([x, y]) => squares.some(([p, q]) => Math.hypot(Math.max(p - x, 0, x - p - 1), Math.max(q - y, 0, y - q - 1)) <= halfWidth(r) + 1)));
+  const painted = v => { const c = squares.filter(([x, y]) => cells[y * cols + x] === v); return c.length ? [{ said: v === 4 ? 'A green walkway' : 'Floor marked keep clear', cells: c }] : []; };
+  const areas = kinds => t.areas.filter(b => kinds.includes(b.kind)).map(b => ({ said: quoted(thingName('area', b)), kind: b.kind, cells: areaSquares(b), b })).filter(q => q.cells.some(inIt));
+  if (PEOPLE_ZONES[a.kind]) add(1, 'through', routes.filter(q => !PEOPLE_ZONES[a.kind].includes(q.r.vehicle)), ['goes through', 'go through']);
+  if (a.kind === 'plantonly') add(3, 'plantonly', routes.filter(q => !VEHICLES[q.r.vehicle].plant), ['is not for mobile plant, but goes through', 'are not for mobile plant, but go through']);
+  if (WORK_ZONES.includes(a.kind)) add(3, 'workthrough', past, ['drives through', 'drive through'], ' without stopping there.', 'Send through traffic another way, so nobody passes while work is going on.');
+  if (a.kind === 'crane') { add(6, 'undercrane', past, ['goes under', 'go under'], '. Keep vehicles out while it lifts.'); add(6, 'walkcrane', painted(4), ['goes under'], '. Keep people out while it lifts.'); }
+  if (NO_WALKING.includes(a.kind)) add(2, 'walkarea', painted(4), ['goes through']);
+  if (NO_WAITING.includes(a.kind)) add(2, 'driverin', areas(['driver']), ['overlaps', 'overlap'], '. A driver needs to wait clear of it.');
+  if (a.kind === 'hotwork') add(1, 'spark', areas(SPARK_ZONES), ['is in reach of', 'are in reach of'], '. Keep sparks and flames away from fuel, gas and batteries.');
+  if (SPARK_ZONES.includes(a.kind)) add(1, 'spark', areas(['hotwork']), ['reaches', 'reach'], '. Keep sparks and flames away from fuel, gas and batteries.');
+  if (a.kind === 'danger') add(3, 'keepclear', painted(3), ['is covered by']);
+  return out;
+}
 // the warnings that come from what each area is for. `add` is trafficIssues' own
 function zoneIssues(t, add, on, draw) {
   const called = a => quoted(thingName('area', a)), ofKind = (...kinds) => t.areas.filter(a => kinds.includes(a.kind)), solid = solidCells();
@@ -14471,11 +14698,21 @@ const isSafety = i => SAFETY_CHECKS.includes(i.key.split(':')[0]);
 const workIssues = () => trafficIssues().filter(i => !isSafety(i));
 
 /* ---------- accepted, with a reason ---------- */
-const markOf = i => { let h = 7; for (const c of i.text + JSON.stringify(i.cells)) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0; return (h >>> 0).toString(36); };
-const acceptedFor = (t, i) => t.accepted.find(a => a.key === i.key && a.mark === markOf(i));
+// Something that concerns more than one floor is accepted once for them all: a line that lies across two floors (`wide`, with a mark
+// for how both sides stand, see acrossIssues), and what a site needs only one of. It is kept on the floor it was accepted on
+const SITE_WIDE = ['noentrance', 'nopeopleentry', 'nomuster', 'speed'];
+const isWide = i => !!i.wide || SITE_WIDE.includes(i.key);
+function otherFloors() {
+  const root = siteState();
+  return (root.places || []).length ? [{ s: root, at: null }, ...root.places.flatMap(p => p.storeys.map(f => ({ s: f.s, at: { area: p.area, storey: f.id } })))].filter(f => f.s !== state) : [];
+}
+const anyFloor = fn => fn(trafficNow()) || otherFloors().some(f => f.s.traffic && fn(fullTraffic(f.s.traffic)));
+const markOf = i => { if (i.mark) return i.mark; let h = 7; for (const c of i.text + JSON.stringify(i.cells)) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0; return (h >>> 0).toString(36); };
+const acceptedIn = (t, i) => ((t && t.accepted) || []).find(a => a.key === i.key && a.mark === markOf(i));
+const acceptedFor = (t, i) => acceptedIn(t, i) || (isWide(i) ? otherFloors().map(f => acceptedIn(f.s.traffic, i)).find(Boolean) : undefined);
 // what is still open: anything accepted comes back if the drawing changes there
-function trafficIssues(ev = ui.lastEval) { const t = trafficNow(), all = allTrafficIssues(ev); return t.accepted.length ? all.filter(i => isHard(i) || !acceptedFor(t, i)) : all; }
-function acceptedIssues(ev = ui.lastEval) { const t = trafficNow(); return t.accepted.length ? allTrafficIssues(ev).map(i => ({ ...i, by: acceptedFor(t, i) })).filter(i => i.by) : []; }
+function trafficIssues(ev = ui.lastEval) { const t = trafficNow(), all = allTrafficIssues(ev); return t.accepted.length || all.some(isWide) ? all.filter(i => isHard(i) || !acceptedFor(t, i)) : all; }
+function acceptedIssues(ev = ui.lastEval) { const t = trafficNow(); return t.accepted.length || otherFloors().length ? allTrafficIssues(ev).map(i => ({ ...i, by: acceptedFor(t, i) })).filter(i => i.by) : []; }
 function acceptIssue(key, why, who) {
   const i = trafficIssues().find(q => q.key === key);
   if (!i || !why.trim() || !who.trim()) return false;
@@ -14486,7 +14723,14 @@ function acceptIssue(key, why, who) {
   refreshAll();
   return true;
 }
-function reopenIssue(key) { pushUndo(); const t = trafficEdit(); t.accepted = t.accepted.filter(a => a.key !== key); refreshAll(); }
+function reopenIssue(key) {
+  const i = allTrafficIssues().find(q => q.key === key), far = i && isWide(i) ? otherFloors().filter(f => acceptedIn(f.s.traffic, i)) : [];
+  // Undo goes to the floor the reason was on
+  if (!far.length || trafficNow().accepted.some(a => a.key === key)) pushUndo();
+  else pushUndoEntry(JSON.stringify({ ...JSON.parse(withFloor(far[0].s, undoEntry)), onFloor: far[0].at || undefined }));
+  for (const s of [state, ...far.map(f => f.s)]) if (s.traffic && s.traffic.accepted) s.traffic.accepted = s.traffic.accepted.filter(a => a.key !== key);
+  refreshAll();
+}
 
 /* ---------- what the planner has not looked at ---------- */
 function notChecked(t = trafficNow()) {
@@ -14556,7 +14800,7 @@ function renderSafety() {
   const box = $('#safeDock');
   if (!state || !box) return;
   if (safety.press) { safety.wait = true; return; }   // redrawn between press and release, a button would lose the click
-  const traffic = trafficView(), started = traffic ? trafficDrawn() : state.instances.filter(i => i.placed).length >= 3;
+  const traffic = trafficView(), started = traffic ? trafficDrawn() || trafficIssues().length > 0 : state.instances.filter(i => i.placed).length >= 3;
   const show = started && !tut && !ui.preview;
   box.classList.toggle('hidden', !show);
   if (!show) return;
