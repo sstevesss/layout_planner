@@ -103,7 +103,7 @@ function drawFrame() {
 /* ---------- the strip ---------- */
 const LAY_TOOLS = {
   things() {
-    if (trafficView()) return keepFit(() => { goLayout(); ns.side = null; ns.list = true; });
+    if (ui.mode === 'traffic') return keepFit(() => { goLayout(); ns.side = null; ns.list = true; });
     if (ns.side) { closeSide(); ns.list = true; return keepFit(() => {}); }
     keepFit(() => (ns.list = !ns.list));
   },
@@ -135,7 +135,7 @@ function drawStrip() {
   ns.tool = tool;
   const on = { hand: ns.hand, door: !ns.hand && door, choose: !ns.hand && !door && (tool === 'select' || tool === 'arrange'), paint: !ns.hand && tool === 'paint', measure: !ns.hand && tool === 'measure' };
   for (const [k, is] of Object.entries(on)) { const b = $(`#strip [data-tool3=${k}]`); b.classList.toggle('on', is); b.setAttribute('aria-pressed', is); }
-  const things = $('#strip [data-tool3=things]'), open = document.body.classList.contains('ns-list') && !trafficView();
+  const things = $('#strip [data-tool3=things]'), open = document.body.classList.contains('ns-list') && m !== 'traffic';
   things.classList.toggle('open', open); things.setAttribute('aria-expanded', open);
   // the words of the one safety suggestion are in the panel; here only that there is one
   const safe = $('#strip [data-tool3=safe]'), dock = $('#safeDock'), says = dock.querySelector('.shead .muted')?.textContent || '';
@@ -211,6 +211,7 @@ function startNewScreen() {
   $$('header [data-side]').forEach(b => b.addEventListener('click', () => openSide(b.dataset.side)));
   $('#btnScreen').addEventListener('click', () => chooseScreen(!ns.on));
   $('#menuHelp').addEventListener('click', () => openModal('#helpModal'));
+  $('#menuFigures').addEventListener('click', e => { e.stopPropagation(); $('#scorePop').classList.remove('hidden'); });
   $('#sideClose').onclick = closeSide;
   $('#shelfClose').onclick = () => { keepFit(() => (ns.list = false)); $('#strip [data-tool3=things]').focus(); };
   $('#btnDetails').onclick = () => openSide({ area: 't3', sign: 't4', barrier: 't4' }[ui.traffic.sel?.kind] || 't2');
@@ -234,7 +235,7 @@ function startNewScreen() {
   watch(['#stepTitle', '#tpTitle'], { childList: true }, () => {
     if (!ns.on) return;
     if (ns.side === 'safe') ns.side = 'step';
-    if (!ns.side && trafficView() && ui.tstep === 1) return openSide('t1', false);   // a traffic plan with no floor yet
+    if (!ns.side && trafficView() && ui.tstep === 1 && !site.at && !tut) return openSide('t1', false);   // a traffic plan with no floor yet
     settle(); drawFrame();
   });
   watch(['#toast', '#warnBtn', '#paintBadge', '#persistent', '#reviewList', '#jobs'], { childList: true }, all => new Set(all.map(m => m.target)).forEach(oldWords));

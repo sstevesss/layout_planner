@@ -333,6 +333,7 @@ body.new-screen{display:grid;overflow:hidden;height:100vh;height:100dvh;grid-tem
 .phead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
 .new-screen :is(#shelf,aside.left){grid-column:2;grid-row:1/-1;min-height:0;border:0;border-right:1px solid var(--line);border-radius:0;box-shadow:none;background:var(--panel)}
 .new-screen:not(.ns-list) #shelf,.new-screen:not(.ns-side) aside.left{display:none}
+.new-screen.ns-list.tview:not(.traffic) #shelf{display:flex}
 .new-screen aside.left{width:320px}.new-screen aside.left>.phead{padding:11px 10px 0 18px;font-size:16px}.new-screen .pintro{padding:4px 18px 10px}
 .new-screen.ns-safe aside.left>:not(.phead,#safeDock){display:none!important}.new-screen.ns-safe #safeDock{border:0;background:none;padding:12px 18px;overflow:auto}.new-screen.ns-safe .sall{max-height:none}
 .new-screen #canvasWrap{grid-column:3;grid-row:3;height:auto;min-height:0;border:0;border-radius:0}.new-screen #zoomOver{border-radius:0}.ns-hand #grid,.ns-hand #canvasWrap{cursor:grab!important;touch-action:none}
@@ -363,16 +364,17 @@ body.new-screen{display:grid;overflow:hidden;height:100vh;height:100dvh;grid-tem
 .new-screen .shelfitem{flex-direction:row;gap:9px;width:100%;padding:4px 6px;border-radius:9px;background:none;font-size:13.5px;text-align:left;touch-action:pan-y}.new-screen .shelfitem:hover{background:var(--chip)}.new-screen .shelfitem canvas{width:32px;height:32px}.new-screen .shelfitem span{flex:1;min-width:0}.new-screen .shelfitem small{font-size:12px;white-space:nowrap}
 .new-screen #shelfMore{margin:8px 12px;flex:none}.new-screen #shelfNone{margin:8px 14px}
 }
+@media screen and (min-width:761px){.new-screen .onphone{display:none!important}}
 /* a phone: the strip goes along the bottom, and the list or panel comes up under the floor */
 @media screen and (max-width:760px){
 body.new-screen{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(120px,1fr) auto 60px 66px}
-.new-screen header,.new-screen #nsNotes,.new-screen #canvasWrap,.new-screen footer,.new-screen #strip,.new-screen #shelf,.new-screen aside.left{grid-column:1}
+.new-screen :is(header,#nsNotes,#canvasWrap,footer,#strip,#shelf,aside.left){grid-column:1}
 .new-screen header{min-height:52px;flex-wrap:wrap;padding:4px 8px}.new-screen .brand,.new-screen header.tight .brand,.new-screen header:has(#placeBar:not(.hidden)) .brand{flex:1 1 0}.new-screen .tools{flex:none}.new-screen #placeBar{order:3;flex:1 0 100%}.new-screen .tools .btn.primary{margin-left:2px}
 .new-screen :is(#shelf,aside.left){grid-row:4;border:0;border-top:1px solid var(--line)}.new-screen aside.left{width:auto;max-height:44vh;overflow:hidden}.new-screen #shelf{width:auto;padding:5px 6px}.new-screen #shelf .phead b{display:none}.new-screen #shelf .phead{order:3}
 .new-screen footer{grid-row:5}.new-screen #strip{grid-row:6;flex-direction:row;padding:4px 6px;overflow:auto hidden;border:0;border-top:1px solid var(--line)}.new-screen #strip hr{display:none}
 .new-screen #strip .tool,.new-screen #trafficTools button{width:68px;min-width:68px;height:56px;padding:4px 2px;font-size:11.5px;justify-content:flex-start}.new-screen #trafficTools{flex-direction:row;width:auto}.new-screen #strip [data-tool3=safe]{margin:0 0 0 auto}
 .new-screen footer{gap:3px;padding:0 6px}.new-screen footer .b{min-width:32px;padding:0 5px}.new-screen #selTools .name{max-width:90px}.new-screen #btnDetails{padding:0 8px}
-.new-screen:has(#selTools .name) :is(#scoreStrip,#trafficStrip,#btnView,#zoomIn,#zoomOut){display:none}.new-screen :is(#btnScore,#selTools .hint){font-size:12.5px}
+.new-screen:has(#selTools .name) :is(#scoreStrip,#trafficStrip,#btnView,#zoomIn,#zoomOut){display:none}.new-screen #btnScore{display:none}.new-screen #selTools .hint{font-size:12px}.new-screen footer>#toolbar{padding-left:6px}.new-screen .stripacts .btn{padding:0 8px;font-size:13px}
 }
 #printArea{display:none}
 @media print{@page{size:landscape;margin:8mm}body>*:not(#printArea){display:none!important}html,body{height:auto;background:#fff;display:block}#printArea{display:block!important}#printImg{display:block;margin:0 auto;max-width:100%;max-height:190mm}}
@@ -483,7 +485,10 @@ body.new-screen{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto
         <button type="button" class="nsonly intraffic" data-side="t2"><svg class="ic"><use href="#i-route"/></svg>Routes, areas and signs</button>
         <button type="button" class="nsonly intraffic" data-side="t5"><svg class="ic"><use href="#i-edit"/></svg>Written plan and checklist</button>
         <button type="button" class="nsonly intraffic" data-side="t6"><svg class="ic"><use href="#i-print"/></svg>Print the traffic plan</button>
+        <button type="button" class="nsonly inlayout onphone" id="menuFigures"><svg class="ic"><use href="#i-info"/></svg>Figures for this layout</button>
         <hr class="nsonly">
+        <button type="button" id="btnScreen"><svg class="ic"><use href="#i-designs"/></svg><span>Try the new screen</span></button>
+        <hr>
         <button type="button" id="btnProjects"><svg class="ic"><use href="#i-library"/></svg>My projects…</button>
         <button type="button" id="btnNewProject"><svg class="ic"><use href="#i-new"/></svg>New project</button>
         <button type="button" id="menuTraffic"><svg class="ic"><use href="#i-route"/></svg><span id="menuTrafficWords">Traffic plan</span></button>
@@ -501,7 +506,6 @@ body.new-screen{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto
         <button type="button" id="btnTutMenu"><svg class="ic"><use href="#i-learn"/></svg>Lessons</button>
         <button type="button" id="btnWelcome"><svg class="ic"><use href="#i-info"/></svg>Welcome screen</button>
         <button type="button" class="nsonly" id="menuHelp"><svg class="ic"><use href="#i-help"/></svg>How everything works</button>
-        <hr><button type="button" id="btnScreen"><svg class="ic"><use href="#i-designs"/></svg><span>Try the new screen</span></button>
         <hr><div class="ddh">Settings shown</div>
         <div class="seg wide" id="uiModeSeg" title="Simple hides the fine-tuning. Anything you already set still counts"><button type="button" data-ui="simple">Simple</button><button type="button" data-ui="advanced">Advanced</button></div>
         <div class="ddh">Look</div>
@@ -16395,7 +16399,7 @@ function drawFrame() {
 /* ---------- the strip ---------- */
 const LAY_TOOLS = {
   things() {
-    if (trafficView()) return keepFit(() => { goLayout(); ns.side = null; ns.list = true; });
+    if (ui.mode === 'traffic') return keepFit(() => { goLayout(); ns.side = null; ns.list = true; });
     if (ns.side) { closeSide(); ns.list = true; return keepFit(() => {}); }
     keepFit(() => (ns.list = !ns.list));
   },
@@ -16427,7 +16431,7 @@ function drawStrip() {
   ns.tool = tool;
   const on = { hand: ns.hand, door: !ns.hand && door, choose: !ns.hand && !door && (tool === 'select' || tool === 'arrange'), paint: !ns.hand && tool === 'paint', measure: !ns.hand && tool === 'measure' };
   for (const [k, is] of Object.entries(on)) { const b = $(`#strip [data-tool3=${k}]`); b.classList.toggle('on', is); b.setAttribute('aria-pressed', is); }
-  const things = $('#strip [data-tool3=things]'), open = document.body.classList.contains('ns-list') && !trafficView();
+  const things = $('#strip [data-tool3=things]'), open = document.body.classList.contains('ns-list') && m !== 'traffic';
   things.classList.toggle('open', open); things.setAttribute('aria-expanded', open);
   // the words of the one safety suggestion are in the panel; here only that there is one
   const safe = $('#strip [data-tool3=safe]'), dock = $('#safeDock'), says = dock.querySelector('.shead .muted')?.textContent || '';
@@ -16503,6 +16507,7 @@ function startNewScreen() {
   $$('header [data-side]').forEach(b => b.addEventListener('click', () => openSide(b.dataset.side)));
   $('#btnScreen').addEventListener('click', () => chooseScreen(!ns.on));
   $('#menuHelp').addEventListener('click', () => openModal('#helpModal'));
+  $('#menuFigures').addEventListener('click', e => { e.stopPropagation(); $('#scorePop').classList.remove('hidden'); });
   $('#sideClose').onclick = closeSide;
   $('#shelfClose').onclick = () => { keepFit(() => (ns.list = false)); $('#strip [data-tool3=things]').focus(); };
   $('#btnDetails').onclick = () => openSide({ area: 't3', sign: 't4', barrier: 't4' }[ui.traffic.sel?.kind] || 't2');
@@ -16526,7 +16531,7 @@ function startNewScreen() {
   watch(['#stepTitle', '#tpTitle'], { childList: true }, () => {
     if (!ns.on) return;
     if (ns.side === 'safe') ns.side = 'step';
-    if (!ns.side && trafficView() && ui.tstep === 1) return openSide('t1', false);   // a traffic plan with no floor yet
+    if (!ns.side && trafficView() && ui.tstep === 1 && !site.at && !tut) return openSide('t1', false);   // a traffic plan with no floor yet
     settle(); drawFrame();
   });
   watch(['#toast', '#warnBtn', '#paintBadge', '#persistent', '#reviewList', '#jobs'], { childList: true }, all => new Set(all.map(m => m.target)).forEach(oldWords));
