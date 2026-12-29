@@ -130,7 +130,8 @@ def dragging_by_the_body_never_resizes(t):
 @check
 def dragging_let_go_partly_in_a_wall_sits_flush(t):
     p = floor(t)
-    wall = p.evaluate("(()=>{const g=state.grid;for(let x=g.cols-1;;x--)if(g.cells[10*g.cols+x]===2)return x})()")
+    wall = 30
+    p.evaluate("x=>{const g=state.grid;for(let y=0;y<g.rows;y++)if(g.cells[y*g.cols+x]===1)g.cells[y*g.cols+x]=2;refreshAll();}", wall)
     start = lambda: p.evaluate("()=>{Object.assign(state.instances[0],{x:10,y:10});refreshAll();}")
     def go(by, alt=False):
         start()
