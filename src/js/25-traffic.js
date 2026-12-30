@@ -953,7 +953,13 @@ function trafficDown(e) {
   const hit = thingAt(p, touch);
   // with the crossing or sign tool, one already there is picked up rather than covered
   if (u.tool !== 'select' && !(hit && hit.kind === u.tool)) return placeAt(p, e.altKey);
-  if (!hit) { if (u.sel || u.look) selectThing(null); return; }
+  if (!hit) {
+    const back = ui.backTo && u.sel?.id === ui.backTo;
+    ui.backTo = null;
+    if (u.sel || u.look) selectThing(null);
+    if (back) keepFit(() => { goLayout(); ns.side = null; });
+    return;
+  }
   const o = trafficNow()[KIND_LISTS[hit.kind]].find(x => x.id === hit.id);
   u.drag = { ...hit, from: p, sx: e.clientX, sy: e.clientY, far: touch ? 10 : 4, was: JSON.parse(JSON.stringify(o)), moved: false };
   selectThing(hit.kind, hit.id, hit.part === 'pt' ? hit.i : undefined);

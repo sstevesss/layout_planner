@@ -221,3 +221,47 @@ def tryout_small_things(t):
     p.evaluate("endZoom()"); settle(p)
     t.ok(p.evaluate("!!site.at"), "a new building can be gone into from the message")
     t.same(p.errors, [], "no errors")
+
+
+@check
+def tryout_bays_moved_and_stretched(t):
+    p = start(t)
+    p.evaluate("()=>{goLayout();ns.list=false;drawFrame();fitZoom();}"); settle(p)
+    size = "()=>state.zones.map(z=>{const b=bayBoxOf({kind:'zone',id:z.id});return [b.x,b.y,b.w,b.h]})"
+    p.click("#strip [data-tool3=room]"); p.click("#roomBay")
+    drag(p, (4.5, 4.5), (9.5, 9.5))
+    drag(p, (7.5, 7.5), (13.5, 9.5))
+    t.same(p.evaluate(size), [[10, 6, 6, 6]], "dragged by its middle")
+    drag(p, (16, 12), (20, 14))
+    t.same(p.evaluate(size), [[10, 6, 10, 8]], "a corner pulled")
+    drag(p, (10, 9.5), (8, 9.5))
+    t.same([p.evaluate(size), p.is_visible("#bayCard")], [[[8, 6, 12, 8]], True], "a side pulled, and the card is still there")
+    p.click("#bayCard [data-b=more]"); settle(p, 60)
+    drag(p, (25.5, 9.5), (15.5, 9.5))
+    t.same(p.evaluate(size), [[8, 6, 12, 8], [20, 6, 12, 8]], "not onto another bay")
+    p.click("#bayCard [data-b=done]")
+    p.keyboard.press("Control+z"); p.keyboard.press("Control+z"); settle(p, 60)
+    t.same(p.evaluate(size), [[10, 6, 10, 8]], "undo goes back a step at a time")
+    drag(p, (12.5, 9.5), (14.5, 11.5))
+    t.same(p.evaluate(size), [[10, 6, 10, 8]], "with its card shut, a drag chooses things and the bay stays")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def tryout_menu_and_hatching(t):
+    p = start(t)
+    p.evaluate("()=>{goLayout();closeSide();document.querySelector('header [data-side=\"4\"]').click();}")
+    t.ok("Paint the body" not in p.inner_text("#toast") and p.evaluate("ns.side") == "step", "the Menu opens a panel and nothing else")
+    p.evaluate("()=>{closeSide();}")
+    p.evaluate("""()=>{const ty={id:'k',name:'Grinder',color:'#d97706',qty:1,rotate:true,cells:[[0,0]],access:[],wall:[],danger:[[1,0],[2,0]],rev:0,placement:'floor'};
+      state.types.push(ty);syncInstances(ty,false);Object.assign(state.instances[0],{x:10,y:10,placed:true});refreshAll();fitZoom();}""")
+    settle(p)
+    p.mouse.move(*spot(p, 11.5, 10.5)); settle(p, 60)
+    t.ok("exclusion zone of Grinder" in p.evaluate("cv.title"), "the red is explained under the mouse")
+    p.mouse.move(*spot(p, 20.5, 20.5)); settle(p, 60)
+    t.same(p.evaluate("cv.title"), "", "and nothing is said over plain floor")
+    p.evaluate("()=>{addBuilding(8,6,1,'Shed');}"); settle(p)
+    t.same(p.evaluate("ui.mode"), "traffic", "a new building is moved about in Traffic")
+    p.mouse.click(*spot(p, 38.5, 28.5)); settle(p, 60)
+    t.same([p.evaluate("ui.mode"), p.evaluate("ns.side")], ["arrange", None], "and once let go, the layout is back")
+    t.same(p.errors, [], "no errors")

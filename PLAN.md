@@ -538,12 +538,12 @@ Going into a building or a bay changes what is on the screen, **never what is tr
   - [x] Simple box is in the new screen's list and in the library when nothing matches; Find is emptied when the floor changes; [x] the library shows nothing beside an empty search
   - [x] Walking counts getting from where one leg ends to where the next begins (the owner said yes, 30 Dec): each job is measured as one trip, and the figures say so
   - [x] Right-click a point on a route or barrier to take it out. A small ruler along the bottom shows the scale (both asked for by the owner, 30 Dec)
-  - [x] The message after adding a building has the way in. [ ] Adding a building leaves the person in Traffic
+  - [x] The message after adding a building has the way in. [x] Adding a building leaves the person in Traffic only until the building is let go
   - [x] The drawing holds still when a panel opens or the top bar gets a second row
-  - [x] A bay is dragged out, named and copied without the big floor panel (`28c-bay-tool.js`); a click on its name opens its card again. [ ] Drag a bay to another place, or its edges
-  - [x] Turn does not put a thing through a wall. [ ] "Paint the body first" shows for no reason
+  - [x] A bay is dragged out, named and copied without the big floor panel (`28c-bay-tool.js`); a click on its name opens its card again. [x] With its card open a bay can be dragged and its sides pulled. [ ] Things in a bay go with it, and are copied with it
+  - [x] Turn does not put a thing through a wall. [x] "Paint the body first" showed for no reason: the Menu's panels were wired to the shape editor too
   - [x] The sheet's headline says "Largest clear area". "3 to look at" brings the list into view. [x] So does the saved list
-  - [x] A tool chest does not have to be against a wall. [ ] The red hatching is explained; a bay opens in the middle of the view
+  - [x] A tool chest does not have to be against a wall. [x] The red hatching is explained under the mouse. [ ] A bay opens in the middle of the view
 - [ ] e. True measurements and walls as lines, with old projects brought across. The groundwork is in (24-30 December 2026): marks and lettering follow the zoom, not the size of a square; `02b-walls.js` reads painted walls as lines and paints exactly the same squares back; `02c-true-size.js` has true boxes and gaps. Nothing uses the last two yet. The rest in steps, each fit to release:
   - [x] e0. A guard first: a project says which version it needs, and an older one says "Made with a newer version" and writes nothing
   - [x] e1. Things carry a true position beside their squares, saved but not used. The squares are always saved too

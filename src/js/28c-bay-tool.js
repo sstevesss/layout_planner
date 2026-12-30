@@ -1,8 +1,9 @@
 /* ===================== A BAY: DRAG IT OUT, NAME IT, ANOTHER THE SAME =====================
    Room or bay, then A bay, on the new screen: a box dragged on the floor becomes a named area, the same kind that is painted
    in the Floor panel. A small card below it has its name, and makes another the same size beside it. Clicking a bay's name
-   on the drawing opens the card again. */
-const bay = { on: false, el: null, id: null, fresh: false, from: null };
+   on the drawing opens the card again. While it is open the bay itself can be dragged, and its corners and sides pulled.
+   Only the marking moves: what stands in it stays where it is. */
+const bay = { on: false, el: null, id: null, fresh: false, from: null, grip: null };
 
 function startBay() {
   if (state.zones.length >= MAX_ZONES) return toast('That’s the maximum number of named areas');
@@ -60,6 +61,52 @@ function anotherBay() {
   addBay(own.map(([x, y]) => [x + side[0], y + side[1]]), bayName(state.zones[k - 1].name));
 }
 
+/* ---------- moved or stretched while its card is open ---------- */
+const bayCorners = b => [[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h]];
+const baySquares = id => { const k = zoneIndex(id), { cols, zones } = state.grid, out = []; zones.forEach((z, i) => { if (z === k) out.push([i % cols, Math.floor(i / cols)]); }); return out; };
+// what a press at this point of the floor takes hold of: a corner, a side, or the bay itself
+function bayGrip(f) {
+  const b = bayBoxOf({ kind: 'zone', id: bay.id }), r = 9 / ui.px;
+  if (!b) return null;
+  const inX = f.x > b.x - r && f.x < b.x + b.w + r, inY = f.y > b.y - r && f.y < b.y + b.h + r;
+  if (!inX || !inY) return null;
+  if (baySquares(bay.id).length === b.w * b.h) {   // one painted in another shape is moved, not stretched
+    const x = Math.abs(f.x - b.x) <= r ? -1 : Math.abs(f.x - b.x - b.w) <= r ? 1 : 0, y = Math.abs(f.y - b.y) <= r ? -1 : Math.abs(f.y - b.y - b.h) <= r ? 1 : 0;
+    if (x || y) return { b, x, y, f };
+  }
+  const c = { x: Math.floor(f.x), y: Math.floor(f.y) };
+  return inBounds(c) && state.grid.zones[c.y * state.grid.cols + c.x] === zoneIndex(bay.id) && !instanceAt(c) ? { b, x: 0, y: 0, f } : null;
+}
+function bayGripTo(h, f) {
+  const { b } = h, { cols, rows } = state.grid, dx = Math.round(f.x - h.f.x), dy = Math.round(f.y - h.f.y);
+  if (!h.x && !h.y) return { x: between(b.x + dx, 0, cols - b.w), y: between(b.y + dy, 0, rows - b.h), w: b.w, h: b.h };
+  const x0 = h.x < 0 ? between(b.x + dx, 0, b.x + b.w - 1) : b.x, x1 = h.x > 0 ? between(b.x + b.w + dx, b.x + 1, cols) : b.x + b.w;
+  const y0 = h.y < 0 ? between(b.y + dy, 0, b.y + b.h - 1) : b.y, y1 = h.y > 0 ? between(b.y + b.h + dy, b.y + 1, rows) : b.y + b.h;
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+function bayGripEnd(h, q) {
+  const { b } = h, { cols, zones } = state.grid, k = zoneIndex(bay.id), own = baySquares(bay.id), moved = !h.x && !h.y;
+  if (q.x === b.x && q.y === b.y && q.w === b.w && q.h === b.h) return;
+  const free = (x, y) => bayFree(x, y) || (state.grid.cells[y * cols + x] !== 2 && zones[y * cols + x] === k);
+  const all = moved ? own.map(([x, y]) => [x + q.x - b.x, y + q.y - b.y]) : Array.from({ length: q.w * q.h }, (_, i) => [q.x + i % q.w, q.y + Math.floor(i / q.w)]);
+  const to = all.filter(([x, y]) => free(x, y));
+  if (!to.length || (moved && to.length < all.length)) return toast('The bay does not fit there: a wall or another bay is in the way');
+  keepBayName();
+  pushUndo();
+  for (const [x, y] of own) zones[y * cols + x] = 0;
+  for (const [x, y] of to) zones[y * cols + x] = k;
+  bay.fresh = false;
+  markBase(); renderZones(); refreshAll();
+}
+// corners to take hold of, drawn last
+function drawBayGrips() {
+  const b = bay.id && !bay.grip && g === mainG && bayBoxOf({ kind: 'zone', id: bay.id });
+  if (!b || baySquares(bay.id).length !== b.w * b.h) return;
+  g.save(); g.fillStyle = '#fff'; g.strokeStyle = '#2e5eaa'; g.lineWidth = 2;
+  for (const [x, y] of bayCorners(b)) { g.beginPath(); g.rect(x * PX - 5, y * PX - 5, 10, 10); g.fill(); g.stroke(); }
+  g.restore();
+}
+
 /* ---------- its card ---------- */
 function openBayCard(id, fresh = false) {
   bay.id = id; bay.fresh = fresh;
@@ -68,12 +115,15 @@ function openBayCard(id, fresh = false) {
   bay.el.classList.remove('hidden');
   placeBayCard();
   input.focus({ preventScroll: true }); input.select();
+  render();
 }
 function closeBayCard() {
   if (!bay.id) return;
   keepBayName();
   bay.id = null;
   bay.el.classList.add('hidden');
+  cv.style.cursor = 'default';
+  render();
 }
 function keepBayName() {
   const z = state.zones[zoneIndex(bay.id) - 1], name = bay.el.querySelector('input').value.trim();
@@ -114,23 +164,49 @@ function wireBay() {
   // the box: taken before anything else on the floor sees the mouse
   const at = e => { const f = cellAtF(e); return squareAt([f.x, f.y]); };
   const show = b => { bay.to = b; const q = boxOf(bay.from, b), m = state.grid.cellSize; ui.band = { on: true, a: { x: q.x, y: q.y }, b: { x: q.x + q.w, y: q.y + q.h }, words: `${fmtM(q.w * m)} × ${fmtM(q.h * m)} m` }; render(); };
+  const showGrip = q => { const m = state.grid.cellSize; bay.to = q; ui.band = { on: true, a: { x: q.x, y: q.y }, b: { x: q.x + q.w, y: q.y + q.h }, words: `${fmtM(q.w * m)} × ${fmtM(q.h * m)} m` }; render(); };
   window.addEventListener('pointerdown', e => {
-    if (bay.id && !el.contains(e.target)) closeBayCard();
+    if (bay.id && e.target === cv && e.button === 0 && !ns.hand) {
+      const h = bayGrip(cellAtF(e));
+      if (h) {
+        e.preventDefault(); e.stopImmediatePropagation();
+        cv.setPointerCapture?.(e.pointerId);
+        bay.grip = h; bay.to = h.b;
+        return;
+      }
+    }
+    // the wheel and its button move the view, and the card goes with it
+    if (bay.id && !el.contains(e.target) && e.button !== 1) closeBayCard();
     if (!bay.on || e.target !== cv || e.button !== 0 || ns.hand) return;
     if (ui.mode !== 'arrange' || ui.placing || ui.preview) return stopBay();
     e.preventDefault(); e.stopImmediatePropagation();
     cv.setPointerCapture?.(e.pointerId);
     bay.from = at(e); show(bay.from);
   }, true);
+  window.addEventListener('pointermove', e => {
+    if (bay.grip) { e.stopImmediatePropagation(); return showGrip(bayGripTo(bay.grip, cellAtF(e))); }
+    if (!bay.id || e.target !== cv || e.buttons) return;
+    const h = bayGrip(cellAtF(e));
+    e.stopImmediatePropagation();
+    cv.style.cursor = !h ? 'default' : h.x && h.y ? (h.x === h.y ? 'nwse-resize' : 'nesw-resize') : h.x ? 'ew-resize' : h.y ? 'ns-resize' : 'move';
+  }, true);
   window.addEventListener('pointermove', e => { if (bay.from) { e.stopImmediatePropagation(); show(at(e)); } }, true);
   window.addEventListener('pointerup', e => {
+    if (bay.grip) {
+      const h = bay.grip;
+      e.stopImmediatePropagation();
+      bay.grip = null; ui.band = null;
+      bayGripEnd(h, bay.to);
+      render();
+      return placeBayCard();
+    }
     if (!bay.from) return;
     e.stopImmediatePropagation();
     const a = bay.from, b = bay.to;
     if (a[0] === b[0] && a[1] === b[1]) { bay.from = ui.band = null; render(); return toast('Hold the button down and drag across the floor'); }
     bayDrawn(a, b);
   }, true);
-  window.addEventListener('pointercancel', () => { if (bay.from) { bay.from = ui.band = null; render(); } }, true);
+  window.addEventListener('pointercancel', () => { if (bay.from || bay.grip) { bay.grip = null; bay.from = ui.band = null; render(); } }, true);
   window.addEventListener('keydown', e => { if (bay.on && e.key === 'Escape') { e.stopImmediatePropagation(); stopBay(); } }, true);
   $('#strip').addEventListener('click', e => { if (e.target.closest('[data-tool3]')) stopBay(); }, true);
   // a click on a bay's name

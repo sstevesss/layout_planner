@@ -553,6 +553,7 @@ function drawOverlays() {
   const px = PX, cs = state.grid.cellSize;
   drawPulled();
   drawBand();
+  drawBayGrips();
   const gh = ui.drag && ui.drag.moved ? ui.drag : ui.placing && ui.placing.hasPos ? ui.placing : null;
   if (gh && gh === ui.drag) {
     // where each will land, then the things themselves, right under the pointer

@@ -236,10 +236,19 @@ window.addEventListener('pointerup', () => {
     }
   }
 });
+// what the red hatching under the mouse means
+function hatchWords(c) {
+  if (ui.drag || ui.placing || ui.band || ui.mode !== 'arrange' || instanceAt(c)) return '';
+  const k = c.y * state.grid.cols + c.x, ev = ui.lastEval;
+  const near = ui.showDanger && state.instances.find(i => i.placed && cellsOf(i, 'danger').some(([x, y]) => x === c.x && y === c.y));
+  if (near) return `Red: the exclusion zone of ${nameOf(near)}. Keep people and other things out of it`;
+  return ui.showNarrow && (ev?.narrow?.includes(k) || ev?.walkNarrow?.includes(k)) ? `Red lines: too narrow to walk through. The gap is under ${fmtM(walkK() * state.grid.cellSize)} m` : '';
+}
 function updateHover(c) {
   const seen = looking();
   if (seen) return inLayout(seen, () => updateHover(c));
-  const g0 = state.grid;
+  const g0 = state.grid, says = inBounds(c) ? hatchWords(c) : '';
+  if (cv.title !== says) cv.title = says;
   if (!inBounds(c)) { $('#stHover').textContent = ''; return; }
   const k = c.y * g0.cols + c.x, v = g0.cells[k], z = g0.zones[k];
   const id = instanceAt(c), nm = id ? ' · ' + nameOf(instById(id)) : '';

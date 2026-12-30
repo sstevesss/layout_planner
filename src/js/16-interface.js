@@ -170,7 +170,7 @@ function wire() {
   $$('#edTools button').forEach(b => b.onclick = () => setEdTool(b.dataset.t));
   $('#edClear').onclick = () => { ed.body.clear(); ed.access.clear(); ed.wall.clear(); ed.danger.clear(); renderEditor(); };
   $('#edFill').onclick = () => { const w = +$('#edW').value, d = +$('#edD').value; if (!(w > 0 && d > 0)) return; ed.size = { w, d }; fillRectEditor(w, d); sizeEditor(); };
-  $$('[data-side]').forEach(b => b.onclick = () => { const [dx, dy] = b.dataset.side.split(',').map(Number); addSide(dx, dy); });
+  $$('[data-side*=","]').forEach(b => b.onclick = () => { const [dx, dy] = b.dataset.side.split(',').map(Number); addSide(dx, dy); });
   $$('[data-wall]').forEach(b => b.onclick = () => { const [dx, dy] = b.dataset.wall.split(',').map(Number); toggleWallSide(dx, dy); });
   $('#edZone').onchange = syncZoneRule;
   $('#edColor').oninput = renderEditor;
