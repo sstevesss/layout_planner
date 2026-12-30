@@ -79,7 +79,7 @@ function addSiteDoor(area, sx, sy, sort = 'roller') {
       if (now.cells.some(([dx, dy]) => taken.has(String([best.x + dx, best.y + dy])))) continue;
       state.types.push(t);
       syncInstances(t, false);
-      Object.assign(state.instances.find(i => i.typeId === t.id), { x: best.x, y: best.y, r: best.r, placed: true, pinned: true });
+      Object.assign(putAt(state.instances.find(i => i.typeId === t.id), best.x, best.y, best.r), { placed: true, pinned: true });
       return true;
     }
     return false;

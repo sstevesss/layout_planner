@@ -3,7 +3,9 @@
     python tests/check.py true_place
 """
 import json
+import re
 
+from common import ROOT
 from projects import (OLD_KEY, PREFIX, bar, example, menu, names, note, open_list, profile, ready, reload, rename, row_button,
                       settle, start_lesson, tab, two_tabs)
 
@@ -211,3 +213,132 @@ def true_place_is_in_nobodys_project_yet(t):
         got = p.evaluate("""async k=>{await (k==='site'?loadExampleSite():loadExample(k));const a=contentOf(serializeProject()),s=deserialize(JSON.parse(a));
           showState(s);const b=contentOf(serializeProject());return [/"m":|"needs":/.test(a),a.replace(/"openPlace".*/,'')===b.replace(/"openPlace".*/,'')];}""", kind)
         t.same(got, [False, True], f"{kind}: saved with no true places, and the same after opening it again")
+
+
+# ---------- e2: one way to change where a thing stands ----------
+# Writes to an x, y or r, and Object.assign to something, that are not to a thing on the floor: (file, what is written to): why.
+# A new line here needs a reason of its own. Anything that stands on the floor goes through putAt() in 02d-true-place.js
+TRAFFIC = "a sign, area, route or crossing of the traffic plan"
+NOT_THINGS = {
+    ("02d-true-place.js", "it"): "putAt itself",
+    ("07-canvas-pointer.js", "state.bg"): "the site plan picture", ("14-saved-layouts.js", "{ ...bg }"): "the site plan picture", ("12-site-plan.js", "bg"): "the site plan picture",
+    ("07-canvas-pointer.js", "d"): "a drag under way: where it would go", ("07-canvas-pointer.js", "p"): "a thing in the hand: where it would go",
+    ("16-interface.js", "ui.drag"): "a drag under way", ("16-interface.js", "p"): "a thing in the hand", ("27d-shelf.js", "p"): "a thing in the hand",
+    ("10-object-editor.js", "span"): "the left and right edge of a shape", ("19-lessons.js", "p"): "confetti",
+    ("25-traffic.js", "o"): TRAFFIC, ("25-traffic.js", "live"): TRAFFIC, ("24b-traffic-data.js", "o"): TRAFFIC,
+    ("24b-traffic-data.js", "a"): TRAFFIC,
+    ("07-canvas-pointer.js", "{ ...at }"): "a spot to turn to, given to putAt after", ("14-saved-layouts.js", "{ ...i }"): "a saved layout, read as a project is",
+    ("26-traffic-written.js", "f"): "how far down a printed page",
+    ("04-save-and-load.js", "i"): "words and true place, onto a copy to be saved or a thing being read",
+    ("16b-measure.js", "rule"): "a rule about distance", ("18-library.js", "doorPreset"): "an entry in the library",
+}
+# whatever the file: a kind of thing, the open project, how something looks, the tools
+NEVER_THINGS = r"t|proj|spot\.style|c\.style|box\.style|ui\.traffic|ui\.traffic\.next|ui\.picking\.box|document\.createElement.*|new Error.*|sheetPanel.*|putAt\(.*"
+# the search has positions of its own, and only its answers are put on the floor
+SEARCH = ("01-optimiser-core.js", "01-spots.js", "09-optimise.js", "09b-nofit.js", "09c-few.js", "09d-believable.js", "20-checks.js")
+
+
+def first_part(text, at):
+    """What stands before the first comma of the brackets that open just before `at`, and all of what is in them."""
+    depth, first = 0, None
+    for k in range(at, len(text)):
+        c = text[k]
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            if not depth:
+                return (text[at:k] if first is None else first).strip(), text[at:k]
+            depth -= 1
+        elif c == "," and not depth and first is None:
+            first = text[at:k]
+    return "", ""
+
+
+def writes(name, text):
+    """[(line, what is written to, how)] for everything in a file of src/js that may change where a thing stands."""
+    text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group().count("\n"), text, flags=re.S)
+    text = re.sub(r"(^|\s)//[^\n]*", r"\1", text)
+    found = []
+    def add(at, target, how):
+        if (name, target) not in NOT_THINGS and not re.fullmatch(NEVER_THINGS, target, re.S):
+            found.append((text.count("\n", 0, at) + 1, target, how))
+    chain = r"((?:[\w$]+(?:\([^()]*\)|\[[^\[\]]*\])?\??\.)*[\w$]+(?:\([^()]*\)|\[[^\[\]]*\])?)"
+    for m in re.finditer(chain + r"(?:\.([xyr])|\[\s*['\"`]([xyr])['\"`]\s*\])\s*(=(?![=>])|(?:\*\*|<<|>>>?|&&|\|\||\?\?|[-+*/%&|^])=|\+\+|--)", text):
+        add(m.start(), m.group(1), "sets " + (m.group(2) or m.group(3)))
+    for m in re.finditer(r"(?:\+\+|--)\s*" + chain + r"\.([xyr])\b", text):
+        add(m.start(), m.group(1), "steps " + m.group(2))
+    # [i.x, i.y] = ...   and   ({ x: i.x } = ...)
+    for m in re.finditer(r"(?<![\w$)\]])[\[{][^\[\]{}\n]*?([\w$]+)\.([xyr])\b[^\[\]{}\n]*[\]}]\s*=(?![=>])", text):
+        add(m.start(), m.group(1), "unpacks into " + m.group(2))
+    for m in re.finditer(r"\b(?:Object\.assign|Object\.definePropert(?:y|ies)|Reflect\.set)\(", text):
+        add(m.start(), first_part(text, m.end())[0], m.group()[:-1])
+    if name not in SEARCH:   # a copy of a thing given another place
+        for m in re.finditer(r"\{(?=\s*\.\.\.)", text):
+            body = first_part(text, m.end())[1]
+            of = re.match(r"\s*\.\.\.\s*([\w$.]+(?:\([^()]*\))?)", body)
+            if of and re.search(r"(?:^|,)\s*[xyr]\s*(?::|,|$)", body):
+                add(m.start(), "{ ..." + of.group(1) + " }", "a copy put elsewhere")
+    return found
+
+
+@check
+def true_place_every_change_goes_through_putAt(t):
+    files = {f.name: f.read_text(encoding="utf-8") for f in sorted((ROOT / "src" / "js").glob("*.js"))}
+    for name, text in files.items():
+        t.same(writes(name, text), [], f"{name}: nothing changes where a thing stands but putAt()")
+    # the list is no longer than it has to be
+    unused = []
+    for key in list(NOT_THINGS):
+        kept = NOT_THINGS.pop(key)
+        if not any(w[1] == key[1] for w in writes(key[0], files[key[0]])):
+            unused.append(key)
+        NOT_THINGS[key] = kept
+    t.same(unused, [], "everything on the list of others is still there")
+    # and it does see the ways it was done before
+    for bad in ("it.x = 3;", "i.y += dy;", "instById(id).r = 0;", "i.r %= n;", "its[0].r = d.r;", "i.x++;", "--i.y;", "it['x'] = 1;", "[i.x, i.y, i.r] = was[k];", "Object.assign(it, to);",
+                "Object.assign(instById(id), at, { placed: true });", "const n = { ...it, id: uid(), x: 1, y };", "const n = { ...clone(it), r: 0 };", "state.instances.find(i => i.id === id).x = 2;"):
+        t.ok(len(writes("99-new.js", bad)) >= 1, f"it would see {bad}")
+    t.same(writes("99-new.js", "if (it.x === 3 || it.y >= 2) go({ x: it.x, y: 1 }); const f = i => i.x; // it.x = 3"), [], "and does not mind reading")
+
+
+# x, y and r of everything on the floor can only be changed by putAt: anything else that tries is written down
+TRAPS = """()=>{window.slips=[];let open=0;const real=putAt;
+  putAt=(...a)=>{open++;try{return real(...a);}finally{open--;}};
+  window.trap=()=>state.instances.forEach(i=>{if(i.trapped)return;const v={x:i.x,y:i.y,r:i.r};Object.defineProperty(i,'trapped',{value:true});
+    for(const k of 'xyr')Object.defineProperty(i,k,{enumerable:true,configurable:true,get:()=>v[k],set:n=>{if(!open)slips.push(k+' '+new Error().stack.split('\\n')[2]);v[k]=n;}});});trap();}"""
+
+
+@check
+def true_place_nothing_slips_past_putAt(t):
+    """The same, seen from the running app: every way of moving a thing, with a guard on the things themselves."""
+    p = t.page()
+    p.evaluate("loadExample('workshop')")
+    p.wait_for_function("state.instances.length>5")
+    p.evaluate(TRAPS)
+    did = p.evaluate("""()=>{const did=[],one=()=>state.instances.find(i=>i.placed&&!byHand(i)&&canResize(i)&&getRots(typeOf(i)).length>1&&typeOf(i).qty>1),pos=()=>state.instances.map(i=>[i.x,i.y,i.r,i.placed].join()).join('|');
+      const act=(k,fn)=>{trap();const i=one();pick([i.id]);const a=pos();fn(i);if(pos()!==a)did.push(k);trap();};
+      saveSnapshot('first',true);
+      act('nudge',()=>nudge(1,1));act('turn',rotateSelected);act('drag',i=>commitDraftDrag({id:i.id,x:i.x+2,y:i.y+1,r:i.r}));act('copy',duplicateSelected);
+      act('paste',()=>{copySelected(true);pasteCopied();});act('size',i=>{setItemSize(i,3,3,i.x+1,i.y,{all:true});});
+      act('put aside, then a free spot',i=>{removeSelected();autoPlace(i.id);});act('a sensible spot',i=>{i.placed=false;smartPlace(i.id);});
+      act('by hand',i=>{i.placed=false;startPlacing(i.typeId);Object.assign(ui.placing,{x:9,y:9,hasPos:true,ok:true});dropPlacing();});
+      act('back to a saved layout',()=>restorePositions(state.snapshots[0]));act('nudge again',()=>nudge(1,0));act('things back',()=>moveBack(state.snapshots[0]));
+      const i=one(),was=pos();placeReason(i.id,1,1,0);whyHere(i.id,1,1,0);dragFits({id:i.id,x:2,y:2,r:0},2,2);did.push(pos()===was?'trying changes nothing':'TRYING MOVED IT');return did;}""")
+    t.same(did, ["nudge", "turn", "drag", "copy", "paste", "size", "put aside, then a free spot", "a sensible spot", "by hand", "back to a saved layout", "nudge again", "things back", "trying changes nothing"], "each of them moved something")
+    t.same(p.evaluate("slips"), [], "and all of it by putAt()")
+    p.evaluate("()=>{state.instances[0].x=1;}")
+    t.same(p.evaluate("slips.length"), 1, "the guard does notice")
+
+
+@check
+def true_place_when_moved(t):
+    p = t.page()
+    p.evaluate(BENCH)
+    got = p.evaluate("""()=>{const out={},it=()=>state.instances[0],raw=()=>JSON.stringify(it().m),a=raw();pick([it().id]);
+      placeReason(it().id,1,1,1);whyHere(it().id,1,1,0);dragFits({id:it().id,x:9,y:9,r:1},9,9);out.tried=raw()===a;
+      nudge(3,-1);nudge(-1,0);out.nudged=off();commitDraftDrag({id:it().id,x:12,y:10,r:0});out.dragged=off();
+      for(let k=0;k<40;k++)nudge(k%2?1:-1,0);out.tidy=raw().length<90;
+      rotateSelected();out.turned=[off(),!!it().m];undo();out.back=off();
+      pick([it().id]);setItemSize(it(),4,2,it().x,it().y);out.resized=[off(),!!it().m];return out;}""")
+    t.same(got, {"tried": True, "nudged": OFF, "dragged": OFF, "tidy": True, "turned": [None, False], "back": OFF, "resized": [None, False]},
+           "whole squares carry it along, trying a spot leaves it alone, and a turn or another size drops it")

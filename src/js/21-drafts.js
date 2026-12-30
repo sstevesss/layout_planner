@@ -137,11 +137,10 @@ const dragged = d => [d.id, ...(selection.has(d.id) ? [...selection] : []).filte
 function dragFits(d, x, y) {
   const its = dragged(d);
   if (its.length < 2) return canPlace(d.id, x, y, d.r);
-  const was = its.map(i => [i.x, i.y, i.r]), dx = x - its[0].x, dy = y - its[0].y;
-  its.forEach(i => { i.x += dx; i.y += dy; });
-  its[0].r = d.r;
+  const was = its.map(whereIs), dx = x - its[0].x, dy = y - its[0].y;
+  its.forEach((i, k) => putAt(i, i.x + dx, i.y + dy, k ? i.r : d.r));
   try { const bad = new Set(errorsOf(checkLayout()).flatMap(i => i.ids)); return !its.some(i => bad.has(i.id)); }
-  finally { its.forEach((i, k) => { [i.x, i.y, i.r] = was[k]; }); }
+  finally { its.forEach((i, k) => putBack(i, was[k])); }
 }
 function commitDraftDrag(d) {
   const it = instById(d.id),
@@ -160,11 +159,7 @@ function commitDraftDrag(d) {
   pushUndo();
   for (const id of ids) {
     const o = instById(id);
-    if (o && o.placed) {
-      o.x += dx;
-      o.y += dy;
-      if (id === d.id) o.r = d.r;
-    }
+    if (o && o.placed) putAt(o, o.x + dx, o.y + dy, id === d.id ? d.r : o.r);
   }
   ui.lastMoved = Date.now();
   refreshAll();
@@ -178,9 +173,7 @@ function duplicateSelected() {
   for (const it of items) {
     const t = typeOf(it);
     t.qty++;
-    const n = { ...clone(it), id: uid(), ...at.get(it), pinned: false, group: null, label: it.label ? it.label + ' copy' : '' };
-    const m = trueAt(it), cs = state.grid.cellSize;   // as far off its squares as the first one
-    if (m) setTrueAt(n, m.x + (n.x - it.x) * cs, m.y + (n.y - it.y) * cs, t);
+    const n = putAt({ ...clone(it), id: uid(), pinned: false, group: null, label: it.label ? it.label + ' copy' : '' }, at.get(it).x, at.get(it).y, it.r);
     state.instances.push(n);
     selection.add(n.id);
     ui.selected = n.id;
@@ -555,10 +548,7 @@ function nudge(dx, dy) {
   const key = on.map(i => i.id).sort().join(), now = Date.now();
   if (!(nudgeRun && nudgeRun.key === key && now - nudgeRun.at < 1500)) pushUndo();
   nudgeRun = { key, at: now };
-  on.forEach(i => {
-    i.x += dx;
-    i.y += dy;
-  });
+  on.forEach(i => putAt(i, i.x + dx, i.y + dy, i.r));
   ui.lastMoved = Date.now();
   refreshAll();
   return true;

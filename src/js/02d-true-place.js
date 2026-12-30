@@ -26,3 +26,18 @@ function setTrueAt(it, x, y, t = typeOf(it), cs = state.grid.cellSize) {
   takeTrue(it, { x: Math.round(x * 1e6) / 1e6, y: Math.round(y * 1e6) / 1e6, from: squaresFor(it, t, cs) }, t, cs);
   return !!it.m;
 }
+
+/* ---------- the one way to change where a thing stands ---------- */
+/* Every change to an instance's x, y or r goes through here (tests/exact.py looks for any that do not). Set `placed` separately.
+   On the floor and moved by whole squares it keeps how far off them it truly stood; turned, reshaped or fresh from put aside it goes
+   by its squares. `m`: the true place it had there, as a saved layout kept it, or null for none */
+function putAt(it, x, y, r, m) {
+  const had = m === undefined && it.m && r === it.r ? trueAt(it) : null, dx = x - it.x, dy = y - it.y;
+  it.x = x; it.y = y; it.r = r;
+  if (!had) takeTrue(it, m);
+  else if (dx || dy) setTrueAt(it, had.x + dx * state.grid.cellSize, had.y + dy * state.grid.cellSize);
+  return it;
+}
+// to try a thing somewhere and then have it back exactly as it was
+const whereIs = it => ({ x: it.x, y: it.y, r: it.r, placed: it.placed, m: it.m || null });
+function putBack(it, was) { it.placed = was.placed; putAt(it, was.x, was.y, was.r, was.m); }

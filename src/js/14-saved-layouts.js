@@ -450,13 +450,13 @@ async function restoreSnapshot(id) {
 function moveBack(sn) {
   pushUndo();
   const had = new Set(sn.kept.instances.map(i => i.id));
-  state.instances.forEach(it => { const p = sn.pos[it.id]; if (p) { Object.assign(it, { x: p.x, y: p.y, r: p.r, placed: true }); takeTrue(it, p.m); } else if (had.has(it.id)) { it.placed = false; it.pinned = false; } });
+  state.instances.forEach(it => { const p = sn.pos[it.id]; if (p) { it.placed = true; putAt(it, p.x, p.y, p.r, p.m || null); } else if (had.has(it.id)) { it.placed = false; it.pinned = false; } });
   refreshAll();
   toast(`Things are back where they were in “${sn.name}” · Ctrl+Z to undo`);
 }
 function restorePositions(sn) {
   pushUndo();
-  state.instances.forEach(it => { const p = sn.pos[it.id]; if (p) { it.x = p.x; it.y = p.y; it.r = p.r; it.placed = true; takeTrue(it, p.m); } else { it.placed = false; it.pinned = false; } });
+  state.instances.forEach(it => { const p = sn.pos[it.id]; if (p) { it.placed = true; putAt(it, p.x, p.y, p.r, p.m || null); } else { it.placed = false; it.pinned = false; } });
   ui.preview = null; $('#previewBanner').classList.add('hidden');
   const n = validateLayout();
   renderResults(); refreshAll();

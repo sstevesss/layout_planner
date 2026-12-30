@@ -145,7 +145,7 @@ def true_size_gaps_are_exact(t):
 
 # ---------- which functions work in squares today ----------
 SIGNS = {
-    "position": r"\b(?:it|i|p|d|gh|o|m|inst|old|a|b|was|src)\.(?:x|y)\b|\.x \+ |\.y \+ ",
+    "position": r"\b(?:it|i|p|d|gh|o|m|inst|old|a|b|was|src)\.(?:x|y)\b|\bputAt\(|\.x \+ |\.y \+ ",
     "shape": r"\.(?:cells|access|danger|room|wallEdges|dangerEdges|roomEdges|dbox)\b|\bcellsOf\(|\bgetRots\(|\bro\.(?:w|h|set|wall)\b",
     "floor": r"\bgrid\.(?:cells|cols|rows|cellSize)\b|\bcellSize\b|\bcols\b",
 }
@@ -155,7 +155,7 @@ def functions_in_squares():
     """{ file: [(function, what it leans on)] } for functions that use a thing's place or shape in squares."""
     found = {}
     for f in sorted((ROOT / "src" / "js").glob("*.js")):
-        if f.name.startswith(("02b", "02c")):
+        if f.name.startswith(("02b", "02c", "02d")):
             continue
         text = f.read_text(encoding="utf-8")
         starts = [(m.start(), m.group(1) or m.group(2)) for m in re.finditer(r"^ {0,4}(?:async )?function (\w+)|^const (\w+) = (?:async )?(?:\([^)]*\)|\w+) =>", text, re.M)]

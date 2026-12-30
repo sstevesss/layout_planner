@@ -336,7 +336,7 @@ function saveEditorBase() {
   if (!realSize({ ...t, placement: $('#placement').value })) delete t.size;
   syncInstances(t);
   const nr = getRots(t).length;
-  state.instances.forEach(i => { if (i.typeId === t.id && i.r >= nr) i.r = 0; });
+  state.instances.forEach(i => { if (i.typeId === t.id && i.r >= nr) putAt(i, i.x, i.y, 0); });
   const n = validateLayout();
   if (ui.preview) exitPreview(true);
   closeModals();

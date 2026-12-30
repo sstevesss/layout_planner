@@ -3336,6 +3336,21 @@ function setTrueAt(it, x, y, t = typeOf(it), cs = state.grid.cellSize) {
   takeTrue(it, { x: Math.round(x * 1e6) / 1e6, y: Math.round(y * 1e6) / 1e6, from: squaresFor(it, t, cs) }, t, cs);
   return !!it.m;
 }
+
+/* ---------- the one way to change where a thing stands ---------- */
+/* Every change to an instance's x, y or r goes through here (tests/exact.py looks for any that do not). Set `placed` separately.
+   On the floor and moved by whole squares it keeps how far off them it truly stood; turned, reshaped or fresh from put aside it goes
+   by its squares. `m`: the true place it had there, as a saved layout kept it, or null for none */
+function putAt(it, x, y, r, m) {
+  const had = m === undefined && it.m && r === it.r ? trueAt(it) : null, dx = x - it.x, dy = y - it.y;
+  it.x = x; it.y = y; it.r = r;
+  if (!had) takeTrue(it, m);
+  else if (dx || dy) setTrueAt(it, had.x + dx * state.grid.cellSize, had.y + dy * state.grid.cellSize);
+  return it;
+}
+// to try a thing somewhere and then have it back exactly as it was
+const whereIs = it => ({ x: it.x, y: it.y, r: it.r, placed: it.placed, m: it.m || null });
+function putBack(it, was) { it.placed = was.placed; putAt(it, was.x, was.y, was.r, was.m); }
 /* ---------- state helpers ---------- */
 function blankState() {
   return { name: 'Untitled work area', grid: { cols: 10, rows: 10, cellSize: 0.5, cells: new Uint8Array(100), zones: new Uint8Array(100) }, zones: [], types: [], instances: [], jobs: [],
@@ -3540,13 +3555,13 @@ function validateLayout() { return 0; }
 function placeReason(id, x, y, r) {
   const it = instById(id);
   if (!it) return 'bounds';
-  const old = { x: it.x, y: it.y, r: it.r, placed: it.placed };
-  Object.assign(it, { x, y, r, placed: true });
+  const old = whereIs(it);
+  putAt(it, x, y, r).placed = true;
   let P;
   try {
     P = buildP();
   } finally {
-    Object.assign(it, old);
+    putBack(it, old);
   }
   const i = P.ids.indexOf(id);
   P.instances[i].placed = false;
@@ -3565,10 +3580,10 @@ const canPlace = (id, x, y, r) => placeReason(id, x, y, r) === '';
 const whyText = w => WHY[w] || 'that spot isn’t allowed';
 // Which of the possible reasons it really is, in the check list's words
 function whyHere(id, x, y, r) {
-  const it = instById(id), old = { x: it.x, y: it.y, r: it.r, placed: it.placed };
+  const it = instById(id), old = whereIs(it);
   let found;
-  Object.assign(it, { x, y, r, placed: true });
-  try { found = errorsOf(checkLayout()).find(i => i.ids.includes(id)); } finally { Object.assign(it, old); }
+  putAt(it, x, y, r).placed = true;
+  try { found = errorsOf(checkLayout()).find(i => i.ids.includes(id)); } finally { putBack(it, old); }
   return found ? found.text : whyText(placeReason(id, x, y, r));
 }
 function autoPlace(id) {
@@ -3580,7 +3595,7 @@ function autoPlace(id) {
       for (let x = 0; x < ctx.cols; x++) {
         if (!ctx.fits(i, x, y, r)) continue;
         ctx.X[i] = x; ctx.Y[i] = y; ctx.R[i] = r; ctx.PL[i] = 1; ctx.stamp(i, i);
-        if (ctx.allAccessOK()) { it.x = x; it.y = y; it.r = r; it.placed = true; return true; }
+        if (ctx.allAccessOK()) { putAt(it, x, y, r).placed = true; return true; }
         ctx.stamp(i, -1); ctx.PL[i] = 0;
       }
   return false;
@@ -3604,7 +3619,7 @@ function smartPlace(id) {
     at = at || spots().spot(P, P.ids.indexOf(id));
   }
   if (!at) return false;
-  Object.assign(instById(id), at, { placed: true });
+  putAt(instById(id), at.x, at.y, at.r).placed = true;
   return true;
 }
 // "against the top wall", "in the bottom left corner", "near the middle of the floor"
@@ -3716,7 +3731,7 @@ function makeRoomNow() {
     P.instances.forEach((o, k) => (o.fixed = !!instById(P.ids[k]).group));
     const got = spots().makeRoom(P, P.ids.indexOf(it.id), Math.max(300, (end - Date.now()) / 2));
     if (!got) continue;
-    got.forEach((m, k) => { const o = instById(P.ids[m.i]); Object.assign(o, { x: m.x, y: m.y, r: m.r, placed: true }); if (k) moved.add(o.id); });
+    got.forEach((m, k) => { const o = instById(P.ids[m.i]); putAt(o, m.x, m.y, m.r).placed = true; if (k) moved.add(o.id); });
     done.push(it);
   }
   if (!done.length) return toast('No room could be made by moving one or two things. Try Find better layouts on step 5, which may move everything.');
@@ -5096,7 +5111,7 @@ function dropPlacing() {
   if (!p.ok && p.wallOnly && !inWallAt(p.id, p.x, p.y, p.r)) return toast('Click on a wall, or close to one. Esc stops.');
   if (!p.ok && state.settings.strictDrops) return toast('Cannot place there: ' + whyHere(p.id, p.x, p.y, p.r));
   if (carried && carried.id === p.id) { pushUndoEntry(carried.entry); carried = null; } else pushUndo();
-  const it = instById(p.id); it.x = p.x; it.y = p.y; it.r = p.r; it.placed = true;
+  const it = putAt(instById(p.id), p.x, p.y, p.r); it.placed = true;
   ui.selected=it.id; selection=new Set([it.id]); ui.placing=null;cv.style.cursor='default';lastPlaced=it.typeId;
   refreshAll();
   if (p.wallOnly && state.instances.some(i => i.typeId === p.typeId && !i.placed)) placeInWall(p.typeId);
@@ -5124,7 +5139,7 @@ function rotateSelected() {
   }
   if (!turns.length) return;
   pushUndo();
-  turns.forEach(([it, to]) => Object.assign(it, to));
+  turns.forEach(([it, to]) => putAt(it, to.x, to.y, to.r));
   refreshAll();
 }
 
@@ -5815,7 +5830,7 @@ function applyResultBase(i) {
   if (Object.keys(currentMap()).length && !state.snapshots.some(sn => sameAsNow(sn)))
     saved = saveSnapshot('Before optimise ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), true);
   const map = resultMap(i);
-  state.instances.forEach(it => { const p = map[it.id]; if (p) { it.x = p.x; it.y = p.y; it.r = p.r; it.placed = true; } });
+  state.instances.forEach(it => { const p = map[it.id]; if (p) putAt(it, p.x, p.y, p.r).placed = true; });
   // "Fit as many" units become real objects and the quantity becomes the count that fitted
   let added = 0;
   for (const tmp of ui.results.temp) {
@@ -6015,7 +6030,7 @@ function applyPart() {
     saveSnapshot('Before optimise ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), true);
   for (const id of ids) {
     const it = instById(id);
-    if (map[id]) Object.assign(it, map[id], { placed: true });
+    if (map[id]) putAt(it, map[id].x, map[id].y, map[id].r).placed = true;
     else it.placed = false;
   }
   exitPreview(true);
@@ -7026,7 +7041,7 @@ function saveEditorBase() {
   if (!realSize({ ...t, placement: $('#placement').value })) delete t.size;
   syncInstances(t);
   const nr = getRots(t).length;
-  state.instances.forEach(i => { if (i.typeId === t.id && i.r >= nr) i.r = 0; });
+  state.instances.forEach(i => { if (i.typeId === t.id && i.r >= nr) putAt(i, i.x, i.y, 0); });
   const n = validateLayout();
   if (ui.preview) exitPreview(true);
   closeModals();
@@ -7106,7 +7121,7 @@ function exampleBuilder(s) {
     s.types.push(t); return t;
   };
   const inst = () => s.types.forEach(t => { for (let k = s.instances.filter(i => i.typeId === t.id).length; k < t.qty; k++) s.instances.push({ id: uid(), typeId: t.id, x: 0, y: 0, r: 0, placed: false, pinned: false }); });
-  const pin = (t, x, y) => { const d = s.instances.find(i => i.typeId === t.id); Object.assign(d, { x, y, placed: true, pinned: true }); };
+  const pin = (t, x, y) => { const d = s.instances.find(i => i.typeId === t.id); putAt(d, x, y, d.r); d.placed = d.pinned = true; };
   return { T, inst, pin };
 }
 function exampleWorkshop() {
@@ -7234,7 +7249,7 @@ async function loadExample(kind) {
   s.settings.uiMode = state.settings.uiMode;
   showState(s, true);
   // Deliberately naive "current" layout so the optimiser has something to beat
-  const put = (name, k, x, y, r = 0) => { const t = state.types.find(t => t.name === name); const it = state.instances.filter(i => i.typeId === t.id)[k]; Object.assign(it, { x, y, r, placed: true }); };
+  const put = (name, k, x, y, r = 0) => { const t = state.types.find(t => t.name === name); const it = state.instances.filter(i => i.typeId === t.id)[k]; putAt(it, x, y, r).placed = true; };
   messy.forEach(m => put(...m));
   validateLayout();
   state.instances.filter(i => !i.placed).forEach(i => autoPlace(i.id));
@@ -7862,13 +7877,13 @@ async function restoreSnapshot(id) {
 function moveBack(sn) {
   pushUndo();
   const had = new Set(sn.kept.instances.map(i => i.id));
-  state.instances.forEach(it => { const p = sn.pos[it.id]; if (p) { Object.assign(it, { x: p.x, y: p.y, r: p.r, placed: true }); takeTrue(it, p.m); } else if (had.has(it.id)) { it.placed = false; it.pinned = false; } });
+  state.instances.forEach(it => { const p = sn.pos[it.id]; if (p) { it.placed = true; putAt(it, p.x, p.y, p.r, p.m || null); } else if (had.has(it.id)) { it.placed = false; it.pinned = false; } });
   refreshAll();
   toast(`Things are back where they were in “${sn.name}” · Ctrl+Z to undo`);
 }
 function restorePositions(sn) {
   pushUndo();
-  state.instances.forEach(it => { const p = sn.pos[it.id]; if (p) { it.x = p.x; it.y = p.y; it.r = p.r; it.placed = true; takeTrue(it, p.m); } else { it.placed = false; it.pinned = false; } });
+  state.instances.forEach(it => { const p = sn.pos[it.id]; if (p) { it.placed = true; putAt(it, p.x, p.y, p.r, p.m || null); } else { it.placed = false; it.pinned = false; } });
   ui.preview = null; $('#previewBanner').classList.add('hidden');
   const n = validateLayout();
   renderResults(); refreshAll();
@@ -9657,7 +9672,7 @@ function makeLessons(course) {
           state.instances
             .filter(i => !i.placed)
             .forEach(i => {
-              if (!autoPlace(i.id)) Object.assign(i, { x: 5, y: 5, placed: true });
+              if (!autoPlace(i.id)) putAt(i, 5, 5, i.r).placed = true;
             });
           refreshAll();
         },
@@ -9688,7 +9703,7 @@ function seedWalkingLesson() {
     bench = add('bench', 2),
     bin = add('bin', 1);
   const put = (t, k, x, y, r = 0, fixed = false) =>
-    Object.assign(state.instances.filter(i => i.typeId === t.id)[k], { x, y, r, placed: true, pinned: fixed });
+    Object.assign(putAt(state.instances.filter(i => i.typeId === t.id)[k], x, y, r), { placed: true, pinned: fixed });
   // The door occupies the top wall, with approach space facing inside. No wall is erased.
   put(door, 0, 12, 2, 0, true);
   put(rack, 0, 3, 3);
@@ -9854,7 +9869,7 @@ function advancedLesson(course) {
         doit: () => {
           pushUndo();
           const it = door();
-          if (it) Object.assign(it, { x: 12, y: 2, r: 0, placed: true, pinned: true });
+          if (it) Object.assign(putAt(it, 12, 2, 0), { placed: true, pinned: true });
           refreshAll();
         },
       },
@@ -10692,11 +10707,10 @@ const dragged = d => [d.id, ...(selection.has(d.id) ? [...selection] : []).filte
 function dragFits(d, x, y) {
   const its = dragged(d);
   if (its.length < 2) return canPlace(d.id, x, y, d.r);
-  const was = its.map(i => [i.x, i.y, i.r]), dx = x - its[0].x, dy = y - its[0].y;
-  its.forEach(i => { i.x += dx; i.y += dy; });
-  its[0].r = d.r;
+  const was = its.map(whereIs), dx = x - its[0].x, dy = y - its[0].y;
+  its.forEach((i, k) => putAt(i, i.x + dx, i.y + dy, k ? i.r : d.r));
   try { const bad = new Set(errorsOf(checkLayout()).flatMap(i => i.ids)); return !its.some(i => bad.has(i.id)); }
-  finally { its.forEach((i, k) => { [i.x, i.y, i.r] = was[k]; }); }
+  finally { its.forEach((i, k) => putBack(i, was[k])); }
 }
 function commitDraftDrag(d) {
   const it = instById(d.id),
@@ -10715,11 +10729,7 @@ function commitDraftDrag(d) {
   pushUndo();
   for (const id of ids) {
     const o = instById(id);
-    if (o && o.placed) {
-      o.x += dx;
-      o.y += dy;
-      if (id === d.id) o.r = d.r;
-    }
+    if (o && o.placed) putAt(o, o.x + dx, o.y + dy, id === d.id ? d.r : o.r);
   }
   ui.lastMoved = Date.now();
   refreshAll();
@@ -10733,9 +10743,7 @@ function duplicateSelected() {
   for (const it of items) {
     const t = typeOf(it);
     t.qty++;
-    const n = { ...clone(it), id: uid(), ...at.get(it), pinned: false, group: null, label: it.label ? it.label + ' copy' : '' };
-    const m = trueAt(it), cs = state.grid.cellSize;   // as far off its squares as the first one
-    if (m) setTrueAt(n, m.x + (n.x - it.x) * cs, m.y + (n.y - it.y) * cs, t);
+    const n = putAt({ ...clone(it), id: uid(), pinned: false, group: null, label: it.label ? it.label + ' copy' : '' }, at.get(it).x, at.get(it).y, it.r);
     state.instances.push(n);
     selection.add(n.id);
     ui.selected = n.id;
@@ -11110,10 +11118,7 @@ function nudge(dx, dy) {
   const key = on.map(i => i.id).sort().join(), now = Date.now();
   if (!(nudgeRun && nudgeRun.key === key && now - nudgeRun.at < 1500)) pushUndo();
   nudgeRun = { key, at: now };
-  on.forEach(i => {
-    i.x += dx;
-    i.y += dy;
-  });
+  on.forEach(i => putAt(i, i.x + dx, i.y + dy, i.r));
   ui.lastMoved = Date.now();
   refreshAll();
   return true;
@@ -11187,7 +11192,7 @@ function resizeTypes(cs) {
     if (!n) { delete t.size; continue; }
     Object.assign(t, { cells: n.cells, access: n.access, wall: n.wall, danger: n.danger, rev: (t.rev || 0) + 1 });
     const turns = getRots(t).length;
-    state.instances.forEach(i => { if (i.typeId === t.id && i.r >= turns) i.r = 0; });
+    state.instances.forEach(i => { if (i.typeId === t.id && i.r >= turns) putAt(i, i.x, i.y, 0); });
   }
 }
 
@@ -11292,9 +11297,9 @@ function setItemSize(it, across, down, x, y, { all = false, real = null } = {}) 
   Object.assign(t, shape, { size, rev: (t.rev || 0) + 1 });
   const turns = getRots(t).length;
   for (const i of state.instances) if (i.typeId === t.id) {
-    if (i === it) { i.x = x; i.y = y; }
-    i.r %= turns;   // a square looks the same turned
-    if (i.placed && fitsDrawing(i, i.r)) Object.assign(i, onDrawing(i, i.x, i.y, i.r));
+    const r = i.r % turns, to = i === it ? { x, y } : { x: i.x, y: i.y };   // a square looks the same turned
+    const at = i.placed && fitsDrawing(i, r) ? onDrawing(i, to.x, to.y, r) : to;
+    putAt(i, at.x, at.y, r);
   }
 }
 
@@ -12030,7 +12035,8 @@ function passJoiners(from, to) {
     copy.rev = (at >= 0 ? b.types[at].rev || 0 : 0) + 1;
     if (at >= 0) b.types[at] = copy; else b.types.push(copy);
     b.instances = b.instances.filter(i => i.typeId !== t.id).concat(a.instances.filter(i => i.typeId === t.id).map(i => {
-      const { m, ...n } = { ...i, x: Math.round((i.x * ca - from.ox + to.ox) / cb), y: Math.round((i.y * ca - from.oy + to.oy) / cb) }, was = trueAt(i, t, ca);
+      const { m, ...rest } = i, was = trueAt(i, t, ca);
+      const n = putAt(rest, Math.round((i.x * ca - from.ox + to.ox) / cb), Math.round((i.y * ca - from.oy + to.oy) / cb), i.r);
       if (was) setTrueAt(n, was.x - from.ox + to.ox, was.y - from.oy + to.oy, copy, cb);
       return n;
     }));
@@ -12179,7 +12185,7 @@ function addSiteDoor(area, sx, sy, sort = 'roller') {
       if (now.cells.some(([dx, dy]) => taken.has(String([best.x + dx, best.y + dy])))) continue;
       state.types.push(t);
       syncInstances(t, false);
-      Object.assign(state.instances.find(i => i.typeId === t.id), { x: best.x, y: best.y, r: best.r, placed: true, pinned: true });
+      Object.assign(putAt(state.instances.find(i => i.typeId === t.id), best.x, best.y, best.r), { placed: true, pinned: true });
       return true;
     }
     return false;
@@ -16905,7 +16911,7 @@ function copySearch(items) {
     for (const kind of ['access', 'danger']) for (const c of cellsOf(it, kind)) taken.add(key(c));
   }
   const rooms = items.map(it => roomOf(it, solid));
-  return { items, rooms, body, taken, shapes: items.map(it => cellsOf({ ...it, x: 0, y: 0, placed: true })) };
+  return { items, rooms, body, taken, shapes: items.map(it => cellsOf(putAt({ ...it, placed: true }, 0, 0, it.r))) };
 }
 // Would another set of them go there, moved by dx,dy? Their kinds must be in the project.
 // `any`: it need only be clear of other things and exclusion zones, and in the same room
@@ -16920,7 +16926,7 @@ function copiesFit(q, dx, dy, any) {
       if (!inWall && (q.taken.has(k) || (!any && cells[k] !== 1))) return false;
     }
   }
-  const news = items.map(i => ({ ...i, id: uid(), x: i.x + dx, y: i.y + dy, placed: true })), was = state.instances;
+  const news = items.map(i => putAt({ ...i, id: uid(), placed: true }, i.x + dx, i.y + dy, i.r)), was = state.instances;
   state.instances = was.concat(news);
   try {
     if (!any && news.length === 1) { news[0].placed = false; const can = canPlace(news[0].id, news[0].x, news[0].y, news[0].r); news[0].placed = true; if (!can) return false; }
@@ -16953,7 +16959,7 @@ function firstFit(q, tries) {
 function freeNear(items, by) {
   const q = copySearch(items), b = roundOf(items), far = Math.max(b.x1 - b.x0, b.y1 - b.y0) + 2, tries = [];
   // the room is the one asked for, wherever the copied things were
-  const there = items.map(i => roomOf({ ...i, x: i.x + by[0], y: i.y + by[1] }, new Set()));
+  const there = items.map(i => roomOf(putAt({ ...i }, i.x + by[0], i.y + by[1], i.r), new Set()));
   q.rooms = there;
   for (let dy = -far; dy <= far; dy++) for (let dx = -far; dx <= far; dx++) tries.push([by[0] + dx, by[1] + dy]);
   const off = ([x, y]) => (x - by[0]) ** 2 + (y - by[1]) ** 2;
@@ -17007,7 +17013,7 @@ function pasteCopied(at) {
     const t = kindHere(type);
     t.qty++;
     if (it.group && !groups.has(it.group)) groups.set(it.group, uid());
-    return { ...clone(it), id: uid(), typeId: t.id, x: from[k].x, y: from[k].y, r: from[k].r, placed: true, pinned: false, group: it.group ? groups.get(it.group) : null, label: it.label ? it.label + ' copy' : '' };
+    return putAt({ ...clone(it), id: uid(), typeId: t.id, placed: true, pinned: false, group: it.group ? groups.get(it.group) : null, label: it.label ? it.label + ' copy' : '' }, from[k].x, from[k].y, from[k].r);
   });
   let by = null, full = false, poor = false;
   if (at) {
@@ -17019,18 +17025,15 @@ function pasteCopied(at) {
     full = !by; poor = !!by?.[2];
     by = by || keepOnDrawing(news.map(it => ({ it })), 1, 1);
   }
-  news.forEach(i => { i.x += by[0]; i.y += by[1]; });
+  news.forEach(i => putAt(i, i.x + by[0], i.y + by[1], i.r));
   state.instances.push(...news);
   selection = new Set(news.map(i => i.id));
   ui.selected = news[news.length - 1].id;
   if (at && news.length === 1) {   // a door turns to the wall it is put on
     const s = snapDraft(news[0].id, news[0].x, news[0].y, news[0].r);
-    Object.assign(news[0], onDrawing(news[0], s.x, s.y, s.r), { r: s.r });
+    const to = onDrawing(news[0], s.x, s.y, s.r);
+    putAt(news[0], to.x, to.y, s.r);
   }
-  news.forEach((n, k) => {   // as far off its squares as the one copied, unless it was turned since
-    const { it, type } = clip.items[k], m = trueAt(it, type), cs = state.grid.cellSize;
-    if (m && n.r === it.r) setTrueAt(n, m.x + (n.x - it.x) * cs, m.y + (n.y - it.y) * cs); else delete n.m;
-  });
   clip.last = news.map(({ x, y, r }) => ({ x, y, r }));
   refreshAll();
   if (full || poor) toast(full ? NO_ROOM : POOR_ROOM);

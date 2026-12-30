@@ -67,7 +67,7 @@ function resizeTypes(cs) {
     if (!n) { delete t.size; continue; }
     Object.assign(t, { cells: n.cells, access: n.access, wall: n.wall, danger: n.danger, rev: (t.rev || 0) + 1 });
     const turns = getRots(t).length;
-    state.instances.forEach(i => { if (i.typeId === t.id && i.r >= turns) i.r = 0; });
+    state.instances.forEach(i => { if (i.typeId === t.id && i.r >= turns) putAt(i, i.x, i.y, 0); });
   }
 }
 

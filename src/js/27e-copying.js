@@ -35,7 +35,7 @@ function copySearch(items) {
     for (const kind of ['access', 'danger']) for (const c of cellsOf(it, kind)) taken.add(key(c));
   }
   const rooms = items.map(it => roomOf(it, solid));
-  return { items, rooms, body, taken, shapes: items.map(it => cellsOf({ ...it, x: 0, y: 0, placed: true })) };
+  return { items, rooms, body, taken, shapes: items.map(it => cellsOf(putAt({ ...it, placed: true }, 0, 0, it.r))) };
 }
 // Would another set of them go there, moved by dx,dy? Their kinds must be in the project.
 // `any`: it need only be clear of other things and exclusion zones, and in the same room
@@ -50,7 +50,7 @@ function copiesFit(q, dx, dy, any) {
       if (!inWall && (q.taken.has(k) || (!any && cells[k] !== 1))) return false;
     }
   }
-  const news = items.map(i => ({ ...i, id: uid(), x: i.x + dx, y: i.y + dy, placed: true })), was = state.instances;
+  const news = items.map(i => putAt({ ...i, id: uid(), placed: true }, i.x + dx, i.y + dy, i.r)), was = state.instances;
   state.instances = was.concat(news);
   try {
     if (!any && news.length === 1) { news[0].placed = false; const can = canPlace(news[0].id, news[0].x, news[0].y, news[0].r); news[0].placed = true; if (!can) return false; }
@@ -83,7 +83,7 @@ function firstFit(q, tries) {
 function freeNear(items, by) {
   const q = copySearch(items), b = roundOf(items), far = Math.max(b.x1 - b.x0, b.y1 - b.y0) + 2, tries = [];
   // the room is the one asked for, wherever the copied things were
-  const there = items.map(i => roomOf({ ...i, x: i.x + by[0], y: i.y + by[1] }, new Set()));
+  const there = items.map(i => roomOf(putAt({ ...i }, i.x + by[0], i.y + by[1], i.r), new Set()));
   q.rooms = there;
   for (let dy = -far; dy <= far; dy++) for (let dx = -far; dx <= far; dx++) tries.push([by[0] + dx, by[1] + dy]);
   const off = ([x, y]) => (x - by[0]) ** 2 + (y - by[1]) ** 2;
@@ -137,7 +137,7 @@ function pasteCopied(at) {
     const t = kindHere(type);
     t.qty++;
     if (it.group && !groups.has(it.group)) groups.set(it.group, uid());
-    return { ...clone(it), id: uid(), typeId: t.id, x: from[k].x, y: from[k].y, r: from[k].r, placed: true, pinned: false, group: it.group ? groups.get(it.group) : null, label: it.label ? it.label + ' copy' : '' };
+    return putAt({ ...clone(it), id: uid(), typeId: t.id, placed: true, pinned: false, group: it.group ? groups.get(it.group) : null, label: it.label ? it.label + ' copy' : '' }, from[k].x, from[k].y, from[k].r);
   });
   let by = null, full = false, poor = false;
   if (at) {
@@ -149,18 +149,15 @@ function pasteCopied(at) {
     full = !by; poor = !!by?.[2];
     by = by || keepOnDrawing(news.map(it => ({ it })), 1, 1);
   }
-  news.forEach(i => { i.x += by[0]; i.y += by[1]; });
+  news.forEach(i => putAt(i, i.x + by[0], i.y + by[1], i.r));
   state.instances.push(...news);
   selection = new Set(news.map(i => i.id));
   ui.selected = news[news.length - 1].id;
   if (at && news.length === 1) {   // a door turns to the wall it is put on
     const s = snapDraft(news[0].id, news[0].x, news[0].y, news[0].r);
-    Object.assign(news[0], onDrawing(news[0], s.x, s.y, s.r), { r: s.r });
+    const to = onDrawing(news[0], s.x, s.y, s.r);
+    putAt(news[0], to.x, to.y, s.r);
   }
-  news.forEach((n, k) => {   // as far off its squares as the one copied, unless it was turned since
-    const { it, type } = clip.items[k], m = trueAt(it, type), cs = state.grid.cellSize;
-    if (m && n.r === it.r) setTrueAt(n, m.x + (n.x - it.x) * cs, m.y + (n.y - it.y) * cs); else delete n.m;
-  });
   clip.last = news.map(({ x, y, r }) => ({ x, y, r }));
   refreshAll();
   if (full || poor) toast(full ? NO_ROOM : POOR_ROOM);

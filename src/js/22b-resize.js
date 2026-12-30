@@ -38,9 +38,9 @@ function setItemSize(it, across, down, x, y, { all = false, real = null } = {}) 
   Object.assign(t, shape, { size, rev: (t.rev || 0) + 1 });
   const turns = getRots(t).length;
   for (const i of state.instances) if (i.typeId === t.id) {
-    if (i === it) { i.x = x; i.y = y; }
-    i.r %= turns;   // a square looks the same turned
-    if (i.placed && fitsDrawing(i, i.r)) Object.assign(i, onDrawing(i, i.x, i.y, i.r));
+    const r = i.r % turns, to = i === it ? { x, y } : { x: i.x, y: i.y };   // a square looks the same turned
+    const at = i.placed && fitsDrawing(i, r) ? onDrawing(i, to.x, to.y, r) : to;
+    putAt(i, at.x, at.y, r);
   }
 }
 
