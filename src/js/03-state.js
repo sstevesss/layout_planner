@@ -37,7 +37,8 @@ function getRots(t) {
   let r = rotCache.get(key);
   if (!r) {
     r = core.buildRots(t.cells, t.access, t.rotate !== false, t.wall || [], t.danger || [], roomCells(t.cells, c, state.grid.cellSize));
-    r.forEach(ro => {
+    r.forEach((ro, n) => {
+      ro.turn = n;
       ro.set = new Set(ro.cells.map(([x, y]) => x + ',' + y));
       // Outlines of the danger zone (drawn dashed red) and of the space to keep clear
       ro.dangerEdges = edgesOf(ro.danger);

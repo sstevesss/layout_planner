@@ -534,10 +534,10 @@ Going into a building or a bay changes what is on the screen, **never what is tr
   - [x] e0. A guard first: a project says which version it needs, and an older one says "Made with a newer version" and writes nothing
   - [x] e1. Things carry a true position beside their squares, saved but not used. The squares are always saved too
   - [x] e2. Every change of place goes through one function, `putAt()`
-  - [ ] e3. Drawn and picked at true size
-  - [ ] e4. Checks and gaps from true sizes, run beside the old ones first
+  - [x] e3. Drawn and picked at true size. Zones start at the true body and keep their depth
+  - [x] e4. Checks and gaps go by true boxes, across walls too. `checkLayout(map, true)` is the whole-square answer, which the search uses until e6
   - [ ] e5. Free placing: the grid becomes a guide. An untouched copy of the project is kept first. `mapKey` must tell true places apart; write `needs` and raise `UNDERSTANDS`
-  - [ ] e6. The search for better layouts stays on squares
+  - [ ] e6. The search for better layouts stays on squares. "Near" rules, walking figures and "too narrow" still go by squares
   - [ ] e7. Walls as lines: drag one, type its length, joins hold. A wall with a doorway moves as one. Try it on real saved projects first
 - [ ] f. Traffic, sharing and small screens in the new frame. Better layouts, jobs and walking figures to one side. Then the old screen goes
 

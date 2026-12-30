@@ -87,7 +87,7 @@ function carryTo(e) {
   const to = onDrawing(instById(p.id), s.x, s.y, s.r);
   if (p.hasPos && to.x === p.x && to.y === p.y && s.r === p.r) return;
   Object.assign(p, to, { r: s.r, hasPos: true, cell: c });
-  p.ok = canPlace(p.id, p.x, p.y, p.r);
+  p.ok = fitsHere(p.id, p.x, p.y, p.r);
   placingCursor(p);
   render();
   carryHint(p);

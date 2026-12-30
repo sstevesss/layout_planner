@@ -359,14 +359,15 @@ function CORE() {
     ctx.clearOcc();
     for (let i = 0; i < ctx.n; i++) {
       if (!ctx.PL[i]) continue;
-      if (ctx.fits(i, ctx.X[i], ctx.Y[i], ctx.R[i])) ctx.stamp(i, i);
+      // asStands: the planner found nothing wrong by true sizes, so nothing is left out for sharing a square (never set for a search)
+      if (ctx.P.asStands || ctx.fits(i, ctx.X[i], ctx.Y[i], ctx.R[i])) ctx.stamp(i, i);
       else { ctx.PL[i] = 0; bad.push(i); }
     }
     let changed = true;
     while (changed) {
       changed = false;
       for (let i = 0; i < ctx.n; i++) {
-        if (ctx.PL[i] && !ctx.hasAccess(i)) { ctx.PL[i] = 0; ctx.stamp(i, -1); bad.push(i); changed = true; }
+        if (ctx.PL[i] && !(ctx.P.asStands && ctx.rotOf(i).explicit) && !ctx.hasAccess(i)) { ctx.PL[i] = 0; ctx.stamp(i, -1); bad.push(i); changed = true; }
       }
     }
     return bad;

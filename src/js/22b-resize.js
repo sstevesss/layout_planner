@@ -20,14 +20,16 @@ const turned = it => it.r % 2 === 1;
 const canResize = it => !!it && it.placed && !typeOf(it).fill && !typeOf(it).cells.some(c => c[0] < 0 || c[1] < 0);
 const SIZE_END = / [\d.,]+ × [\d.,]+ m( \d+)?$/;
 
+// The size in metres of the thing itself once it is w × h squares: a side that was not pulled keeps the exact length it had
+function pulledSize(it, w, h) {
+  const t = typeOf(it), cs = state.grid.cellSize, was = getRots(t)[it.r], old = turned(it) ? [was.h, was.w] : [was.w, was.h], had = realSize(t);
+  return { w: w === old[0] && had ? had.w : w * cs, d: h === old[1] && had ? had.d : h * cs };
+}
 // Make this one (or all of its kind) across × down squares, as seen on the floor, with its corner at x, y.
 // real: the exact metres { w, d } of the thing itself, when someone typed them
 function setItemSize(it, across, down, x, y, { all = false, real = null } = {}) {
   let t = typeOf(it);
-  const cs = state.grid.cellSize, [w, h] = turned(it) ? [down, across] : [across, down], was = getRots(t)[it.r], old = turned(it) ? [was.h, was.w] : [was.w, was.h];
-  const had = realSize(t), shape = stretched(t, w, h);
-  // a side that was not pulled keeps the exact length it had
-  const size = real || { w: w === old[0] && had ? had.w : w * cs, d: h === old[1] && had ? had.d : h * cs };
+  const [w, h] = turned(it) ? [down, across] : [across, down], shape = stretched(t, w, h), size = real || pulledSize(it, w, h);
   if (!all && state.instances.filter(i => i.typeId === t.id).length > 1) {
     const name = `${t.name.replace(SIZE_END, '')} ${sizeText(size.w, size.d)}`, look = q => JSON.stringify([q.cells, q.access, q.wall || [], q.danger || [], q.clear || null, q.placement]);
     const same = state.types.find(q => q !== t && q.name === name && look(q) === look({ ...t, ...shape }));
@@ -53,22 +55,23 @@ function handleItem() {
 // The handles sit just outside, so that even a small thing can still be taken hold of and moved. A thing only a few
 // pixels across gets none (they come back on zooming in; its size can be typed), and none is drawn over another thing
 function handlesOf(it) {
-  const px = ui.px, ro = getRots(typeOf(it))[it.r], out = 6, x0 = it.x * px - out, y0 = it.y * px - out, x1 = (it.x + ro.w) * px + out, y1 = (it.y + ro.h) * px + out, list = [];
+  const px = ui.px, [a, b, c, d] = roundOfItem(it), out = 6, x0 = a * px - out, y0 = b * px - out, x1 = c * px + out, y1 = d * px + out, list = [];
   const inWall = typeOf(it).placement === 'wall', along = turned(it) ? 'y' : 'x';
-  if (Math.max(ro.w, ro.h) * px < 24) return list;
+  if (Math.max(c - a, d - b) * px < 24) return list;
   for (const [hx, hy] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [1, 0], [0, 1], [-1, 0]]) {
     if (inWall && (along === 'x' ? hy : hx)) continue;   // as deep as its wall
     if (!inWall && !hx && x1 - x0 < 48 || !inWall && !hy && y1 - y0 < 48) continue;   // no room beside the corners
     const h = { hx, hy, x: hx < 0 ? x0 : hx ? x1 : (x0 + x1) / 2, y: hy < 0 ? y0 : hy ? y1 : (y0 + y1) / 2 };
-    const under = instanceAt({ x: Math.floor(h.x / px), y: Math.floor(h.y / px) });
+    const under = bodyAt({ x: h.x / px, y: h.y / px });
     if (!under || under === it.id) list.push(h);
   }
   return list;
 }
 function handleAt(e) {
   const it = handleItem();
-  if (!it || instanceAt(cellAt(e))) return null;   // over a thing's body it is always a move
-  const f = cellAtF(e), x = f.x * ui.px, y = f.y * ui.px, reach = e.pointerType === 'touch' ? 16 : 8;
+  const f = cellAtF(e), id = it && instanceAt(cellAt(e));
+  if (!it || bodyAt(f) || (id && id !== it.id)) return null;   // over a thing's body, or beside another that is nearer, it is always a move
+  const x = f.x * ui.px, y = f.y * ui.px, reach = e.pointerType === 'touch' ? 16 : 8;
   let best = null;
   for (const h of handlesOf(it)) { const d = Math.max(Math.abs(h.x - x), Math.abs(h.y - y)); if (d <= reach && (!best || d < best.d)) best = { ...h, d }; }
   return best && { it, hx: best.hx, hy: best.hy };
@@ -102,7 +105,7 @@ function resizeEnd() {
   if (!it || (a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h)) return render();
   pushUndo();
   setItemSize(it, b.w, b.h, b.x, b.y);
-  if (state.settings.strictDrops && !canPlace(it.id, it.x, it.y, it.r)) {
+  if (state.settings.strictDrops && !fitsHere(it.id, it.x, it.y, it.r)) {
     undo(); redoStack.pop();
     return toast('That size doesn’t fit there, and View is set to only allow drops that fit');
   }
@@ -115,18 +118,18 @@ function drawPulled() {
   const z = ui.resize, it = z && instById(z.id), t = it && typeOf(it), b = z && z.box;
   if (t) {
     const [w, h] = turned(it) ? [b.h, b.w] : [b.w, b.h];
-    const like = { ...t, ...stretched(t, w, h), id: t.id + '~', rev: [t.rev || 0, w, h].join('x') }, rots = getRots(like), ro = rots[it.r % rots.length];
-    drawRoom(ro, b.x, b.y);
-    if (ro.danger.length) drawDanger(ro, b.x, b.y);
-    drawZone(ro, b.x, b.y, '#2e5eaa');
+    const like = { ...t, ...stretched(t, w, h), size: pulledSize(it, w, h), id: t.id + '~', rev: [t.rev || 0, w, h].join('x') }, rots = getRots(like), ro = rots[it.r % rots.length];
+    drawRoom(like, ro, b.x, b.y);
+    if (ro.danger.length) drawDanger(like, ro, b.x, b.y);
+    drawZone(like, ro, b.x, b.y, '#2e5eaa');
     drawShape(like, ro, b.x, b.y, { ...drawnName(it, true), alpha: 0.85, lw: 2 });
   }
 }
 // the handles, or the size in metres while one is pulled
 function drawHandles() {
-  const z = ui.resize, cs = state.grid.cellSize;
+  const z = ui.resize, it = z && instById(z.id);
   g.save(); g.setLineDash([]);
-  if (z) sizeLabel(sizeText(z.box.w * cs, z.box.h * cs), z.box.x * ui.px, z.box.y * ui.px - 25, true);
+  if (it) { const flip = turned(it), s = flip ? pulledSize(it, z.box.h, z.box.w) : pulledSize(it, z.box.w, z.box.h); sizeLabel(flip ? sizeText(s.d, s.w) : sizeText(s.w, s.d), z.box.x * ui.px, z.box.y * ui.px - 25, true); }
   else if (!pulling()) {
     const it = handleItem();
     if (it) for (const h of handlesOf(it)) {

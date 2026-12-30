@@ -131,7 +131,7 @@ const dragged = d => [d.id, ...(selection.has(d.id) ? [...selection] : []).filte
 // Would all of it fit there? Things moved together are not in each other's way
 function dragFits(d, x, y) {
   const its = dragged(d);
-  if (its.length < 2) return canPlace(d.id, x, y, d.r);
+  if (its.length < 2) return fitsHere(d.id, x, y, d.r);
   const was = its.map(whereIs), dx = x - its[0].x, dy = y - its[0].y;
   its.forEach((i, k) => putAt(i, i.x + dx, i.y + dy, k ? i.r : d.r));
   try { const bad = new Set(errorsOf(checkLayout()).flatMap(i => i.ids)); return !its.some(i => bad.has(i.id)); }
@@ -531,7 +531,7 @@ function nudge(dx, dy) {
   const on = its.filter(i => i.placed);
   [dx, dy] = keepOnDrawing(on.map(it => ({ it })), dx, dy);
   if (!on.length || (!dx && !dy)) return true;   // at the edge it simply stops
-  if (state.settings.strictDrops && on.some(i => !canPlace(i.id, i.x + dx, i.y + dy, i.r))) {
+  if (state.settings.strictDrops && on.some(i => !fitsHere(i.id, i.x + dx, i.y + dy, i.r))) {
     toast('That doesn’t fit there, and View is set to only allow drops that fit');
     return true;
   }

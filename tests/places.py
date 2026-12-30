@@ -409,6 +409,7 @@ def places_bay_is_only_a_view(t):
     t.same(p.evaluate(SEEN, {"kind": "area", "id": "b1"}), [True, True], "the bay is in the middle and fills the view")
     put("Bench", 6.5, 8.5)
     t.same([i[0] for i in p.evaluate(SAID)], ["danger"], "a bench in the bay, in reach of the machine outside it, is pointed out")
+    settle(p)   # the note follows a moment later
     t.ok("1 to look at here" in p.inner_text("#bayNote"), "and the bay says so")
     t.ok(not p.evaluate("()=>{const i=state.instances.find(i=>i.typeId==='Bench');return canPlace(i.id,i.x,i.y,i.r)}"), "nothing is put there by itself")
     p.evaluate("()=>{state.instances.find(i=>i.typeId==='Bench').x+=4;refreshAll();}")

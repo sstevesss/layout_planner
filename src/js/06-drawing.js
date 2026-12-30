@@ -191,44 +191,45 @@ function itemsFor(map, interactive) {
     if (map) { p = map[it.id]; if (!p) continue; }
     else if (!it.placed) continue;
     if (moving.has(it.id)) continue;
-    out.push({ it, t, ro: rots[Math.min(p.r, rots.length - 1)], x: p.x, y: p.y });
+    out.push({ it, t, ro: rots[Math.min(p.r, rots.length - 1)], x: p.x, y: p.y, m: p.m, off: offSquares(it, t, p) });
   }
   return out;
 }
+// at its true size: x, y is the corner of its squares, plus how far it stands off them
 function drawShape(t, ro, x, y, o = {}) {
-  const px = PX, mp = markPx(px);
+  const px = PX, mp = markPx(px), sh = trueShape(t, ro), [x0, y0, x1, y1] = sh.box, w = x1 - x0, h = y1 - y0;
   const marked = t.libraryKey === 'goodsin' || t.libraryKey === 'goodsout';   // marked on the floor, not a thing standing there
   g.globalAlpha = o.alpha ?? (marked ? 0.5 : 1);
   g.fillStyle = t.color;
-  fillBoxes(g, boxesOf(ro.cells), px, x, y);
+  fillBoxes(g, sh.boxes, px, x, y);
   g.globalAlpha = 1;
   g.strokeStyle = o.stroke || shade(t.color, -60);
   g.lineWidth = o.lw || 1.5;
   g.lineCap = 'butt';
   if (o.dash || marked) g.setLineDash(o.dash || [Math.max(4, mp * 0.6), Math.max(3, mp * 0.35)]);
   g.beginPath();
-  linesTo(g, markLines(outlineOf(ro)), px, x, y);
+  linesTo(g, hug(sh, ro, markLines(outlineOf(ro))), px, x, y);
   g.stroke();
   g.setLineDash([]);
   if (t.libraryKey === 'stairs') {   // treads across the way you walk
-    const long = ro.h >= ro.w, n = Math.max(2, Math.round((long ? ro.h : ro.w) * px / 7));
+    const long = h >= w, n = Math.max(2, Math.round((long ? h : w) * px / 7));
     g.lineWidth = 1; g.beginPath();
     for (let k = 1; k < n; k++) {
-      if (long) { const Y = (y + ro.h * k / n) * px; g.moveTo(x * px, Y); g.lineTo((x + ro.w) * px, Y); }
-      else { const X = (x + ro.w * k / n) * px; g.moveTo(X, y * px); g.lineTo(X, (y + ro.h) * px); }
+      if (long) { const Y = (y + y0 + h * k / n) * px; g.moveTo((x + x0) * px, Y); g.lineTo((x + x1) * px, Y); }
+      else { const X = (x + x0 + w * k / n) * px; g.moveTo(X, (y + y0) * px); g.lineTo(X, (y + y1) * px); }
     }
     g.stroke();
   }
   if (ro.wallEdges.length) {
     g.strokeStyle = '#111827'; g.lineWidth = Math.max(3, mp * 0.3);
     g.beginPath();
-    linesTo(g, markLines(ro.wallEdges), px, x, y);
+    linesTo(g, hug(sh, ro, markLines(ro.wallEdges)), px, x, y);
     g.stroke();
   }
   if (o.label !== false) {
     const fs = Math.max(9, Math.min(13, mp * 0.75));
     g.font = `600 ${fs}px Segoe UI, Arial, sans-serif`;
-    const wpx = ro.w * px - 4, hpx = ro.h * px;
+    const wpx = w * px - 4, hpx = h * px;
     // a numbered name keeps its number however little room there is
     const base = o.name || t.name, num = o.num || '';
     let label = base + num;
@@ -241,7 +242,7 @@ function drawShape(t, ro, x, y, o = {}) {
     if (num && g.measureText(label).width > room) label = num.trim();
     if (fs <= (vertical ? wpx : hpx) + 2 && label.length) {
       g.fillStyle = textOn(t.color); g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.save(); g.translate((x + ro.w / 2) * px, (y + ro.h / 2) * px);
+      g.save(); g.translate((x + (x0 + x1) / 2) * px, (y + (y0 + y1) / 2) * px);
       if (vertical) g.rotate(-Math.PI / 2);
       g.fillText(label, 0, 1); g.restore();
     }
@@ -252,36 +253,38 @@ function onFloor(list, x, y) {
   const { cols, rows } = state.grid, on = ([a, b]) => x + a >= 0 && y + b >= 0 && x + a < cols && y + b < rows;
   return list.every(on) ? list : list.filter(on);
 }
-function drawZone(ro, x, y, color) {
-  const px = PX;
+// What lies round a thing. x, y is the corner of its squares; `off` how far it stands off them. The squares are cut off by walls
+// and the edge of the drawing as ever, then drawn up to the body (hug, in 02c-true-size.js)
+function drawZone(t, ro, x, y, color, off = NOT_OFF) {
+  const px = PX, sh = trueShape(t, ro);
   g.fillStyle = color; g.globalAlpha = 0.22;
-  fillBoxes(g, boxesOf(onFloor(ro.access, x, y), markN()), px, x, y, 1);
+  fillBoxes(g, hug(sh, ro, boxesOf(onFloor(ro.access, x, y), markN())), px, x + off[0], y + off[1], 1);
   g.globalAlpha = 1;
   if (ro.stand) {
-    const [sx, sy] = ro.stand[0];
-    g.beginPath(); g.arc((x + sx + 0.5) * px, (y + sy + 0.5) * px, Math.max(2, markPx(px) * 0.22), 0, Math.PI * 2);
+    const [sx, sy] = ro.stand[0], [[a, b, c, d]] = hug(sh, ro, [[sx, sy, sx + 1, sy + 1]]);
+    g.beginPath(); g.arc((x + off[0] + (a + c) / 2) * px, (y + off[1] + (b + d) / 2) * px, Math.max(2, markPx(px) * 0.22), 0, Math.PI * 2);
     g.fillStyle = color; g.fill();
   }
 }
 // Danger zone: dense red hatch with a dashed red outline (cells off the canvas are skipped)
-function drawDanger(ro, x, y) {
-  const px = PX, mp = markPx(px), zone = core.clipReach(ro, x, y, wallStops()), edges = zone === ro.danger ? ro.dangerEdges : edgesOf(zone);
+function drawDanger(t, ro, x, y, off = NOT_OFF) {
+  const px = PX, sh = trueShape(t, ro), mp = markPx(px), zone = core.clipReach(ro, x, y, wallStops()), edges = zone === ro.danger ? ro.dangerEdges : edgesOf(zone);
   g.fillStyle = patternFor(g, 'danger');
-  fillBoxes(g, boxesOf(onFloor(zone, x, y)), px, x, y);
+  fillBoxes(g, hug(sh, ro, boxesOf(onFloor(zone, x, y))), px, x + off[0], y + off[1]);
   g.strokeStyle = '#dc2626'; g.lineWidth = Math.max(1.2, mp / 10); g.setLineDash([Math.max(3, mp / 3), Math.max(2, mp / 5)]);
   g.beginPath();
-  linesTo(g, markLines(edges), px, x, y);
+  linesTo(g, hug(sh, ro, markLines(edges)), px, x + off[0], y + off[1]);
   g.stroke(); g.setLineDash([]);
 }
 // Space to keep clear: a light fill and a thin dashed blue-grey line. The floor is white in both looks.
 const ROOM_LINE = '#4d6d8f', ROOM_FILL = 'rgba(95,128,166,.13)';
-function drawRoom(ro, x, y) {
+function drawRoom(t, ro, x, y, off = NOT_OFF) {
   if (!ro.room.length) return;
-  const px = PX, mp = markPx(px);
+  const px = PX, sh = trueShape(t, ro), mp = markPx(px);
   g.fillStyle = ROOM_FILL;
-  fillBoxes(g, boxesOf(onFloor(ro.room, x, y)), px, x, y);
+  fillBoxes(g, hugRoom(sh, ro, boxesOf(onFloor(ro.room, x, y))), px, x + off[0], y + off[1]);
   g.beginPath();
-  linesTo(g, markLines(ro.roomEdges), px, x, y);
+  linesTo(g, hugRoom(sh, ro, markLines(ro.roomEdges)), px, x + off[0], y + off[1]);
   // a pale line under the dashes keeps it visible where it runs over a wall
   g.lineWidth = Math.max(2.5, mp / 7); g.strokeStyle = 'rgba(255,255,255,.75)'; g.stroke();
   g.lineWidth = Math.max(1.2, mp / 14); g.strokeStyle = ROOM_LINE; g.setLineDash([Math.max(4, mp / 3), Math.max(3, mp / 4)]); g.stroke();
@@ -436,18 +439,18 @@ function drawObjects(G, px, o) {
     }
     const items = o.items;
     // on screen for what is selected, or everything with the View switch; on the sheet always
-    for (const it of items) if (o.room || !o.interactive || it.it.id === ui.selected || selection.has(it.it.id)) drawRoom(it.ro, it.x, it.y);
-    for (const it of items) if (it.ro.danger.length && (o.danger !== false || it.it.id === ui.selected || selection.has(it.it.id))) drawDanger(it.ro, it.x, it.y);
+    for (const it of items) if (o.room || !o.interactive || it.it.id === ui.selected || selection.has(it.it.id)) drawRoom(it.t, it.ro, it.x, it.y, it.off);
+    for (const it of items) if (it.ro.danger.length && (o.danger !== false || it.it.id === ui.selected || selection.has(it.it.id))) drawDanger(it.t, it.ro, it.x, it.y, it.off);
     if (o.danger !== false) drawReach();
     if (o.traffic && (o.interactive || o.danger !== false) && (!o.interactive || ui.showSigns)) drawAreasAcross(o.traffic === 'faint');
-    if (o.access) for (const it of items) drawZone(it.ro, it.x, it.y, it.t.color);
+    if (o.access) for (const it of items) drawZone(it.t, it.ro, it.x, it.y, it.t.color, it.off);
     for (const it of items) {
       const words = drawnName(it.it, o.interactive);
       const sel = o.interactive && it.it.id === ui.selected, hov = o.interactive && it.it.id === ui.hoverId && ui.mode === 'arrange' && !ui.preview;
-      if (sel && !o.access) drawZone(it.ro, it.x, it.y, it.t.color);
-      drawShape(it.t, it.ro, it.x, it.y, { ...words, stroke: sel ? '#111827' : hov ? '#374151' : null, lw: sel ? 3 : hov ? 2.2 : 1.5 });
+      if (sel && !o.access) drawZone(it.t, it.ro, it.x, it.y, it.t.color, it.off);
+      drawShape(it.t, it.ro, it.x + it.off[0], it.y + it.off[1], { ...words, stroke: sel ? '#111827' : hov ? '#374151' : null, lw: sel ? 3 : hov ? 2.2 : 1.5 });
       if (it.t.libraryKey === 'servicebay') drawWayIn(it, px);
-      if (it.it.pinned && o.interactive) drawPin((it.x + it.ro.cells[0][0]) * px, (it.y + it.ro.cells[0][1]) * px, Math.max(11, Math.min(18, mp)));
+      if (it.it.pinned && o.interactive) drawPin(...pinSpot(it).map(v => v * px), Math.max(11, Math.min(18, mp)));
     }
     if (o.zones) drawZoneLabels(items);
     const follow = o.interactive && followedJob();
@@ -458,14 +461,19 @@ function drawObjects(G, px, o) {
     if (o.interactive) drawOverlays();
   } finally { g = sg; PX = sp; }
 }
+// the pin goes in the corner of the first square of the body
+function pinSpot({ t, ro, x, y, off }) {
+  const [a, b] = ro.cells[0], [[p, q]] = hug(trueShape(t, ro), ro, [[a, b, a + 1, b + 1]]);
+  return [x + off[0] + p, y + off[1] + q];
+}
 // an arrow in at the end of a bay that is driven into
 function drawWayIn(it, px) {
-  const { ro } = it, front = (ro.room || []).filter(([x, y]) => x < 0 || y < 0 || x >= ro.w || y >= ro.h);
+  const { ro } = it, [x0, y0, x1, y1] = bodyRound(it), front = (ro.room || []).filter(([x, y]) => x < 0 || y < 0 || x >= ro.w || y >= ro.h);
   const mp = markPx(px), gap = 0.3 * mp / px;
   if (!front.length || mp < 3) return;
   const mx = front.reduce((s, c) => s + c[0] + 0.5, 0) / front.length - ro.w / 2, my = front.reduce((s, c) => s + c[1] + 0.5, 0) / front.length - ro.h / 2;
-  const flat = ro.w > ro.h, sgn = (flat ? mx : my) < 0 ? -1 : 1, long = (flat ? ro.w : ro.h) / 2, len = Math.min(long * 0.5, 2 / state.grid.cellSize);
-  const at = d => flat ? [(it.x + ro.w / 2 + sgn * d) * px, (it.y + ro.h / 2) * px] : [(it.x + ro.w / 2) * px, (it.y + ro.h / 2 + sgn * d) * px];
+  const flat = ro.w > ro.h, sgn = (flat ? mx : my) < 0 ? -1 : 1, long = (flat ? x1 - x0 : y1 - y0) / 2, len = Math.min(long * 0.5, 2 / state.grid.cellSize);
+  const at = d => flat ? [((x0 + x1) / 2 + sgn * d) * px, (y0 + y1) / 2 * px] : [(x0 + x1) / 2 * px, ((y0 + y1) / 2 + sgn * d) * px];
   const [ax, ay] = at(long - gap), [bx, by] = at(long - gap - len), ang = Math.atan2(by - ay, bx - ax), head = Math.max(5, len * px * 0.45);
   g.save();
   g.strokeStyle = '#111827'; g.lineWidth = Math.max(1.5, mp * 0.18); g.lineCap = 'round';
@@ -476,7 +484,7 @@ function drawWayIn(it, px) {
 }
 function drawOpenings(G, px, o) {
   const live = Object.fromEntries(
-    (o.items || []).map(item => [item.it.id, { x: item.x, y: item.y, r: Math.max(0, getRots(item.t).indexOf(item.ro)) }]),
+    (o.items || []).map(item => [item.it.id, { x: item.x + item.off[0], y: item.y + item.off[1], r: Math.max(0, getRots(item.t).indexOf(item.ro)) }]),
   );
   G.save();
   for (const it of state.instances) {
@@ -488,13 +496,14 @@ function drawOpenings(G, px, o) {
       G.fillStyle = t.passage ? '#dbeafe' : '#bae6fd';
       G.strokeStyle = t.passage ? '#0369a1' : '#475569';
       G.lineWidth = Math.max(1, markPx(px) * 0.08);
-      fillBoxes(G, boxesOf(ro.cells, markN()), px, p.x, p.y);
-      for (const [a, b, c, d] of boxesOf(ro.cells, markN())) G.strokeRect((p.x + a) * px + 1, (p.y + b) * px + 1, (c - a) * px - 2, (d - b) * px - 2);
+      const sh = trueShape(t, ro), boxes = hug(sh, ro, boxesOf(ro.cells, markN())), [x0, y0, x1, y1] = sh.box;
+      fillBoxes(G, boxes, px, p.x, p.y);
+      for (const [a, b, c, d] of boxes) G.strokeRect((p.x + a) * px + 1, (p.y + b) * px + 1, (c - a) * px - 2, (d - b) * px - 2);
       // a window gets a line of glass along it
       if (t.libraryKey === 'window') {
         G.beginPath();
-        if (ro.w >= ro.h) { G.moveTo(p.x * px, (p.y + ro.h / 2) * px); G.lineTo((p.x + ro.w) * px, (p.y + ro.h / 2) * px); }
-        else { G.moveTo((p.x + ro.w / 2) * px, p.y * px); G.lineTo((p.x + ro.w / 2) * px, (p.y + ro.h) * px); }
+        if (ro.w >= ro.h) { G.moveTo((p.x + x0) * px, (p.y + ro.h / 2) * px); G.lineTo((p.x + x1) * px, (p.y + ro.h / 2) * px); }
+        else { G.moveTo((p.x + ro.w / 2) * px, (p.y + y0) * px); G.lineTo((p.x + ro.w / 2) * px, (p.y + y1) * px); }
         G.stroke();
       }
     }
@@ -504,7 +513,7 @@ function drawOpenings(G, px, o) {
 function drawScene(G, px, o = {}) {
   drawObjects(G, px, o);
   drawOpenings(G, px, o);
-  const map = o.items ? Object.fromEntries(o.items.map(x => [x.it.id, { x: x.x, y: x.y, r: Math.max(0, getRots(x.t).indexOf(x.ro)) }])) : null;
+  const map = o.items ? Object.fromEntries(o.items.map(x => [x.it.id, { x: x.x, y: x.y, r: Math.max(0, getRots(x.t).indexOf(x.ro)), ...(x.m ? { m: x.m } : {}) }])) : null;
   drawConflicts(G, px, map);
 }
 
@@ -526,19 +535,19 @@ function drawOverlays() {
   if (gh && gh === ui.drag) {
     // where each will land, then the things themselves, right under the pointer
     const its = dragged(gh), was = its[0], stroke = gh.ok ? '#15803d' : '#dc2626';
-    const list = its.map(i => { const t = typeOf(i); return { i, t, ro: getRots(t)[i === was ? gh.r : i.r], x: i.x - was.x, y: i.y - was.y }; });
-    for (const { i, t, ro, x, y } of list) {
-      drawRoom(ro, gh.x + x, gh.y + y);
-      if (ro.danger.length) drawDanger(ro, gh.x + x, gh.y + y);
-      drawZone(ro, gh.x + x, gh.y + y, gh.ok ? '#16a34a' : '#dc2626');
-      drawShape(t, ro, gh.x + x, gh.y + y, { label: false, alpha: 0.2, stroke, lw: 2, dash: [5, 3] });
+    const list = its.map(i => { const t = typeOf(i); const r = i === was ? gh.r : i.r; return { i, t, ro: getRots(t)[r], x: i.x - was.x, y: i.y - was.y, off: r === i.r ? offSquares(i, t) : NOT_OFF }; });
+    for (const { t, ro, x, y, off } of list) {
+      drawRoom(t, ro, gh.x + x, gh.y + y, off);
+      if (ro.danger.length) drawDanger(t, ro, gh.x + x, gh.y + y, off);
+      drawZone(t, ro, gh.x + x, gh.y + y, gh.ok ? '#16a34a' : '#dc2626', off);
+      drawShape(t, ro, gh.x + x + off[0], gh.y + y + off[1], { label: false, alpha: 0.2, stroke, lw: 2, dash: [5, 3] });
     }
-    for (const { i, t, ro, x, y } of list) drawShape(t, ro, gh.atX + x, gh.atY + y, { ...drawnName(i, true), alpha: 0.85, lw: 2 });
+    for (const { i, t, ro, x, y, off } of list) drawShape(t, ro, gh.atX + x + off[0], gh.atY + y + off[1], { ...drawnName(i, true), alpha: 0.85, lw: 2 });
   } else if (gh) {
     const it = instById(gh.id), t = typeById(it.typeId), ro = getRots(t)[gh.r];
-    drawRoom(ro, gh.x, gh.y);
-    if (ro.danger.length) drawDanger(ro, gh.x, gh.y);
-    drawZone(ro, gh.x, gh.y, gh.ok ? '#16a34a' : '#dc2626');
+    drawRoom(t, ro, gh.x, gh.y);
+    if (ro.danger.length) drawDanger(t, ro, gh.x, gh.y);
+    drawZone(t, ro, gh.x, gh.y, gh.ok ? '#16a34a' : '#dc2626');
     drawShape(t, ro, gh.x, gh.y, { ...drawnName(it, true), alpha: 0.65, stroke: gh.ok ? '#15803d' : '#dc2626', lw: 2.5, dash: [5, 3] });
   }
   if (ui.rect) {
@@ -602,14 +611,13 @@ function renderGuides() {
     g.font = '12px Arial';
     g.textAlign = 'left';
     g.textBaseline = 'bottom';
-    const x = it.x * ui.px;
+    const [x0, y0, x1, y1] = roundOfItem(it), x = x0 * ui.px;
     const clear = handleItem() ? 9 : 0;   // of the handles
-    sizeLabel(floorSize(typeOf(it), it, ro), x, it.y * ui.px - 25 - clear, true);
+    sizeLabel(floorSize(typeOf(it), it, ro), x, y0 * ui.px - 25 - clear, true);
     if (typeOf(it).access.length || (ro.room || []).length) {
-      const a = ro.cells.concat(ro.access, ro.room || []),
-        xs = a.map(c => c[0]),
-        ys = a.map(c => c[1]);
-      sizeLabel(`${fmtM((Math.max(...xs) - Math.min(...xs) + 1) * cs)} × ${fmtM((Math.max(...ys) - Math.min(...ys) + 1) * cs)} m with ${(ro.room || []).length ? 'the space it needs' : (typeOf(it).clearancePurpose ? purposeWord(typeOf(it)) : 'access')}`, x, (it.y + ro.h) * ui.px + 6 + clear);
+      const sh = trueShape(typeOf(it), ro), a = [sh.box, ...hug(sh, ro, boxesOf(ro.access)), ...hugRoom(sh, ro, boxesOf(ro.room))];
+      const across = k => fmtSize((Math.max(...a.map(b => b[k + 2])) - Math.min(...a.map(b => b[k]))) * cs);
+      sizeLabel(`${across(0)} × ${across(1)} m with ${(ro.room || []).length ? 'the space it needs' : (typeOf(it).clearancePurpose ? purposeWord(typeOf(it)) : 'access')}`, x, y1 * ui.px + 6 + clear);
     }
     g.restore();
   }
@@ -618,23 +626,23 @@ function renderGuides() {
     g.strokeStyle = '#0891b2';
     g.setLineDash([4, 4]);
     g.lineWidth = 1;
-    const d = ui.drag,
-      ro = getRots(typeOf(instById(d.id)))[d.r];
+    // where a true edge of it would line up with a true edge of something else
+    const d = ui.drag, held = instById(d.id), t = typeOf(held), a = bodyRound({ t, ro: getRots(t)[d.r], x: d.x, y: d.y, off: d.r === held.r ? offSquares(held, t) : NOT_OFF });
     for (const other of state.instances) {
       if (!other.placed || selection.has(other.id)) continue;
-      const r = getRots(typeOf(other))[other.r];
-      for (const xx of [d.x, d.x + ro.w])
-        if ([other.x, other.x + r.w].includes(xx)) {
+      const b = roundOfItem(other), near = (v, k) => Math.abs(b[k] - v) < 1e-4 || Math.abs(b[k + 2] - v) < 1e-4;
+      for (const xx of [a[0], a[2]])
+        if (near(xx, 0)) {
           g.beginPath();
-          g.moveTo(xx * ui.px, Math.min(d.y, other.y) * ui.px - 12);
-          g.lineTo(xx * ui.px, Math.max(d.y + ro.h, other.y + r.h) * ui.px + 12);
+          g.moveTo(xx * ui.px, Math.min(a[1], b[1]) * ui.px - 12);
+          g.lineTo(xx * ui.px, Math.max(a[3], b[3]) * ui.px + 12);
           g.stroke();
         }
-      for (const yy of [d.y, d.y + ro.h])
-        if ([other.y, other.y + r.h].includes(yy)) {
+      for (const yy of [a[1], a[3]])
+        if (near(yy, 1)) {
           g.beginPath();
-          g.moveTo(Math.min(d.x, other.x) * ui.px - 12, yy * ui.px);
-          g.lineTo(Math.max(d.x + ro.w, other.x + r.w) * ui.px + 12, yy * ui.px);
+          g.moveTo(Math.min(a[0], b[0]) * ui.px - 12, yy * ui.px);
+          g.lineTo(Math.max(a[2], b[2]) * ui.px + 12, yy * ui.px);
           g.stroke();
         }
     }
@@ -656,10 +664,10 @@ function render() {
   g.setLineDash([]);
   for (const it of state.instances) {
     if (!it.placed || ui.preview || !selection.has(it.id) || pulling()) continue;
-    const ro = getRots(typeOf(it))[it.r];
+    const [x0, y0, x1, y1] = roundOfItem(it);
     g.strokeStyle = '#2e5eaa';
     g.lineWidth = 3;
-    g.strokeRect(it.x * ui.px - 2, it.y * ui.px - 2, ro.w * ui.px + 4, ro.h * ui.px + 4);
+    g.strokeRect(x0 * ui.px - 2, y0 * ui.px - 2, (x1 - x0) * ui.px + 4, (y1 - y0) * ui.px + 4);
   }
   g.restore();
   drawHandles();
@@ -718,17 +726,17 @@ function drawConflicts(G, px, map) {
     const it = instById(id),
       p = map ? map[id] : it;
     if (!it || !p || (!map && !it.placed)) continue;
-    const ro = getRots(typeOf(it))[p.r] || getRots(typeOf(it))[0];
+    const t = typeOf(it), ro = getRots(t)[p.r] || getRots(t)[0], sh = trueShape(t, ro), off = offSquares(it, t, p), X = p.x + off[0], Y = p.y + off[1];
     G.fillStyle = 'rgba(245,158,11,.22)';
-    fillBoxes(G, boxesOf(ro.cells), px, p.x, p.y);
+    fillBoxes(G, sh.boxes, px, X, Y);
     G.strokeStyle = '#d97706';
     G.lineWidth = Math.max(2, markPx(px) * 0.14);
     G.setLineDash([]);
     G.beginPath();
-    linesTo(G, markLines(outlineOf(ro)), px, p.x, p.y);
+    linesTo(G, hug(sh, ro, markLines(outlineOf(ro))), px, X, Y);
     G.stroke();
-    const x = (p.x + ro.w) * px - 10,
-      y = p.y * px + 10;
+    const x = (X + sh.box[2]) * px - 10,
+      y = (Y + sh.box[1]) * px + 10;
     G.fillStyle = '#f59e0b';
     G.strokeStyle = '#92400e';
     G.lineWidth = 1.5;

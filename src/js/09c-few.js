@@ -384,13 +384,13 @@ function drawWas() {
   const px = ui.px, map = ui.preview.map;
   g.save();
   for (const it of fewChanges(map).moved) {
-    const t = typeOf(it), was = getRots(t)[it.r], to = map[it.id], now = getRots(t)[to.r];
+    const t = typeOf(it), to = map[it.id], [x0, y0, x1, y1] = roundOfItem(it), [p0, q0, p1, q1] = bodyRound({ t, ro: getRots(t)[to.r], x: to.x, y: to.y, off: NOT_OFF });
     g.strokeStyle = '#111827'; g.lineWidth = 1.5; g.setLineDash([4, 3]);
-    g.strokeRect(it.x * px + 1, it.y * px + 1, was.w * px - 2, was.h * px - 2);
+    g.strokeRect(x0 * px + 1, y0 * px + 1, (x1 - x0) * px - 2, (y1 - y0) * px - 2);
     g.setLineDash([]);
     g.strokeStyle = '#2e5eaa'; g.lineWidth = 3;
-    g.strokeRect(to.x * px - 2, to.y * px - 2, now.w * px + 4, now.h * px + 4);
-    const ax = (it.x + was.w / 2) * px, ay = (it.y + was.h / 2) * px, bx = (to.x + now.w / 2) * px, by = (to.y + now.h / 2) * px;
+    g.strokeRect(p0 * px - 2, q0 * px - 2, (p1 - p0) * px + 4, (q1 - q0) * px + 4);
+    const ax = (x0 + x1) / 2 * px, ay = (y0 + y1) / 2 * px, bx = (p0 + p1) / 2 * px, by = (q0 + q1) / 2 * px;
     const len = Math.hypot(bx - ax, by - ay);
     if (len < px) continue;
     const ang = Math.atan2(by - ay, bx - ax), head = 9;
@@ -400,7 +400,7 @@ function drawWas() {
     g.lineTo(bx - head * Math.cos(ang - 0.5), by - head * Math.sin(ang - 0.5)); g.lineTo(bx - head * Math.cos(ang + 0.5), by - head * Math.sin(ang + 0.5));
     g.closePath(); g.fillStyle = '#111827'; g.fill();
     const where = 'was here';
-    if (was.w * px > 52) { g.font = '600 11px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillStyle = '#111827'; g.fillText(where, ax, (it.y + was.h) * px - 2); }
+    if ((x1 - x0) * px > 52) { g.font = '600 11px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillStyle = '#111827'; g.fillText(where, ax, y1 * px - 2); }
   }
   g.restore();
 }

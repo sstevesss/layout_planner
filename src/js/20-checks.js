@@ -43,9 +43,11 @@ function floorWords(name, floor) {
 }
 // 'error': it doesn't fit. 'warning': it fits, but needs attention; the figures are still right.
 const errorsOf = issues => issues.filter(i => i.severity === 'error');
-function checkLayout(posMap = null) {
+/* By true sizes: two things overlap when they do, not when they share a square. The squares only say which are near enough to look at.
+   `bySquares`: as if everything filled its squares, which is how the search sees it (and how it was before true sizes) */
+function checkLayout(posMap = null, bySquares = false) {
   const issues = [],
-    seen = new Set(),
+    seen = new Map(),   // each issue by its code and who it is about
     cols = state.grid.cols,
     rows = state.grid.rows,
     cells = solidCells();
@@ -56,18 +58,22 @@ function checkLayout(posMap = null) {
   // `cells` are the squares concerned, so that they can be pointed to on the drawing
   const add = (code, ids, text, severity = 'error', cells = []) => {
     ids = [...new Set(ids)].sort();
-    const key = code + ids.join('|');
-    if (!seen.has(key)) {
-      seen.add(key);
-      issues.push({ code, ids, text, severity, cells: [...cells] });
-    } else if (cells.length) issues.find(i => i.code + i.ids.join('|') === key).cells.push(...cells);
+    const key = code + ids.join('|'), was = seen.get(key);
+    if (was) return void was.cells.push(...cells);
+    const issue = { code, ids, text, severity, cells: [...cells] };
+    seen.set(key, issue); issues.push(issue);
   };
-  const idx = (x, y) => y * cols + x;
+  const idx = (x, y) => y * cols + x, stops = wallStops(posMap), takes = new Map();
+  for (const i of placed) { const t = typeOf(i), p = posMap ? posMap[i.id] : i; takes.set(i.id, takenUp({ t, ro: getRots(t)[p.r] || getRots(t)[0], x: p.x, y: p.y, off: offSquares(i, t, p) }, stops, bySquares)); }
+  // What starts at a thing's body reaches into the thing's own squares. If something there is in its way and nothing worse is said about
+  // those two, one of these is: [how bad, id, id, what to add]
+  const late = [], meets = (a, b, k) => { const x = k % cols; return meetIn(a, b, x, (k - x) / cols); };
   let beyond;   // is there floor past this one's edge? Only worked out when it is needed
   for (const it of placed) {
     const t = typeOf(it),
       name = nameOf(it),
-      bb = cellsOf(it, 'cells', posMap);
+      mine = takes.get(it.id),
+      bb = mine.body.at;
     let bounds = false,
       wall = false,
       zone = false;
@@ -97,7 +103,7 @@ function checkLayout(posMap = null) {
       const bad = cellsOf(it, 'wall', posMap).filter(([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows && cells[idx(x, y)] !== 2 && cells[idx(x, y)] !== 0);
       if (bad.length) add('wall-side', [it.id], `${name}'s wall side is not against a wall.`, 'error', bad);
     }
-    for (const [x, y] of cellsOf(it, 'access', posMap)) {
+    for (const [x, y] of mine.access.at) {
       if (x >= 0 && y >= 0 && x < cols && y < rows) {
         const k = idx(x, y),
           a = access.get(k) || [];
@@ -109,12 +115,13 @@ function checkLayout(posMap = null) {
     let onWalk = false,
       onClear = false;
     const onThem = [];
-    for (const [x, y] of cellsOf(it, 'danger', posMap)) {
+    for (const [x, y] of mine.danger.at) {
       if (x >= 0 && y >= 0 && x < cols && y < rows) {
         const k = idx(x, y),
           a = danger.get(k) || [];
         a.push(it.id);
         danger.set(k, a);
+        if (mine.own(x, y)) continue;
         if (cells[k] === 4) onWalk = true;
         if (cells[k] === 3) onClear = true;
         if (cells[k] === 4 || cells[k] === 3) onThem.push([x, y]);
@@ -123,8 +130,9 @@ function checkLayout(posMap = null) {
     if (onWalk || onClear)
       add('danger-walk', [it.id], `${name}'s exclusion zone covers ${[onWalk && 'a walkway', onClear && 'a keep-clear area'].filter(Boolean).join(' and ')}.`, 'warning', onThem);
     // space to keep clear: real floor inside the room, with no other object's body in it
-    for (const [x, y] of cellsOf(it, 'room', posMap)) {
+    for (const [x, y] of mine.room.at) {
       const off = x < 0 || y < 0 || x >= cols || y >= rows, k = idx(x, y);
+      if (mine.own(x, y)) continue;
       if (!off && (cells[k] === 1 || cells[k] === 3 || cells[k] === 4)) continue;
       if (!off && placed.some(o => typeOf(o).passage && typeOf(o).placement === 'wall' && cellsOf(o, 'cells', posMap).some(([a, b]) => a === x && b === y))) continue;
       if (beyond === undefined) beyond = floorBeyond();
@@ -134,38 +142,83 @@ function checkLayout(posMap = null) {
     }
   }
   for (const it of placed)
-    for (const [x, y] of cellsOf(it, 'room', posMap)) {
+    for (const [x, y] of takes.get(it.id).room.at) {
       if (x < 0 || y < 0 || x >= cols || y >= rows) continue;
       for (const other of body.get(idx(x, y)) || [])
-        if (other !== it.id && typeOf(instById(other)).placement !== 'wall')
-          add('room', [other, it.id], `${nameOf(instById(other))} is in the space ${nameOf(it)} needs kept clear.`, 'error', [[x, y]]);
+        if (other !== it.id && typeOf(instById(other)).placement !== 'wall' && meets(takes.get(other).body, takes.get(it.id).room, idx(x, y))) {
+          const say = () => add('room', [other, it.id], `${nameOf(instById(other))} is in the space ${nameOf(it)} needs kept clear.`, 'error', [[x, y]]);
+          if (takes.get(it.id).own(x, y)) late.push([2, other, it.id, say]); else say();
+        }
     }
   const spaceName = id => purposeWord(typeOf(instById(id)));
   for (const [k, ids] of body) {
     const at = [[k % cols, (k - k % cols) / cols]];
     for (let a = 0; a < ids.length; a++)
-      for (let b = a + 1; b < ids.length; b++) add('overlap', [ids[a], ids[b]], `${nameOf(instById(ids[a]))} overlaps ${nameOf(instById(ids[b]))}.`, 'error', at);
+      for (let b = a + 1; b < ids.length; b++) if (meets(takes.get(ids[a]).body, takes.get(ids[b]).body, k)) add('overlap', [ids[a], ids[b]], `${nameOf(instById(ids[a]))} overlaps ${nameOf(instById(ids[b]))}.`, 'error', at);
     for (const id of ids) {
       for (const other of access.get(k) || [])
-        if (other !== id) add('access', [id, other], `${nameOf(instById(id))} blocks ${nameOf(instById(other))}'s ${spaceName(other)}.`, 'error', at);
+        if (other !== id && meets(takes.get(id).body, takes.get(other).access, k)) {
+          const say = () => add('access', [id, other], `${nameOf(instById(id))} blocks ${nameOf(instById(other))}'s ${spaceName(other)}.`, 'error', at);
+          if (takes.get(other).own(...at[0])) late.push([1, id, other, say]); else say();
+        }
       for (const other of danger.get(k) || [])
-        if (other !== id) add('danger', [id, other], `${nameOf(instById(id))} is inside ${nameOf(instById(other))}'s exclusion zone.`, 'error', at);
+        if (other !== id && meets(takes.get(id).body, takes.get(other).danger, k)) {
+          const say = () => add('danger', [id, other], `${nameOf(instById(id))} is inside ${nameOf(instById(other))}'s exclusion zone.`, 'error', at);
+          if (takes.get(other).own(...at[0])) late.push([0, id, other, say]); else say();
+        }
     }
   }
   for (const [k, ids] of access) {
     for (const id of ids) {
-      const t = typeOf(instById(id));
-      if (cells[k] === 0 || cells[k] === 2) {
+      const t = typeOf(instById(id)), sq = [k % cols, (k - k % cols) / cols], own = takes.get(id).own(...sq);
+      if (!own && (cells[k] === 0 || cells[k] === 2)) {
         const opening = placed.some(it => typeOf(it).passage && cellsOf(it, 'cells', posMap).some(([x, y]) => idx(x, y) === k));
         if (!opening)
-          add('access-wall', [id], `${nameOf(instById(id))}'s ${purposeWord(t)} ${cells[k] === 2 ? 'runs into a wall' : 'runs outside the floor'}. Turn it or move it.`, 'error', [[k % cols, (k - k % cols) / cols]]);
+          add('access-wall', [id], `${nameOf(instById(id))}'s ${purposeWord(t)} ${cells[k] === 2 ? 'runs into a wall' : 'runs outside the floor'}. Turn it or move it.`, 'error', [sq]);
       }
       for (const d of danger.get(k) || [])
-        if (d !== id) add('danger-access', [id, d], `${nameOf(instById(id))}'s working space enters ${nameOf(instById(d))}'s exclusion zone.`, 'error', [[k % cols, (k - k % cols) / cols]]);
+        if (d !== id && meets(takes.get(id).access, takes.get(d).danger, k)) {
+          const say = () => add('danger-access', [id, d], `${nameOf(instById(id))}'s working space enters ${nameOf(instById(d))}'s exclusion zone.`, 'error', [sq]);
+          if (own || takes.get(d).own(...sq)) late.push([3, id, d, say]); else say();
+        }
     }
   }
-  reachIssues(add, posMap);   // what reaches in from the rest of the site, and what reaches out
+  if (late.length) {
+    const pair = (a, b) => [a, b].sort().join('|'), said = new Map(issues.filter(i => i.ids.length === 2).map(i => [pair(...i.ids), '']));
+    for (const [bad, a, b, say] of late.sort((p, q) => p[0] - q[0])) { const k = pair(a, b), one = bad + a; if (!said.has(k)) said.set(k, one); if (said.get(k) === one) say(); }
+  }
+  reachIssues(add, posMap, bySquares);   // what reaches in from the rest of the site, and what reaches out
   return issues;
+}
+/* ---------- where whole squares say no and true sizes say yes ----------
+   The search, and the figures it works out, go by whole squares. Two things can share a square and not touch: then nothing is wrong. */
+const notWhole = () => state.types.some(t => t.size && t.qty > 0 && getRots(t).some(ro => { const sh = trueShape(t, ro); return !sh.whole || sh.reach; })) || state.instances.some(i => i.m);
+// the layout as the figures are worked out from it. When there is nothing wrong but by whole squares, nothing is left out of them
+function standingP(map) {
+  const P = buildP(map);
+  if (notWhole() && !errorsOf(checkLayout(map)).length && errorsOf(checkLayout(map, true)).length) P.asStands = true;
+  return P;
+}
+// May it stand there, for something put there by hand?
+function fitsHere(id, x, y, r) {
+  if (canPlace(id, x, y, r)) return true;
+  if (!notWhole()) return false;
+  const it = instById(id), was = whereIs(it), wrong = bySquares => errorsOf(checkLayout(null, bySquares)).some(i => i.ids.includes(id));
+  putAt(it, x, y, r).placed = true;
+  try { return !wrong(false) && wrong(true); } finally { putBack(it, was); }
+}
+// "At least so far apart" rules by the true gaps, which are never less than those between squares. "Near" rules stay as the search keeps them
+function trueApart(ev, map) {
+  if (!ev.rules || !notWhole()) return;
+  const cs = state.grid.cellSize, items = itemsFor(map, false), rules = state.rules.filter(r => typeById(r.a) && typeById(r.b) && +r.dist >= 0);
+  rules.forEach((r, k) => {
+    const st = ev.rules[k], A = items.filter(o => o.it.typeId === r.a), B = items.filter(o => o.it.typeId === r.b);
+    if (r.kind !== 'apart' || !st || st.na) return;
+    let worst = Infinity;
+    for (const i of A) for (const j of B) if (i !== j) worst = Math.min(worst, shortest([bodyRound(i)], [bodyRound(j)]).d);
+    if (worst < Infinity) ev.rules[k] = { ok: worst * cs >= +r.dist - 1e-9, worst };
+  });
+  ev.rulesBroken = ev.rules.filter(s => s && !s.na && !s.ok).length;
 }
 // Was this layout saved with the objects, jobs and floor as they are now? The edit count (rev) starts again with
 // every reload, so it says nothing: older saves hold one, and it is left out of the comparison
@@ -209,7 +262,7 @@ function resultValid(P, r) {
 }
 // asItIs: leave everything where it stands, for the search that moves only a few things
 function prepareSearch(P, asItIs) {
-  const issues = errorsOf(checkLayout()),
+  const issues = errorsOf(checkLayout(null, true)),   // the search goes by whole squares
     fixed = new Set(state.instances.filter(i => i.pinned || typeOf(i).placement === 'wall').map(i => i.id));
   for (const it of P.instances) {
     const id = P.ids[P.instances.indexOf(it)],
