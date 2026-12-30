@@ -370,6 +370,8 @@ function drawAreaZones(pass) {
 }
 // Zone names go on top of objects, in the first free run of zone cells so they stay readable
 function drawZoneLabels(items) {
+  const names = [];
+  if (g === mainG) ui.bayNames = names;   // where each can be clicked
   if (!state.zones.length) return;
   const { cols, rows, zones } = state.grid, px = PX, mp = markPx(px), n = markN(), occ = new Uint8Array(cols * rows);
   for (const it of items) for (const [dx, dy] of it.ro.cells) { const x = it.x + dx, y = it.y + dy; if (x >= 0 && y >= 0 && x < cols && y < rows) occ[y * cols + x] = 1; }
@@ -389,6 +391,7 @@ function drawZoneLabels(items) {
     if (!spot) return;
     g.fillStyle = shade(z.color, -70); g.globalAlpha = 0.9;
     g.fillText(label, spot[0] * px + 3, spot[1] * px + Math.max(1, (mp - 12) / 2));
+    names.push({ id: z.id, x: spot[0] * px + 3, y: spot[1] * px + Math.max(1, (mp - 12) / 2), w: g.measureText(label).width });
     g.globalAlpha = 1;
   });
 }

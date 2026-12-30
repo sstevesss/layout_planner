@@ -200,6 +200,12 @@ function drawBand() {
   g.save();
   g.fillStyle = 'rgba(46,94,170,.12)'; g.strokeStyle = '#2e5eaa'; g.lineWidth = 1.5;
   g.fillRect(x, y, w, h); g.strokeRect(x, y, w, h);
+  if (ui.band.words) {
+    g.font = '600 13px Segoe UI, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const t = g.measureText(ui.band.words).width + 12;
+    g.fillStyle = '#2e5eaa'; g.fillRect(x + w / 2 - t / 2, y + h / 2 - 11, t, 22);
+    g.fillStyle = '#fff'; g.fillText(ui.band.words, x + w / 2, y + h / 2);
+  }
   g.restore();
 }
 

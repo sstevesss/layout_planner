@@ -158,7 +158,8 @@ function drawStrip() {
   // choosing any tool puts the hand away
   if (ns.hand && ns.tool !== tool) { ns.tool = tool; return setHand(false); }
   ns.tool = tool;
-  const on = { hand: ns.hand, door: !ns.hand && door, choose: !ns.hand && !door && (tool === 'select' || tool === 'arrange'), paint: !ns.hand && tool === 'paint', measure: !ns.hand && tool === 'measure' };
+  $('#roomMenu > button').classList.toggle('on', bay.on);
+  const on = { hand: ns.hand, door: !ns.hand && door, choose: !ns.hand && !door && !bay.on && (tool === 'select' || tool === 'arrange'), paint: !ns.hand && tool === 'paint', measure: !ns.hand && tool === 'measure' };
   for (const [k, is] of Object.entries(on)) { const b = $(`#strip [data-tool3=${k}]`); b.classList.toggle('on', is); b.setAttribute('aria-pressed', is); }
   const things = $('#strip [data-tool3=things]'), open = document.body.classList.contains('ns-list') && m !== 'traffic';
   things.classList.toggle('open', open); things.setAttribute('aria-expanded', open);
@@ -260,7 +261,6 @@ function startNewScreen() {
   });
   const shape = k => $(`#paintShapes [data-s=${k}]`).click();
   $('#roomWalls').addEventListener('click', () => { openSide(1, false); usePaint('cells', 2); shape('outline'); toast('Drag a box on the floor. Its edge becomes the walls'); });
-  $('#roomBay').addEventListener('click', () => { openSide(1, false); shape('fill'); addZone(); $('#zoneList').scrollIntoView({ block: 'nearest' }); });
   $('#roomBuilding').addEventListener('click', () => askBuilding('add'));
   $('#roomOutside').addEventListener('click', () => askBuilding('outside'));
   $$('#trafficTools button').forEach(b => b.addEventListener('click', () => { if (ns.on) { setHand(false); trafficPanelFor(b.dataset.tool); } }));

@@ -539,9 +539,9 @@ Going into a building or a bay changes what is on the screen, **never what is tr
   - [x] Walking counts getting from where one leg ends to where the next begins (the owner said yes, 30 Dec): each job is measured as one trip, and the figures say so
   - [x] Right-click a point on a route or barrier to take it out. A small ruler along the bottom shows the scale (both asked for by the owner, 30 Dec)
   - [ ] "Open this place" is named in a message but not seen; adding a building leaves the person in Traffic
-  - [ ] The drawing holds still when a panel opens or the top bar gets a second row
-  - [ ] A bay is dragged out, named and copied without the big floor panel
-  - [ ] Turn does not put a thing through a wall. "Paint the body first" shows for no reason
+  - [x] The drawing holds still when a panel opens or the top bar gets a second row
+  - [x] A bay is dragged out, named and copied without the big floor panel (`28c-bay-tool.js`); a click on its name opens its card again. [ ] Drag a bay to another place, or its edges
+  - [x] Turn does not put a thing through a wall. [ ] "Paint the body first" shows for no reason
   - [x] The sheet's headline says "Largest clear area". "3 to look at" brings the list into view. [ ] The saved list still says only "clear 150 m²"
   - [ ] Things on wheels do not have to be against a wall; the red hatching is explained; a bay opens in the middle of the view
 - [ ] e. True measurements and walls as lines, with old projects brought across. The groundwork is in (24-30 December 2026): marks and lettering follow the zoom, not the size of a square; `02b-walls.js` reads painted walls as lines and paints exactly the same squares back; `02c-true-size.js` has true boxes and gaps. Nothing uses the last two yet. The rest in steps, each fit to release:

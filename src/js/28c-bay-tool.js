@@ -1,0 +1,145 @@
+/* ===================== A BAY: DRAG IT OUT, NAME IT, ANOTHER THE SAME =====================
+   Room or bay, then A bay, on the new screen: a box dragged on the floor becomes a named area, the same kind that is painted
+   in the Floor panel. A small card below it has its name, and makes another the same size beside it. Clicking a bay's name
+   on the drawing opens the card again. */
+const bay = { on: false, el: null, id: null, fresh: false, from: null };
+
+function startBay() {
+  if (state.zones.length >= MAX_ZONES) return toast('That’s the maximum number of named areas');
+  if (ui.preview) exitPreview();
+  if (ui.placing) stopPlacing();
+  closeBayCard();
+  deselect();
+  closeSide();   // the floor needs the room, and nothing there is needed
+  setMode('arrange');
+  bay.on = true;
+  cv.style.cursor = 'crosshair';
+  drawStrip();
+  toast('Drag a box on the floor where the bay goes. Esc stops');
+}
+function stopBay() {
+  if (!bay.on) return;
+  bay.on = false; bay.from = null; ui.band = null;
+  if (ui.mode === 'arrange') cv.style.cursor = 'default';
+  drawStrip(); render();
+}
+// floor that is not a wall and not in another bay
+const bayFree = (x, y) => { const { cols, rows, cells, zones } = state.grid, c = y * cols + x; return x >= 0 && y >= 0 && x < cols && y < rows && cells[c] && cells[c] !== 2 && !zones[c]; };
+function bayName(like) {
+  const m = like && like.match(/^(.*?)(\d+)$/), stem = m ? m[1] : like ? like + ' ' : 'Bay ', had = new Set(state.zones.map(z => z.name.toLowerCase()));
+  let n = m ? +m[2] + 1 : like ? 2 : 1;
+  while (had.has((stem + n).toLowerCase())) n++;
+  return stem + n;
+}
+function addBay(squares, name) {
+  if (state.zones.length >= MAX_ZONES) return toast('That’s the maximum number of named areas');
+  pushUndo();
+  const k = state.zones.length, z = { id: uid(), name, color: ZONE_COLOURS[k % ZONE_COLOURS.length] };
+  state.zones.push(z);
+  for (const [x, y] of squares) state.grid.zones[y * state.grid.cols + x] = k + 1;
+  markBase();
+  renderZones();
+  refreshAll();
+  openBayCard(z.id, true);
+}
+function bayDrawn(a, b) {
+  const box = boxOf(a, b), squares = [];
+  for (let y = box.y; y < box.y + box.h; y++) for (let x = box.x; x < box.x + box.w; x++) if (bayFree(x, y)) squares.push([x, y]);
+  stopBay();
+  if (!squares.length) return toast('There is no free floor in that box. Walls and other bays are left as they are.');
+  addBay(squares, bayName());
+}
+// the same shape on the first side with room for all of it: right, left, below, above
+function anotherBay() {
+  const ref = { kind: 'zone', id: bay.id }, b = bayBoxOf(ref), k = zoneIndex(bay.id), { cols, zones } = state.grid, own = [];
+  if (!b) return closeBayCard();
+  for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) if (zones[y * cols + x] === k) own.push([x, y]);
+  const side = [[b.w, 0], [-b.w, 0], [0, b.h], [0, -b.h]].find(([dx, dy]) => own.every(([x, y]) => bayFree(x + dx, y + dy)));
+  if (!side) return toast('There is no room beside this bay for another the same. Drag one out where it goes.');
+  keepBayName();
+  addBay(own.map(([x, y]) => [x + side[0], y + side[1]]), bayName(state.zones[k - 1].name));
+}
+
+/* ---------- its card ---------- */
+function openBayCard(id, fresh = false) {
+  bay.id = id; bay.fresh = fresh;
+  const input = bay.el.querySelector('input');
+  input.value = state.zones[zoneIndex(id) - 1].name;
+  bay.el.classList.remove('hidden');
+  placeBayCard();
+  input.focus({ preventScroll: true }); input.select();
+}
+function closeBayCard() {
+  if (!bay.id) return;
+  keepBayName();
+  bay.id = null;
+  bay.el.classList.add('hidden');
+}
+function keepBayName() {
+  const z = state.zones[zoneIndex(bay.id) - 1], name = bay.el.querySelector('input').value.trim();
+  if (!z || !name || name === z.name) return;
+  if (!bay.fresh) pushUndo();   // the first name is part of drawing it
+  z.name = name;
+  renderZones(); renderBank(); renderJobs(); renderPlaceBar(); render(); scheduleEval(); autosave();
+}
+// below the bay, or above it, or inside its lower edge when it fills the view
+function placeBayCard() {
+  if (!bay.id) return;
+  const b = ns.on && ui.mode === 'arrange' && !ui.preview && bayBoxOf({ kind: 'zone', id: bay.id });
+  if (!b) { bay.id = null; bay.el.classList.add('hidden'); return; }   // taken back with Undo, or another view
+  bay.el.querySelector('span').textContent = `${fmtM(b.w * state.grid.cellSize)} × ${fmtM(b.h * state.grid.cellSize)} m`;
+  const v = $('#canvasWrap').getBoundingClientRect(), r = cv.getBoundingClientRect(), w = bay.el.offsetWidth, h = bay.el.offsetHeight;
+  const top = r.top + b.y * ui.px, end = top + b.h * ui.px, y = end + 8 + h <= v.bottom - 6 ? end + 8 : top - 8 - h >= v.top + 6 ? top - 8 - h : v.bottom - h - 8;
+  bay.el.style.left = Math.round(between(r.left + (b.x + b.w / 2) * ui.px - w / 2, v.left + 6, Math.max(v.left + 6, v.right - w - 6))) + 'px';
+  bay.el.style.top = Math.round(Math.max(v.top + 6, y)) + 'px';
+}
+async function removeBay() {
+  const k = zoneIndex(bay.id) - 1;
+  closeBayCard();
+  if (k >= 0) await deleteZone(k);
+}
+
+function wireBay() {
+  const el = bay.el = document.createElement('div');
+  el.id = 'bayCard'; el.className = 'plate hidden'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'This bay');
+  el.innerHTML = `<input type="text" maxlength="40" aria-label="Name of the bay"><span class="muted"></span><button class="btn sm" type="button" data-b="more" title="The same size, right beside this one">Another the same</button><button class="iconbtn" type="button" data-b="del" title="Take the bay away" aria-label="Take the bay away">${icon('trash')}</button><button class="btn sm primary" type="button" data-b="done">Done</button>`;
+  document.body.appendChild(el);
+  el.addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) ({ more: anotherBay, del: removeBay, done: closeBayCard })[b](); });
+  el.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName === 'INPUT')) { e.preventDefault(); closeBayCard(); }
+  });
+  $('#roomBay').addEventListener('click', () => { if (ns.on) startBay(); });
+
+  // the box: taken before anything else on the floor sees the mouse
+  const at = e => { const f = cellAtF(e); return squareAt([f.x, f.y]); };
+  const show = b => { bay.to = b; const q = boxOf(bay.from, b), m = state.grid.cellSize; ui.band = { on: true, a: { x: q.x, y: q.y }, b: { x: q.x + q.w, y: q.y + q.h }, words: `${fmtM(q.w * m)} × ${fmtM(q.h * m)} m` }; render(); };
+  window.addEventListener('pointerdown', e => {
+    if (bay.id && !el.contains(e.target)) closeBayCard();
+    if (!bay.on || e.target !== cv || e.button !== 0 || ns.hand) return;
+    if (ui.mode !== 'arrange' || ui.placing || ui.preview) return stopBay();
+    e.preventDefault(); e.stopImmediatePropagation();
+    cv.setPointerCapture?.(e.pointerId);
+    bay.from = at(e); show(bay.from);
+  }, true);
+  window.addEventListener('pointermove', e => { if (bay.from) { e.stopImmediatePropagation(); show(at(e)); } }, true);
+  window.addEventListener('pointerup', e => {
+    if (!bay.from) return;
+    e.stopImmediatePropagation();
+    const a = bay.from, b = bay.to;
+    if (a[0] === b[0] && a[1] === b[1]) { bay.from = ui.band = null; render(); return toast('Hold the button down and drag across the floor'); }
+    bayDrawn(a, b);
+  }, true);
+  window.addEventListener('pointercancel', () => { if (bay.from) { bay.from = ui.band = null; render(); } }, true);
+  window.addEventListener('keydown', e => { if (bay.on && e.key === 'Escape') { e.stopImmediatePropagation(); stopBay(); } }, true);
+  $('#strip').addEventListener('click', e => { if (e.target.closest('[data-tool3]')) stopBay(); }, true);
+  // a click on a bay's name
+  let down = null;
+  cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+  cv.addEventListener('click', e => {
+    if (!ns.on || ns.hand || ui.mode !== 'arrange' || ui.preview || ui.placing || ui.picking || ui.bgTool || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, hit = (ui.bayNames || []).find(n => x >= n.x - 3 && x <= n.x + n.w + 3 && y >= n.y - 3 && y <= n.y + 15);
+    if (hit && zoneIndex(hit.id) && !instanceAt(cellAt(e))) openBayCard(hit.id);
+  });
+}
+wireBay();

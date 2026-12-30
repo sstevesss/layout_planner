@@ -158,3 +158,50 @@ def tryout_floor_stays_put_when_panels_open(t):
         p.evaluate(f"()=>{{{go}}}"); settle(p)
         close(p.evaluate(at), near, f"zoomed in, {go} does not move it")
     t.same(p.errors, [], "no errors")
+
+
+@check
+def tryout_bays_by_hand(t):
+    p = start(t)
+    p.evaluate("()=>{goLayout();ns.list=false;drawFrame();fitZoom();}"); settle(p)
+    names = "()=>state.zones.map(z=>z.name)"
+    size = "()=>state.zones.map(z=>{const b=bayBoxOf({kind:'zone',id:z.id});return [b.x,b.y,b.w,b.h]})"
+    p.click("#strip [data-tool3=room]"); p.click("#roomBay")
+    drag(p, (4.5, 4.5), (9.5, 9.5))
+    t.same([p.evaluate(names), p.evaluate(size)], [["Bay 1"], [[4, 4, 6, 6]]], "the box is the bay")
+    t.ok("6" in p.inner_text("#bayCard .muted") and p.evaluate("document.activeElement===$('#bayCard input')"), "its size, and its name ready to type over")
+    p.keyboard.type("Truck bay 1")
+    for _ in range(3):
+        p.click("#bayCard [data-b=more]"); settle(p, 60)
+    t.same(p.evaluate(names), ["Truck bay 1", "Truck bay 2", "Truck bay 3", "Truck bay 4"], "another the same counts on")
+    t.same(p.evaluate(size), [[4, 4, 6, 6], [10, 4, 6, 6], [16, 4, 6, 6], [22, 4, 6, 6]], "side by side")
+    p.keyboard.press("Enter")
+    t.ok(not p.is_visible("#bayCard"), "Enter is Done")
+    p.keyboard.press("Control+z"); settle(p, 60)
+    t.same(len(p.evaluate(names)), 3, "undo takes one back")
+    n = p.evaluate("ui.bayNames[1]")
+    r = p.evaluate("()=>{const r=cv.getBoundingClientRect();return [r.left,r.top]}")
+    p.mouse.click(r[0] + n["x"] + 5, r[1] + n["y"] + 5); settle(p, 60)
+    t.same(p.input_value("#bayCard input"), "Truck bay 2", "a click on its name opens it again")
+    p.keyboard.press("Control+a"); p.keyboard.type("Wash"); p.keyboard.press("Escape")
+    t.same(p.evaluate(names)[1], "Wash", "renamed")
+    p.click("#strip [data-tool3=room]"); p.click("#roomBay"); p.keyboard.press("Escape")
+    drag(p, (4.5, 15.5), (9.5, 20.5))
+    t.same(len(p.evaluate(names)), 3, "Esc stops: a drag is a drag again")
+    p.click("#strip [data-tool3=room]"); p.click("#roomBay")
+    drag(p, (2.5, 8.5), (11.5, 12.5))
+    t.same([p.evaluate(size)[0], p.evaluate("state.grid.zones.filter(v=>v===1).length")], [[4, 4, 6, 6], 36], "a bay drawn over another leaves it whole")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def tryout_turn_stays_out_of_walls(t):
+    p = start(t)
+    p.evaluate("""()=>{goLayout();for(let x=0;x<40;x++)state.grid.cells[5*40+x]=2;
+      const ty={id:'k',name:'Shelves',color:'#d97706',qty:2,rotate:true,cells:[[0,0],[1,0],[2,0],[3,0]],access:[],wall:[[0,-1],[1,-1],[2,-1],[3,-1]],danger:[],rev:0,placement:'floor'};
+      state.types.push(ty);syncInstances(ty,false);Object.assign(state.instances[0],{x:10,y:6,placed:true});Object.assign(state.instances[1],{x:20,y:6,placed:true});refreshAll();}""")
+    hit = "()=>state.instances.filter(i=>i.placed&&cellsOf(i).some(([x,y])=>state.grid.cells[y*40+x]===2)).length"
+    for n in range(4):
+        p.evaluate("()=>{selection=new Set([state.instances[0].id]);ui.selected=state.instances[0].id;rotateSelected();}")
+        t.same([p.evaluate(hit), p.evaluate("state.instances[0].r")], [0, (n + 1) % 4], "turned, and not in the wall")
+    t.ok(p.evaluate("Math.abs(state.instances[0].x-10)+Math.abs(state.instances[0].y-6)<=8"), "and not far off")

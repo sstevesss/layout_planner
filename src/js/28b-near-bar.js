@@ -103,7 +103,7 @@ function nearSpot(w, h, view) {
 
 /* ---------- showing it ---------- */
 // asked for by every redraw and every scroll; done once before the screen is painted
-function nearBar() { if (nb.el && !nb.due) nb.due = requestAnimationFrame(() => { nb.due = 0; placeNear(); }); }
+function nearBar() { if (nb.el && !nb.due) nb.due = requestAnimationFrame(() => { nb.due = 0; placeNear(); placeBayCard(); }); }
 function hideNear(handled) {
   const held = nb.el.contains(document.activeElement);
   nb.el.classList.add('hidden');

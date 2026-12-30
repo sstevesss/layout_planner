@@ -274,16 +274,18 @@ function dropPlacing() {
 }
 function stopPlacing() { ui.placing = null; backOnShelf(); cv.style.cursor = ui.mode === 'paint' ? 'crosshair' : 'default'; updateSelTools(); render(); }
 // the nearest place it may stand with turn r, no further off than its own length
-function nearbySpot(it, at, r) {
+function nearbySpot(it, at, r, ok = (x, y) => canPlace(it.id, x, y, r)) {
   const ro = getRots(typeOf(it))[r], far = Math.max(ro.w, ro.h), spots = [];
   for (let dy = -far; dy <= far; dy++) for (let dx = -far; dx <= far; dx++) spots.push([dx * dx + dy * dy, dx, dy]);
-  const s = spots.sort((a, b) => a[0] - b[0]).find(([, dx, dy]) => canPlace(it.id, at.x + dx, at.y + dy, r));
+  const s = spots.sort((a, b) => a[0] - b[0]).find(([, dx, dy]) => ok(at.x + dx, at.y + dy));
   return s ? { x: at.x + s[1], y: at.y + s[2] } : null;
 }
 function rotateSelected() {
   const items = selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean);
   if (!items.length) return;
   const turns = [];
+  let shut = 0;
+  const inWall = (it, x, y, r) => getRots(typeOf(it))[r].cells.some(([dx, dy]) => state.grid.cells[(y + dy) * state.grid.cols + x + dx] === 2);
   for (const it of items) {
     const nr = (it.r + 1) % getRots(typeOf(it)).length;
     if (nr === it.r || (it.placed && !fitsDrawing(it, nr))) continue;
@@ -291,8 +293,15 @@ function rotateSelected() {
     let at = it.placed ? onDrawing(it, it.x, it.y, nr) : { x: it.x, y: it.y };
     // it was fine where it stood: move it over just enough that turning does not push it into a wall or another object
     if (it.placed && items.length === 1 && !(typeOf(it).wall || []).length && !byHand(it) && !canPlace(it.id, at.x, at.y, nr) && canPlace(it.id, it.x, it.y, it.r)) at = nearbySpot(it, at, nr) || at;
+    // never through a wall, whatever else is wrong with where it stands
+    if (it.placed && !byHand(it) && inWall(it, at.x, at.y, nr) && !inWall(it, it.x, it.y, it.r)) {
+      const free = items.length === 1 && (nearbySpot(it, at, nr) || nearbySpot(it, at, nr, (x, y) => { const p = onDrawing(it, x, y, nr); return p.x === x && p.y === y && !inWall(it, x, y, nr); }));
+      if (!free) { shut++; continue; }
+      at = free;
+    }
     if (!state.settings.strictDrops || fitsHere(it.id, at.x, at.y, nr)) turns.push([it, { ...at, r: nr }]);
   }
+  if (shut) toast(items.length > 1 ? `${shut > 1 ? shut + ' of them have' : 'One of them has'} no room to turn beside the wall` : 'There is no room to turn it here. Move it off the wall first');
   if (!turns.length) return;
   pushUndo();
   turns.forEach(([it, to]) => putAt(it, to.x, to.y, to.r));
