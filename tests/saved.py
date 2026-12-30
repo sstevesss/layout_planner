@@ -440,4 +440,5 @@ def saved_rough_sheet_does_not_say_no_jobs(t):
     t.ok(any("ROUGH DRAFT" in w for w in words), "it is a rough draft")
     t.ok("No jobs" not in words and any(w.startswith("Walking figures left out") for w in words), f"says they are left out: {words[:6]}")
     p.evaluate("()=>{state.jobs=[];refreshAll();}")
-    t.ok("No jobs" in p.evaluate(said), "and No jobs only when there are none")
+    words = p.evaluate(said)
+    t.ok(not any("alking" in w for w in words) and any(w.startswith("ROUGH DRAFT") for w in words), f"and with no jobs there is no talk of walking: {words[:6]}")

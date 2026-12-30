@@ -437,7 +437,7 @@ function advancedLesson(course) {
         usesCheck: true,
         info: true,
         text: () =>
-          'Click the check button, marked here. If something clashes, <b>Show</b> finds it, <b>Edit it</b> changes its size or space, and <b>Put aside</b> takes it off the floor. Nothing changes on its own.',
+          'Click the check button, marked here. If something clashes, <b>Show</b> finds it, <b>Edit</b> changes its size or space, and <b>Put aside</b> takes it off the floor. Nothing changes on its own.',
         target: () => isOpen('#reviewModal') ? tq('#reviewModal .modal') : $('#warnBtn'),
       },
       {

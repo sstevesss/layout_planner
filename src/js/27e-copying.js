@@ -61,7 +61,7 @@ function copiesFit(q, dx, dy, any) {
 // The nearest free place for all of it: beside them along the row first, then anywhere in the room. None: null
 function besideThem(items, first = []) {
   const q = copySearch(items), b = roundOf(items), w = b.x1 - b.x0 + 1, h = b.y1 - b.y0 + 1, room = Math.ceil(3 / state.grid.cellSize), { cols, rows } = state.grid;
-  const across = [[1, 0], [-1, 0]], down = [[0, 1], [0, -1]], ways = items[0].r % 2 ? down.concat(across) : across.concat(down);
+  const across = [[1, 0], [-1, 0]], down = [[0, 1], [0, -1]], side = items.length === 1 && tiltOf(items[0]) ? sideWay(items[0], angleOf(items[0])) === 90 : items[0].r % 2, ways = side ? down.concat(across) : across.concat(down);   // one at an angle: at its side
   const near = first.concat(ways.flatMap(([sx, sy]) => Array.from({ length: room + 1 }, (_, gap) => [sx * (w + gap), sy * (h + gap)])));
   const far = [];
   for (let dy = -b.y0; dy < rows - b.y1; dy++) for (let dx = -b.x0; dx < cols - b.x1; dx++) far.push([dx, dy]);

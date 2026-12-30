@@ -72,6 +72,11 @@ function handlesOf(it) {
   return list;
 }
 function handleAt(e) {
+  const all = turnTogether();
+  if (all) {
+    const f = cellAtF(e), h = !bodyAt(f) && turnHandle(...all);
+    return h && Math.max(Math.abs(h.x - f.x * ui.px), Math.abs(h.y - f.y * ui.px)) <= (e.pointerType === 'touch' ? 16 : 9) ? { its: all, turn: true } : null;
+  }
   const it = handleItem();
   const f = cellAtF(e), id = it && instanceAt(cellAt(e));
   if (!it || bodyAt(f) || (id && id !== it.id)) return null;   // over a thing's body, or beside another that is nearer, it is always a move
@@ -85,7 +90,7 @@ const handleCursor = h => h.turn ? 'grab' : ['ew-resize', 'nwse-resize', 'ns-res
 function resizeStart(e) {
   const h = handleAt(e);
   if (!h) return false;
-  if (h.turn) { turnStart(e, h.it); return true; }
+  if (h.turn) { turnStart(e, ...(h.its || [h.it])); return true; }
   const ro = getRots(typeOf(h.it))[h.it.r], f = cellAtF(e), off = h.tilt ? offSquares(h.it, typeOf(h.it)) : NOT_OFF, box = { x: h.it.x + off[0], y: h.it.y + off[1], w: ro.w, h: ro.h };
   ui.resize = { id: h.it.id, hx: h.hx, hy: h.hy, sx: f.x, sy: f.y, from: box, box, tilt: h.tilt, mid: middleOf(h.it).map(v => v / state.grid.cellSize) };
   ui.hoverId = null; cv.style.cursor = handleCursor(h); render();
@@ -146,10 +151,11 @@ function drawPulled() {
 function drawHandles() {
   const z = ui.resize, it = z && instById(z.id);
   g.save(); g.setLineDash([]);
-  if (ui.turning) { const [a, b, c] = roundAt(instById(ui.turning.id), ui.turning.place); sizeLabel(angleWords(ui.turning.deg), (a + c) / 2 * ui.px - 20, b * ui.px - 25, true); }
+  if (ui.turning) { const all = ui.turning.places.map(([i, p]) => roundAt(i, p)), a = Math.min(...all.map(q => q[0])), b = Math.min(...all.map(q => q[1])), c = Math.max(...all.map(q => q[2])); sizeLabel(angleWords(ui.turning.deg), (a + c) / 2 * ui.px - 20, b * ui.px - 25, true); }
   else if (it) { const flip = turned(it), s = flip ? pulledSize(it, z.box.h, z.box.w) : pulledSize(it, z.box.w, z.box.h); sizeLabel(flip ? sizeText(s.d, s.w) : sizeText(s.w, s.d), z.box.x * ui.px, z.box.y * ui.px - 25, true); }
   else if (!pulling()) {
-    const it = handleItem();
+    const it = handleItem(), all = turnTogether(), h = all && turnHandle(...all);
+    if (h) drawTurnHandle(h);
     if (it) for (const h of handlesOf(it)) {
       if (h.turn) { drawTurnHandle(h); continue; }
       g.beginPath(); g.roundRect(h.x - 4.5, h.y - 4.5, 9, 9, 2.5);

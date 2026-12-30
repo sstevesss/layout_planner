@@ -215,6 +215,7 @@ function differences(A, B) {
   for (const z of A.zones) if (!B.zones.some(x => x.id === z.id)) lines.push(`Named area taken away: ${z.name}`);
 
   const added = [], gone = [], resized = [], renamed = [], shifted = [], turned = [];
+  let far = 0;   // how far the last one moved: said when it is the only one
   for (const id of new Set([...B.objs.keys(), ...A.objs.keys()])) {
     const a = A.objs.get(id), b = B.objs.get(id);
     if (b && b.on && !(a && a.on)) added.push(b.name);
@@ -229,7 +230,7 @@ function differences(A, B) {
       const dx = (b.x + b.w / 2) * B.cs - ob.x - ((a.x + a.w / 2) * A.cs - oa.x), dy = (b.y + b.h / 2) * B.cs - ob.y - ((a.y + a.h / 2) * A.cs - oa.y);
       const still = a.x * A.cs - oa.x === b.x * B.cs - ob.x && a.y * A.cs - oa.y === b.y * B.cs - ob.y;
       const room = turn || reshaped || A.cs !== B.cs ? Math.max(A.cs, B.cs) / 2 : 1e-6;
-      if (!still && (Math.abs(dx) > room + 1e-6 || Math.abs(dy) > room + 1e-6)) shifted.push(b.name);
+      if (!still && (Math.abs(dx) > room + 1e-6 || Math.abs(dy) > room + 1e-6)) { shifted.push(b.name); far = Math.hypot(dx, dy); }
     }
   }
   // "2 × Bin, Press and 6 more moved"
@@ -244,7 +245,7 @@ function differences(A, B) {
   list('Added', added, 'added');
   list('Taken away', gone, 'taken away');
   list('New size or shape', resized, 'resized');
-  list('Moved', shifted, 'moved');
+  list('Moved', shifted.length === 1 ? [`${shifted[0]} (${fmtM(far)} m)`] : shifted, 'moved');
   list('Turned', turned, 'turned');
   list('Renamed', renamed, 'renamed', false);
 

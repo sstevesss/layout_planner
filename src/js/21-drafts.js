@@ -369,12 +369,14 @@ function openReview() {
       };
       row.appendChild(b);
     }
-    const id = issue.ids[0];
+    // the one the message is about: it is named first
+    const id = issue.ids.find(i => issue.text.startsWith(nameOf(instById(i)))) || issue.ids[0];
     if (id) {
+      const its = nameOf(instById(id));
       for (const [label, action] of [
-        ['Edit it', () => editScope(id)],
+        ['Edit ' + its, () => editScope(id)],
         [
-          'Put aside',
+          'Put aside ' + its,
           () => {
             hideModal('reviewModal');
             focusItem(id);
@@ -527,19 +529,24 @@ function wireDrafts() {
   }, true);
   $('#canvasWrap').addEventListener('scroll', () => { if (tut) tutTick(); });
 }
+// presses close together are one Undo
+function nudgeUndo(on) {
+  const key = on.map(i => i.id).sort().join(), now = Date.now();
+  if (!(nudgeRun && nudgeRun.key === key && now - nudgeRun.at < 1500)) pushUndo();
+  nudgeRun = { key, at: now };
+}
 function nudge(dx, dy) {
   const its = selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean);
   if (!its.length || ui.mode !== 'arrange' || ui.preview) return false;
   const on = its.filter(i => i.placed);
+  if (on.length && freely() && !on.some(i => typeOf(i).placement === 'wall')) return nudgeExactly(on, dx, dy);
   [dx, dy] = keepOnDrawing(on.map(it => ({ it })), dx, dy);
   if (!on.length || (!dx && !dy)) return true;   // at the edge it simply stops
   if (state.settings.strictDrops && on.some(i => !fitsHere(i.id, i.x + dx, i.y + dy, i.r))) {
     toast('That doesn’t fit there, and View is set to only allow drops that fit');
     return true;
   }
-  const key = on.map(i => i.id).sort().join(), now = Date.now();
-  if (!(nudgeRun && nudgeRun.key === key && now - nudgeRun.at < 1500)) pushUndo();
-  nudgeRun = { key, at: now };
+  nudgeUndo(on);
   on.forEach(i => putAt(i, i.x + dx, i.y + dy, i.r));
   ui.lastMoved = Date.now();
   refreshAll();

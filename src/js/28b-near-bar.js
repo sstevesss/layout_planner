@@ -18,7 +18,7 @@ function nearActs() {
   const its = ui.mode === 'arrange' ? chosen() : [];
   if (!its.length) return [];
   const turns = its.some(i => getRots(typeOf(i)).length > 1);   // a square one looks the same whichever way it is turned
-  return selActs(its).filter(([a]) => (a === 'rotate' && turns) || a === 'duplicate' || a === 'delete')
+  return selActs(its).filter(([a]) => (a === 'rotate' && turns) || (a === 'row' && its.length > 1) || a === 'duplicate' || a === 'delete')
     .map(([a, i, words, tip]) => ['a', a, i, a === 'delete' ? 'Take away' : words, tip]);
 }
 const nearKey = () => ui.mode + ':' + (ui.mode === 'traffic' ? ui.traffic.sel?.id : chosen().map(i => i.id).join());
@@ -49,7 +49,8 @@ function nearShapes() {
   if (picked.length) {
     const all = picked.map(it => boxOf(it));
     own.push(...all.map(b => boxRound(b.x0, b.y0, b.x1, b.y1, 5)));
-    const one = handleItem();
+    const one = handleItem(), many = turnTogether(), grip = many && turnHandle(...many);
+    if (grip) own.push(boxRound(grip.x, grip.y, grip.x, grip.y, 10));
     if (one) own.push(...handlesOf(one).map(h => boxRound(h.x, h.y, h.x, h.y, 8)));
     if (all.length > 1) by.push({ x0: Math.min(...all.map(b => b.x0)), y0: Math.min(...all.map(b => b.y0)), x1: Math.max(...all.map(b => b.x1)), y1: Math.max(...all.map(b => b.y1)) });
     by.push(...all.slice(0, 30));

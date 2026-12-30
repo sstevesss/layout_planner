@@ -546,7 +546,7 @@ def traffic_sheets(t):
     t.ok(p.evaluate(SHEET, {"before": True, "sheet": "layout"}) == plain, "the ordinary sheet leaves the plan off, to the pixel")
     t.ok(p.evaluate(SHEET, {"before": True, "sheet": "layout", "routes": True}) != plain, "unless asked")
     p.click("#btnExportImg")
-    t.same([p.is_visible("#exSheet"), p.input_value("#exSheet"), p.is_checked("#exRoutes")], [True, "layout", False], "offered, layout first")
+    t.same([p.is_visible("#exSheet"), p.input_value("#exSheet"), p.is_checked("#exRoutes")], [True, "layout", True], "offered, layout first, with the routes that are on the screen")
     p.keyboard.press("Escape")
     p.click("#btnTraffic")
     p.click("#steps [data-step='6']")

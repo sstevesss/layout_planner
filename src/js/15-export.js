@@ -19,6 +19,15 @@ function contentBBox() {
   if (x1 < 0) return { x0: 0, y0: 0, x1: cols - 1, y1: rows - 1 };
   return { x0: Math.max(0, x0 - 1), y0: Math.max(0, y0 - 1), x1: Math.min(cols - 1, x1 + 1), y1: Math.min(rows - 1, y1 + 1) };
 }
+// The heading typed for the sheet. It names a project that has no name yet; otherwise it is only kept for the next time this opens
+let sheetTitle = null;
+function keepSheetTitle() {
+  const title = $('#exTitle').value.trim();
+  if (title && state.name === blankState().name) { state.name = title; $('#projName').value = title; autosave(); }
+  sheetTitle = title && title !== state.name ? { of: state.name, title } : null;
+}
+// with no jobs the sheet says nothing about walking
+function noWalkWords() { return !state.jobs.length; }
 function openExport() {
   if (ui.bgTool) setBgTool(null);
   // the traffic plan is only offered when there is one, and is chosen when coming from its panel
@@ -34,7 +43,8 @@ function openExport() {
   const before = befores.length ? 'snap:' + befores[befores.length - 1].id : '';
   $('#exMain').innerHTML = opt(main);
   $('#exBefore').innerHTML = '<option value="">Nothing (single layout)</option>' + opt(before, main);
-  $('#exTitle').value = state.name;
+  $('#exTitle').value = sheetTitle && sheetTitle.of === state.name ? sheetTitle.title : state.name;
+  $('#exRoutes').checked = hasTraffic();   // the sheet shows what the screen shows
   $('#exPlan').disabled = !state.bg; $('#exPlan').checked = !!state.bg && ui.showPlan;
   $('#exChanges').disabled = !before;
   openModal('#expModal');
@@ -42,7 +52,7 @@ function openExport() {
 }
 function exportOpts() {
   return { sheet: hasTraffic() ? $('#exSheet').value : 'layout', routes: $('#exRoutes').checked, main: $('#exMain').value, before: $('#exBefore').value || null, title: $('#exTitle').value.trim() || state.name,
-    paths: $('#exPaths').checked, zones: $('#exZones').checked, grid: $('#exGrid').checked, plan: $('#exPlan').checked, legend: $('#exLegend').checked, clear: $('#exClear').checked, sizes: $('#exSizes').checked, gaps: $('#exGaps').checked, changes: $('#exChanges').checked,
+    paths: $('#exPaths').checked, zones: $('#exZones').checked, grid: $('#exGrid').checked, plan: $('#exPlan').checked, legend: $('#exLegend').checked, clear: $('#exClear').checked, sizes: $('#exSizes').checked, gaps: $('#exGaps').checked, narrow: $('#exNarrow').checked, changes: $('#exChanges').checked,
     pages: { draw: $('#exPgDraw').checked, plan: $('#exPgPlan').checked, check: $('#exPgCheck').checked, driver: $('#exPgDriver').checked }, a3: $('#exA3').checked, inside: $('#exInside').checked };
 }
 let exTimer = null;
@@ -102,7 +112,7 @@ function composeExportBase(o) {
   const tmp = document.createElement('canvas').getContext('2d');
   const changes = two && o.changes ? changeBlock(changeLines(o.before, o.main), W - 2 * M, tmp) : null;
   const jobsDiffer = two && !o.noComparison && panels[0].jobsKey !== main.jobsKey;
-  const legend = o.legend ? buildLegend(panels, jobsDiffer) : null;
+  const legend = o.legend ? buildLegend(panels, jobsDiffer, o.narrow !== false) : null;
   // one table of sizes, or one for each side when they differ
   const tables = [];
   if (main.sizes?.length) {
@@ -127,7 +137,8 @@ function composeExportBase(o) {
   G.fillStyle = '#d1d5db'; G.font = '14px Segoe UI, Arial, sans-serif';
   const k = walkK();
   const hw = panels[0].ev.hasWalk, lvl = walkLevel();
-  G.fillText(`5S layout · ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} · 1 grid square = ${cs} m · walkways ≥ ${fmtM(k * cs)} m · ${state.settings.diagonal ? 'diagonal walking' : 'grid walking'}${hw ? ' · walkway rule: ' + WALK_LEVELS[lvl].name : ''}`, M, 68, W * 0.55);
+  // how walking is measured is only said where walking is
+  G.fillText(`5S layout · ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} · 1 grid square = ${cs} m · walkways ≥ ${fmtM(k * cs)} m${!noWalkWords() ? ` · ${state.settings.diagonal ? 'diagonal walking' : 'grid walking'}${hw ? ' · walkway rule: ' + WALK_LEVELS[lvl].name : ''}` : ''}`, M, 68, W * 0.55);
   const onPct = ev => ev.total > 0 ? Math.round((1 - ev.offTotal / ev.total) * 100) + '%' : '–';
   const spaceHead = resolveGoal() === 'space' || panels.some(p => p.total == null);
   if (two && !o.noComparison) {
@@ -160,20 +171,21 @@ function composeExportBase(o) {
     G.fillText((p.role ? p.role + ': ' : '') + p.label, x, y0 + 20, pw);
     G.fillStyle = '#4b5563'; G.font = '14px Segoe UI, Arial, sans-serif';
     const pe = p.ev, L = pe.space.largest;
-    let st = p.total != null ? `${fmtM(p.total * cs)} m walking per shift` : p.jobsLeftOut ? 'Walking figures left out: see the foot of the sheet' : state.jobs.length ? 'Walking not measurable (unplaced or blocked objects)' : 'No jobs';
+    let st = p.total != null ? `${fmtM(p.total * cs)} m walking per shift` : p.jobsLeftOut ? 'Walking figures left out: see the foot of the sheet' : state.jobs.length ? 'Walking not measurable (unplaced or blocked objects)' : noWalkWords() ? '' : 'No jobs';
     if (p.total != null && pe.hasWalk) st += ` · ${onPct(pe)} on walkways (${fmtM(pe.offTotal * cs)} m off)`;
     if (p.total != null && pe.dangTotal > 1e-9) st += ` · ${fmtM(pe.dangTotal * cs)} m through exclusion zones`;
     let st2 = `Largest clear area ${L.area ? `${fmtM(L.w * cs)} × ${fmtM(L.h * cs)} m (${fmtM(L.area * a2)} m²)` : '–'} · gaps too narrow to use ${fmtM(pe.space.dead * a2)} m² · floor used ${Math.round(pe.space.usedPct * 100)}%`;
     if (pe.rulesBroken) st2 += ` · ${pe.rulesBroken} rule${pe.rulesBroken > 1 ? 's' : ''} not met`;
     // the figures go by whole squares. What only shares a square with something, at its true size or angle, does fit
-    const wrong = notWhole() && new Set(errorsOf(checkLayout(p.map)).flatMap(i => i.ids)), unfit = pe.invalid.filter(i => !wrong || wrong.has(pe.P.ids[i])).length;
-    if (unfit) st2 += ` · ${unfit} object${unfit > 1 ? 's' : ''} no longer fit`;
+    // Room to work and reach are counted on their own
+    const wrong = pe.invalid.length ? new Set(errorsOf(checkLayout(p.map)).filter(i => !/access/.test(i.code)).flatMap(i => i.ids)) : null, unfit = pe.invalid.filter(i => wrong.has(pe.P.ids[i])).length;
+    if (unfit) st2 += ` · ${unfit} ${unfit > 1 ? 'things do' : 'thing does'} not fit`;
     if (cantReach(pe)) st2 += ` · ${cantReach(pe)} can’t be reached`;
-    G.fillText(st, x, y0 + 40, pw);
-    G.fillText(st2, x, y0 + 58, pw);
+    if (st) G.fillText(st, x, y0 + 40, pw);
+    G.fillText(st2, x, y0 + (st ? 58 : 40), pw);
     if (p.shut.length) { G.fillStyle = '#b91c1c'; G.font = '600 14px Segoe UI, Arial, sans-serif'; G.fillText('To sort out first: ' + p.shut[0] + (p.shut.length > 1 ? ` And ${p.shut.length - 1} more.` : ''), x, y0 + 76, pw); }
     G.save(); G.translate(x, y0 + PT); G.beginPath(); G.rect(0, 0, pw, p.ph); G.clip(); G.translate(-bb.x0 * px, -bb.y0 * px);
-    drawScene(G, px, { items: itemsFor(p.map, false), ev: p.ev, paths: o.paths, zones: o.zones, grid: o.grid, plan: o.plan, clear: o.clear, traffic: o.routes ? 'full' : undefined });
+    drawScene(G, px, { items: itemsFor(p.map, false), ev: p.ev, paths: o.paths, zones: o.zones, grid: o.grid, plan: o.plan, clear: o.clear, narrow: o.narrow, traffic: o.routes ? 'full' : undefined });
     if (o.gaps) drawGaps(G, px, itemsFor(p.map, false));
     G.restore();
     if (o.sizes) drawRoomSize(G, x, y0 + PT, px, bb);
@@ -186,7 +198,7 @@ function composeExportBase(o) {
   if (legend) { legend.draw(G, M, y + 8, W - 2 * M); y += legend.h + 16; }
   for (const t of tables) { drawSizeTable(G, M, y + 4, W - 2 * M, t.rows, t.head, o.gaps); y += t.h; }
   G.fillStyle = '#9ca3af'; G.font = '11px Segoe UI, Arial, sans-serif'; G.textAlign = 'left';
-  G.fillText('Generated with the 5S Layout Planner. Walking distances follow walkable paths between working spaces and round the things in the way, weighted by job frequency.', M, H - 14);
+  G.fillText('Generated with the 5S Layout Planner.' + (noWalkWords() ? '' : ' Walking distances follow walkable paths between working spaces and round the things in the way, weighted by job frequency.'), M, H - 14);
   return c;
 }
 // The "What changed" list, in two columns. Long lines wrap rather than being squeezed
@@ -252,7 +264,7 @@ function composeExport(o) {
   G.font = 'bold 15px Arial';
   G.fillText(
     issues.length
-      ? `ROUGH DRAFT · ${issues.length} thing${issues.length > 1 ? 's' : ''} to fix, so the walking figures are left out.`
+      ? `ROUGH DRAFT · ${issues.length} thing${issues.length > 1 ? 's' : ''} to fix${state.jobs.length ? ', so the walking figures are left out' : ''}.`
       : [other && other + '.', warning].filter(Boolean).join(' ') || (changed ? stale : `Everything ${aside ? 'shown ' : ''}fits on the drawing. Check real sizes and site rules.`),
     24,
     base.height + 27,
@@ -273,7 +285,7 @@ function scaleBar(G, x, y, px, maxW) {
   G.fillText(`${L} m`, x + len + 8, y + 1);
   G.textBaseline = 'alphabetic';
 }
-function buildLegend(panels, jobsDiffer) {
+function buildLegend(panels, jobsDiffer, narrow = true) {
   const RH = 22, two = panels.length > 1, main = panels[panels.length - 1], others = panels.slice(0, -1);
   // everything on either side, the side being shown first
   const union = pick => [...new Map([main, ...others].flatMap(p => pick(p)).reverse().map(x => [x.id, x])).values()].reverse();
@@ -289,8 +301,8 @@ function buildLegend(panels, jobsDiffer) {
   if (hw) key.push(['walk', 'Green walkway']);
   if (anyDanger) key.push(['danger', 'Exclusion zone']);
   if (any('room')) key.push(['room', 'Space to keep clear']);
-  if (any('narrow')) key.push(['narrow', `Too narrow to walk (< ${fmtM(main.narrowM)} m)`]);
-  key.push(['path', 'Walking path (thicker = more often)']);
+  if (narrow && any('narrow')) key.push(['narrow', `Too narrow to walk (< ${fmtM(main.narrowM)} m)`]);
+  if (!noWalkWords()) key.push(['path', 'Walking path (thicker = more often)']);
   if (any('offdash')) key.push(['offdash', 'Off walkway (dashed)']);
   if (anyDanger) key.push(['dangpath', 'Through exclusion zone (red dashed)']);
   const zk = zones.length + key.length + (zones.length ? 1 : 0);
@@ -302,7 +314,7 @@ function buildLegend(panels, jobsDiffer) {
     G.fillStyle = '#f9fafb'; G.fillRect(x - 12, y - 8, w + 24, h + 8);
     G.textBaseline = 'middle'; G.textAlign = 'left';
     G.fillStyle = '#6b7280'; G.font = '700 12px Segoe UI, Arial, sans-serif';
-    G.fillText(two ? `JOBS (m per shift, before → after${jobsDiffer ? '; the jobs differ' : ''})` : 'JOBS (m per shift)', cx[0], y + 8);
+    if (!noWalkWords()) G.fillText(two ? `JOBS (m per shift, before → after${jobsDiffer ? '; the jobs differ' : ''})` : 'JOBS (m per shift)', cx[0], y + 8);
     G.fillText('OBJECTS', cx[1], y + 8);
     G.fillText(zones.length ? 'AREAS & KEY' : 'KEY', cx[2], y + 8);
     G.font = '13px Segoe UI, Arial, sans-serif';
@@ -529,7 +541,7 @@ function exportWarning(o) {
   if (a) out.push(`The ‘Before’ has ${many(a)}.`);
   if (b) out.push(`This layout has ${many(b)}.`);
   const stale = [o.main, ...(two ? [o.before] : [])].some(k => { const sn = state.snapshots.find(s => 'snap:' + s.id === k); return sn?.v8meta && !sn.kept && !sameModel(sn.v8meta); });
-  if (a || b) out.push('The sheet will be marked as a rough draft, without walking figures.');
+  if (a || b) out.push('The sheet will be marked as a rough draft' + (state.jobs.length ? ', without walking figures.' : '.'));
   else if (stale) out.push('The objects or jobs have changed since a layout was saved, so the sheet leaves out the walking figures.');
   return out.join(' ');
 }

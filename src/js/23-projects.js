@@ -306,7 +306,7 @@ function renderProjects() {
     row.innerHTML = `<div class="pname"><b>${esc(name)}</b>${mine ? '<span class="badge">Open now</span>' : ''}</div><div class="small muted">${when}</div>` +
       (p.newer && !mine ? `<div class="small amber">${NEWER_SAYS}</div>` : '') +
       (p.notSaved ? `<div class="small amber">${p.notSaved}</div>` : '') +
-      `<div class="row acts">${mine || shut ? '' : b('open', 'open', 'Open', 'primary')}${shut ? '' : b('copy', 'copy', 'Copy')}${shut || readKey(OLDER_PREFIX + p.id) === null ? '' : b('older', 'copy', 'Copy from before angles')}${p.id === OLD_ID ? '' : b('delete', 'trash', 'Delete', 'danger')}</div>`;
+      `<div class="row acts">${mine || shut ? '' : b('open', 'open', 'Open', 'primary')}${shut ? '' : b('copy', 'copy', 'Copy')}${shut || readKey(OLDER_PREFIX + p.id) === null ? '' : b('older', 'copy', 'Copy from before anything was at an angle')}${p.id === OLD_ID ? '' : b('delete', 'trash', 'Delete', 'danger')}</div>`;
     el.appendChild(row);
   }
   if (had) (el.querySelector(`[data-a="${had[0]}"][data-id="${had[1]}"]`) || $('#projModal .modal')).focus();

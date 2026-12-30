@@ -29,6 +29,7 @@ const LIBRARY = [
   { key: 'weld', name: 'Welding bench', color: '#6b4fa0', w: 1.5, d: 1, op: 1, ex: 1, exSides: 'noFront', desc: 'Worked from the front. 1 m exclusion zone on the back and sides for sparks.' },
   { key: 'bicycle', name: 'Bicycle', color: '#2b8ca3', w: 2, d: 0.5, op: 0, also: 'bike cycle', desc: 'Parked bicycle. Reached from any free side.' },
   { key: 'ute', name: 'Ute or van', color: '#0e7490', w: 5.5, d: 2, op: 0, also: 'car vehicle service', desc: 'A parked or worked-on vehicle. Example size: type in yours.' },
+  { key: 'car', name: 'Car', color: '#0f766e', w: 4.7, d: 1.9, op: 0, also: 'sedan hatch vehicle', desc: 'A parked car. Example size: type in yours.' },
   { key: 'truck', name: 'Truck', color: '#4338ca', w: 9, d: 2.5, op: 0, also: 'vehicle rigid', desc: 'A parked or worked-on truck. Example size: type in yours.' },
   { key: 'machine', name: 'Mobile machine', color: '#a16207', w: 6, d: 2.5, op: 0, also: 'plant loader excavator telehandler', desc: 'A loader, excavator or other machine in for work. Example size: type in yours.' },
   { key: 'forklift', name: 'Forklift', color: '#c2620a', w: 2.5, d: 1.2, op: 0, also: 'plant vehicle', desc: 'A parked forklift. Example size, without the forks: type in yours.' },

@@ -68,7 +68,7 @@ function measured(a, b, items = measureItems()) {
   const A = endShape(a, items), B = endShape(b, items);
   if (!A || !B) return null;
   const way = A.polys || B.polys ? shortestOutline(A.polys || A.boxes.map(polyOfBox), B.polys || B.boxes.map(polyOfBox)) : shortest(A.boxes, B.boxes), cs = state.grid.cellSize;
-  const m = Math.floor(way.d * cs * 100 + 1e-6) / 100;   // never say more than there is
+  const m = Math.floor(way.d * cs * 100 + 0.02) / 100;   // never say more than there is, give or take a fifth of a millimetre
   const length = `${fmtSize(m)} m`;
   const overlap = !m && (way.over !== undefined ? way.over : A.boxes.some(p => B.boxes.some(q => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3])));
   const both = `${cap(A.name)} and ${B.name}`, solid = A.kind !== 'point' && B.kind !== 'point';
@@ -143,6 +143,7 @@ function measureBar(el) {
   const held = el.contains(document.activeElement) ? document.activeElement.id || document.activeElement.dataset.a : null;
   el.innerHTML = pick('mFrom', 'From', m.a, m.b) + pick('mTo', 'To', m.b, m.a) +
     `<span id="mSay" role="status"${got ? ' class="got"' : ''}>${esc(say)}</span>` +
+    (got && got.d > 1e-6 && !ui.preview && distanceMover(got) ? `<button class="b" type="button" data-a="distance" title="Type the distance you want, and it moves there">${icon('edit')}<span>Set…</span></button>` : '') +
     (pair ? `<button class="b" type="button" data-a="keep" title="Add a placement rule, so the check list says when they are too close">${icon('pin')}<span>${rule ? `Rule: ${fmtSize(+rule.dist)} m apart` : 'Keep apart…'}</span></button>` : '') +
     (m.a ? `<button class="b" type="button" data-a="unmeasure" title="Clear this measurement (Esc)" aria-label="Clear">${icon('x')}</button>` : '');
   for (const [id, key] of [['mFrom', 'a'], ['mTo', 'b']]) $('#' + id).onchange = e => {

@@ -659,6 +659,7 @@ def compare_exports(t, cases, openings=None):
     new.evaluate("()=>{const all=checkLayout;checkLayout=m=>all(m).filter(i=>i.code!=='danger-walk');otherProblems=()=>'';}")   # the last is checked in newcomer.py
     old.evaluate(NEW_WORDS, new.evaluate("textOn.toString()"))
     new.evaluate(OLD_WORDS)
+    new.evaluate("()=>{noWalkWords=()=>false;}")   # new on purpose, and checked in saved.py: with no jobs, no words about walking
     new.evaluate("()=>{core.TRIP.apart=true;}")   # and walking counted leg by leg, as v8.1 did
     for kind, before in cases:
         name = f"{kind}{'-openings' if openings else ''}{'-before-after' if before else ''}"

@@ -389,7 +389,7 @@ def lesson_draft(t, restore=False, new=False):
     L.ok(("to look at" if new else "to fix") in p.inner_text("#warnBtn"), "the check button counts things to fix")
     p.click("#warnBtn")
     p.wait_for_timeout(300)
-    L.names("Show", "Edit it", "Put aside")
+    L.names("Show", "Edit", "Put aside")
     L.spot("#reviewModal .modal", canvas=True)
     p.click("#reviewModal [data-close]")
     L.next()

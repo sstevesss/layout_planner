@@ -302,6 +302,7 @@ function nearbySpot(it, at, r, ok = (x, y) => canPlace(it.id, x, y, r)) {
 function rotateSelected() {
   const items = selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean);
   if (!items.length) return;
+  if (items.length > 1 && items.every(canTurn)) return quarterTogether(items);
   const turns = [];
   let shut = 0;
   const inWall = (it, x, y, r) => getRots(typeOf(it))[r].cells.some(([dx, dy]) => state.grid.cells[(y + dy) * state.grid.cols + x + dx] === 2);
@@ -353,6 +354,7 @@ function removeSelected() {
 // What you can do with the selected objects. [action, icon, words, tooltip]
 const SEL_ACTIONS = {
   deselect,
+  row: () => openRow(), distance: () => setDistance(),
   measure: () => distanceTo(ui.selected), keep: () => keepApart(), unmeasure: () => measureEsc(),
   rotate: rotateSelected, pin: togglePin, duplicate: duplicateSelected, group: groupSelected, ungroup: ungroupSelected, aside: removeSelected,
   size: () => openSize(), edit: () => editScope(ui.selected), details: () => openDetails(ui.selected), delete: () => askDelete(),
@@ -374,6 +376,7 @@ function selActs(its) {
     ['rotate', 'rotate', 'Turn', 'Turn a quarter (R)'],
     ['pin', 'pin', pinned ? 'Pinned' : 'Pin', pinned ? 'Pinned: it stays here when looking for better layouts. Click to unpin (P)' : 'Keep it here when looking for better layouts (P)', pinned],
     ['duplicate', 'copy', 'Copy', 'Make another beside it (Ctrl+D)'],
+    canRow(its) && ['row', 'row', 'Row…', one ? 'Make a row of these: how many, at what angle and how far apart' : 'Stand these in a row: the angle and the gap between them'],
     one && ['edit', 'edit', 'Edit', 'Change its size, shape and working space'],
     one && ['details', 'info', 'Name', 'Give this one its own name and notes'],
     one && ['measure', 'ruler', 'Distance to…', 'Measure from this object to another'],
@@ -397,7 +400,7 @@ function updateSelTools() {
   const one = its.length === 1, ids = new Set(its.map(i => i.id)), n = checkLayout().filter(x => x.ids.some(id => ids.has(id))).length;
   const held = el.contains(document.activeElement) && document.activeElement.dataset.a;
   el.innerHTML = `<span class="name">${esc(one ? nameOf(its[0]).replace(SIZE_END, '') : its.length + ' objects')}</span>` +
-    (one && canResize(its[0]) ? `<button class="size" data-a="size" type="button" title="Type an exact size" aria-label="Size: ${floorSize(typeOf(its[0]), its[0], getRots(typeOf(its[0]))[its[0].r])}">${floorSize(typeOf(its[0]), its[0], getRots(typeOf(its[0]))[its[0].r])}</button>` : '') +
+    (one && canResize(its[0]) ? `<button class="size" data-a="size" type="button" title="Type an exact size${canTurn(its[0]) ? ' or angle' : ''}" aria-label="Size: ${floorSize(typeOf(its[0]), its[0], getRots(typeOf(its[0]))[its[0].r])}${tiltOf(its[0]) ? ', at ' + angleWords(angleOf(its[0])) : ''}">${floorSize(typeOf(its[0]), its[0], getRots(typeOf(its[0]))[its[0].r])}${tiltOf(its[0]) ? ' · ' + angleWords(angleOf(its[0])) : ''}</button>` : '') +
     (n ? `<button class="flag" data-a="review" type="button" title="See what needs attention">${icon('warn')}${n}</button>` : '') +
     selActs(its).map(([a, i, words, tip, on]) => `<button class="b" type="button" data-a="${a}" title="${tip}" aria-label="${words}"${a === 'pin' ? ` aria-pressed="${!!on}"` : ''}>${icon(i)}<span>${words}</span></button>`).join('');
   if (held) el.querySelector(`[data-a="${held}"]`)?.focus();

@@ -411,7 +411,7 @@ def search_check_list_stays_on_the_step(t):
         t.same(p.evaluate("[ui.step,!!ui.selected]"), [step, True], f"Show stays on step {step}")
     p.click(STEP % 5)
     p.click("#warnBtn")
-    p.click("#reviewList button:text-is('Put aside') >> nth=0")
+    p.click("#reviewList button:text-matches('^Put aside ') >> nth=0")
     settle(p)
     t.same([p.evaluate("ui.step"), len(p.evaluate(WAITING))], [5, 1], "Put aside stays on the step")
     t.ok("listed on step 3" in p.inner_text("#toast"), "and says where it went")

@@ -1,5 +1,6 @@
 """Any place and any angle (PLAN.md, e5): how it is kept, what the checks make of it, and doing it by mouse."""
 import json
+import math
 
 from tryout4 import settle, spot
 
@@ -214,11 +215,11 @@ def angles_older_copy(t):
     p = floor(t)
     put(p, ["ute", 7.75, 6, 0])
     p.evaluate("flushSave()")
-    t.ok(not any("Copy from before angles" in b for r in open_list(p) for b in r["buttons"]), "not offered before it is needed")
+    t.ok(not any("Copy from before anything was at an angle" in b for r in open_list(p) for b in r["buttons"]), "not offered before it is needed")
     p.keyboard.press("Escape")
     p.evaluate("()=>{putAtAngle(state.instances[0],8,6,15);refreshAll();flushSave();putAtAngle(state.instances[0],8,6,50);refreshAll();flushSave();}")
     row = open_list(p)[0]
-    t.ok("Copy from before angles" in row["buttons"], f"then it is: {row}")
+    t.ok("Copy from before anything was at an angle" in row["buttons"], f"then it is: {row}")
     p.click("[data-a=older]")
     settle(p)
     t.same(p.evaluate("()=>{const e=getEntry(listProjects().find(x=>x.name.endsWith('(before angles)')).id);return [e.data.needs||0,e.data.instances[0].m||null]}"), [0, None], "and it is as it was, square")
@@ -233,8 +234,94 @@ def angles_on_the_sheet(t):
     p.locator("button:visible", has_text="Share").first.click()
     p.wait_for_function("said.some(w=>w.includes('Largest clear area'))")
     line = p.evaluate("said.filter(w=>w.includes('Largest clear area')).pop()")
-    t.ok("1 object no longer fit" in line, f"one, not three: {line}")
+    t.ok("1 thing does not fit" in line, f"one, not three: {line}")
     t.same(p.errors, [], "no errors")
+
+
+ROW = "()=>state.instances.filter(i=>i.placed).map(i=>[...middleOf(i).map(v=>Math.round(v*1000)/1000),Math.round(angleOf(i)*100)/100])"
+GAPS = "()=>state.instances.slice(1).map((i,k)=>Math.round(measured({id:state.instances[k].id},{id:i.id}).d*state.grid.cellSize*1000)/1000)"
+
+
+def fill(p, **said):
+    for k, v in said.items():
+        (p.select_option if k == "Way" else p.fill)("#row" + k, str(v))
+
+
+@check
+def angles_row_made_and_changed(t):
+    p = floor(t, 24, 14)
+    put(p, ["ute", 4, 6, 0])
+    p.evaluate("()=>{ui.selected=state.instances[0].id;selection=new Set([ui.selected]);updateSelTools();render();}")
+    p.click("#selTools [data-a=row]")
+    fill(p, N=4, Angle=60, Gap=0.9, Way=0)
+    t.ok("m of floor" in p.inner_text("#rowSay"), "it says how much floor that takes")
+    p.click("#rowSave")
+    row = p.evaluate(ROW)
+    t.same([len(row), {r[2] for r in row}, row[0][:2], {r[1] for r in row}], [4, {60}, [4, 6], {6}], "four at 60 degrees, the first where it was")
+    t.same(p.evaluate(GAPS), [0.9] * 3, "0.9 m between each")
+    t.same(p.evaluate("[new Set(state.instances.map(i=>i.group)).size,!!state.instances[0].group,state.types[0].qty]"), [1, True, 4], "kept together, and counted")
+    # changed later: what it is now is read back
+    p.click("#selTools [data-a=row]")
+    t.same([p.input_value("#rowN"), p.input_value("#rowAngle"), p.input_value("#rowGap"), p.input_value("#rowWay")], ["4", "60", "0.9", "0"], "as it stands")
+    fill(p, Angle=45, Gap=1.2)
+    p.keyboard.press("Enter")
+    t.same([{r[2] for r in p.evaluate(ROW)}, p.evaluate(GAPS)], [{45}, [1.2] * 3], "all four slanted another way, 1.2 m apart")
+    p.click("#selTools [data-a=row]")
+    fill(p, N=40)
+    t.same([p.is_disabled("#rowSave"), "longer than the drawing" in p.inner_text("#rowSay")], [True, True], "forty do not go")
+    fill(p, N=2)
+    t.ok(p.is_disabled("#rowSave"), "and it never takes any away")
+    p.keyboard.press("Escape")
+    p.evaluate("undo()")
+    p.evaluate("undo()")
+    t.same([p.evaluate(ROW), p.evaluate("state.types[0].qty"), p.errors], [[[4, 6, 0]], 1, []], "two Undos and there is one again")
+
+
+@check
+def angles_several_turn_as_one(t):
+    p = floor(t, 24, 14)
+    put(p, ["ute", 7.75, 5, 0], ["ute", 7.75, 8, 0], ["ute", 13.75, 6, 0])
+    p.evaluate("()=>{selection=new Set(state.instances.map(i=>i.id));ui.selected=state.instances[0].id;updateSelTools();render();}")
+    far = "()=>state.instances.map(a=>state.instances.map(b=>Math.round(Math.hypot(middleOf(a)[0]-middleOf(b)[0],middleOf(a)[1]-middleOf(b)[1])*1000)))"
+    was, before = p.evaluate(far), p.evaluate(ROW)
+    p.keyboard.press("r")
+    t.same([p.evaluate(far), [r[2] for r in p.evaluate(ROW)], p.evaluate("state.instances.some(i=>i.m)")], [was, [90, 90, 90], False], "a quarter turn keeps them as they were to each other, on the grid")
+    t.same(p.evaluate(TEXTS), [], "and none in another")
+    p.evaluate("undo()")
+    t.same(p.evaluate(ROW), before, "one Undo")
+    p.evaluate("()=>{selection=new Set(state.instances.map(i=>i.id));ui.selected=state.instances[0].id;updateSelTools();render();}")
+    h, c = p.evaluate("()=>{const h=turnHandle(...turnTogether()),r=cv.getBoundingClientRect(),b=roundAll(turnTogether());return [[h.x+r.left,h.y+r.top],[(b[0]+b[2])/2*ui.px+r.left,(b[1]+b[3])/2*ui.px+r.top]];}")
+    a = math.radians(30)
+    to = (c[0] + (h[0] - c[0]) * math.cos(a) - (h[1] - c[1]) * math.sin(a), c[1] + (h[0] - c[0]) * math.sin(a) + (h[1] - c[1]) * math.cos(a))
+    pull(p, h, to)
+    got = p.evaluate(far)
+    t.same([r[2] for r in p.evaluate(ROW)], [30, 30, 30], "the handle turns them all")
+    t.ok(all(abs(x - y) <= 1 for a, b in zip(got, was) for x, y in zip(a, b)), "still as they were to each other")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def angles_typed_distance_and_small_steps(t):
+    p = floor(t)
+    put(p, ["ute", 6, 6, 30], ["table", 12, 6, 0])
+    p.evaluate("()=>{const [a,b]=state.instances;setMode('measure');ui.measure={a:{id:b.id},b:{id:a.id}};updateSelTools();render();}")
+    stays = p.evaluate(WHERE, 0)
+    p.click("#selTools [data-a=distance]")
+    p.fill("#dlgInput", "1.2")
+    p.keyboard.press("Enter")
+    p.wait_for_function("()=>{const [a,b]=state.instances;return Math.abs(measured({id:a.id},{id:b.id}).d*state.grid.cellSize-1.2)<1e-3}")
+    t.same(p.evaluate(WHERE, 0), stays, "the one measured to stays")
+    t.ok("1.2 m apart" in p.inner_text("#mSay"), "and the bar says so: " + p.inner_text("#mSay"))
+    t.ok(p.evaluate("()=>{const r=e=>e.getBoundingClientRect().right,all=[...document.querySelectorAll('#selTools .b')];return Math.max(...all.map(r))<=r(document.getElementById('toolbar'))+1;}"), "every button of the bar is in view")
+    # arrow keys: a square, or 5 cm with Snap off
+    p.evaluate("()=>{setMode('arrange');const i=state.instances[0];ui.selected=i.id;selection=new Set([i.id]);setSnap(false);refreshAll();}")
+    p.keyboard.press("ArrowRight")
+    p.keyboard.press("ArrowRight")
+    p.keyboard.press("Shift+ArrowDown")
+    t.same(p.evaluate(WHERE, 0), [6.1, 6.5, 30], "5 cm a press, half a metre with Shift")
+    t.ok("30°" in p.inner_text("#selTools .size"), "the bar gives the angle")
+    p.evaluate("undo()")
+    t.same([p.evaluate(WHERE, 0), p.errors], [[6, 6, 30], []], "presses close together are one Undo")
 
 
 @check

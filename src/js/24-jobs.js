@@ -201,7 +201,8 @@ function updateJobDistances() {
     if (!r || r.empty) h = 'Add at least two steps to measure walking.';
     else if (r.missing !== undefined) {
       const t = ev.P.types[r.missing];
-      if (t) h = r.missing < state.types.length ? `Place a <b>${esc(t.name)}</b> to measure this job.` : `Put <b>${esc(t.name)}</b> back on the floor to measure this job.`;
+      if (t && state.instances.some(i => i.placed && typeOf(i).name === t.name)) h = `Sort out what needs attention at <b>${esc(t.name)}</b> to see the distance.`;
+      else if (t) h = r.missing < state.types.length ? `Place a <b>${esc(t.name)}</b> to measure this job.` : `Put <b>${esc(t.name)}</b> back on the floor to measure this job.`;
     } else if (ev.isDraft) h = 'Fix what needs attention to see the distance.';
     else if (r.unreach) {
       const nm = i => nodeName(ev, i), ends = new Set((r.bad || []).flat());

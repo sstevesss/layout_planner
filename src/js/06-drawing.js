@@ -202,7 +202,7 @@ function textOn(h) {
 }
 // Objects to draw for a position map (null = live layout). Always all of them: what doesn't fit is what people most need to see
 function itemsFor(map, interactive) {
-  const out = [], moving = new Set(!interactive ? [] : ui.resize ? [ui.resize.id] : ui.turning ? [ui.turning.id] : ui.drag && ui.drag.moved ? dragged(ui.drag).map(i => i.id) : []);
+  const out = [], moving = new Set(!interactive ? [] : ui.resize ? [ui.resize.id] : ui.turning ? ui.turning.ids : ui.drag && ui.drag.moved ? dragged(ui.drag).map(i => i.id) : []);
   for (const it of instList(map)) {
     const t = typeById(it.typeId); if (!t) continue;
     let p = it;

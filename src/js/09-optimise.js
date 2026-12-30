@@ -316,7 +316,7 @@ function previewResult(i) {
   ui.selected = null; ui.placing = null;
   $('#pvApply').textContent = 'Apply this layout';
   const r = ui.results.list[i], cs = state.grid.cellSize;
-  const what = ui.results.goal === 'space' ? `largest clear area ${fmtM(r.space.largest.area * cs * cs)} m²` : r.blocked ? 'has blocked legs' : fmtM(r.cost * cs) + ' m walking per shift';
+  const what = ui.results.goal === 'space' ? `largest clear area ${fmtM(r.space.largest.area * cs * cs)} m²` : r.blocked ? 'has blocked legs' : fmtM(r.cost * cs) + ' m/shift walking';
   $('#previewText').innerHTML = `Looking at <b>option ${i + 1}</b> · ${what}`;
   $('#previewBanner').classList.remove('hidden');
   updateSelTools(); renderResults(); renderSnapshots(); scheduleEval(); render();

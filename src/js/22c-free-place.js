@@ -33,14 +33,31 @@ function freeDrag(d, f, alt) {
     const line = tilt && inLine(it, its, held, d.r);
     if (line) by.splice(0, 2, ...line);
   }
-  // together, no further than the edge of the drawing. What is already past it may come back
-  const { cols, rows } = state.grid, round = its.map(roundOfItem);
-  for (const [k, far] of [[0, cols], [1, rows]]) by[k] = between(by[k], Math.min(0, Math.max(...round.map(b => -b[k]))), Math.max(0, Math.min(...round.map(b => far - b[k + 2]))));
+  stayOn(its, by);
   d.held = held; d.by = by;
   d.places = its.map(i => { const [x, y] = middleOf(i); return [i, placeAtAngle(i, x + by[0] * cs, y + by[1] * cs, angleOf(i) + (i === it ? (d.r - i.r) * 90 : 0))]; });
   const p = d.places[0][1], key = JSON.stringify(d.places.map(q => q[1]));
   d.x = p.x; d.y = p.y; d.fresh = false;
   if (key !== d.key) { d.key = key; d.ok = placesFit(d.places); }
+  return true;
+}
+// Together, no further than the edge of the drawing. What is already past it may come back
+function stayOn(its, by) {
+  const { cols, rows } = state.grid, round = its.map(roundOfItem);
+  for (const [k, far] of [[0, cols], [1, rows]]) by[k] = between(by[k], Math.min(0, Math.max(...round.map(b => -b[k]))), Math.max(0, Math.min(...round.map(b => far - b[k + 2]))));
+}
+// Arrow keys with Snap off: 5 cm a press, or half a metre with Shift
+const NUDGE_FINE = 0.05, NUDGE_FAR = 0.5;
+function nudgeExactly(on, dx, dy) {
+  const cs = state.grid.cellSize, by = [dx, dy].map(v => Math.sign(v) * (Math.abs(v) > 1 ? NUDGE_FAR : NUDGE_FINE) / cs);
+  stayOn(on, by);
+  if (Math.hypot(...by) < 1e-6) return true;
+  const places = on.map(i => { const [x, y] = middleOf(i); return [i, placeAtAngle(i, x + by[0] * cs, y + by[1] * cs, angleOf(i))]; });
+  if (state.settings.strictDrops && !placesFit(places)) { toast('That doesn’t fit there, and View is set to only allow drops that fit'); return true; }
+  nudgeUndo(on);
+  places.forEach(([i, p]) => putPlace(i, p));
+  ui.lastMoved = Date.now();
+  refreshAll();
   return true;
 }
 // How far to move a thing at an angle so that a side of it lines up with a side of something near at the same angle, or null
@@ -103,17 +120,19 @@ function dropExact(p) {
 /* ---------- the turn handle ---------- */
 const canTurn = it => !!it && it.placed && typeOf(it).rotate !== false && typeOf(it).placement !== 'wall';
 // Beside the thing, out from the middle of a side: the first of right, left, top and bottom that is in view with nothing under it
-function turnHandle(it) {
-  if (!canTurn(it)) return null;
-  const px = ui.px, [a, b, c, d] = squareBox(it), mid = [(a + c) / 2 * px, (b + d) / 2 * px], w = (c - a) / 2 * px + TURN_OUT, h = (d - b) / 2 * px + TURN_OUT, tilt = tiltOf(it);
+// Several have one between them (turnTogether in 22d-rows.js)
+function turnHandle(...its) {
+  const it = its[0];
+  if (!its.every(canTurn)) return null;
+  const px = ui.px, [a, b, c, d] = its.length > 1 ? roundAll(its) : squareBox(it), mid = [(a + c) / 2 * px, (b + d) / 2 * px], w = (c - a) / 2 * px + TURN_OUT, h = (d - b) / 2 * px + TURN_OUT, tilt = its.length > 1 ? 0 : tiltOf(it);
   const v = $('#canvasWrap').getBoundingClientRect(), g0 = cv.getBoundingClientRect(), all = [[w, 0], [-w, 0], [0, -h], [0, h]].map(q => turnPoint([mid[0] + q[0], mid[1] + q[1]], mid, tilt));
   const seen = ([x, y]) => x > 8 && y > 8 && x < cv.clientWidth - 8 && y < cv.clientHeight - 8 && x + g0.left > v.left + 8 && x + g0.left < v.right - 8 && y + g0.top > v.top + 8 && y + g0.top < v.bottom - 8;
   const spot = all.find(q => seen(q) && !bodyAt({ x: q[0] / px, y: q[1] / px })) || all.find(seen);
   return spot ? { turn: true, x: spot[0], y: spot[1] } : null;
 }
-function turnStart(e, it) {
-  const f = cellAtF(e), at = middleOf(it).map(v => v / state.grid.cellSize), deg = angleOf(it);
-  ui.turning = { id: it.id, at, from: deg, deg, grip: Math.atan2(f.y - at[1], f.x - at[0]) * 180 / Math.PI, place: { x: it.x, y: it.y, r: it.r, ...(it.m ? { m: it.m } : {}) }, ok: true };
+function turnStart(e, ...its) {
+  const it = its[0], [a, b, c, d] = roundAll(its), f = cellAtF(e), at = its.length > 1 ? [(a + c) / 2, (b + d) / 2] : middleOf(it).map(v => v / state.grid.cellSize), deg = angleOf(it);
+  ui.turning = { id: it.id, at, from: deg, deg, grip: Math.atan2(f.y - at[1], f.x - at[0]) * 180 / Math.PI, ids: its.map(i => i.id), places: its.map(i => [i, { x: i.x, y: i.y, r: i.r, ...(i.m ? { m: i.m } : {}) }]), ok: true };
   ui.hoverId = null; cv.style.cursor = 'grabbing'; render();
 }
 function turnMove(e) {
@@ -122,7 +141,7 @@ function turnMove(e) {
   if (freely(e.altKey)) deg = Math.round(deg * 2) / 2;
   else {
     // the same way as something within 5 m of it, or else every 15 degrees
-    const off = a => ((a - deg) % 90 + 135) % 90 - 45, like = state.instances.filter(i => i.placed && i !== it && tiltOf(i) && Math.hypot(...middleOf(i).map((v, k) => v - z.at[k] * cs)) < 5 + Math.max(...roundOfItem(i).slice(2).map((v, k) => v - roundOfItem(i)[k])) * cs)
+    const off = a => ((a - deg) % 90 + 135) % 90 - 45, like = state.instances.filter(i => i.placed && !z.ids.includes(i.id) && tiltOf(i) && Math.hypot(...middleOf(i).map((v, k) => v - z.at[k] * cs)) < 5 + Math.max(...roundOfItem(i).slice(2).map((v, k) => v - roundOfItem(i)[k])) * cs)
       .map(i => off(angleOf(i))).sort((a, b) => Math.abs(a) - Math.abs(b))[0];
     const step = Math.round(deg / TURN_STEP) * TURN_STEP - deg;
     deg += like !== undefined && Math.abs(like) <= TURN_NEAR ? like : step;
@@ -130,8 +149,8 @@ function turnMove(e) {
   deg = cleanTilt(((deg % 360) + 360) % 360);
   if (deg === z.deg) return;
   z.deg = deg;
-  z.place = placeAtAngle(it, z.at[0] * cs, z.at[1] * cs, deg);
-  z.ok = placesFit([[it, z.place]]);
+  z.places = turnedAbout(z.ids.map(instById), z.at, deg - z.from);
+  z.ok = placesFit(z.places);
   render();
 }
 function turnEnd() {
@@ -140,7 +159,7 @@ function turnEnd() {
   if (!it || z.deg === z.from) return render();
   if (state.settings.strictDrops && !z.ok) { render(); return toast('It doesn’t fit there at that angle, and View is set to only allow drops that fit'); }
   pushUndo();
-  putPlace(it, z.place);
+  z.places.forEach(([i, p]) => putPlace(i, p));
   ui.lastMoved = Date.now();
   refreshAll();
 }
@@ -149,7 +168,7 @@ const angleWords = deg => `${Math.round(deg * 100) / 100}°`;
 
 /* ---------- drawn over the floor ---------- */
 function drawPlaces(gh) {
-  const alpha = { label: false, alpha: 0.2, stroke: gh.ok ? '#15803d' : '#dc2626', lw: 2, dash: [5, 3] }, list = gh.places || [[{ ...instById(gh.id), placed: true }, gh.place]], lag = gh.places ? [gh.held[0] - gh.by[0], gh.held[1] - gh.by[1]] : [0, 0];
+  const alpha = { label: false, alpha: 0.2, stroke: gh.ok ? '#15803d' : '#dc2626', lw: 2, dash: [5, 3] }, list = gh.places || [[{ ...instById(gh.id), placed: true }, gh.place]], lag = gh.held ? [gh.held[0] - gh.by[0], gh.held[1] - gh.by[1]] : [0, 0];
   const all = list.map(([i, p]) => { const t = typeOf(i); return { i, t, ro: shapeOf(i, p), off: offSquares(i, t, p), x: p.x, y: p.y }; });
   for (const { t, ro, off, x, y } of all) {
     drawRoom(t, ro, x, y, off);
@@ -168,7 +187,7 @@ function drawTurnHandle(h) {
 }
 function drawTurning() {
   const z = ui.turning;
-  if (z) drawPlaces({ id: z.id, place: z.place, ok: z.ok });
+  if (z) drawPlaces({ id: z.id, places: z.places, ok: z.ok });
 }
 
 /* ---------- the switch and the key ---------- */
@@ -177,10 +196,10 @@ function syncSnap() {
   const on = state.settings.snap !== false, b = $('#btnSnapTo');
   $('#snap').checked = on;
   b.setAttribute('aria-pressed', on);
-  b.title = on ? 'Snap is on: things line up with the grid and each other. Hold Alt while dragging to put one exactly where you like' : 'Snap is off: things go exactly where you let go';
+  b.title = on ? 'Snap is on: things line up with the grid and each other. Hold Alt while dragging to put one exactly where you like' : 'Snap is off: things go exactly where you let go, and arrow keys move them 5 cm';
 }
 function wireFree() {
-  $('#btnSnapTo').onclick = () => { setSnap(state.settings.snap === false); toast(state.settings.snap === false ? 'Snap is off: things go exactly where you let go' : 'Snap is on'); };
+  $('#btnSnapTo').onclick = () => { setSnap(state.settings.snap === false); toast(state.settings.snap === false ? 'Snap is off: things go exactly where you let go. Arrow keys move them 5 cm.' : 'Snap is on'); };
   // Alt takes effect at once, without waiting for the mouse to move, and does not open the browser's own menu
   let last = null;
   window.addEventListener('pointermove', e => { if (e.isTrusted) last = e; }, true);

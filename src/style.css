@@ -391,3 +391,5 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 #ruler{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;margin:0 10px;font-size:11.5px;line-height:1;color:var(--ink)}#ruler b{font-weight:600}#ruler i{display:block;height:7px;border-bottom:2px solid currentColor;background:linear-gradient(90deg,currentColor 1px,transparent 1px) 0 0/10px 100%}
 @media (max-width:600px){#ruler{margin:0 2px}}
 #bayCard{position:fixed;max-width:calc(100vw - 12px);flex-wrap:wrap;z-index:25;display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;box-shadow:var(--lift);white-space:nowrap}#bayCard input{width:120px}#bayCard .muted{font-size:12.5px}
+/* measuring: the words take two lines before a button is cut off */
+.new-screen #selTools.measuring #mSay.got{flex:1 1 120px;max-width:170px;line-height:1.2}.new-screen #selTools.measuring .mpick{flex:0 1 auto;min-width:0}.new-screen #selTools.measuring .mpick select{min-width:64px;flex:0 1 auto}.new-screen #selTools.measuring{flex:1 1 auto;min-width:0;flex-wrap:nowrap}

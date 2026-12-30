@@ -155,7 +155,7 @@ def near_bar_away_while_dragging(t):
     t.same([p.evaluate("chosen().length"), p.is_visible("#nearBar")], [2, False], "away while a box is drawn")
     p.mouse.up()
     settle(p)
-    t.same([p.evaluate(WORDS), p.evaluate(WRONG)], [["Turn", "Copy", "Take away"], []], "one bar for both, over neither")
+    t.same([p.evaluate(WORDS), p.evaluate(WRONG)], [["Turn", "Copy", "Row…", "Take away"], []], "one bar for both, over neither")
     p.click("#nearBar [data-a=duplicate]")
     settle(p)
     t.same(p.evaluate("[state.instances.filter(i=>i.placed).length,chosen().length]"), [4, 2], "Copy copies both")

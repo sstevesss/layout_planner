@@ -650,7 +650,7 @@
       <li>Drag a box round several, or Shift-click each, then <b>Group</b> to keep them together when you drag. Double-click a pile to choose one.</li>
       <li>Turn the mouse wheel over the floor to zoom towards the pointer. Hold the middle button and drag to move around. Shift and the wheel scrolls sideways.</li>
       <li>To resize, click an object and pull one of its white squares, or click its size in the bar of buttons for it and type one. Only that object changes.</li>
-      <li>Arrow keys nudge by one square, or five with Shift. Presses close together undo in one go. While dragging, the dashed outline shows where it will land. Esc puts it back. Hold <kbd>Alt</kbd>, or turn off <b>Snap</b> below the floor, to put a thing exactly where you like. The round handle beside a thing turns it to any angle.</li>
+      <li>Arrow keys nudge by one square, or five with Shift. With <b>Snap</b> off they move a thing 5 cm, or half a metre with Shift. Presses close together undo in one go. While dragging, the dashed outline shows where it will land. Esc puts it back. Hold <kbd>Alt</kbd>, or turn off <b>Snap</b> below the floor, to put a thing exactly where you like. The round handle beside a thing turns it to any angle.</li>
       <li>Objects stop at the edge of the drawing.</li>
       <li>Walking and space figures are held back while a draft has things that do not fit, because they would not be reliable.</li>
     </ul>
@@ -680,6 +680,12 @@
     <p class="small muted" id="szTakes" role="status"></p>
     <label id="szAllRow"><input type="checkbox" id="szAll"> <span id="szAllWords">Change all of them</span></label></div>
   <div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="button" id="szSave">Set size</button></div>
+</div></div>
+<div class="mback hidden" id="rowModal"><div class="modal" style="width:380px">
+  <div class="mh"><span>Row of <span id="rowName"></span></span><button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mb"><div class="form"><label for="rowN">How many</label><input id="rowN" type="number" max="100" step="1"><label for="rowAngle">Angle of each (degrees)</label><input id="rowAngle" type="number" step="any"><label for="rowGap">Gap between them (m)</label><input id="rowGap" type="number" min="0" step="any"><label for="rowWay">The row runs</label><select id="rowWay"></select></div>
+    <p class="small muted" id="rowSay" role="status"></p></div>
+  <div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="button" id="rowSave">Make the row</button></div>
 </div></div>
 <div class="mback hidden" id="quickModal"><div class="modal" style="width:460px">
   <div class="mh">Add a simple box<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
@@ -722,7 +728,8 @@
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exLegend" checked> Legend</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exClear"> Largest clear area</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exSizes" checked> Sizes of objects and room</label>
-      <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exGaps"> Show gaps</label>
+      <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exGaps"> Distances between things</label>
+      <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exNarrow" checked> Gaps too narrow to walk</label>
       <p class="small muted" data-sheet="layout">Tip: for a before-and-after, use Save as ‘Before’ first, then change the layout.</p>
     </div>
     <div><div id="exPrevWrap"><canvas id="exPrev"></canvas></div><div class="small muted" id="exInfo" style="margin-top:6px"></div></div>
