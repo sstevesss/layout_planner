@@ -184,7 +184,7 @@ function composeExportBase(o) {
   if (legend) { legend.draw(G, M, y + 8, W - 2 * M); y += legend.h + 16; }
   for (const t of tables) { drawSizeTable(G, M, y + 4, W - 2 * M, t.rows, t.head, o.gaps); y += t.h; }
   G.fillStyle = '#9ca3af'; G.font = '11px Segoe UI, Arial, sans-serif'; G.textAlign = 'left';
-  G.fillText('Generated with the 5S Layout Planner. Walking distances follow walkable paths between working spaces, weighted by job frequency.', M, H - 14);
+  G.fillText('Generated with the 5S Layout Planner. Walking distances follow walkable paths between working spaces and round the things in the way, weighted by job frequency.', M, H - 14);
   return c;
 }
 // The "What changed" list, in two columns. Long lines wrap rather than being squeezed

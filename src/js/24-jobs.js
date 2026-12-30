@@ -161,6 +161,11 @@ function legPath(ev, a, b) {
   if (!m.has(key)) m.set(key, core.pathsFrom(ev.ctx, a, [b], { wm: ev.pathCache.wm, kept: ev.pathCache.kept })[b] || null);
   return m.get(key);
 }
+// what is walked on leg i of a job, for one of its shares. A job that can't be walked to the end has no trip: each leg by itself
+function walkOf(ev, r, p, i) {
+  const s = r.parts ? r.parts[p] : r.seq, W = r.parts ? r.partWalks?.[p] : r.walks, a = s[i], b = s[(i + 1) % s.length];
+  return a === b ? null : W ? W[s.slice(0, i).filter((v, c) => v !== s[c + 1]).length] : legPath(ev, a, b);
+}
 const pathCells = pts => pts.reduce((s, p, i) => (i ? s + (p[0] !== pts[i - 1][0] && p[1] !== pts[i - 1][1] ? 1.4 : 1) : 0), 0);
 // The legs of job k in the order walked, or null while they can't be measured
 function jobLegs(ev, k) {
@@ -172,7 +177,7 @@ function jobLegs(ev, k) {
     for (let i = 0; i < (j.loop ? n : n - 1); i++) {
       const b = (i + 1) % n;
       let m = 0;
-      for (const s of r.parts) if (s[i] !== s[b]) { const pts = legPath(ev, s[i], s[b]); if (!pts) return null; m += pathCells(pts); }
+      r.parts.forEach((s, q) => { const pts = walkOf(ev, r, q, i); if (pts) m += pathCells(pts); });
       out.push({ i, from: i + 1, to: b + 1, a: many(i), b: many(b), m: m / r.parts.length * state.grid.cellSize });
     }
     return out;
@@ -180,7 +185,7 @@ function jobLegs(ev, k) {
   for (let i = 0; i < (j.loop ? n : n - 1); i++) {
     const a = r.seq[i], b = r.seq[(i + 1) % n];
     if (a === b) continue;
-    const pts = legPath(ev, a, b);
+    const pts = walkOf(ev, r, 0, i);
     if (!pts) return null;
     out.push({ i, from: i + 1, to: (i + 1) % n + 1, a: nodeName(ev, a), b: nodeName(ev, b), m: pathCells(pts) * state.grid.cellSize });
   }
@@ -235,9 +240,8 @@ function drawFollow(j, ev) {
   if (seq) for (let i = 0; i < (j.loop ? seq.length : seq.length - 1); i++) {
     const had = new Set();
     (r.parts || [seq]).forEach((s, p) => {
-      const a = s[i], b = s[(i + 1) % s.length], pts = a !== b && !had.has(a + '-' + b) && legPath(ev, a, b);
-      had.add(a + '-' + b);
-      if (pts) legs.push({ i, p, pts: pts.map(([x, y]) => [x * px, y * px]) });
+      const pts = walkOf(ev, r, p, i), key = pts && pts.join();
+      if (pts && !had.has(key) && had.add(key)) legs.push({ i, p, pts: pts.map(([x, y]) => [x * px, y * px]) });
     });
   }
   g.save();

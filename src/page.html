@@ -321,7 +321,7 @@
       <div class="stripacts"><button class="btn" id="tmLook" type="button" title="See the list of things to look at"></button></div>
     </div>
     <div id="scoreStrip" class="plate">
-      <div class="metric"><span id="mWalkL">Walking per shift</span><b id="mWalk">–</b></div>
+      <div class="metric" title="Counts the whole trip of each job, walking round things between stops too"><span id="mWalkL">Walking per shift</span><b id="mWalk">–</b></div>
       <div class="metric"><span>Largest clear area</span><b id="mClear">–</b></div>
       <button class="metric" id="mPlacedBtn" type="button" disabled><span>Objects placed</span><b id="mPlaced">–</b></button>
       <div class="stripacts">
@@ -355,6 +355,7 @@
     <footer>
       <button class="btn nsonly" id="btnDetails" type="button" title="Name, kind, sizes and everything drawn"><svg class="ic"><use href="#i-edit"/></svg><span>Details</span></button>
       <span id="stHover"></span><span id="stArea"></span><div class="spacer"></div>
+      <div id="ruler" role="img"><b></b><i></i></div>
       <div class="menu up">
         <button class="b" id="btnView" type="button" title="View: choose what is drawn, and how dragging behaves" aria-label="View" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-eye"/></svg><span>View</span></button>
         <div class="dd right">

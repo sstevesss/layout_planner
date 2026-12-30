@@ -397,6 +397,8 @@ body:not(.new-screen) #nearBar{display:none}
 /* dragging across the bars marks no words: marked words were then dragged instead of the thing */
 header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:none;user-select:none}input,textarea{-webkit-user-select:text;user-select:text}
 .new-screen #shelfOwn{margin:4px 12px 0;flex:none}
+#ruler{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;margin:0 10px;font-size:11.5px;line-height:1;color:var(--ink)}#ruler b{font-weight:600}#ruler i{display:block;height:7px;border-bottom:2px solid currentColor;background:linear-gradient(90deg,currentColor 1px,transparent 1px) 0 0/10px 100%}
+@media (max-width:600px){#ruler{margin:0 2px}}
 </style>
 </head>
 <body class="simple">
@@ -763,7 +765,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
       <div class="stripacts"><button class="btn" id="tmLook" type="button" title="See the list of things to look at"></button></div>
     </div>
     <div id="scoreStrip" class="plate">
-      <div class="metric"><span id="mWalkL">Walking per shift</span><b id="mWalk">–</b></div>
+      <div class="metric" title="Counts the whole trip of each job, walking round things between stops too"><span id="mWalkL">Walking per shift</span><b id="mWalk">–</b></div>
       <div class="metric"><span>Largest clear area</span><b id="mClear">–</b></div>
       <button class="metric" id="mPlacedBtn" type="button" disabled><span>Objects placed</span><b id="mPlaced">–</b></button>
       <div class="stripacts">
@@ -797,6 +799,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
     <footer>
       <button class="btn nsonly" id="btnDetails" type="button" title="Name, kind, sizes and everything drawn"><svg class="ic"><use href="#i-edit"/></svg><span>Details</span></button>
       <span id="stHover"></span><span id="stArea"></span><div class="spacer"></div>
+      <div id="ruler" role="img"><b></b><i></i></div>
       <div class="menu up">
         <button class="b" id="btnView" type="button" title="View: choose what is drawn, and how dragging behaves" aria-label="View" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-eye"/></svg><span>View</span></button>
         <div class="dd right">
@@ -1644,7 +1647,8 @@ function CORE() {
   /* Shortest paths from srcs. wm: { valid, diag, wO, wD, onW, inD, hasWalk }.
      acc (optional): { real, off, dang, org } Int32Arrays filled along the chosen path (base units, 20 per cell).
      tmask/tcount (optional): stop as soon as every target position is settled. */
-  function dial(ctx, wm, srcs, dist, par, acc, tmask, tcount) {
+  // `from`: how far each of srcs is already, where they do not all start level; srcs is then in order of it, nearest first
+  function dial(ctx, wm, srcs, dist, par, acc, tmask, tcount, from) {
     const { cols, rows } = ctx, { valid, diag, wO, wD, onW, inD } = wm, hw = !!wm.hasWalk;
     dist.fill(INF);
     if (par) par.fill(-1);
@@ -1660,7 +1664,10 @@ function CORE() {
       const bi = d & MASK;
       pool[top] = to; next[top] = HEAD[bi]; HEAD[bi] = top; top++; pending++;
     };
-    for (const s of srcs) {
+    let fed = 0;
+    const feed = () => { for (; fed < srcs.length && from[fed] <= cur; fed++) if (from[fed] < dist[srcs[fed]]) { dist[srcs[fed]] = from[fed]; if (par) par[srcs[fed]] = -1; push(srcs[fed], from[fed]); } };
+    if (from) { cur = from[0]; feed(); }
+    else for (const s of srcs) {
       if (dist[s] !== 0) {
         dist[s] = 0; push(s, 0);
         if (real) { real[s] = 0; off[s] = 0; dang[s] = 0; }
@@ -1679,7 +1686,7 @@ function CORE() {
     };
     while (pending > 0) {
       const bi = cur & MASK, e = HEAD[bi];
-      if (e < 0) { cur++; continue; }
+      if (e < 0) { cur++; if (from) feed(); continue; }
       HEAD[bi] = next[e]; pending--;
       k = pool[e];
       if (dist[k] !== cur) continue;
@@ -1739,8 +1746,65 @@ function CORE() {
     }
     const q = (a, b) => (ix[a] < 0 || ix[b] < 0) ? -1 : ix[a] * m + ix[b];
     const D = (a, b) => { if (a === b) return 0; const t = q(a, b); return t < 0 ? UNREACH : W[t]; };
-    return { W, RL, OF, DG, q, D, m, kept };
+    return { W, RL, OF, DG, q, D, m, kept, covOf: i => cov[ix[i]] };
   }
+  /* One trip through the places of a job, in order. Each leg starts from where the last one ended, so walking round
+     a thing to its other side counts. It is the shortest such trip; for a loop, one that also ends where it began.
+     Returns lengths in squares, and the squares walked on each leg, or null when a place can't be reached. */
+  const TRIP = { par: [], dist: null, mask: null, apart: false };   // apart: each leg by itself, as v8.1 counted. Only the checks that compare with it set this
+  function trip(ctx, wm, places, loop, covOf) {
+    const { N, cols } = ctx, stops = places.filter((p, i) => !i || p !== places[i - 1]);
+    if (loop && stops.length > 1 && stops[0] === stops[stops.length - 1]) stops.pop();
+    const legs = stops.length < 2 ? 0 : stops.length - (loop ? 0 : 1);
+    if (!legs) return { w: 0, real: 0, off: 0, dang: 0, walks: [] };
+    if (!TRIP.dist || TRIP.dist.length !== N) { TRIP.par = []; TRIP.dist = new Int32Array(N); TRIP.mask = new Uint8Array(N); }
+    const { par, dist, mask } = TRIP;
+    // out from these squares through every stop; back come the shortest length, its squares and where it began and ended
+    const go = (start, end) => {
+      let at = start, far = start.map(() => 0);
+      for (let l = 0; l < legs; l++) {
+        const last = l === legs - 1, to = last && end ? end : covOf(stops[(l + 1) % stops.length]), P = par[l] || (par[l] = new Int32Array(N));
+        let count = 0;
+        for (const p of to) if (!mask[p]) { mask[p] = 1; count++; }
+        dial(ctx, wm, at, dist, P, null, mask, count, far);
+        for (const p of to) mask[p] = 0;
+        const got = [...new Set(to)].filter(p => dist[p] < INF).sort((a, b) => dist[a] - dist[b] || a - b);
+        if (!got.length) return null;
+        at = got; far = got.map(p => dist[p]);
+      }
+      const walks = [];
+      let p = at[0];
+      const ended = p;
+      for (let l = legs - 1; l >= 0; l--) {
+        const w = [p];
+        while (par[l][p] !== -1) w.push(p = par[l][p]);
+        walks[l] = w.reverse();
+      }
+      return { cost: far[0], walks, began: p, ended };
+    };
+    let best = go([...new Set(covOf(stops[0]))], null);
+    if (!best) return null;
+    if (loop && best.began !== best.ended) {
+      const a = go([best.began], [best.began]), b = go([best.ended], [best.ended]);
+      best = a && (!b || a.cost <= b.cost) ? a : b;
+      if (!best) return null;
+    }
+    let real = 0, off = 0, dang = 0;
+    for (const w of best.walks) for (let i = 1; i < w.length; i++) {
+      const d = Math.abs(w[i] - w[i - 1]), step = d === 1 || d === cols ? 20 : 28;
+      real += step;
+      if (wm.hasWalk && !wm.onW[w[i]]) off += step;
+      if (wm.inD[w[i]]) dang += step;
+    }
+    return { w: best.cost * (wm.g || 1) / 20, real: real / 20, off: off / 20, dang: dang / 20, walks: best.walks };
+  }
+  function legsApart(TD, w, legs) {
+    const s = { w, real: 0, off: 0, dang: 0 };
+    for (const [a, b] of legs) if (a !== b) { const q = TD.q(a, b); s.real += TD.RL[q]; s.off += TD.OF[q]; s.dang += TD.DG[q]; }
+    return s;
+  }
+  // squares walked, as walker-centre points: see pathsFrom
+  const walkPoints = (ctx, wm, w) => w.map(p => [p % ctx.cols + wm.k / 2, Math.floor(p / ctx.cols) + wm.k / 2, wm.inD[p] ? 2 : wm.hasWalk && !wm.onW[p] ? 1 : 0]);
   // Coverage count of cells by a set of walker positions (difference array)
   function coverage(ctx, pos, k) {
     const { cols, rows, N } = ctx, W = cols + 1, Dd = new Int32Array(W * (rows + 1));
@@ -2048,18 +2112,18 @@ function CORE() {
       const r = jobEval(job.steps, byType, TD.D, job.loop);
       if (r.cost === Infinity) { out.push({ missing: r.missing }); continue; }
       const legs = legsOf(r.seq, job.loop);
-      let unreach = 0, real = 0, off = 0, dang = 0;
+      let unreach = 0;
       const bad = [];
       for (const [a, b] of legs) {
         if (a === b) continue;
         const q = TD.q(a, b);
-        if (q < 0 || TD.W[q] >= UNREACH) { unreach++; bad.push([a, b]); continue; }
-        real += TD.RL[q]; off += TD.OF[q]; dang += TD.DG[q];
+        if (q < 0 || TD.W[q] >= UNREACH) { unreach++; bad.push([a, b]); }
       }
       if (unreach) { blocked++; unreachLegs += unreach; out.push({ seq: r.seq, legs, unreach, bad }); continue; }
-      const f = job.freq;
-      out.push({ cost: real, total: real * f, wcost: r.cost, wtotal: r.cost * f, off, offTotal: off * f, dang, dangTotal: dang * f, seq: r.seq, legs, unreach: 0 });
-      wt += r.cost * f; rt += real * f; ot += off * f; dt += dang * f;
+      const f = job.freq, { w, real, off, dang, walks } = TRIP.apart ? legsApart(TD, r.cost, legs)
+        : trip(ctx, wm, r.seq, job.loop, TD.covOf) || legsApart(TD, r.cost, legs);   // no way round from side to side, as at a hatch in a wall: things are handed through
+      out.push({ cost: real, total: real * f, wcost: w, wtotal: w * f, off, offTotal: off * f, dang, dangTotal: dang * f, seq: r.seq, legs, unreach: 0, ...(keep && walks ? { walks: walks.map(l => walkPoints(ctx, wm, l)) } : {}) });
+      wt += w * f; rt += real * f; ot += off * f; dt += dang * f;
     }
     return { jobs: out, wtotal: wt, total: rt, offTotal: ot, dangTotal: dt, blocked, unreachLegs, kept: TD.kept };
   }
@@ -2093,6 +2157,11 @@ function CORE() {
       const unreach = parts.reduce((s, r) => s + r.unreach, 0);
       if (unreach) return { seq: seqs[0], legs, unreach, bad: parts.flatMap(r => r.bad || []), parts: seqs };
       const sum = k => parts.reduce((s, r) => s + r[k], 0), out = { seq: seqs[0], legs, unreach: 0, parts: seqs };
+      if (parts.every(r => r.walks)) {
+        out.partWalks = parts.map(r => r.walks);
+        const had = new Set();   // for drawing: each way walked once
+        out.walks = parts.flatMap(r => r.walks).filter(w => { const key = w.join(); return !had.has(key) && had.add(key); });
+      }
       for (const k of ['cost', 'wcost', 'off', 'dang']) out[k] = sum(k) / parts.length;
       for (const k of ['total', 'wtotal', 'offTotal', 'dangTotal']) out[k] = sum(k);
       return out;
@@ -2672,7 +2741,7 @@ function CORE() {
     }
     return { results: uniq.slice(0, 3), fails, goal };
   }
-  return { UNREACH, buildRots, clipReach, makeCtx, validate, evaluate, pathsFrom, optimise, legsOf, walkModel, trueDist, dial, agentValid, reachCheck, spaceEval, largestRect, measureJobs, jobEval, ruleCheck, rowCount, addAreas, areaShift };
+  return { UNREACH, buildRots, clipReach, makeCtx, validate, evaluate, pathsFrom, optimise, legsOf, walkModel, trueDist, TRIP, dial, agentValid, reachCheck, spaceEval, largestRect, measureJobs, jobEval, ruleCheck, rowCount, addAreas, areaShift };
 }
 /* ===================== WHERE THINGS GO, AND WHAT IS IN THE WAY =====================
    Like CORE, self-contained: its source is also used in the Web Worker. Everything here gives the same answer
@@ -4279,7 +4348,7 @@ function evalForBase(map) {
   const visible = state.jobs.filter(j => j.visible !== false);
   const bySrc = new Map();
   ev.jobs.forEach((jr, k) => {
-    if (!jr.legs || state.jobs[k].visible === false) return;
+    if (!jr.legs || jr.walks || state.jobs[k].visible === false) return;
     for (const [a, b] of jr.legs) if (a !== b) { if (!bySrc.has(a)) bySrc.set(a, new Set()); bySrc.get(a).add(b); }
   });
   const cache = { wm: ev.pathCache.wm, kept: ev.pathCache.kept }, pm = new Map();
@@ -4288,8 +4357,8 @@ function evalForBase(map) {
   ev.jobs.forEach((jr, k) => {
     const job = state.jobs[k];
     if (!jr.legs || job.visible === false) return;
-    const legs = [];
-    for (const [a, b] of jr.legs) { if (a === b) continue; const p = pm.get(a + '-' + b); if (p) legs.push(p); }
+    const legs = jr.walks ? jr.walks.filter(w => w.length > 1) : [];
+    if (!jr.walks) for (const [a, b] of jr.legs) { if (a === b) continue; const p = pm.get(a + '-' + b); if (p) legs.push(p); }
     ev.paths.push({ name: job.name, color: job.color, freq: job.freq, legs, slot: visible.indexOf(job), nVis: visible.length });
   });
   return ev;
@@ -4440,6 +4509,23 @@ function markLines(edges, n = markN()) {
 const linesTo = (G, lines, px, x, y) => { for (const [a, b, c, d] of lines) { G.moveTo((x + a) * px, (y + b) * px); G.lineTo((x + c) * px, (y + d) * px); } };
 const outlineOf = ro => ro.outline || (ro.outline = edgesOf(ro.cells));
 let stretching = null, drawCost = 0;   // a picture stretched for now, to be drawn again; and how long the last drawing took
+// a ruler along the bottom: a round length at the size the floor is drawn, with a mark at each grid square
+function drawRuler() {
+  const el = $('#ruler'), cs = state.grid.cellSize, one = ui.px / cs;
+  const m = [500, 200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1].find(v => v * one <= (innerWidth < 600 ? 44 : 96) && Math.abs(v / cs - Math.round(v / cs)) < 1e-6) || cs;
+  const each = ui.px >= 4 ? ui.px : m * one / (Math.round(m / cs) % 5 ? 2 : 5), bar = el.lastElementChild;
+  el.firstElementChild.textContent = m + ' m';
+  bar.style.width = m * one + 1 + 'px'; bar.style.backgroundSize = each + 'px 100%';
+  el.title = `Ruler: this long on the drawing is ${m} m. One grid square is ${cs} m`;
+  el.setAttribute('aria-label', el.title);
+  rulerRoom();
+}
+// it gives way when the buttons beside it need the room
+function rulerRoom() {
+  const el = $('#ruler'), tight = b => b.offsetWidth && b.scrollWidth > b.clientWidth + 1;
+  el.classList.remove('hidden');
+  el.classList.toggle('hidden', [el.parentElement, $('#toolbar'), $('#pickBar'), $('#previewBanner')].some(tight));
+}
 function sizeCanvas() {
   clearTimeout(stretching); stretching = null;
   const t0 = performance.now();
@@ -4447,6 +4533,7 @@ function sizeCanvas() {
   cv.width = Math.round(cols * ui.px * dpr); cv.height = Math.round(rows * ui.px * dpr);
   cv.style.width = cols * ui.px + 'px'; cv.style.height = rows * ui.px + 'px';
   mainG.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawRuler();
   roomRound();
   render();
   drawCost = performance.now() - t0;
@@ -4507,6 +4594,7 @@ function zoomAt(px, x, y, quick = false) {
   if (px === ui.px) return;
   const at = [(x - r.left) / ui.px, (y - r.top) / ui.px];
   ui.px = px;
+  drawRuler();
   if (quick && drawCost > 14) {
     cv.style.width = state.grid.cols * px + 'px'; cv.style.height = state.grid.rows * px + 'px';
     clearTimeout(stretching); stretching = setTimeout(sizeCanvas, 140);
@@ -5659,6 +5747,7 @@ function renderStatsBase() {
   const measurable = ev.jobs.filter(j => j.total !== undefined).length;
   const row = (l, v, cls) => `<div class="stat small"><span class="muted">${l}</span><span${cls ? ` class="${cls}"` : ''}>${v}</span></div>`;
   let h = `<div class="stat"><span>Walking per shift${ui.preview ? ' (preview)' : ''}</span><b>${measurable ? fmtM(ev.total * cs) + ' m' : '–'}</b></div>`;
+  if (measurable) h += '<div class="small muted" style="margin:-2px 0 6px">Counts the whole trip of each job, walking round things between stops too.</div>';
   if (measurable && ev.hasWalk) {
     h += row('On walkways', ev.total > 0 ? Math.round((1 - ev.offTotal / ev.total) * 100) + '%' : '–');
     h += row('Off walkway', fmtM(ev.offTotal * cs) + ' m per shift');
@@ -8330,7 +8419,7 @@ function composeExportBase(o) {
   if (legend) { legend.draw(G, M, y + 8, W - 2 * M); y += legend.h + 16; }
   for (const t of tables) { drawSizeTable(G, M, y + 4, W - 2 * M, t.rows, t.head, o.gaps); y += t.h; }
   G.fillStyle = '#9ca3af'; G.font = '11px Segoe UI, Arial, sans-serif'; G.textAlign = 'left';
-  G.fillText('Generated with the 5S Layout Planner. Walking distances follow walkable paths between working spaces, weighted by job frequency.', M, H - 14);
+  G.fillText('Generated with the 5S Layout Planner. Walking distances follow walkable paths between working spaces and round the things in the way, weighted by job frequency.', M, H - 14);
   return c;
 }
 // The "What changed" list, in two columns. Long lines wrap rather than being squeezed
@@ -8795,6 +8884,7 @@ function wire() {
   $$('[data-danger]').forEach(b => b.onclick = () => { const [dx, dy] = b.dataset.danger.split(',').map(Number); toggleDangerSide(dx, dy); });
   $('#edDangerAll').onclick = dangerAllRound;
   $('#btnNewZone').onclick = addZone;
+  { const seen = new ResizeObserver(rulerRoom); for (const b of ['footer', '#toolbar', '#selTools', '#pickBar', '#previewBanner', '#scoreStrip', '#trafficStrip']) if ($(b)) seen.observe($(b)); }
   $('#btnNewArea').onclick = () => { $('#naCS').value = String(state.grid.cellSize); openModal('#areaModal'); floorNote(); };
   $('#naCS').onchange = floorNote;
   $('#naCreate').onclick = () => {
@@ -12982,6 +13072,11 @@ function legPath(ev, a, b) {
   if (!m.has(key)) m.set(key, core.pathsFrom(ev.ctx, a, [b], { wm: ev.pathCache.wm, kept: ev.pathCache.kept })[b] || null);
   return m.get(key);
 }
+// what is walked on leg i of a job, for one of its shares. A job that can't be walked to the end has no trip: each leg by itself
+function walkOf(ev, r, p, i) {
+  const s = r.parts ? r.parts[p] : r.seq, W = r.parts ? r.partWalks?.[p] : r.walks, a = s[i], b = s[(i + 1) % s.length];
+  return a === b ? null : W ? W[s.slice(0, i).filter((v, c) => v !== s[c + 1]).length] : legPath(ev, a, b);
+}
 const pathCells = pts => pts.reduce((s, p, i) => (i ? s + (p[0] !== pts[i - 1][0] && p[1] !== pts[i - 1][1] ? 1.4 : 1) : 0), 0);
 // The legs of job k in the order walked, or null while they can't be measured
 function jobLegs(ev, k) {
@@ -12993,7 +13088,7 @@ function jobLegs(ev, k) {
     for (let i = 0; i < (j.loop ? n : n - 1); i++) {
       const b = (i + 1) % n;
       let m = 0;
-      for (const s of r.parts) if (s[i] !== s[b]) { const pts = legPath(ev, s[i], s[b]); if (!pts) return null; m += pathCells(pts); }
+      r.parts.forEach((s, q) => { const pts = walkOf(ev, r, q, i); if (pts) m += pathCells(pts); });
       out.push({ i, from: i + 1, to: b + 1, a: many(i), b: many(b), m: m / r.parts.length * state.grid.cellSize });
     }
     return out;
@@ -13001,7 +13096,7 @@ function jobLegs(ev, k) {
   for (let i = 0; i < (j.loop ? n : n - 1); i++) {
     const a = r.seq[i], b = r.seq[(i + 1) % n];
     if (a === b) continue;
-    const pts = legPath(ev, a, b);
+    const pts = walkOf(ev, r, 0, i);
     if (!pts) return null;
     out.push({ i, from: i + 1, to: (i + 1) % n + 1, a: nodeName(ev, a), b: nodeName(ev, b), m: pathCells(pts) * state.grid.cellSize });
   }
@@ -13056,9 +13151,8 @@ function drawFollow(j, ev) {
   if (seq) for (let i = 0; i < (j.loop ? seq.length : seq.length - 1); i++) {
     const had = new Set();
     (r.parts || [seq]).forEach((s, p) => {
-      const a = s[i], b = s[(i + 1) % s.length], pts = a !== b && !had.has(a + '-' + b) && legPath(ev, a, b);
-      had.add(a + '-' + b);
-      if (pts) legs.push({ i, p, pts: pts.map(([x, y]) => [x * px, y * px]) });
+      const pts = walkOf(ev, r, p, i), key = pts && pts.join();
+      if (pts && !had.has(key) && had.add(key)) legs.push({ i, p, pts: pts.map(([x, y]) => [x * px, y * px]) });
     });
   }
   g.save();

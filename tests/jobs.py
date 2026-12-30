@@ -444,10 +444,10 @@ def jobs_legs_and_same_spot(t):
     # put the bin where it is used from the same spot as the washer
     pair = p.evaluate("""()=>{const w=state.instances.find(i=>typeOf(i).name==='Parts washer');
       const b=state.instances.find(i=>typeOf(i).name==='Waste bin'),was={x:b.x,y:b.y,r:b.r};
-      state.jobs.push({id:'x',name:'x',color:'#000000',freq:1,loop:false,steps:['@'+w.id,'@'+b.id]});
+      state.jobs.push({id:'x',name:'x',color:'#000000',freq:1,loop:false,steps:[...state.jobs[0].steps,'@'+b.id]});
       for(let r=0;r<getRots(typeOf(b)).length;r++)for(let y=0;y<state.grid.rows;y++)for(let x=0;x<state.grid.cols;x++){
         if(Math.abs(x-w.x)>8||Math.abs(y-w.y)>8)continue;Object.assign(b,{x,y,r});
-        if(!errorsOf(checkLayout()).length&&core.evaluate(buildP()).jobs.at(-1).cost===0){state.jobs.pop();refreshAll();return nameOf(b);}}
+        if(!errorsOf(checkLayout()).length&&core.evaluate(buildP()).jobs.at(-1).walks?.at(-1).length===1){state.jobs.pop();refreshAll();return nameOf(b);}}
       state.jobs.pop();Object.assign(b,was);return null;}""")
     t.ok(pair, "the washer and the bin are used from the same spot")
     card(p).locator("[data-a=add]").select_option(label=pair)

@@ -50,11 +50,13 @@ def same_as_v81_examples(t):
             saved = p.evaluate(SAVED)
             for s in saved["snapshots"]:
                 s.pop("kept", None)   # new on purpose: the floor, objects and jobs a saved layout keeps (checked in saved.py)
-            measured = p.evaluate("""()=>{const e=core.evaluate(buildP());return {total:e.total,off:e.offTotal,dang:e.dangTotal,clear:e.space.largest,dead:e.space.dead,
-              unreachable:e.unreachable,checks:checkLayout().filter(i=>i.code!=='danger-walk').map(i=>[i.code,i.text])};}""")
+            # v8.1 counted each leg by itself; walking round a thing between legs counts since 30 December 2026 (see trips.py)
+            measured = p.evaluate("""()=>{if(core.TRIP)core.TRIP.apart=true;const e=core.evaluate(buildP());return {total:e.total,off:e.offTotal,dang:e.dangTotal,clear:e.space.largest,dead:e.space.dead,
+              unreachable:e.unreachable,apart:core.TRIP&&(core.TRIP.apart=false),checks:checkLayout().filter(i=>i.code!=='danger-walk').map(i=>[i.code,i.text])};}""")
             best = p.evaluate("""()=>{const now=performance.now;performance.now=()=>0;try{reseed(3);const P=prepare();P.keepWalksClear=false;P.goal=resolveGoal();
               const f=P.jobs.reduce((s,j)=>s+j.freq,0);P.params={moveWeight:0,...EFFORT.quick,fromCurrent:true,zoneW:f*4/state.grid.cellSize,ruleW:f*10,tidyW:.05*f,lambda:.5*f};
               return core.optimise(P,null).results.map(r=>[[...r.X],[...r.Y],[...r.R],[...r.PL]]);}finally{performance.now=now;}}""")
+            measured.pop("apart", None)
             got.append((saved, measured, best))
         for i, what in enumerate(("saved project", "measurements")):
             t.same(got[1][i], got[0][i], f"{kind}: {what}")

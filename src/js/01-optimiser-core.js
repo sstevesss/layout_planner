@@ -451,7 +451,8 @@ function CORE() {
   /* Shortest paths from srcs. wm: { valid, diag, wO, wD, onW, inD, hasWalk }.
      acc (optional): { real, off, dang, org } Int32Arrays filled along the chosen path (base units, 20 per cell).
      tmask/tcount (optional): stop as soon as every target position is settled. */
-  function dial(ctx, wm, srcs, dist, par, acc, tmask, tcount) {
+  // `from`: how far each of srcs is already, where they do not all start level; srcs is then in order of it, nearest first
+  function dial(ctx, wm, srcs, dist, par, acc, tmask, tcount, from) {
     const { cols, rows } = ctx, { valid, diag, wO, wD, onW, inD } = wm, hw = !!wm.hasWalk;
     dist.fill(INF);
     if (par) par.fill(-1);
@@ -467,7 +468,10 @@ function CORE() {
       const bi = d & MASK;
       pool[top] = to; next[top] = HEAD[bi]; HEAD[bi] = top; top++; pending++;
     };
-    for (const s of srcs) {
+    let fed = 0;
+    const feed = () => { for (; fed < srcs.length && from[fed] <= cur; fed++) if (from[fed] < dist[srcs[fed]]) { dist[srcs[fed]] = from[fed]; if (par) par[srcs[fed]] = -1; push(srcs[fed], from[fed]); } };
+    if (from) { cur = from[0]; feed(); }
+    else for (const s of srcs) {
       if (dist[s] !== 0) {
         dist[s] = 0; push(s, 0);
         if (real) { real[s] = 0; off[s] = 0; dang[s] = 0; }
@@ -486,7 +490,7 @@ function CORE() {
     };
     while (pending > 0) {
       const bi = cur & MASK, e = HEAD[bi];
-      if (e < 0) { cur++; continue; }
+      if (e < 0) { cur++; if (from) feed(); continue; }
       HEAD[bi] = next[e]; pending--;
       k = pool[e];
       if (dist[k] !== cur) continue;
@@ -546,8 +550,65 @@ function CORE() {
     }
     const q = (a, b) => (ix[a] < 0 || ix[b] < 0) ? -1 : ix[a] * m + ix[b];
     const D = (a, b) => { if (a === b) return 0; const t = q(a, b); return t < 0 ? UNREACH : W[t]; };
-    return { W, RL, OF, DG, q, D, m, kept };
+    return { W, RL, OF, DG, q, D, m, kept, covOf: i => cov[ix[i]] };
   }
+  /* One trip through the places of a job, in order. Each leg starts from where the last one ended, so walking round
+     a thing to its other side counts. It is the shortest such trip; for a loop, one that also ends where it began.
+     Returns lengths in squares, and the squares walked on each leg, or null when a place can't be reached. */
+  const TRIP = { par: [], dist: null, mask: null, apart: false };   // apart: each leg by itself, as v8.1 counted. Only the checks that compare with it set this
+  function trip(ctx, wm, places, loop, covOf) {
+    const { N, cols } = ctx, stops = places.filter((p, i) => !i || p !== places[i - 1]);
+    if (loop && stops.length > 1 && stops[0] === stops[stops.length - 1]) stops.pop();
+    const legs = stops.length < 2 ? 0 : stops.length - (loop ? 0 : 1);
+    if (!legs) return { w: 0, real: 0, off: 0, dang: 0, walks: [] };
+    if (!TRIP.dist || TRIP.dist.length !== N) { TRIP.par = []; TRIP.dist = new Int32Array(N); TRIP.mask = new Uint8Array(N); }
+    const { par, dist, mask } = TRIP;
+    // out from these squares through every stop; back come the shortest length, its squares and where it began and ended
+    const go = (start, end) => {
+      let at = start, far = start.map(() => 0);
+      for (let l = 0; l < legs; l++) {
+        const last = l === legs - 1, to = last && end ? end : covOf(stops[(l + 1) % stops.length]), P = par[l] || (par[l] = new Int32Array(N));
+        let count = 0;
+        for (const p of to) if (!mask[p]) { mask[p] = 1; count++; }
+        dial(ctx, wm, at, dist, P, null, mask, count, far);
+        for (const p of to) mask[p] = 0;
+        const got = [...new Set(to)].filter(p => dist[p] < INF).sort((a, b) => dist[a] - dist[b] || a - b);
+        if (!got.length) return null;
+        at = got; far = got.map(p => dist[p]);
+      }
+      const walks = [];
+      let p = at[0];
+      const ended = p;
+      for (let l = legs - 1; l >= 0; l--) {
+        const w = [p];
+        while (par[l][p] !== -1) w.push(p = par[l][p]);
+        walks[l] = w.reverse();
+      }
+      return { cost: far[0], walks, began: p, ended };
+    };
+    let best = go([...new Set(covOf(stops[0]))], null);
+    if (!best) return null;
+    if (loop && best.began !== best.ended) {
+      const a = go([best.began], [best.began]), b = go([best.ended], [best.ended]);
+      best = a && (!b || a.cost <= b.cost) ? a : b;
+      if (!best) return null;
+    }
+    let real = 0, off = 0, dang = 0;
+    for (const w of best.walks) for (let i = 1; i < w.length; i++) {
+      const d = Math.abs(w[i] - w[i - 1]), step = d === 1 || d === cols ? 20 : 28;
+      real += step;
+      if (wm.hasWalk && !wm.onW[w[i]]) off += step;
+      if (wm.inD[w[i]]) dang += step;
+    }
+    return { w: best.cost * (wm.g || 1) / 20, real: real / 20, off: off / 20, dang: dang / 20, walks: best.walks };
+  }
+  function legsApart(TD, w, legs) {
+    const s = { w, real: 0, off: 0, dang: 0 };
+    for (const [a, b] of legs) if (a !== b) { const q = TD.q(a, b); s.real += TD.RL[q]; s.off += TD.OF[q]; s.dang += TD.DG[q]; }
+    return s;
+  }
+  // squares walked, as walker-centre points: see pathsFrom
+  const walkPoints = (ctx, wm, w) => w.map(p => [p % ctx.cols + wm.k / 2, Math.floor(p / ctx.cols) + wm.k / 2, wm.inD[p] ? 2 : wm.hasWalk && !wm.onW[p] ? 1 : 0]);
   // Coverage count of cells by a set of walker positions (difference array)
   function coverage(ctx, pos, k) {
     const { cols, rows, N } = ctx, W = cols + 1, Dd = new Int32Array(W * (rows + 1));
@@ -855,18 +916,18 @@ function CORE() {
       const r = jobEval(job.steps, byType, TD.D, job.loop);
       if (r.cost === Infinity) { out.push({ missing: r.missing }); continue; }
       const legs = legsOf(r.seq, job.loop);
-      let unreach = 0, real = 0, off = 0, dang = 0;
+      let unreach = 0;
       const bad = [];
       for (const [a, b] of legs) {
         if (a === b) continue;
         const q = TD.q(a, b);
-        if (q < 0 || TD.W[q] >= UNREACH) { unreach++; bad.push([a, b]); continue; }
-        real += TD.RL[q]; off += TD.OF[q]; dang += TD.DG[q];
+        if (q < 0 || TD.W[q] >= UNREACH) { unreach++; bad.push([a, b]); }
       }
       if (unreach) { blocked++; unreachLegs += unreach; out.push({ seq: r.seq, legs, unreach, bad }); continue; }
-      const f = job.freq;
-      out.push({ cost: real, total: real * f, wcost: r.cost, wtotal: r.cost * f, off, offTotal: off * f, dang, dangTotal: dang * f, seq: r.seq, legs, unreach: 0 });
-      wt += r.cost * f; rt += real * f; ot += off * f; dt += dang * f;
+      const f = job.freq, { w, real, off, dang, walks } = TRIP.apart ? legsApart(TD, r.cost, legs)
+        : trip(ctx, wm, r.seq, job.loop, TD.covOf) || legsApart(TD, r.cost, legs);   // no way round from side to side, as at a hatch in a wall: things are handed through
+      out.push({ cost: real, total: real * f, wcost: w, wtotal: w * f, off, offTotal: off * f, dang, dangTotal: dang * f, seq: r.seq, legs, unreach: 0, ...(keep && walks ? { walks: walks.map(l => walkPoints(ctx, wm, l)) } : {}) });
+      wt += w * f; rt += real * f; ot += off * f; dt += dang * f;
     }
     return { jobs: out, wtotal: wt, total: rt, offTotal: ot, dangTotal: dt, blocked, unreachLegs, kept: TD.kept };
   }
@@ -900,6 +961,11 @@ function CORE() {
       const unreach = parts.reduce((s, r) => s + r.unreach, 0);
       if (unreach) return { seq: seqs[0], legs, unreach, bad: parts.flatMap(r => r.bad || []), parts: seqs };
       const sum = k => parts.reduce((s, r) => s + r[k], 0), out = { seq: seqs[0], legs, unreach: 0, parts: seqs };
+      if (parts.every(r => r.walks)) {
+        out.partWalks = parts.map(r => r.walks);
+        const had = new Set();   // for drawing: each way walked once
+        out.walks = parts.flatMap(r => r.walks).filter(w => { const key = w.join(); return !had.has(key) && had.add(key); });
+      }
       for (const k of ['cost', 'wcost', 'off', 'dang']) out[k] = sum(k) / parts.length;
       for (const k of ['total', 'wtotal', 'offTotal', 'dangTotal']) out[k] = sum(k);
       return out;
@@ -1479,5 +1545,5 @@ function CORE() {
     }
     return { results: uniq.slice(0, 3), fails, goal };
   }
-  return { UNREACH, buildRots, clipReach, makeCtx, validate, evaluate, pathsFrom, optimise, legsOf, walkModel, trueDist, dial, agentValid, reachCheck, spaceEval, largestRect, measureJobs, jobEval, ruleCheck, rowCount, addAreas, areaShift };
+  return { UNREACH, buildRots, clipReach, makeCtx, validate, evaluate, pathsFrom, optimise, legsOf, walkModel, trueDist, TRIP, dial, agentValid, reachCheck, spaceEval, largestRect, measureJobs, jobEval, ruleCheck, rowCount, addAreas, areaShift };
 }

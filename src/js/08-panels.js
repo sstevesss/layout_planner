@@ -141,6 +141,7 @@ function renderStatsBase() {
   const measurable = ev.jobs.filter(j => j.total !== undefined).length;
   const row = (l, v, cls) => `<div class="stat small"><span class="muted">${l}</span><span${cls ? ` class="${cls}"` : ''}>${v}</span></div>`;
   let h = `<div class="stat"><span>Walking per shift${ui.preview ? ' (preview)' : ''}</span><b>${measurable ? fmtM(ev.total * cs) + ' m' : '–'}</b></div>`;
+  if (measurable) h += '<div class="small muted" style="margin:-2px 0 6px">Counts the whole trip of each job, walking round things between stops too.</div>';
   if (measurable && ev.hasWalk) {
     h += row('On walkways', ev.total > 0 ? Math.round((1 - ev.offTotal / ev.total) * 100) + '%' : '–');
     h += row('Off walkway', fmtM(ev.offTotal * cs) + ' m per shift');

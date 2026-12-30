@@ -99,7 +99,7 @@ function evalForBase(map) {
   const visible = state.jobs.filter(j => j.visible !== false);
   const bySrc = new Map();
   ev.jobs.forEach((jr, k) => {
-    if (!jr.legs || state.jobs[k].visible === false) return;
+    if (!jr.legs || jr.walks || state.jobs[k].visible === false) return;
     for (const [a, b] of jr.legs) if (a !== b) { if (!bySrc.has(a)) bySrc.set(a, new Set()); bySrc.get(a).add(b); }
   });
   const cache = { wm: ev.pathCache.wm, kept: ev.pathCache.kept }, pm = new Map();
@@ -108,8 +108,8 @@ function evalForBase(map) {
   ev.jobs.forEach((jr, k) => {
     const job = state.jobs[k];
     if (!jr.legs || job.visible === false) return;
-    const legs = [];
-    for (const [a, b] of jr.legs) { if (a === b) continue; const p = pm.get(a + '-' + b); if (p) legs.push(p); }
+    const legs = jr.walks ? jr.walks.filter(w => w.length > 1) : [];
+    if (!jr.walks) for (const [a, b] of jr.legs) { if (a === b) continue; const p = pm.get(a + '-' + b); if (p) legs.push(p); }
     ev.paths.push({ name: job.name, color: job.color, freq: job.freq, legs, slot: visible.indexOf(job), nVis: visible.length });
   });
   return ev;

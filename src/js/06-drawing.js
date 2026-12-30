@@ -98,6 +98,23 @@ function markLines(edges, n = markN()) {
 const linesTo = (G, lines, px, x, y) => { for (const [a, b, c, d] of lines) { G.moveTo((x + a) * px, (y + b) * px); G.lineTo((x + c) * px, (y + d) * px); } };
 const outlineOf = ro => ro.outline || (ro.outline = edgesOf(ro.cells));
 let stretching = null, drawCost = 0;   // a picture stretched for now, to be drawn again; and how long the last drawing took
+// a ruler along the bottom: a round length at the size the floor is drawn, with a mark at each grid square
+function drawRuler() {
+  const el = $('#ruler'), cs = state.grid.cellSize, one = ui.px / cs;
+  const m = [500, 200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.2, 0.1].find(v => v * one <= (innerWidth < 600 ? 44 : 96) && Math.abs(v / cs - Math.round(v / cs)) < 1e-6) || cs;
+  const each = ui.px >= 4 ? ui.px : m * one / (Math.round(m / cs) % 5 ? 2 : 5), bar = el.lastElementChild;
+  el.firstElementChild.textContent = m + ' m';
+  bar.style.width = m * one + 1 + 'px'; bar.style.backgroundSize = each + 'px 100%';
+  el.title = `Ruler: this long on the drawing is ${m} m. One grid square is ${cs} m`;
+  el.setAttribute('aria-label', el.title);
+  rulerRoom();
+}
+// it gives way when the buttons beside it need the room
+function rulerRoom() {
+  const el = $('#ruler'), tight = b => b.offsetWidth && b.scrollWidth > b.clientWidth + 1;
+  el.classList.remove('hidden');
+  el.classList.toggle('hidden', [el.parentElement, $('#toolbar'), $('#pickBar'), $('#previewBanner')].some(tight));
+}
 function sizeCanvas() {
   clearTimeout(stretching); stretching = null;
   const t0 = performance.now();
@@ -105,6 +122,7 @@ function sizeCanvas() {
   cv.width = Math.round(cols * ui.px * dpr); cv.height = Math.round(rows * ui.px * dpr);
   cv.style.width = cols * ui.px + 'px'; cv.style.height = rows * ui.px + 'px';
   mainG.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawRuler();
   roomRound();
   render();
   drawCost = performance.now() - t0;
@@ -165,6 +183,7 @@ function zoomAt(px, x, y, quick = false) {
   if (px === ui.px) return;
   const at = [(x - r.left) / ui.px, (y - r.top) / ui.px];
   ui.px = px;
+  drawRuler();
   if (quick && drawCost > 14) {
     cv.style.width = state.grid.cols * px + 'px'; cv.style.height = state.grid.rows * px + 'px';
     clearTimeout(stretching); stretching = setTimeout(sizeCanvas, 140);

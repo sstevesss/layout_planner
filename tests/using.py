@@ -647,7 +647,7 @@ def download_picture(p, before, name):
 # Five things on the sheet are worded differently on purpose (the last: which clear area the headline means). For the comparison only, they are drawn in v8.1's
 # words, and what was put back is noted, so everything else must still match to the pixel
 OLD_WORDS = """()=>{window.reworded=new Set();const now=new Date(),date=now.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
-  const swaps=[[date,now.toLocaleDateString(),'date'],['Largest clear area \u25b2','Clear area \u25b2','same'],['Largest clear area \u25bc','Clear area \u25bc','same'],['1 grid square =','1 grid cell =','grid square'],['gaps too narrow to use','dead space'],['between working spaces','between operator spaces','working spaces'],['Same walking','Walking \u25bc 0%','same'],['Same largest clear area','Clear area \u25b2 0%','same']];
+  const swaps=[[date,now.toLocaleDateString(),'date'],['Largest clear area \u25b2','Clear area \u25b2','same'],['Largest clear area \u25bc','Clear area \u25bc','same'],['1 grid square =','1 grid cell =','grid square'],['gaps too narrow to use','dead space'],['between working spaces and round the things in the way','between operator spaces','working spaces'],['Same walking','Walking \u25bc 0%','same'],['Same largest clear area','Clear area \u25b2 0%','same']];
   const C=CanvasRenderingContext2D.prototype,back=s=>{s=String(s);for(const [a,b,name] of swaps)if(s.includes(a)){s=s.split(a).join(b);reworded.add(name||a);}return s;};
   for(const f of ['fillText','measureText']){const was=C[f];C[f]=function(s,...r){return was.call(this,back(s),...r);};}}"""
 
@@ -659,6 +659,7 @@ def compare_exports(t, cases, openings=None):
     new.evaluate("()=>{const all=checkLayout;checkLayout=m=>all(m).filter(i=>i.code!=='danger-walk');otherProblems=()=>'';}")   # the last is checked in newcomer.py
     old.evaluate(NEW_WORDS, new.evaluate("textOn.toString()"))
     new.evaluate(OLD_WORDS)
+    new.evaluate("()=>{core.TRIP.apart=true;}")   # and walking counted leg by leg, as v8.1 did
     for kind, before in cases:
         name = f"{kind}{'-openings' if openings else ''}{'-before-after' if before else ''}"
         pics = []

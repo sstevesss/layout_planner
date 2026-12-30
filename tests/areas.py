@@ -476,7 +476,7 @@ def areas_old_project_opens_and_measures_the_same(t):
     for kind in ("workshop", "yard"):
         old.evaluate("async k=>{reseed(7);state.types=[];state.instances=[];state.jobs=[];state.rules=[];state.snapshots=[];await loadExample(k);rotCache.clear();}", kind)
         saved = old.evaluate(SAVED)
-        got = "()=>{const e=core.evaluate(buildP());return [e.total,e.jobs.map(j=>j.cost)];}"
+        got = "()=>{if(core.TRIP)core.TRIP.apart=true;   /* leg by leg, as v8.1 did */ const e=core.evaluate(buildP());return [e.total,e.jobs.map(j=>j.cost)];}"
         want = old.evaluate(got)
         new.evaluate("o=>{loadState(deserialize(o));}", saved)
         t.same(new.evaluate(got), want, f"{kind}: a file from the earlier version measures the same")

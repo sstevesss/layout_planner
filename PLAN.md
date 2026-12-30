@@ -536,7 +536,8 @@ Going into a building or a bay changes what is on the screen, **never what is tr
   - [x] Dragging from the list fails after button text has been highlighted by accident
   - [x] The before-and-after sheet says what is still open (a route through racking), and "Everything fits" does not read as all clear when traffic has something
   - [x] Simple box is in the new screen's list and in the library when nothing matches; Find is emptied when the floor changes; [ ] the library still shows an item the search leaves out
-  - [ ] Walking counts getting from where one leg ends to where the next begins. The figures go up, saved ones too, so the owner decides. Say what the figure assumes beside it
+  - [x] Walking counts getting from where one leg ends to where the next begins (the owner said yes, 30 Dec): each job is measured as one trip, and the figures say so
+  - [x] Right-click a point on a route or barrier to take it out. A small ruler along the bottom shows the scale (both asked for by the owner, 30 Dec)
   - [ ] "Open this place" is named in a message but not seen; adding a building leaves the person in Traffic
   - [ ] The drawing holds still when a panel opens or the top bar gets a second row
   - [ ] A bay is dragged out, named and copied without the big floor panel
