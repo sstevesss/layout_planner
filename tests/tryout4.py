@@ -1,0 +1,104 @@
+"""Checks for what the fourth round of new people ran into on the new screen."""
+from using import settle
+
+CHECKS = []
+
+
+def check(fn):
+    CHECKS.append(fn)
+    return fn
+
+
+def start(t):
+    p = t.page(width=1366, height=768)
+    p.evaluate("()=>{closeModals();chooseScreen(true);const s=blankState();s.grid=makeRectArea(40,30,1,0,false);showState(s,true);goTraffic(2);fitZoom();}")
+    settle(p)
+    return p
+
+
+def spot(p, x, y):
+    r = p.evaluate("()=>{const r=cv.getBoundingClientRect();return [r.left,r.top,ui.px]}")
+    return r[0] + x * r[2], r[1] + y * r[2]
+
+
+def drag(p, a, b):
+    p.mouse.move(*spot(p, *a)); p.mouse.down(); p.mouse.move(*spot(p, *b), steps=6); p.mouse.up(); settle(p, 60)
+
+
+ROUTE = "pts=>{state.traffic=cleanTraffic({routes:[{id:'r',vehicle:'truck',name:'Trucks',width:3,pts}]},state.grid.cols,state.grid.rows);refreshAll();selectThing('route','r');}"
+PTS = "()=>state.traffic.routes[0].pts"
+
+
+@check
+def tryout_route_points_go_where_dragged(t):
+    p = start(t)
+    p.evaluate(ROUTE, [[4, 20], [20, 20], [20, 8]])
+    settle(p)
+    drag(p, (20, 20), (24, 14))
+    t.same(p.evaluate(PTS)[1], [24, 14], "a corner goes up and across")
+    drag(p, (20, 8), (30, 5))
+    t.same(p.evaluate(PTS)[2], [30, 5], "an end goes anywhere")
+    drag(p, (24, 14), (30.2, 19.8))
+    t.same(p.evaluate(PTS)[1], [30, 20], "and it still lines up square with the points beside it")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def tryout_route_too_wide_for_its_door(t):
+    p = start(t)
+    p.evaluate("""()=>{loadState(exampleSite(),{fit:true});goTraffic(2);const r=trafficEdit().routes.find(r=>r.name==='Forklift run'),a=siteState().traffic.areas.find(a=>a.name==='Workshop'),d=siteDoors(a)[0];
+      r.width=d.wide*state.grid.cellSize+3;r.pts=[[d.mid[0]-1,d.mid[1]],...r.pts.slice(1)];refreshAll();}""")
+    said = p.evaluate("allTrafficIssues().filter(i=>i.key.startsWith('solid')).map(i=>i.text)")
+    t.ok(len(said) == 1 and "m wide and does not fit through Roller door" in said[0] and "Nothing can drive" not in said[0], f"it says the door is too narrow: {said}")
+
+
+@check
+def tryout_marked_words_do_not_stop_a_drag(t):
+    p = start(t)
+    p.evaluate("()=>goLayout()")
+    p.evaluate("()=>getSelection().selectAllChildren(document.querySelector('#shelfList'))")
+    b = p.locator("#shelfList .shelfitem:has-text('Workbench')").first
+    b.scroll_into_view_if_needed()
+    q = b.bounding_box()
+    p.mouse.move(q["x"] + 40, q["y"] + 15); p.mouse.down(); p.mouse.move(*spot(p, 10, 10), steps=8); p.mouse.up(); settle(p)
+    t.same(p.evaluate("state.instances.filter(i=>i.placed).length"), 1, "it lands on the floor")
+    t.same(p.evaluate("getComputedStyle(document.querySelector('#nearBar')).userSelect"), "none", "words on the bars cannot be marked")
+
+
+@check
+def tryout_make_your_own(t):
+    p = start(t)
+    p.evaluate("()=>goLayout()")
+    p.fill("#shelfFind", "chair")
+    p.click("#shelfOwn")
+    t.same(p.input_value("#qname"), "Chair", "the word looked for is its name")
+    p.evaluate("closeModals()")
+    p.click("#shelfMore")
+    p.fill("#libSearch", "chair")
+    p.click("#libNone button")
+    t.ok(p.is_visible("#quickModal") and p.input_value("#qname") == "Chair", "and from the library")
+    p.evaluate("()=>{closeModals();loadState(exampleSite(),{fit:true});goLayout();}")
+    p.fill("#shelfFind", "zzz")
+    p.evaluate("()=>{openPlace(siteState().traffic.areas.find(a=>a.name==='Workshop').id);endZoom();}")
+    t.ok(p.input_value("#shelfFind") == "" and p.is_visible("#shelfList .shelfitem"), "going in empties the search")
+
+
+@check
+def tryout_blocked_route_is_said_everywhere(t):
+    p = start(t)
+    p.evaluate("""()=>{goLayout();const ty={id:'k',name:'Racking',color:'#d97706',qty:1,rotate:true,cells:[[0,0],[1,0],[2,0]],access:[],wall:[],danger:[],rev:0,placement:'floor'};
+      state.types.push(ty);syncInstances(ty,false);Object.assign(state.instances[0],{x:10,y:19,placed:true});
+      state.traffic=cleanTraffic({routes:[{id:'r',vehicle:'forklift',name:'Forklift',width:3,pts:[[4,20],[30,20]]}]},40,30);refreshAll();}""")
+    p.wait_for_function("document.querySelector('#warnBtn').textContent.includes('blocked')")
+    t.ok("Everything fits" not in p.inner_text("#warnBtn"), "no green tick over a route that cannot be driven")
+    words = """()=>{const said=[],was=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(s,...a){said.push(String(s));return was.call(this,s,...a);};
+      try{composeExportBase({main:'current',title:'x',legend:false,routes:true});}finally{CanvasRenderingContext2D.prototype.fillText=was;}return said.join('\\n');}"""
+    got = p.evaluate(words)
+    t.ok("To sort out first: ‘Forklift’ runs into Racking" in got, "the printed sheet says so")
+    p.click("#warnBtn")
+    settle(p)
+    box = p.evaluate("()=>{const r=$('#tpLook').getBoundingClientRect(),v=$('#trafficPanel .pbody').getBoundingClientRect();return [r.top>=v.top-2,r.top<v.top+v.height*0.6,r.height>0]}")
+    t.same(box, [True, True, True], "and the click brings the list into view")
+    p.evaluate("()=>{putAt(state.instances[0],10,3,0);refreshAll();goLayout();}")
+    p.wait_for_function("document.querySelector('#warnBtn').textContent.includes('blocked')===false")
+    t.ok("blocked" not in p.inner_text("#warnBtn") and "To sort out" not in p.evaluate(words), f"clear again once it is moved: {p.inner_text('#warnBtn')} {p.evaluate(words)[-900:]}")

@@ -218,14 +218,18 @@ async function loadExampleSite(make = exampleSite) {
   fitZoom();
   toast('Example loaded. It has a few things left to look at on purpose: try the buttons in the list.');
 }
+// brings the list of things to look at to the top of the panel, and opens the panel if it is shut
+function openLook() {
+  const n = ui.tstep === 1 || ui.tstep === 5 ? 6 : ui.tstep;
+  goTraffic(n);
+  if (ns.on) openSide('t' + n, false);
+  $('#tpLook').closest('section,.card,div:has(> h2)').scrollIntoView({ block: 'start' });
+}
 function wireViews() {
   wireSafety();
   for (const [id, make] of [['#wtExample', exampleSite], ['#menuExampleSite', exampleSite], ['#wtWarehouse', exampleWarehouse], ['#menuWarehouse', exampleWarehouse]])
     $(id).onclick = () => { closeMenus(); closeModals(); loadExampleSite(make); };
-  $('#tmLook').onclick = () => {
-    goTraffic(ui.tstep === 1 || ui.tstep === 5 ? 6 : ui.tstep);
-    $('#tpLook').scrollIntoView({ block: 'nearest' });
-  };
+  $('#tmLook').onclick = openLook;
   $('#wqLayout').onclick = () => pickStart('layout');
   $('#wqTraffic').onclick = () => pickStart('traffic');
   $('#wqOpen').onclick = () => { closeModals(); openProjects(); };

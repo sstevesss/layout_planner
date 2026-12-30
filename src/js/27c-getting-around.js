@@ -53,4 +53,5 @@ function wireGettingAround() {
 // whole points for a sharp grid, quarters when far out
 const zoomStep = v => (v < 4 ? Math.round(v * 4) / 4 : Math.round(v));
 wireGettingAround();
+window.addEventListener('dragstart', e => { if (!e.target.closest?.('input,textarea')) e.preventDefault(); });   // nothing here is dragged the browser's own way
 new ResizeObserver(() => { if (state) roomRound(); }).observe($('#canvasWrap'));

@@ -189,14 +189,14 @@ function goesOn(r, p, t) {
   return itemsFor(null, false).some(o => isDoor(o.t) && o.ro.cells.some(([dx, dy]) => near(o.x + dx, o.y + dy, 1, 1, 1)));
 }
 // Things worth a look, for the panel and the printed plan, the most serious first. `ev` carries the jobs' walking paths
-function allTrafficIssues(ev = ui.lastEval) {
+function allTrafficIssues(ev = ui.lastEval, map = null) {
   const t = trafficNow(), out = [], { cols, cells, cellSize } = state.grid;
   const add = (rank, key, text, squares = [], fix = null, hint = '') => out.push({ rank, key, text, cells: squares, fix, hint });
   for (const c of routesToCarryOn()) add(5, 'carry:' + c.route.id + c.end, `${quoted(c.route.name)} comes to ${c.door.name} on the site and stops there.`, [c.door.inside.map(Math.floor)], { label: 'Carry it on inside', run: () => carryOn(c) });
   out.push(...acrossIssues());
   const sorted = () => out.sort((a, b) => isSafety(a) - isSafety(b) || a.rank - b.rank);
   if (!state.traffic || !trafficDrawn(t)) return sorted();
-  const items = itemsFor(null, false), body = new Map(), space = new Map(), doorway = new Set();
+  const items = itemsFor(map, false), body = new Map(), space = new Map(), doorway = new Set();
   const note = (map, x, y, it) => { const k = x + ',' + y; (map.get(k) || map.set(k, []).get(k)).push(it); };
   for (const o of items) {
     const open = isDoor(o.t);
@@ -242,7 +242,12 @@ function allTrafficIssues(ev = ui.lastEval) {
     if (people.length) add(1, 'through:' + r.id, `${q} goes through ${someOf(people.map(withKind))}.`, people.flatMap(a => on(r, a)));
     const shut = a => { const d = site.at ? [] : siteDoors(a), all = on(r, a); return d.length ? all.filter(([x, y]) => !inSiteDoor(d, x, y)) : all; };
     const blocked = solidAreas(t).filter(a => shut(a).length);
-    if (blocked.length) add(0, 'solid:' + r.id, `${q} runs into ${someOf(blocked.map(called))}. Nothing can drive through there.`, blocked.flatMap(shut));
+    // it goes in by a door and is only too wide for it: say that, with both sizes
+    const tight = a => { const all = on(r, a), left = shut(a); return site.at || left.length === all.length ? null
+      : siteDoors(a).filter(d => all.some(([x, y]) => inSiteDoor([d], x, y))).find(d => r.width > d.wide * cellSize + 0.01); };
+    const doors = blocked.map(tight);
+    if (blocked.length && doors.every(Boolean)) add(0, 'solid:' + r.id, `${q} is ${fmtM(r.width)} m wide and does not fit through ${someOf(doors.map(d => `${d.name} (${fmtM(d.wide * cellSize)} m)`))}. Make the route narrower or the door wider.`, blocked.flatMap(shut));
+    else if (blocked.length) add(0, 'solid:' + r.id, `${q} runs into ${someOf(blocked.map(called))}. Nothing can drive through there.`, blocked.flatMap(shut));
     const only = VEHICLES[r.vehicle].plant ? [] : ofKind('plantonly').filter(a => on(r, a).length);
     if (only.length) add(3, 'plantonly:' + r.id, `${q} is not for mobile plant, but goes through ${someOf(only.map(called))} (mobile plant only).`, only.flatMap(a => on(r, a)));
     // parking is fine where a route goes to it, not where it passes through
@@ -853,6 +858,12 @@ function snapPoint(p, from, free) {
   if (sy) n = Math.min(n, Math.max(0, (sy > 0 ? rows - from[1] : from[1])));
   return clamp(from[0] + sx * n, from[1] + sy * n);
 }
+// A point already drawn goes where it is dragged. Close to level or square with a point beside it on the line, it lines up
+function snapDragged(p, beside, free) {
+  const at = snapPoint(p, null, free), reach = Math.max(0.5, 8 / ui.px);
+  if (free) return at;
+  return at.map((v, k) => { const near = beside.map(q => q[k]).filter(c => Math.abs(c - (k ? p.y : p.x)) <= reach).sort((a, b) => Math.abs(a - (k ? p.y : p.x)) - Math.abs(b - (k ? p.y : p.x))); return near.length ? near[0] : v; });
+}
 const samePoint = (a, b) => !!a && !!b && a[0] === b[0] && a[1] === b[1];
 
 /* ---------- pointer ---------- */
@@ -958,7 +969,7 @@ function dragTo(d, p, free) {
     } else { o.x = d.was.x + mx; o.y = d.was.y + my; }
   } else {
     const pts = d.was.pts, i = d.i, at = { x: pts[i][0] + dx, y: pts[i][1] + dy };
-    o.pts[i] = snapPoint(at, pts[i - 1] || pts[i + 1], free);
+    o.pts[i] = snapDragged(at, [pts[i - 1], pts[i + 1]].filter(Boolean), free);
   }
 }
 window.addEventListener('pointermove', e => {

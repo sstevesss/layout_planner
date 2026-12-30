@@ -105,6 +105,7 @@ function wireShelf() {
     if (e.key === 'Enter') { e.preventDefault(); list.querySelector('.shelfitem:not(.hidden)')?.focus(); }   // or this same press would also add it
   });
   $('#shelfMore').onclick = () => openLibrary();
+  $('#shelfOwn').onclick = () => openQuickAdd($('#shelfNone').classList.contains('hidden') ? '' : $('#shelfFind').value.trim());
 
   list.addEventListener('pointerdown', e => {
     const b = e.target.closest('.shelfitem');

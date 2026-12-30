@@ -91,11 +91,12 @@ function composeExportBase(o) {
   const cs = state.grid.cellSize, keys = o.before && o.before !== o.main ? [o.before, o.main] : [o.main];
   const panels = keys.map((k, i) => Object.assign(sheetPanel(k, o), { label: labelFor(k), role: keys.length > 1 ? (i ? 'After' : 'Before') : '' }));
   const two = keys.length > 1, main = panels[panels.length - 1];
+  for (const p of panels) p.shut = p.run(() => shutRoutes(p.ev, p.map).map(i => i.text));
   // both pictures at one scale
   const fine = Math.min(...panels.map(p => p.cs)), across = Math.max(...panels.map(p => p.bw * p.cs / fine));
   const unit = Math.max(6, Math.min(40, Math.floor((two ? 820 : 1400) / across + 1e-9))) / fine;
   panels.forEach(p => { p.px = +(unit * p.cs).toFixed(4); p.pw = Math.ceil(p.bw * p.px); p.ph = Math.ceil(p.bh * p.px); });
-  const ph = Math.max(...panels.map(p => p.ph)), M = 36, GAP = 40, HEAD = 88, PT = o.sizes ? 94 : 72, SB = 40;
+  const ph = Math.max(...panels.map(p => p.ph)), M = 36, GAP = 40, HEAD = 88, SHUT = panels.some(p => p.shut.length) ? 18 : 0, PT = (o.sizes ? 94 : 72) + SHUT, SB = 40;
   const totalW = panels.reduce((s, p) => s + p.pw, 0) + GAP * (keys.length - 1);
   const W = Math.max(1100, M * 2 + totalW);
   const tmp = document.createElement('canvas').getContext('2d');
@@ -140,11 +141,11 @@ function composeExportBase(o) {
       if (b.ev.dangTotal > 1e-9 || a.ev.dangTotal > 1e-9) small += ` · exclusion zones ${fmtM(b.ev.dangTotal * b.cs)} → ${fmtM(a.ev.dangTotal * a.cs)} m`;
     } else {
       const c0 = b.ev.space.largest.area * b.cs * b.cs, c1 = a.ev.space.largest.area * a.cs * a.cs;
-      if (c0 > 0) { const pct = (c1 - c0) / c0 * 100; good = pct >= 0; big = Math.abs(pct) < 0.5 ? 'Same clear area' : `Clear area ${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct).toFixed(0)}%`; }
+      if (c0 > 0) { const pct = (c1 - c0) / c0 * 100; good = pct >= 0; big = Math.abs(pct) < 0.5 ? 'Same largest clear area' : `Largest clear area ${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct).toFixed(0)}%`; }
       small = `Largest clear area ${fmtM(c0)} → ${fmtM(c1)} m² · gaps too narrow to use ${fmtM(b.ev.space.dead * b.cs * b.cs)} → ${fmtM(a.ev.space.dead * a.cs * a.cs)} m²`;
     }
     G.textAlign = 'right';
-    if (big) { G.fillStyle = good ? '#86efac' : '#fca5a5'; G.font = '700 28px Segoe UI, Arial, sans-serif'; G.fillText(big, W - M, 42); }
+    if (big) { G.fillStyle = main.shut.length ? '#fcd34d' : good ? '#86efac' : '#fca5a5'; G.font = '700 28px Segoe UI, Arial, sans-serif'; G.fillText(big, W - M, 42); }
     G.fillStyle = '#d1d5db'; G.font = '14px Segoe UI, Arial, sans-serif';
     if (jobsDiffer) { G.fillStyle = '#fcd34d'; G.fillText('The jobs differ, so the walking totals aren’t like for like.', W - M, 68, W * 0.44); if (!big) G.fillText(small, W - M, 42, W * 0.44); }
     else G.fillText(small, W - M, 68, W * 0.44);
@@ -168,6 +169,7 @@ function composeExportBase(o) {
     if (cantReach(pe)) st2 += ` · ${cantReach(pe)} can’t be reached`;
     G.fillText(st, x, y0 + 40, pw);
     G.fillText(st2, x, y0 + 58, pw);
+    if (p.shut.length) { G.fillStyle = '#b91c1c'; G.font = '600 14px Segoe UI, Arial, sans-serif'; G.fillText('To sort out first: ' + p.shut[0] + (p.shut.length > 1 ? ` And ${p.shut.length - 1} more.` : ''), x, y0 + 76, pw); }
     G.save(); G.translate(x, y0 + PT); G.beginPath(); G.rect(0, 0, pw, p.ph); G.clip(); G.translate(-bb.x0 * px, -bb.y0 * px);
     drawScene(G, px, { items: itemsFor(p.map, false), ev: p.ev, paths: o.paths, zones: o.zones, grid: o.grid, plan: o.plan, clear: o.clear, traffic: o.routes ? 'full' : undefined });
     if (o.gaps) drawGaps(G, px, itemsFor(p.map, false));

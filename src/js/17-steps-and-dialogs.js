@@ -158,8 +158,11 @@ function setCheckButton(fix, notes) {
   b.title = inside.length ? `See the list: ${insideWords(inside)}${fix ? `, ${fix} out on the site` : ''}` : 'See what was checked, and anything to fix';
   fix += inside.length;
   b.innerHTML = fix ? `${icon('warn')}${fix} ${ns.on ? 'to look at' : 'to fix'}` : notes ? `${icon('info')}Fits · ${notes} note${notes > 1 ? 's' : ''}` : `${icon('check')}Everything fits`;
-  b.classList.toggle('warnOn', !!fix);
-  b.dataset.opens = fix || !notes ? 'review' : 'figures';
+  // things fit, but a route cannot be driven: a green tick would say too much
+  const shut = !fix && !ui.preview && !trafficView() ? shutRoutes().length : 0;
+  if (shut) { b.innerHTML = `${icon('warn')}Fits, but ${shut > 1 ? `${shut} routes are` : 'a route is'} blocked`; b.title = 'Go to Traffic and see what is in the way'; }
+  b.classList.toggle('warnOn', !!fix || !!shut);
+  b.dataset.opens = shut ? 'traffic' : fix || !notes ? 'review' : 'figures';
   bayStatus();
 }
 function checkButtonAgain() { setCheckButton(...lastCheck); sayNoWayIn(); }

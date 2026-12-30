@@ -89,7 +89,7 @@ function drawVeil() {
 /* ---------- the trail's last step, and what it says ---------- */
 // on the new screen the site has a trail too, once there is somewhere to go
 const siteTrail = () => ns.on && !site.at && (baysHere().length > 0 || trafficNow().areas.some(goesIn));
-const trailKey = () => JSON.stringify([siteTrail(), ui.focus, baysHere().map(b => [b.ref.id, b.box.name]), siteState().traffic?.areas.filter(goesIn).map(a => [a.id, placeName(a)])]);
+const trailKey = () => JSON.stringify([siteTrail(), ui.focus, baysHere().map(b => [b.ref.id, b.box.name]), fullTraffic(siteState().traffic).areas.filter(goesIn).map(a => [a.id, placeName(a)])]);
 let trailWas = '';
 // an area drawn, named or taken away changes what the trail offers
 function trailAgain() { const k = trailKey(); if (k !== trailWas) { trailWas = k; renderPlaceBar(); } }

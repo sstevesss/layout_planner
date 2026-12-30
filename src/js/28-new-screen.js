@@ -245,7 +245,6 @@ function startNewScreen() {
   $('#sideClose').onclick = closeSide;
   $('#shelfClose').onclick = () => { keepFit(() => (ns.list = false)); $('#strip [data-tool3=things]').focus(); };
   $('#btnDetails').onclick = () => openSide({ area: 't3', sign: 't4', barrier: 't4' }[ui.traffic.sel?.kind] || 't2');
-  $('#tmLook').addEventListener('click', () => openSide('t' + ui.tstep, false));
   $('#mPlacedBtn').addEventListener('click', () => openSide(3, false));
   $('#wcPlan').addEventListener('click', () => openSide(1, false));
   $('#wtPlan').addEventListener('click', () => openSide('t1', false));

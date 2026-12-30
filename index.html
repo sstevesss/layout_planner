@@ -393,6 +393,10 @@ body.new-screen{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto
 #nearBar{position:fixed;z-index:25;display:flex;gap:2px;padding:4px;border-radius:12px;box-shadow:var(--lift)}#nearBar .b{height:34px;padding:0 9px;white-space:nowrap}
 body:not(.new-screen) #nearBar{display:none}
 .new-screen.ns-near #selTools :is([data-a=rotate],[data-a=duplicate],[data-a=delete],[data-t=delete]){display:none}
+
+/* dragging across the bars marks no words: marked words were then dragged instead of the thing */
+header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:none;user-select:none}input,textarea{-webkit-user-select:text;user-select:text}
+.new-screen #shelfOwn{margin:4px 12px 0;flex:none}
 </style>
 </head>
 <body class="simple">
@@ -784,7 +788,8 @@ body:not(.new-screen) #nearBar{display:none}
         <div class="phead nsonly"><b>Things to add</b><button class="iconbtn" id="shelfClose" type="button" title="Close" aria-label="Close the list"><svg class="ic"><use href="#i-x"/></svg></button></div>
         <input type="search" id="shelfFind" placeholder="Find" aria-label="Find something to add">
         <div id="shelfList"></div>
-        <p id="shelfNone" class="small muted hidden">Nothing by that name. Try More.</p>
+        <p id="shelfNone" class="small muted hidden">Nothing by that name. Make your own below: a box with a name and a size.</p>
+        <button class="btn sm" id="shelfOwn" type="button" title="A box with your own name and size">Make your own</button>
         <button class="btn sm" id="shelfMore" type="button" title="Choose the size and number first, or make your own">More…</button>
       </section>
       <div id="canvasWrap"><canvas id="grid"></canvas></div>
@@ -8232,11 +8237,12 @@ function composeExportBase(o) {
   const cs = state.grid.cellSize, keys = o.before && o.before !== o.main ? [o.before, o.main] : [o.main];
   const panels = keys.map((k, i) => Object.assign(sheetPanel(k, o), { label: labelFor(k), role: keys.length > 1 ? (i ? 'After' : 'Before') : '' }));
   const two = keys.length > 1, main = panels[panels.length - 1];
+  for (const p of panels) p.shut = p.run(() => shutRoutes(p.ev, p.map).map(i => i.text));
   // both pictures at one scale
   const fine = Math.min(...panels.map(p => p.cs)), across = Math.max(...panels.map(p => p.bw * p.cs / fine));
   const unit = Math.max(6, Math.min(40, Math.floor((two ? 820 : 1400) / across + 1e-9))) / fine;
   panels.forEach(p => { p.px = +(unit * p.cs).toFixed(4); p.pw = Math.ceil(p.bw * p.px); p.ph = Math.ceil(p.bh * p.px); });
-  const ph = Math.max(...panels.map(p => p.ph)), M = 36, GAP = 40, HEAD = 88, PT = o.sizes ? 94 : 72, SB = 40;
+  const ph = Math.max(...panels.map(p => p.ph)), M = 36, GAP = 40, HEAD = 88, SHUT = panels.some(p => p.shut.length) ? 18 : 0, PT = (o.sizes ? 94 : 72) + SHUT, SB = 40;
   const totalW = panels.reduce((s, p) => s + p.pw, 0) + GAP * (keys.length - 1);
   const W = Math.max(1100, M * 2 + totalW);
   const tmp = document.createElement('canvas').getContext('2d');
@@ -8281,11 +8287,11 @@ function composeExportBase(o) {
       if (b.ev.dangTotal > 1e-9 || a.ev.dangTotal > 1e-9) small += ` · exclusion zones ${fmtM(b.ev.dangTotal * b.cs)} → ${fmtM(a.ev.dangTotal * a.cs)} m`;
     } else {
       const c0 = b.ev.space.largest.area * b.cs * b.cs, c1 = a.ev.space.largest.area * a.cs * a.cs;
-      if (c0 > 0) { const pct = (c1 - c0) / c0 * 100; good = pct >= 0; big = Math.abs(pct) < 0.5 ? 'Same clear area' : `Clear area ${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct).toFixed(0)}%`; }
+      if (c0 > 0) { const pct = (c1 - c0) / c0 * 100; good = pct >= 0; big = Math.abs(pct) < 0.5 ? 'Same largest clear area' : `Largest clear area ${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct).toFixed(0)}%`; }
       small = `Largest clear area ${fmtM(c0)} → ${fmtM(c1)} m² · gaps too narrow to use ${fmtM(b.ev.space.dead * b.cs * b.cs)} → ${fmtM(a.ev.space.dead * a.cs * a.cs)} m²`;
     }
     G.textAlign = 'right';
-    if (big) { G.fillStyle = good ? '#86efac' : '#fca5a5'; G.font = '700 28px Segoe UI, Arial, sans-serif'; G.fillText(big, W - M, 42); }
+    if (big) { G.fillStyle = main.shut.length ? '#fcd34d' : good ? '#86efac' : '#fca5a5'; G.font = '700 28px Segoe UI, Arial, sans-serif'; G.fillText(big, W - M, 42); }
     G.fillStyle = '#d1d5db'; G.font = '14px Segoe UI, Arial, sans-serif';
     if (jobsDiffer) { G.fillStyle = '#fcd34d'; G.fillText('The jobs differ, so the walking totals aren’t like for like.', W - M, 68, W * 0.44); if (!big) G.fillText(small, W - M, 42, W * 0.44); }
     else G.fillText(small, W - M, 68, W * 0.44);
@@ -8309,6 +8315,7 @@ function composeExportBase(o) {
     if (cantReach(pe)) st2 += ` · ${cantReach(pe)} can’t be reached`;
     G.fillText(st, x, y0 + 40, pw);
     G.fillText(st2, x, y0 + 58, pw);
+    if (p.shut.length) { G.fillStyle = '#b91c1c'; G.font = '600 14px Segoe UI, Arial, sans-serif'; G.fillText('To sort out first: ' + p.shut[0] + (p.shut.length > 1 ? ` And ${p.shut.length - 1} more.` : ''), x, y0 + 76, pw); }
     G.save(); G.translate(x, y0 + PT); G.beginPath(); G.rect(0, 0, pw, p.ph); G.clip(); G.translate(-bb.x0 * px, -bb.y0 * px);
     drawScene(G, px, { items: itemsFor(p.map, false), ev: p.ev, paths: o.paths, zones: o.zones, grid: o.grid, plan: o.plan, clear: o.clear, traffic: o.routes ? 'full' : undefined });
     if (o.gaps) drawGaps(G, px, itemsFor(p.map, false));
@@ -9360,8 +9367,11 @@ function setCheckButton(fix, notes) {
   b.title = inside.length ? `See the list: ${insideWords(inside)}${fix ? `, ${fix} out on the site` : ''}` : 'See what was checked, and anything to fix';
   fix += inside.length;
   b.innerHTML = fix ? `${icon('warn')}${fix} ${ns.on ? 'to look at' : 'to fix'}` : notes ? `${icon('info')}Fits · ${notes} note${notes > 1 ? 's' : ''}` : `${icon('check')}Everything fits`;
-  b.classList.toggle('warnOn', !!fix);
-  b.dataset.opens = fix || !notes ? 'review' : 'figures';
+  // things fit, but a route cannot be driven: a green tick would say too much
+  const shut = !fix && !ui.preview && !trafficView() ? shutRoutes().length : 0;
+  if (shut) { b.innerHTML = `${icon('warn')}Fits, but ${shut > 1 ? `${shut} routes are` : 'a route is'} blocked`; b.title = 'Go to Traffic and see what is in the way'; }
+  b.classList.toggle('warnOn', !!fix || !!shut);
+  b.dataset.opens = shut ? 'traffic' : fix || !notes ? 'review' : 'figures';
   bayStatus();
 }
 function checkButtonAgain() { setCheckButton(...lastCheck); sayNoWayIn(); }
@@ -9492,7 +9502,8 @@ function openLibrary({ group = null, from = null } = {}) {
   }
   const none = document.createElement('p');
   none.id = 'libNone'; none.className = 'muted small hidden';
-  none.textContent = 'Nothing in the library matches. Try another word, or use Simple box to add your own.';
+  none.innerHTML = 'Nothing in the library matches. Try another word, or <button type="button" class="btn sm">Make your own</button>';
+  none.lastChild.onclick = () => { const name = $('#libSearch').value.trim(); closeModals(); openQuickAdd(name); };
   el.appendChild(none);
   filterLib();
   openModal('#libModal');
@@ -9599,7 +9610,7 @@ function wireV5() {
   $('#walkSimple').onchange = e => { pushUndo(); state.settings.walkwayLevel = +e.target.value; refreshAll(); };
   const figures = e => { e.stopPropagation(); closeMenus(); $('#scorePop').classList.toggle('hidden'); };
   $('#btnScore').onclick = figures;
-  $('#warnBtn').onclick = e => $('#warnBtn').dataset.opens === 'figures' ? figures(e) : openReview();
+  $('#warnBtn').onclick = e => $('#warnBtn').dataset.opens === 'figures' ? figures(e) : $('#warnBtn').dataset.opens === 'traffic' ? (goTraffic(2), openLook()) : openReview();
   $('#btnSaveBefore').onclick = () => { if (saveSnapshot('Current state (before)', false)) ui.askedBefore = true; };
   $('#btnLib').onclick = () => openLibrary();
   // typing in a number box replaces the number
@@ -9717,9 +9728,9 @@ Object.assign(doorPreset, {
   defaultFixed: true,
   desc: 'Door opening: place directly on a wall. The original wall remains underneath. Front working space faces inside.',
 });
-function openQuickAdd() {
+function openQuickAdd(name = '') {
   editorInstance = null;
-  $('#qname').value = '';
+  $('#qname').value = typeof name === 'string' ? name.charAt(0).toUpperCase() + name.slice(1) : '';
   $('#qw').value = 2;
   $('#qd').value = 1;
   $('#qqty').value = 1;
@@ -12304,6 +12315,7 @@ function goFloor(at) {
   loadState(s, { fit: true, going: true });
   ui.wantView = view;
   goSaved();
+  if ($('#shelfFind').value) { $('#shelfFind').value = ''; filterShelf(); }   // a word looked for on the last floor hid everything on this one
   if (ns.on && ns.side === 'step') closeSide();   // the floor just gone to is what matters, not the panel of the one before
   return true;
 }
@@ -14056,14 +14068,14 @@ function goesOn(r, p, t) {
   return itemsFor(null, false).some(o => isDoor(o.t) && o.ro.cells.some(([dx, dy]) => near(o.x + dx, o.y + dy, 1, 1, 1)));
 }
 // Things worth a look, for the panel and the printed plan, the most serious first. `ev` carries the jobs' walking paths
-function allTrafficIssues(ev = ui.lastEval) {
+function allTrafficIssues(ev = ui.lastEval, map = null) {
   const t = trafficNow(), out = [], { cols, cells, cellSize } = state.grid;
   const add = (rank, key, text, squares = [], fix = null, hint = '') => out.push({ rank, key, text, cells: squares, fix, hint });
   for (const c of routesToCarryOn()) add(5, 'carry:' + c.route.id + c.end, `${quoted(c.route.name)} comes to ${c.door.name} on the site and stops there.`, [c.door.inside.map(Math.floor)], { label: 'Carry it on inside', run: () => carryOn(c) });
   out.push(...acrossIssues());
   const sorted = () => out.sort((a, b) => isSafety(a) - isSafety(b) || a.rank - b.rank);
   if (!state.traffic || !trafficDrawn(t)) return sorted();
-  const items = itemsFor(null, false), body = new Map(), space = new Map(), doorway = new Set();
+  const items = itemsFor(map, false), body = new Map(), space = new Map(), doorway = new Set();
   const note = (map, x, y, it) => { const k = x + ',' + y; (map.get(k) || map.set(k, []).get(k)).push(it); };
   for (const o of items) {
     const open = isDoor(o.t);
@@ -14109,7 +14121,12 @@ function allTrafficIssues(ev = ui.lastEval) {
     if (people.length) add(1, 'through:' + r.id, `${q} goes through ${someOf(people.map(withKind))}.`, people.flatMap(a => on(r, a)));
     const shut = a => { const d = site.at ? [] : siteDoors(a), all = on(r, a); return d.length ? all.filter(([x, y]) => !inSiteDoor(d, x, y)) : all; };
     const blocked = solidAreas(t).filter(a => shut(a).length);
-    if (blocked.length) add(0, 'solid:' + r.id, `${q} runs into ${someOf(blocked.map(called))}. Nothing can drive through there.`, blocked.flatMap(shut));
+    // it goes in by a door and is only too wide for it: say that, with both sizes
+    const tight = a => { const all = on(r, a), left = shut(a); return site.at || left.length === all.length ? null
+      : siteDoors(a).filter(d => all.some(([x, y]) => inSiteDoor([d], x, y))).find(d => r.width > d.wide * cellSize + 0.01); };
+    const doors = blocked.map(tight);
+    if (blocked.length && doors.every(Boolean)) add(0, 'solid:' + r.id, `${q} is ${fmtM(r.width)} m wide and does not fit through ${someOf(doors.map(d => `${d.name} (${fmtM(d.wide * cellSize)} m)`))}. Make the route narrower or the door wider.`, blocked.flatMap(shut));
+    else if (blocked.length) add(0, 'solid:' + r.id, `${q} runs into ${someOf(blocked.map(called))}. Nothing can drive through there.`, blocked.flatMap(shut));
     const only = VEHICLES[r.vehicle].plant ? [] : ofKind('plantonly').filter(a => on(r, a).length);
     if (only.length) add(3, 'plantonly:' + r.id, `${q} is not for mobile plant, but goes through ${someOf(only.map(called))} (mobile plant only).`, only.flatMap(a => on(r, a)));
     // parking is fine where a route goes to it, not where it passes through
@@ -14720,6 +14737,12 @@ function snapPoint(p, from, free) {
   if (sy) n = Math.min(n, Math.max(0, (sy > 0 ? rows - from[1] : from[1])));
   return clamp(from[0] + sx * n, from[1] + sy * n);
 }
+// A point already drawn goes where it is dragged. Close to level or square with a point beside it on the line, it lines up
+function snapDragged(p, beside, free) {
+  const at = snapPoint(p, null, free), reach = Math.max(0.5, 8 / ui.px);
+  if (free) return at;
+  return at.map((v, k) => { const near = beside.map(q => q[k]).filter(c => Math.abs(c - (k ? p.y : p.x)) <= reach).sort((a, b) => Math.abs(a - (k ? p.y : p.x)) - Math.abs(b - (k ? p.y : p.x))); return near.length ? near[0] : v; });
+}
 const samePoint = (a, b) => !!a && !!b && a[0] === b[0] && a[1] === b[1];
 
 /* ---------- pointer ---------- */
@@ -14825,7 +14848,7 @@ function dragTo(d, p, free) {
     } else { o.x = d.was.x + mx; o.y = d.was.y + my; }
   } else {
     const pts = d.was.pts, i = d.i, at = { x: pts[i][0] + dx, y: pts[i][1] + dy };
-    o.pts[i] = snapPoint(at, pts[i - 1] || pts[i + 1], free);
+    o.pts[i] = snapDragged(at, [pts[i - 1], pts[i + 1]].filter(Boolean), free);
   }
 }
 window.addEventListener('pointermove', e => {
@@ -15605,6 +15628,8 @@ const SAFETY_CHECKS = ['beside', 'overhead', 'undercrane', 'walkcrane', 'backwal
 const HARD_RULES = ['sight', 'through', 'solid'];
 const isHard = i => HARD_RULES.includes(i.key.split(':')[0]);
 const isSafety = i => SAFETY_CHECKS.includes(i.key.split(':')[0]);
+// routes nothing can drive along as drawn, with things where `map` has them. The layout and its printed sheet say so too
+const shutRoutes = (ev, map = null) => allTrafficIssues(ev, map).filter(i => ['wall', 'into', 'solid'].includes(i.key.split(':')[0]) && !acceptedFor(trafficNow(), i));
 const workIssues = () => trafficIssues().filter(i => !isSafety(i));
 
 /* ---------- accepted, with a reason ---------- */
@@ -17086,14 +17111,18 @@ async function loadExampleSite(make = exampleSite) {
   fitZoom();
   toast('Example loaded. It has a few things left to look at on purpose: try the buttons in the list.');
 }
+// brings the list of things to look at to the top of the panel, and opens the panel if it is shut
+function openLook() {
+  const n = ui.tstep === 1 || ui.tstep === 5 ? 6 : ui.tstep;
+  goTraffic(n);
+  if (ns.on) openSide('t' + n, false);
+  $('#tpLook').closest('section,.card,div:has(> h2)').scrollIntoView({ block: 'start' });
+}
 function wireViews() {
   wireSafety();
   for (const [id, make] of [['#wtExample', exampleSite], ['#menuExampleSite', exampleSite], ['#wtWarehouse', exampleWarehouse], ['#menuWarehouse', exampleWarehouse]])
     $(id).onclick = () => { closeMenus(); closeModals(); loadExampleSite(make); };
-  $('#tmLook').onclick = () => {
-    goTraffic(ui.tstep === 1 || ui.tstep === 5 ? 6 : ui.tstep);
-    $('#tpLook').scrollIntoView({ block: 'nearest' });
-  };
+  $('#tmLook').onclick = openLook;
   $('#wqLayout').onclick = () => pickStart('layout');
   $('#wqTraffic').onclick = () => pickStart('traffic');
   $('#wqOpen').onclick = () => { closeModals(); openProjects(); };
@@ -17332,6 +17361,7 @@ function wireGettingAround() {
 // whole points for a sharp grid, quarters when far out
 const zoomStep = v => (v < 4 ? Math.round(v * 4) / 4 : Math.round(v));
 wireGettingAround();
+window.addEventListener('dragstart', e => { if (!e.target.closest?.('input,textarea')) e.preventDefault(); });   // nothing here is dragged the browser's own way
 new ResizeObserver(() => { if (state) roomRound(); }).observe($('#canvasWrap'));
 /* ===================== THE LIST BESIDE THE FLOOR =====================
    Always in sight while laying out. Drag a thing onto the floor and it is there, where it was let go. A click picks it up
@@ -17440,6 +17470,7 @@ function wireShelf() {
     if (e.key === 'Enter') { e.preventDefault(); list.querySelector('.shelfitem:not(.hidden)')?.focus(); }   // or this same press would also add it
   });
   $('#shelfMore').onclick = () => openLibrary();
+  $('#shelfOwn').onclick = () => openQuickAdd($('#shelfNone').classList.contains('hidden') ? '' : $('#shelfFind').value.trim());
 
   list.addEventListener('pointerdown', e => {
     const b = e.target.closest('.shelfitem');
@@ -17870,7 +17901,7 @@ function drawVeil() {
 /* ---------- the trail's last step, and what it says ---------- */
 // on the new screen the site has a trail too, once there is somewhere to go
 const siteTrail = () => ns.on && !site.at && (baysHere().length > 0 || trafficNow().areas.some(goesIn));
-const trailKey = () => JSON.stringify([siteTrail(), ui.focus, baysHere().map(b => [b.ref.id, b.box.name]), siteState().traffic?.areas.filter(goesIn).map(a => [a.id, placeName(a)])]);
+const trailKey = () => JSON.stringify([siteTrail(), ui.focus, baysHere().map(b => [b.ref.id, b.box.name]), fullTraffic(siteState().traffic).areas.filter(goesIn).map(a => [a.id, placeName(a)])]);
 let trailWas = '';
 // an area drawn, named or taken away changes what the trail offers
 function trailAgain() { const k = trailKey(); if (k !== trailWas) { trailWas = k; renderPlaceBar(); } }
@@ -18154,7 +18185,6 @@ function startNewScreen() {
   $('#sideClose').onclick = closeSide;
   $('#shelfClose').onclick = () => { keepFit(() => (ns.list = false)); $('#strip [data-tool3=things]').focus(); };
   $('#btnDetails').onclick = () => openSide({ area: 't3', sign: 't4', barrier: 't4' }[ui.traffic.sel?.kind] || 't2');
-  $('#tmLook').addEventListener('click', () => openSide('t' + ui.tstep, false));
   $('#mPlacedBtn').addEventListener('click', () => openSide(3, false));
   $('#wcPlan').addEventListener('click', () => openSide(1, false));
   $('#wtPlan').addEventListener('click', () => openSide('t1', false));

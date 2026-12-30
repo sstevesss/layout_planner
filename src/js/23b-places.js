@@ -82,6 +82,7 @@ function goFloor(at) {
   loadState(s, { fit: true, going: true });
   ui.wantView = view;
   goSaved();
+  if ($('#shelfFind').value) { $('#shelfFind').value = ''; filterShelf(); }   // a word looked for on the last floor hid everything on this one
   if (ns.on && ns.side === 'step') closeSide();   // the floor just gone to is what matters, not the panel of the one before
   return true;
 }

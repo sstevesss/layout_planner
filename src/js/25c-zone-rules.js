@@ -176,6 +176,8 @@ const SAFETY_CHECKS = ['beside', 'overhead', 'undercrane', 'walkcrane', 'backwal
 const HARD_RULES = ['sight', 'through', 'solid'];
 const isHard = i => HARD_RULES.includes(i.key.split(':')[0]);
 const isSafety = i => SAFETY_CHECKS.includes(i.key.split(':')[0]);
+// routes nothing can drive along as drawn, with things where `map` has them. The layout and its printed sheet say so too
+const shutRoutes = (ev, map = null) => allTrafficIssues(ev, map).filter(i => ['wall', 'into', 'solid'].includes(i.key.split(':')[0]) && !acceptedFor(trafficNow(), i));
 const workIssues = () => trafficIssues().filter(i => !isSafety(i));
 
 /* ---------- accepted, with a reason ---------- */

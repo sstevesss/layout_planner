@@ -107,7 +107,8 @@ function openLibrary({ group = null, from = null } = {}) {
   }
   const none = document.createElement('p');
   none.id = 'libNone'; none.className = 'muted small hidden';
-  none.textContent = 'Nothing in the library matches. Try another word, or use Simple box to add your own.';
+  none.innerHTML = 'Nothing in the library matches. Try another word, or <button type="button" class="btn sm">Make your own</button>';
+  none.lastChild.onclick = () => { const name = $('#libSearch').value.trim(); closeModals(); openQuickAdd(name); };
   el.appendChild(none);
   filterLib();
   openModal('#libModal');
@@ -214,7 +215,7 @@ function wireV5() {
   $('#walkSimple').onchange = e => { pushUndo(); state.settings.walkwayLevel = +e.target.value; refreshAll(); };
   const figures = e => { e.stopPropagation(); closeMenus(); $('#scorePop').classList.toggle('hidden'); };
   $('#btnScore').onclick = figures;
-  $('#warnBtn').onclick = e => $('#warnBtn').dataset.opens === 'figures' ? figures(e) : openReview();
+  $('#warnBtn').onclick = e => $('#warnBtn').dataset.opens === 'figures' ? figures(e) : $('#warnBtn').dataset.opens === 'traffic' ? (goTraffic(2), openLook()) : openReview();
   $('#btnSaveBefore').onclick = () => { if (saveSnapshot('Current state (before)', false)) ui.askedBefore = true; };
   $('#btnLib').onclick = () => openLibrary();
   // typing in a number box replaces the number
@@ -332,9 +333,9 @@ Object.assign(doorPreset, {
   defaultFixed: true,
   desc: 'Door opening: place directly on a wall. The original wall remains underneath. Front working space faces inside.',
 });
-function openQuickAdd() {
+function openQuickAdd(name = '') {
   editorInstance = null;
-  $('#qname').value = '';
+  $('#qname').value = typeof name === 'string' ? name.charAt(0).toUpperCase() + name.slice(1) : '';
   $('#qw').value = 2;
   $('#qd').value = 1;
   $('#qqty').value = 1;
