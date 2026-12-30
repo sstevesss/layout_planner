@@ -92,7 +92,7 @@ function drawFlash() {
   g.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--on').trim();
   for (const it of state.instances) {
     if (!it.placed || !ui.flash.includes(it.id)) continue;
-    const ro = getRots(typeOf(it))[it.r], at = [it.x * ui.px - 6, it.y * ui.px - 6, ro.w * ui.px + 12, ro.h * ui.px + 12];
+    const [x0, y0, x1, y1] = roundOfItem(it), at = [x0 * ui.px - 6, y0 * ui.px - 6, (x1 - x0) * ui.px + 12, (y1 - y0) * ui.px + 12];
     g.globalAlpha = 0.3; g.lineWidth = 9; g.strokeRect(...at);
     g.globalAlpha = 1; g.lineWidth = 2; g.strokeRect(...at);
   }

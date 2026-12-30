@@ -405,7 +405,7 @@ function drawSizeTable(G, x, y, w, rows, heading, gaps) {
     G.textAlign = 'right'; G.fillText(`×${r.on}` + (r.aside ? ` (+${r.aside} put aside)` : ''), cx + col - 16, cy, col * 0.26 - 24);
   });
   G.textAlign = 'left'; G.fillStyle = '#4b5563'; G.font = '12px Segoe UI, Arial, sans-serif';
-  G.fillText('Sizes are width × depth. The drawing rounds them up to whole squares.' + (gaps ? ' Gaps are measured between the drawn squares.' : ''), x, y + 34 + Math.ceil(rows.length / SIZE_COLS) * SIZE_ROW, w);
+  G.fillText('Sizes are width × depth, and things are drawn at that size.' + (gaps ? ' Gaps are measured between the drawn squares.' : ''), x, y + 34 + Math.ceil(rows.length / SIZE_COLS) * SIZE_ROW, w);
   G.textBaseline = 'alphabetic';
 }
 // the room's overall length above its picture, and width down the left

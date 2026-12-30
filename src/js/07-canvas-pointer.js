@@ -1,26 +1,35 @@
 /* ---------- canvas interaction ---------- */
+// the square under the pointer, and just where in it (fx, fy)
 function cellAt(e) {
-  const r = cv.getBoundingClientRect();
-  return { x: Math.floor((e.clientX - r.left) / ui.px), y: Math.floor((e.clientY - r.top) / ui.px) };
+  const f = cellAtF(e);
+  return { x: Math.floor(f.x), y: Math.floor(f.y), fx: f.x, fy: f.y };
 }
 function cellAtF(e) {
   const r = cv.getBoundingClientRect();
   return { x: (e.clientX - r.left) / ui.px, y: (e.clientY - r.top) / ui.px };
 }
 const inBounds = c => c.x >= 0 && c.y >= 0 && c.x < state.grid.cols && c.y < state.grid.rows;
-function instanceAtBase(c) {
-  const items = itemsFor(ui.preview ? ui.preview.map : null, true);
-  for (let k = items.length - 1; k >= 0; k--) { const o = items[k]; if (o.ro.set.has((c.x - o.x) + ',' + (c.y - o.y))) return o.it.id; }
-  return null;
-}
+const itemsHere = () => (!ui.layer || ui.layer === 'all' ? itemsFor(ui.preview ? ui.preview.map : null, true)
+  : itemsFor(null, false).filter(o => (o.t.layer || 'contents') === ui.layer));
+// how far this point is from the body of a thing, in squares: 0 on it
+const fromBody = (o, x, y) => Math.min(...bodyBoxes(o).map(([a, b, c, d]) => (x >= a && x < c && y >= b && y < d ? 0 : Math.max(1e-9, Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - y, 0, y - d))))));
+/* What is at this spot: the thing whose body is under it, the topmost if there are several. In the bare part of a thing's squares, beside
+   its body, it is the nearest thing within PICK_NEAR pixels. Zoomed out that is all of a square, so nothing is harder to click than its
+   squares were; zoomed in, floor that is seen to be bare is bare. A square without a spot in it counts as all of the square */
+const PICK_NEAR = 10;
 function instanceAt(c) {
-  if (!ui.layer || ui.layer === 'all') return instanceAtBase(c);
-  for (let k = state.instances.length - 1; k >= 0; k--) {
-    const it = state.instances[k];
-    if (it.placed && (typeOf(it).layer || 'contents') === ui.layer && cellsOf(it).some(([x, y]) => x === c.x && y === c.y)) return it.id;
+  const all = c.fx === undefined, x = all ? c.x + 0.5 : c.fx, y = all ? c.y + 0.5 : c.fy, items = itemsHere();
+  let best = null, near = all ? Infinity : PICK_NEAR / ui.px;
+  for (let k = items.length - 1; k >= 0; k--) {
+    const o = items[k], mine = o.ro.set.has((c.x - o.x) + ',' + (c.y - o.y));
+    const d = fromBody(o, x, y);
+    if (!d) return o.it.id;
+    if (d < near && (mine || (!all && o.off !== NOT_OFF))) { near = d; best = o.it.id; }
   }
-  return null;
+  return best;
 }
+// the thing whose own body is at x, y, and nothing beside it
+const bodyAt = ({ x, y }) => { const o = itemsHere().reverse().find(o => fromBody(o, x, y) === 0); return o ? o.it.id : null; };
 
 function setCell(x, y) {
   const { cols, rows, cells, zones } = state.grid;

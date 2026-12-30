@@ -8,7 +8,7 @@ const measureItems = () => itemsFor(measureMap(), false);
 function endAt(f, touch) {
   const g = state.grid, x = between(f.x, 0, g.cols), y = between(f.y, 0, g.rows);
   const c = { x: Math.min(g.cols - 1, Math.floor(x)), y: Math.min(g.rows - 1, Math.floor(y)) };
-  let id = instanceAt(c);
+  let id = instanceAt({ ...c, fx: x, fy: y });
   // a finger is wider than a square: take an object right beside it
   if (!id && touch) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) id = id || instanceAt({ x: c.x + dx, y: c.y + dy });
   if (id) return { id };
