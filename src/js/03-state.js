@@ -113,19 +113,24 @@ function buildPBase(posMap) {
     return { name: t.name, zone: z, zoneMust: !!(z && t.zoneStrict),
       rots: getRots(t).map(r => ({ cells: r.cells, access: r.access, w: r.w, h: r.h, explicit: r.explicit, stand: r.stand, wall: r.wall, danger: r.danger, dbox: r.dbox, room: r.room })) };
   });
-  const ids = [], instances = [];
+  const ids = [], instances = [], stood = {};
   for (const it of instList(posMap)) {
     const t = tIdx.get(it.typeId);
     if (t === undefined) continue;
     const p = posMap ? posMap[it.id] : it;
     ids.push(it.id);
-    instances.push({ t, x: p ? p.x : 0, y: p ? p.y : 0, r: p ? Math.min(p.r, types[t].rots.length - 1) : 0, placed: posMap ? !!p : !!it.placed, pinned: !!it.pinned });
+    const ty = types[t], placed = posMap ? !!p : !!it.placed, tilt = placed ? tiltOf(it, p) : 0;
+    let r = p ? Math.min(p.r, (ty.turns || ty.rots.length) - 1) : 0;
+    // one at an angle has a turn of its own that only it can have, and stays where it is
+    if (tilt) { ty.turns = ty.turns || ty.rots.length; ty.rots = ty.rots.concat([turnFor(shapeOf(it, p))]); r = ty.rots.length - 1; }
+    if (placed && p.m) stood[it.id] = { x: p.x, y: p.y, r: p.r, turn: r, m: p.m };
+    instances.push({ t, x: p ? p.x : 0, y: p ? p.y : 0, r, placed, pinned: !!it.pinned || !!tilt });
   }
   const jobs = state.jobs.map(j => ({ freq: Math.max(0, +j.freq || 0), loop: !!j.loop, steps: j.steps.map(s => tIdx.get(s)).filter(v => v !== undefined) }));
   const rules = (state.rules || []).filter(r => tIdx.has(r.a) && tIdx.has(r.b) && +r.dist >= 0)
     .map(r => ({ a: tIdx.get(r.a), b: tIdx.get(r.b), kind: r.kind === 'apart' ? 'apart' : 'near', d: +r.dist / state.grid.cellSize }));
   const g = state.grid;
-  return { cols: g.cols, rows: g.rows, cells: solidCells(), zones: g.zones, types, instances, jobs, rules, ids, zoneCount: state.zones.length,
+  return { cols: g.cols, rows: g.rows, cells: solidCells(), zones: g.zones, types, instances, jobs, rules, ids, stood, zoneCount: state.zones.length,
     walk: { k: walkK(), diag: !!state.settings.diagonal, level: walkLevel() } };
 }
 function buildP(posMap) {
@@ -212,6 +217,7 @@ function placeReason(id, x, y, r) {
     putBack(it, old);
   }
   const i = P.ids.indexOf(id);
+  r = P.instances[i].r;
   P.instances[i].placed = false;
   const ctx = core.makeCtx(P),
     why = ctx.fitsReason(i, x, y, r);
@@ -237,7 +243,7 @@ function whyHere(id, x, y, r) {
 function autoPlace(id) {
   const P = buildP(), i = P.ids.indexOf(id);
   P.instances[i].placed = false;
-  const ctx = core.makeCtx(P), it = instById(id), nr = P.types[P.instances[i].t].rots.length;
+  const ctx = core.makeCtx(P), it = instById(id), nr = P.types[P.instances[i].t].turns || P.types[P.instances[i].t].rots.length;
   for (let r = 0; r < nr; r++)
     for (let y = 0; y < ctx.rows; y++)
       for (let x = 0; x < ctx.cols; x++) {

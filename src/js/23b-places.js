@@ -31,6 +31,8 @@ function serializeProject() {
     storeys: p.storeys.map(f => { const floor = withFloor(f.s, () => serialize()); delete floor.savedAt; return { id: f.id, name: f.name, ox: f.ox, oy: f.oy, floor }; }) }));
   if (places.length) o.places = places;
   if (site.at && areas.has(site.at.area)) o.openPlace = { ...site.at };
+  const needs = needsOf(o);
+  if (needs) o.needs = needs;
   return o;
 }
 // one that can't be read is left out and does not stop the rest from opening

@@ -83,6 +83,7 @@ function carryHint(p) {
 function carryTo(e) {
   const p = ui.placing;
   if (!p) return;
+  if (freePlacing(p, cellAtF(e), e.altKey)) { placingCursor(p); render(); return carryHint(p); }
   const c = cellAt(e), gp = ghostFor(p.id, c, p.r), s = snapDraft(p.id, gp.x, gp.y, p.r, e.altKey);
   const to = onDrawing(instById(p.id), s.x, s.y, s.r);
   if (p.hasPos && to.x === p.x && to.y === p.y && s.r === p.r) return;

@@ -27,7 +27,7 @@ function wallsOnSite(floors) {
 // How far something reaches across floors ('danger' its exclusion zone, 'room' its space to keep clear), cut off by every wall in
 // its way, in squares as fine as the finest floor has. `c` is the square of its own floor each one is in
 function zoneOnSite(f, i, posMap, { fine, wall }, kind = 'danger') {
-  const cs = f.s.grid.cellSize, n = Math.max(1, Math.min(10, Math.ceil(cs / fine - 0.01))), s = cs / n, t = typeOf(i), p = posMap ? posMap[i.id] : i, ro = getRots(t)[p.r] || getRots(t)[0];
+  const cs = f.s.grid.cellSize, p = posMap ? posMap[i.id] : i, ro = shapeOf(i, p), n = Math.max(ro.polys ? 4 : 1, Math.min(10, Math.ceil(cs / fine - 0.01))), s = cs / n;
   const split = l => l.flatMap(([a, b]) => Array.from({ length: n * n }, (_, k) => [a * n + k % n, b * n + Math.floor(k / n)]));
   const X = f.x + p.x * cs, Y = f.y + p.y * cs;
   return core.clipReach({ cells: split(ro.cells), danger: split(ro[kind]) }, 0, 0, (a, b) => wall(X + (a + 0.5) * s, Y + (b + 0.5) * s))
@@ -48,7 +48,7 @@ const roundRots = new WeakMap();   // for each turn of a kind of thing, the box 
 function roundRot(ro) {
   const had = roundRots.get(ro);
   if (had) return had;
-  let [x0, y0, x1, y1] = [0, 0, ro.w, ro.h];
+  let [x0, y0, x1, y1] = ro.polys ? endsOf(ro.cells) : [0, 0, ro.w, ro.h];
   for (const l of [ro.danger, ro.room]) for (const [x, y] of l) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x >= x1) x1 = x + 1; if (y >= y1) y1 = y + 1; }
   const out = [x0, y0, x1, y1];
   roundRots.set(ro, out);
@@ -56,17 +56,17 @@ function roundRot(ro) {
 }
 class Footprint {
   constructor(f, i, posMap, how, bySquares) {
-    const t = typeOf(i), p = posMap ? posMap[i.id] : i, ro = getRots(t)[p.r] || getRots(t)[0], cs = f.s.grid.cellSize, sh = trueShape(t, ro), off = bySquares ? NOT_OFF : offSquares(i, t, p);
+    const t = typeOf(i), p = posMap ? posMap[i.id] : i, ro = shapeOf(i, p), cs = f.s.grid.cellSize, sh = trueShape(t, ro), off = bySquares ? NOT_OFF : offSquares(i, t, p);
     const [a, b, c, d] = roundRot(ro), X = f.x + p.x * cs, Y = f.y + p.y * cs, [l, u] = [off[0] * cs, off[1] * cs];
     this.id = i.id; this.wall = t.placement === 'wall'; this.f = f; this.i = i; this.posMap = posMap; this.how = how;
     this.t = t; this.p = p; this.ro = ro; this.sh = sh; this.off = off; this.X = X; this.Y = Y; this.kept = {};
-    this.plain = bySquares || (sh.whole && !sh.reach && off === NOT_OFF);
+    this.plain = bySquares || (!ro.polys && sh.whole && !sh.reach && off === NOT_OFF);
     this.span = { x0: X + a * cs + Math.min(0, l), y0: Y + b * cs + Math.min(0, u), x1: X + c * cs + Math.max(0, l), y1: Y + d * cs + Math.max(0, u) };
   }
   once(k, fn) { return this.kept[k] || (this.kept[k] = withFloor(this.f.s, fn)); }
   // the box round its squares
-  get spot() { const cs = this.f.s.grid.cellSize; return { x0: this.X, y0: this.Y, x1: this.X + this.ro.w * cs, y1: this.Y + this.ro.h * cs }; }
-  get squares() { return this.plain || this.off !== NOT_OFF ? this : this.once('squares', () => new Footprint(this.f, this.i, this.posMap, this.how, true)); }
+  get spot() { const cs = this.f.s.grid.cellSize; if (this.ro.polys) { const [a, b, c, d] = this.ro.round; return { x0: this.X + a * cs, y0: this.Y + b * cs, x1: this.X + c * cs, y1: this.Y + d * cs }; } return { x0: this.X, y0: this.Y, x1: this.X + this.ro.w * cs, y1: this.Y + this.ro.h * cs }; }
+  get squares() { return this.plain || this.ro.polys || this.off !== NOT_OFF ? this : this.once('squares', () => new Footprint(this.f, this.i, this.posMap, this.how, true)); }
   get name() { return withFloor(this.f.s, () => nameOf(this.i)); }
   // its body, a piece for each square it is on
   get body() {
@@ -80,6 +80,8 @@ class Footprint {
     if (!this.ro[kind].length) return [];
     return this.once(kind, () => {
       const l = this.squares === this ? zoneOnSite(this.f, this.i, this.posMap, this.how, kind) : this.squares.zone(kind);
+      // at an angle: the fine squares whose middle is in its outline
+      if (this.ro.polys && !this.plain) { const cs = this.f.s.grid.cellSize; return l.filter(b => !fromPolys(this.ro.polys[kind], ((b.x0 + b.x1) / 2 - this.X) / cs, ((b.y0 + b.y1) / 2 - this.Y) / cs)); }
       return this.plain || !l.length ? l : drawnUp(l, this.sh, this.ro, this.off, this.X, this.Y, this.f.s.grid.cellSize, kind);
     });
   }

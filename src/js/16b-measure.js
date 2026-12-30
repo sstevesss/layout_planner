@@ -36,7 +36,7 @@ function endShape(end, items) {
   if (!end) return null;
   if (end.id) {
     const o = items.find(o => o.it.id === end.id);
-    return o && { kind: 'object', name: nameOf(o.it), o, boxes: trueShape(o.t, o.ro).whole && o.off === NOT_OFF ? o.ro.cells.map(([x, y]) => [o.x + x, o.y + y, o.x + x + 1, o.y + y + 1]) : bodyBoxes(o) };
+    return o && { kind: 'object', name: nameOf(o.it), o, polys: outlinesOf(o), boxes: trueShape(o.t, o.ro).whole && o.off === NOT_OFF ? o.ro.cells.map(([x, y]) => [o.x + x, o.y + y, o.x + x + 1, o.y + y + 1]) : bodyBoxes(o) };
   }
   if (end.wall !== undefined) {
     if (state.grid.cells[end.wall] !== 2) return null;
@@ -67,10 +67,10 @@ function shortest(A, B) {
 function measured(a, b, items = measureItems()) {
   const A = endShape(a, items), B = endShape(b, items);
   if (!A || !B) return null;
-  const way = shortest(A.boxes, B.boxes), cs = state.grid.cellSize;
+  const way = A.polys || B.polys ? shortestOutline(A.polys || A.boxes.map(polyOfBox), B.polys || B.boxes.map(polyOfBox)) : shortest(A.boxes, B.boxes), cs = state.grid.cellSize;
   const m = Math.floor(way.d * cs * 100 + 1e-6) / 100;   // never say more than there is
   const length = `${fmtSize(m)} m`;
-  const overlap = !m && A.boxes.some(p => B.boxes.some(q => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3]));
+  const overlap = !m && (way.over !== undefined ? way.over : A.boxes.some(p => B.boxes.some(q => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3])));
   const both = `${cap(A.name)} and ${B.name}`, solid = A.kind !== 'point' && B.kind !== 'point';
   const words = !m && solid ? `${both} ${overlap ? 'overlap' : 'are touching'}`
     : A.kind === 'point' && B.kind === 'point' ? `Between the two points: ${length}`
@@ -178,7 +178,7 @@ function brokenRules(posMap = null) {
   const kept = state.rules.filter(r => r.keep && r.kind === 'apart');
   if (!kept.length) return [];
   const cs = state.grid.cellSize, items = itemsFor(posMap, false), out = [];
-  const gap = (p, q) => shortest([bodyRound(p)], [bodyRound(q)]).d * cs;
+  const gap = (p, q) => apartBy(p, q).d * cs;
   const show = v => fmtSize(Math.floor(v * 100 + 1e-6) / 100);
   for (const r of kept) {
     const A = items.filter(o => o.it.typeId === r.a), B = items.filter(o => o.it.typeId === r.b);
@@ -229,9 +229,9 @@ function drawMeasure() {
 }
 // While one object is dragged: the clear gap to the next thing on each side, measured as the sheet measures it
 function dragGaps(d) {
-  const it = instById(d.id), t = typeOf(it), ro = getRots(t)[d.r];
+  const it = instById(d.id), t = typeOf(it), { ro, off, x, y } = dragShape(d);
   if (t.placement === 'wall') return [];
-  const { solid, shut } = gapMap(itemsFor(null, true)), me = { it, boxes: bodyBoxes({ t, ro, x: d.x, y: d.y, off: d.r === it.r ? offSquares(it, t) : NOT_OFF }) };
+  const { solid, shut } = gapMap(itemsFor(null, true)), me = { it, boxes: bodyBoxes({ t, ro, x, y, off }) };
   return gapsBeside(me, solid, shut).map(({ lines, ...q }) => ({ ...q, line: lines[Math.floor(lines.length / 2)] }));
 }
 function drawDragGaps() {

@@ -156,7 +156,9 @@ function CORE() {
     // Callers must unstamp object i before asking (its own danger zone would otherwise count)
     function fitsReason(i, x, y, r) {
       const ty = P.types[inst[i].t], ro = ty.rots[r];
-      if (!ro || x < 0 || y < 0 || x + ro.w > cols || y + ro.h > rows) return 'bounds';
+      if (!ro) return 'bounds';
+      const e = ro.ends;   // one at an angle: how far its squares go, from x, y
+      if (e ? x + e[0] < 0 || y + e[1] < 0 || x + e[2] > cols || y + e[3] > rows : x < 0 || y < 0 || x + ro.w > cols || y + ro.h > rows) return 'bounds';
       const zm = ty.zoneMust ? ty.zone : 0;
       let inDanger = false, inRoom = false;
       // what is pinned, or (gapHome) has not moved, may stand as close to things as it does now
@@ -203,6 +205,7 @@ function CORE() {
       if (anc[t]) return anc[t];
       const ty = P.types[t], zm = ty.zoneMust ? ty.zone : 0, list = [];
       ty.rots.forEach((ro, r) => {
+        if (ro.ends) return;   // only for the one that stands like that
         for (let y = 0; y + ro.h <= rows; y++) for (let x = 0; x + ro.w <= cols; x++) {
           let ok = true;
           for (const [dx, dy] of ro.cells) {
@@ -1035,7 +1038,7 @@ function CORE() {
     const ctx = makeCtx(P);
     const { n, cols, rows, N, X, Y, R, PL, PIN } = ctx;
     const types = P.types, prm = P.params, goal = P.goal === 'space' || P.goal === 'balanced' ? P.goal : 'walk';
-    const nrots = i => types[ctx.inst[i].t].rots.length;
+    const nrots = i => types[ctx.inst[i].t].turns || types[ctx.inst[i].t].rots.length;   // `turns`: those after it are for things at an angle, which stay put
     const rot = (i, r) => types[ctx.inst[i].t].rots[r];
     const OPT = new Uint8Array(n);
     for (let i = 0; i < n; i++) if (ctx.inst[i].optional) { OPT[i] = 1; PL[i] = 0; }

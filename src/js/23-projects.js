@@ -74,6 +74,7 @@ function storeProject(id, data) {
     return e;
   };
   let status = 'fail', rev = null;
+  keepOlder(id, before, data);
   // never over one from a newer version
   if (!before?.newer) try { rev = put(data).rev; status = 'ok'; held.delete(id); }
   catch (err) {
@@ -305,7 +306,7 @@ function renderProjects() {
     row.innerHTML = `<div class="pname"><b>${esc(name)}</b>${mine ? '<span class="badge">Open now</span>' : ''}</div><div class="small muted">${when}</div>` +
       (p.newer && !mine ? `<div class="small amber">${NEWER_SAYS}</div>` : '') +
       (p.notSaved ? `<div class="small amber">${p.notSaved}</div>` : '') +
-      `<div class="row acts">${mine || shut ? '' : b('open', 'open', 'Open', 'primary')}${shut ? '' : b('copy', 'copy', 'Copy')}${p.id === OLD_ID ? '' : b('delete', 'trash', 'Delete', 'danger')}</div>`;
+      `<div class="row acts">${mine || shut ? '' : b('open', 'open', 'Open', 'primary')}${shut ? '' : b('copy', 'copy', 'Copy')}${shut || readKey(OLDER_PREFIX + p.id) === null ? '' : b('older', 'copy', 'Copy from before angles')}${p.id === OLD_ID ? '' : b('delete', 'trash', 'Delete', 'danger')}</div>`;
     el.appendChild(row);
   }
   if (had) (el.querySelector(`[data-a="${had[0]}"][data-id="${had[1]}"]`) || $('#projModal .modal')).focus();
@@ -331,7 +332,7 @@ async function deleteProject(id) {
   if (name === undefined) return renderProjects();
   if (!await ask(`“${name}” will be removed from this browser. This cannot be undone.`, { title: `Delete “${name}”?`, okText: 'Delete', danger: true })) return;
   if (mine) { clearTimeout(saveTimer); savePending = false; }
-  try { localStorage.removeItem(keyOf(id)); } catch (e) {}
+  try { localStorage.removeItem(keyOf(id)); localStorage.removeItem(OLDER_PREFIX + id); } catch (e) {}
   held.delete(id);
   indexLine(id);
   if (mine) showAnother(id);
@@ -392,6 +393,7 @@ function wireProjects() {
     const { a, id } = b.dataset;
     if (a === 'open') { closeModals(); await openProject(id); }
     else if (a === 'copy') copyProject(id);
+    else if (a === 'older') copyOlder(id);
     else await deleteProject(id);
   };
   $('#tabUse').onclick = useOtherVersion;

@@ -28,7 +28,7 @@ function showNone(P, why, about) {
   const b = why.best;
   if (b) {
     const map = {};
-    P.ids.forEach((id, i) => { if (b.PL[i]) map[id] = { x: b.X[i], y: b.Y[i], r: b.R[i] }; });
+    P.ids.forEach((id, i) => { if (b.PL[i]) map[id] = foundAt(P.stood, id, b.X[i], b.Y[i], b.R[i]); });
     // only offer to look at it if it passes the same test as any other option, apart from what it leaves out
     const Q = { ...P, instances: P.instances.map((it, i) => b.PL[i] ? it : { ...it, placed: false, pinned: false }) };
     N.best = { n: b.n, total: b.total, left: b.left.map(i => P.ids[i]), map: resultValid(Q, b) ? map : null };
@@ -154,7 +154,7 @@ function applyPart() {
     saveSnapshot('Before optimise ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), true);
   for (const id of ids) {
     const it = instById(id);
-    if (map[id]) putAt(it, map[id].x, map[id].y, map[id].r).placed = true;
+    if (map[id]) { it.placed = true; putAt(it, map[id].x, map[id].y, map[id].r, map[id].m || null); }
     else it.placed = false;
   }
   exitPreview(true);

@@ -4,7 +4,7 @@
 // saved by earlier versions have none, and are positions only.
 function currentMap() { const m = {}; state.instances.forEach(i => { if (i.placed) m[i.id] = { x: i.x, y: i.y, r: i.r, ...trueSaved(i) }; }); return m; }
 function snapMap(sn) { const m = {}; for (const it of state.instances) { const p = sn.pos[it.id]; if (p) m[it.id] = p; } return m; }
-const mapKey = m => Object.keys(m).sort().map(k => k + ':' + m[k].x + ',' + m[k].y + ',' + m[k].r).join('|');
+const mapKey = m => Object.keys(m).sort().map(k => k + ':' + m[k].x + ',' + m[k].y + ',' + m[k].r + (m[k].m ? `@${m[k].m.x},${m[k].m.y},${m[k].m.a || 0}` : '')).join('|');
 
 /* ---------- packing, to keep it small ---------- */
 // floor rows: a run of five or more of one square becomes ~, the square, how many (base 36) and a full stop

@@ -44,7 +44,7 @@ const nearFar = (q, own) => Math.min(...own.map(s => {
 // `own` must stay clear, `round` should, each with how much it matters; `by` are the boxes to stand beside, best first
 function nearShapes() {
   const px = ui.px, own = [], by = [], round = [], picked = ui.mode === 'traffic' ? [] : chosen();
-  const boxOf = (it, r = it.r) => { const ro = getRots(typeOf(it))[r]; return boxRound(it.x * px, it.y * px, (it.x + ro.w) * px, (it.y + ro.h) * px); };
+  const boxOf = (it, r = it.r) => { if (tiltOf(it)) { const [a, b, c, d] = roundOfItem(it); return boxRound(a * px, b * px, c * px, d * px); } const ro = getRots(typeOf(it))[r]; return boxRound(it.x * px, it.y * px, (it.x + ro.w) * px, (it.y + ro.h) * px); };
   for (const it of state.instances) if (it.placed && !picked.includes(it)) round.push([boxOf(it), 5]);
   if (picked.length) {
     const all = picked.map(it => boxOf(it));
@@ -119,7 +119,7 @@ function placeNear() {
   }
   const key = nearKey(), held = ui.drag || ui.traffic.drag;
   // away while something is dragged, and while the button is still down on something just chosen
-  if (ui.resize || ui.band?.on || held && (held.moved || key !== nb.key)) return hideNear(true);
+  if (ui.resize || ui.turning || ui.band?.on || held && (held.moved || key !== nb.key)) return hideNear(true);
   if (key !== nb.key) { nb.key = key; nb.spot = ''; nb.hold = null; }
   const html = acts.map(([d, a, i, words, tip]) => `<button class="b" type="button" data-${d}="${a}" title="${tip}">${icon(i)}<span>${words}</span></button>`).join('');
   if (nb.html !== html) {

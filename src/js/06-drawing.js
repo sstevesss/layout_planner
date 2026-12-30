@@ -202,20 +202,20 @@ function textOn(h) {
 }
 // Objects to draw for a position map (null = live layout). Always all of them: what doesn't fit is what people most need to see
 function itemsFor(map, interactive) {
-  const out = [], moving = new Set(!interactive ? [] : ui.resize ? [ui.resize.id] : ui.drag && ui.drag.moved ? dragged(ui.drag).map(i => i.id) : []);
+  const out = [], moving = new Set(!interactive ? [] : ui.resize ? [ui.resize.id] : ui.turning ? [ui.turning.id] : ui.drag && ui.drag.moved ? dragged(ui.drag).map(i => i.id) : []);
   for (const it of instList(map)) {
     const t = typeById(it.typeId); if (!t) continue;
-    const rots = getRots(t);
     let p = it;
     if (map) { p = map[it.id]; if (!p) continue; }
     else if (!it.placed) continue;
     if (moving.has(it.id)) continue;
-    out.push({ it, t, ro: rots[Math.min(p.r, rots.length - 1)], x: p.x, y: p.y, m: p.m, off: offSquares(it, t, p) });
+    out.push({ it, t, ro: shapeOf(it, p, t), x: p.x, y: p.y, m: p.m, off: offSquares(it, t, p) });
   }
   return out;
 }
 // at its true size: x, y is the corner of its squares, plus how far it stands off them
 function drawShape(t, ro, x, y, o = {}) {
+  if (ro.tilt) return atTilt(t, ro, x, y, b => drawShape(t, b, x, y, o));
   const px = PX, mp = markPx(px), sh = trueShape(t, ro), [x0, y0, x1, y1] = sh.box, w = x1 - x0, h = y1 - y0;
   const marked = t.libraryKey === 'goodsin' || t.libraryKey === 'goodsout';   // marked on the floor, not a thing standing there
   g.globalAlpha = o.alpha ?? (marked ? 0.5 : 1);
@@ -275,6 +275,7 @@ function onFloor(list, x, y) {
 // What lies round a thing. x, y is the corner of its squares; `off` how far it stands off them. The squares are cut off by walls
 // and the edge of the drawing as ever, then drawn up to the body (hug, in 02c-true-size.js)
 function drawZone(t, ro, x, y, color, off = NOT_OFF) {
+  if (ro.tilt) return atTilt(t, ro, x + off[0], y + off[1], b => { if (b.explicit) drawZone(t, b, x, y, color, off); });
   const px = PX, sh = trueShape(t, ro);
   g.fillStyle = color; g.globalAlpha = 0.22;
   fillBoxes(g, hug(sh, ro, boxesOf(onFloor(ro.access, x, y), markN())), px, x + off[0], y + off[1], 1);
@@ -286,8 +287,12 @@ function drawZone(t, ro, x, y, color, off = NOT_OFF) {
   }
 }
 // Danger zone: dense red hatch with a dashed red outline (cells off the canvas are skipped)
-function drawDanger(t, ro, x, y, off = NOT_OFF) {
-  const px = PX, sh = trueShape(t, ro), mp = markPx(px), zone = core.clipReach(ro, x, y, wallStops()), edges = zone === ro.danger ? ro.dangerEdges : edgesOf(zone);
+function drawDanger(t, ro, x, y, off = NOT_OFF, stops = wallStops()) {
+  if (ro.tilt) {
+    const zone = core.clipReach(ro, x, y, stops);
+    return tiltedOn(zone === ro.danger ? null : zone.concat(ro.cells), x, y, () => atTilt(t, ro, x + off[0], y + off[1], b => drawDanger(t, b, x, y, off, () => false)));
+  }
+  const px = PX, sh = trueShape(t, ro), mp = markPx(px), zone = core.clipReach(ro, x, y, stops), edges = zone === ro.danger ? ro.dangerEdges : edgesOf(zone);
   g.fillStyle = patternFor(g, 'danger');
   fillBoxes(g, hug(sh, ro, boxesOf(onFloor(zone, x, y))), px, x + off[0], y + off[1]);
   g.strokeStyle = '#dc2626'; g.lineWidth = Math.max(1.2, mp / 10); g.setLineDash([Math.max(3, mp / 3), Math.max(2, mp / 5)]);
@@ -299,6 +304,7 @@ function drawDanger(t, ro, x, y, off = NOT_OFF) {
 const ROOM_LINE = '#4d6d8f', ROOM_FILL = 'rgba(95,128,166,.13)';
 function drawRoom(t, ro, x, y, off = NOT_OFF) {
   if (!ro.room.length) return;
+  if (ro.tilt) return atTilt(t, ro, x + off[0], y + off[1], b => drawRoom(t, b, x, y, off));
   const px = PX, sh = trueShape(t, ro), mp = markPx(px);
   g.fillStyle = ROOM_FILL;
   fillBoxes(g, hugRoom(sh, ro, boxesOf(onFloor(ro.room, x, y))), px, x + off[0], y + off[1]);
@@ -485,11 +491,13 @@ function drawObjects(G, px, o) {
 }
 // the pin goes in the corner of the first square of the body
 function pinSpot({ t, ro, x, y, off }) {
+  if (ro.tilt) { const [a, b] = ro.polys.body[0][0]; return [x + a, y + b]; }
   const [a, b] = ro.cells[0], [[p, q]] = hug(trueShape(t, ro), ro, [[a, b, a + 1, b + 1]]);
   return [x + off[0] + p, y + off[1] + q];
 }
 // an arrow in at the end of a bay that is driven into
 function drawWayIn(it, px) {
+  if (it.ro.tilt) return atTilt(it.t, it.ro, it.x + it.off[0], it.y + it.off[1], ro => drawWayIn({ ...it, ro }, px));
   const { ro } = it, [x0, y0, x1, y1] = bodyRound(it), front = (ro.room || []).filter(([x, y]) => x < 0 || y < 0 || x >= ro.w || y >= ro.h);
   const mp = markPx(px), gap = 0.3 * mp / px;
   if (!front.length || mp < 3) return;
@@ -506,7 +514,7 @@ function drawWayIn(it, px) {
 }
 function drawOpenings(G, px, o) {
   const live = Object.fromEntries(
-    (o.items || []).map(item => [item.it.id, { x: item.x + item.off[0], y: item.y + item.off[1], r: Math.max(0, getRots(item.t).indexOf(item.ro)) }]),
+    (o.items || []).map(item => [item.it.id, { x: item.x + item.off[0], y: item.y + item.off[1], r: Math.max(0, getRots(item.t).indexOf(item.ro.base || item.ro)) }]),
   );
   G.save();
   for (const it of state.instances) {
@@ -535,7 +543,7 @@ function drawOpenings(G, px, o) {
 function drawScene(G, px, o = {}) {
   drawObjects(G, px, o);
   drawOpenings(G, px, o);
-  const map = o.items ? Object.fromEntries(o.items.map(x => [x.it.id, { x: x.x, y: x.y, r: Math.max(0, getRots(x.t).indexOf(x.ro)), ...(x.m ? { m: x.m } : {}) }])) : null;
+  const map = o.items ? Object.fromEntries(o.items.map(x => [x.it.id, { x: x.x, y: x.y, r: Math.max(0, getRots(x.t).indexOf(x.ro.base || x.ro)), ...(x.m ? { m: x.m } : {}) }])) : null;
   drawConflicts(G, px, map);
 }
 
@@ -552,13 +560,15 @@ function drawPin(x, y, size) {
 function drawOverlays() {
   const px = PX, cs = state.grid.cellSize;
   drawPulled();
+  drawTurning();
   drawBand();
   drawBayGrips();
   const gh = ui.drag && ui.drag.moved ? ui.drag : ui.placing && ui.placing.hasPos ? ui.placing : null;
-  if (gh && gh === ui.drag) {
+  if (gh && (gh.places || gh.place)) drawPlaces(gh);
+  else if (gh && gh === ui.drag) {
     // where each will land, then the things themselves, right under the pointer
     const its = dragged(gh), was = its[0], stroke = gh.ok ? '#15803d' : '#dc2626';
-    const list = its.map(i => { const t = typeOf(i); const r = i === was ? gh.r : i.r; return { i, t, ro: getRots(t)[r], x: i.x - was.x, y: i.y - was.y, off: r === i.r ? offSquares(i, t) : NOT_OFF }; });
+    const list = its.map(i => { const t = typeOf(i); const r = i === was ? gh.r : i.r; return { i, t, ...turnedShape(i, r), x: i.x - was.x, y: i.y - was.y }; });
     for (const { t, ro, x, y, off } of list) {
       drawRoom(t, ro, gh.x + x, gh.y + y, off);
       if (ro.danger.length) drawDanger(t, ro, gh.x + x, gh.y + y, off);
@@ -644,13 +654,13 @@ function renderGuides() {
     }
     g.restore();
   }
-  if (ui.drag && ui.drag.moved && state.settings.snap !== false) {
+  if (ui.drag && ui.drag.moved && !freely(ui.drag.alt)) {
     g.save();
     g.strokeStyle = '#0891b2';
     g.setLineDash([4, 4]);
     g.lineWidth = 1;
     // where a true edge of it would line up with a true edge of something else
-    const d = ui.drag, held = instById(d.id), t = typeOf(held), a = bodyRound({ t, ro: getRots(t)[d.r], x: d.x, y: d.y, off: d.r === held.r ? offSquares(held, t) : NOT_OFF });
+    const d = ui.drag, held = instById(d.id), t = typeOf(held), a = bodyRound({ t, ...dragShape(d) });
     for (const other of state.instances) {
       if (!other.placed || selection.has(other.id)) continue;
       const b = roundOfItem(other), near = (v, k) => Math.abs(b[k] - v) < 1e-4 || Math.abs(b[k + 2] - v) < 1e-4;
@@ -687,10 +697,13 @@ function render() {
   g.setLineDash([]);
   for (const it of state.instances) {
     if (!it.placed || ui.preview || !selection.has(it.id) || pulling()) continue;
-    const [x0, y0, x1, y1] = roundOfItem(it);
+    const [x0, y0, x1, y1] = squareBox(it), tilt = tiltOf(it), mx = (x0 + x1) / 2 * ui.px, my = (y0 + y1) / 2 * ui.px;
+    g.save();
+    if (tilt) { g.translate(mx, my); g.rotate(tilt * Math.PI / 180); g.translate(-mx, -my); }
     g.strokeStyle = '#2e5eaa';
     g.lineWidth = 3;
     g.strokeRect(x0 * ui.px - 2, y0 * ui.px - 2, (x1 - x0) * ui.px + 4, (y1 - y0) * ui.px + 4);
+    g.restore();
   }
   g.restore();
   drawHandles();
@@ -749,8 +762,10 @@ function drawConflicts(G, px, map) {
     const it = instById(id),
       p = map ? map[id] : it;
     if (!it || !p || (!map && !it.placed)) continue;
-    const t = typeOf(it), ro = getRots(t)[p.r] || getRots(t)[0], sh = trueShape(t, ro), off = offSquares(it, t, p), X = p.x + off[0], Y = p.y + off[1];
+    const t = typeOf(it), its = shapeOf(it, p), ro = its.base || its, sh = trueShape(t, ro), off = offSquares(it, t, p), X = p.x + off[0], Y = p.y + off[1];
     G.fillStyle = 'rgba(245,158,11,.22)';
+    G.save();
+    if (its.tilt) { const mx = (X + (sh.box[0] + sh.box[2]) / 2) * px, my = (Y + (sh.box[1] + sh.box[3]) / 2) * px; G.translate(mx, my); G.rotate(its.tilt * Math.PI / 180); G.translate(-mx, -my); }
     fillBoxes(G, sh.boxes, px, X, Y);
     G.strokeStyle = '#d97706';
     G.lineWidth = Math.max(2, markPx(px) * 0.14);
@@ -758,8 +773,10 @@ function drawConflicts(G, px, map) {
     G.beginPath();
     linesTo(G, hug(sh, ro, markLines(outlineOf(ro))), px, X, Y);
     G.stroke();
-    const x = (X + sh.box[2]) * px - 10,
-      y = (Y + sh.box[1]) * px + 10;
+    G.restore();
+    // in its top right corner
+    let x = (X + sh.box[2]) * px - 10, y = (Y + sh.box[1]) * px + 10;
+    if (its.tilt) [x, y] = turnPoint([x, y], [(X + (sh.box[0] + sh.box[2]) / 2) * px, (Y + (sh.box[1] + sh.box[3]) / 2) * px], its.tilt);
     G.fillStyle = '#f59e0b';
     G.strokeStyle = '#92400e';
     G.lineWidth = 1.5;

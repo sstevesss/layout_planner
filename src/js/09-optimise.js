@@ -122,7 +122,7 @@ function startOptimiseBase() {
     stopWorker();
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
     if (!res.results.length) { ui.results = null; renderResults(); return lookForCause(P, res, { stamp, effort, baseline, ids }); }
-    ui.results = { gaps: !!P.gaps && !tight, gapsDropped: tight, list: res.results.slice(0, 3), ids, stamp, temp, goal, baseline, secs, fails: res.fails, draftBaseline, walksUnmet: !P.keepWalksClear };
+    ui.results = { gaps: !!P.gaps && !tight, gapsDropped: tight, list: res.results.slice(0, 3), ids, stood: P.stood, stamp, temp, goal, baseline, secs, fails: res.fails, draftBaseline, walksUnmet: !P.keepWalksClear };
     lastFound = temp.length ? null : { stamp, list: res.results.slice(0, 3) };
     renderResults();
     if (!resultsStale()) previewResult(0);   // something may have changed while it was searching
@@ -171,13 +171,13 @@ function startOptimiseBase() {
 function startOptimise() {
   if (ui.worker) return;
   const issues = errorsOf(checkLayout()),
-    fixed = it => it && (it.pinned || typeOf(it).placement === 'wall');
+    fixed = it => it && (it.pinned || typeOf(it).placement === 'wall' || !!tiltOf(it));
   const blocked = issues.filter(i => i.ids.every(id => fixed(instById(id))));
   const stagedBuildings = state.instances.filter(i => !i.placed && typeOf(i).layer === 'building');
   if (blocked.length || stagedBuildings.length) {
     $('#persistent').textContent = stagedBuildings.length
       ? 'Some doors, windows or other building parts are put aside. Place them first, because the search won’t guess where they go.'
-      : 'Some pinned objects are in each other’s way. Move or unpin them first.';
+      : (blocked.some(i => i.ids.some(id => tiltOf(instById(id)))) ? 'Some pinned or angled objects are in the way, and searches leave those where they are. Move them first.' : 'Some pinned objects are in each other’s way. Move or unpin them first.');
     $('#persistent').classList.remove('hidden');
     openReview();
     return;
@@ -205,8 +205,8 @@ function searchStamp() {
     (state.rules || []).map(r => [r.a, r.b, r.kind, +r.dist]),
     +s.aisle || 0, !!s.diagonal, +s.walkwayLevel || 0, s.goal || 'auto', +s.moveWeight || 0, staged, leftOut(), ui.mayMove, s.gaps !== false, s.rows !== false,
     state.instances.map(i => {
-      const fixed = i.pinned || (typeById(i.typeId) || {}).placement === 'wall';
-      return [i.id, i.typeId, !!i.pinned, !staged && !!i.placed, fixed && i.placed ? [i.x, i.y, i.r] : 0];
+      const t = typeById(i.typeId), tilt = t && i.placed && i.m ? tiltOf(i) : 0, fixed = i.pinned || (t || {}).placement === 'wall' || tilt;
+      return [i.id, i.typeId, !!i.pinned, !staged && !!i.placed, fixed && i.placed ? [i.x, i.y, i.r, ...(tilt ? [i.m.x, i.m.y, tilt] : [])] : 0];
     })]);
 }
 // Options that move only a few things also depend on where everything stood: applying one puts the rest out of date
@@ -288,7 +288,7 @@ function renderResults() {
   if (shown.unmet) h += '<div class="d-banner">No layout keeps every exclusion zone off the walkways, so check these.</div>';
   if (R.list.length) h += `<div class="small muted" style="margin-top:10px">${R.list.length} option${R.list.length > 1 ? 's' : ''} found in ${R.secs}s · goal: ${GOALS[R.goal]}${R.few ? ` · moving at most ${thingsWord(R.few.limit)}` : ''}${noBase ? ' · set out a complete current layout to see a before/after comparison' : ''}</div>`;
   if (R.list.length && !stale) h += assumedNote(R);
-  if (R.fails.length) h += `<div class="small muted">Some tries ran out of room for ${esc(R.fails[0])}.${R.list.some(r => { const m = optionMap(r, R.ids); return state.instances.some(i => !m[i.id]); }) ? ' Some of these leave things out.' : ' The options here have everything in.'}</div>`;
+  if (R.fails.length) h += `<div class="small muted">Some tries ran out of room for ${esc(R.fails[0])}.${R.list.some(r => { const m = optionMap(r, R.ids, R.stood); return state.instances.some(i => !m[i.id]); }) ? ' Some of these leave things out.' : ' The options here have everything in.'}</div>`;
   const off = stale ? 'disabled' : '';
   shown.cards.forEach((c, i) => {
     h += `<div class="res ${stale ? 'stale' : ''} ${ui.preview && ui.preview.kind === 'opt' && ui.preview.idx === i ? 'on' : ''}"><div class="t"><span>Option ${i + 1}</span><span>${c.head}</span></div>
@@ -304,7 +304,7 @@ function renderResults() {
 
 function resultMap(i) {
   const r = ui.results.list[i], map = {};
-  ui.results.ids.forEach((id, k) => { if (r.PL[k]) map[id] = { x: r.X[k], y: r.Y[k], r: r.R[k] }; });
+  ui.results.ids.forEach((id, k) => { if (r.PL[k]) map[id] = foundAt(ui.results.stood, id, r.X[k], r.Y[k], r.R[k]); });
   return map;
 }
 const STALE_SAY = 'Something has changed since this search. Search again.';
@@ -335,7 +335,7 @@ function applyResultBase(i) {
   if (Object.keys(currentMap()).length && !state.snapshots.some(sn => sameAsNow(sn)))
     saved = saveSnapshot('Before optimise ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), true);
   const map = resultMap(i);
-  state.instances.forEach(it => { const p = map[it.id]; if (p) putAt(it, p.x, p.y, p.r).placed = true; });
+  state.instances.forEach(it => { const p = map[it.id]; if (p) { it.placed = true; putAt(it, p.x, p.y, p.r, p.m || null); } });
   // "Fit as many" units become real objects and the quantity becomes the count that fitted
   let added = 0;
   for (const tmp of ui.results.temp) {

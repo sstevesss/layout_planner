@@ -98,10 +98,10 @@ function offSquares(it, t, p = it) {
   return [(m.x - Math.min(...b.map(q => q.x0))) / cs, (m.y - Math.min(...b.map(q => q.y0))) / cs];
 }
 // the body of a thing on the drawing, { t, ro, x, y, off } as itemsFor gives them, as boxes and as the one box round it
-const bodyBoxes = o => { const X = o.x + o.off[0], Y = o.y + o.off[1]; return trueShape(o.t, o.ro).boxes.map(([a, b, c, d]) => [X + a, Y + b, X + c, Y + d]); };
-const bodyRound = o => { const [a, b, c, d] = trueShape(o.t, o.ro).box, X = o.x + o.off[0], Y = o.y + o.off[1]; return [X + a, Y + b, X + c, Y + d]; };
+const bodyBoxes = o => { if (o.ro.polys) return stripsOf(o.ro).map(([a, b, c, d]) => [o.x + a, o.y + b, o.x + c, o.y + d]); const X = o.x + o.off[0], Y = o.y + o.off[1]; return trueShape(o.t, o.ro).boxes.map(([a, b, c, d]) => [X + a, Y + b, X + c, Y + d]); };
+const bodyRound = o => { if (o.ro.polys) { const [a, b, c, d] = o.ro.round; return [o.x + a, o.y + b, o.x + c, o.y + d]; } const [a, b, c, d] = trueShape(o.t, o.ro).box, X = o.x + o.off[0], Y = o.y + o.off[1]; return [X + a, Y + b, X + c, Y + d]; };
 // the same for something that is placed
-const roundOfItem = it => { const t = typeOf(it); return bodyRound({ t, ro: getRots(t)[it.r] || getRots(t)[0], x: it.x, y: it.y, off: offSquares(it, t) }); };
+const roundOfItem = it => { const t = typeOf(it); return bodyRound({ t, ro: shapeOf(it), x: it.x, y: it.y, off: offSquares(it, t) }); };
 
 /* ---------- for the checks ----------
    What a thing takes up on the drawing, for checkLayout: { body, access, danger, room, own }. Each of the first four is { at, boxes, X, Y }:
@@ -111,6 +111,7 @@ const NOTHING = { at: [], boxes: null }, NEVER = () => false;
 const onAny = (boxes, x, y) => boxes.some(b => b[0] < x + 1 - 1e-6 && b[2] > x + 1e-6 && b[1] < y + 1 - 1e-6 && b[3] > y + 1e-6);
 const squaresIn = boxes => squaresUnder(boxes.map(([x0, y0, x1, y1]) => ({ x0, y0, x1, y1 })), 1);
 function takenUp({ t, ro, x, y, off }, stops, bySquares) {
+  if (ro.polys) return takenTilted(t, ro, x, y, stops, bySquares);
   const sh = trueShape(t, ro), still = off === NOT_OFF, plain = bySquares || (sh.whole && still), X = x + off[0], Y = y + off[1];
   const from = l => l.map(([a, b]) => [x + a, y + b]), squares = l => ({ at: from(l), boxes: null });
   /* Its squares are those it had that the boxes still reach, in the order they had, then its own that they reach. Drawn up to the body, the
@@ -138,6 +139,7 @@ function takenUp({ t, ro, x, y, off }, stops, bySquares) {
 // Do two of those share floor in the square x, y? Less than a millimetre is touching
 const WHOLE = [[0, 0, 1, 1]];
 function meetIn(A, B, x, y, near = 1e-3 / state.grid.cellSize) {
+  if (A.polys || B.polys) return polysMeetIn(A, B, x, y, near);
   if (!A.boxes && !B.boxes) return true;
   const ax = A.boxes ? A.X : x, ay = A.boxes ? A.Y : y, bx = B.boxes ? B.X : x, by = B.boxes ? B.Y : y;
   for (const a of A.boxes || WHOLE) {

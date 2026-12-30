@@ -139,6 +139,7 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 #pickArea.on{background:var(--on);color:var(--onink);border-color:var(--on)}
 #toolbar{display:flex;align-items:center;gap:10px;padding:6px;min-height:50px;overflow-x:auto;scrollbar-width:none}
 #selTools{display:flex;flex:1;align-items:center;gap:2px;min-width:0}#selTools .name{font-weight:650;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:6px}#selTools .hint{color:var(--soft);font-size:13px;line-height:1.3}
+#btnSnapTo[aria-pressed=true]{background:linear-gradient(0deg,var(--on) 3px,var(--plate) 3px)}#btnSnapTo[aria-pressed=false]{opacity:.65}
 #selTools .b[aria-pressed=true]{background:linear-gradient(90deg,var(--on) 3px,var(--plate) 3px)}
 .size{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:3px 6px;font-size:12.5px;font-weight:600;white-space:nowrap;margin-right:0;cursor:pointer}.size:hover{border-color:var(--on)}
 .flag{border:0;display:inline-flex;align-items:center;gap:4px;background:var(--warnbg);color:var(--warn);border-radius:99px;padding:2px 9px 2px 6px;font-size:12.5px;font-weight:600;margin-right:4px}.flag .ic{width:15px;height:15px}
@@ -381,10 +382,10 @@ body.new-screen{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto
 .new-screen :is(header,#nsNotes,#canvasWrap,footer,#strip,#shelf,aside.left){grid-column:1}
 .new-screen header{min-height:52px;flex-wrap:wrap;padding:4px 8px}.new-screen .brand,.new-screen header.tight .brand,.new-screen header:has(#placeBar:not(.hidden)) .brand{flex:1 1 0}.new-screen .brand{min-width:96px!important}.new-screen .tools{flex:none}.new-screen #placeBar{order:3;flex:1 0 100%;flex-wrap:wrap}.new-screen #placeBar select{max-width:108px}.new-screen .tools .btn.primary{margin-left:2px}
 .new-screen :is(#shelf,aside.left){grid-row:4;border:0;border-top:1px solid var(--line)}.new-screen aside.left{width:auto;max-height:44vh;overflow:hidden}.new-screen #shelf{width:auto;padding:5px 6px}.new-screen #shelf .phead b{display:none}.new-screen #shelf .phead{order:3}
-.new-screen footer{grid-row:5}.new-screen #strip{grid-row:6;flex-direction:row;padding:4px 6px;overflow:auto hidden;border:0;border-top:1px solid var(--line)}.new-screen #strip hr{display:none}
+.new-screen footer{grid-row:5}.new-screen #btnSnapTo{display:none}.new-screen #strip{grid-row:6;flex-direction:row;padding:4px 6px;overflow:auto hidden;border:0;border-top:1px solid var(--line)}.new-screen #strip hr{display:none}
 .new-screen #strip .tool,.new-screen #trafficTools button{width:68px;min-width:68px;height:56px;padding:4px 2px;font-size:11.5px;justify-content:flex-start}.new-screen #trafficTools{flex-direction:row;width:auto}.new-screen #strip [data-tool3=safe]{margin:0 0 0 auto}
 .new-screen #previewBanner .btn{white-space:normal;line-height:1.15;padding:4px 9px;max-width:96px}.new-screen footer>#previewBanner{padding:0 4px 0 8px;gap:5px}.new-screen footer{gap:3px;padding:0 6px}.new-screen footer .b{min-width:32px;padding:0 5px}.new-screen #selTools .name{max-width:90px}.new-screen #btnDetails{padding:0 8px}
-.new-screen:has(#selTools :is(.b,select),#pickBar:not(.hidden),#previewBanner:not(.hidden)) :is(#btnView,#zoomIn,#zoomOut){display:none}.new-screen footer .b{padding:0 3px}.new-screen #btnScore{display:none}.new-screen #selTools .hint{font-size:12px}.new-screen footer>#toolbar{padding-left:6px}.new-screen #scoreStrip>.metric{display:none}.new-screen .stripacts .btn{padding:0 8px;font-size:12.5px;line-height:1.15;max-width:116px;white-space:normal;text-align:left}
+.new-screen:has(#selTools :is(.b,select),#pickBar:not(.hidden),#previewBanner:not(.hidden)) :is(#btnView,#btnSnapTo,#zoomIn,#zoomOut){display:none}.new-screen footer .b{padding:0 3px}.new-screen #btnScore{display:none}.new-screen #selTools .hint{font-size:12px}.new-screen footer>#toolbar{padding-left:6px}.new-screen #scoreStrip>.metric{display:none}.new-screen .stripacts .btn{padding:0 8px;font-size:12.5px;line-height:1.15;max-width:116px;white-space:normal;text-align:left}
 }
 #printArea{display:none}
 @media print{@page{size:landscape;margin:8mm}body>*:not(#printArea){display:none!important}html,body{height:auto;background:#fff;display:block}#printArea{display:block!important}#printImg{display:block;margin:0 auto;max-width:100%;max-height:190mm}}
@@ -434,6 +435,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 <symbol id="i-group" viewBox="0 0 48 48"><path d="M6 6H20V20H6Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><path d="M28 28H42V42H28Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M29 8H40V19M8 29V40H19" fill="none" stroke="var(--i-k)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-ungroup" viewBox="0 0 48 48"><path d="M6 6H20V20H6Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><path d="M28 28H42V42H28Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M30 18L40 8M8 40L18 30" fill="none" stroke="var(--i-d)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-camera" viewBox="0 0 48 48"><path d="M5 14H14L18 8H30L34 14H43V40H5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="26" r="9" fill="var(--i-w)"/><circle cx="24" cy="26" r="5" fill="var(--i-a)"/></symbol>
+<symbol id="i-snap" viewBox="0 0 48 48"><path d="M13 12V25A11 11 0 0 0 35 25V12" fill="none" stroke="var(--i-b)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 8V9" fill="none" stroke="var(--i-a)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M35 8V9" fill="none" stroke="var(--i-a)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-ruler" viewBox="0 0 48 48"><path d="M5 30L30 5L43 18L18 43Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><path d="M13 25L17 29M20 18L26 24M27 11L31 15" fill="none" stroke="var(--i-w)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-print" viewBox="0 0 48 48"><path d="M13 5H35V13H13Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/><path d="M5 19H43V35H38V29H10V35H5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M16 35H32V43H16Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-save" viewBox="0 0 48 48"><path d="M6 6H34L42 14V42H6Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M16 8H30V15H16Z" fill="var(--i-w)" stroke="var(--i-w)" stroke-width="3" stroke-linejoin="round"/><path d="M14 27H34V40H14Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/></symbol>
@@ -801,6 +803,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
       <button class="btn nsonly" id="btnDetails" type="button" title="Name, kind, sizes and everything drawn"><svg class="ic"><use href="#i-edit"/></svg><span>Details</span></button>
       <span id="stHover"></span><span id="stArea"></span><div class="spacer"></div>
       <div id="ruler" role="img"><b></b><i></i></div>
+      <button class="b" id="btnSnapTo" type="button" aria-pressed="true"><svg class="ic"><use href="#i-snap"/></svg><span>Snap</span></button>
       <div class="menu up">
         <button class="b" id="btnView" type="button" title="View: choose what is drawn, and how dragging behaves" aria-label="View" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-eye"/></svg><span>View</span></button>
         <div class="dd right">
@@ -826,7 +829,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
           <label class="pick">Grid lines <select id="gridDensity"><option value="1">Every square</option><option value="2">Every 2 squares</option><option value="5">Every 5 squares</option></select></label>
           <hr><div class="ddh">Dragging</div>
           <label title="While one object is dragged, the clear gap to the next thing on each side"><input type="checkbox" id="optGaps" checked> Gaps while dragging</label>
-          <label title="Lines objects up with walls and each other. Hold Alt to ignore it"><input type="checkbox" id="snap" checked> Snap into line</label>
+          <label title="Lines things up with the grid and each other. Hold Alt while dragging to put one exactly where you like"><input type="checkbox" id="snap" checked> Snap into line</label>
           <label title="Objects can only be dropped where they fit"><input type="checkbox" id="strict"> Only allow drops that fit</label>
           <label class="pick">Select <select id="layerSelect"><option value="all">Everything</option><option value="contents">Contents only</option><option value="building">Building only</option></select></label>
         </div>
@@ -1094,7 +1097,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
       <li>Drag a box round several, or Shift-click each, then <b>Group</b> to keep them together when you drag. Double-click a pile to choose one.</li>
       <li>Turn the mouse wheel over the floor to zoom towards the pointer. Hold the middle button and drag to move around. Shift and the wheel scrolls sideways.</li>
       <li>To resize, click an object and pull one of its white squares, or click its size in the bar of buttons for it and type one. Only that object changes.</li>
-      <li>Arrow keys nudge by one square, or five with Shift. Presses close together undo in one go. While dragging, the dashed outline shows where it will land. Esc puts it back, and holding Alt ignores snapping.</li>
+      <li>Arrow keys nudge by one square, or five with Shift. Presses close together undo in one go. While dragging, the dashed outline shows where it will land. Esc puts it back. Hold <kbd>Alt</kbd>, or turn off <b>Snap</b> below the floor, to put a thing exactly where you like. The round handle beside a thing turns it to any angle.</li>
       <li>Objects stop at the edge of the drawing.</li>
       <li>Walking and space figures are held back while a draft has things that do not fit, because they would not be reliable.</li>
     </ul>
@@ -1120,7 +1123,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 </div></div>
 <div class="mback hidden" id="sizeModal"><div class="modal" style="width:380px">
   <div class="mh"><span>Size of <span id="szName"></span></span><button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-  <div class="mb"><div class="form"><label for="szA" class="szA">Across (m)</label><input id="szA" class="szA" type="number" min="0.1" step="any"><label for="szB" class="szB">Down (m)</label><input id="szB" class="szB" type="number" min="0.1" step="any"></div>
+  <div class="mb"><div class="form"><label for="szA" class="szA">Across (m)</label><input id="szA" class="szA" type="number" min="0.1" step="any"><label for="szB" class="szB">Down (m)</label><input id="szB" class="szB" type="number" min="0.1" step="any"><label for="szAngle" class="szAngle">Angle (degrees)</label><input id="szAngle" class="szAngle" type="number" step="any"></div>
     <p class="small muted" id="szTakes" role="status"></p>
     <label id="szAllRow"><input type="checkbox" id="szAll"> <span id="szAllWords">Change all of them</span></label></div>
   <div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="button" id="szSave">Set size</button></div>
@@ -1353,7 +1356,9 @@ function CORE() {
     // Callers must unstamp object i before asking (its own danger zone would otherwise count)
     function fitsReason(i, x, y, r) {
       const ty = P.types[inst[i].t], ro = ty.rots[r];
-      if (!ro || x < 0 || y < 0 || x + ro.w > cols || y + ro.h > rows) return 'bounds';
+      if (!ro) return 'bounds';
+      const e = ro.ends;   // one at an angle: how far its squares go, from x, y
+      if (e ? x + e[0] < 0 || y + e[1] < 0 || x + e[2] > cols || y + e[3] > rows : x < 0 || y < 0 || x + ro.w > cols || y + ro.h > rows) return 'bounds';
       const zm = ty.zoneMust ? ty.zone : 0;
       let inDanger = false, inRoom = false;
       // what is pinned, or (gapHome) has not moved, may stand as close to things as it does now
@@ -1400,6 +1405,7 @@ function CORE() {
       if (anc[t]) return anc[t];
       const ty = P.types[t], zm = ty.zoneMust ? ty.zone : 0, list = [];
       ty.rots.forEach((ro, r) => {
+        if (ro.ends) return;   // only for the one that stands like that
         for (let y = 0; y + ro.h <= rows; y++) for (let x = 0; x + ro.w <= cols; x++) {
           let ok = true;
           for (const [dx, dy] of ro.cells) {
@@ -2232,7 +2238,7 @@ function CORE() {
     const ctx = makeCtx(P);
     const { n, cols, rows, N, X, Y, R, PL, PIN } = ctx;
     const types = P.types, prm = P.params, goal = P.goal === 'space' || P.goal === 'balanced' ? P.goal : 'walk';
-    const nrots = i => types[ctx.inst[i].t].rots.length;
+    const nrots = i => types[ctx.inst[i].t].turns || types[ctx.inst[i].t].rots.length;   // `turns`: those after it are for things at an angle, which stay put
     const rot = (i, r) => types[ctx.inst[i].t].rots[r];
     const OPT = new Uint8Array(n);
     for (let i = 0; i < n; i++) if (ctx.inst[i].optional) { OPT[i] = 1; PL[i] = 0; }
@@ -2797,6 +2803,7 @@ function SPOTS(core) {
     }
     const solid = (x, y) => x < 0 || y < 0 || x >= cols || y >= rows || isWall[y * cols + x] ? 2 : occ[y * cols + x] !== -1 ? 1 : 0;
     ty.rots.forEach((ro, r) => {
+      if (ro.ends) return;
       const body = new Set(ro.cells.map(([x, y]) => x + ',' + y)), f = front(ro), edges = [];
       for (const [x, y] of ro.cells) for (const [dx, dy] of SIDES) if (!body.has((x + dx) + ',' + (y + dy)))
         edges.push({ x, y, dx, dy, back: !!f && dx === -f[0] && dy === -f[1], front: !!f && dx === f[0] && dy === f[1] });
@@ -2922,7 +2929,7 @@ function SPOTS(core) {
       // `room` (space to keep clear round it) is only asked for once everything before it has been met
       const type = { ...ty, ...patch, rots: ty.rots.map(ro => ({ ...ro, wall: needWall ? ro.wall : [], room: needRoom ? ro.room : [] })) };
       const Q = { ...bare, types: P.types.map((x, k) => k === t ? type : x) }, ctx = core.makeCtx(Q);
-      for (let r = 0; r < type.rots.length; r++) for (let y = 0; y < ctx.rows; y++) for (let x = 0; x < ctx.cols; x++) {
+      for (let r = 0; r < (type.turns || type.rots.length); r++) for (let y = 0; y < ctx.rows; y++) for (let x = 0; x < ctx.cols; x++) {
         if (!ctx.fits(0, x, y, r)) continue;
         if (!needAccess) return true;
         ctx.X[0] = x; ctx.Y[0] = y; ctx.R[0] = r; ctx.PL[0] = 1; ctx.stamp(0, 0);
@@ -3029,8 +3036,8 @@ const $$ = s => [...document.querySelectorAll(s)];
 const icon = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
 const APP_ID = '5S Layout Planner', FILE_VERSION = 4, LS_KEY = '5s-layout-planner-autosave-v1';
 // A project may carry a whole number `needs`: what a version has to understand to open it and lose nothing. No `needs` is 0.
-// 1: true positions beside the squares (02d-true-place.js). Raise UNDERSTANDS with whatever starts to write a higher number
-const UNDERSTANDS = 1, NEWER_SAYS = 'Made with a newer version. Update to open it.';
+// 1: true positions beside the squares (02d-true-place.js). 2: things at any angle (02e-angles.js). Raise UNDERSTANDS with whatever starts to write a higher number
+const UNDERSTANDS = 2, NEWER_SAYS = 'Made with a newer version. Update to open it.';
 const tooNew = n => n !== undefined && n !== null && !(+n <= UNDERSTANDS);
 const newerThanThis = o => !!o && (tooNew(o.needs) || (Array.isArray(o.places) ? o.places : []).some(p => (Array.isArray(p?.storeys) ? p.storeys : []).some(f => tooNew(f?.floor?.needs))));
 const EFFORT = {
@@ -3522,10 +3529,10 @@ function offSquares(it, t, p = it) {
   return [(m.x - Math.min(...b.map(q => q.x0))) / cs, (m.y - Math.min(...b.map(q => q.y0))) / cs];
 }
 // the body of a thing on the drawing, { t, ro, x, y, off } as itemsFor gives them, as boxes and as the one box round it
-const bodyBoxes = o => { const X = o.x + o.off[0], Y = o.y + o.off[1]; return trueShape(o.t, o.ro).boxes.map(([a, b, c, d]) => [X + a, Y + b, X + c, Y + d]); };
-const bodyRound = o => { const [a, b, c, d] = trueShape(o.t, o.ro).box, X = o.x + o.off[0], Y = o.y + o.off[1]; return [X + a, Y + b, X + c, Y + d]; };
+const bodyBoxes = o => { if (o.ro.polys) return stripsOf(o.ro).map(([a, b, c, d]) => [o.x + a, o.y + b, o.x + c, o.y + d]); const X = o.x + o.off[0], Y = o.y + o.off[1]; return trueShape(o.t, o.ro).boxes.map(([a, b, c, d]) => [X + a, Y + b, X + c, Y + d]); };
+const bodyRound = o => { if (o.ro.polys) { const [a, b, c, d] = o.ro.round; return [o.x + a, o.y + b, o.x + c, o.y + d]; } const [a, b, c, d] = trueShape(o.t, o.ro).box, X = o.x + o.off[0], Y = o.y + o.off[1]; return [X + a, Y + b, X + c, Y + d]; };
 // the same for something that is placed
-const roundOfItem = it => { const t = typeOf(it); return bodyRound({ t, ro: getRots(t)[it.r] || getRots(t)[0], x: it.x, y: it.y, off: offSquares(it, t) }); };
+const roundOfItem = it => { const t = typeOf(it); return bodyRound({ t, ro: shapeOf(it), x: it.x, y: it.y, off: offSquares(it, t) }); };
 
 /* ---------- for the checks ----------
    What a thing takes up on the drawing, for checkLayout: { body, access, danger, room, own }. Each of the first four is { at, boxes, X, Y }:
@@ -3535,6 +3542,7 @@ const NOTHING = { at: [], boxes: null }, NEVER = () => false;
 const onAny = (boxes, x, y) => boxes.some(b => b[0] < x + 1 - 1e-6 && b[2] > x + 1e-6 && b[1] < y + 1 - 1e-6 && b[3] > y + 1e-6);
 const squaresIn = boxes => squaresUnder(boxes.map(([x0, y0, x1, y1]) => ({ x0, y0, x1, y1 })), 1);
 function takenUp({ t, ro, x, y, off }, stops, bySquares) {
+  if (ro.polys) return takenTilted(t, ro, x, y, stops, bySquares);
   const sh = trueShape(t, ro), still = off === NOT_OFF, plain = bySquares || (sh.whole && still), X = x + off[0], Y = y + off[1];
   const from = l => l.map(([a, b]) => [x + a, y + b]), squares = l => ({ at: from(l), boxes: null });
   /* Its squares are those it had that the boxes still reach, in the order they had, then its own that they reach. Drawn up to the body, the
@@ -3562,6 +3570,7 @@ function takenUp({ t, ro, x, y, off }, stops, bySquares) {
 // Do two of those share floor in the square x, y? Less than a millimetre is touching
 const WHOLE = [[0, 0, 1, 1]];
 function meetIn(A, B, x, y, near = 1e-3 / state.grid.cellSize) {
+  if (A.polys || B.polys) return polysMeetIn(A, B, x, y, near);
   if (!A.boxes && !B.boxes) return true;
   const ax = A.boxes ? A.X : x, ay = A.boxes ? A.Y : y, bx = B.boxes ? B.X : x, by = B.boxes ? B.Y : y;
   for (const a of A.boxes || WHOLE) {
@@ -3603,9 +3612,10 @@ function gapsAround(boxes, others) {
 // Do two things share floor? Touching is not sharing
 const boxesOverlap = (A, B) => A.some(a => B.some(b => shareX(a, b) > TRUE_NEAR && shareY(a, b) > TRUE_NEAR));
 /* ===================== TRUE PLACES =====================
-   A thing stands on squares: x, y, r. It may also have its true place, `m`: { x, y, from }. x and y are metres on its floor to the
+   A thing stands on squares: x, y, r. It may also have its true place, `m`: { x, y, from, a }. x and y are metres on its floor to the
    top left corner of its body's true box (02c-true-size.js), and `from` the squares it goes with: [x, y, r, cellSize, w, h].
-   The squares win: once they are no longer those, `m` counts for nothing and is not saved. Nothing in the app makes one yet. */
+   `a` is only there for a thing at an angle: how many degrees it is tilted from its quarter turn (02e-angles.js).
+   The squares win: once they are no longer those, `m` counts for nothing and is not saved. */
 const squaresFor = (it, t, cs) => {
   const xs = t.cells.map(c => c[0]), ys = t.cells.map(c => c[1]);
   return [it.x, it.y, it.r, cs, Math.max(...xs) - Math.min(...xs) + 1, Math.max(...ys) - Math.min(...ys) + 1];
@@ -3613,38 +3623,303 @@ const squaresFor = (it, t, cs) => {
 // its `m`, if it has one that still goes with its squares and is within a square of where they put it. Otherwise null
 function trueAt(it, t = typeOf(it), cs = state.grid.cellSize) {
   const m = it.m;
-  if (!m || !it.placed || !t || !Number.isFinite(m.x) || !Number.isFinite(m.y) || !Array.isArray(m.from)) return null;
+  if (!m || !it.placed || !t || !Number.isFinite(m.x) || !Number.isFinite(m.y) || !Array.isArray(m.from) || (m.a !== undefined && !(Math.abs(m.a) <= TILT_MAX))) return null;
   const now = squaresFor(it, t, cs);
   if (m.from.length !== now.length || now.some((v, k) => v !== m.from[k])) return null;
   const boxes = trueBoxes(t, it, cs), x = Math.min(...boxes.map(b => b.x0)), y = Math.min(...boxes.map(b => b.y0));
   return Math.abs(m.x - x) <= cs + TRUE_NEAR && Math.abs(m.y - y) <= cs + TRUE_NEAR ? m : null;
 }
-const trueSaved = (it, t, cs) => { const m = it.m && trueAt(it, t, cs); return m ? { m: { x: m.x, y: m.y, from: m.from.slice() } } : {}; };
+const trueSaved = (it, t, cs) => { const m = it.m && trueAt(it, t, cs); return m ? { m: { x: m.x, y: m.y, from: m.from.slice(), ...(m.a ? { a: m.a } : {}) } } : {}; };
 // give it this one, or none if it does not go with its squares. An `m` is never changed, only replaced: saved layouts share them
 function takeTrue(it, m, t, cs) {
   if (m) it.m = m;
   if (it.m && (!m || !trueAt(it, t, cs))) delete it.m;
 }
 // say where it truly is, in metres, on the squares it has now. False if that is not where they are
-function setTrueAt(it, x, y, t = typeOf(it), cs = state.grid.cellSize) {
-  takeTrue(it, { x: Math.round(x * 1e6) / 1e6, y: Math.round(y * 1e6) / 1e6, from: squaresFor(it, t, cs) }, t, cs);
+function setTrueAt(it, x, y, t = typeOf(it), cs = state.grid.cellSize, a = 0) {
+  takeTrue(it, { x: Math.round(x * 1e6) / 1e6, y: Math.round(y * 1e6) / 1e6, from: squaresFor(it, t, cs), ...(a ? { a } : {}) }, t, cs);
   return !!it.m;
 }
 
 /* ---------- the one way to change where a thing stands ---------- */
 /* Every change to an instance's x, y or r goes through here (tests/exact.py looks for any that do not). Set `placed` separately.
-   On the floor and moved by whole squares it keeps how far off them it truly stood; turned, reshaped or fresh from put aside it goes
-   by its squares. `m`: the true place it had there, as a saved layout kept it, or null for none */
+   On the floor and moved by whole squares it keeps how far off them it truly stood, and its angle. Given another quarter turn it keeps its
+   tilt and goes by its squares; reshaped or fresh from put aside it only goes by its squares. `m`: the true place it had there, as a saved layout kept it, or null for none */
 function putAt(it, x, y, r, m) {
-  const had = m === undefined && it.m && r === it.r ? trueAt(it) : null, dx = x - it.x, dy = y - it.y;
+  const at = m === undefined && it.m ? trueAt(it) : null, had = r === it.r ? at : null, tilt = !had && at && at.a, dx = x - it.x, dy = y - it.y;
   it.x = x; it.y = y; it.r = r;
-  if (!had) takeTrue(it, m);
-  else if (dx || dy) setTrueAt(it, had.x + dx * state.grid.cellSize, had.y + dy * state.grid.cellSize);
+  if (tilt) { const b = trueBoxes(typeOf(it), it, state.grid.cellSize); setTrueAt(it, Math.min(...b.map(q => q.x0)), Math.min(...b.map(q => q.y0)), typeOf(it), state.grid.cellSize, tilt); }
+  else if (!had) takeTrue(it, m);
+  else if (dx || dy) setTrueAt(it, had.x + dx * state.grid.cellSize, had.y + dy * state.grid.cellSize, typeOf(it), state.grid.cellSize, had.a);
   return it;
 }
 // to try a thing somewhere and then have it back exactly as it was
 const whereIs = it => ({ x: it.x, y: it.y, r: it.r, placed: it.placed, m: it.m || null });
 function putBack(it, was) { it.placed = was.placed; putAt(it, was.x, was.y, was.r, was.m); }
+/* ===================== ANYTHING AT ANY ANGLE =====================
+   A thing keeps its nearest quarter turn, `r`, and its true place `m` (02d-true-place.js) may have `a`: a tilt in degrees clockwise,
+   from over -45 to 45, about the middle of its true box. m.x and m.y are the corner of that box before the tilt.
+   Everything here is in squares. Outlines are lists of corners [x, y] going round one way, and never bend inwards. */
+const TILT_MAX = 45, TILT_NEAR = 0.01;
+const cleanTilt = a => { const v = Math.round(((+a || 0) % 360) * 100) / 100; return Math.abs(v) < TILT_NEAR ? 0 : v; };
+// any angle as a quarter turn and what is left: 100 is one turn and 10, 80 one turn and -10
+function turnAndTilt(deg) {
+  const d = (((+deg || 0) % 360) + 360) % 360, r = Math.floor((d + TILT_MAX - 1e-9) / 90) % 4, a = d - r * 90;
+  return { r, a: cleanTilt(a > 180 ? a - 360 : a) };
+}
+// how far it is tilted where it is, or where `p` says it is
+function tiltOf(it, p = it) {
+  if (!p || !p.m || !p.m.a) return 0;
+  return trueAt({ x: p.x, y: p.y, r: p.r, m: p.m, placed: true }, typeOf(it)) ? p.m.a : 0;
+}
+const angleOf = it => ((it.r * 90 + tiltOf(it)) % 360 + 360) % 360;
+
+/* ---------- outlines ---------- */
+function turnPoint([x, y], [cx, cy], a) {
+  const s = Math.sin(a * Math.PI / 180), c = Math.cos(a * Math.PI / 180), dx = x - cx, dy = y - cy;
+  return [cx + dx * c - dy * s, cy + dx * s + dy * c];
+}
+const boxPoly = ([x0, y0, x1, y1]) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+const polyOfBox = b => (b[0] === b[2] && b[1] === b[3] ? [[b[0], b[1]]] : boxPoly(b));   // a point is an outline of one corner
+const polyRound = P => { const xs = P.map(p => p[0]), ys = P.map(p => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+const shiftPoly = (P, dx, dy) => P.map(([x, y]) => [x + dx, y + dy]);
+// how far two outlines are into each other, the shortest way out: 0 or less when they are clear of each other
+function polyDepth(P, Q) {
+  let least = Infinity;
+  for (const S of [P, Q]) for (let i = 0; i < S.length; i++) {
+    const [ax, ay] = S[i], [bx, by] = S[(i + 1) % S.length], len = Math.hypot(bx - ax, by - ay);
+    if (len < 1e-9) continue;
+    const nx = (by - ay) / len, ny = (ax - bx) / len;
+    let p0 = Infinity, p1 = -Infinity, q0 = Infinity, q1 = -Infinity;
+    for (const [x, y] of P) { const v = x * nx + y * ny; if (v < p0) p0 = v; if (v > p1) p1 = v; }
+    for (const [x, y] of Q) { const v = x * nx + y * ny; if (v < q0) q0 = v; if (v > q1) q1 = v; }
+    least = Math.min(least, p1 - q0, q1 - p0);
+    if (least <= 0) return least;
+  }
+  return least;
+}
+const polysMeet = (P, Q, near = 1e-6) => polyDepth(P, Q) > near;
+// the part of P inside a box
+function polyInBox(P, x0, y0, x1, y1) {
+  let out = P;
+  for (const [k, v, keep] of [[0, x0, 1], [0, x1, -1], [1, y0, 1], [1, y1, -1]]) {
+    const from = out;
+    out = [];
+    for (let i = 0; i < from.length; i++) {
+      const a = from[i], b = from[(i + 1) % from.length], da = (a[k] - v) * keep, db = (b[k] - v) * keep;
+      if (da >= 0) out.push(a);
+      if ((da > 0 && db < 0) || (da < 0 && db > 0)) { const t = da / (da - db); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+    }
+    if (out.length < 3) return [];
+  }
+  return out;
+}
+// the gap between two outlines, { gap, from, to } as boxGap gives it. Overlapping, gap is below 0
+function polyGap(P, Q) {
+  const deep = P.length > 2 && Q.length > 2 ? polyDepth(P, Q) : P.length > 2 && !fromPolys([P], ...Q[0]) || Q.length > 2 && !fromPolys([Q], ...P[0]) ? 1e-6 : 0;
+  const mid = L => [L.reduce((s, p) => s + p[0], 0) / L.length, L.reduce((s, p) => s + p[1], 0) / L.length];
+  if (deep > 1e-9) return { gap: -deep, from: mid(P), to: mid(Q) };
+  let best = null;
+  const toSide = (p, a, b, back) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0, q = [a[0] + dx * t, a[1] + dy * t], gap = Math.hypot(p[0] - q[0], p[1] - q[1]);
+    if (!best || gap < best.gap - 1e-12) best = back ? { gap, from: q, to: p } : { gap, from: p, to: q };
+  };
+  for (const p of P) for (let i = 0; i < Q.length; i++) toSide(p, Q[i], Q[(i + 1) % Q.length], false);
+  for (const q of Q) for (let i = 0; i < P.length; i++) toSide(q, P[i], P[(i + 1) % P.length], true);
+  return best;
+}
+// how far a point is from outlines: 0 on or in one
+function fromPolys(polys, x, y) {
+  return Math.min(...polys.map(P => {
+    let inside = true, near = Infinity;
+    for (let i = 0; i < P.length; i++) {
+      const [ax, ay] = P[i], [bx, by] = P[(i + 1) % P.length], dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy;
+      if (dx * (y - ay) - dy * (x - ax) < 0) inside = false;
+      const s = l ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l)) : 0;
+      near = Math.min(near, Math.hypot(x - ax - dx * s, y - ay - dy * s));
+    }
+    return inside ? 0 : Math.max(1e-9, near);
+  }));
+}
+// the squares outlines touch by more than a millimetre
+function squaresUnderPolys(polys, near = 1e-3 / state.grid.cellSize) {
+  const out = [], seen = new Set();
+  for (const P of polys) {
+    const [x0, y0, x1, y1] = polyRound(P);
+    for (let y = Math.floor(y0 + near); y < y1 - near; y++) for (let x = Math.floor(x0 + near); x < x1 - near; x++) {
+      const k = x + ',' + y;
+      if (!seen.has(k) && polysMeet(P, [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]], near)) { seen.add(k); out.push([x, y]); }
+    }
+  }
+  return out;
+}
+
+/* ---------- for the checks ---------- */
+// takenUp for a tilted thing: outlines in place of boxes. What a wall cuts off is left out of `at`, and only the squares in `at` are looked at
+function takenTilted(t, ro, x, y, stops, bySquares) {
+  const from = l => l.map(([a, b]) => [x + a, y + b]), part = (list, polys) => (list.length ? { at: from(list), boxes: null, X: x, Y: y, ...(bySquares ? {} : { polys }) } : NOTHING);
+  return {
+    body: part(ro.cells, ro.polys.body), access: t.access.length ? part(ro.access, ro.polys.access) : NOTHING,
+    danger: part(ro.danger.length ? core.clipReach(ro, x, y, stops) : ro.danger, ro.polys.danger), room: part(ro.room, ro.polys.room),
+    own: bySquares ? NEVER : (a, b) => ro.set.has((a - x) + ',' + (b - y)),
+  };
+}
+// meetIn when either is tilted
+function polysMeetIn(A, B, x, y, near) {
+  const inHere = S => (S.polys ? S.polys.map(P => polyInBox(P, x - S.X, y - S.Y, x + 1 - S.X, y + 1 - S.Y)).filter(P => P.length).map(P => shiftPoly(P, S.X, S.Y))
+    : S.boxes ? S.boxes.map(b => [Math.max(b[0] + S.X, x), Math.max(b[1] + S.Y, y), Math.min(b[2] + S.X, x + 1), Math.min(b[3] + S.Y, y + 1)]).filter(b => b[2] - b[0] > near && b[3] - b[1] > near).map(boxPoly)
+    : [boxPoly([x, y, x + 1, y + 1])]);
+  const b = inHere(B);
+  return b.length > 0 && inHere(A).some(P => b.some(Q => polysMeet(P, Q, near)));
+}
+
+/* ---------- the shape of a tilted thing ---------- */
+const tilted = new WeakMap();   // by the turn it is tilted from
+/* As one turn from getRots, for a thing tilted by a and standing `off` its squares: the same fields, with squares its turned outlines touch,
+   counted from x, y as ever, so some are below 0. `polys` has the outlines themselves, from x, y too */
+function tiltedShape(t, ro, a, off) {
+  let had = tilted.get(ro);
+  if (!had) tilted.set(ro, had = new Map());
+  const sh = trueShape(t, ro), key = [a, off[0].toFixed(5), off[1].toFixed(5), sh.box.join(), sh.reach ? sh.reach.join() : ''].join('|');
+  let s = had.get(key);
+  if (s) return s;
+  if (had.size > 300) had.clear();
+  const [x0, y0, x1, y1] = sh.box, mid = [(x0 + x1) / 2, (y0 + y1) / 2];
+  const turned = boxes => boxes.map(b => shiftPoly(boxPoly(b).map(p => turnPoint(p, mid, a)), off[0], off[1]));
+  const polys = {
+    body: turned(sh.boxes), access: turned(hug(sh, ro, boxesOf(ro.access))), danger: turned(hug(sh, ro, boxesOf(ro.danger))),
+    room: turned(hugRoom(sh, ro, boxesOf(ro.room))), wall: turned(hug(sh, ro, boxesOf(ro.wall))),
+  };
+  const cells = squaresUnderPolys(polys.body), set = new Set(cells.map(String)), rest = (list, not) => squaresUnderPolys(list).filter(q => !not.has(String(q)));
+  // where people stand all round it, for a thing with no working space of its own
+  const round = () => { const out = new Map(); for (const [x, y] of cells) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (x + dx) + ',' + (y + dy); if (!set.has(k)) out.set(k, [x + dx, y + dy]); } return [...out.values()]; };
+  const access = ro.explicit ? rest(polys.access, set) : round(), inUse = new Set([...set, ...(ro.explicit ? access.map(String) : [])]);
+  const danger = rest(polys.danger, inUse), room = rest(polys.room, set);
+  let stand = null;
+  if (ro.explicit && access.length) {
+    const n = polys.access.flat(), cx = n.reduce((v, p) => v + p[0], 0) / n.length - 0.5, cy = n.reduce((v, p) => v + p[1], 0) / n.length - 0.5;
+    stand = [access.slice().sort((p, q) => Math.hypot(p[0] - cx, p[1] - cy) - Math.hypot(q[0] - cx, q[1] - cy))[0]];
+  }
+  const ends = danger.length ? [Math.min(...danger.map(c => c[0])), Math.min(...danger.map(c => c[1])), Math.max(...danger.map(c => c[0])) + 1, Math.max(...danger.map(c => c[1])) + 1] : null;
+  s = { cells, access, danger, room, wall: rest(polys.wall, set), set, w: ro.w, h: ro.h, explicit: ro.explicit, stand, dbox: ends, turn: ro.turn, tilt: a, polys, base: ro,
+    round: polyRound(polys.body.flat()), dangerEdges: edgesOf(danger), roomEdges: edgesOf(room), wallEdges: [] };
+  had.set(key, s);
+  return s;
+}
+// the shape of a thing where it is, or where `p` says: one of its quarter turns, or a tilted one
+function shapeOf(it, p = it, t = typeOf(it)) {
+  const rots = getRots(t), ro = rots[Math.min(p.r, rots.length - 1)] || rots[0], a = p.m && p.m.a ? tiltOf(it, p) : 0;
+  return a ? tiltedShape(t, ro, a, offSquares(it, t, p)) : ro;
+}
+// The same squares as a turn from getRots for the optimiser, which reads `ends` to keep it on the drawing
+const turnFor = ro => ({ cells: ro.cells, access: ro.access, w: ro.w, h: ro.h, explicit: ro.explicit, stand: ro.stand, wall: [], danger: ro.danger, dbox: ro.dbox, room: ro.room, ends: endsOf(ro.cells) });
+const endsOf = l => [Math.min(...l.map(c => c[0])), Math.min(...l.map(c => c[1])), Math.max(...l.map(c => c[0])) + 1, Math.max(...l.map(c => c[1])) + 1];
+/* What a search or a figure gives back for one thing, as a place for a layout. One that has not moved keeps its true place and its angle.
+   `stood` is P.stood: where the things with a true place were, { x, y, r, turn, m }, turn as the search numbers it */
+function foundAt(stood, id, x, y, r) {
+  const s = stood && stood[id];
+  return s && s.x === x && s.y === y && s.turn === r ? { x, y, r: s.r, m: s.m } : { x, y, r };
+}
+// Put a thing at an exact place and angle: x, y in metres to the middle of its body, deg clockwise from how it stands unturned
+function putAtAngle(it, x, y, deg) {
+  const t = typeOf(it), cs = state.grid.cellSize, rots = getRots(t);
+  let { r, a } = turnAndTilt(deg);
+  if (t.rotate === false) r = a = 0;
+  if (t.placement === 'wall') a = 0;   // a wall holds it square to itself
+  if (r >= rots.length) r %= rots.length;   // the same either way round
+  const b = trueBoxes(t, { x: 0, y: 0, r }, cs), x0 = Math.min(...b.map(q => q.x0)), y0 = Math.min(...b.map(q => q.y0)), w = Math.max(...b.map(q => q.x1)) - x0, h = Math.max(...b.map(q => q.y1)) - y0;
+  const X = x - w / 2, Y = y - h / 2;
+  it.placed = true;
+  putAt(it, Math.round((X - x0) / cs), Math.round((Y - y0) / cs), r);
+  setTrueAt(it, X, Y, t, cs, a);
+  // exactly on its squares and square to them: nothing more to keep
+  const off = offSquares(it, t);
+  if (it.m && !it.m.a && Math.hypot(off[0], off[1]) * cs < 1e-3) delete it.m;
+  return it;
+}
+// the box round its body before its tilt, in squares
+function squareBox(it) {
+  const t = typeOf(it), ro = getRots(t)[it.r] || getRots(t)[0], [a, b, c, d] = trueShape(t, ro).box, off = offSquares(it, t), x = it.x + off[0], y = it.y + off[1];
+  return [x + a, y + b, x + c, y + d];
+}
+// the middle of its body, in metres
+function middleOf(it) {
+  const [a, b, c, d] = squareBox(it), cs = state.grid.cellSize;
+  return [(a + c) / 2 * cs, (b + d) / 2 * cs];
+}
+
+/* ---------- moving, turning and changing one ---------- */
+// How a thing would be with turn r: { ro, off }, for trying a place out. It keeps its tilt, as putAt has it
+function turnedShape(it, r) {
+  const t = typeOf(it), rots = getRots(t), ro = rots[r] || rots[0];
+  if (r === it.r) return { ro: shapeOf(it), off: offSquares(it, t) };
+  const a = tiltOf(it);
+  return { ro: a ? tiltedShape(t, ro, a, NOT_OFF) : ro, off: NOT_OFF };
+}
+// Changes a kind of thing, and has each of that kind at an angle stay at it, about the same middle
+function keepAngles(typeId, change) {
+  const all = state.instances.filter(i => i.typeId === typeId && i.placed && tiltOf(i)).map(i => [i, middleOf(i), angleOf(i)]);
+  change();
+  for (const [i, at, deg] of all) if (typeOf(i)) putAtAngle(i, ...at, deg);
+}
+
+/* ---------- gaps ----------
+   What looks at things a row at a time gets a tilted one in strips, each as wide as the outline gets within it, so its corners are exact */
+const STRIPS = 24;
+function stripsOf(ro) {
+  if (ro.strips) return ro.strips;
+  const [x0, y0, x1, y1] = ro.round, out = [], n = Math.max(STRIPS, Math.ceil(y1 - y0) * 4);
+  const cuts = [...new Set([...Array.from({ length: n + 1 }, (_, k) => y0 + (y1 - y0) * k / n), ...Array.from({ length: Math.ceil(y1) - Math.floor(y0) + 1 }, (_, k) => Math.floor(y0) + k)])].filter(v => v >= y0 && v <= y1).sort((a, b) => a - b);
+  for (const P of ro.polys.body) for (let k = 1; k < cuts.length; k++) if (cuts[k] - cuts[k - 1] > 1e-9) {
+    const part = polyInBox(P, x0 - 1, cuts[k - 1], x1 + 1, cuts[k]);
+    if (part.length) { const [a, , c] = polyRound(part); if (c - a > 1e-9) out.push([a, cuts[k - 1], c, cuts[k]]); }
+  }
+  return (ro.strips = out);
+}
+// the outlines of a thing on the drawing, { ro, x, y } and the rest as itemsFor gives them
+const outlinesOf = o => (o.ro.polys ? o.ro.polys.body.map(P => shiftPoly(P, o.x, o.y)) : null);
+// `shortest` for outlines. A and B are lists of outlines, a point being one of one corner
+function shortestOutline(A, B) {
+  let best = null;
+  for (const P of A) for (const Q of B) { const q = polyGap(P, Q); if (!best || q.gap < best.gap) best = q; }
+  const at = p => ({ x: p[0], y: p[1] });
+  return { d: Math.max(0, best.gap), over: best.gap < -1e-6, a: at(best.from), b: at(best.to) };
+}
+// between the boxes round two things, as rules are measured, or the outlines when either is at an angle
+const apartBy = (p, q) => (p.ro.polys || q.ro.polys ? shortestOutline(outlinesOf(p) || [boxPoly(bodyRound(p))], outlinesOf(q) || [boxPoly(bodyRound(q))]) : shortest([bodyRound(p)], [bodyRound(q)]));
+
+/* ---------- drawing ---------- */
+// Runs `draw` with the canvas turned as the thing is, so everything drawn square comes out at its angle. `off` as in drawShape's caller
+function atTilt(t, ro, x, y, draw) {
+  const [x0, y0, x1, y1] = trueShape(t, ro.base).box, X = (x + (x0 + x1) / 2) * PX, Y = (y + (y0 + y1) / 2) * PX;
+  g.save();
+  g.translate(X, Y); g.rotate(ro.tilt * Math.PI / 180); g.translate(-X, -Y);
+  try { draw(ro.base); } finally { g.restore(); }
+}
+// The same for something a wall may cut off: only the squares of `on`, which are counted from x, y, are drawn on. All of them when it is null
+function tiltedOn(on, x, y, draw) {
+  g.save();
+  if (on) { g.beginPath(); for (const [a, b] of on) g.rect((x + a) * PX, (y + b) * PX, PX, PX); g.clip(); }
+  try { draw(); } finally { g.restore(); }
+}
+
+/* ---------- a copy from before ----------
+   The first time a project is saved with something at an angle in it, it is also kept as it was, for going back to an earlier version */
+const OLDER_PREFIX = '5s-layout-older-';
+const needsOf = o => Math.max(0, ...(o.instances || []).map(i => (i.m ? (i.m.a ? 2 : 1) : 0)), ...(o.snapshots || []).flatMap(s => Object.values(s.pos || {}).map(p => (p.m ? (p.m.a ? 2 : 1) : 0))), ...(o.places || []).flatMap(p => p.storeys.map(f => needsOf(f.floor))));
+function keepOlder(id, before, data) {
+  if (!(data.needs >= 2) || !before || before.bad || before.newer || before.data.needs >= 2 || !objectsIn(before.data) || readKey(OLDER_PREFIX + id) !== null) return;
+  try { localStorage.setItem(OLDER_PREFIX + id, JSON.stringify(before.data)); } catch (e) {}   // no room: the project itself comes first
+}
+function copyOlder(id) {
+  let data = null;
+  try { data = JSON.parse(readKey(OLDER_PREFIX + id)); } catch (e) {}
+  if (!data) return renderProjects();
+  data.name = nameIn(data) + ' (before angles)';
+  const r = storeProject(newId(), data);
+  renderProjects();
+  toast(r.status === 'fail' ? 'No room to keep the copy. It will be gone when this tab closes.' : `Brought back as “${data.name}”`);
+}
 /* ---------- state helpers ---------- */
 function blankState() {
   return { name: 'Untitled work area', grid: { cols: 10, rows: 10, cellSize: 0.5, cells: new Uint8Array(100), zones: new Uint8Array(100) }, zones: [], types: [], instances: [], jobs: [],
@@ -3760,19 +4035,24 @@ function buildPBase(posMap) {
     return { name: t.name, zone: z, zoneMust: !!(z && t.zoneStrict),
       rots: getRots(t).map(r => ({ cells: r.cells, access: r.access, w: r.w, h: r.h, explicit: r.explicit, stand: r.stand, wall: r.wall, danger: r.danger, dbox: r.dbox, room: r.room })) };
   });
-  const ids = [], instances = [];
+  const ids = [], instances = [], stood = {};
   for (const it of instList(posMap)) {
     const t = tIdx.get(it.typeId);
     if (t === undefined) continue;
     const p = posMap ? posMap[it.id] : it;
     ids.push(it.id);
-    instances.push({ t, x: p ? p.x : 0, y: p ? p.y : 0, r: p ? Math.min(p.r, types[t].rots.length - 1) : 0, placed: posMap ? !!p : !!it.placed, pinned: !!it.pinned });
+    const ty = types[t], placed = posMap ? !!p : !!it.placed, tilt = placed ? tiltOf(it, p) : 0;
+    let r = p ? Math.min(p.r, (ty.turns || ty.rots.length) - 1) : 0;
+    // one at an angle has a turn of its own that only it can have, and stays where it is
+    if (tilt) { ty.turns = ty.turns || ty.rots.length; ty.rots = ty.rots.concat([turnFor(shapeOf(it, p))]); r = ty.rots.length - 1; }
+    if (placed && p.m) stood[it.id] = { x: p.x, y: p.y, r: p.r, turn: r, m: p.m };
+    instances.push({ t, x: p ? p.x : 0, y: p ? p.y : 0, r, placed, pinned: !!it.pinned || !!tilt });
   }
   const jobs = state.jobs.map(j => ({ freq: Math.max(0, +j.freq || 0), loop: !!j.loop, steps: j.steps.map(s => tIdx.get(s)).filter(v => v !== undefined) }));
   const rules = (state.rules || []).filter(r => tIdx.has(r.a) && tIdx.has(r.b) && +r.dist >= 0)
     .map(r => ({ a: tIdx.get(r.a), b: tIdx.get(r.b), kind: r.kind === 'apart' ? 'apart' : 'near', d: +r.dist / state.grid.cellSize }));
   const g = state.grid;
-  return { cols: g.cols, rows: g.rows, cells: solidCells(), zones: g.zones, types, instances, jobs, rules, ids, zoneCount: state.zones.length,
+  return { cols: g.cols, rows: g.rows, cells: solidCells(), zones: g.zones, types, instances, jobs, rules, ids, stood, zoneCount: state.zones.length,
     walk: { k: walkK(), diag: !!state.settings.diagonal, level: walkLevel() } };
 }
 function buildP(posMap) {
@@ -3859,6 +4139,7 @@ function placeReason(id, x, y, r) {
     putBack(it, old);
   }
   const i = P.ids.indexOf(id);
+  r = P.instances[i].r;
   P.instances[i].placed = false;
   const ctx = core.makeCtx(P),
     why = ctx.fitsReason(i, x, y, r);
@@ -3884,7 +4165,7 @@ function whyHere(id, x, y, r) {
 function autoPlace(id) {
   const P = buildP(), i = P.ids.indexOf(id);
   P.instances[i].placed = false;
-  const ctx = core.makeCtx(P), it = instById(id), nr = P.types[P.instances[i].t].rots.length;
+  const ctx = core.makeCtx(P), it = instById(id), nr = P.types[P.instances[i].t].turns || P.types[P.instances[i].t].rots.length;
   for (let r = 0; r < nr; r++)
     for (let y = 0; y < ctx.rows; y++)
       for (let x = 0; x < ctx.cols; x++) {
@@ -4336,7 +4617,7 @@ function refreshAll() {
   renderTraffic();
   renderPlaceSwitches();
   $('#strict').checked = !!state.settings.strictDrops;
-  $('#snap').checked = state.settings.snap !== false;
+  syncSnap();
 }
 
 let evalTimer = null;
@@ -4614,20 +4895,20 @@ function textOn(h) {
 }
 // Objects to draw for a position map (null = live layout). Always all of them: what doesn't fit is what people most need to see
 function itemsFor(map, interactive) {
-  const out = [], moving = new Set(!interactive ? [] : ui.resize ? [ui.resize.id] : ui.drag && ui.drag.moved ? dragged(ui.drag).map(i => i.id) : []);
+  const out = [], moving = new Set(!interactive ? [] : ui.resize ? [ui.resize.id] : ui.turning ? [ui.turning.id] : ui.drag && ui.drag.moved ? dragged(ui.drag).map(i => i.id) : []);
   for (const it of instList(map)) {
     const t = typeById(it.typeId); if (!t) continue;
-    const rots = getRots(t);
     let p = it;
     if (map) { p = map[it.id]; if (!p) continue; }
     else if (!it.placed) continue;
     if (moving.has(it.id)) continue;
-    out.push({ it, t, ro: rots[Math.min(p.r, rots.length - 1)], x: p.x, y: p.y, m: p.m, off: offSquares(it, t, p) });
+    out.push({ it, t, ro: shapeOf(it, p, t), x: p.x, y: p.y, m: p.m, off: offSquares(it, t, p) });
   }
   return out;
 }
 // at its true size: x, y is the corner of its squares, plus how far it stands off them
 function drawShape(t, ro, x, y, o = {}) {
+  if (ro.tilt) return atTilt(t, ro, x, y, b => drawShape(t, b, x, y, o));
   const px = PX, mp = markPx(px), sh = trueShape(t, ro), [x0, y0, x1, y1] = sh.box, w = x1 - x0, h = y1 - y0;
   const marked = t.libraryKey === 'goodsin' || t.libraryKey === 'goodsout';   // marked on the floor, not a thing standing there
   g.globalAlpha = o.alpha ?? (marked ? 0.5 : 1);
@@ -4687,6 +4968,7 @@ function onFloor(list, x, y) {
 // What lies round a thing. x, y is the corner of its squares; `off` how far it stands off them. The squares are cut off by walls
 // and the edge of the drawing as ever, then drawn up to the body (hug, in 02c-true-size.js)
 function drawZone(t, ro, x, y, color, off = NOT_OFF) {
+  if (ro.tilt) return atTilt(t, ro, x + off[0], y + off[1], b => { if (b.explicit) drawZone(t, b, x, y, color, off); });
   const px = PX, sh = trueShape(t, ro);
   g.fillStyle = color; g.globalAlpha = 0.22;
   fillBoxes(g, hug(sh, ro, boxesOf(onFloor(ro.access, x, y), markN())), px, x + off[0], y + off[1], 1);
@@ -4698,8 +4980,12 @@ function drawZone(t, ro, x, y, color, off = NOT_OFF) {
   }
 }
 // Danger zone: dense red hatch with a dashed red outline (cells off the canvas are skipped)
-function drawDanger(t, ro, x, y, off = NOT_OFF) {
-  const px = PX, sh = trueShape(t, ro), mp = markPx(px), zone = core.clipReach(ro, x, y, wallStops()), edges = zone === ro.danger ? ro.dangerEdges : edgesOf(zone);
+function drawDanger(t, ro, x, y, off = NOT_OFF, stops = wallStops()) {
+  if (ro.tilt) {
+    const zone = core.clipReach(ro, x, y, stops);
+    return tiltedOn(zone === ro.danger ? null : zone.concat(ro.cells), x, y, () => atTilt(t, ro, x + off[0], y + off[1], b => drawDanger(t, b, x, y, off, () => false)));
+  }
+  const px = PX, sh = trueShape(t, ro), mp = markPx(px), zone = core.clipReach(ro, x, y, stops), edges = zone === ro.danger ? ro.dangerEdges : edgesOf(zone);
   g.fillStyle = patternFor(g, 'danger');
   fillBoxes(g, hug(sh, ro, boxesOf(onFloor(zone, x, y))), px, x + off[0], y + off[1]);
   g.strokeStyle = '#dc2626'; g.lineWidth = Math.max(1.2, mp / 10); g.setLineDash([Math.max(3, mp / 3), Math.max(2, mp / 5)]);
@@ -4711,6 +4997,7 @@ function drawDanger(t, ro, x, y, off = NOT_OFF) {
 const ROOM_LINE = '#4d6d8f', ROOM_FILL = 'rgba(95,128,166,.13)';
 function drawRoom(t, ro, x, y, off = NOT_OFF) {
   if (!ro.room.length) return;
+  if (ro.tilt) return atTilt(t, ro, x + off[0], y + off[1], b => drawRoom(t, b, x, y, off));
   const px = PX, sh = trueShape(t, ro), mp = markPx(px);
   g.fillStyle = ROOM_FILL;
   fillBoxes(g, hugRoom(sh, ro, boxesOf(onFloor(ro.room, x, y))), px, x + off[0], y + off[1]);
@@ -4897,11 +5184,13 @@ function drawObjects(G, px, o) {
 }
 // the pin goes in the corner of the first square of the body
 function pinSpot({ t, ro, x, y, off }) {
+  if (ro.tilt) { const [a, b] = ro.polys.body[0][0]; return [x + a, y + b]; }
   const [a, b] = ro.cells[0], [[p, q]] = hug(trueShape(t, ro), ro, [[a, b, a + 1, b + 1]]);
   return [x + off[0] + p, y + off[1] + q];
 }
 // an arrow in at the end of a bay that is driven into
 function drawWayIn(it, px) {
+  if (it.ro.tilt) return atTilt(it.t, it.ro, it.x + it.off[0], it.y + it.off[1], ro => drawWayIn({ ...it, ro }, px));
   const { ro } = it, [x0, y0, x1, y1] = bodyRound(it), front = (ro.room || []).filter(([x, y]) => x < 0 || y < 0 || x >= ro.w || y >= ro.h);
   const mp = markPx(px), gap = 0.3 * mp / px;
   if (!front.length || mp < 3) return;
@@ -4918,7 +5207,7 @@ function drawWayIn(it, px) {
 }
 function drawOpenings(G, px, o) {
   const live = Object.fromEntries(
-    (o.items || []).map(item => [item.it.id, { x: item.x + item.off[0], y: item.y + item.off[1], r: Math.max(0, getRots(item.t).indexOf(item.ro)) }]),
+    (o.items || []).map(item => [item.it.id, { x: item.x + item.off[0], y: item.y + item.off[1], r: Math.max(0, getRots(item.t).indexOf(item.ro.base || item.ro)) }]),
   );
   G.save();
   for (const it of state.instances) {
@@ -4947,7 +5236,7 @@ function drawOpenings(G, px, o) {
 function drawScene(G, px, o = {}) {
   drawObjects(G, px, o);
   drawOpenings(G, px, o);
-  const map = o.items ? Object.fromEntries(o.items.map(x => [x.it.id, { x: x.x, y: x.y, r: Math.max(0, getRots(x.t).indexOf(x.ro)), ...(x.m ? { m: x.m } : {}) }])) : null;
+  const map = o.items ? Object.fromEntries(o.items.map(x => [x.it.id, { x: x.x, y: x.y, r: Math.max(0, getRots(x.t).indexOf(x.ro.base || x.ro)), ...(x.m ? { m: x.m } : {}) }])) : null;
   drawConflicts(G, px, map);
 }
 
@@ -4964,13 +5253,15 @@ function drawPin(x, y, size) {
 function drawOverlays() {
   const px = PX, cs = state.grid.cellSize;
   drawPulled();
+  drawTurning();
   drawBand();
   drawBayGrips();
   const gh = ui.drag && ui.drag.moved ? ui.drag : ui.placing && ui.placing.hasPos ? ui.placing : null;
-  if (gh && gh === ui.drag) {
+  if (gh && (gh.places || gh.place)) drawPlaces(gh);
+  else if (gh && gh === ui.drag) {
     // where each will land, then the things themselves, right under the pointer
     const its = dragged(gh), was = its[0], stroke = gh.ok ? '#15803d' : '#dc2626';
-    const list = its.map(i => { const t = typeOf(i); const r = i === was ? gh.r : i.r; return { i, t, ro: getRots(t)[r], x: i.x - was.x, y: i.y - was.y, off: r === i.r ? offSquares(i, t) : NOT_OFF }; });
+    const list = its.map(i => { const t = typeOf(i); const r = i === was ? gh.r : i.r; return { i, t, ...turnedShape(i, r), x: i.x - was.x, y: i.y - was.y }; });
     for (const { t, ro, x, y, off } of list) {
       drawRoom(t, ro, gh.x + x, gh.y + y, off);
       if (ro.danger.length) drawDanger(t, ro, gh.x + x, gh.y + y, off);
@@ -5056,13 +5347,13 @@ function renderGuides() {
     }
     g.restore();
   }
-  if (ui.drag && ui.drag.moved && state.settings.snap !== false) {
+  if (ui.drag && ui.drag.moved && !freely(ui.drag.alt)) {
     g.save();
     g.strokeStyle = '#0891b2';
     g.setLineDash([4, 4]);
     g.lineWidth = 1;
     // where a true edge of it would line up with a true edge of something else
-    const d = ui.drag, held = instById(d.id), t = typeOf(held), a = bodyRound({ t, ro: getRots(t)[d.r], x: d.x, y: d.y, off: d.r === held.r ? offSquares(held, t) : NOT_OFF });
+    const d = ui.drag, held = instById(d.id), t = typeOf(held), a = bodyRound({ t, ...dragShape(d) });
     for (const other of state.instances) {
       if (!other.placed || selection.has(other.id)) continue;
       const b = roundOfItem(other), near = (v, k) => Math.abs(b[k] - v) < 1e-4 || Math.abs(b[k + 2] - v) < 1e-4;
@@ -5099,10 +5390,13 @@ function render() {
   g.setLineDash([]);
   for (const it of state.instances) {
     if (!it.placed || ui.preview || !selection.has(it.id) || pulling()) continue;
-    const [x0, y0, x1, y1] = roundOfItem(it);
+    const [x0, y0, x1, y1] = squareBox(it), tilt = tiltOf(it), mx = (x0 + x1) / 2 * ui.px, my = (y0 + y1) / 2 * ui.px;
+    g.save();
+    if (tilt) { g.translate(mx, my); g.rotate(tilt * Math.PI / 180); g.translate(-mx, -my); }
     g.strokeStyle = '#2e5eaa';
     g.lineWidth = 3;
     g.strokeRect(x0 * ui.px - 2, y0 * ui.px - 2, (x1 - x0) * ui.px + 4, (y1 - y0) * ui.px + 4);
+    g.restore();
   }
   g.restore();
   drawHandles();
@@ -5161,8 +5455,10 @@ function drawConflicts(G, px, map) {
     const it = instById(id),
       p = map ? map[id] : it;
     if (!it || !p || (!map && !it.placed)) continue;
-    const t = typeOf(it), ro = getRots(t)[p.r] || getRots(t)[0], sh = trueShape(t, ro), off = offSquares(it, t, p), X = p.x + off[0], Y = p.y + off[1];
+    const t = typeOf(it), its = shapeOf(it, p), ro = its.base || its, sh = trueShape(t, ro), off = offSquares(it, t, p), X = p.x + off[0], Y = p.y + off[1];
     G.fillStyle = 'rgba(245,158,11,.22)';
+    G.save();
+    if (its.tilt) { const mx = (X + (sh.box[0] + sh.box[2]) / 2) * px, my = (Y + (sh.box[1] + sh.box[3]) / 2) * px; G.translate(mx, my); G.rotate(its.tilt * Math.PI / 180); G.translate(-mx, -my); }
     fillBoxes(G, sh.boxes, px, X, Y);
     G.strokeStyle = '#d97706';
     G.lineWidth = Math.max(2, markPx(px) * 0.14);
@@ -5170,8 +5466,10 @@ function drawConflicts(G, px, map) {
     G.beginPath();
     linesTo(G, hug(sh, ro, markLines(outlineOf(ro))), px, X, Y);
     G.stroke();
-    const x = (X + sh.box[2]) * px - 10,
-      y = (Y + sh.box[1]) * px + 10;
+    G.restore();
+    // in its top right corner
+    let x = (X + sh.box[2]) * px - 10, y = (Y + sh.box[1]) * px + 10;
+    if (its.tilt) [x, y] = turnPoint([x, y], [(X + (sh.box[0] + sh.box[2]) / 2) * px, (Y + (sh.box[1] + sh.box[3]) / 2) * px], its.tilt);
     G.fillStyle = '#f59e0b';
     G.strokeStyle = '#92400e';
     G.lineWidth = 1.5;
@@ -5204,7 +5502,7 @@ const inBounds = c => c.x >= 0 && c.y >= 0 && c.x < state.grid.cols && c.y < sta
 const itemsHere = () => (!ui.layer || ui.layer === 'all' ? itemsFor(ui.preview ? ui.preview.map : null, true)
   : itemsFor(null, false).filter(o => (o.t.layer || 'contents') === ui.layer));
 // how far this point is from the body of a thing, in squares: 0 on it
-const fromBody = (o, x, y) => Math.min(...bodyBoxes(o).map(([a, b, c, d]) => (x >= a && x < c && y >= b && y < d ? 0 : Math.max(1e-9, Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - y, 0, y - d))))));
+const fromBody = (o, x, y) => (o.ro.polys ? fromPolys(o.ro.polys.body, x - o.x, y - o.y) : Math.min(...bodyBoxes(o).map(([a, b, c, d]) => (x >= a && x < c && y >= b && y < d ? 0 : Math.max(1e-9, Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - y, 0, y - d)))))));
 /* What is at this spot: the thing whose body is under it, the topmost if there are several. In the bare part of a thing's squares, beside
    its body, it is the nearest thing within PICK_NEAR pixels. Zoomed out that is all of a square, so nothing is harder to click than its
    squares were; zoomed in, floor that is seen to be bare is bare. A square without a spot in it counts as all of the square */
@@ -5266,7 +5564,7 @@ function ghostFor(id, c, r) {
 /* ---------- staying on the drawing ---------- */
 const between = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function bodyBox(it, r) {
-  const c = getRots(typeOf(it))[r].cells, xs = c.map(p => p[0]), ys = c.map(p => p[1]);
+  const c = turnedShape(it, r).ro.cells, xs = c.map(p => p[0]), ys = c.map(p => p[1]);
   return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
 }
 const fitsDrawing = (it, r) => { const b = bodyBox(it, r); return b.x1 - b.x0 < state.grid.cols && b.y1 - b.y0 < state.grid.rows; };
@@ -5307,7 +5605,7 @@ function dragTarget(d, x, y) {
 // in squares from there. Returns the whole squares to shift them all by
 function offWalls(moves, px = 0, py = 0) {
   const { cols, rows, cells } = state.grid;
-  const body = moves.filter(m => !byHand(m.it)).flatMap(m => getRots(typeOf(m.it))[m.r].cells.map(([x, y]) => [m.x + x, m.y + y]));
+  const body = moves.filter(m => !byHand(m.it)).flatMap(m => turnedShape(m.it, m.r).ro.cells.map(([x, y]) => [m.x + x, m.y + y]));
   const at = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows ? cells[y * cols + x] : -1;
   if (!body.some(([x, y]) => at(x, y) === 2)) return [0, 0];
   const size = k => Math.min(40, Math.max(...body.map(c => c[k])) - Math.min(...body.map(c => c[k])) + 1), w = size(0), h = size(1), tries = [];
@@ -5378,13 +5676,18 @@ window.addEventListener('pointermove', e => {
   } else if (ui.painting) {
     if (ui.paintShape === 'brush') { if (c.x !== ui.painting.last.x || c.y !== ui.painting.last.y) { paintLine(ui.painting.last, c); ui.painting.last = c; markBase(); render(); } }
     else { const nb = { x: Math.max(0, Math.min(state.grid.cols - 1, c.x)), y: Math.max(0, Math.min(state.grid.rows - 1, c.y)) }; if (nb.x !== ui.rect.b.x || nb.y !== ui.rect.b.y) { ui.rect.b = nb; render(); } }
+  } else if (ui.turning) {
+    turnMove(e);
   } else if (ui.resize) {
     resizeMove(e);
   } else if (ui.drag) {
     const d = ui.drag;
     if (d.from) d.far = Math.max(d.far, Math.hypot(e.clientX - d.from.x, e.clientY - d.from.y));
     if (!d.moved && d.far >= (d.touch ? 8 : 3)) d.moved = true;   // less is a click with an unsteady hand
-    if (d.moved) {
+    if (d.moved && freeDrag(d, cellAtF(e), e.altKey)) {
+      cv.style.cursor = dropCursor(d.ok, 'grabbing');
+      render();
+    } else if (d.moved) {
       // a door turns as it moves, so it is held by its middle
       const f = cellAtF(e), inWall = typeOf(instById(d.id)).placement === 'wall', held = inWall ? ghostFor(d.id, c, d.r) : { x: f.x - d.offX, y: f.y - d.offY };
       const snapped = snapDraft(d.id,held.x,held.y,d.r,e.altKey); d.r=snapped.r; const to = dragTarget(d, snapped.x, snapped.y), { x: nx, y: ny } = e.altKey ? to : groupOffWalls(d, to);
@@ -5394,6 +5697,8 @@ window.addEventListener('pointermove', e => {
       cv.style.cursor = dropCursor(d.ok, 'grabbing');
       render();
     }
+  } else if (ui.placing && e.target === cv && freePlacing(ui.placing, cellAtF(e), e.altKey)) {
+    placingCursor(ui.placing); render();
   } else if (ui.placing && e.target === cv) {
     const p = ui.placing, gp0=ghostFor(p.id,c,p.r),gsnap=snapDraft(p.id,gp0.x,gp0.y,p.r,e.altKey);p.r=gsnap.r;
     const gpos = onDrawing(instById(p.id), gsnap.x, gsnap.y, p.r);
@@ -5407,7 +5712,7 @@ window.addEventListener('pointermove', e => {
   }
 });
 // the system took the pointer away (a call, a second finger): nothing has moved
-window.addEventListener('pointercancel', () => { if (ui.resize) resizeCancel(); if (ui.drag) { ui.drag = null; render(); } });
+window.addEventListener('pointercancel', () => { if (ui.turning) turnCancel(); if (ui.resize) resizeCancel(); if (ui.drag) { ui.drag = null; render(); } });
 window.addEventListener('pointerup', () => {
   if (ui.bgDrag) { ui.bgDrag = null; renderPlan(); autosave(); return; }
   if (ui.painting) {
@@ -5417,6 +5722,8 @@ window.addEventListener('pointerup', () => {
     afterPaint();
     const covered = coveredWords(was);
     if (covered) toast(covered);
+  } else if (ui.turning) {
+    turnEnd();
   } else if (ui.resize) {
     resizeEnd();
   } else if (ui.drag) {
@@ -5463,6 +5770,7 @@ function startPlacing(typeId) {
 function dropPlacing() {
   const p = ui.placing;
   if (!p.hasPos) return;
+  if (p.place) return dropExact(p);
   if (!fitsDrawing(instById(p.id), p.r)) return toast('That is bigger than the drawing. Turn it, or make the drawing bigger.');
   Object.assign(p, onDrawing(instById(p.id), p.x, p.y, p.r));
   if (!p.ok && p.wallOnly && !inWallAt(p.id, p.x, p.y, p.r)) return toast('Click on a wall, or close to one. Esc stops.');
@@ -5488,6 +5796,8 @@ function rotateSelected() {
   let shut = 0;
   const inWall = (it, x, y, r) => getRots(typeOf(it))[r].cells.some(([dx, dy]) => state.grid.cells[(y + dy) * state.grid.cols + x + dx] === 2);
   for (const it of items) {
+    // one at an angle turns about its middle
+    if (it.placed && tiltOf(it)) { turns.push([it, null]); continue; }
     const nr = (it.r + 1) % getRots(typeOf(it)).length;
     if (nr === it.r || (it.placed && !fitsDrawing(it, nr))) continue;
     // a turn near the edge slides the object back onto the drawing
@@ -5505,7 +5815,7 @@ function rotateSelected() {
   if (shut) toast(items.length > 1 ? `${shut > 1 ? shut + ' of them have' : 'One of them has'} no room to turn beside the wall` : 'There is no room to turn it here. Move it off the wall first');
   if (!turns.length) return;
   pushUndo();
-  turns.forEach(([it, to]) => putAt(it, to.x, to.y, to.r));
+  turns.forEach(([it, to]) => (to ? putAt(it, to.x, to.y, to.r) : putAtAngle(it, ...middleOf(it), angleOf(it) + 90)));
   refreshAll();
 }
 
@@ -5984,7 +6294,7 @@ function startOptimiseBase() {
     stopWorker();
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
     if (!res.results.length) { ui.results = null; renderResults(); return lookForCause(P, res, { stamp, effort, baseline, ids }); }
-    ui.results = { gaps: !!P.gaps && !tight, gapsDropped: tight, list: res.results.slice(0, 3), ids, stamp, temp, goal, baseline, secs, fails: res.fails, draftBaseline, walksUnmet: !P.keepWalksClear };
+    ui.results = { gaps: !!P.gaps && !tight, gapsDropped: tight, list: res.results.slice(0, 3), ids, stood: P.stood, stamp, temp, goal, baseline, secs, fails: res.fails, draftBaseline, walksUnmet: !P.keepWalksClear };
     lastFound = temp.length ? null : { stamp, list: res.results.slice(0, 3) };
     renderResults();
     if (!resultsStale()) previewResult(0);   // something may have changed while it was searching
@@ -6033,13 +6343,13 @@ function startOptimiseBase() {
 function startOptimise() {
   if (ui.worker) return;
   const issues = errorsOf(checkLayout()),
-    fixed = it => it && (it.pinned || typeOf(it).placement === 'wall');
+    fixed = it => it && (it.pinned || typeOf(it).placement === 'wall' || !!tiltOf(it));
   const blocked = issues.filter(i => i.ids.every(id => fixed(instById(id))));
   const stagedBuildings = state.instances.filter(i => !i.placed && typeOf(i).layer === 'building');
   if (blocked.length || stagedBuildings.length) {
     $('#persistent').textContent = stagedBuildings.length
       ? 'Some doors, windows or other building parts are put aside. Place them first, because the search won’t guess where they go.'
-      : 'Some pinned objects are in each other’s way. Move or unpin them first.';
+      : (blocked.some(i => i.ids.some(id => tiltOf(instById(id)))) ? 'Some pinned or angled objects are in the way, and searches leave those where they are. Move them first.' : 'Some pinned objects are in each other’s way. Move or unpin them first.');
     $('#persistent').classList.remove('hidden');
     openReview();
     return;
@@ -6067,8 +6377,8 @@ function searchStamp() {
     (state.rules || []).map(r => [r.a, r.b, r.kind, +r.dist]),
     +s.aisle || 0, !!s.diagonal, +s.walkwayLevel || 0, s.goal || 'auto', +s.moveWeight || 0, staged, leftOut(), ui.mayMove, s.gaps !== false, s.rows !== false,
     state.instances.map(i => {
-      const fixed = i.pinned || (typeById(i.typeId) || {}).placement === 'wall';
-      return [i.id, i.typeId, !!i.pinned, !staged && !!i.placed, fixed && i.placed ? [i.x, i.y, i.r] : 0];
+      const t = typeById(i.typeId), tilt = t && i.placed && i.m ? tiltOf(i) : 0, fixed = i.pinned || (t || {}).placement === 'wall' || tilt;
+      return [i.id, i.typeId, !!i.pinned, !staged && !!i.placed, fixed && i.placed ? [i.x, i.y, i.r, ...(tilt ? [i.m.x, i.m.y, tilt] : [])] : 0];
     })]);
 }
 // Options that move only a few things also depend on where everything stood: applying one puts the rest out of date
@@ -6150,7 +6460,7 @@ function renderResults() {
   if (shown.unmet) h += '<div class="d-banner">No layout keeps every exclusion zone off the walkways, so check these.</div>';
   if (R.list.length) h += `<div class="small muted" style="margin-top:10px">${R.list.length} option${R.list.length > 1 ? 's' : ''} found in ${R.secs}s · goal: ${GOALS[R.goal]}${R.few ? ` · moving at most ${thingsWord(R.few.limit)}` : ''}${noBase ? ' · set out a complete current layout to see a before/after comparison' : ''}</div>`;
   if (R.list.length && !stale) h += assumedNote(R);
-  if (R.fails.length) h += `<div class="small muted">Some tries ran out of room for ${esc(R.fails[0])}.${R.list.some(r => { const m = optionMap(r, R.ids); return state.instances.some(i => !m[i.id]); }) ? ' Some of these leave things out.' : ' The options here have everything in.'}</div>`;
+  if (R.fails.length) h += `<div class="small muted">Some tries ran out of room for ${esc(R.fails[0])}.${R.list.some(r => { const m = optionMap(r, R.ids, R.stood); return state.instances.some(i => !m[i.id]); }) ? ' Some of these leave things out.' : ' The options here have everything in.'}</div>`;
   const off = stale ? 'disabled' : '';
   shown.cards.forEach((c, i) => {
     h += `<div class="res ${stale ? 'stale' : ''} ${ui.preview && ui.preview.kind === 'opt' && ui.preview.idx === i ? 'on' : ''}"><div class="t"><span>Option ${i + 1}</span><span>${c.head}</span></div>
@@ -6166,7 +6476,7 @@ function renderResults() {
 
 function resultMap(i) {
   const r = ui.results.list[i], map = {};
-  ui.results.ids.forEach((id, k) => { if (r.PL[k]) map[id] = { x: r.X[k], y: r.Y[k], r: r.R[k] }; });
+  ui.results.ids.forEach((id, k) => { if (r.PL[k]) map[id] = foundAt(ui.results.stood, id, r.X[k], r.Y[k], r.R[k]); });
   return map;
 }
 const STALE_SAY = 'Something has changed since this search. Search again.';
@@ -6197,7 +6507,7 @@ function applyResultBase(i) {
   if (Object.keys(currentMap()).length && !state.snapshots.some(sn => sameAsNow(sn)))
     saved = saveSnapshot('Before optimise ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), true);
   const map = resultMap(i);
-  state.instances.forEach(it => { const p = map[it.id]; if (p) putAt(it, p.x, p.y, p.r).placed = true; });
+  state.instances.forEach(it => { const p = map[it.id]; if (p) { it.placed = true; putAt(it, p.x, p.y, p.r, p.m || null); } });
   // "Fit as many" units become real objects and the quantity becomes the count that fitted
   let added = 0;
   for (const tmp of ui.results.temp) {
@@ -6271,7 +6581,7 @@ function showNone(P, why, about) {
   const b = why.best;
   if (b) {
     const map = {};
-    P.ids.forEach((id, i) => { if (b.PL[i]) map[id] = { x: b.X[i], y: b.Y[i], r: b.R[i] }; });
+    P.ids.forEach((id, i) => { if (b.PL[i]) map[id] = foundAt(P.stood, id, b.X[i], b.Y[i], b.R[i]); });
     // only offer to look at it if it passes the same test as any other option, apart from what it leaves out
     const Q = { ...P, instances: P.instances.map((it, i) => b.PL[i] ? it : { ...it, placed: false, pinned: false }) };
     N.best = { n: b.n, total: b.total, left: b.left.map(i => P.ids[i]), map: resultValid(Q, b) ? map : null };
@@ -6397,7 +6707,7 @@ function applyPart() {
     saveSnapshot('Before optimise ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), true);
   for (const id of ids) {
     const it = instById(id);
-    if (map[id]) putAt(it, map[id].x, map[id].y, map[id].r).placed = true;
+    if (map[id]) { it.placed = true; putAt(it, map[id].x, map[id].y, map[id].r, map[id].m || null); }
     else it.placed = false;
   }
   exitPreview(true);
@@ -6447,7 +6757,7 @@ function FEW(core, spots) {
     const jobsOf = i => jobs.filter(j => j.steps.some(t => byType[t].includes(i)));
 
     /* ----- states ----- */
-    const nRot = i => P.types[P.instances[i].t].rots.length;
+    const nRot = i => P.types[P.instances[i].t].turns || P.types[P.instances[i].t].rots.length;
     function load(S, without) {
       ctx.X.set(S.X); ctx.Y.set(S.Y); ctx.R.set(S.R);
       ctx.clearOcc();
@@ -6733,10 +7043,10 @@ function searchFew({ goal, baseline, zoneW, ruleW, totalF }) {
     stopWorker();
     const list = res.results.filter(r => wrong || noWorse(r, goal, baseline)).filter(r => {
       const map = {};
-      ids.forEach((id, k) => { if (r.PL[k]) map[id] = { x: r.X[k], y: r.Y[k], r: r.R[k] }; });
+      ids.forEach((id, k) => { if (r.PL[k]) map[id] = foundAt(P.stood, id, r.X[k], r.Y[k], r.R[k]); });
       return errorsOf(checkLayout(map)).length <= wrong;
     });
-    ui.results = { gaps: !!P.gaps, list, ids, stamp, temp: [], goal, baseline, secs: ((performance.now() - t0) / 1000).toFixed(1), fails: [], draftBaseline: !!wrong,
+    ui.results = { gaps: !!P.gaps, list, ids, stood: P.stood, stamp, temp: [], goal, baseline, secs: ((performance.now() - t0) / 1000).toFixed(1), fails: [], draftBaseline: !!wrong,
       walksUnmet: false,
       // standing on a vehicle route is something the search moves away from, not something to fix
       few: { limit, from, wrongBefore: P.routeSquares ? wrong : res.wrongBefore } };
@@ -6854,7 +7164,7 @@ function addRowRules(P) {
   if (!rowsOn()) return;
   const k = gapsOn() ? walkK() : 0;
   for (const { of, stored } of rowFamilies()) {
-    for (const i of of) P.types[i] = { ...P.types[i], rots: P.types[i].rots.map(ro => ({ ...ro, front: facing(state.types[i], ro) })) };
+    for (const i of of) P.types[i] = { ...P.types[i], rots: P.types[i].rots.map(ro => (ro.ends ? ro : { ...ro, front: facing(state.types[i], ro) })) };
     const own = cleanClear(state.types[of[0]].clear), side = own ? Math.max(own.left || 0, own.right || 0) / state.grid.cellSize : 0;
     const space = stored ? 0 : Math.max(k, Math.ceil(side - 1e-9));
     P.rules = (P.rules || []).concat({ kind: 'row', of, gap: stored ? 0 : space + 1, space, w: ROW_PULL[resolveGoal() === 'space' ? 1 : 0] });
@@ -7031,7 +7341,7 @@ function tidyUp(P, res, { ids, goal, baseline, again, params }, show, fail) {
   if (tidyTogether()) return finish([], [now]);
   fewRun([now], 'Trying small changes to what you have…', list => finish(list.filter(clean)), fail);
 }
-const optionMap = (r, ids) => Object.fromEntries(ids.flatMap((id, k) => (r.PL[k] ? [[id, { x: r.X[k], y: r.Y[k], r: r.R[k] }]] : [])));
+const optionMap = (r, ids, stood) => Object.fromEntries(ids.flatMap((id, k) => (r.PL[k] ? [[id, foundAt(stood, id, r.X[k], r.Y[k], r.R[k])]] : [])));
 function cutOffCount(r, ids) { return (cutOff(optionMap(r, ids)) || []).length; }
 // options with everything reachable come first. With a goal they came from several searches, so then by that; otherwise in the search's own order
 // how far the goods spaces are from a door they could come through, in metres, all together
@@ -7798,7 +8108,7 @@ function addRule() {
 // saved by earlier versions have none, and are positions only.
 function currentMap() { const m = {}; state.instances.forEach(i => { if (i.placed) m[i.id] = { x: i.x, y: i.y, r: i.r, ...trueSaved(i) }; }); return m; }
 function snapMap(sn) { const m = {}; for (const it of state.instances) { const p = sn.pos[it.id]; if (p) m[it.id] = p; } return m; }
-const mapKey = m => Object.keys(m).sort().map(k => k + ':' + m[k].x + ',' + m[k].y + ',' + m[k].r).join('|');
+const mapKey = m => Object.keys(m).sort().map(k => k + ':' + m[k].x + ',' + m[k].y + ',' + m[k].r + (m[k].m ? `@${m[k].m.x},${m[k].m.y},${m[k].m.a || 0}` : '')).join('|');
 
 /* ---------- packing, to keep it small ---------- */
 // floor rows: a run of five or more of one square becomes ~, the square, how many (base 36) and a full stop
@@ -8999,9 +9309,11 @@ function wire() {
     const d = e.shiftKey ? 5 : 1, by = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
     if (by) { if (nudge(...by)) e.preventDefault(); return; }
     const k = e.key.toLowerCase();
-    if (k === 'escape') { if (ui.resize) resizeCancel(); else if (ui.drag) { ui.drag = null; cv.style.cursor = 'default'; render(); } else if (ui.bgTool) setBgTool(null); else if (ui.placing) stopPlacing(); else if (ui.preview) exitPreview(); else if (ui.selected || selection.size || ui.mode !== 'arrange') deselect(); else goUp(); }
+    if (k === 'escape') { if (ui.turning) turnCancel(); else if (ui.resize) resizeCancel(); else if (ui.drag) { ui.drag = null; cv.style.cursor = 'default'; render(); } else if (ui.bgTool) setBgTool(null); else if (ui.placing) stopPlacing(); else if (ui.preview) exitPreview(); else if (ui.selected || selection.size || ui.mode !== 'arrange') deselect(); else goUp(); }
     else if (k === 'r') {
-      if (ui.drag && ui.drag.moved) { const n = getRots(typeById(instById(ui.drag.id).typeId)).length; ui.drag.r = (ui.drag.r + 1) % n; Object.assign(ui.drag, dragTarget(ui.drag, ui.drag.x, ui.drag.y)); ui.drag.ok = dragFits(ui.drag, ui.drag.x, ui.drag.y); render(); }
+      if (ui.drag && ui.drag.moved && ui.drag.places) turnHeld();
+      else if (ui.placing && ui.placing.place) turnHeld();
+      else if (ui.drag && ui.drag.moved) { const n = getRots(typeById(instById(ui.drag.id).typeId)).length; ui.drag.r = (ui.drag.r + 1) % n; Object.assign(ui.drag, dragTarget(ui.drag, ui.drag.x, ui.drag.y)); ui.drag.ok = dragFits(ui.drag, ui.drag.x, ui.drag.y); render(); }
       else if (ui.placing) { const p = ui.placing, n = getRots(typeById(p.typeId)).length; p.r = (p.r + 1) % n; if (p.cell) { const gp = typeById(p.typeId).placement === 'wall' ? snapDraft(p.id, ghostFor(p.id, p.cell, p.r).x, ghostFor(p.id, p.cell, p.r).y, p.r) : ghostFor(p.id, p.cell, p.r); if (gp.r !== undefined) p.r = gp.r; Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r)); p.ok = fitsHere(p.id, p.x, p.y, p.r); } render(); }
       else if (ui.selected) rotateSelected();
     }
@@ -9099,7 +9411,7 @@ function endShape(end, items) {
   if (!end) return null;
   if (end.id) {
     const o = items.find(o => o.it.id === end.id);
-    return o && { kind: 'object', name: nameOf(o.it), o, boxes: trueShape(o.t, o.ro).whole && o.off === NOT_OFF ? o.ro.cells.map(([x, y]) => [o.x + x, o.y + y, o.x + x + 1, o.y + y + 1]) : bodyBoxes(o) };
+    return o && { kind: 'object', name: nameOf(o.it), o, polys: outlinesOf(o), boxes: trueShape(o.t, o.ro).whole && o.off === NOT_OFF ? o.ro.cells.map(([x, y]) => [o.x + x, o.y + y, o.x + x + 1, o.y + y + 1]) : bodyBoxes(o) };
   }
   if (end.wall !== undefined) {
     if (state.grid.cells[end.wall] !== 2) return null;
@@ -9130,10 +9442,10 @@ function shortest(A, B) {
 function measured(a, b, items = measureItems()) {
   const A = endShape(a, items), B = endShape(b, items);
   if (!A || !B) return null;
-  const way = shortest(A.boxes, B.boxes), cs = state.grid.cellSize;
+  const way = A.polys || B.polys ? shortestOutline(A.polys || A.boxes.map(polyOfBox), B.polys || B.boxes.map(polyOfBox)) : shortest(A.boxes, B.boxes), cs = state.grid.cellSize;
   const m = Math.floor(way.d * cs * 100 + 1e-6) / 100;   // never say more than there is
   const length = `${fmtSize(m)} m`;
-  const overlap = !m && A.boxes.some(p => B.boxes.some(q => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3]));
+  const overlap = !m && (way.over !== undefined ? way.over : A.boxes.some(p => B.boxes.some(q => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3])));
   const both = `${cap(A.name)} and ${B.name}`, solid = A.kind !== 'point' && B.kind !== 'point';
   const words = !m && solid ? `${both} ${overlap ? 'overlap' : 'are touching'}`
     : A.kind === 'point' && B.kind === 'point' ? `Between the two points: ${length}`
@@ -9241,7 +9553,7 @@ function brokenRules(posMap = null) {
   const kept = state.rules.filter(r => r.keep && r.kind === 'apart');
   if (!kept.length) return [];
   const cs = state.grid.cellSize, items = itemsFor(posMap, false), out = [];
-  const gap = (p, q) => shortest([bodyRound(p)], [bodyRound(q)]).d * cs;
+  const gap = (p, q) => apartBy(p, q).d * cs;
   const show = v => fmtSize(Math.floor(v * 100 + 1e-6) / 100);
   for (const r of kept) {
     const A = items.filter(o => o.it.typeId === r.a), B = items.filter(o => o.it.typeId === r.b);
@@ -9292,9 +9604,9 @@ function drawMeasure() {
 }
 // While one object is dragged: the clear gap to the next thing on each side, measured as the sheet measures it
 function dragGaps(d) {
-  const it = instById(d.id), t = typeOf(it), ro = getRots(t)[d.r];
+  const it = instById(d.id), t = typeOf(it), { ro, off, x, y } = dragShape(d);
   if (t.placement === 'wall') return [];
-  const { solid, shut } = gapMap(itemsFor(null, true)), me = { it, boxes: bodyBoxes({ t, ro, x: d.x, y: d.y, off: d.r === it.r ? offSquares(it, t) : NOT_OFF }) };
+  const { solid, shut } = gapMap(itemsFor(null, true)), me = { it, boxes: bodyBoxes({ t, ro, x, y, off }) };
   return gapsBeside(me, solid, shut).map(({ lines, ...q }) => ({ ...q, line: lines[Math.floor(lines.length / 2)] }));
 }
 function drawDragGaps() {
@@ -10456,7 +10768,7 @@ function cellsOf(it, kind = 'cells', posMap) {
   if (kind === 'access' && !typeOf(it).access.length) return [];
   const p = posMap ? posMap[it.id] : it;
   if (!p || (!posMap && !it.placed)) return [];
-  const ro = getRots(typeOf(it))[p.r] || getRots(typeOf(it))[0];
+  const ro = shapeOf(it, p);
   if (kind === 'danger') return (ro.danger.length ? core.clipReach(ro, p.x, p.y, wallStops(posMap)) : []).map(([x, y]) => [x + p.x, y + p.y]);
   return (ro[kind] || []).map(([x, y]) => [x + p.x, y + p.y]);
 }
@@ -10494,7 +10806,7 @@ function checkLayout(posMap = null, bySquares = false) {
     seen.set(key, issue); issues.push(issue);
   };
   const idx = (x, y) => y * cols + x, stops = wallStops(posMap), takes = new Map();
-  for (const i of placed) { const t = typeOf(i), p = posMap ? posMap[i.id] : i; takes.set(i.id, takenUp({ t, ro: getRots(t)[p.r] || getRots(t)[0], x: p.x, y: p.y, off: offSquares(i, t, p) }, stops, bySquares)); }
+  for (const i of placed) { const t = typeOf(i), p = posMap ? posMap[i.id] : i; takes.set(i.id, takenUp({ t, ro: shapeOf(i, p), x: p.x, y: p.y, off: offSquares(i, t, p) }, stops, bySquares)); }
   // What starts at a thing's body reaches into the thing's own squares. If something there is in its way and nothing worse is said about
   // those two, one of these is: [how bad, id, id, what to add]
   const late = [], meets = (a, b, k) => { const x = k % cols; return meetIn(a, b, x, (k - x) / cols); };
@@ -10645,7 +10957,7 @@ function trueApart(ev, map) {
     const st = ev.rules[k], A = items.filter(o => o.it.typeId === r.a), B = items.filter(o => o.it.typeId === r.b);
     if (r.kind !== 'apart' || !st || st.na) return;
     let worst = Infinity;
-    for (const i of A) for (const j of B) if (i !== j) worst = Math.min(worst, shortest([bodyRound(i)], [bodyRound(j)]).d);
+    for (const i of A) for (const j of B) if (i !== j) worst = Math.min(worst, apartBy(i, j).d);
     if (worst < Infinity) ev.rules[k] = { ok: worst * cs >= +r.dist - 1e-9, worst };
   });
   ev.rulesBroken = ev.rules.filter(s => s && !s.na && !s.ok).length;
@@ -10693,7 +11005,7 @@ function resultValid(P, r) {
 // asItIs: leave everything where it stands, for the search that moves only a few things
 function prepareSearch(P, asItIs) {
   const issues = errorsOf(checkLayout(null, true)),   // the search goes by whole squares
-    fixed = new Set(state.instances.filter(i => i.pinned || typeOf(i).placement === 'wall').map(i => i.id));
+    fixed = new Set(state.instances.filter(i => i.pinned || typeOf(i).placement === 'wall' || (i.placed && tiltOf(i))).map(i => i.id));
   for (const it of P.instances) {
     const id = P.ids[P.instances.indexOf(it)],
       real = instById(id);
@@ -10750,7 +11062,7 @@ function wallsOnSite(floors) {
 // How far something reaches across floors ('danger' its exclusion zone, 'room' its space to keep clear), cut off by every wall in
 // its way, in squares as fine as the finest floor has. `c` is the square of its own floor each one is in
 function zoneOnSite(f, i, posMap, { fine, wall }, kind = 'danger') {
-  const cs = f.s.grid.cellSize, n = Math.max(1, Math.min(10, Math.ceil(cs / fine - 0.01))), s = cs / n, t = typeOf(i), p = posMap ? posMap[i.id] : i, ro = getRots(t)[p.r] || getRots(t)[0];
+  const cs = f.s.grid.cellSize, p = posMap ? posMap[i.id] : i, ro = shapeOf(i, p), n = Math.max(ro.polys ? 4 : 1, Math.min(10, Math.ceil(cs / fine - 0.01))), s = cs / n;
   const split = l => l.flatMap(([a, b]) => Array.from({ length: n * n }, (_, k) => [a * n + k % n, b * n + Math.floor(k / n)]));
   const X = f.x + p.x * cs, Y = f.y + p.y * cs;
   return core.clipReach({ cells: split(ro.cells), danger: split(ro[kind]) }, 0, 0, (a, b) => wall(X + (a + 0.5) * s, Y + (b + 0.5) * s))
@@ -10771,7 +11083,7 @@ const roundRots = new WeakMap();   // for each turn of a kind of thing, the box 
 function roundRot(ro) {
   const had = roundRots.get(ro);
   if (had) return had;
-  let [x0, y0, x1, y1] = [0, 0, ro.w, ro.h];
+  let [x0, y0, x1, y1] = ro.polys ? endsOf(ro.cells) : [0, 0, ro.w, ro.h];
   for (const l of [ro.danger, ro.room]) for (const [x, y] of l) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x >= x1) x1 = x + 1; if (y >= y1) y1 = y + 1; }
   const out = [x0, y0, x1, y1];
   roundRots.set(ro, out);
@@ -10779,17 +11091,17 @@ function roundRot(ro) {
 }
 class Footprint {
   constructor(f, i, posMap, how, bySquares) {
-    const t = typeOf(i), p = posMap ? posMap[i.id] : i, ro = getRots(t)[p.r] || getRots(t)[0], cs = f.s.grid.cellSize, sh = trueShape(t, ro), off = bySquares ? NOT_OFF : offSquares(i, t, p);
+    const t = typeOf(i), p = posMap ? posMap[i.id] : i, ro = shapeOf(i, p), cs = f.s.grid.cellSize, sh = trueShape(t, ro), off = bySquares ? NOT_OFF : offSquares(i, t, p);
     const [a, b, c, d] = roundRot(ro), X = f.x + p.x * cs, Y = f.y + p.y * cs, [l, u] = [off[0] * cs, off[1] * cs];
     this.id = i.id; this.wall = t.placement === 'wall'; this.f = f; this.i = i; this.posMap = posMap; this.how = how;
     this.t = t; this.p = p; this.ro = ro; this.sh = sh; this.off = off; this.X = X; this.Y = Y; this.kept = {};
-    this.plain = bySquares || (sh.whole && !sh.reach && off === NOT_OFF);
+    this.plain = bySquares || (!ro.polys && sh.whole && !sh.reach && off === NOT_OFF);
     this.span = { x0: X + a * cs + Math.min(0, l), y0: Y + b * cs + Math.min(0, u), x1: X + c * cs + Math.max(0, l), y1: Y + d * cs + Math.max(0, u) };
   }
   once(k, fn) { return this.kept[k] || (this.kept[k] = withFloor(this.f.s, fn)); }
   // the box round its squares
-  get spot() { const cs = this.f.s.grid.cellSize; return { x0: this.X, y0: this.Y, x1: this.X + this.ro.w * cs, y1: this.Y + this.ro.h * cs }; }
-  get squares() { return this.plain || this.off !== NOT_OFF ? this : this.once('squares', () => new Footprint(this.f, this.i, this.posMap, this.how, true)); }
+  get spot() { const cs = this.f.s.grid.cellSize; if (this.ro.polys) { const [a, b, c, d] = this.ro.round; return { x0: this.X + a * cs, y0: this.Y + b * cs, x1: this.X + c * cs, y1: this.Y + d * cs }; } return { x0: this.X, y0: this.Y, x1: this.X + this.ro.w * cs, y1: this.Y + this.ro.h * cs }; }
+  get squares() { return this.plain || this.ro.polys || this.off !== NOT_OFF ? this : this.once('squares', () => new Footprint(this.f, this.i, this.posMap, this.how, true)); }
   get name() { return withFloor(this.f.s, () => nameOf(this.i)); }
   // its body, a piece for each square it is on
   get body() {
@@ -10803,6 +11115,8 @@ class Footprint {
     if (!this.ro[kind].length) return [];
     return this.once(kind, () => {
       const l = this.squares === this ? zoneOnSite(this.f, this.i, this.posMap, this.how, kind) : this.squares.zone(kind);
+      // at an angle: the fine squares whose middle is in its outline
+      if (this.ro.polys && !this.plain) { const cs = this.f.s.grid.cellSize; return l.filter(b => !fromPolys(this.ro.polys[kind], ((b.x0 + b.x1) / 2 - this.X) / cs, ((b.y0 + b.y1) / 2 - this.Y) / cs)); }
       return this.plain || !l.length ? l : drawnUp(l, this.sh, this.ro, this.off, this.X, this.Y, this.f.s.grid.cellSize, kind);
     });
   }
@@ -11215,6 +11529,7 @@ function dragFits(d, x, y) {
   finally { its.forEach((i, k) => putBack(i, was[k])); }
 }
 function commitDraftDrag(d) {
+  if (d.places) return commitPlaces(d);
   const it = instById(d.id),
     ids = selection.has(d.id) ? [...selection] : [d.id],
     to = dragTarget(d, d.x, d.y),
@@ -11566,7 +11881,8 @@ function wireDrafts() {
   window.addEventListener('keydown', e => { if (!e.key.startsWith('Arrow') && e.key !== 'Shift') nudgeRun = null; }, true);
   const setting = (id, set) => ($(id).onchange = e => { set(e.target); autosave(); });
   setting('#strict', t => (state.settings.strictDrops = t.checked));
-  setting('#snap', t => (state.settings.snap = t.checked));
+  setting('#snap', t => setSnap(t.checked));
+  wireFree();
   setting('#includeStaged', t => (state.settings.includeStaged = t.checked));
   setting('#moveWeight', t => (state.settings.moveWeight = +t.value));
   $('#simple').onclick = openQuickAdd;
@@ -11783,7 +12099,8 @@ function pulledSize(it, w, h) {
 }
 // Make this one (or all of its kind) across × down squares, as seen on the floor, with its corner at x, y.
 // real: the exact metres { w, d } of the thing itself, when someone typed them
-function setItemSize(it, across, down, x, y, { all = false, real = null } = {}) {
+function setItemSize(it, across, down, x, y, how = {}) { keepAngles(it.typeId, () => sizeItem(it, across, down, x, y, how)); }
+function sizeItem(it, across, down, x, y, { all = false, real = null }) {
   let t = typeOf(it);
   const [w, h] = turned(it) ? [down, across] : [across, down], shape = stretched(t, w, h), size = real || pulledSize(it, w, h);
   if (!all && state.instances.filter(i => i.typeId === t.id).length > 1) {
@@ -11803,7 +12120,7 @@ function setItemSize(it, across, down, x, y, { all = false, real = null } = {}) 
 }
 
 /* ---------- pulling ---------- */
-const pulling = () => !!ui.resize || !!(ui.drag && ui.drag.moved);
+const pulling = () => !!ui.resize || !!ui.turning || !!(ui.drag && ui.drag.moved);
 function handleItem() {
   const it = instById(ui.selected);
   return ui.mode === 'arrange' && !ui.preview && !ui.placing && !ui.picking && !ui.bgTool && selection.size <= 1 && canResize(it) ? it : null;
@@ -11811,16 +12128,19 @@ function handleItem() {
 // The handles sit just outside, so that even a small thing can still be taken hold of and moved. A thing only a few
 // pixels across gets none (they come back on zooming in; its size can be typed), and none is drawn over another thing
 function handlesOf(it) {
-  const px = ui.px, [a, b, c, d] = roundOfItem(it), out = 6, x0 = a * px - out, y0 = b * px - out, x1 = c * px + out, y1 = d * px + out, list = [];
+  const px = ui.px, tilt = tiltOf(it), [a, b, c, d] = tilt ? squareBox(it) : roundOfItem(it), mid = [(a + c) / 2 * px, (b + d) / 2 * px], out = 6, x0 = a * px - out, y0 = b * px - out, x1 = c * px + out, y1 = d * px + out, list = [];
   const inWall = typeOf(it).placement === 'wall', along = turned(it) ? 'y' : 'x';
   if (Math.max(c - a, d - b) * px < 24) return list;
   for (const [hx, hy] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [1, 0], [0, 1], [-1, 0]]) {
     if (inWall && (along === 'x' ? hy : hx)) continue;   // as deep as its wall
     if (!inWall && !hx && x1 - x0 < 48 || !inWall && !hy && y1 - y0 < 48) continue;   // no room beside the corners
     const h = { hx, hy, x: hx < 0 ? x0 : hx ? x1 : (x0 + x1) / 2, y: hy < 0 ? y0 : hy ? y1 : (y0 + y1) / 2 };
+    if (tilt) { const to = turnPoint([h.x, h.y], mid, tilt); h.x = to[0]; h.y = to[1]; }
     const under = bodyAt({ x: h.x / px, y: h.y / px });
     if (!under || under === it.id) list.push(h);
   }
+  const turn = turnHandle(it);
+  if (turn) list.push(turn);
   return list;
 }
 function handleAt(e) {
@@ -11830,27 +12150,31 @@ function handleAt(e) {
   const x = f.x * ui.px, y = f.y * ui.px, reach = e.pointerType === 'touch' ? 16 : 8;
   let best = null;
   for (const h of handlesOf(it)) { const d = Math.max(Math.abs(h.x - x), Math.abs(h.y - y)); if (d <= reach && (!best || d < best.d)) best = { ...h, d }; }
-  return best && { it, hx: best.hx, hy: best.hy };
+  return best && { it, turn: best.turn, hx: best.hx, hy: best.hy, tilt: tiltOf(it) };
 }
-const handleCursor = h => h.hx && h.hy ? (h.hx === h.hy ? 'nwse-resize' : 'nesw-resize') : h.hx ? 'ew-resize' : 'ns-resize';
+// the arrow nearest to the way it pulls
+const handleCursor = h => h.turn ? 'grab' : ['ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize'][((Math.round((Math.atan2(h.hy, h.hx) * 180 / Math.PI + (h.tilt || 0)) / 45) % 4) + 4) % 4];
 function resizeStart(e) {
   const h = handleAt(e);
   if (!h) return false;
-  const ro = getRots(typeOf(h.it))[h.it.r], f = cellAtF(e), box = { x: h.it.x, y: h.it.y, w: ro.w, h: ro.h };
-  ui.resize = { id: h.it.id, hx: h.hx, hy: h.hy, sx: f.x, sy: f.y, from: box, box };
+  if (h.turn) { turnStart(e, h.it); return true; }
+  const ro = getRots(typeOf(h.it))[h.it.r], f = cellAtF(e), off = h.tilt ? offSquares(h.it, typeOf(h.it)) : NOT_OFF, box = { x: h.it.x + off[0], y: h.it.y + off[1], w: ro.w, h: ro.h };
+  ui.resize = { id: h.it.id, hx: h.hx, hy: h.hy, sx: f.x, sy: f.y, from: box, box, tilt: h.tilt, mid: middleOf(h.it).map(v => v / state.grid.cellSize) };
   ui.hoverId = null; cv.style.cursor = handleCursor(h); render();
   return true;
 }
 function resizeMove(e) {
-  const z = ui.resize, f = cellAtF(e), b = z.from, G = state.grid;
+  const z = ui.resize, at = cellAtF(e), b = z.from, G = state.grid, tilted = !!z.tilt;
+  const [mx, my] = tilted ? turnPoint([at.x - z.sx, at.y - z.sy], [0, 0], -z.tilt) : [at.x - z.sx, at.y - z.sy];   // how far it is pulled, along its own sides
   // one side moves with the pointer, the other stays: at least one square, and never off the drawing
   const side = (dir, at, len, by, max) => {
     if (!dir) return [at, len];
+    if (tilted) { const n = Math.max(1, Math.round(len + by * dir)); return [dir > 0 ? at : at + len - n, n]; }
     if (dir > 0) return [at, between(Math.round(len + by), 1, Math.max(1, max - at))];
     const to = between(Math.round(at + by), Math.min(0, at), at + len - 1);
     return [to, at + len - to];
   };
-  const [x, w] = side(z.hx, b.x, b.w, f.x - z.sx, G.cols), [y, h] = side(z.hy, b.y, b.h, f.y - z.sy, G.rows);
+  const [x, w] = side(z.hx, b.x, b.w, mx, G.cols), [y, h] = side(z.hy, b.y, b.h, my, G.rows);
   if (x === z.box.x && y === z.box.y && w === z.box.w && h === z.box.h) return;
   z.box = { x, y, w, h };
   render();
@@ -11860,7 +12184,13 @@ function resizeEnd() {
   ui.resize = null; cv.style.cursor = 'default';
   if (!it || (a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h)) return render();
   pushUndo();
-  setItemSize(it, b.w, b.h, b.x, b.y);
+  if (z.tilt) {
+    // the side or corner across from the one pulled stays where it is
+    const cs = state.grid.cellSize, deg = angleOf(it), [x0, y0, x1, y1] = squareBox(it);
+    setItemSize(it, b.w, b.h, it.x, it.y);
+    const n = squareBox(it), w = n[2] - n[0], h = n[3] - n[1], along = (dir, lo, hi, len) => (dir > 0 ? lo + len / 2 : dir < 0 ? hi - len / 2 : (lo + hi) / 2);
+    putAtAngle(it, ...turnPoint([along(z.hx, x0, x1, w), along(z.hy, y0, y1, h)], z.mid, z.tilt).map(v => v * cs), deg);
+  } else setItemSize(it, b.w, b.h, b.x, b.y);
   if (state.settings.strictDrops && !fitsHere(it.id, it.x, it.y, it.r)) {
     undo(); redoStack.pop();
     return toast('That size doesn’t fit there, and View is set to only allow drops that fit');
@@ -11875,20 +12205,25 @@ function drawPulled() {
   if (t) {
     const [w, h] = turned(it) ? [b.h, b.w] : [b.w, b.h];
     const like = { ...t, ...stretched(t, w, h), size: pulledSize(it, w, h), id: t.id + '~', rev: [t.rev || 0, w, h].join('x') }, rots = getRots(like), ro = rots[it.r % rots.length];
+    g.save();
+    if (z.tilt) { const [mx, my] = z.mid.map(v => v * PX); g.translate(mx, my); g.rotate(z.tilt * Math.PI / 180); g.translate(-mx, -my); }
     drawRoom(like, ro, b.x, b.y);
-    if (ro.danger.length) drawDanger(like, ro, b.x, b.y);
+    if (ro.danger.length) drawDanger(like, ro, b.x, b.y, NOT_OFF, z.tilt ? () => false : wallStops());
     drawZone(like, ro, b.x, b.y, '#2e5eaa');
     drawShape(like, ro, b.x, b.y, { ...drawnName(it, true), alpha: 0.85, lw: 2 });
+    g.restore();
   }
 }
 // the handles, or the size in metres while one is pulled
 function drawHandles() {
   const z = ui.resize, it = z && instById(z.id);
   g.save(); g.setLineDash([]);
-  if (it) { const flip = turned(it), s = flip ? pulledSize(it, z.box.h, z.box.w) : pulledSize(it, z.box.w, z.box.h); sizeLabel(flip ? sizeText(s.d, s.w) : sizeText(s.w, s.d), z.box.x * ui.px, z.box.y * ui.px - 25, true); }
+  if (ui.turning) { const [a, b, c] = roundAt(instById(ui.turning.id), ui.turning.place); sizeLabel(angleWords(ui.turning.deg), (a + c) / 2 * ui.px - 20, b * ui.px - 25, true); }
+  else if (it) { const flip = turned(it), s = flip ? pulledSize(it, z.box.h, z.box.w) : pulledSize(it, z.box.w, z.box.h); sizeLabel(flip ? sizeText(s.d, s.w) : sizeText(s.w, s.d), z.box.x * ui.px, z.box.y * ui.px - 25, true); }
   else if (!pulling()) {
     const it = handleItem();
     if (it) for (const h of handlesOf(it)) {
+      if (h.turn) { drawTurnHandle(h); continue; }
       g.beginPath(); g.roundRect(h.x - 4.5, h.y - 4.5, 9, 9, 2.5);
       g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#2e5eaa'; g.stroke();
     }
@@ -11907,6 +12242,7 @@ function openSize(id = ui.selected) {
   $('#szA').value = num(turned(it) ? s.d : s.w); $('#szB').value = num(turned(it) ? s.w : s.d);
   const deep = turned(it) ? 'A' : 'B';
   for (const k of ['A', 'B']) $$('.sz' + k).forEach(e => e.classList.toggle('hidden', inWall && k === deep));
+  $('#szAngle').value = num(angleOf(it)); $$('.szAngle').forEach(e => e.classList.toggle('hidden', !canTurn(it)));
   $('#szAll').checked = false; $('#szAllRow').classList.toggle('hidden', many < 2); $('#szAllWords').textContent = `Change all ${many} of them`;
   sizeNote();
   openModal('#sizeModal');
@@ -11929,13 +12265,207 @@ function saveSize() {
   if (z.w > state.grid.cols || z.h > state.grid.rows) return toast('That is bigger than the drawing');
   pushUndo();
   setItemSize(z.it, z.w, z.h, z.it.x, z.it.y, { all: $('#szAll').checked, real: turned(z.it) ? { w: z.b, d: z.a } : { w: z.a, d: z.b } });
+  const deg = +$('#szAngle').value;
+  if (canTurn(z.it) && $('#szAngle').value !== '' && Number.isFinite(deg) && Math.abs(deg - angleOf(z.it)) > 0.005) putAtAngle(z.it, ...middleOf(z.it), deg);
   closeModals(); refreshAll();
 }
 $('#szSave').onclick = saveSize;
-['szA', 'szB'].forEach(k => {
+['szA', 'szB', 'szAngle'].forEach(k => {
   $('#' + k).addEventListener('input', sizeNote);
   $('#' + k).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveSize(); } });
 });
+/* ===================== EXACT PLACES AND ANGLES =====================
+   Dragging snaps to the grid. With Alt held, or Snap turned off below the floor, a thing goes exactly where it is let go. The round
+   handle beside a thing turns it: every 15 degrees and in line with what is near, or any angle with Alt or Snap off.
+   Things on the grid and square to it are dragged as they always were (snapDraft in 21-drafts.js). Here are the others.
+   A `place` is { x, y, r, m }, as putAt takes it */
+const TURN_STEP = 15, TURN_NEAR = 4, TURN_OUT = 26;
+const freely = alt => !!alt || state.settings.snap === false;
+const placeAtAngle = (it, x, y, deg) => { const c = putAtAngle({ ...it, m: undefined }, x, y, deg); return { x: c.x, y: c.y, r: c.r, ...(c.m ? { m: c.m } : {}) }; };
+const putPlace = (it, p) => { it.placed = true; putAt(it, p.x, p.y, p.r, p.m || null); };   // on the floor first: put aside, it has no true place
+// Would these be all right there? [[thing, place]]
+function placesFit(list) {
+  const was = list.map(([i]) => whereIs(i)), ids = new Set(list.map(([i]) => i.id));
+  list.forEach(([i, p]) => putPlace(i, p));
+  try { return !errorsOf(checkLayout()).some(e => e.ids.some(id => ids.has(id))); } finally { list.forEach(([i], k) => putBack(i, was[k])); }
+}
+// the box round a thing at a place, in squares
+const roundAt = (it, p) => { const t = typeOf(it); return bodyRound({ t, ro: shapeOf(it, p), x: p.x, y: p.y, off: offSquares(it, t, p) }); };
+
+/* ---------- dragging ---------- */
+/* A drag of things on the floor, when it is not squares to squares. Sets d.places, where each would go, and says so. `f` is where the
+   pointer is, in squares */
+function freeDrag(d, f, alt) {
+  d.f = f; d.alt = alt;
+  const it = instById(d.id), t = it && typeOf(it), exact = freely(alt), had = !!d.places;
+  d.places = null;
+  if (!it || t.placement === 'wall') return false;
+  const off = offSquares(it, t), tilt = tiltOf(it);
+  if (!exact && off === NOT_OFF && !tilt) { if (had) d.fresh = false; return false; }
+  const its = dragged(d), cs = state.grid.cellSize, held = [f.x - d.offX - it.x, f.y - d.offY - it.y], by = held.slice();
+  if (!exact) {
+    // onto the grid with the corner it would have unturned, or in line with something at the same angle
+    for (const k of [0, 1]) { const at = [it.x, it.y][k] + off[k]; by[k] = Math.round(at + held[k]) - at; }
+    const line = tilt && inLine(it, its, held, d.r);
+    if (line) by.splice(0, 2, ...line);
+  }
+  // together, no further than the edge of the drawing. What is already past it may come back
+  const { cols, rows } = state.grid, round = its.map(roundOfItem);
+  for (const [k, far] of [[0, cols], [1, rows]]) by[k] = between(by[k], Math.min(0, Math.max(...round.map(b => -b[k]))), Math.max(0, Math.min(...round.map(b => far - b[k + 2]))));
+  d.held = held; d.by = by;
+  d.places = its.map(i => { const [x, y] = middleOf(i); return [i, placeAtAngle(i, x + by[0] * cs, y + by[1] * cs, angleOf(i) + (i === it ? (d.r - i.r) * 90 : 0))]; });
+  const p = d.places[0][1], key = JSON.stringify(d.places.map(q => q[1]));
+  d.x = p.x; d.y = p.y; d.fresh = false;
+  if (key !== d.key) { d.key = key; d.ok = placesFit(d.places); }
+  return true;
+}
+// How far to move a thing at an angle so that a side of it lines up with a side of something near at the same angle, or null
+function inLine(it, its, held, r) {
+  const deg = ((angleOf(it) + (r - it.r) * 90) % 90 + 90) % 90, near = Math.min(1, 8 / ui.px), o = [0, 0];
+  const flat = (i, more = 0) => { const b = squareBox(i), m = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], c = turnPoint(m, o, -deg), across = (Math.round((tiltOf(i) - deg) / 90) + more) % 2 !== 0, [w, h] = across ? [b[3] - b[1], b[2] - b[0]] : [b[2] - b[0], b[3] - b[1]];
+    return [c[0] - w / 2, c[1] - h / 2, c[0] + w / 2, c[1] + h / 2]; };
+  const a = flat(it, r - it.r), v = turnPoint(held, o, -deg), best = [null, null];
+  for (const i of state.instances) {
+    if (!i.placed || its.includes(i) || Math.abs((((angleOf(i) - deg) % 90) + 135) % 90 - 45) > 0.06) continue;
+    const b = flat(i);
+    if (Math.hypot(Math.max(0, b[0] - a[2] - v[0], a[0] + v[0] - b[2]), Math.max(0, b[1] - a[3] - v[1], a[1] + v[1] - b[3])) > 4 / state.grid.cellSize) continue;   // within 4 m
+    for (const k of [0, 1]) for (const p of [a[k], a[k + 2]]) for (const q of [b[k], b[k + 2]]) { const by = q - p; if (Math.abs(by - v[k]) <= near && (best[k] === null || Math.abs(by - v[k]) < Math.abs(best[k] - v[k]))) best[k] = by; }
+  }
+  return best[0] === null && best[1] === null ? null : turnPoint([best[0] ?? v[0], best[1] ?? v[1]], o, deg);
+}
+// R while something is held
+function turnHeld() {
+  const d = ui.drag || ui.placing, t = typeOf(instById(d.id));
+  d.r = (d.r + 1) % getRots(t).length;
+  if (ui.drag) freeDrag(d, d.f, d.alt); else freePlacing(d, d.f, true);
+  render();
+}
+// how the thing under the pointer would be, for what is drawn about a drag: { ro, off, x, y }
+function dragShape(d) {
+  const it = instById(d.id), p = d.places && d.places[0][1];
+  if (p) return { ro: shapeOf(it, p), off: offSquares(it, typeOf(it), p), x: p.x, y: p.y };
+  const { ro, off } = turnedShape(it, d.r);
+  return { ro, off, x: d.x, y: d.y };
+}
+function commitPlaces(d) {
+  if (Math.hypot(...d.by) < 1e-6 && d.r === instById(d.id).r) return render();
+  if (state.settings.strictDrops && !d.ok) { render(); return toast('That doesn’t fit there, and View is set to only allow drops that fit'); }
+  pushUndo();
+  d.places.forEach(([i, p]) => putPlace(i, p));
+  ui.lastMoved = Date.now();
+  refreshAll();
+}
+// putting down something new, held by its middle. False when it goes by squares as ever
+function freePlacing(p, f, alt) {
+  p.f = f;
+  if (!freely(alt) || typeById(p.typeId).placement === 'wall') { if (p.place) { p.place = null; p.hasPos = false; } return false; }
+  const it = { ...instById(p.id), placed: true }, cs = state.grid.cellSize, { cols, rows } = state.grid;
+  let at = placeAtAngle(it, f.x * cs, f.y * cs, p.r * 90);
+  const [a, b, c, d] = roundAt(it, at), dx = between(0, -a, Math.max(-a, cols - c)), dy = between(0, -b, Math.max(-b, rows - d));
+  if (dx || dy) at = placeAtAngle(it, (f.x + dx) * cs, (f.y + dy) * cs, p.r * 90);
+  Object.assign(p, { place: at, x: at.x, y: at.y, hasPos: true, cell: { x: Math.floor(f.x), y: Math.floor(f.y) }, ok: placesFit([[instById(p.id), at]]) });
+  return true;
+}
+
+function dropExact(p) {
+  if (!p.ok && state.settings.strictDrops) return toast('It doesn’t fit there, and View is set to only allow drops that fit');
+  if (carried && carried.id === p.id) { pushUndoEntry(carried.entry); carried = null; } else pushUndo();
+  const it = instById(p.id);
+  putPlace(it, p.place);
+  ui.selected = it.id; selection = new Set([it.id]); ui.placing = null; cv.style.cursor = 'default'; lastPlaced = it.typeId;
+  refreshAll();
+}
+
+/* ---------- the turn handle ---------- */
+const canTurn = it => !!it && it.placed && typeOf(it).rotate !== false && typeOf(it).placement !== 'wall';
+// Beside the thing, out from the middle of a side: the first of right, left, top and bottom that is in view with nothing under it
+function turnHandle(it) {
+  if (!canTurn(it)) return null;
+  const px = ui.px, [a, b, c, d] = squareBox(it), mid = [(a + c) / 2 * px, (b + d) / 2 * px], w = (c - a) / 2 * px + TURN_OUT, h = (d - b) / 2 * px + TURN_OUT, tilt = tiltOf(it);
+  const v = $('#canvasWrap').getBoundingClientRect(), g0 = cv.getBoundingClientRect(), all = [[w, 0], [-w, 0], [0, -h], [0, h]].map(q => turnPoint([mid[0] + q[0], mid[1] + q[1]], mid, tilt));
+  const seen = ([x, y]) => x > 8 && y > 8 && x < cv.clientWidth - 8 && y < cv.clientHeight - 8 && x + g0.left > v.left + 8 && x + g0.left < v.right - 8 && y + g0.top > v.top + 8 && y + g0.top < v.bottom - 8;
+  const spot = all.find(q => seen(q) && !bodyAt({ x: q[0] / px, y: q[1] / px })) || all.find(seen);
+  return spot ? { turn: true, x: spot[0], y: spot[1] } : null;
+}
+function turnStart(e, it) {
+  const f = cellAtF(e), at = middleOf(it).map(v => v / state.grid.cellSize), deg = angleOf(it);
+  ui.turning = { id: it.id, at, from: deg, deg, grip: Math.atan2(f.y - at[1], f.x - at[0]) * 180 / Math.PI, place: { x: it.x, y: it.y, r: it.r, ...(it.m ? { m: it.m } : {}) }, ok: true };
+  ui.hoverId = null; cv.style.cursor = 'grabbing'; render();
+}
+function turnMove(e) {
+  const z = ui.turning, it = instById(z.id), f = cellAtF(e), cs = state.grid.cellSize;
+  let deg = z.from + Math.atan2(f.y - z.at[1], f.x - z.at[0]) * 180 / Math.PI - z.grip;
+  if (freely(e.altKey)) deg = Math.round(deg * 2) / 2;
+  else {
+    // the same way as something within 5 m of it, or else every 15 degrees
+    const off = a => ((a - deg) % 90 + 135) % 90 - 45, like = state.instances.filter(i => i.placed && i !== it && tiltOf(i) && Math.hypot(...middleOf(i).map((v, k) => v - z.at[k] * cs)) < 5 + Math.max(...roundOfItem(i).slice(2).map((v, k) => v - roundOfItem(i)[k])) * cs)
+      .map(i => off(angleOf(i))).sort((a, b) => Math.abs(a) - Math.abs(b))[0];
+    const step = Math.round(deg / TURN_STEP) * TURN_STEP - deg;
+    deg += like !== undefined && Math.abs(like) <= TURN_NEAR ? like : step;
+  }
+  deg = cleanTilt(((deg % 360) + 360) % 360);
+  if (deg === z.deg) return;
+  z.deg = deg;
+  z.place = placeAtAngle(it, z.at[0] * cs, z.at[1] * cs, deg);
+  z.ok = placesFit([[it, z.place]]);
+  render();
+}
+function turnEnd() {
+  const z = ui.turning, it = instById(z.id);
+  ui.turning = null; cv.style.cursor = 'default';
+  if (!it || z.deg === z.from) return render();
+  if (state.settings.strictDrops && !z.ok) { render(); return toast('It doesn’t fit there at that angle, and View is set to only allow drops that fit'); }
+  pushUndo();
+  putPlace(it, z.place);
+  ui.lastMoved = Date.now();
+  refreshAll();
+}
+function turnCancel() { ui.turning = null; cv.style.cursor = 'default'; render(); }
+const angleWords = deg => `${Math.round(deg * 100) / 100}°`;
+
+/* ---------- drawn over the floor ---------- */
+function drawPlaces(gh) {
+  const alpha = { label: false, alpha: 0.2, stroke: gh.ok ? '#15803d' : '#dc2626', lw: 2, dash: [5, 3] }, list = gh.places || [[{ ...instById(gh.id), placed: true }, gh.place]], lag = gh.places ? [gh.held[0] - gh.by[0], gh.held[1] - gh.by[1]] : [0, 0];
+  const all = list.map(([i, p]) => { const t = typeOf(i); return { i, t, ro: shapeOf(i, p), off: offSquares(i, t, p), x: p.x, y: p.y }; });
+  for (const { t, ro, off, x, y } of all) {
+    drawRoom(t, ro, x, y, off);
+    if (ro.danger.length) drawDanger(t, ro, x, y, off);
+    drawZone(t, ro, x, y, gh.ok ? '#16a34a' : '#dc2626', off);
+    drawShape(t, ro, x + off[0], y + off[1], alpha);
+  }
+  for (const { i, t, ro, off, x, y } of all) drawShape(t, ro, x + off[0] + lag[0], y + off[1] + lag[1], { ...drawnName(i, true), alpha: 0.85, lw: 2 });
+}
+function drawTurnHandle(h) {
+  g.beginPath(); g.arc(h.x, h.y, 9, 0, Math.PI * 2);
+  g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#2e5eaa'; g.stroke();
+  g.beginPath(); g.arc(h.x, h.y, 4.2, -0.3, Math.PI * 1.45); g.lineWidth = 1.8; g.stroke();
+  const a = -0.3, x = h.x + 4.2 * Math.cos(a), y = h.y + 4.2 * Math.sin(a);
+  g.beginPath(); g.moveTo(x - 2.6, y + 0.4); g.lineTo(x + 2.8, y + 0.4); g.lineTo(x + 0.3, y - 3.4); g.closePath(); g.fillStyle = '#2e5eaa'; g.fill();
+}
+function drawTurning() {
+  const z = ui.turning;
+  if (z) drawPlaces({ id: z.id, place: z.place, ok: z.ok });
+}
+
+/* ---------- the switch and the key ---------- */
+function setSnap(on) { state.settings.snap = !!on; syncSnap(); autosave(); }
+function syncSnap() {
+  const on = state.settings.snap !== false, b = $('#btnSnapTo');
+  $('#snap').checked = on;
+  b.setAttribute('aria-pressed', on);
+  b.title = on ? 'Snap is on: things line up with the grid and each other. Hold Alt while dragging to put one exactly where you like' : 'Snap is off: things go exactly where you let go';
+}
+function wireFree() {
+  $('#btnSnapTo').onclick = () => { setSnap(state.settings.snap === false); toast(state.settings.snap === false ? 'Snap is off: things go exactly where you let go' : 'Snap is on'); };
+  // Alt takes effect at once, without waiting for the mouse to move, and does not open the browser's own menu
+  let last = null;
+  window.addEventListener('pointermove', e => { if (e.isTrusted) last = e; }, true);
+  for (const kind of ['keydown', 'keyup']) window.addEventListener(kind, e => {
+    if (e.key !== 'Alt' || !(ui.drag || ui.turning || ui.placing)) return;
+    e.preventDefault();
+    if (!e.repeat && last) last.target.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: last.clientX, clientY: last.clientY, pointerId: last.pointerId, pointerType: last.pointerType, altKey: kind === 'keydown' }));
+  });
+}
 /* ---------- projects: each one is kept on its own in this browser ---------- */
 // INDEX_KEY: a short list of the projects, made again from the entries whenever the two disagree.
 // PROJECT_PREFIX + id: one project each, {rev, changed, data}. rev changes with every save.
@@ -12012,6 +12542,7 @@ function storeProject(id, data) {
     return e;
   };
   let status = 'fail', rev = null;
+  keepOlder(id, before, data);
   // never over one from a newer version
   if (!before?.newer) try { rev = put(data).rev; status = 'ok'; held.delete(id); }
   catch (err) {
@@ -12243,7 +12774,7 @@ function renderProjects() {
     row.innerHTML = `<div class="pname"><b>${esc(name)}</b>${mine ? '<span class="badge">Open now</span>' : ''}</div><div class="small muted">${when}</div>` +
       (p.newer && !mine ? `<div class="small amber">${NEWER_SAYS}</div>` : '') +
       (p.notSaved ? `<div class="small amber">${p.notSaved}</div>` : '') +
-      `<div class="row acts">${mine || shut ? '' : b('open', 'open', 'Open', 'primary')}${shut ? '' : b('copy', 'copy', 'Copy')}${p.id === OLD_ID ? '' : b('delete', 'trash', 'Delete', 'danger')}</div>`;
+      `<div class="row acts">${mine || shut ? '' : b('open', 'open', 'Open', 'primary')}${shut ? '' : b('copy', 'copy', 'Copy')}${shut || readKey(OLDER_PREFIX + p.id) === null ? '' : b('older', 'copy', 'Copy from before angles')}${p.id === OLD_ID ? '' : b('delete', 'trash', 'Delete', 'danger')}</div>`;
     el.appendChild(row);
   }
   if (had) (el.querySelector(`[data-a="${had[0]}"][data-id="${had[1]}"]`) || $('#projModal .modal')).focus();
@@ -12269,7 +12800,7 @@ async function deleteProject(id) {
   if (name === undefined) return renderProjects();
   if (!await ask(`“${name}” will be removed from this browser. This cannot be undone.`, { title: `Delete “${name}”?`, okText: 'Delete', danger: true })) return;
   if (mine) { clearTimeout(saveTimer); savePending = false; }
-  try { localStorage.removeItem(keyOf(id)); } catch (e) {}
+  try { localStorage.removeItem(keyOf(id)); localStorage.removeItem(OLDER_PREFIX + id); } catch (e) {}
   held.delete(id);
   indexLine(id);
   if (mine) showAnother(id);
@@ -12330,6 +12861,7 @@ function wireProjects() {
     const { a, id } = b.dataset;
     if (a === 'open') { closeModals(); await openProject(id); }
     else if (a === 'copy') copyProject(id);
+    else if (a === 'older') copyOlder(id);
     else await deleteProject(id);
   };
   $('#tabUse').onclick = useOtherVersion;
@@ -12380,6 +12912,8 @@ function serializeProject() {
     storeys: p.storeys.map(f => { const floor = withFloor(f.s, () => serialize()); delete floor.savedAt; return { id: f.id, name: f.name, ox: f.ox, oy: f.oy, floor }; }) }));
   if (places.length) o.places = places;
   if (site.at && areas.has(site.at.area)) o.openPlace = { ...site.at };
+  const needs = needsOf(o);
+  if (needs) o.needs = needs;
   return o;
 }
 // one that can't be read is left out and does not stop the rest from opening
@@ -12540,7 +13074,7 @@ function passJoiners(from, to) {
     b.instances = b.instances.filter(i => i.typeId !== t.id).concat(a.instances.filter(i => i.typeId === t.id).map(i => {
       const { m, ...rest } = i, was = trueAt(i, t, ca);
       const n = putAt(rest, Math.round((i.x * ca - from.ox + to.ox) / cb), Math.round((i.y * ca - from.oy + to.oy) / cb), i.r);
-      if (was) setTrueAt(n, was.x - from.ox + to.ox, was.y - from.oy + to.oy, copy, cb);
+      if (was) setTrueAt(n, was.x - from.ox + to.ox, was.y - from.oy + to.oy, copy, cb, was.a || 0);
       return n;
     }));
   }
@@ -17592,6 +18126,7 @@ function carryHint(p) {
 function carryTo(e) {
   const p = ui.placing;
   if (!p) return;
+  if (freePlacing(p, cellAtF(e), e.altKey)) { placingCursor(p); render(); return carryHint(p); }
   const c = cellAt(e), gp = ghostFor(p.id, c, p.r), s = snapDraft(p.id, gp.x, gp.y, p.r, e.altKey);
   const to = onDrawing(instById(p.id), s.x, s.y, s.r);
   if (p.hasPos && to.x === p.x && to.y === p.y && s.r === p.r) return;
@@ -18443,7 +18978,7 @@ const nearFar = (q, own) => Math.min(...own.map(s => {
 // `own` must stay clear, `round` should, each with how much it matters; `by` are the boxes to stand beside, best first
 function nearShapes() {
   const px = ui.px, own = [], by = [], round = [], picked = ui.mode === 'traffic' ? [] : chosen();
-  const boxOf = (it, r = it.r) => { const ro = getRots(typeOf(it))[r]; return boxRound(it.x * px, it.y * px, (it.x + ro.w) * px, (it.y + ro.h) * px); };
+  const boxOf = (it, r = it.r) => { if (tiltOf(it)) { const [a, b, c, d] = roundOfItem(it); return boxRound(a * px, b * px, c * px, d * px); } const ro = getRots(typeOf(it))[r]; return boxRound(it.x * px, it.y * px, (it.x + ro.w) * px, (it.y + ro.h) * px); };
   for (const it of state.instances) if (it.placed && !picked.includes(it)) round.push([boxOf(it), 5]);
   if (picked.length) {
     const all = picked.map(it => boxOf(it));
@@ -18518,7 +19053,7 @@ function placeNear() {
   }
   const key = nearKey(), held = ui.drag || ui.traffic.drag;
   // away while something is dragged, and while the button is still down on something just chosen
-  if (ui.resize || ui.band?.on || held && (held.moved || key !== nb.key)) return hideNear(true);
+  if (ui.resize || ui.turning || ui.band?.on || held && (held.moved || key !== nb.key)) return hideNear(true);
   if (key !== nb.key) { nb.key = key; nb.spot = ''; nb.hold = null; }
   const html = acts.map(([d, a, i, words, tip]) => `<button class="b" type="button" data-${d}="${a}" title="${tip}">${icon(i)}<span>${words}</span></button>`).join('');
   if (nb.html !== html) {

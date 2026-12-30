@@ -38,7 +38,7 @@ function FEW(core, spots) {
     const jobsOf = i => jobs.filter(j => j.steps.some(t => byType[t].includes(i)));
 
     /* ----- states ----- */
-    const nRot = i => P.types[P.instances[i].t].rots.length;
+    const nRot = i => P.types[P.instances[i].t].turns || P.types[P.instances[i].t].rots.length;
     function load(S, without) {
       ctx.X.set(S.X); ctx.Y.set(S.Y); ctx.R.set(S.R);
       ctx.clearOcc();
@@ -324,10 +324,10 @@ function searchFew({ goal, baseline, zoneW, ruleW, totalF }) {
     stopWorker();
     const list = res.results.filter(r => wrong || noWorse(r, goal, baseline)).filter(r => {
       const map = {};
-      ids.forEach((id, k) => { if (r.PL[k]) map[id] = { x: r.X[k], y: r.Y[k], r: r.R[k] }; });
+      ids.forEach((id, k) => { if (r.PL[k]) map[id] = foundAt(P.stood, id, r.X[k], r.Y[k], r.R[k]); });
       return errorsOf(checkLayout(map)).length <= wrong;
     });
-    ui.results = { gaps: !!P.gaps, list, ids, stamp, temp: [], goal, baseline, secs: ((performance.now() - t0) / 1000).toFixed(1), fails: [], draftBaseline: !!wrong,
+    ui.results = { gaps: !!P.gaps, list, ids, stood: P.stood, stamp, temp: [], goal, baseline, secs: ((performance.now() - t0) / 1000).toFixed(1), fails: [], draftBaseline: !!wrong,
       walksUnmet: false,
       // standing on a vehicle route is something the search moves away from, not something to fix
       few: { limit, from, wrongBefore: P.routeSquares ? wrong : res.wrongBefore } };

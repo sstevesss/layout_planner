@@ -12,7 +12,7 @@ const inBounds = c => c.x >= 0 && c.y >= 0 && c.x < state.grid.cols && c.y < sta
 const itemsHere = () => (!ui.layer || ui.layer === 'all' ? itemsFor(ui.preview ? ui.preview.map : null, true)
   : itemsFor(null, false).filter(o => (o.t.layer || 'contents') === ui.layer));
 // how far this point is from the body of a thing, in squares: 0 on it
-const fromBody = (o, x, y) => Math.min(...bodyBoxes(o).map(([a, b, c, d]) => (x >= a && x < c && y >= b && y < d ? 0 : Math.max(1e-9, Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - y, 0, y - d))))));
+const fromBody = (o, x, y) => (o.ro.polys ? fromPolys(o.ro.polys.body, x - o.x, y - o.y) : Math.min(...bodyBoxes(o).map(([a, b, c, d]) => (x >= a && x < c && y >= b && y < d ? 0 : Math.max(1e-9, Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - y, 0, y - d)))))));
 /* What is at this spot: the thing whose body is under it, the topmost if there are several. In the bare part of a thing's squares, beside
    its body, it is the nearest thing within PICK_NEAR pixels. Zoomed out that is all of a square, so nothing is harder to click than its
    squares were; zoomed in, floor that is seen to be bare is bare. A square without a spot in it counts as all of the square */
@@ -74,7 +74,7 @@ function ghostFor(id, c, r) {
 /* ---------- staying on the drawing ---------- */
 const between = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function bodyBox(it, r) {
-  const c = getRots(typeOf(it))[r].cells, xs = c.map(p => p[0]), ys = c.map(p => p[1]);
+  const c = turnedShape(it, r).ro.cells, xs = c.map(p => p[0]), ys = c.map(p => p[1]);
   return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
 }
 const fitsDrawing = (it, r) => { const b = bodyBox(it, r); return b.x1 - b.x0 < state.grid.cols && b.y1 - b.y0 < state.grid.rows; };
@@ -115,7 +115,7 @@ function dragTarget(d, x, y) {
 // in squares from there. Returns the whole squares to shift them all by
 function offWalls(moves, px = 0, py = 0) {
   const { cols, rows, cells } = state.grid;
-  const body = moves.filter(m => !byHand(m.it)).flatMap(m => getRots(typeOf(m.it))[m.r].cells.map(([x, y]) => [m.x + x, m.y + y]));
+  const body = moves.filter(m => !byHand(m.it)).flatMap(m => turnedShape(m.it, m.r).ro.cells.map(([x, y]) => [m.x + x, m.y + y]));
   const at = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows ? cells[y * cols + x] : -1;
   if (!body.some(([x, y]) => at(x, y) === 2)) return [0, 0];
   const size = k => Math.min(40, Math.max(...body.map(c => c[k])) - Math.min(...body.map(c => c[k])) + 1), w = size(0), h = size(1), tries = [];
@@ -186,13 +186,18 @@ window.addEventListener('pointermove', e => {
   } else if (ui.painting) {
     if (ui.paintShape === 'brush') { if (c.x !== ui.painting.last.x || c.y !== ui.painting.last.y) { paintLine(ui.painting.last, c); ui.painting.last = c; markBase(); render(); } }
     else { const nb = { x: Math.max(0, Math.min(state.grid.cols - 1, c.x)), y: Math.max(0, Math.min(state.grid.rows - 1, c.y)) }; if (nb.x !== ui.rect.b.x || nb.y !== ui.rect.b.y) { ui.rect.b = nb; render(); } }
+  } else if (ui.turning) {
+    turnMove(e);
   } else if (ui.resize) {
     resizeMove(e);
   } else if (ui.drag) {
     const d = ui.drag;
     if (d.from) d.far = Math.max(d.far, Math.hypot(e.clientX - d.from.x, e.clientY - d.from.y));
     if (!d.moved && d.far >= (d.touch ? 8 : 3)) d.moved = true;   // less is a click with an unsteady hand
-    if (d.moved) {
+    if (d.moved && freeDrag(d, cellAtF(e), e.altKey)) {
+      cv.style.cursor = dropCursor(d.ok, 'grabbing');
+      render();
+    } else if (d.moved) {
       // a door turns as it moves, so it is held by its middle
       const f = cellAtF(e), inWall = typeOf(instById(d.id)).placement === 'wall', held = inWall ? ghostFor(d.id, c, d.r) : { x: f.x - d.offX, y: f.y - d.offY };
       const snapped = snapDraft(d.id,held.x,held.y,d.r,e.altKey); d.r=snapped.r; const to = dragTarget(d, snapped.x, snapped.y), { x: nx, y: ny } = e.altKey ? to : groupOffWalls(d, to);
@@ -202,6 +207,8 @@ window.addEventListener('pointermove', e => {
       cv.style.cursor = dropCursor(d.ok, 'grabbing');
       render();
     }
+  } else if (ui.placing && e.target === cv && freePlacing(ui.placing, cellAtF(e), e.altKey)) {
+    placingCursor(ui.placing); render();
   } else if (ui.placing && e.target === cv) {
     const p = ui.placing, gp0=ghostFor(p.id,c,p.r),gsnap=snapDraft(p.id,gp0.x,gp0.y,p.r,e.altKey);p.r=gsnap.r;
     const gpos = onDrawing(instById(p.id), gsnap.x, gsnap.y, p.r);
@@ -215,7 +222,7 @@ window.addEventListener('pointermove', e => {
   }
 });
 // the system took the pointer away (a call, a second finger): nothing has moved
-window.addEventListener('pointercancel', () => { if (ui.resize) resizeCancel(); if (ui.drag) { ui.drag = null; render(); } });
+window.addEventListener('pointercancel', () => { if (ui.turning) turnCancel(); if (ui.resize) resizeCancel(); if (ui.drag) { ui.drag = null; render(); } });
 window.addEventListener('pointerup', () => {
   if (ui.bgDrag) { ui.bgDrag = null; renderPlan(); autosave(); return; }
   if (ui.painting) {
@@ -225,6 +232,8 @@ window.addEventListener('pointerup', () => {
     afterPaint();
     const covered = coveredWords(was);
     if (covered) toast(covered);
+  } else if (ui.turning) {
+    turnEnd();
   } else if (ui.resize) {
     resizeEnd();
   } else if (ui.drag) {
@@ -271,6 +280,7 @@ function startPlacing(typeId) {
 function dropPlacing() {
   const p = ui.placing;
   if (!p.hasPos) return;
+  if (p.place) return dropExact(p);
   if (!fitsDrawing(instById(p.id), p.r)) return toast('That is bigger than the drawing. Turn it, or make the drawing bigger.');
   Object.assign(p, onDrawing(instById(p.id), p.x, p.y, p.r));
   if (!p.ok && p.wallOnly && !inWallAt(p.id, p.x, p.y, p.r)) return toast('Click on a wall, or close to one. Esc stops.');
@@ -296,6 +306,8 @@ function rotateSelected() {
   let shut = 0;
   const inWall = (it, x, y, r) => getRots(typeOf(it))[r].cells.some(([dx, dy]) => state.grid.cells[(y + dy) * state.grid.cols + x + dx] === 2);
   for (const it of items) {
+    // one at an angle turns about its middle
+    if (it.placed && tiltOf(it)) { turns.push([it, null]); continue; }
     const nr = (it.r + 1) % getRots(typeOf(it)).length;
     if (nr === it.r || (it.placed && !fitsDrawing(it, nr))) continue;
     // a turn near the edge slides the object back onto the drawing
@@ -313,7 +325,7 @@ function rotateSelected() {
   if (shut) toast(items.length > 1 ? `${shut > 1 ? shut + ' of them have' : 'One of them has'} no room to turn beside the wall` : 'There is no room to turn it here. Move it off the wall first');
   if (!turns.length) return;
   pushUndo();
-  turns.forEach(([it, to]) => putAt(it, to.x, to.y, to.r));
+  turns.forEach(([it, to]) => (to ? putAt(it, to.x, to.y, to.r) : putAtAngle(it, ...middleOf(it), angleOf(it) + 90)));
   refreshAll();
 }
 

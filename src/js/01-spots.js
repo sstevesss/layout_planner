@@ -51,6 +51,7 @@ function SPOTS(core) {
     }
     const solid = (x, y) => x < 0 || y < 0 || x >= cols || y >= rows || isWall[y * cols + x] ? 2 : occ[y * cols + x] !== -1 ? 1 : 0;
     ty.rots.forEach((ro, r) => {
+      if (ro.ends) return;
       const body = new Set(ro.cells.map(([x, y]) => x + ',' + y)), f = front(ro), edges = [];
       for (const [x, y] of ro.cells) for (const [dx, dy] of SIDES) if (!body.has((x + dx) + ',' + (y + dy)))
         edges.push({ x, y, dx, dy, back: !!f && dx === -f[0] && dy === -f[1], front: !!f && dx === f[0] && dy === f[1] });
@@ -176,7 +177,7 @@ function SPOTS(core) {
       // `room` (space to keep clear round it) is only asked for once everything before it has been met
       const type = { ...ty, ...patch, rots: ty.rots.map(ro => ({ ...ro, wall: needWall ? ro.wall : [], room: needRoom ? ro.room : [] })) };
       const Q = { ...bare, types: P.types.map((x, k) => k === t ? type : x) }, ctx = core.makeCtx(Q);
-      for (let r = 0; r < type.rots.length; r++) for (let y = 0; y < ctx.rows; y++) for (let x = 0; x < ctx.cols; x++) {
+      for (let r = 0; r < (type.turns || type.rots.length); r++) for (let y = 0; y < ctx.rows; y++) for (let x = 0; x < ctx.cols; x++) {
         if (!ctx.fits(0, x, y, r)) continue;
         if (!needAccess) return true;
         ctx.X[0] = x; ctx.Y[0] = y; ctx.R[0] = r; ctx.PL[0] = 1; ctx.stamp(0, 0);

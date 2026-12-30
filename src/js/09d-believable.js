@@ -36,7 +36,7 @@ function addRowRules(P) {
   if (!rowsOn()) return;
   const k = gapsOn() ? walkK() : 0;
   for (const { of, stored } of rowFamilies()) {
-    for (const i of of) P.types[i] = { ...P.types[i], rots: P.types[i].rots.map(ro => ({ ...ro, front: facing(state.types[i], ro) })) };
+    for (const i of of) P.types[i] = { ...P.types[i], rots: P.types[i].rots.map(ro => (ro.ends ? ro : { ...ro, front: facing(state.types[i], ro) })) };
     const own = cleanClear(state.types[of[0]].clear), side = own ? Math.max(own.left || 0, own.right || 0) / state.grid.cellSize : 0;
     const space = stored ? 0 : Math.max(k, Math.ceil(side - 1e-9));
     P.rules = (P.rules || []).concat({ kind: 'row', of, gap: stored ? 0 : space + 1, space, w: ROW_PULL[resolveGoal() === 'space' ? 1 : 0] });
@@ -213,7 +213,7 @@ function tidyUp(P, res, { ids, goal, baseline, again, params }, show, fail) {
   if (tidyTogether()) return finish([], [now]);
   fewRun([now], 'Trying small changes to what you have…', list => finish(list.filter(clean)), fail);
 }
-const optionMap = (r, ids) => Object.fromEntries(ids.flatMap((id, k) => (r.PL[k] ? [[id, { x: r.X[k], y: r.Y[k], r: r.R[k] }]] : [])));
+const optionMap = (r, ids, stood) => Object.fromEntries(ids.flatMap((id, k) => (r.PL[k] ? [[id, foundAt(stood, id, r.X[k], r.Y[k], r.R[k])]] : [])));
 function cutOffCount(r, ids) { return (cutOff(optionMap(r, ids)) || []).length; }
 // options with everything reachable come first. With a goal they came from several searches, so then by that; otherwise in the search's own order
 // how far the goods spaces are from a door they could come through, in metres, all together

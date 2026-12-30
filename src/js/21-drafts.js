@@ -138,6 +138,7 @@ function dragFits(d, x, y) {
   finally { its.forEach((i, k) => putBack(i, was[k])); }
 }
 function commitDraftDrag(d) {
+  if (d.places) return commitPlaces(d);
   const it = instById(d.id),
     ids = selection.has(d.id) ? [...selection] : [d.id],
     to = dragTarget(d, d.x, d.y),
@@ -489,7 +490,8 @@ function wireDrafts() {
   window.addEventListener('keydown', e => { if (!e.key.startsWith('Arrow') && e.key !== 'Shift') nudgeRun = null; }, true);
   const setting = (id, set) => ($(id).onchange = e => { set(e.target); autosave(); });
   setting('#strict', t => (state.settings.strictDrops = t.checked));
-  setting('#snap', t => (state.settings.snap = t.checked));
+  setting('#snap', t => setSnap(t.checked));
+  wireFree();
   setting('#includeStaged', t => (state.settings.includeStaged = t.checked));
   setting('#moveWeight', t => (state.settings.moveWeight = +t.value));
   $('#simple').onclick = openQuickAdd;

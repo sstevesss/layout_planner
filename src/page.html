@@ -356,6 +356,7 @@
       <button class="btn nsonly" id="btnDetails" type="button" title="Name, kind, sizes and everything drawn"><svg class="ic"><use href="#i-edit"/></svg><span>Details</span></button>
       <span id="stHover"></span><span id="stArea"></span><div class="spacer"></div>
       <div id="ruler" role="img"><b></b><i></i></div>
+      <button class="b" id="btnSnapTo" type="button" aria-pressed="true"><svg class="ic"><use href="#i-snap"/></svg><span>Snap</span></button>
       <div class="menu up">
         <button class="b" id="btnView" type="button" title="View: choose what is drawn, and how dragging behaves" aria-label="View" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-eye"/></svg><span>View</span></button>
         <div class="dd right">
@@ -381,7 +382,7 @@
           <label class="pick">Grid lines <select id="gridDensity"><option value="1">Every square</option><option value="2">Every 2 squares</option><option value="5">Every 5 squares</option></select></label>
           <hr><div class="ddh">Dragging</div>
           <label title="While one object is dragged, the clear gap to the next thing on each side"><input type="checkbox" id="optGaps" checked> Gaps while dragging</label>
-          <label title="Lines objects up with walls and each other. Hold Alt to ignore it"><input type="checkbox" id="snap" checked> Snap into line</label>
+          <label title="Lines things up with the grid and each other. Hold Alt while dragging to put one exactly where you like"><input type="checkbox" id="snap" checked> Snap into line</label>
           <label title="Objects can only be dropped where they fit"><input type="checkbox" id="strict"> Only allow drops that fit</label>
           <label class="pick">Select <select id="layerSelect"><option value="all">Everything</option><option value="contents">Contents only</option><option value="building">Building only</option></select></label>
         </div>
@@ -649,7 +650,7 @@
       <li>Drag a box round several, or Shift-click each, then <b>Group</b> to keep them together when you drag. Double-click a pile to choose one.</li>
       <li>Turn the mouse wheel over the floor to zoom towards the pointer. Hold the middle button and drag to move around. Shift and the wheel scrolls sideways.</li>
       <li>To resize, click an object and pull one of its white squares, or click its size in the bar of buttons for it and type one. Only that object changes.</li>
-      <li>Arrow keys nudge by one square, or five with Shift. Presses close together undo in one go. While dragging, the dashed outline shows where it will land. Esc puts it back, and holding Alt ignores snapping.</li>
+      <li>Arrow keys nudge by one square, or five with Shift. Presses close together undo in one go. While dragging, the dashed outline shows where it will land. Esc puts it back. Hold <kbd>Alt</kbd>, or turn off <b>Snap</b> below the floor, to put a thing exactly where you like. The round handle beside a thing turns it to any angle.</li>
       <li>Objects stop at the edge of the drawing.</li>
       <li>Walking and space figures are held back while a draft has things that do not fit, because they would not be reliable.</li>
     </ul>
@@ -675,7 +676,7 @@
 </div></div>
 <div class="mback hidden" id="sizeModal"><div class="modal" style="width:380px">
   <div class="mh"><span>Size of <span id="szName"></span></span><button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-  <div class="mb"><div class="form"><label for="szA" class="szA">Across (m)</label><input id="szA" class="szA" type="number" min="0.1" step="any"><label for="szB" class="szB">Down (m)</label><input id="szB" class="szB" type="number" min="0.1" step="any"></div>
+  <div class="mb"><div class="form"><label for="szA" class="szA">Across (m)</label><input id="szA" class="szA" type="number" min="0.1" step="any"><label for="szB" class="szB">Down (m)</label><input id="szB" class="szB" type="number" min="0.1" step="any"><label for="szAngle" class="szAngle">Angle (degrees)</label><input id="szAngle" class="szAngle" type="number" step="any"></div>
     <p class="small muted" id="szTakes" role="status"></p>
     <label id="szAllRow"><input type="checkbox" id="szAll"> <span id="szAllWords">Change all of them</span></label></div>
   <div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="button" id="szSave">Set size</button></div>

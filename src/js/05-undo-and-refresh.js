@@ -86,7 +86,7 @@ function refreshAll() {
   renderTraffic();
   renderPlaceSwitches();
   $('#strict').checked = !!state.settings.strictDrops;
-  $('#snap').checked = state.settings.snap !== false;
+  syncSnap();
 }
 
 let evalTimer = null;

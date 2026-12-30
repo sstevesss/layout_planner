@@ -26,7 +26,7 @@ function cellsOf(it, kind = 'cells', posMap) {
   if (kind === 'access' && !typeOf(it).access.length) return [];
   const p = posMap ? posMap[it.id] : it;
   if (!p || (!posMap && !it.placed)) return [];
-  const ro = getRots(typeOf(it))[p.r] || getRots(typeOf(it))[0];
+  const ro = shapeOf(it, p);
   if (kind === 'danger') return (ro.danger.length ? core.clipReach(ro, p.x, p.y, wallStops(posMap)) : []).map(([x, y]) => [x + p.x, y + p.y]);
   return (ro[kind] || []).map(([x, y]) => [x + p.x, y + p.y]);
 }
@@ -64,7 +64,7 @@ function checkLayout(posMap = null, bySquares = false) {
     seen.set(key, issue); issues.push(issue);
   };
   const idx = (x, y) => y * cols + x, stops = wallStops(posMap), takes = new Map();
-  for (const i of placed) { const t = typeOf(i), p = posMap ? posMap[i.id] : i; takes.set(i.id, takenUp({ t, ro: getRots(t)[p.r] || getRots(t)[0], x: p.x, y: p.y, off: offSquares(i, t, p) }, stops, bySquares)); }
+  for (const i of placed) { const t = typeOf(i), p = posMap ? posMap[i.id] : i; takes.set(i.id, takenUp({ t, ro: shapeOf(i, p), x: p.x, y: p.y, off: offSquares(i, t, p) }, stops, bySquares)); }
   // What starts at a thing's body reaches into the thing's own squares. If something there is in its way and nothing worse is said about
   // those two, one of these is: [how bad, id, id, what to add]
   const late = [], meets = (a, b, k) => { const x = k % cols; return meetIn(a, b, x, (k - x) / cols); };
@@ -215,7 +215,7 @@ function trueApart(ev, map) {
     const st = ev.rules[k], A = items.filter(o => o.it.typeId === r.a), B = items.filter(o => o.it.typeId === r.b);
     if (r.kind !== 'apart' || !st || st.na) return;
     let worst = Infinity;
-    for (const i of A) for (const j of B) if (i !== j) worst = Math.min(worst, shortest([bodyRound(i)], [bodyRound(j)]).d);
+    for (const i of A) for (const j of B) if (i !== j) worst = Math.min(worst, apartBy(i, j).d);
     if (worst < Infinity) ev.rules[k] = { ok: worst * cs >= +r.dist - 1e-9, worst };
   });
   ev.rulesBroken = ev.rules.filter(s => s && !s.na && !s.ok).length;
@@ -263,7 +263,7 @@ function resultValid(P, r) {
 // asItIs: leave everything where it stands, for the search that moves only a few things
 function prepareSearch(P, asItIs) {
   const issues = errorsOf(checkLayout(null, true)),   // the search goes by whole squares
-    fixed = new Set(state.instances.filter(i => i.pinned || typeOf(i).placement === 'wall').map(i => i.id));
+    fixed = new Set(state.instances.filter(i => i.pinned || typeOf(i).placement === 'wall' || (i.placed && tiltOf(i))).map(i => i.id));
   for (const it of P.instances) {
     const id = P.ids[P.instances.indexOf(it)],
       real = instById(id);

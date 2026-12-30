@@ -552,14 +552,33 @@ Going into a building or a bay changes what is on the screen, **never what is tr
   - [x] e4. Checks and gaps go by true boxes, across walls too. `checkLayout(map, true)` is the whole-square answer, which the search uses until e6
   - **The owner chose gridless (30 December 2026).** The feel is a theme park builder from above: things snap by default, and holding a key, or an on-screen switch, places them anywhere at any angle. Snapping stays the default because it is what keeps a plan neat for people not used to software. Nobody has to know the key. Real sites are not all square, so angles are built in from the start, not added later
   - [ ] e5. Any position, any angle, for things. In this order, each fit to release:
-    - [ ] e5a. A thing carries an angle beside its true position, through `putAt()` only. `mapKey` tells true places and angles apart; write `needs` and raise `UNDERSTANDS`. An untouched copy of the project is kept before its first change. A plan with nothing at an angle stays exactly as it is, to the pixel
-    - [ ] e5b. Overlaps, gaps, exclusion zones, room to work and "fits in here" work for turned boxes, across walls and doors too (`20b-whole-site.js`)
-    - [ ] e5c. Drawing, picking, box select, copy, groups, print and share at an angle
-    - [ ] e5d. By hand: a handle to turn it, Turn still a quarter turn, the angle typed in Details. Snaps to the grid, to walls and to other things, angled ones too: a bench pushed up to a crooked wall turns to match. Hold Alt, or the Snap switch, to place freely
+    - **How (30 December 2026).** A thing keeps `r`, its nearest quarter turn, and its true place `m` gains `a`, a tilt in degrees from over -45 to 45 about the middle of its true box. `m.x, m.y` stay the corner of that box before the tilt, so all that is there for true places still holds. No `a` means no tilt, and everything runs as before
+      - `getRots(t)[r]` stays the shape to draw: a tilted thing is drawn by turning the canvas about its middle
+      - `02e-angles.js` has `tiltOf(it, p)` and `shapeOf(it, p)`: for a tilted thing a shape of its own, whose cells, access, danger, room and wall are the squares its turned outlines touch, from `x, y` (they can be below 0), kept per tilt and position. `cellsOf`, `takenUp`, `buildPBase` and `20b-whole-site.js` ask that in place of `getRots(...)[r]`
+      - `takenUp` gives outlines (`polys`) in place of boxes for a tilted thing, and `meetIn` compares them inside each square. Gaps go outline to outline
+      - The optimiser gets the tilted shape as an extra turn of its type, and the thing as pinned: it is left where it stands. What comes back for it is its own place, `m` and all
+    - [x] e5a. A thing carries an angle beside its true position, through `putAt()` only. `mapKey` tells true places and angles apart; write `needs` and raise `UNDERSTANDS`. An untouched copy of the project is kept before its first change. A plan with nothing at an angle stays exactly as it is, to the pixel
+    - [x] e5b. Overlaps, gaps, exclusion zones, room to work and "fits in here" work for turned boxes, across walls and doors too (`20b-whole-site.js`)
+    - [x] e5c. Drawing, picking, box select, copy, groups, print and share at an angle
+    - [x] e5d. By hand: a handle to turn it, Turn still a quarter turn, the angle typed in Details. Snaps to the grid, to walls and to other things, angled ones too: a bench pushed up to a crooked wall turns to match. Hold Alt, or the Snap switch, to place freely. Left for e7, when walls can be crooked: turning to match a wall. Also left: arrow keys go by whole squares even with Snap off; several things are turned with the Turn button only
     - [ ] e5e. Testers, the supervisor weighted most, before going on
   - [ ] e6. The hidden squares. Walking, "too narrow" and the search for better layouts work on fine squares nobody sees; an angled thing fills the ones it touches. The search suggests square-on places only, and leaves angled things where people put them
-  - [ ] e7. Walls as lines at any angle: drag one, type its length, joins hold. A wall with a doorway moves as one. Try it on real saved projects first
+  - [ ] e7. Walls as lines with a thickness between two points, at any angle, in place of filled squares: drag one, type its length, joins hold. Doors and windows belong to their wall and go with it. Try it on real saved projects first
   - [ ] e8. Buildings, rooms and bays of any shape and angle. Storeys follow the building's outline
+    - **Three kinds of thing drawn, for everything (owner, 30 December):** a line with a thickness (walls, barriers, routes, walkways), an outline round an area (buildings, bays, zones, keep-clear floor), and a thing put down. Painted squares become outlines when a project is opened, after a copy is kept
+    - From the builder games: a building carries its own grid, turned with it, so what is put inside snaps square to its walls whatever angle it is at. A room is dragged as a box, and more boxes are added to or cut from it to make an L or a T. An outline's points can be moved, added and taken out. A finished building or bay can be kept and put down again
+    - Later, if people miss it: curves for routes and walkways, and a brush for rough areas
+    - **From the look at builder games (30 December; Planet Coaster 2, Planet Zoo, Two Point Hospital, The Sims 4, Cities: Skylines 2 and others):**
+      - Drag a box for a building, with metres shown. Odd shapes: click the corners, and the first again to close it
+      - Pull a side and the walls beside it follow. An L is a box added or cut out
+      - Doors slide along their wall and move with it. If the wall gets too short for one, it goes red and says so. It is never deleted
+      - A building is not moved by dragging it. Click it, choose Move, a see-through copy follows the mouse, click puts it down, Esc puts it back. In Two Point there is no Move button and people get stuck: ours is a button with that word
+      - Snap points show as dots on corners, ends and middles
+      - Say exactly where something is wrong. One wrong thing never stops work elsewhere (a main complaint about Two Point)
+      - Never shift finished paths or walls by itself, and show a join before it is made (the main complaint about Planet Coaster 2)
+      - Everything snaps by the same rules: people are confused when some things keep to the grid and others do not
+      - Not for us: rows of snap settings, round menus, functions that only a held key gives, joining areas by itself
+    - Pick up and put down a whole building (owner, 30 December): it moves and turns with its walls, doors, storeys, bays and everything inside. It takes something deliberate, such as choosing Move building first, so that an ordinary drag never shifts one by accident. Undo is one press. Routes outside that went to its doors are pointed out, not dragged along
   - [ ] e9. Bring a site in: trace over a site plan or fire plan with a known length for scale, then building outlines from OpenStreetMap as an extra that needs the internet (credit shown, address sent only when asked). Outlines can be missing or metres out: a starting point, corrected against a measured wall
 - [ ] f. Traffic, sharing and small screens in the new frame. Better layouts, jobs and walking figures to one side. Then the old screen goes
 
