@@ -63,12 +63,13 @@ function startOptimiseBase() {
   const baseOK = allPlaced && ev && !ev.invalid.length && !errorsOf(checkLayout()).length;
   const walkOK = baseOK && !ev.blocked && ev.jobs.every(j => j.empty || j.total !== undefined) && ev.jobs.some(j => j.total !== undefined);
   // open space is compared on the floor the search uses, where vehicle routes and areas are kept clear
-  const spaceNow = baseOK ? openSpace() : null;
+  const spaceNow = baseOK ? openSpace(null, true) : null;
   const baseline = {
     walk: walkOK ? ev.total : null, off: walkOK ? ev.offTotal : null, dang: walkOK ? ev.dangTotal : null,
     clear: baseOK ? spaceNow.largest.area : null, dead: baseOK ? spaceNow.dead : null, hasWalk: ev ? ev.hasWalk : false,
     out: ev && ev.zoneOut ? ev.zoneOut.length : 0
   };
+  const finely = baseOK ? fineFigures(null) : null;   // the same, as it is shown
   const totalF = usable.reduce((s, j) => s + j.freq, 0), cs = state.grid.cellSize, zp = +$('#zonePref').value;
   // Temporary optional units for "fit as many as possible" types
   const temp = [], floorCells = state.grid.cells.reduce((s, v) => s + (v === 1 ? 1 : 0), 0);
@@ -90,7 +91,7 @@ function startOptimiseBase() {
   // Balanced sets them against both, or a bigger clear space would be bought by moving things out of their areas.
   const zoneW = goal === 'space' ? zp * 30 : totalF * zp / cs + (goal === 'balanced' ? totalF * zp * 1.25 / (cs * cs) : 0);
   const ruleW = goal === 'space' ? 50 : totalF * 10;
-  if (ui.mayMove) { clearNone(); return searchFew({ goal, baseline, zoneW, ruleW, totalF }); }
+  if (ui.mayMove) { clearNone(); return searchFew({ goal, baseline, finely, zoneW, ruleW, totalF }); }
   const effort = ui.effortOnce || $('#effort').value;
   ui.effortOnce = null;
   clearNone();
@@ -122,7 +123,8 @@ function startOptimiseBase() {
     stopWorker();
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
     if (!res.results.length) { ui.results = null; renderResults(); return lookForCause(P, res, { stamp, effort, baseline, ids }); }
-    ui.results = { gaps: !!P.gaps && !tight, gapsDropped: tight, list: res.results.slice(0, 3), ids, stood: P.stood, stamp, temp, goal, baseline, secs, fails: res.fails, draftBaseline, walksUnmet: !P.keepWalksClear };
+    ui.results = { gaps: !!P.gaps && !tight, gapsDropped: tight, list: res.results.slice(0, 3), ids, stood: P.stood, stamp, temp, goal, baseline, finely, secs, fails: res.fails, draftBaseline, walksUnmet: !P.keepWalksClear };
+    showFinely(ui.results);
     lastFound = temp.length ? null : { stamp, list: res.results.slice(0, 3) };
     renderResults();
     if (!resultsStale()) previewResult(0);   // something may have changed while it was searching
@@ -218,6 +220,22 @@ function syncStale() {
   if (!R || resultsStale() === !!R.stale) return;
   if (!R.stale && ui.preview && ui.preview.kind === 'opt') { exitPreview(); updateSelTools(); }
   else renderResults();
+}
+/* The search measures on the grid. What is shown is measured again as the open layout is (figures in 13b-fine-walking.js), before and
+   after alike, so that a figure does not change when an option is applied */
+function fineFigures(map) {
+  const ev = figures(standingP(map)), walked = !ev.blocked && ev.jobs.every(j => j.empty || j.total !== undefined), space = openSpace(map);
+  return { cost: ev.total, off: ev.offTotal, dang: ev.dangTotal, walked, space };
+}
+function showFinely(R) {
+  const was = R.finely;
+  if (!FINE.on) return;
+  const all = R.list.map((r, i) => (r.blocked ? null : fineFigures(resultMap(i))));
+  if (all.some((f, i) => f && !f.walked && R.goal !== 'space' && !R.list[i].unreach)) return;   // they do not agree on what can be walked: leave it as found
+  R.list = R.list.map((r, i) => (all[i] ? { ...r, cost: all[i].walked ? all[i].cost : r.cost, off: all[i].off, dang: all[i].dang, space: { ...r.space, ...all[i].space } } : r));
+  if (was) R.baseline = { ...R.baseline, walk: R.baseline.walk == null ? null : was.cost, off: R.baseline.off == null ? null : was.off, dang: R.baseline.dang == null ? null : was.dang, clear: was.space.largest.area, dead: was.space.dead };
+  // better on the grid by less than the grid can tell may be no better at all: such an option is not one to offer
+  if (was && !R.draftBaseline) { const better = R.list.filter(r => noWorse(r, R.goal, R.baseline)); R.list = better.length || R.few ? better : R.list.slice(0, 1); }
 }
 // "▼ 12%" style change (lower is better unless up=true), or '' when there's nothing to compare with
 function chg(now, before, label, upGood) {

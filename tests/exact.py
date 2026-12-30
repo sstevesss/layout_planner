@@ -229,6 +229,7 @@ NOT_THINGS = {
     ("25-traffic.js", "o"): TRAFFIC, ("25-traffic.js", "live"): TRAFFIC, ("24b-traffic-data.js", "o"): TRAFFIC,
     ("24b-traffic-data.js", "a"): TRAFFIC,
     ("07-canvas-pointer.js", "{ ...at }"): "a spot to turn to, given to putAt after", ("14-saved-layouts.js", "{ ...i }"): "a saved layout, read as a project is",
+    ("13b-fine-walking.js", "q"): "a place in the problem being measured, never on the floor",
     ("26-traffic-written.js", "f"): "how far down a printed page",
     ("04-save-and-load.js", "i"): "words and true place, onto a copy to be saved or a thing being read",
     ("16b-measure.js", "rule"): "a rule about distance", ("18-library.js", "doorPreset"): "an entry in the library",
@@ -236,7 +237,7 @@ NOT_THINGS = {
 # whatever the file: a kind of thing, the open project, how something looks, the tools
 NEVER_THINGS = r"t|proj|spot\.style|c\.style|box\.style|ui\.traffic|ui\.traffic\.next|ui\.picking\.box|document\.createElement.*|new Error.*|sheetPanel.*|putAt\(.*"
 # the search has positions of its own, and only its answers are put on the floor
-SEARCH = ("01-optimiser-core.js", "01-spots.js", "09-optimise.js", "09b-nofit.js", "09c-few.js", "09d-believable.js", "20-checks.js")
+SEARCH = ("01-optimiser-core.js", "01-spots.js", "09-optimise.js", "09b-nofit.js", "09c-few.js", "09d-believable.js", "20-checks.js", "13b-fine-walking.js")
 
 
 def first_part(text, at):

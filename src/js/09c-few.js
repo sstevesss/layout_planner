@@ -313,7 +313,7 @@ const few = () => fewLib || (fewLib = FEW(core, spots()));
 ui.mayMove = 0;   // 0: anything
 const thingsWord = k => k === 1 ? '1 thing' : k + ' things';
 // The same search button, with a limit on how much may move
-function searchFew({ goal, baseline, zoneW, ruleW, totalF }) {
+function searchFew({ goal, baseline, finely, zoneW, ruleW, totalF }) {
   const limit = ui.mayMove, P = prepareSearch(buildP(), true);
   P.params = { limit, ms: 4500, goal, zoneW, ruleW, lambda: 0.5 * totalF };
   addGaps(P);
@@ -327,12 +327,13 @@ function searchFew({ goal, baseline, zoneW, ruleW, totalF }) {
       ids.forEach((id, k) => { if (r.PL[k]) map[id] = foundAt(P.stood, id, r.X[k], r.Y[k], r.R[k]); });
       return errorsOf(checkLayout(map)).length <= wrong;
     });
-    ui.results = { gaps: !!P.gaps, list, ids, stood: P.stood, stamp, temp: [], goal, baseline, secs: ((performance.now() - t0) / 1000).toFixed(1), fails: [], draftBaseline: !!wrong,
+    ui.results = { gaps: !!P.gaps, list, ids, stood: P.stood, stamp, temp: [], goal, baseline, finely, secs: ((performance.now() - t0) / 1000).toFixed(1), fails: [], draftBaseline: !!wrong,
       walksUnmet: false,
       // standing on a vehicle route is something the search moves away from, not something to fix
       few: { limit, from, wrongBefore: P.routeSquares ? wrong : res.wrongBefore } };
+    showFinely(ui.results);
     renderResults();
-    if (list.length && !resultsStale()) previewResult(0);
+    if (ui.results.list.length && !resultsStale()) previewResult(0);
   };
   const fail = msg => { stopWorker(); toast('The search stopped: ' + msg); };
   const inline = () => {

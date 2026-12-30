@@ -1597,11 +1597,37 @@ function CORE() {
     const S = P.walk || {};
     return { k: Math.max(1, S.k | 0 || 1), diag: !!S.diag, level: Math.max(0, Math.min(5, S.level | 0)) };
   }
+  /* On fine squares (P.round) a person is round, k across, so that a gap is as wide at an angle as it is square on. For each row of the
+     k x k block, the squares of it they take up: [from, to). A little over a half more than the radius would lose the last square */
+  const ROUNDS = {};
+  function roundRows(k) {
+    if (ROUNDS[k]) return ROUNDS[k];
+    const out = [], r2 = (k / 2 - 0.5 + 0.03) ** 2;
+    for (let y = 0; y < k; y++) {
+      const dy = y + 0.5 - k / 2;
+      let n = 0;
+      for (let x = 0; x < k; x++) if ((x + 0.5 - k / 2) ** 2 + dy * dy <= r2) n++;
+      out.push([(k - n) / 2, (k + n) / 2]);
+    }
+    return (ROUNDS[k] = out);
+  }
+  function roundValid(ctx, free, k) {
+    const { cols, rows, N } = ctx, run = new Int32Array(N), out = new Uint8Array(N), R = roundRows(k).map(([a, b], y) => [y * cols + b - 1, b - a]).filter(q => q[1] > 0);
+    for (let y = 0; y < rows; y++) for (let x = 0, n = 0; x < cols; x++) run[y * cols + x] = n = free[y * cols + x] ? n + 1 : 0;   // free squares in a row up to here
+    for (let y = 0; y + k <= rows; y++) for (let x = 0; x + k <= cols; x++) {
+      const p = y * cols + x;
+      let ok = 1;
+      for (let i = 0; i < R.length; i++) if (run[p + R[i][0]] < R[i][1]) { ok = 0; break; }
+      out[p] = ok;
+    }
+    return out;
+  }
   function agentValid(ctx, k, ignoreOcc) {
     const { cols, rows, N, walkable, occ } = ctx;
     const free = new Uint8Array(N);
     for (let i = 0; i < N; i++) free[i] = walkable[i] && (ignoreOcc || occ[i] === -1) ? 1 : 0;
     if (k === 1) return free;
+    if (ctx.P.round) return roundValid(ctx, free, k);
     const W = cols + 1, S = new Int32Array(W * (rows + 1));
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++)
       S[(y + 1) * W + x + 1] = (free[y * cols + x] ? 0 : 1) + S[y * W + x + 1] + S[(y + 1) * W + x] - S[y * W + x];
@@ -4046,7 +4072,7 @@ function buildPBase(posMap) {
     return { name: t.name, zone: z, zoneMust: !!(z && t.zoneStrict),
       rots: getRots(t).map(r => ({ cells: r.cells, access: r.access, w: r.w, h: r.h, explicit: r.explicit, stand: r.stand, wall: r.wall, danger: r.danger, dbox: r.dbox, room: r.room })) };
   });
-  const ids = [], instances = [], stood = {};
+  const ids = [], instances = [], stood = {}, standsAt = {};
   for (const it of instList(posMap)) {
     const t = tIdx.get(it.typeId);
     if (t === undefined) continue;
@@ -4056,6 +4082,7 @@ function buildPBase(posMap) {
     let r = p ? Math.min(p.r, (ty.turns || ty.rots.length) - 1) : 0;
     // one at an angle has a turn of its own that only it can have, and stays where it is
     if (tilt) { ty.turns = ty.turns || ty.rots.length; ty.rots = ty.rots.concat([turnFor(shapeOf(it, p))]); r = ty.rots.length - 1; }
+    if (placed) standsAt[it.id] = { it, at: p };
     if (placed && p.m) stood[it.id] = { x: p.x, y: p.y, r: p.r, turn: r, m: p.m };
     instances.push({ t, x: p ? p.x : 0, y: p ? p.y : 0, r, placed, pinned: !!it.pinned || !!tilt });
   }
@@ -4063,7 +4090,7 @@ function buildPBase(posMap) {
   const rules = (state.rules || []).filter(r => tIdx.has(r.a) && tIdx.has(r.b) && +r.dist >= 0)
     .map(r => ({ a: tIdx.get(r.a), b: tIdx.get(r.b), kind: r.kind === 'apart' ? 'apart' : 'near', d: +r.dist / state.grid.cellSize }));
   const g = state.grid;
-  return { cols: g.cols, rows: g.rows, cells: solidCells(), zones: g.zones, types, instances, jobs, rules, ids, stood, zoneCount: state.zones.length,
+  return { cols: g.cols, rows: g.rows, cells: solidCells(), zones: g.zones, types, instances, jobs, rules, ids, stood, standsAt, zoneCount: state.zones.length,
     walk: { k: walkK(), diag: !!state.settings.diagonal, level: walkLevel() } };
 }
 function buildP(posMap) {
@@ -4635,7 +4662,7 @@ let evalTimer = null;
 function scheduleEval() { clearTimeout(evalTimer); evalTimer = setTimeout(evalNow, 40); }
 // Evaluate a position map (null = live layout) and work out drawable walking paths
 function evalForBase(map) {
-  const P = standingP(map), ev = core.evaluate(P);
+  const P = standingP(map), ev = figures(P);
   trueApart(ev, map);
   ev.P = P;
   const visible = state.jobs.filter(j => j.visible !== false);
@@ -4644,8 +4671,8 @@ function evalForBase(map) {
     if (!jr.legs || jr.walks || state.jobs[k].visible === false) return;
     for (const [a, b] of jr.legs) if (a !== b) { if (!bySrc.has(a)) bySrc.set(a, new Set()); bySrc.get(a).add(b); }
   });
-  const cache = { wm: ev.pathCache.wm, kept: ev.pathCache.kept }, pm = new Map();
-  bySrc.forEach((tg, a) => { const r = core.pathsFrom(ev.ctx, a, [...tg], cache); tg.forEach(b => pm.set(a + '-' + b, r[b])); });
+  const pm = new Map();
+  bySrc.forEach((tg, a) => { const r = pathsOf(ev, a, [...tg]); tg.forEach(b => pm.set(a + '-' + b, r[b])); });
   ev.paths = [];
   ev.jobs.forEach((jr, k) => {
     const job = state.jobs[k];
@@ -4676,7 +4703,7 @@ function evalNow() {
   renderGoal();   // what Auto picks follows the jobs
   const seen = looking();
   ui.lastEval = inLayout(seen, () => evalFor(ui.preview ? ui.preview.map : null));
-  const cur = ui.preview ? core.evaluate(standingP()) : ui.lastEval;
+  const cur = ui.preview ? figures(standingP()) : ui.lastEval;
   ui.current = cur;
   ui.currentTotal = measurable(cur) ? cur.total : null;
   ui.snapStats = {};
@@ -4688,7 +4715,7 @@ function evalNow() {
     const map = snapMap(sn), key = mk + '|' + mapKey(map);
     let st = snapCache.get(key);
     if (!st) {
-      const ev = core.evaluate(standingP(map));
+      const ev = figures(standingP(map));
       st = { total: measurable(ev) ? ev.total : null, off: ev.offTotal, dang: ev.dangTotal, hasWalk: ev.hasWalk, clear: ev.space.largest.area,
         invalid: ev.invalid.length, placed: Object.keys(map).length - ev.invalid.length };
       snapCache.set(key, st);
@@ -5166,10 +5193,10 @@ function drawObjects(G, px, o) {
     else if (!o.traffic) solidAreas().forEach(a => { drawArea(g, px, a); drawInside(g, px, a); drawAreaName(g, px, a, mp < 4); });   // part of the site on every picture
     const ev = o.ev;
     const cols = state.grid.cols;
-    if (o.narrow !== false) for (const list of [ev && ev.narrow, ev && ev.walkNarrow]) {
+    if (o.narrow !== false) for (const [list, exact] of [[ev && ev.narrow, ev && ev.narrowBoxes], [ev && ev.walkNarrow, ev && ev.walkNarrowBoxes]]) {
       if (!list || !list.length) continue;
       g.fillStyle = patternFor(g, 'narrow');
-      fillBoxes(g, boxesOf(list.map(c => [c % cols, Math.floor(c / cols)])), px);
+      fillBoxes(g, exact || boxesOf(list.map(c => [c % cols, Math.floor(c / cols)])), px);
     }
     const items = o.items;
     // on screen for what is selected, or everything with the View switch; on the sheet always
@@ -6115,7 +6142,7 @@ function renderStatsBase() {
     w.push(`Can’t reach: ${[...cnt].map(([nm, c]) => c > 1 ? `${nm} ×${c}` : nm).join(', ')}. Every object’s working space needs a walkable route${walkK() > 1 ? ` at least ${fmtM(walkK() * cs)} m wide` : ''}.`);
     wIds[w.length - 1] = ev.unreachable.map(i => ev.P.ids[i]);
   }
-  if (ev.walkNarrow && ev.walkNarrow.length) w.push(`${fmtM(ev.walkNarrow.length * cs * cs)} m² of green walkway is narrower than the ${fmtM(walkK() * cs)} m minimum walkway, so people can’t use it.`);
+  if (ev.walkNarrow && ev.walkNarrow.length) w.push(`${fmtM((ev.walkNarrowArea ?? ev.walkNarrow.length) * cs * cs)} m² of green walkway is narrower than the ${fmtM(walkK() * cs)} m minimum walkway, so people can’t use it.`);
   if (placed < total) w.push(`${total - placed} object${total - placed > 1 ? 's are' : ' is'} not placed yet (Find better layouts will ${leftOut().length ? `try all but the ${leftOut().length} left out` : `place ${total - placed > 1 ? 'them' : 'it'}`}).`);
   if (ev.blocked) {
     const nm = i => i < ev.ctx.n ? ev.P.types[ev.P.instances[i].t].name : nodeName(ev, i), pairs = new Set();
@@ -6251,12 +6278,13 @@ function startOptimiseBase() {
   const baseOK = allPlaced && ev && !ev.invalid.length && !errorsOf(checkLayout()).length;
   const walkOK = baseOK && !ev.blocked && ev.jobs.every(j => j.empty || j.total !== undefined) && ev.jobs.some(j => j.total !== undefined);
   // open space is compared on the floor the search uses, where vehicle routes and areas are kept clear
-  const spaceNow = baseOK ? openSpace() : null;
+  const spaceNow = baseOK ? openSpace(null, true) : null;
   const baseline = {
     walk: walkOK ? ev.total : null, off: walkOK ? ev.offTotal : null, dang: walkOK ? ev.dangTotal : null,
     clear: baseOK ? spaceNow.largest.area : null, dead: baseOK ? spaceNow.dead : null, hasWalk: ev ? ev.hasWalk : false,
     out: ev && ev.zoneOut ? ev.zoneOut.length : 0
   };
+  const finely = baseOK ? fineFigures(null) : null;   // the same, as it is shown
   const totalF = usable.reduce((s, j) => s + j.freq, 0), cs = state.grid.cellSize, zp = +$('#zonePref').value;
   // Temporary optional units for "fit as many as possible" types
   const temp = [], floorCells = state.grid.cells.reduce((s, v) => s + (v === 1 ? 1 : 0), 0);
@@ -6278,7 +6306,7 @@ function startOptimiseBase() {
   // Balanced sets them against both, or a bigger clear space would be bought by moving things out of their areas.
   const zoneW = goal === 'space' ? zp * 30 : totalF * zp / cs + (goal === 'balanced' ? totalF * zp * 1.25 / (cs * cs) : 0);
   const ruleW = goal === 'space' ? 50 : totalF * 10;
-  if (ui.mayMove) { clearNone(); return searchFew({ goal, baseline, zoneW, ruleW, totalF }); }
+  if (ui.mayMove) { clearNone(); return searchFew({ goal, baseline, finely, zoneW, ruleW, totalF }); }
   const effort = ui.effortOnce || $('#effort').value;
   ui.effortOnce = null;
   clearNone();
@@ -6310,7 +6338,8 @@ function startOptimiseBase() {
     stopWorker();
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
     if (!res.results.length) { ui.results = null; renderResults(); return lookForCause(P, res, { stamp, effort, baseline, ids }); }
-    ui.results = { gaps: !!P.gaps && !tight, gapsDropped: tight, list: res.results.slice(0, 3), ids, stood: P.stood, stamp, temp, goal, baseline, secs, fails: res.fails, draftBaseline, walksUnmet: !P.keepWalksClear };
+    ui.results = { gaps: !!P.gaps && !tight, gapsDropped: tight, list: res.results.slice(0, 3), ids, stood: P.stood, stamp, temp, goal, baseline, finely, secs, fails: res.fails, draftBaseline, walksUnmet: !P.keepWalksClear };
+    showFinely(ui.results);
     lastFound = temp.length ? null : { stamp, list: res.results.slice(0, 3) };
     renderResults();
     if (!resultsStale()) previewResult(0);   // something may have changed while it was searching
@@ -6406,6 +6435,22 @@ function syncStale() {
   if (!R || resultsStale() === !!R.stale) return;
   if (!R.stale && ui.preview && ui.preview.kind === 'opt') { exitPreview(); updateSelTools(); }
   else renderResults();
+}
+/* The search measures on the grid. What is shown is measured again as the open layout is (figures in 13b-fine-walking.js), before and
+   after alike, so that a figure does not change when an option is applied */
+function fineFigures(map) {
+  const ev = figures(standingP(map)), walked = !ev.blocked && ev.jobs.every(j => j.empty || j.total !== undefined), space = openSpace(map);
+  return { cost: ev.total, off: ev.offTotal, dang: ev.dangTotal, walked, space };
+}
+function showFinely(R) {
+  const was = R.finely;
+  if (!FINE.on) return;
+  const all = R.list.map((r, i) => (r.blocked ? null : fineFigures(resultMap(i))));
+  if (all.some((f, i) => f && !f.walked && R.goal !== 'space' && !R.list[i].unreach)) return;   // they do not agree on what can be walked: leave it as found
+  R.list = R.list.map((r, i) => (all[i] ? { ...r, cost: all[i].walked ? all[i].cost : r.cost, off: all[i].off, dang: all[i].dang, space: { ...r.space, ...all[i].space } } : r));
+  if (was) R.baseline = { ...R.baseline, walk: R.baseline.walk == null ? null : was.cost, off: R.baseline.off == null ? null : was.off, dang: R.baseline.dang == null ? null : was.dang, clear: was.space.largest.area, dead: was.space.dead };
+  // better on the grid by less than the grid can tell may be no better at all: such an option is not one to offer
+  if (was && !R.draftBaseline) { const better = R.list.filter(r => noWorse(r, R.goal, R.baseline)); R.list = better.length || R.few ? better : R.list.slice(0, 1); }
 }
 // "▼ 12%" style change (lower is better unless up=true), or '' when there's nothing to compare with
 function chg(now, before, label, upGood) {
@@ -7048,7 +7093,7 @@ const few = () => fewLib || (fewLib = FEW(core, spots()));
 ui.mayMove = 0;   // 0: anything
 const thingsWord = k => k === 1 ? '1 thing' : k + ' things';
 // The same search button, with a limit on how much may move
-function searchFew({ goal, baseline, zoneW, ruleW, totalF }) {
+function searchFew({ goal, baseline, finely, zoneW, ruleW, totalF }) {
   const limit = ui.mayMove, P = prepareSearch(buildP(), true);
   P.params = { limit, ms: 4500, goal, zoneW, ruleW, lambda: 0.5 * totalF };
   addGaps(P);
@@ -7062,12 +7107,13 @@ function searchFew({ goal, baseline, zoneW, ruleW, totalF }) {
       ids.forEach((id, k) => { if (r.PL[k]) map[id] = foundAt(P.stood, id, r.X[k], r.Y[k], r.R[k]); });
       return errorsOf(checkLayout(map)).length <= wrong;
     });
-    ui.results = { gaps: !!P.gaps, list, ids, stood: P.stood, stamp, temp: [], goal, baseline, secs: ((performance.now() - t0) / 1000).toFixed(1), fails: [], draftBaseline: !!wrong,
+    ui.results = { gaps: !!P.gaps, list, ids, stood: P.stood, stamp, temp: [], goal, baseline, finely, secs: ((performance.now() - t0) / 1000).toFixed(1), fails: [], draftBaseline: !!wrong,
       walksUnmet: false,
       // standing on a vehicle route is something the search moves away from, not something to fix
       few: { limit, from, wrongBefore: P.routeSquares ? wrong : res.wrongBefore } };
+    showFinely(ui.results);
     renderResults();
-    if (list.length && !resultsStale()) previewResult(0);
+    if (ui.results.list.length && !resultsStale()) previewResult(0);
   };
   const fail = msg => { stopWorker(); toast('The search stopped: ' + msg); };
   const inline = () => {
@@ -8117,6 +8163,140 @@ function addRule() {
   const a = state.types[0].id, b = (state.types[1] || state.types[0]).id;
   state.rules.push({ id: uid(), a, b, kind: 'near', dist: 5 });
   refreshAll();
+}
+/* ===================== WALKING ON FINE SQUARES =====================
+   Walking, reach, open floor and "too narrow" are measured on squares of about 10 cm that nobody sees, filled by the true outline of
+   each thing at its true place and angle. The search for better layouts still works on the grid. What comes back is in grid squares, as
+   core.evaluate gives it, so nothing that uses the figures has to know. Which things do not fit, the rules and the painted zones are as
+   the grid has them (and checkLayout, which goes by true outlines, has the last word on those) */
+const FINE = { on: true, size: 0.1, most: 160000 };
+// how many fine squares to a side of a grid square: fewer on a very large site, so that it stays quick
+function fineBy(P) {
+  let by = Math.max(1, Math.round(state.grid.cellSize / FINE.size));
+  while (by > 1 && P.cols * P.rows * by * by > FINE.most) by--;
+  return by;
+}
+// The fine squares whose middle is in these outlines, as [x, y]. An edge right on a middle counts on one side only, so a gap of so many
+// squares is that many wherever it is
+function fineIn(part, by) {
+  const out = [], seen = new Set(), add = (x, y) => { const k = x + ',' + y; if (!seen.has(k)) { seen.add(k); out.push([x, y]); } }, from = v => Math.ceil(v * by - 0.5 - 1e-6);
+  const box = (x0, y0, x1, y1) => { for (let y = from(y0); y < from(y1); y++) for (let x = from(x0); x < from(x1); x++) add(x, y); };
+  if (part.polys) for (const P of part.polys) {
+    const Q = shiftPoly(P, part.X || 0, part.Y || 0), [, y0, , y1] = polyRound(Q);
+    for (let y = from(y0); y < from(y1); y++) {
+      const at = (y + 0.5) / by, xs = [];
+      Q.forEach((a, i) => { const b = Q[(i + 1) % Q.length]; if ((a[1] <= at) !== (b[1] <= at)) xs.push(a[0] + (at - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); });
+      if (xs.length > 1) for (let x = from(Math.min(...xs)); x < from(Math.max(...xs)); x++) add(x, y);
+    }
+  } else if (part.boxes) for (const [a, b, c, d] of part.boxes) box(part.X + a, part.Y + b, part.X + c, part.Y + d);
+  else for (const [x, y] of part.at) box(x, y, x + 1, y + 1);
+  return out;
+}
+// the same problem on fine squares. Each thing on the floor gets a turn of its own, measured from the corner of the drawing
+function finer(P, by, gone) {
+  const { cols, rows } = P, N = cols * rows, W = cols * by, stops = wallStops();
+  const up = a => { const out = new a.constructor(N * by * by); for (let y = 0; y < rows * by; y++) { const r = Math.floor(y / by) * cols; for (let x = 0; x < W; x++) out[y * W + x] = a[r + Math.floor(x / by)]; } return out; };
+  const Q = { ...P, cols: W, rows: rows * by, cells: up(P.cells), zones: up(P.zones), baseCells: up(P.baseCells), openOwner: up(P.openOwner), asStands: true, rules: [], round: true, walk: { ...P.walk, k: P.walk.k * by } };
+  if (P.keptClear) Q.keptClear = up(P.keptClear);
+  delete Q.beyond;
+  Q.types = P.types.map(t => ({ ...t, rots: t.rots.slice() }));
+  const turns = new Map();
+  Q.instances = P.instances.map((q, i) => {
+    if (!q.placed || gone.has(i)) return { ...q, x: 0, y: 0, placed: false };
+    const { it, at } = P.standsAt[P.ids[i]], t = typeOf(it), ro = shapeOf(it, at), z = takenUp({ t, ro, x: at.x, y: at.y, off: offSquares(it, t, at) }, stops);
+    const cells = fineIn(z.body, by), body = new Set(cells.map(([x, y]) => x + y * W)), explicit = t.access.length > 0;
+    let access = [], stand = null;
+    if (explicit) {
+      access = fineIn(z.access, by).filter(([x, y]) => !body.has(x + y * W));
+      const mid = [0, 1].map(k => access.reduce((s, c) => s + c[k], 0) / access.length), far = c => (c[0] - mid[0]) ** 2 + (c[1] - mid[1]) ** 2;
+      if (access.length) stand = [access.reduce((a, b) => (far(b) < far(a) - 1e-9 ? b : a))];
+    } else {
+      const seen = new Set();
+      for (const [x, y] of cells) for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) { const k = a + b * W; if (!body.has(k) && !seen.has(k)) { seen.add(k); access.push([a, b]); } }
+    }
+    const danger = fineIn(z.danger, by).filter(([x, y]) => !body.has(x + y * W)), xs = cells.map(c => c[0]), ys = cells.map(c => c[1]);
+    turns.set(i, { cells, access, w: Math.max(0, ...xs) + 1, h: Math.max(0, ...ys) + 1, explicit, stand, wall: [], danger, dbox: null, room: [] });
+    return { ...q, x: 0, y: 0, r: 0 };
+  });
+  // a kind that stands for one thing only (a stop at a named one) has that one's turns
+  Q.instances.forEach((q, i) => { if (turns.has(i)) q.r = Q.types[q.t].rots.push(turns.get(i)) - 1; });
+  return Q;
+}
+/* A walk as someone would walk it: straight across open floor and curved round what is in the way, in place of the steps from square to
+   square it was found by. It stays where a person fits, and on or off a walkway as found. `w` is its fine points [x, y, where], in order;
+   what comes back is in grid squares, with its length in `long`. The figures are the lengths of these lines, so the two always agree */
+const CURVE = 0.7, CURVE_STEPS = 6;   // metres of each side of a corner that the bend takes
+function smoothWalk(ev, w, by) {
+  const { valid, onW, inD, hasWalk, k, diag } = ev.wm, cols = ev.ctx.cols, rows = ev.ctx.rows, h = k / 2;
+  const at = (x, y) => { const a = Math.round(x - h), b = Math.round(y - h); return a < 0 || b < 0 || a >= cols || b >= rows ? -1 : b * cols + a; };
+  const like = (p, s) => p >= 0 && valid[p] && (inD[p] ? 2 : hasWalk && !onW[p] ? 1 : 0) === s;
+  const clear = (a, b, s) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 2); for (let i = 1; i < n; i++) if (!like(at(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n), s)) return false; return true; };
+  const pull = l => {
+    const out = [l[0]];
+    for (let i = 0; i < l.length - 1;) {
+      let to = i + 1;
+      for (let j = i + 2; j < l.length && l[j][2] === l[i + 1][2]; j++) if (clear(l[i], l[j], l[i + 1][2])) to = j;
+      out.push(l[to]); i = to;
+    }
+    return out;
+  };
+  let pts = w;
+  if (diag && w.length > 2) {
+    pts = pull(w);
+    const bend = CURVE / state.grid.cellSize * by, fits = q => [0, -1, 1, -2, 2].some(dx => [0, -1, 1, -2, 2].some(dy => { const p = at(q[0] + dx, q[1] + dy); return p >= 0 && valid[p]; }));
+    const out = [pts[0]];
+    for (let i = 1; i < pts.length - 1; i++) {
+      const a = pts[i - 1], c = pts[i], b = pts[i + 1], la = Math.hypot(a[0] - c[0], a[1] - c[1]), lb = Math.hypot(b[0] - c[0], b[1] - c[1]);
+      let cut = Math.min(bend, la * 0.5, lb * 0.5), curve = null;
+      for (let n = 0; n < 4 && !curve; n++, cut /= 2) {
+        const p = [c[0] + (a[0] - c[0]) * cut / la, c[1] + (a[1] - c[1]) * cut / la], q = [c[0] + (b[0] - c[0]) * cut / lb, c[1] + (b[1] - c[1]) * cut / lb], l = [];
+        for (let m = 0; m <= CURVE_STEPS; m++) { const t = m / CURVE_STEPS, u = 1 - t; l.push([u * u * p[0] + 2 * u * t * c[0] + t * t * q[0], u * u * p[1] + 2 * u * t * c[1] + t * t * q[1], t <= 0.5 ? c[2] : b[2]]); }
+        if (l.every(fits)) curve = l;
+      }
+      out.push(...(curve || [c]));
+    }
+    out.push(pts[pts.length - 1]);
+    pts = out;
+  }
+  const back = pts.map(([x, y, s]) => [x / by, y / by, s]);
+  back.long = back.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - back[i - 1][0], p[1] - back[i - 1][1]) : 0), 0);
+  return back;
+}
+// core.evaluate, with the walking and the open floor on fine squares
+function figures(P) {
+  const ev = core.evaluate(P), by = FINE.on ? fineBy(P) : 1;
+  if (by === 1 || !P.standsAt) return ev;
+  const { cols } = P, gone = new Set(ev.invalid), f = core.evaluate(finer(P, by, gone)), sq = by * by;
+  const done = new Map(), path = w => { if (!w) return w; let q = done.get(w); if (!q) done.set(w, q = smoothWalk(f, w, by)); return q; };
+  const lengths = o => { for (const k of ['cost', 'wcost', 'off', 'dang', 'total', 'wtotal', 'offTotal', 'dangTotal']) if (typeof o[k] === 'number') o[k] /= by; return o; };
+  const rect = r => ({ area: r.area / sq, x: r.x / by, y: r.y / by, w: r.w / by, h: r.h / by });
+  // the grid squares a good part of which these are, and the boxes they truly make, in grid squares
+  const onGrid = list => { const n = new Map(); for (const c of list) { const k = Math.floor(Math.floor(c / (cols * by)) / by) * cols + Math.floor(c % (cols * by) / by); n.set(k, (n.get(k) || 0) + 1); } return [...n].filter(([, m]) => m * 4 >= sq).map(([k]) => k); };
+  const boxes = list => boxesOf(list.map(c => [c % (cols * by), Math.floor(c / (cols * by))])).map(b => b.map(v => v / by));
+  const s = f.space, jobs = [...new Set(f.jobs)];
+  f.fine = by;
+  jobs.forEach(j => {
+    lengths(j);
+    if (j.walks) j.walks = j.walks.map(path);
+    if (j.partWalks) j.partWalks = j.partWalks.map(l => l.map(path));
+    // the figures are the lengths of the lines as they are drawn
+    const trips = j.partWalks || (j.walks ? [j.walks] : j.cost > 0 && !j.parts ? [j.legs.filter(([a, b]) => a !== b).map(([a, b]) => pathsOf(f, a, [b])[b])] : null);
+    if (!(j.cost > 0) || !trips || trips.some(l => l.some(w => !w))) return;
+    const long = trips.reduce((s, l) => s + l.reduce((n, w) => n + w.long, 0), 0) / trips.length, x = long / j.cost;
+    for (const k of ['cost', 'wcost', 'off', 'dang', 'total', 'wtotal', 'offTotal', 'dangTotal']) j[k] *= x;
+  });
+  // each job once, though several shares may have been put together
+  for (const k of ['total', 'wtotal', 'offTotal', 'dangTotal']) f[k] = f.jobs.reduce((s, j) => s + (j[k] || 0), 0) * by;
+  return lengths({ ...f, fine: by, invalid: ev.invalid, zoneOut: ev.zoneOut, rules: ev.rules, rulesBroken: ev.rulesBroken,
+    narrow: onGrid(f.narrow), walkNarrow: onGrid(f.walkNarrow), narrowBoxes: boxes(f.narrow), walkNarrowBoxes: boxes(f.walkNarrow), walkNarrowArea: f.walkNarrow.length / sq,
+    lostAreas: f.lostAreas.map(a => ({ ...a, squares: [...new Set(a.squares.map(c => Math.floor(Math.floor(c / (cols * by)) / by) * cols + Math.floor(c % (cols * by) / by)))] })),
+    space: { ...s, exposed: s.exposed / by, dead: s.dead / sq, clear: s.clear / sq, floor: s.floor / sq, used: s.used / sq, largest: rect(s.largest), zones: s.zones.map(rect) } });
+}
+// core.pathsFrom, in grid squares whichever squares it was worked out on
+function pathsOf(ev, a, targets) {
+  const out = core.pathsFrom(ev.ctx, a, targets, { wm: ev.pathCache.wm, kept: ev.pathCache.kept }), by = ev.fine || 1;
+  if (by > 1) for (const b in out) if (out[b]) out[b] = smoothWalk(ev, out[b], by);
+  return out;
 }
 /* ---------- saved layouts ---------- */
 // A saved layout is {id, name, created, pos, v8meta, kept}. pos and v8meta are what earlier versions know.
@@ -13848,7 +14028,7 @@ function legPath(ev, a, b) {
   let m = legCache.get(ev);
   if (!m) legCache.set(ev, (m = new Map()));
   const key = a + '-' + b;
-  if (!m.has(key)) m.set(key, core.pathsFrom(ev.ctx, a, [b], { wm: ev.pathCache.wm, kept: ev.pathCache.kept })[b] || null);
+  if (!m.has(key)) m.set(key, pathsOf(ev, a, [b])[b] || null);
   return m.get(key);
 }
 // what is walked on leg i of a job, for one of its shares. A job that can't be walked to the end has no trip: each leg by itself
@@ -13856,7 +14036,12 @@ function walkOf(ev, r, p, i) {
   const s = r.parts ? r.parts[p] : r.seq, W = r.parts ? r.partWalks?.[p] : r.walks, a = s[i], b = s[(i + 1) % s.length];
   return a === b ? null : W ? W[s.slice(0, i).filter((v, c) => v !== s[c + 1]).length] : legPath(ev, a, b);
 }
-const pathCells = pts => pts.reduce((s, p, i) => (i ? s + (p[0] !== pts[i - 1][0] && p[1] !== pts[i - 1][1] ? 1.4 : 1) : 0), 0);
+// how long a walk is, in squares: smoothWalk has measured its own
+const pathCells = pts => pts.long ?? pts.reduce((s, p, i) => {
+  if (!i) return s;
+  const dx = Math.abs(p[0] - pts[i - 1][0]), dy = Math.abs(p[1] - pts[i - 1][1]);
+  return s + Math.max(dx, dy) + 0.4 * Math.min(dx, dy);
+}, 0);
 // The legs of job k in the order walked, or null while they can't be measured
 function jobLegs(ev, k) {
   const r = ev.jobs[k], j = state.jobs[k];
@@ -14838,10 +15023,10 @@ const planAreaName = a => (ui.traffic.typing?.id === a.id && ui.traffic.typing.n
 const keptSquares = () => trafficNow().routes.flatMap(routeSquares).concat(keptAreas().flatMap(areaSquares)).concat(keptAcross());
 const keptWords = () => (keptAreas().length ? 'a vehicle route or an area kept clear' : 'a vehicle route');
 // For measuring open space as the search does, on the floor as it is. Unlike keepOffRoutes, what stands on a route stays there
-function openSpace(map) {
+function openSpace(map, bySquares) {
   const P = buildP(map), kept = P.keptClear = new Uint8Array(P.cols * P.rows);
   for (const [x, y] of keptSquares()) if (x >= 0 && y >= 0 && x < P.cols && y < P.rows) kept[y * P.cols + x] = 1;
-  return core.evaluate(P).space;
+  return (bySquares ? core.evaluate(P) : figures(P)).space;
 }
 // In the search's own copy of the floor, the squares under vehicle routes and kept areas are keep clear: no object is
 // put there and people still walk over them. Where something fixed already stands, the square is left as it is

@@ -85,10 +85,10 @@ const planAreaName = a => (ui.traffic.typing?.id === a.id && ui.traffic.typing.n
 const keptSquares = () => trafficNow().routes.flatMap(routeSquares).concat(keptAreas().flatMap(areaSquares)).concat(keptAcross());
 const keptWords = () => (keptAreas().length ? 'a vehicle route or an area kept clear' : 'a vehicle route');
 // For measuring open space as the search does, on the floor as it is. Unlike keepOffRoutes, what stands on a route stays there
-function openSpace(map) {
+function openSpace(map, bySquares) {
   const P = buildP(map), kept = P.keptClear = new Uint8Array(P.cols * P.rows);
   for (const [x, y] of keptSquares()) if (x >= 0 && y >= 0 && x < P.cols && y < P.rows) kept[y * P.cols + x] = 1;
-  return core.evaluate(P).space;
+  return (bySquares ? core.evaluate(P) : figures(P)).space;
 }
 // In the search's own copy of the floor, the squares under vehicle routes and kept areas are keep clear: no object is
 // put there and people still walk over them. Where something fixed already stands, the square is left as it is

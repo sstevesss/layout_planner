@@ -93,7 +93,7 @@ let evalTimer = null;
 function scheduleEval() { clearTimeout(evalTimer); evalTimer = setTimeout(evalNow, 40); }
 // Evaluate a position map (null = live layout) and work out drawable walking paths
 function evalForBase(map) {
-  const P = standingP(map), ev = core.evaluate(P);
+  const P = standingP(map), ev = figures(P);
   trueApart(ev, map);
   ev.P = P;
   const visible = state.jobs.filter(j => j.visible !== false);
@@ -102,8 +102,8 @@ function evalForBase(map) {
     if (!jr.legs || jr.walks || state.jobs[k].visible === false) return;
     for (const [a, b] of jr.legs) if (a !== b) { if (!bySrc.has(a)) bySrc.set(a, new Set()); bySrc.get(a).add(b); }
   });
-  const cache = { wm: ev.pathCache.wm, kept: ev.pathCache.kept }, pm = new Map();
-  bySrc.forEach((tg, a) => { const r = core.pathsFrom(ev.ctx, a, [...tg], cache); tg.forEach(b => pm.set(a + '-' + b, r[b])); });
+  const pm = new Map();
+  bySrc.forEach((tg, a) => { const r = pathsOf(ev, a, [...tg]); tg.forEach(b => pm.set(a + '-' + b, r[b])); });
   ev.paths = [];
   ev.jobs.forEach((jr, k) => {
     const job = state.jobs[k];
@@ -134,7 +134,7 @@ function evalNow() {
   renderGoal();   // what Auto picks follows the jobs
   const seen = looking();
   ui.lastEval = inLayout(seen, () => evalFor(ui.preview ? ui.preview.map : null));
-  const cur = ui.preview ? core.evaluate(standingP()) : ui.lastEval;
+  const cur = ui.preview ? figures(standingP()) : ui.lastEval;
   ui.current = cur;
   ui.currentTotal = measurable(cur) ? cur.total : null;
   ui.snapStats = {};
@@ -146,7 +146,7 @@ function evalNow() {
     const map = snapMap(sn), key = mk + '|' + mapKey(map);
     let st = snapCache.get(key);
     if (!st) {
-      const ev = core.evaluate(standingP(map));
+      const ev = figures(standingP(map));
       st = { total: measurable(ev) ? ev.total : null, off: ev.offTotal, dang: ev.dangTotal, hasWalk: ev.hasWalk, clear: ev.space.largest.area,
         invalid: ev.invalid.length, placed: Object.keys(map).length - ev.invalid.length };
       snapCache.set(key, st);

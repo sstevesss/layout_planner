@@ -462,10 +462,10 @@ function drawObjects(G, px, o) {
     else if (!o.traffic) solidAreas().forEach(a => { drawArea(g, px, a); drawInside(g, px, a); drawAreaName(g, px, a, mp < 4); });   // part of the site on every picture
     const ev = o.ev;
     const cols = state.grid.cols;
-    if (o.narrow !== false) for (const list of [ev && ev.narrow, ev && ev.walkNarrow]) {
+    if (o.narrow !== false) for (const [list, exact] of [[ev && ev.narrow, ev && ev.narrowBoxes], [ev && ev.walkNarrow, ev && ev.walkNarrowBoxes]]) {
       if (!list || !list.length) continue;
       g.fillStyle = patternFor(g, 'narrow');
-      fillBoxes(g, boxesOf(list.map(c => [c % cols, Math.floor(c / cols)])), px);
+      fillBoxes(g, exact || boxesOf(list.map(c => [c % cols, Math.floor(c / cols)])), px);
     }
     const items = o.items;
     // on screen for what is selected, or everything with the View switch; on the sheet always

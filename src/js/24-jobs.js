@@ -158,7 +158,7 @@ function legPath(ev, a, b) {
   let m = legCache.get(ev);
   if (!m) legCache.set(ev, (m = new Map()));
   const key = a + '-' + b;
-  if (!m.has(key)) m.set(key, core.pathsFrom(ev.ctx, a, [b], { wm: ev.pathCache.wm, kept: ev.pathCache.kept })[b] || null);
+  if (!m.has(key)) m.set(key, pathsOf(ev, a, [b])[b] || null);
   return m.get(key);
 }
 // what is walked on leg i of a job, for one of its shares. A job that can't be walked to the end has no trip: each leg by itself
@@ -166,7 +166,12 @@ function walkOf(ev, r, p, i) {
   const s = r.parts ? r.parts[p] : r.seq, W = r.parts ? r.partWalks?.[p] : r.walks, a = s[i], b = s[(i + 1) % s.length];
   return a === b ? null : W ? W[s.slice(0, i).filter((v, c) => v !== s[c + 1]).length] : legPath(ev, a, b);
 }
-const pathCells = pts => pts.reduce((s, p, i) => (i ? s + (p[0] !== pts[i - 1][0] && p[1] !== pts[i - 1][1] ? 1.4 : 1) : 0), 0);
+// how long a walk is, in squares: smoothWalk has measured its own
+const pathCells = pts => pts.long ?? pts.reduce((s, p, i) => {
+  if (!i) return s;
+  const dx = Math.abs(p[0] - pts[i - 1][0]), dy = Math.abs(p[1] - pts[i - 1][1]);
+  return s + Math.max(dx, dy) + 0.4 * Math.min(dx, dy);
+}, 0);
 // The legs of job k in the order walked, or null while they can't be measured
 function jobLegs(ev, k) {
   const r = ev.jobs[k], j = state.jobs[k];

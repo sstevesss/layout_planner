@@ -160,7 +160,7 @@ function renderStatsBase() {
     w.push(`Can’t reach: ${[...cnt].map(([nm, c]) => c > 1 ? `${nm} ×${c}` : nm).join(', ')}. Every object’s working space needs a walkable route${walkK() > 1 ? ` at least ${fmtM(walkK() * cs)} m wide` : ''}.`);
     wIds[w.length - 1] = ev.unreachable.map(i => ev.P.ids[i]);
   }
-  if (ev.walkNarrow && ev.walkNarrow.length) w.push(`${fmtM(ev.walkNarrow.length * cs * cs)} m² of green walkway is narrower than the ${fmtM(walkK() * cs)} m minimum walkway, so people can’t use it.`);
+  if (ev.walkNarrow && ev.walkNarrow.length) w.push(`${fmtM((ev.walkNarrowArea ?? ev.walkNarrow.length) * cs * cs)} m² of green walkway is narrower than the ${fmtM(walkK() * cs)} m minimum walkway, so people can’t use it.`);
   if (placed < total) w.push(`${total - placed} object${total - placed > 1 ? 's are' : ' is'} not placed yet (Find better layouts will ${leftOut().length ? `try all but the ${leftOut().length} left out` : `place ${total - placed > 1 ? 'them' : 'it'}`}).`);
   if (ev.blocked) {
     const nm = i => i < ev.ctx.n ? ev.P.types[ev.P.instances[i].t].name : nodeName(ev, i), pairs = new Set();

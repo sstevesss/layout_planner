@@ -192,7 +192,8 @@ def space_pinned_and_walking(t):
     walk = "()=>{const e=core.evaluate(buildP());return [e.total,e.unreachable.length,e.invalid.length];}"
     with_space = p.evaluate(walk)
     path = p.evaluate("""()=>{const saw=state.instances[0],ro=getRots(typeById(saw.typeId))[saw.r],set=new Set(ro.room.map(([x,y])=>(saw.x+x)+','+(saw.y+y)));
-      return evalFor(null).paths.some(p=>p.legs.some(l=>l.some(([x,y])=>set.has(Math.floor(x)+','+Math.floor(y)))));}""")
+      const on=(a,b)=>Array.from({length:101},(_,n)=>n/100).some(f=>set.has(Math.floor(a[0]+(b[0]-a[0])*f)+','+Math.floor(a[1]+(b[1]-a[1])*f)));
+      return evalFor(null).paths.some(p=>p.legs.some(l=>l.some((q,i)=>i>0&&on(l[i-1],q))));}""")
     t.ok(path, "people walk through the space")
     p.evaluate("()=>{window.kept=state.types[0].clear;delete state.types[0].clear;}")
     t.same(p.evaluate(walk), with_space, "walking is the same with and without it")

@@ -387,11 +387,37 @@ function CORE() {
     const S = P.walk || {};
     return { k: Math.max(1, S.k | 0 || 1), diag: !!S.diag, level: Math.max(0, Math.min(5, S.level | 0)) };
   }
+  /* On fine squares (P.round) a person is round, k across, so that a gap is as wide at an angle as it is square on. For each row of the
+     k x k block, the squares of it they take up: [from, to). A little over a half more than the radius would lose the last square */
+  const ROUNDS = {};
+  function roundRows(k) {
+    if (ROUNDS[k]) return ROUNDS[k];
+    const out = [], r2 = (k / 2 - 0.5 + 0.03) ** 2;
+    for (let y = 0; y < k; y++) {
+      const dy = y + 0.5 - k / 2;
+      let n = 0;
+      for (let x = 0; x < k; x++) if ((x + 0.5 - k / 2) ** 2 + dy * dy <= r2) n++;
+      out.push([(k - n) / 2, (k + n) / 2]);
+    }
+    return (ROUNDS[k] = out);
+  }
+  function roundValid(ctx, free, k) {
+    const { cols, rows, N } = ctx, run = new Int32Array(N), out = new Uint8Array(N), R = roundRows(k).map(([a, b], y) => [y * cols + b - 1, b - a]).filter(q => q[1] > 0);
+    for (let y = 0; y < rows; y++) for (let x = 0, n = 0; x < cols; x++) run[y * cols + x] = n = free[y * cols + x] ? n + 1 : 0;   // free squares in a row up to here
+    for (let y = 0; y + k <= rows; y++) for (let x = 0; x + k <= cols; x++) {
+      const p = y * cols + x;
+      let ok = 1;
+      for (let i = 0; i < R.length; i++) if (run[p + R[i][0]] < R[i][1]) { ok = 0; break; }
+      out[p] = ok;
+    }
+    return out;
+  }
   function agentValid(ctx, k, ignoreOcc) {
     const { cols, rows, N, walkable, occ } = ctx;
     const free = new Uint8Array(N);
     for (let i = 0; i < N; i++) free[i] = walkable[i] && (ignoreOcc || occ[i] === -1) ? 1 : 0;
     if (k === 1) return free;
+    if (ctx.P.round) return roundValid(ctx, free, k);
     const W = cols + 1, S = new Int32Array(W * (rows + 1));
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++)
       S[(y + 1) * W + x + 1] = (free[y * cols + x] ? 0 : 1) + S[y * W + x + 1] + S[(y + 1) * W + x] - S[y * W + x];

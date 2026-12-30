@@ -23,6 +23,7 @@ COST = "()=>evalForBase(null).jobs.map(j=>+j.cost.toFixed(2))"
 def trips_count_walking_round(t):
     p = t.page()
     p.evaluate(SET, [[{"steps": ["a", "m", "b"]}, {"steps": ["a", "m"], "loop": True}, {"steps": ["a", "m", "b"], "loop": True}], 0])
+    p.evaluate("FINE.on=false")   # on the grid, where the distances are whole squares
     settle(p)
     one, there, loop = p.evaluate(COST)
     p.evaluate("core.TRIP.apart=true")
@@ -33,6 +34,9 @@ def trips_count_walking_round(t):
     t.same(one, 27.8, "as one trip they count")
     t.same([there, legs[1]], [16, 16], "there and back to the same end is no longer than before")
     t.ok(abs(loop - 55.6) < .01, f"a loop ends where it began: {loop}")
+    p.evaluate("FINE.on=true")
+    fine = p.evaluate(COST)
+    t.ok(all(-1.6 < a - b <= 0 for a, b in zip(fine, [27.8, 16])) and -3.2 < fine[2] - 55.6 <= 0, f"on fine squares it is a little shorter, cut across the corners: {fine}")
     sums = p.evaluate("""()=>{const ev=evalForBase(null);return ev.jobs.map((r,k)=>[r.cost,jobLegs(ev,k).reduce((s,l)=>s+l.m,0)/state.grid.cellSize]);}""")
     t.ok(all(abs(a - b) < .01 for a, b in sums), f"the legs in the job's card add up to its distance: {sums}")
     joined = p.evaluate("()=>evalForBase(null).paths.every(q=>q.legs.every((l,i)=>!i||l[0].slice(0,2).join()===q.legs[i-1].at(-1).slice(0,2).join()))")
@@ -55,9 +59,13 @@ def trips_through_a_hatch(t):
     p = t.page()
     p.evaluate(SET, [[{"steps": ["a", "m", "b"]}], 0])
     p.evaluate("()=>{for(let y=0;y<30;y++)if(y!==10)state.grid.cells[y*40+20]=2;refreshAll();}")
+    p.evaluate("FINE.on=false")
     settle(p)
     t.same(p.evaluate(COST), [16], "each leg by itself")
     t.same(p.evaluate("jobLegs(evalForBase(null),0).map(l=>l.m)"), [8, 8], "and in the job's card")
+    p.evaluate("FINE.on=true")
+    legs = p.evaluate("jobLegs(evalForBase(null),0).map(l=>l.m)")
+    t.ok(len(legs) == 2 and all(7 < m <= 8 for m in legs), f"and handed through on fine squares too: {legs}")
     t.same(p.errors, [], "no errors")
 
 
