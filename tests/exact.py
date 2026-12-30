@@ -230,6 +230,8 @@ NOT_THINGS = {
     ("24b-traffic-data.js", "a"): TRAFFIC,
     ("07-canvas-pointer.js", "{ ...at }"): "a spot to turn to, given to putAt after", ("14-saved-layouts.js", "{ ...i }"): "a saved layout, read as a project is",
     ("13b-fine-walking.js", "q"): "a place in the problem being measured, never on the floor",
+    ("04-save-and-load.js", "o.grid"): "the floor of a file being written", ("28d-wall-tool.js", "wt"): "the wall tool",
+    ("20c-wall-lines.js", "{ ...it }"): "a copy to try a place in a wall with", ("22c-free-place.js", "{ ...it }"): "the same",
     ("26-traffic-written.js", "f"): "how far down a printed page",
     ("04-save-and-load.js", "i"): "words and true place, onto a copy to be saved or a thing being read",
     ("16b-measure.js", "rule"): "a rule about distance", ("18-library.js", "doorPreset"): "an entry in the library",

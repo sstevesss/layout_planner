@@ -49,6 +49,7 @@ function applyRect() {
     if (ui.paintShape === 'fill' || x === x0 || x === x1 || y === y0 || y === y1) setCell(x, y);
 }
 function afterPaint() {
+  layWalls();
   const n = validateLayout();
   if (n) toast(`${n} object${n > 1 ? 's' : ''} went back to your objects list because the floor or area under ${n > 1 ? 'them' : 'it'} changed`);
   markBase(); renderBank(); renderZones(); renderAreaInfo(); scheduleEval(); render(); autosave();
@@ -114,9 +115,9 @@ function dragTarget(d, x, y) {
 // building parts belong in walls. `moves`: [{ it, x, y, r }] going there; px, py: where the pointer really has them,
 // in squares from there. Returns the whole squares to shift them all by
 function offWalls(moves, px = 0, py = 0) {
-  const { cols, rows, cells } = state.grid;
+  const { cols, rows } = state.grid;
   const body = moves.filter(m => !byHand(m.it)).flatMap(m => turnedShape(m.it, m.r).ro.cells.map(([x, y]) => [m.x + x, m.y + y]));
-  const at = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows ? cells[y * cols + x] : -1;
+  const at = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows ? floorUnder(y * cols + x) : -1;   // a wall line is not whole squares: it is looked at when the thing is let go
   if (!body.some(([x, y]) => at(x, y) === 2)) return [0, 0];
   const size = k => Math.min(40, Math.max(...body.map(c => c[k])) - Math.min(...body.map(c => c[k])) + 1), w = size(0), h = size(1), tries = [];
   for (let dy = -h; dy <= h; dy++) for (let dx = -w; dx <= w; dx++) {
@@ -307,7 +308,8 @@ function rotateSelected() {
   let shut = 0;
   const inWall = (it, x, y, r) => getRots(typeOf(it))[r].cells.some(([dx, dy]) => state.grid.cells[(y + dy) * state.grid.cols + x + dx] === 2);
   for (const it of items) {
-    // one at an angle turns about its middle
+    // a door or window in a wall line opens to the other side; one at an angle turns about its middle
+    if (it.placed && lineOf(it)) { turns.push([it, null, 180]); continue; }
     if (it.placed && tiltOf(it)) { turns.push([it, null]); continue; }
     const nr = (it.r + 1) % getRots(typeOf(it)).length;
     if (nr === it.r || (it.placed && !fitsDrawing(it, nr))) continue;
@@ -326,7 +328,7 @@ function rotateSelected() {
   if (shut) toast(items.length > 1 ? `${shut > 1 ? shut + ' of them have' : 'One of them has'} no room to turn beside the wall` : 'There is no room to turn it here. Move it off the wall first');
   if (!turns.length) return;
   pushUndo();
-  turns.forEach(([it, to]) => (to ? putAt(it, to.x, to.y, to.r) : putAtAngle(it, ...middleOf(it), angleOf(it) + 90)));
+  turns.forEach(([it, to, by = 90]) => (to ? putAt(it, to.x, to.y, to.r) : putAtAngle(it, ...middleOf(it), angleOf(it) + by)));
   refreshAll();
 }
 
@@ -396,6 +398,7 @@ function updateSelTools() {
   if (ui.preview) return hint('You’re looking at another layout. Go back to yours to move things.');
   if (ui.placing) return hint(`Click ${typeById(ui.placing.typeId)?.placement === 'wall' ? 'a wall' : 'the floor'} to place <b>${esc(typeById(ui.placing.typeId)?.name || 'it')}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
   const its = (selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean)).filter(i => i.placed);
+  if (!its.length && (wt.on || ui.wall) && wallBar(el) !== false) return;
   if (!its.length) return hint(state.instances.length ? 'Click an object to see what you can do with it. Drag a box round several.' : 'Drag something from the list onto the floor.');
   const one = its.length === 1, ids = new Set(its.map(i => i.id)), n = checkLayout().filter(x => x.ids.some(id => ids.has(id))).length;
   const held = el.contains(document.activeElement) && document.activeElement.dataset.a;

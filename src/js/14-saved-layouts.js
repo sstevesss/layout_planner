@@ -44,7 +44,7 @@ const SHAPES = ['cells', 'access', 'wall', 'danger'];
 function packNow() {
   const o = serialize(true), g = o.grid;
   return {
-    g: [g.cols, g.rows, g.cellSize], f: rle(g.data.join('')), z: rle(g.zoneData.join('')), zones: o.zones,
+    g: [g.cols, g.rows, g.cellSize], f: rle(g.data.join('')), z: rle(g.zoneData.join('')), ...(g.lines ? { lines: g.lines, under: g.under } : {}), zones: o.zones,
     types: o.types.map(t => { const c = { ...t }; SHAPES.forEach(k => (c[k] = packCells(t[k] || []))); return c; }),
     // where they stood is in pos
     instances: o.instances.map(i => ({ id: i.id, typeId: i.typeId, ...(i.pinned ? { pinned: true } : {}), ...(i.label ? { label: i.label } : {}), ...(i.note ? { note: i.note } : {}), ...(i.group ? { group: i.group } : {}) })),
@@ -65,7 +65,7 @@ function openKept(kept, pos) {
     return { ...i, x: p ? p.x : 0, y: p ? p.y : 0, r: p ? p.r : 0, placed: !!p, pinned: !!i.pinned, ...(p && p.m ? { m: p.m } : {}) };
   });
   return deserialize({
-    app: APP_ID, version: 8, name: '', grid: { cols, rows, cellSize, data: cut(kept.f), zoneData: cut(kept.z) }, zones: kept.zones,
+    app: APP_ID, version: 8, name: '', grid: { cols, rows, cellSize, data: cut(kept.f), zoneData: cut(kept.z), ...(kept.lines ? { lines: kept.lines, under: kept.under } : {}) }, zones: kept.zones,
     types: kept.types.map(t => { const c = { ...t }; SHAPES.forEach(k => (c[k] = unpackCells(t[k]))); return c; }),
     instances, jobs: kept.jobs, rules: kept.rules, settings: kept.settings, traffic: kept.traffic
   });

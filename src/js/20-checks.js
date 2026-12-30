@@ -50,7 +50,9 @@ function checkLayout(posMap = null, bySquares = false) {
     seen = new Map(),   // each issue by its code and who it is about
     cols = state.grid.cols,
     rows = state.grid.rows,
-    cells = solidCells();
+    cells = solidCells(), lines = bySquares ? null : wallAreas();
+  // what the floor is where a part of a thing is: a wall line takes only what its outline does of the squares it goes over
+  const floorAt = (part, k) => (lines && cells[k] === 2 && lines.has(k) && !meetIn(part, lines.get(k), k % cols, Math.floor(k / cols)) ? floorUnder(k) : cells[k]);
   const placed = state.instances.filter(i => (posMap ? !!posMap[i.id] : i.placed)),
     body = new Map(),
     access = new Map(),
@@ -78,17 +80,17 @@ function checkLayout(posMap = null, bySquares = false) {
       wall = false,
       zone = false;
     // what each square that is not open floor is painted as, and where those squares are
-    const floor = new Map(), wallAt = [], zoneAt = [], inside = [];
+    const inLine = t.placement === 'wall' && !bySquares && !!lineOf(it, posMap ? posMap[it.id] : it), floor = new Map(), wallAt = [], zoneAt = [], inside = [];
     for (const [x, y] of bb) {
       if (x < 0 || y < 0 || x >= cols || y >= rows) {
         bounds = true;
         continue;
       }
       const k = idx(x, y),
-        v = cells[k];
+        v = floorAt(mine.body, k);
       inside.push([x, y]);
       if (t.placement === 'wall') {
-        if (v !== 2) { wall = true; wallAt.push([x, y]); }
+        if (v !== 2 && !inLine) { wall = true; wallAt.push([x, y]); }
       } else if (v !== 1) floor.set(v, (floor.get(v) || []).concat([[x, y]]));
       if (t.zoneStrict && t.zoneId && state.grid.zones[k] !== zoneIndex(t.zoneId)) { zone = true; zoneAt.push([x, y]); }
       const list = body.get(k) || [];
@@ -101,7 +103,7 @@ function checkLayout(posMap = null, bySquares = false) {
     if (zone) add('zone', [it.id], `${name} is outside its required named area.`, 'error', zoneAt);
     if (t.placement === 'attached' || (t.wall || []).length) {
       const bad = cellsOf(it, 'wall', posMap).filter(([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows && cells[idx(x, y)] !== 2 && cells[idx(x, y)] !== 0);
-      if (bad.length) add('wall-side', [it.id], `${name}'s wall side is not against a wall.`, 'error', bad);
+      if (bad.length && !againstLine(it, posMap ? posMap[it.id] : it)) add('wall-side', [it.id], `${name}'s wall side is not against a wall.`, 'error', bad);
     }
     for (const [x, y] of mine.access.at) {
       if (x >= 0 && y >= 0 && x < cols && y < rows) {
@@ -133,11 +135,12 @@ function checkLayout(posMap = null, bySquares = false) {
     for (const [x, y] of mine.room.at) {
       const off = x < 0 || y < 0 || x >= cols || y >= rows, k = idx(x, y);
       if (mine.own(x, y)) continue;
-      if (!off && (cells[k] === 1 || cells[k] === 3 || cells[k] === 4)) continue;
+      const v = off ? 0 : floorAt(mine.room, k);
+      if (v === 1 || v === 3 || v === 4) continue;
       if (!off && placed.some(o => typeOf(o).passage && typeOf(o).placement === 'wall' && cellsOf(o, 'cells', posMap).some(([a, b]) => a === x && b === y))) continue;
       if (beyond === undefined) beyond = floorBeyond();
       if (beyond && beyond(x, y)) continue;   // out through a doorway: what stands there is looked at in reachIssues
-      if (!off && cells[k] === 2) add('room-wall', [it.id], `${name}'s space to keep clear runs into a wall.`, 'error', [[x, y]]);
+      if (v === 2) add('room-wall', [it.id], `${name}'s space to keep clear runs into a wall.`, 'error', [[x, y]]);
       else add('room-outside', [it.id], `${name}'s space to keep clear runs outside the room.`, 'error', off ? [] : [[x, y]]);
     }
   }
@@ -170,11 +173,11 @@ function checkLayout(posMap = null, bySquares = false) {
   }
   for (const [k, ids] of access) {
     for (const id of ids) {
-      const t = typeOf(instById(id)), sq = [k % cols, (k - k % cols) / cols], own = takes.get(id).own(...sq);
-      if (!own && (cells[k] === 0 || cells[k] === 2)) {
+      const t = typeOf(instById(id)), sq = [k % cols, (k - k % cols) / cols], own = takes.get(id).own(...sq), v = own ? 1 : floorAt(takes.get(id).access, k);
+      if ((v === 0 || v === 2) && !(v === 2 && lines && lines.has(k) && lineOf(instById(id), posMap ? posMap[id] : instById(id)))) {
         const opening = placed.some(it => typeOf(it).passage && cellsOf(it, 'cells', posMap).some(([x, y]) => idx(x, y) === k));
         if (!opening)
-          add('access-wall', [id], `${nameOf(instById(id))}'s ${purposeWord(t)} ${cells[k] === 2 ? 'runs into a wall' : 'runs outside the floor'}. Turn it or move it.`, 'error', [sq]);
+          add('access-wall', [id], `${nameOf(instById(id))}'s ${purposeWord(t)} ${v === 2 ? 'runs into a wall' : 'runs outside the floor'}. Turn it or move it.`, 'error', [sq]);
       }
       for (const d of danger.get(k) || [])
         if (d !== id && meets(takes.get(id).access, takes.get(d).danger, k)) {
@@ -192,7 +195,7 @@ function checkLayout(posMap = null, bySquares = false) {
 }
 /* ---------- where whole squares say no and true sizes say yes ----------
    The search, and the figures it works out, go by whole squares. Two things can share a square and not touch: then nothing is wrong. */
-const notWhole = () => state.types.some(t => t.size && t.qty > 0 && getRots(t).some(ro => { const sh = trueShape(t, ro); return !sh.whole || sh.reach; })) || state.instances.some(i => i.m);
+const notWhole = () => wallLines().length > 0 || state.types.some(t => t.size && t.qty > 0 && getRots(t).some(ro => { const sh = trueShape(t, ro); return !sh.whole || sh.reach; })) || state.instances.some(i => i.m);
 // the layout as the figures are worked out from it. When there is nothing wrong but by whole squares, nothing is left out of them
 function standingP(map) {
   const P = buildP(map);

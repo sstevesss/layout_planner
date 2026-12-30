@@ -1,0 +1,134 @@
+/* ===================== WALLS AS LINES, AT ANY ANGLE =====================
+   state.grid.lines is a list of { id, a: [x, y], b: [x, y], t }: a wall along the line from a to b, t thick, all in metres. The squares it
+   touches are walls in grid.cells too, so whatever goes by squares knows of it, and grid.under keeps what each of those was before,
+   { square: value }. After any change to the lines, or painting, layWalls() puts the squares right. What must be exact (does a thing stand
+   in it, how wide is the gap) goes by the outline: wallAreas() here, for checkLayout and finer().
+   Walls painted square by square are still painted squares, and both can be on one floor */
+const LINE_THICK = 0.2, LINE_LEAST = 0.1, LINE_SAME = 1e-3;
+const wallLines = (g = state.grid) => g.lines || [];
+const lineById = id => wallLines().find(l => l.id === id);
+const lineLong = l => Math.hypot(l.b[0] - l.a[0], l.b[1] - l.a[1]);
+const lineAngle = l => Math.atan2(l.b[1] - l.a[1], l.b[0] - l.a[0]) * 180 / Math.PI;
+const sameEnd = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < LINE_SAME;
+// how far along line l the point is from a, and how far to the side, in metres
+function alongLine(l, [x, y]) {
+  const n = lineLong(l) || 1, ux = (l.b[0] - l.a[0]) / n, uy = (l.b[1] - l.a[1]) / n, dx = x - l.a[0], dy = y - l.a[1];
+  return { s: dx * ux + dy * uy, side: dy * ux - dx * uy, n };
+}
+const pointAlong = (l, s) => { const n = lineLong(l) || 1; return [l.a[0] + (l.b[0] - l.a[0]) * s / n, l.a[1] + (l.b[1] - l.a[1]) * s / n]; };
+// a strip of the line, from s0 to s1 metres along it and w wide, as an outline in squares
+function lineStrip(l, s0, s1, w, cs) {
+  const n = lineLong(l) || 1, nx = -(l.b[1] - l.a[1]) / n * w / 2, ny = (l.b[0] - l.a[0]) / n * w / 2, p = pointAlong(l, s0), q = pointAlong(l, s1);
+  return [[p[0] - nx, p[1] - ny], [q[0] - nx, q[1] - ny], [q[0] + nx, q[1] + ny], [p[0] + nx, p[1] + ny]].map(c => c.map(v => v / cs));
+}
+// Its outline. Two walls that share an end are cut to meet in one clean corner. Where more do, or at a very sharp corner, the end goes on
+// by half its thickness, so that nothing is left open
+function lineOutline(l, g = state.grid) {
+  const cs = g.cellSize, n = lineLong(l), u = [(l.b[0] - l.a[0]) / n, (l.b[1] - l.a[1]) / n], more = { a: 0, b: 0 }, cut = {};
+  for (const e of ['a', 'b']) {
+    const met = wallLines(g).filter(o => o !== l && (sameEnd(o.a, l[e]) || sameEnd(o.b, l[e])));
+    if (!met.length) continue;
+    more[e] = l.t / 2;
+    const o = met[0], far = sameEnd(o.a, l[e]) ? o.b : o.a, m = lineLong(o), d = e === 'a' ? u : [-u[0], -u[1]], v = [(far[0] - l[e][0]) / m, (far[1] - l[e][1]) / m];   // both away from the corner
+    const cross = d[0] * v[1] - d[1] * v[0], dot = d[0] * v[0] + d[1] * v[1];
+    if (met.length > 1 || Math.abs(cross) < 0.05 && dot > 0 || dot > 0.8) continue;
+    if (Math.abs(cross) < 0.05) { more[e] = 0; continue; }   // straight on
+    // the two sides of each, meeting: how far along this one the inner and the outer corner are
+    cut[e] = side => (o.t / 2 + l.t / 2 * dot) / cross * side;
+  }
+  const P = lineStrip(l, -more.a, n + more.b, l.t, cs);   // the first two on one side, the last two on the other
+  if (cut.a) for (const [i, side] of [[0, -1], [3, 1]]) { const s = cut.a(side); P[i] = [l.a[0] + u[0] * s - side * u[1] * l.t / 2, l.a[1] + u[1] * s + side * u[0] * l.t / 2].map(w => w / cs); }
+  if (cut.b) for (const [i, side] of [[1, 1], [2, -1]]) { const s = cut.b(side); P[i] = [l.b[0] - u[0] * s + side * u[1] * l.t / 2, l.b[1] - u[1] * s - side * u[0] * l.t / 2].map(w => w / cs); }
+  return P;
+}
+// the squares of an outline that are on the drawing
+function outlineSquares(P, { cols, rows }) { return squaresUnderPolys([P]).filter(([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows).map(([x, y]) => y * cols + x); }
+function layWalls(g = state.grid) {
+  const under = g.under || {};
+  if (!wallLines(g).length && !g.under) return;
+  for (const k in under) if (g.cells[k] === 2) g.cells[k] = under[k];   // otherwise it has been painted since, and that is what is under it now
+  g.under = {};
+  for (const l of wallLines(g)) for (const k of outlineSquares(lineOutline(l, g), g)) { if (!(k in g.under)) g.under[k] = g.cells[k]; g.cells[k] = 2; }
+  if (!wallLines(g).length) { delete g.lines; delete g.under; }
+  wallAreasKept = null;
+}
+// what a square is apart from the wall lines over it
+const floorUnder = k => { const u = state.grid.under; return u && k in u ? u[k] : state.grid.cells[k]; };
+/* The squares that are wall only because a line goes over them: Map of square to { polys, X, Y }, as takenUp's parts are, for meetIn */
+let wallAreasKept = null;
+function wallAreas() {
+  const g = state.grid;
+  if (!wallLines(g).length) return null;
+  if (wallAreasKept && wallAreasKept.g === g && wallAreasKept.ver === ui.baseVer) return wallAreasKept.map;
+  const map = new Map(), solid = new Set(solidAreas().flatMap(areaSquares).map(([x, y]) => y * g.cols + x));
+  for (const l of wallLines(g)) {
+    const P = lineOutline(l, g);
+    for (const k of outlineSquares(P, g)) if (g.under[k] !== 2 && !solid.has(k)) { if (!map.has(k)) map.set(k, { polys: [], X: 0, Y: 0 }); map.get(k).polys.push(P); }
+  }
+  wallAreasKept = { g, ver: ui.baseVer, map };
+  return map;
+}
+
+/* ---------- saved ---------- */
+const linesSaved = (g = state.grid) => (wallLines(g).length ? { lines: g.lines.map(l => ({ id: l.id, a: l.a.slice(), b: l.b.slice(), t: l.t })), under: { ...g.under } } : {});
+function readLines(g, from) {
+  const num = v => Number.isFinite(v) && Math.abs(v) < 1e5, point = p => Array.isArray(p) && p.length === 2 && p.every(num);
+  const lines = (Array.isArray(from?.lines) ? from.lines : []).filter(l => l && point(l.a) && point(l.b) && num(l.t) && l.t > 0 && lineLong(l) >= LINE_LEAST).slice(0, 2000)
+    .map(l => ({ id: String(l.id || uid()), a: l.a.slice(), b: l.b.slice(), t: Math.min(5, l.t) }));
+  if (!lines.length) return;
+  g.lines = lines; g.under = {};
+  for (const [k, v] of Object.entries(from.under || {})) if (+k >= 0 && +k < g.cells.length && v >= 0 && v <= 4) g.under[+k] = +v;
+  layWalls(g);
+}
+
+/* ---------- doors and windows in them ---------- */
+const inWallKind = it => typeOf(it).placement === 'wall';
+// how much of the wall it takes up: half its length, along the wall
+const halfOpening = it => { const [a, b, c, d] = squareBox(it); return (it.r % 2 ? d - b : c - a) / 2 * state.grid.cellSize; };
+// The wall line a door or window stands in, { l, s }: s is how far along it its middle is. Null when it is in none, or sticks out of the end
+function lineOf(it, p = it) {
+  if (!wallLines().length || !inWallKind(it)) return null;
+  const at = p === it ? it : { ...it, x: p.x, y: p.y, r: p.r, m: p.m, placed: true }, mid = middleOf(at), deg = angleOf(at), half = halfOpening(at);
+  for (const l of wallLines()) {
+    const { s, side, n } = alongLine(l, mid), turn = Math.abs((((deg - lineAngle(l)) % 180) + 270) % 180 - 90);
+    if (Math.abs(side) <= Math.max(l.t / 2, 0.05) + 1e-6 && turn < 1 && s - half > -0.01 && s + half < n + 0.01) return { l, s, half };
+  }
+  return null;
+}
+// What goes with a wall when it moves: each door in it, how far it is from the end that stays, and the way it faces
+const doorsIn = l => state.instances.filter(i => i.placed && lineOf(i)?.l === l).map(i => { const { s } = lineOf(i); return { it: i, s, back: lineLong(l) - s, turn: angleOf(i) - lineAngle(l) }; });
+const doorsWith = (l, doors, fromB = false) => doors.forEach(d => { const [x, y] = pointAlong(l, fromB ? lineLong(l) - d.back : d.s); putAtAngle(d.it, x, y, lineAngle(l) + d.turn, true); });
+// Where a door or window held at f (squares) would go in the nearest wall line, as a place, or null when none is near
+function placeInLine(it, f, alt) {
+  const cs = state.grid.cellSize, near = Math.max(0.6, 24 / ui.px * cs), at = [f.x * cs, f.y * cs];
+  let best = null;
+  for (const l of wallLines()) {
+    const { s, side, n } = alongLine(l, at), away = Math.hypot(Math.max(0, -s, s - n), Math.max(0, Math.abs(side) - l.t / 2));
+    if (away <= near && (!best || away < best.away)) best = { l, s, side, n, away };
+  }
+  if (!best) return null;
+  const { l, side, n } = best, flat = { ...it, r: 0, m: undefined, placed: true }, half = halfOpening(flat);
+  let s = best.s;
+  if (!alt && state.settings.snap !== false) { const step = Math.min(cs, 0.25); s = Math.round((s - half) / step) * step + half; }
+  s = n < 2 * half ? n / 2 : between(s, half, n - half);
+  const [x, y] = pointAlong(l, s);
+  // the side it is used from is the side the pointer is on
+  const back = getRots(typeOf(it))[0].access.some(c => c[1] < 0) ? 1 : 0, deg = lineAngle(l) + (side < 0) * 180 + back * 180;
+  const c = putAtAngle({ ...it, m: undefined }, x, y, deg, true);
+  return { x: c.x, y: c.y, r: c.r, ...(c.m ? { m: c.m } : {}) };
+}
+
+/* ---------- drawing ---------- */
+function drawWallLines(px, colour = '#4b5563') {
+  if (!wallLines().length) return;
+  g.fillStyle = colour; g.beginPath();
+  for (const l of wallLines()) { lineOutline(l).forEach(([x, y], i) => (i ? g.lineTo(x * px, y * px) : g.moveTo(x * px, y * px))); g.closePath(); }
+  g.fill('nonzero');
+}
+// is a thing that needs a wall behind it standing along a wall line?
+function againstLine(it, p) {
+  if (!wallLines().length) return false;
+  const ro = shapeOf(it, p), deg = p.r * 90 + (p.m && p.m.a || 0), t = typeOf(it), off = offSquares(it, t, p), sh = trueShape(t, ro.base || ro);
+  const back = ro.polys ? ro.polys.wall.map(P => shiftPoly(P, p.x, p.y)) : hug(sh, ro, boxesOf(ro.wall)).map(b => shiftPoly(boxPoly(b), p.x + off[0], p.y + off[1]));
+  return back.length > 0 && wallLines().some(l => Math.abs((((deg - lineAngle(l)) % 90) + 135) % 90 - 45) < 1 && back.some(P => polysMeet(P, lineOutline(l), 1e-3)));
+}

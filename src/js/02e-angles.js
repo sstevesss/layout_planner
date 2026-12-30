@@ -163,11 +163,11 @@ function foundAt(stood, id, x, y, r) {
   return s && s.x === x && s.y === y && s.turn === r ? { x, y, r: s.r, m: s.m } : { x, y, r };
 }
 // Put a thing at an exact place and angle: x, y in metres to the middle of its body, deg clockwise from how it stands unturned
-function putAtAngle(it, x, y, deg) {
+function putAtAngle(it, x, y, deg, inLine = false) {
   const t = typeOf(it), cs = state.grid.cellSize, rots = getRots(t);
   let { r, a } = turnAndTilt(deg);
   if (t.rotate === false) r = a = 0;
-  if (t.placement === 'wall') a = 0;   // a wall holds it square to itself
+  if (t.placement === 'wall' && !inLine && !wallLines().length) a = 0;   // painted walls are square to the grid
   if (r >= rots.length) r %= rots.length;   // the same either way round
   const b = trueBoxes(t, { x: 0, y: 0, r }, cs), x0 = Math.min(...b.map(q => q.x0)), y0 = Math.min(...b.map(q => q.y0)), w = Math.max(...b.map(q => q.x1)) - x0, h = Math.max(...b.map(q => q.y1)) - y0;
   const X = x - w / 2, Y = y - h / 2;

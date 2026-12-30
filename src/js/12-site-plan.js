@@ -66,10 +66,12 @@ function fitCanvasToPlan() {
   toast(nc === 220 || nr === 220 ? 'The drawing area is now as big as it goes. Use a bigger cell size for a plan this large.' : `Drawing area grown to ${fmtM(nc * cs)} × ${fmtM(nr * cs)} m to cover the plan`);
 }
 function resizeGrid(nc, nr) {
-  const gr = state.grid;
+  const gr = state.grid, lines = gr.lines;
+  if (lines) { gr.lines = []; layWalls(gr); }   // off the squares, and on again at the new size
   const cells = new Uint8Array(nc * nr), zones = new Uint8Array(nc * nr);
   for (let y = 0; y < Math.min(nr, gr.rows); y++) for (let x = 0; x < Math.min(nc, gr.cols); x++) { cells[y * nc + x] = gr.cells[y * gr.cols + x]; zones[y * nc + x] = gr.zones[y * gr.cols + x]; }
   state.grid = { cols: nc, rows: nr, cellSize: gr.cellSize, cells, zones };
+  if (lines) { state.grid.lines = lines; layWalls(); }
   const lost = fitTraffic();
   const n = validateLayout(); fitZoom(); refreshAll();
   if (lost) toast(`${lost} traffic route${lost > 1 ? 's, barriers or areas were' : ', barrier or area was'} outside the smaller drawing and ${lost > 1 ? 'have' : 'has'} been removed. Ctrl+Z brings ${lost > 1 ? 'them' : 'it'} back.`);

@@ -23,7 +23,14 @@ function freeDrag(d, f, alt) {
   d.f = f; d.alt = alt;
   const it = instById(d.id), t = it && typeOf(it), exact = freely(alt), had = !!d.places;
   d.places = null;
-  if (!it || t.placement === 'wall') return false;
+  if (!it) return false;
+  if (t.placement === 'wall') {   // along a wall that is a line, or into one
+    const p = placeInLine(it, f, alt), cs = state.grid.cellSize;
+    if (!p) { if (had) d.fresh = false; return false; }
+    const [a, b] = middleOf(it), [x, y] = middleOf({ ...it, x: p.x, y: p.y, r: p.r, m: p.m, placed: true });
+    d.places = [[it, p]]; d.by = [(x - a) / cs, (y - b) / cs]; d.held = [f.x - a / cs, f.y - b / cs]; d.x = p.x; d.y = p.y; d.r = p.r; d.fresh = false; d.ok = placesFit(d.places);
+    return true;
+  }
   const off = offSquares(it, t), tilt = tiltOf(it);
   if (!exact && off === NOT_OFF && !tilt) { if (had) d.fresh = false; return false; }
   const its = dragged(d), cs = state.grid.cellSize, held = [f.x - d.offX - it.x, f.y - d.offY - it.y], by = held.slice();
@@ -99,6 +106,8 @@ function commitPlaces(d) {
 // putting down something new, held by its middle. False when it goes by squares as ever
 function freePlacing(p, f, alt) {
   p.f = f;
+  const inLine = typeById(p.typeId).placement === 'wall' && placeInLine(instById(p.id), f, alt);
+  if (inLine) { Object.assign(p, { place: inLine, x: inLine.x, y: inLine.y, r: inLine.r, hasPos: true, cell: { x: Math.floor(f.x), y: Math.floor(f.y) }, ok: placesFit([[instById(p.id), inLine]]) }); return true; }
   if (!freely(alt) || typeById(p.typeId).placement === 'wall') { if (p.place) { p.place = null; p.hasPos = false; } return false; }
   const it = { ...instById(p.id), placed: true }, cs = state.grid.cellSize, { cols, rows } = state.grid;
   let at = placeAtAngle(it, f.x * cs, f.y * cs, p.r * 90);

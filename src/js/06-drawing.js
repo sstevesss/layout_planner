@@ -410,9 +410,10 @@ let baseKey = '';
 function drawBase(o) {
   const { cols, rows, cells, cellSize } = state.grid, px = PX, W = cols * px, H = rows * px;
   // switched off under View: plain floor
-  const kinds = floorBoxes((x, y) => { const v = cells[y * cols + x]; return (v === 4 && o.walk === false) || (v === 3 && o.keep === false) ? 1 : v; });
+  const kinds = floorBoxes((x, y) => { const v = floorUnder(y * cols + x); return (v === 4 && o.walk === false) || (v === 3 && o.keep === false) ? 1 : v; });
   g.fillStyle = o.outside || '#e9ebef'; g.fillRect(0, 0, W, H);
   for (const [v, boxes] of kinds) if (v) { g.fillStyle = v === 1 ? '#ffffff' : v === 2 ? '#4b5563' : v === 4 ? '#bbf7d0' : patternFor(g, 'clear'); fillBoxes(g, boxes, px); }
+  drawWallLines(px);
   if (kinds.has(4)) {
     // Thin darker green edge where a walkway meets anything else
     g.strokeStyle = '#16a34a'; g.lineWidth = Math.max(1, markPx(px) / 10); g.beginPath();
@@ -478,7 +479,9 @@ function drawObjects(G, px, o) {
       const words = drawnName(it.it, o.interactive);
       const sel = o.interactive && it.it.id === ui.selected, hov = o.interactive && it.it.id === ui.hoverId && ui.mode === 'arrange' && !ui.preview;
       if (sel && !o.access) drawZone(it.t, it.ro, it.x, it.y, it.t.color, it.off);
-      drawShape(it.t, it.ro, it.x + it.off[0], it.y + it.off[1], { ...words, stroke: sel ? '#111827' : hov ? '#374151' : null, lw: sel ? 3 : hov ? 2.2 : 1.5 });
+      const r0 = it.t.placement === 'wall' && wallLines().length && lineOf(it.it, { x: it.x, y: it.y, r: Math.max(0, getRots(it.t).indexOf(it.ro.base || it.ro)), m: it.m });
+      if (r0) { if (sel) { g.strokeStyle = '#111827'; g.lineWidth = 3; g.beginPath(); lineStrip(r0.l, r0.s - r0.half, r0.s + r0.half, r0.l.t + 0.16, state.grid.cellSize).forEach(([x, y], i) => (i ? g.lineTo(x * px, y * px) : g.moveTo(x * px, y * px))); g.closePath(); g.stroke(); } }   // drawOpenings has the rest
+      else drawShape(it.t, it.ro, it.x + it.off[0], it.y + it.off[1], { ...words, stroke: sel ? '#111827' : hov ? '#374151' : null, lw: sel ? 3 : hov ? 2.2 : 1.5 });
       if (it.t.libraryKey === 'servicebay') drawWayIn(it, px);
       if (it.it.pinned && o.interactive) drawPin(...pinSpot(it).map(v => v * px), Math.max(11, Math.min(18, mp)));
     }
@@ -518,6 +521,7 @@ function drawOpenings(G, px, o) {
   const live = Object.fromEntries(
     (o.items || []).map(item => [item.it.id, { x: item.x + item.off[0], y: item.y + item.off[1], r: Math.max(0, getRots(item.t).indexOf(item.ro.base || item.ro)) }]),
   );
+  const turned = Object.fromEntries((o.items || []).filter(i => i.ro.tilt).map(i => [i.it.id, i]));
   G.save();
   for (const it of state.instances) {
     const p = live ? live[it.id] : it;
@@ -525,9 +529,20 @@ function drawOpenings(G, px, o) {
     const t = typeOf(it),
       ro = getRots(t)[p.r] || getRots(t)[0];
     if (t.placement === 'wall') {
+      const q = turned[it.id];   // in a wall at an angle: the canvas is turned as it is
+      G.save();
+      if (q && !lineOf(it, { x: q.x, y: q.y, r: p.r, m: q.m })) { const [x0, y0, x1, y1] = trueShape(t, ro).box, X = (p.x + (x0 + x1) / 2) * px, Y = (p.y + (y0 + y1) / 2) * px; G.translate(X, Y); G.rotate(q.ro.tilt * Math.PI / 180); G.translate(-X, -Y); }
       G.fillStyle = t.passage ? '#dbeafe' : '#bae6fd';
       G.strokeStyle = t.passage ? '#0369a1' : '#475569';
       G.lineWidth = Math.max(1, markPx(px) * 0.08);
+      const i = o.items && o.items.find(i => i.it.id === it.id), d = i && lineOf(it, { x: i.x, y: i.y, r: p.r, m: i.m });
+      if (d) {   // just thicker than its wall
+        const way = (w, fill) => { G.beginPath(); lineStrip(d.l, d.s - d.half, d.s + d.half, w, state.grid.cellSize).forEach(([x, y], k) => (k ? G.lineTo(x * px, y * px) : G.moveTo(x * px, y * px))); G.closePath(); if (fill) G.fill(); G.stroke(); };
+        way(d.l.t + 0.06, true);
+        if (t.libraryKey === 'window') way(0);
+        G.restore();
+        continue;
+      }
       const sh = trueShape(t, ro), boxes = hug(sh, ro, boxesOf(ro.cells, markN())), [x0, y0, x1, y1] = sh.box;
       fillBoxes(G, boxes, px, p.x, p.y);
       for (const [a, b, c, d] of boxes) G.strokeRect((p.x + a) * px + 1, (p.y + b) * px + 1, (c - a) * px - 2, (d - b) * px - 2);
@@ -538,6 +553,7 @@ function drawOpenings(G, px, o) {
         else { G.moveTo((p.x + ro.w / 2) * px, (p.y + y0) * px); G.lineTo((p.x + ro.w / 2) * px, (p.y + y1) * px); }
         G.stroke();
       }
+      G.restore();
     }
   }
   G.restore();
@@ -545,6 +561,7 @@ function drawOpenings(G, px, o) {
 function drawScene(G, px, o = {}) {
   drawObjects(G, px, o);
   drawOpenings(G, px, o);
+  if (o.interactive) drawWallMarks(px);
   const map = o.items ? Object.fromEntries(o.items.map(x => [x.it.id, { x: x.x, y: x.y, r: Math.max(0, getRots(x.t).indexOf(x.ro.base || x.ro)), ...(x.m ? { m: x.m } : {}) }])) : null;
   drawConflicts(G, px, map);
 }

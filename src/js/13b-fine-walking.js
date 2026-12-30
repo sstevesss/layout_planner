@@ -30,10 +30,20 @@ function fineIn(part, by) {
 function finer(P, by, gone) {
   const { cols, rows } = P, N = cols * rows, W = cols * by, stops = wallStops();
   const up = a => { const out = new a.constructor(N * by * by); for (let y = 0; y < rows * by; y++) { const r = Math.floor(y / by) * cols; for (let x = 0; x < W; x++) out[y * W + x] = a[r + Math.floor(x / by)]; } return out; };
-  const Q = { ...P, cols: W, rows: rows * by, cells: up(P.cells), zones: up(P.zones), baseCells: up(P.baseCells), openOwner: up(P.openOwner), asStands: true, rules: [], round: true, walk: { ...P.walk, k: P.walk.k * by } };
+  const g = state.grid, lines = wallLines(), over = lines.length ? wallAreas() : null;
+  // the floor under the wall lines, which go on again by their outlines
+  const bare = a => (over ? (a = a.slice(), over.forEach((v, k) => { a[k] = floorUnder(k); }), a) : a);
+  const Q = { ...P, cols: W, rows: rows * by, cells: up(bare(P.cells)), zones: up(P.zones), baseCells: up(bare(P.baseCells)), openOwner: up(P.openOwner), asStands: true, rules: [], round: true, walk: { ...P.walk, k: P.walk.k * by } };
   if (P.keptClear) Q.keptClear = up(P.keptClear);
   delete Q.beyond;
   Q.types = P.types.map(t => ({ ...t, rots: t.rots.slice() }));
+  for (const l of lines) for (const [x, y] of fineIn({ polys: [lineOutline(l)] }, by)) if (x >= 0 && y >= 0 && x < W && y < Q.rows) { const k = y * W + x; Q.baseCells[k] = Q.cells[k] = 2; }
+  // and the doors and windows in them open the wall right through, whichever of the two is thicker
+  if (lines.length) P.instances.forEach((q, i) => {
+    if (!q.placed) return;
+    const { it, at } = P.standsAt[P.ids[i]], d = lineOf(it, at);
+    if (d) for (const [x, y] of fineIn({ polys: [lineStrip(d.l, d.s - d.half, d.s + d.half, d.l.t + 0.02, g.cellSize)] }, by)) if (x >= 0 && y >= 0 && x < W && y < Q.rows) { const k = y * W + x; if (Q.cells[k] === 2) Q.cells[k] = 1; Q.openOwner[k] = i; }
+  });
   const turns = new Map();
   Q.instances = P.instances.map((q, i) => {
     if (!q.placed || gone.has(i)) return { ...q, x: 0, y: 0, placed: false };
