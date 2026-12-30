@@ -441,6 +441,7 @@ async function restoreSnapshot(id) {
   s.name = state.name;
   s.bg = bg ? { ...bg, x: bg.x * k, y: bg.y * k } : null;
   s.snapshots = state.snapshots;
+  if (guides().length) s.guides = state.guides;   // lines to work from stay
   if (!sn.kept.traffic && state.traffic) s.traffic = scaledTraffic(state.traffic, k);
   const { aisle, diagonal, walkwayLevel, goal } = s.settings;
   s.settings = { ...state.settings, aisle, diagonal, walkwayLevel, goal };

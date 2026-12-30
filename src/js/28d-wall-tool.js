@@ -48,12 +48,12 @@ function startWall() {
   if (ui.preview) exitPreview();
   if (ui.placing) stopPlacing();
   setMode('arrange'); deselect();
-  Object.assign(wt, { on: true, from: null, to: null });
+  Object.assign(wt, { on: true, from: null, to: null, guide: false, ref: 0 }); ui.guide = null;
   cv.style.cursor = 'crosshair'; updateSelTools(); drawStrip(); render();
 }
 function stopWall() {
   if (!wt.on) return;
-  Object.assign(wt, { on: false, from: null, to: null, down: null });
+  Object.assign(wt, { on: false, from: null, to: null, down: null, guide: false, ref: 0 });
   cv.style.cursor = 'default'; updateSelTools(); drawStrip(); render();
 }
 function addWallLine(a, b, t = ui.wallThick || LINE_THICK) {
@@ -141,6 +141,7 @@ const WALL_ACTS = {
 // a wall has no front, so its angle is from 0 up to 180
 const wallDegrees = l => { const d = ((lineAngle(l) % 180) + 180) % 180; return Math.round((d > 179.99 ? 0 : d) * 10) / 10; };
 function wallBar(el) {
+  if (guideBar(el)) return true;
   if (wt.on && !ui.wall) return void (el.innerHTML = `<span class="hint">Drag from one end of the wall to the other, or click each corner. Esc stops.</span>`);
   const l = wallPicked();
   if (!l) return false;
@@ -166,7 +167,16 @@ function drawWallMarks(px) {
     g.strokeStyle = '#2563eb'; g.lineWidth = 2; g.beginPath(); P.forEach(([x, y], i) => (i ? g.lineTo(x * px, y * px) : g.moveTo(x * px, y * px))); g.closePath(); g.stroke();
     dot(l.a, 5.5); dot(l.b, 5.5); says(l.a, l.b, wallWords(l));
   }
-  if (wt.on && wt.to) {
+  const line = guidePicked();
+  if (line) { dot(line.a, 5.5); dot(line.b, 5.5); says(line.a, line.b, guideWords(line)); }
+  if (wt.on && wt.to && wt.guide) {
+    if (wt.from) {
+      const t = { a: wt.from, b: wt.to.at, from: wt.ref };
+      if (lineLong(t) > 1e-6) { drawGuides(g, px, t, [t]); says(t.a, t.b, guideWords(t)); }
+      dot(wt.from, 4, true);
+    }
+    dot(wt.to.at, 5, !!wt.to.on);
+  } else if (wt.on && wt.to) {
     if (wt.from) {
       const t = { a: wt.from, b: wt.to.at, t: ui.wallThick || LINE_THICK }, n = lineLong(t);
       if (n > 1e-6) { g.globalAlpha = 0.6; g.fillStyle = '#2563eb'; g.beginPath(); lineStrip(t, 0, n, t.t, cs).forEach(([x, y], i) => (i ? g.lineTo(x * px, y * px) : g.moveTo(x * px, y * px))); g.fill(); g.globalAlpha = 1; says(t.a, t.b, `${wallWords(t)}, ${wallDegrees(t)}°`); }
@@ -186,6 +196,7 @@ function wireWalls() {
     if (wt.on) {
       if (!free()) return stopWall();
       stop(e); cv.setPointerCapture?.(e.pointerId);
+      if (wt.guide) return guideDown(e);
       const p = wallPoint(onFloorOf(metresAt(e)), e.altKey, [], wt.from || [0, 0]).at;
       ui.wall = null;
       if (wt.from && drawnTo(p)) wt.from = p; else if (!wt.from) wt.from = p;
@@ -193,6 +204,7 @@ function wireWalls() {
       updateSelTools(); return render();
     }
     if (!free()) return;
+    if (guideHeld(e)) return stop(e);
     const at = metresAt(e), l = wallPicked(), cs = state.grid.cellSize, end = l && ['a', 'b'].find(k => Math.hypot(at[0] - l[k][0], at[1] - l[k][1]) <= 9 / ui.px * cs);
     const over = instanceAt(cellAt(e)), hit = end ? l : !over && wallAtPoint(at);
     wt.pick = null;
@@ -207,9 +219,10 @@ function wireWalls() {
     if (wt.on && (e.target === cv || wt.down)) {
       if (!free()) return;
       e.stopImmediatePropagation();
-      wt.to = wallPoint(onFloorOf(metresAt(e)), e.altKey, [], wt.from || [0, 0]); cv.style.cursor = 'crosshair';
+      wt.to = wt.guide ? guideNext(e) : wallPoint(onFloorOf(metresAt(e)), e.altKey, [], wt.from || [0, 0]); cv.style.cursor = 'crosshair';
       return render();
     }
+    if (guideMoved(e)) return e.stopImmediatePropagation();
     const d = wt.drag;
     if (!d) {
       const l = !e.buttons && e.target === cv && free() && wallLines().length && !instanceAt(cellAt(e)) && wallAtPoint(metresAt(e));
@@ -237,9 +250,11 @@ function wireWalls() {
       e.stopImmediatePropagation();
       const far = Math.hypot(e.clientX - wt.down[0], e.clientY - wt.down[1]) >= 5;
       wt.down = null;
-      if (far && wt.from) { const p = wallPoint(onFloorOf(metresAt(e)), e.altKey, [], wt.from).at; drawnTo(p); wt.from = null; }
+      if (far && wt.from && wt.guide) { guideDrawn(guideNext(e).at); wt.from = null; wt.to = null; }
+      else if (far && wt.from) { const p = wallPoint(onFloorOf(metresAt(e)), e.altKey, [], wt.from).at; drawnTo(p); wt.from = null; }
       return render();
     }
+    if (guideLetGo()) return e.stopImmediatePropagation();
     if (!wt.drag) return;
     e.stopImmediatePropagation();
     const d = wt.drag; wt.drag = null;
@@ -248,17 +263,22 @@ function wireWalls() {
   cv.addEventListener('click', e => {
     const p = wt.pick; wt.pick = null;
     if (!p || !free() || Math.hypot(e.clientX - p.from[0], e.clientY - p.from[1]) >= 4) return;
+    const line = guideAtPoint(p.at);
+    if (line) { deselect(); ui.wall = null; ui.guide = line.id; updateSelTools(); return render(); }
     const l = wallUnder(p.at);
     if (l) { deselect(); ui.wall = l.id; updateSelTools(); render(); }
   });
-  window.addEventListener('pointercancel', () => { if (wt.drag) { if (wt.drag.moved) wallGripBack(wt.drag.h); wt.drag = null; render(); } wt.down = null; }, true);
+  window.addEventListener('pointercancel', () => { if (wt.drag) { if (wt.drag.moved) wallGripBack(wt.drag.h); wt.drag = null; render(); } guideBack(); wt.down = null; }, true);
   window.addEventListener('keydown', e => {
     if (modalOpen() || dlgOpen() || $('.menu.open') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
     if (e.key === 'Escape') {
+      if (guideBack()) return stop(e);
       if (wt.drag) { stop(e); if (wt.drag.moved) wallGripBack(wt.drag.h); wt.drag = null; return render(); }
       if (wt.on) { stop(e); if (wt.from) { wt.from = null; return render(); } return stopWall(); }
+      if (guidePicked()) { stop(e); return GUIDE_ACTS.deselect(); }
       if (wallPicked()) { stop(e); return WALL_ACTS.deselect(); }
     }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && guidePicked() && !guideDrag) { stop(e); return GUIDE_ACTS.delete(); }
     if ((e.key === 'Delete' || e.key === 'Backspace') && wallPicked() && !wt.drag) { stop(e); WALL_ACTS.delete(); }
   }, true);
   $('#strip').addEventListener('click', e => { if (e.target.closest('[data-tool3]')) stopWall(); }, true);

@@ -475,6 +475,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
     <div class="dd">
       <button type="button" id="roomWalls"><svg class="ic"><use href="#i-floor"/></svg>Room: drag out its walls</button>
       <button type="button" id="roomLine"><svg class="ic"><use href="#i-edit"/></svg>Wall: a line at any angle</button>
+      <button type="button" id="roomGuide"><svg class="ic"><use href="#i-row"/></svg>Guide line: to line things up with</button>
       <button type="button" id="roomBay"><svg class="ic"><use href="#i-zone"/></svg>A bay: drag it out, then name it</button>
       <button type="button" id="roomBuilding"><svg class="ic"><use href="#i-new"/></svg>Building, with its own inside…</button>
       <button type="button" id="roomOutside"><svg class="ic"><use href="#i-area"/></svg>Draw what’s outside…</button>
@@ -830,6 +831,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
           <label class="places hidden" title="The objects and routes inside each place"><input type="checkbox" id="optInside"> What is inside</label>
           <button type="button" id="viewAll" class="hidden">Show the hidden zones</button>
           <hr><label><input type="checkbox" id="optGrid" checked> Grid</label>
+          <label title="Lines to line things up with, drawn from Room or bay"><input type="checkbox" id="optGuides" checked> Guide lines</label>
           <label class="pick">Grid lines <select id="gridDensity"><option value="1">Every square</option><option value="2">Every 2 squares</option><option value="5">Every 5 squares</option></select></label>
           <hr><div class="ddh">Dragging</div>
           <label title="While one object is dragged, the clear gap to the next thing on each side"><input type="checkbox" id="optGaps" checked> Gaps while dragging</label>
@@ -1174,6 +1176,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exPaths" checked> Walking paths</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exZones" checked> Named areas</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exGrid" checked> Grid</label>
+      <label class="row hidden" id="exGuidesRow" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exGuides"> Guide lines</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exPlan"> Site plan</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exChanges" checked> What changed</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exLegend" checked> Legend</label>
@@ -3117,7 +3120,7 @@ let lastStarterMessage = '', starterFor = '';
 const STARTER_LIMIT = 5;
 const ui = {
   mode: 'paint', paintLayer: 'cells', paintVal: 1, zonePaint: 0, paintShape: 'brush', brush: 1, px: 16,
-  showPaths: true, showZones: true, showAccess: false, showRoom: false, showWalk: true, showKeep: true, showDanger: true, showNarrow: true, showGrid: true,
+  showPaths: true, showZones: true, showAccess: false, showRoom: false, showWalk: true, showKeep: true, showDanger: true, showNarrow: true, showGrid: true, showGuides: true,
   showPlan: true, selected: null, hoverId: null, drag: null, placing: null, painting: null, rect: null,
   preview: null, results: null, worker: null, lastEval: null, baseVer: 0,
   bgTool: null, calPts: [], calMouse: null, bgDrag: null, bgImg: null, bgSrc: null, snapStats: {}, currentTotal: null,
@@ -4409,6 +4412,7 @@ function serialize(...a) {
   o.jobs = state.jobs.map(j => ({ ...j, steps: j.steps.slice() }));
   o.snapshots = state.snapshots.map(({ came, kept, ...s }) => ({ ...s, v8meta: s.v8meta || null, ...(kept ? { kept } : {}) }));
   Object.assign(o.grid, linesSaved());
+  Object.assign(o, guidesSaved());
   const traffic = trafficSaved();
   if (traffic) o.traffic = traffic;
   return o;
@@ -4461,6 +4465,8 @@ function deserialize(o) {
     );
   const s = deserializeBase(source);
   readLines(s.grid, o.grid);
+  const set = readGuides(o.guides);
+  if (set.length) s.guides = set;
   const traffic = cleanTraffic(o.traffic, s.grid.cols, s.grid.rows);
   if (traffic) s.traffic = traffic;
   if (o.places) s.places = readPlaces(o.places);
@@ -5295,6 +5301,7 @@ function drawOpenings(G, px, o) {
 function drawScene(G, px, o = {}) {
   drawObjects(G, px, o);
   drawOpenings(G, px, o);
+  if (o.interactive ? ui.showGuides : o.guides) drawGuides(G, px, o.interactive ? guidePicked() : null);
   if (o.interactive) drawWallMarks(px);
   const map = o.items ? Object.fromEntries(o.items.map(x => [x.it.id, { x: x.x, y: x.y, r: Math.max(0, getRots(x.t).indexOf(x.ro.base || x.ro)), ...(x.m ? { m: x.m } : {}) }])) : null;
   drawConflicts(G, px, map);
@@ -5948,7 +5955,7 @@ function updateSelTools() {
   if (ui.preview) return hint('You’re looking at another layout. Go back to yours to move things.');
   if (ui.placing) return hint(`Click ${typeById(ui.placing.typeId)?.placement === 'wall' ? 'a wall' : 'the floor'} to place <b>${esc(typeById(ui.placing.typeId)?.name || 'it')}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
   const its = (selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean)).filter(i => i.placed);
-  if (!its.length && (wt.on || ui.wall) && wallBar(el) !== false) return;
+  if (!its.length && (wt.on || ui.wall || ui.guide) && wallBar(el) !== false) return;
   if (!its.length) return hint(state.instances.length ? 'Click an object to see what you can do with it. Drag a box round several.' : 'Drag something from the list onto the floor.');
   const one = its.length === 1, ids = new Set(its.map(i => i.id)), n = checkLayout().filter(x => x.ids.some(id => ids.has(id))).length;
   const held = el.contains(document.activeElement) && document.activeElement.dataset.a;
@@ -8785,6 +8792,7 @@ async function restoreSnapshot(id) {
   s.name = state.name;
   s.bg = bg ? { ...bg, x: bg.x * k, y: bg.y * k } : null;
   s.snapshots = state.snapshots;
+  if (guides().length) s.guides = state.guides;   // lines to work from stay
   if (!sn.kept.traffic && state.traffic) s.traffic = scaledTraffic(state.traffic, k);
   const { aisle, diagonal, walkwayLevel, goal } = s.settings;
   s.settings = { ...state.settings, aisle, diagonal, walkwayLevel, goal };
@@ -8861,7 +8869,7 @@ function openExport() {
 }
 function exportOpts() {
   return { sheet: hasTraffic() ? $('#exSheet').value : 'layout', routes: $('#exRoutes').checked, main: $('#exMain').value, before: $('#exBefore').value || null, title: $('#exTitle').value.trim() || state.name,
-    paths: $('#exPaths').checked, zones: $('#exZones').checked, grid: $('#exGrid').checked, plan: $('#exPlan').checked, legend: $('#exLegend').checked, clear: $('#exClear').checked, sizes: $('#exSizes').checked, gaps: $('#exGaps').checked, narrow: $('#exNarrow').checked, changes: $('#exChanges').checked,
+    paths: $('#exPaths').checked, zones: $('#exZones').checked, grid: $('#exGrid').checked, guides: guides().length > 0 && $('#exGuides').checked, plan: $('#exPlan').checked, legend: $('#exLegend').checked, clear: $('#exClear').checked, sizes: $('#exSizes').checked, gaps: $('#exGaps').checked, narrow: $('#exNarrow').checked, changes: $('#exChanges').checked,
     pages: { draw: $('#exPgDraw').checked, plan: $('#exPgPlan').checked, check: $('#exPgCheck').checked, driver: $('#exPgDriver').checked }, a3: $('#exA3').checked, inside: $('#exInside').checked };
 }
 let exTimer = null;
@@ -8870,7 +8878,7 @@ function updateExportPreview() {
   exTimer = setTimeout(() => {
     const o = exportOpts(), plan = o.sheet === 'traffic';
     // only what that sheet uses is offered
-    $$('#expModal [data-sheet]').forEach(el => el.classList.toggle('hidden', el.dataset.sheet !== o.sheet || (el.id === 'exRoutesRow' && !hasTraffic())));
+    $$('#expModal [data-sheet]').forEach(el => el.classList.toggle('hidden', el.dataset.sheet !== o.sheet || (el.id === 'exRoutesRow' && !hasTraffic()) || (el.id === 'exGuidesRow' && !guides().length)));
     $('#exInfo').textContent = '';
     $('#exInsideRow').classList.toggle('hidden', !plan || !insideDrawn().length);
     $('#exChanges').disabled = !o.before || o.before === o.main;
@@ -8994,7 +9002,7 @@ function composeExportBase(o) {
     G.fillText(st2, x, y0 + (st ? 58 : 40), pw);
     if (p.shut.length) { G.fillStyle = '#b91c1c'; G.font = '600 14px Segoe UI, Arial, sans-serif'; G.fillText('To sort out first: ' + p.shut[0] + (p.shut.length > 1 ? ` And ${p.shut.length - 1} more.` : ''), x, y0 + 76, pw); }
     G.save(); G.translate(x, y0 + PT); G.beginPath(); G.rect(0, 0, pw, p.ph); G.clip(); G.translate(-bb.x0 * px, -bb.y0 * px);
-    drawScene(G, px, { items: itemsFor(p.map, false), ev: p.ev, paths: o.paths, zones: o.zones, grid: o.grid, plan: o.plan, clear: o.clear, narrow: o.narrow, traffic: o.routes ? 'full' : undefined });
+    drawScene(G, px, { items: itemsFor(p.map, false), ev: p.ev, paths: o.paths, zones: o.zones, grid: o.grid, plan: o.plan, clear: o.clear, narrow: o.narrow, guides: o.guides, traffic: o.routes ? 'full' : undefined });
     if (o.gaps) drawGaps(G, px, itemsFor(p.map, false));
     G.restore();
     if (o.sizes) drawRoomSize(G, x, y0 + PT, px, bb);
@@ -9441,11 +9449,12 @@ function wire() {
   $('#btnSnap').onclick = () => saveSnapshot(null, false);
   // export / print
   $('#btnExportImg').onclick = openExport;
-  ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exPlan', '#exLegend', '#exClear', '#exSizes', '#exGaps', '#exNarrow', '#exChanges', '#exSheet', '#exRoutes', '#exPgDraw', '#exPgPlan', '#exPgCheck', '#exPgDriver', '#exInside', '#exA3'].forEach(id => $(id).onchange = updateExportPreview);
+  ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exGuides', '#exPlan', '#exLegend', '#exClear', '#exSizes', '#exGaps', '#exNarrow', '#exChanges', '#exSheet', '#exRoutes', '#exPgDraw', '#exPgPlan', '#exPgCheck', '#exPgDriver', '#exInside', '#exA3'].forEach(id => $(id).onchange = updateExportPreview);
   $('#exTitle').oninput = updateExportPreview; $('#exTitle').onchange = keepSheetTitle;
   $('#exPng').onclick = downloadPNG;
   $('#exPrint').onclick = printExport;
   $('#optAccess').onchange = e => { ui.showAccess = e.target.checked; render(); };
+  $('#optGuides').onchange = e => { ui.showGuides = e.target.checked; if (!ui.showGuides) ui.guide = null; updateSelTools(); render(); };
   $('#optGrid').onchange = e => { ui.showGrid = e.target.checked; render(); };
   $('#gridDensity').onchange = e => { ui.gridEvery = +e.target.value; markBase(); render(); };
   $('#layerSelect').onchange = e => { ui.layer = e.target.value; ui.selected = null; selection.clear(); updateSelTools(); render(); };
@@ -9590,7 +9599,7 @@ function wire() {
 }
 /* ---------- the View switches, as they were left ---------- */
 const VIEW_KEY = 'layout-planner-view-v1';
-const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optClear: 'showClear', optWalk: 'showWalk', optKeep: 'showKeep', optDanger: 'showDanger', optRoom: 'showRoom', optNarrow: 'showNarrow', optGrid: 'showGrid', optGaps: 'showDragGaps', optRoutes: 'showRoutes', optSigns: 'showSigns', optRoofs: 'showRoofs', optInside: 'showInside' };
+const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optClear: 'showClear', optWalk: 'showWalk', optKeep: 'showKeep', optDanger: 'showDanger', optRoom: 'showRoom', optNarrow: 'showNarrow', optGrid: 'showGrid', optGuides: 'showGuides', optGaps: 'showDragGaps', optRoutes: 'showRoutes', optSigns: 'showSigns', optRoofs: 'showRoofs', optInside: 'showInside' };
 // Zones that are switched off, so that View can say so
 const hiddenZones = () => ['optZones', 'optWalk', 'optKeep', 'optDanger', 'optNarrow', 'optRoutes', 'optSigns'].filter(id => !ui[VIEW_BOXES[id]]);
 function showHidden() {
@@ -12759,6 +12768,16 @@ function freeDrag(d, f, alt) {
     return true;
   }
   const off = offSquares(it, t), tilt = tiltOf(it);
+  d.lined = false;
+  if (!exact && dragged(d).length === 1) {   // beside a guide line, or a wall at an angle
+    const [a, b] = middleOf(it), cs = state.grid.cellSize, held = [f.x - d.offX - it.x, f.y - d.offY - it.y], p = placeByLine(it, [a + held[0] * cs, b + held[1] * cs], angleOf(it) + (d.r - it.r) * 90);
+    if (p) {
+      const [x, y] = middleOf({ ...it, x: p.x, y: p.y, r: p.r, m: p.m, placed: true });
+      Object.assign(d, { places: [[it, p]], held, by: [(x - a) / cs, (y - b) / cs], x: p.x, y: p.y, fresh: false, lined: true, key: '' });
+      d.ok = placesFit(d.places);
+      return true;
+    }
+  }
   if (!exact && off === NOT_OFF && !tilt) { if (had) d.fresh = false; return false; }
   const its = dragged(d), cs = state.grid.cellSize, held = [f.x - d.offX - it.x, f.y - d.offY - it.y], by = held.slice();
   if (!exact) {
@@ -12812,7 +12831,7 @@ function inLine(it, its, held, r) {
 function turnHeld() {
   const d = ui.drag || ui.placing, t = typeOf(instById(d.id));
   d.r = (d.r + 1) % getRots(t).length;
-  if (ui.drag) freeDrag(d, d.f, d.alt); else freePlacing(d, d.f, true);
+  if (ui.drag) freeDrag(d, d.f, d.alt); else freePlacing(d, d.f, !d.lined);
   render();
 }
 // how the thing under the pointer would be, for what is drawn about a drag: { ro, off, x, y }
@@ -12823,7 +12842,7 @@ function dragShape(d) {
   return { ro, off, x: d.x, y: d.y };
 }
 function commitPlaces(d) {
-  if (Math.hypot(...d.by) < 1e-6 && d.r === instById(d.id).r) return render();
+  if (Math.hypot(...d.by) < 1e-6 && d.r === instById(d.id).r && !d.lined) return render();
   if (state.settings.strictDrops && !d.ok) { render(); return toast('That doesn’t fit there, and View is set to only allow drops that fit'); }
   pushUndo();
   d.places.forEach(([i, p]) => putPlace(i, p));
@@ -12832,9 +12851,11 @@ function commitPlaces(d) {
 }
 // putting down something new, held by its middle. False when it goes by squares as ever
 function freePlacing(p, f, alt) {
-  p.f = f;
+  p.f = f; p.lined = false;
   const inLine = typeById(p.typeId).placement === 'wall' && placeInLine(instById(p.id), f, alt);
   if (inLine) { Object.assign(p, { place: inLine, x: inLine.x, y: inLine.y, r: inLine.r, hasPos: true, cell: { x: Math.floor(f.x), y: Math.floor(f.y) }, ok: placesFit([[instById(p.id), inLine]]) }); return true; }
+  const cell = state.grid.cellSize, beside = !freely(alt) && placeByLine({ ...instById(p.id), placed: true }, [f.x * cell, f.y * cell], p.r * 90);
+  if (beside) { Object.assign(p, { place: beside, x: beside.x, y: beside.y, lined: true, hasPos: true, cell: { x: Math.floor(f.x), y: Math.floor(f.y) }, ok: placesFit([[instById(p.id), beside]]) }); return true; }
   if (!freely(alt) || typeById(p.typeId).placement === 'wall') { if (p.place) { p.place = null; p.hasPos = false; } return false; }
   const it = { ...instById(p.id), placed: true }, cs = state.grid.cellSize, { cols, rows } = state.grid;
   let at = placeAtAngle(it, f.x * cs, f.y * cs, p.r * 90);
@@ -12878,7 +12899,7 @@ function turnMove(e) {
   else {
     // the same way as something within 5 m of it, or else every 15 degrees
     const off = a => ((a - deg) % 90 + 135) % 90 - 45, like = state.instances.filter(i => i.placed && !z.ids.includes(i.id) && tiltOf(i) && Math.hypot(...middleOf(i).map((v, k) => v - z.at[k] * cs)) < 5 + Math.max(...roundOfItem(i).slice(2).map((v, k) => v - roundOfItem(i)[k])) * cs)
-      .map(i => off(angleOf(i))).sort((a, b) => Math.abs(a) - Math.abs(b))[0];
+      .map(i => off(angleOf(i))).concat(linesNear(z.at.map(v => v * cs), 5).map(l => off(lineAngle(l)))).sort((a, b) => Math.abs(a) - Math.abs(b))[0];
     const step = Math.round(deg / TURN_STEP) * TURN_STEP - deg;
     deg += like !== undefined && Math.abs(like) <= TURN_NEAR ? like : step;
   }
@@ -20001,12 +20022,12 @@ function startWall() {
   if (ui.preview) exitPreview();
   if (ui.placing) stopPlacing();
   setMode('arrange'); deselect();
-  Object.assign(wt, { on: true, from: null, to: null });
+  Object.assign(wt, { on: true, from: null, to: null, guide: false, ref: 0 }); ui.guide = null;
   cv.style.cursor = 'crosshair'; updateSelTools(); drawStrip(); render();
 }
 function stopWall() {
   if (!wt.on) return;
-  Object.assign(wt, { on: false, from: null, to: null, down: null });
+  Object.assign(wt, { on: false, from: null, to: null, down: null, guide: false, ref: 0 });
   cv.style.cursor = 'default'; updateSelTools(); drawStrip(); render();
 }
 function addWallLine(a, b, t = ui.wallThick || LINE_THICK) {
@@ -20094,6 +20115,7 @@ const WALL_ACTS = {
 // a wall has no front, so its angle is from 0 up to 180
 const wallDegrees = l => { const d = ((lineAngle(l) % 180) + 180) % 180; return Math.round((d > 179.99 ? 0 : d) * 10) / 10; };
 function wallBar(el) {
+  if (guideBar(el)) return true;
   if (wt.on && !ui.wall) return void (el.innerHTML = `<span class="hint">Drag from one end of the wall to the other, or click each corner. Esc stops.</span>`);
   const l = wallPicked();
   if (!l) return false;
@@ -20119,7 +20141,16 @@ function drawWallMarks(px) {
     g.strokeStyle = '#2563eb'; g.lineWidth = 2; g.beginPath(); P.forEach(([x, y], i) => (i ? g.lineTo(x * px, y * px) : g.moveTo(x * px, y * px))); g.closePath(); g.stroke();
     dot(l.a, 5.5); dot(l.b, 5.5); says(l.a, l.b, wallWords(l));
   }
-  if (wt.on && wt.to) {
+  const line = guidePicked();
+  if (line) { dot(line.a, 5.5); dot(line.b, 5.5); says(line.a, line.b, guideWords(line)); }
+  if (wt.on && wt.to && wt.guide) {
+    if (wt.from) {
+      const t = { a: wt.from, b: wt.to.at, from: wt.ref };
+      if (lineLong(t) > 1e-6) { drawGuides(g, px, t, [t]); says(t.a, t.b, guideWords(t)); }
+      dot(wt.from, 4, true);
+    }
+    dot(wt.to.at, 5, !!wt.to.on);
+  } else if (wt.on && wt.to) {
     if (wt.from) {
       const t = { a: wt.from, b: wt.to.at, t: ui.wallThick || LINE_THICK }, n = lineLong(t);
       if (n > 1e-6) { g.globalAlpha = 0.6; g.fillStyle = '#2563eb'; g.beginPath(); lineStrip(t, 0, n, t.t, cs).forEach(([x, y], i) => (i ? g.lineTo(x * px, y * px) : g.moveTo(x * px, y * px))); g.fill(); g.globalAlpha = 1; says(t.a, t.b, `${wallWords(t)}, ${wallDegrees(t)}°`); }
@@ -20139,6 +20170,7 @@ function wireWalls() {
     if (wt.on) {
       if (!free()) return stopWall();
       stop(e); cv.setPointerCapture?.(e.pointerId);
+      if (wt.guide) return guideDown(e);
       const p = wallPoint(onFloorOf(metresAt(e)), e.altKey, [], wt.from || [0, 0]).at;
       ui.wall = null;
       if (wt.from && drawnTo(p)) wt.from = p; else if (!wt.from) wt.from = p;
@@ -20146,6 +20178,7 @@ function wireWalls() {
       updateSelTools(); return render();
     }
     if (!free()) return;
+    if (guideHeld(e)) return stop(e);
     const at = metresAt(e), l = wallPicked(), cs = state.grid.cellSize, end = l && ['a', 'b'].find(k => Math.hypot(at[0] - l[k][0], at[1] - l[k][1]) <= 9 / ui.px * cs);
     const over = instanceAt(cellAt(e)), hit = end ? l : !over && wallAtPoint(at);
     wt.pick = null;
@@ -20160,9 +20193,10 @@ function wireWalls() {
     if (wt.on && (e.target === cv || wt.down)) {
       if (!free()) return;
       e.stopImmediatePropagation();
-      wt.to = wallPoint(onFloorOf(metresAt(e)), e.altKey, [], wt.from || [0, 0]); cv.style.cursor = 'crosshair';
+      wt.to = wt.guide ? guideNext(e) : wallPoint(onFloorOf(metresAt(e)), e.altKey, [], wt.from || [0, 0]); cv.style.cursor = 'crosshair';
       return render();
     }
+    if (guideMoved(e)) return e.stopImmediatePropagation();
     const d = wt.drag;
     if (!d) {
       const l = !e.buttons && e.target === cv && free() && wallLines().length && !instanceAt(cellAt(e)) && wallAtPoint(metresAt(e));
@@ -20190,9 +20224,11 @@ function wireWalls() {
       e.stopImmediatePropagation();
       const far = Math.hypot(e.clientX - wt.down[0], e.clientY - wt.down[1]) >= 5;
       wt.down = null;
-      if (far && wt.from) { const p = wallPoint(onFloorOf(metresAt(e)), e.altKey, [], wt.from).at; drawnTo(p); wt.from = null; }
+      if (far && wt.from && wt.guide) { guideDrawn(guideNext(e).at); wt.from = null; wt.to = null; }
+      else if (far && wt.from) { const p = wallPoint(onFloorOf(metresAt(e)), e.altKey, [], wt.from).at; drawnTo(p); wt.from = null; }
       return render();
     }
+    if (guideLetGo()) return e.stopImmediatePropagation();
     if (!wt.drag) return;
     e.stopImmediatePropagation();
     const d = wt.drag; wt.drag = null;
@@ -20201,17 +20237,22 @@ function wireWalls() {
   cv.addEventListener('click', e => {
     const p = wt.pick; wt.pick = null;
     if (!p || !free() || Math.hypot(e.clientX - p.from[0], e.clientY - p.from[1]) >= 4) return;
+    const line = guideAtPoint(p.at);
+    if (line) { deselect(); ui.wall = null; ui.guide = line.id; updateSelTools(); return render(); }
     const l = wallUnder(p.at);
     if (l) { deselect(); ui.wall = l.id; updateSelTools(); render(); }
   });
-  window.addEventListener('pointercancel', () => { if (wt.drag) { if (wt.drag.moved) wallGripBack(wt.drag.h); wt.drag = null; render(); } wt.down = null; }, true);
+  window.addEventListener('pointercancel', () => { if (wt.drag) { if (wt.drag.moved) wallGripBack(wt.drag.h); wt.drag = null; render(); } guideBack(); wt.down = null; }, true);
   window.addEventListener('keydown', e => {
     if (modalOpen() || dlgOpen() || $('.menu.open') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
     if (e.key === 'Escape') {
+      if (guideBack()) return stop(e);
       if (wt.drag) { stop(e); if (wt.drag.moved) wallGripBack(wt.drag.h); wt.drag = null; return render(); }
       if (wt.on) { stop(e); if (wt.from) { wt.from = null; return render(); } return stopWall(); }
+      if (guidePicked()) { stop(e); return GUIDE_ACTS.deselect(); }
       if (wallPicked()) { stop(e); return WALL_ACTS.deselect(); }
     }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && guidePicked() && !guideDrag) { stop(e); return GUIDE_ACTS.delete(); }
     if ((e.key === 'Delete' || e.key === 'Backspace') && wallPicked() && !wt.drag) { stop(e); WALL_ACTS.delete(); }
   }, true);
   $('#strip').addEventListener('click', e => { if (e.target.closest('[data-tool3]')) stopWall(); }, true);
@@ -20219,6 +20260,180 @@ function wireWalls() {
   $('#roomLine').addEventListener('click', () => { if (ns.on) startWall(); });
 }
 wireWalls();
+/* ===================== GUIDE LINES =====================
+   Room or bay > Guide line on the new screen. Set out from something: a line starts at a corner, side or middle of a thing (or anywhere), at an
+   angle counted from that thing, and the next starts from its far end at an angle counted from the first. Things dragged near one turn to
+   match it and slide along it; so they do at a wall that is at an angle. A guide is only a line to work from: nothing is blocked, measured
+   or walked round because of one, it stays where it is when the thing it began at moves, and it is on the sheet only when asked for.
+   state.guides is a list of { id, a, b, from }: a and b in metres, from the angle on the page that its own is counted from.
+   Drawn, chosen and dragged by the wall tool (28d-wall-tool.js), with wt.guide on */
+const guides = () => (state && state.guides) || [];
+const guideById = id => guides().find(l => l.id === id);
+const GUIDE_STEP = 0.1, GUIDE_CATCH = 14;
+const guideInk = '#7c3aed';
+const guidePicked = () => (ns.on && ui.mode === 'arrange' && !ui.preview && !ui.placing && ui.guide ? guideById(ui.guide) : null);
+// its angle as said: from what it was drawn from, 0 up to 360 clockwise
+const guideTurn = l => { const d = ((lineAngle(l) - (l.from || 0)) % 360 + 360) % 360; return Math.round((d > 359.94 ? 0 : d) * 10) / 10; };
+const guidesSaved = () => (guides().length ? { guides: guides().map(l => ({ id: l.id, a: l.a.slice(), b: l.b.slice(), ...(l.from ? { from: l.from } : {}) })) } : {});
+function readGuides(list) {
+  const num = v => Number.isFinite(v) && Math.abs(v) < 1e5, point = p => Array.isArray(p) && p.length === 2 && p.every(num);
+  return (Array.isArray(list) ? list : []).filter(l => l && point(l.a) && point(l.b) && lineLong(l) >= LINE_LEAST).slice(0, 500).map(l => ({ id: String(l.id || uid()), a: l.a.slice(), b: l.b.slice(), from: num(l.from) ? l.from : 0 }));
+}
+
+/* ---------- where a guide starts and ends ---------- */
+// The points worth starting from near p: ends of guides and walls, then corners, middles of sides and middles of things. { at, from }
+function guideStart(p, alt, not) {
+  const cs = state.grid.cellSize, near = 12 / ui.px * cs, far = q => Math.hypot(q[0] - p[0], q[1] - p[1]), spots = [];
+  if (freely(alt)) return { at: p.map(v => Math.round(v * 1000) / 1000), from: 0 };
+  for (const l of guides()) if (l !== not) spots.push({ at: l.b, from: lineAngle(l), k: 0 }, { at: l.a, from: lineAngle(l), k: 0 });
+  for (const l of wallLines()) spots.push({ at: l.a, from: lineAngle(l), k: 1 }, { at: l.b, from: lineAngle(l), k: 1 });
+  for (const it of state.instances) if (it.placed && inBay(it)) {
+    const P = outlineNow(it).map(c => c.map(v => v * cs)), from = angleOf(it) % 90, mid = [(P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2];
+    P.forEach((c, i) => { const d = P[(i + 1) % 4]; spots.push({ at: c, from, k: 1 }, { at: [(c[0] + d[0]) / 2, (c[1] + d[1]) / 2], from, k: 2 }); });
+    spots.push({ at: mid, from, k: 2 });
+  }
+  const best = spots.filter(q => far(q.at) <= near).sort((a, b) => far(a.at) + a.k * near / 8 - far(b.at) - b.k * near / 8)[0];
+  return best ? { at: best.at.slice(), from: best.from, on: true } : { at: p.map(v => Math.round(v / cs) * cs), from: 0 };
+}
+// the far end: caught on a point as above, or every 15 degrees from where it is counted, in steps of 10 cm
+function guideEnd(a, from, p, alt, not) {
+  if (freely(alt)) return { at: p.map(v => Math.round(v * 1000) / 1000) };
+  const q = guideStart(p, false, not);
+  if (q.on && !sameEnd(q.at, a)) return { at: q.at, on: true };
+  const deg = Math.round((Math.atan2(p[1] - a[1], p[0] - a[0]) * 180 / Math.PI - from) / TURN_STEP) * TURN_STEP + from, r = deg * Math.PI / 180;
+  const n = Math.max(0, Math.round(((p[0] - a[0]) * Math.cos(r) + (p[1] - a[1]) * Math.sin(r)) / GUIDE_STEP) * GUIDE_STEP);
+  return { at: [a[0] + n * Math.cos(r), a[1] + n * Math.sin(r)].map(v => Math.round(v * 1e6) / 1e6) };
+}
+function addGuide(a, b, from) {
+  pushUndo();
+  const l = { id: uid(), a: a.slice(), b: b.slice(), from: from || 0 };
+  state.guides = [...guides(), l]; ui.guide = l.id;
+  guidesChanged();
+  return l;
+}
+function guidesChanged() { autosave(); updateSelTools(); render(); }
+function guideAtPoint([x, y]) {
+  if (!ui.showGuides) return null;
+  const near = 5 / ui.px * state.grid.cellSize;
+  return guides().map(l => { const { s, side, n } = alongLine(l, [x, y]); return { l, d: Math.hypot(Math.max(0, -s, s - n), side) }; }).filter(q => q.d <= near).sort((a, b) => a.d - b.d)[0]?.l || null;
+}
+
+const guideWords = l => `${fmtM(lineLong(l))} m, ${guideTurn(l)}°`;
+
+/* ---------- the pointer, asked by the wall tool ---------- */
+// drawing: where the next point goes, a press, and a line finished at b
+const guideNext = e => { const p = onFloorOf(metresAt(e)); return wt.from ? guideEnd(wt.from, wt.ref, p, e.altKey) : guideStart(p, e.altKey); };
+function guideDrawn(b) {
+  if (Math.hypot(b[0] - wt.from[0], b[1] - wt.from[1]) < LINE_LEAST) return false;
+  const l = addGuide(wt.from, b, wt.ref);
+  Object.assign(wt, { from: l.b.slice(), ref: lineAngle(l) });
+  return true;
+}
+function guideDown(e) {
+  const q = guideNext(e);
+  if (wt.from) guideDrawn(q.at); else { wt.from = q.at; wt.ref = q.from; ui.guide = null; }
+  wt.down = [e.clientX, e.clientY]; wt.to = { at: q.at };
+  updateSelTools(); render();
+}
+// changing the chosen one: dragged by an end, or whole. A press anywhere else lets it go. True when the press was for it
+let guideDrag = null;
+function guideHeld(e) {
+  const l = guidePicked();
+  if (!l) return false;
+  const at = metresAt(e), near = 9 / ui.px * state.grid.cellSize, end = ['b', 'a'].find(k => Math.hypot(at[0] - l[k][0], at[1] - l[k][1]) <= near);
+  if (!end && (guideAtPoint(at) !== l || instanceAt(cellAt(e)))) { ui.guide = null; updateSelTools(); render(); return false; }
+  cv.setPointerCapture?.(e.pointerId); document.activeElement?.blur?.();
+  guideDrag = { l, end, at, a: l.a.slice(), b: l.b.slice(), from: [e.clientX, e.clientY], moved: false };
+  return true;
+}
+function guideMoved(e) {
+  const d = guideDrag;
+  if (!d) return false;
+  if (!d.moved && Math.hypot(e.clientX - d.from[0], e.clientY - d.from[1]) < 4) return true;
+  if (!d.moved) { d.moved = true; d.entry = undoEntry(); }
+  const p = metresAt(e), { l } = d;
+  if (d.end) { const q = guideEnd(d.end === 'a' ? d.b : d.a, l.from || 0, onFloorOf(p), e.altKey, l).at; if (Math.hypot(q[0] - l[d.end === 'a' ? 'b' : 'a'][0], q[1] - l[d.end === 'a' ? 'b' : 'a'][1]) >= LINE_LEAST) l[d.end] = q; }
+  else { const by = [0, 1].map(k => { const v = p[k] - d.at[k]; return freely(e.altKey) ? v : Math.round(v / GUIDE_STEP) * GUIDE_STEP; }); for (const k of ['a', 'b']) l[k] = d[k].map((v, i) => Math.round((v + by[i]) * 1e6) / 1e6); }
+  updateSelTools(); render();
+  return true;
+}
+function guideLetGo() { const d = guideDrag; guideDrag = null; if (d && d.moved) { pushUndoEntry(d.entry); guidesChanged(); } return !!d; }
+function guideBack() { const d = guideDrag; guideDrag = null; if (d) { d.l.a = d.a; d.l.b = d.b; updateSelTools(); render(); } return !!d; }
+
+/* ---------- things that line up with one ---------- */
+/* Held with its middle at `mid` (metres), would thing `it` line up with a guide, or with a wall at an angle? Then its place there: turned the
+   least way that is square to the line, or with its back to a wall it needs, its side on the line and still free to slide along. Or null */
+function placeByLine(it, mid, deg) {
+  const t = typeOf(it), cs = state.grid.cellSize, near = GUIDE_CATCH / ui.px * cs;
+  if (t.rotate === false || t.placement === 'wall') return null;
+  const b = squareBox({ ...it, r: 0, m: undefined, placed: true }), w = (b[2] - b[0]) * cs, d = (b[3] - b[1]) * cs, wall = getRots(t)[0].wall || [];
+  let best = null;
+  const lines = [...(ui.showGuides ? guides().map(l => ({ l, thick: 0 })) : []), ...wallLines().filter(l => Math.abs(((lineAngle(l) % 90) + 135) % 90 - 45) > 0.05).map(l => ({ l, thick: l.t }))];
+  for (const { l, thick } of lines) {
+    const { s, side, n } = alongLine(l, mid), way = lineAngle(l), sgn = side < 0 ? -1 : 1;
+    let turn = Math.round((deg - way) / 90) * 90 + way;
+    if (thick && wall.length) {   // which side of it the wall goes, unturned: 0 right, 90 below, 180 left, 270 above
+      const mx = wall.reduce((v, c) => v + c[0] + 0.5, 0) / wall.length * cs - (b[0] + b[2]) / 2 * cs, my = wall.reduce((v, c) => v + c[1] + 0.5, 0) / wall.length * cs - (b[1] + b[3]) / 2 * cs;
+      const back = Math.abs(mx) / w > Math.abs(my) / d ? (mx > 0 ? 0 : 180) : my > 0 ? 90 : 270;
+      turn = way - sgn * 90 - back;
+    }
+    const across = Math.round((turn - way) / 90) % 2 !== 0, deep = (across ? w : d) / 2, half = (across ? d : w) / 2, off = deep + thick / 2, away = Math.abs(Math.abs(side) - off);
+    if (s < -half || s > n + half || away > Math.max(near, 0.25) || (best && best.away <= away)) continue;
+    // along it: to its ends when near them, or by 5 cm
+    let at = Math.round(s / 0.05) * 0.05;
+    for (const e of [half, n - half]) if (Math.abs(s - e) <= near) at = e;
+    const p = pointAlong(l, at), r = way * Math.PI / 180;
+    best = { away, at: [p[0] - Math.sin(r) * sgn * off, p[1] + Math.cos(r) * sgn * off], turn };
+  }
+  if (!best) return null;
+  const p = placeAtAngle(it, best.at[0], best.at[1], best.turn), R = roundAt(it, p);
+  return R[0] < -1e-6 || R[1] < -1e-6 || R[2] > state.grid.cols + 1e-6 || R[3] > state.grid.rows + 1e-6 ? null : p;
+}
+// guides and walls within `far` metres of a point, for the turn handle
+const linesNear = (p, far) => [...(ui.showGuides ? guides() : []), ...wallLines()].filter(l => { const { s, side, n } = alongLine(l, p); return Math.hypot(Math.max(0, -s, s - n), side) < far; });
+
+/* ---------- typed, and the bar ---------- */
+const GUIDE_ACTS = {
+  async length() {
+    const l = guidePicked(), m = metresTyped(await dialog({ title: 'Length of the guide line', msg: 'Length in metres, from where it starts:', input: true, value: fmtM(lineLong(l)), okText: 'Set length' }));
+    if (m && guideById(l.id)) changeGuide(l, pointAlong(l, Math.max(LINE_LEAST, m)));
+  },
+  async angle() {
+    const l = guidePicked(), v = await dialog({ title: 'Angle of the guide line', msg: `Degrees clockwise from ${l.from ? 'the line or thing it starts on' : 'straight across the page'}:`, input: true, value: String(guideTurn(l)), okText: 'Set angle' }), deg = parseFloat(String(v ?? '').replace(',', '.'));
+    if (!Number.isFinite(deg) || !guideById(l.id)) return;
+    const r = (deg + (l.from || 0)) * Math.PI / 180, n = lineLong(l);
+    changeGuide(l, [l.a[0] + n * Math.cos(r), l.a[1] + n * Math.sin(r)]);
+  },
+  next() { const l = guidePicked(); startGuide(); Object.assign(wt, { from: l.b.slice(), ref: lineAngle(l), to: { at: l.b.slice() } }); updateSelTools(); render(); },
+  delete() { const l = guidePicked(); pushUndo(); state.guides = guides().filter(o => o !== l); ui.guide = null; if (!state.guides.length) delete state.guides; guidesChanged(); toast('Guide line taken away'); },
+  clear() { pushUndo(); delete state.guides; ui.guide = null; guidesChanged(); toast('All guide lines taken away. Undo brings them back'); },
+  deselect() { ui.guide = null; if (wt.on) stopWall(); updateSelTools(); render(); },
+};
+function changeGuide(l, b) { pushUndo(); l.b = b.map(v => Math.round(v * 1e6) / 1e6); guidesChanged(); }
+function startGuide() {
+  startWall(); wt.guide = true; ui.guide = null;
+  if (!ui.showGuides) { ui.showGuides = true; $('#optGuides').checked = true; $('#optGuides').dispatchEvent(new Event('change')); }
+  updateSelTools();
+}
+function guideBar(el) {
+  const l = guidePicked();
+  if (!l) { if (!wt.on || !wt.guide) return false; el.innerHTML = '<span class="hint">Drag out a line, or click where it starts and ends. Start on a corner or side of something to count the angle from it. Esc stops.</span>'; return true; }
+  const b = (a, i, words, tip) => `<button class="b" type="button" data-g="${a}" title="${tip}">${icon(i)}<span>${words}</span></button>`;
+  el.innerHTML = '<span class="name">Guide line</span>' + b('length', 'ruler', `${fmtM(lineLong(l))} m long`, 'Type its length') + b('angle', 'rotate', `${guideTurn(l)}°`, `Type its angle, counted from ${l.from ? 'what it starts on' : 'straight across the page'}`) +
+    (wt.on ? '' : b('next', 'plus', 'Next line', 'Draw another from its far end')) + b('delete', 'trash', 'Take away', 'Remove this guide line (Delete)') + (guides().length > 1 ? b('clear', 'erase', 'Clear all', 'Remove every guide line. Undo brings them back') : '') + b('deselect', 'x', wt.on ? 'Finish' : 'Deselect', wt.on ? 'Stop drawing (Esc)' : 'Select nothing (Esc)');
+  return true;
+}
+// thin and dashed, plainly not a wall. `G` for the sheet as well as the screen
+function drawGuides(G, px, picked, list = guides()) {
+  const cs = state.grid.cellSize;
+  G.save(); G.strokeStyle = guideInk; G.setLineDash([8, 5]);
+  for (const l of list) {
+    G.lineWidth = l === picked ? 2.5 : 1.5; G.beginPath(); G.moveTo(l.a[0] / cs * px, l.a[1] / cs * px); G.lineTo(l.b[0] / cs * px, l.b[1] / cs * px); G.stroke();
+  }
+  G.restore();
+}
+$('#selTools').addEventListener('click', e => { const a = e.target.closest('[data-g]')?.dataset.g; if (a && (guidePicked() || a === 'deselect')) GUIDE_ACTS[a](); });
+$('#roomGuide').addEventListener('click', () => { if (ns.on) startGuide(); });
 /* ---------- start ---------- */
 function boot() {
   wire();

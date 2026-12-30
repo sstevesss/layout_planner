@@ -561,6 +561,7 @@ function drawOpenings(G, px, o) {
 function drawScene(G, px, o = {}) {
   drawObjects(G, px, o);
   drawOpenings(G, px, o);
+  if (o.interactive ? ui.showGuides : o.guides) drawGuides(G, px, o.interactive ? guidePicked() : null);
   if (o.interactive) drawWallMarks(px);
   const map = o.items ? Object.fromEntries(o.items.map(x => [x.it.id, { x: x.x, y: x.y, r: Math.max(0, getRots(x.t).indexOf(x.ro.base || x.ro)), ...(x.m ? { m: x.m } : {}) }])) : null;
   drawConflicts(G, px, map);

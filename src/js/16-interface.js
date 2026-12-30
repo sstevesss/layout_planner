@@ -85,11 +85,12 @@ function wire() {
   $('#btnSnap').onclick = () => saveSnapshot(null, false);
   // export / print
   $('#btnExportImg').onclick = openExport;
-  ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exPlan', '#exLegend', '#exClear', '#exSizes', '#exGaps', '#exNarrow', '#exChanges', '#exSheet', '#exRoutes', '#exPgDraw', '#exPgPlan', '#exPgCheck', '#exPgDriver', '#exInside', '#exA3'].forEach(id => $(id).onchange = updateExportPreview);
+  ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exGuides', '#exPlan', '#exLegend', '#exClear', '#exSizes', '#exGaps', '#exNarrow', '#exChanges', '#exSheet', '#exRoutes', '#exPgDraw', '#exPgPlan', '#exPgCheck', '#exPgDriver', '#exInside', '#exA3'].forEach(id => $(id).onchange = updateExportPreview);
   $('#exTitle').oninput = updateExportPreview; $('#exTitle').onchange = keepSheetTitle;
   $('#exPng').onclick = downloadPNG;
   $('#exPrint').onclick = printExport;
   $('#optAccess').onchange = e => { ui.showAccess = e.target.checked; render(); };
+  $('#optGuides').onchange = e => { ui.showGuides = e.target.checked; if (!ui.showGuides) ui.guide = null; updateSelTools(); render(); };
   $('#optGrid').onchange = e => { ui.showGrid = e.target.checked; render(); };
   $('#gridDensity').onchange = e => { ui.gridEvery = +e.target.value; markBase(); render(); };
   $('#layerSelect').onchange = e => { ui.layer = e.target.value; ui.selected = null; selection.clear(); updateSelTools(); render(); };
@@ -234,7 +235,7 @@ function wire() {
 }
 /* ---------- the View switches, as they were left ---------- */
 const VIEW_KEY = 'layout-planner-view-v1';
-const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optClear: 'showClear', optWalk: 'showWalk', optKeep: 'showKeep', optDanger: 'showDanger', optRoom: 'showRoom', optNarrow: 'showNarrow', optGrid: 'showGrid', optGaps: 'showDragGaps', optRoutes: 'showRoutes', optSigns: 'showSigns', optRoofs: 'showRoofs', optInside: 'showInside' };
+const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optClear: 'showClear', optWalk: 'showWalk', optKeep: 'showKeep', optDanger: 'showDanger', optRoom: 'showRoom', optNarrow: 'showNarrow', optGrid: 'showGrid', optGuides: 'showGuides', optGaps: 'showDragGaps', optRoutes: 'showRoutes', optSigns: 'showSigns', optRoofs: 'showRoofs', optInside: 'showInside' };
 // Zones that are switched off, so that View can say so
 const hiddenZones = () => ['optZones', 'optWalk', 'optKeep', 'optDanger', 'optNarrow', 'optRoutes', 'optSigns'].filter(id => !ui[VIEW_BOXES[id]]);
 function showHidden() {

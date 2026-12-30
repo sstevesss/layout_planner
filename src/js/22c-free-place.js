@@ -32,6 +32,16 @@ function freeDrag(d, f, alt) {
     return true;
   }
   const off = offSquares(it, t), tilt = tiltOf(it);
+  d.lined = false;
+  if (!exact && dragged(d).length === 1) {   // beside a guide line, or a wall at an angle
+    const [a, b] = middleOf(it), cs = state.grid.cellSize, held = [f.x - d.offX - it.x, f.y - d.offY - it.y], p = placeByLine(it, [a + held[0] * cs, b + held[1] * cs], angleOf(it) + (d.r - it.r) * 90);
+    if (p) {
+      const [x, y] = middleOf({ ...it, x: p.x, y: p.y, r: p.r, m: p.m, placed: true });
+      Object.assign(d, { places: [[it, p]], held, by: [(x - a) / cs, (y - b) / cs], x: p.x, y: p.y, fresh: false, lined: true, key: '' });
+      d.ok = placesFit(d.places);
+      return true;
+    }
+  }
   if (!exact && off === NOT_OFF && !tilt) { if (had) d.fresh = false; return false; }
   const its = dragged(d), cs = state.grid.cellSize, held = [f.x - d.offX - it.x, f.y - d.offY - it.y], by = held.slice();
   if (!exact) {
@@ -85,7 +95,7 @@ function inLine(it, its, held, r) {
 function turnHeld() {
   const d = ui.drag || ui.placing, t = typeOf(instById(d.id));
   d.r = (d.r + 1) % getRots(t).length;
-  if (ui.drag) freeDrag(d, d.f, d.alt); else freePlacing(d, d.f, true);
+  if (ui.drag) freeDrag(d, d.f, d.alt); else freePlacing(d, d.f, !d.lined);
   render();
 }
 // how the thing under the pointer would be, for what is drawn about a drag: { ro, off, x, y }
@@ -96,7 +106,7 @@ function dragShape(d) {
   return { ro, off, x: d.x, y: d.y };
 }
 function commitPlaces(d) {
-  if (Math.hypot(...d.by) < 1e-6 && d.r === instById(d.id).r) return render();
+  if (Math.hypot(...d.by) < 1e-6 && d.r === instById(d.id).r && !d.lined) return render();
   if (state.settings.strictDrops && !d.ok) { render(); return toast('That doesn’t fit there, and View is set to only allow drops that fit'); }
   pushUndo();
   d.places.forEach(([i, p]) => putPlace(i, p));
@@ -105,9 +115,11 @@ function commitPlaces(d) {
 }
 // putting down something new, held by its middle. False when it goes by squares as ever
 function freePlacing(p, f, alt) {
-  p.f = f;
+  p.f = f; p.lined = false;
   const inLine = typeById(p.typeId).placement === 'wall' && placeInLine(instById(p.id), f, alt);
   if (inLine) { Object.assign(p, { place: inLine, x: inLine.x, y: inLine.y, r: inLine.r, hasPos: true, cell: { x: Math.floor(f.x), y: Math.floor(f.y) }, ok: placesFit([[instById(p.id), inLine]]) }); return true; }
+  const cell = state.grid.cellSize, beside = !freely(alt) && placeByLine({ ...instById(p.id), placed: true }, [f.x * cell, f.y * cell], p.r * 90);
+  if (beside) { Object.assign(p, { place: beside, x: beside.x, y: beside.y, lined: true, hasPos: true, cell: { x: Math.floor(f.x), y: Math.floor(f.y) }, ok: placesFit([[instById(p.id), beside]]) }); return true; }
   if (!freely(alt) || typeById(p.typeId).placement === 'wall') { if (p.place) { p.place = null; p.hasPos = false; } return false; }
   const it = { ...instById(p.id), placed: true }, cs = state.grid.cellSize, { cols, rows } = state.grid;
   let at = placeAtAngle(it, f.x * cs, f.y * cs, p.r * 90);
@@ -151,7 +163,7 @@ function turnMove(e) {
   else {
     // the same way as something within 5 m of it, or else every 15 degrees
     const off = a => ((a - deg) % 90 + 135) % 90 - 45, like = state.instances.filter(i => i.placed && !z.ids.includes(i.id) && tiltOf(i) && Math.hypot(...middleOf(i).map((v, k) => v - z.at[k] * cs)) < 5 + Math.max(...roundOfItem(i).slice(2).map((v, k) => v - roundOfItem(i)[k])) * cs)
-      .map(i => off(angleOf(i))).sort((a, b) => Math.abs(a) - Math.abs(b))[0];
+      .map(i => off(angleOf(i))).concat(linesNear(z.at.map(v => v * cs), 5).map(l => off(lineAngle(l)))).sort((a, b) => Math.abs(a) - Math.abs(b))[0];
     const step = Math.round(deg / TURN_STEP) * TURN_STEP - deg;
     deg += like !== undefined && Math.abs(like) <= TURN_NEAR ? like : step;
   }

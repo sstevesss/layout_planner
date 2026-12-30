@@ -231,6 +231,8 @@ NOT_THINGS = {
     ("07-canvas-pointer.js", "{ ...at }"): "a spot to turn to, given to putAt after", ("14-saved-layouts.js", "{ ...i }"): "a saved layout, read as a project is",
     ("13b-fine-walking.js", "q"): "a place in the problem being measured, never on the floor",
     ("04-save-and-load.js", "o.grid"): "the floor of a file being written", ("28d-wall-tool.js", "wt"): "the wall tool",
+    ("28e-guides.js", "wt"): "the same, drawing guide lines", ("28e-guides.js", "{ ...it }"): "a copy to try a place beside a line with",
+    ("04-save-and-load.js", "o"): "the file being written: its guide lines",
     ("20c-wall-lines.js", "{ ...it }"): "a copy to try a place in a wall with", ("22c-free-place.js", "{ ...it }"): "the same",
     ("26-traffic-written.js", "f"): "how far down a printed page",
     ("04-save-and-load.js", "i"): "words and true place, onto a copy to be saved or a thing being read",

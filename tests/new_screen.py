@@ -168,7 +168,7 @@ def new_screen_tools(t):
     t.same(p.evaluate("ui.mode"), "arrange", "Choose ends it")
 
     p.click(TOOL % "room")
-    t.same(p.evaluate("[...document.querySelectorAll('#roomMenu .dd button')].filter(b=>b.getClientRects().length).length"), 5, "Room or bay asks which")
+    t.same(p.evaluate("[...document.querySelectorAll('#roomMenu .dd button')].filter(b=>b.getClientRects().length).length"), 6, "Room or bay asks which")
     p.click("#roomWalls")
     a, b = p.evaluate(AT, [1, 1]), p.evaluate(AT, [4, 3])
     before = p.evaluate("state.grid.cells.filter(v=>v===2).length")
