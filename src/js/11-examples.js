@@ -19,7 +19,7 @@ function exampleBuilder(s) {
     s.types.push(t); return t;
   };
   const inst = () => s.types.forEach(t => { for (let k = s.instances.filter(i => i.typeId === t.id).length; k < t.qty; k++) s.instances.push({ id: uid(), typeId: t.id, x: 0, y: 0, r: 0, placed: false, pinned: false }); });
-  const pin = (t, x, y) => { const d = s.instances.find(i => i.typeId === t.id); Object.assign(d, { x, y, placed: true, pinned: true }); };
+  const pin = (t, x, y) => { const d = s.instances.find(i => i.typeId === t.id); putAt(d, x, y, d.r); d.placed = d.pinned = true; };
   return { T, inst, pin };
 }
 function exampleWorkshop() {
@@ -147,7 +147,7 @@ async function loadExample(kind) {
   s.settings.uiMode = state.settings.uiMode;
   showState(s, true);
   // Deliberately naive "current" layout so the optimiser has something to beat
-  const put = (name, k, x, y, r = 0) => { const t = state.types.find(t => t.name === name); const it = state.instances.filter(i => i.typeId === t.id)[k]; Object.assign(it, { x, y, r, placed: true }); };
+  const put = (name, k, x, y, r = 0) => { const t = state.types.find(t => t.name === name); const it = state.instances.filter(i => i.typeId === t.id)[k]; putAt(it, x, y, r).placed = true; };
   messy.forEach(m => put(...m));
   validateLayout();
   state.instances.filter(i => !i.placed).forEach(i => autoPlace(i.id));

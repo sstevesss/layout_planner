@@ -530,12 +530,12 @@ Going into a building or a bay changes what is on the screen, **never what is tr
 - [x] d1. Handling: dragging never resizes, flush to walls, copies take the nearest free spot in the same room
 - [ ] d2. Rooms as one thing, once walls are lines. Turn, Copy and Take away beside the thing, in the new frame
 - [ ] e. True measurements and walls as lines, with old projects brought across. The groundwork is in (24-30 December 2026): marks and lettering follow the zoom, not the size of a square; `02b-walls.js` reads painted walls as lines and paints exactly the same squares back; `02c-true-size.js` has true boxes and gaps. Nothing uses the last two yet. The rest in steps, each fit to release:
-  - [ ] e0. A guard first: a project says which version it needs, and an older one says "Made with a newer version" and writes nothing
-  - [ ] e1. Things carry a true position beside their squares, saved but not used. The squares are always saved too
-  - [ ] e2. Every change of place goes through one function, `putAt()`
+  - [x] e0. A guard first: a project says which version it needs, and an older one says "Made with a newer version" and writes nothing
+  - [x] e1. Things carry a true position beside their squares, saved but not used. The squares are always saved too
+  - [x] e2. Every change of place goes through one function, `putAt()`
   - [ ] e3. Drawn and picked at true size
   - [ ] e4. Checks and gaps from true sizes, run beside the old ones first
-  - [ ] e5. Free placing: the grid becomes a guide. An untouched copy of the project is kept first
+  - [ ] e5. Free placing: the grid becomes a guide. An untouched copy of the project is kept first. `mapKey` must tell true places apart; write `needs` and raise `UNDERSTANDS`
   - [ ] e6. The search for better layouts stays on squares
   - [ ] e7. Walls as lines: drag one, type its length, joins hold. A wall with a doorway moves as one. Try it on real saved projects first
 - [ ] f. Traffic, sharing and small screens in the new frame. Better layouts, jobs and walking figures to one side. Then the old screen goes

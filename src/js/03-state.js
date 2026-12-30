@@ -202,13 +202,13 @@ function validateLayout() { return 0; }
 function placeReason(id, x, y, r) {
   const it = instById(id);
   if (!it) return 'bounds';
-  const old = { x: it.x, y: it.y, r: it.r, placed: it.placed };
-  Object.assign(it, { x, y, r, placed: true });
+  const old = whereIs(it);
+  putAt(it, x, y, r).placed = true;
   let P;
   try {
     P = buildP();
   } finally {
-    Object.assign(it, old);
+    putBack(it, old);
   }
   const i = P.ids.indexOf(id);
   P.instances[i].placed = false;
@@ -227,10 +227,10 @@ const canPlace = (id, x, y, r) => placeReason(id, x, y, r) === '';
 const whyText = w => WHY[w] || 'that spot isn’t allowed';
 // Which of the possible reasons it really is, in the check list's words
 function whyHere(id, x, y, r) {
-  const it = instById(id), old = { x: it.x, y: it.y, r: it.r, placed: it.placed };
+  const it = instById(id), old = whereIs(it);
   let found;
-  Object.assign(it, { x, y, r, placed: true });
-  try { found = errorsOf(checkLayout()).find(i => i.ids.includes(id)); } finally { Object.assign(it, old); }
+  putAt(it, x, y, r).placed = true;
+  try { found = errorsOf(checkLayout()).find(i => i.ids.includes(id)); } finally { putBack(it, old); }
   return found ? found.text : whyText(placeReason(id, x, y, r));
 }
 function autoPlace(id) {
@@ -242,7 +242,7 @@ function autoPlace(id) {
       for (let x = 0; x < ctx.cols; x++) {
         if (!ctx.fits(i, x, y, r)) continue;
         ctx.X[i] = x; ctx.Y[i] = y; ctx.R[i] = r; ctx.PL[i] = 1; ctx.stamp(i, i);
-        if (ctx.allAccessOK()) { it.x = x; it.y = y; it.r = r; it.placed = true; return true; }
+        if (ctx.allAccessOK()) { putAt(it, x, y, r).placed = true; return true; }
         ctx.stamp(i, -1); ctx.PL[i] = 0;
       }
   return false;

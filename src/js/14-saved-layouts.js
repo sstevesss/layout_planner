@@ -2,7 +2,7 @@
 // A saved layout is {id, name, created, pos, v8meta, kept}. pos and v8meta are what earlier versions know.
 // kept holds everything else needed to draw and measure it as it was (not the site plan picture). Layouts
 // saved by earlier versions have none, and are positions only.
-function currentMap() { const m = {}; state.instances.forEach(i => { if (i.placed) m[i.id] = { x: i.x, y: i.y, r: i.r }; }); return m; }
+function currentMap() { const m = {}; state.instances.forEach(i => { if (i.placed) m[i.id] = { x: i.x, y: i.y, r: i.r, ...trueSaved(i) }; }); return m; }
 function snapMap(sn) { const m = {}; for (const it of state.instances) { const p = sn.pos[it.id]; if (p) m[it.id] = p; } return m; }
 const mapKey = m => Object.keys(m).sort().map(k => k + ':' + m[k].x + ',' + m[k].y + ',' + m[k].r).join('|');
 
@@ -62,7 +62,7 @@ function openKept(kept, pos) {
   const instances = kept.instances.map(i => {
     const p = pos[i.id];
     if (p && ![p.x, p.y, p.r].every(v => Number.isInteger(v) && v >= (v === p.r ? 0 : -1000))) throw new Error('damaged');
-    return { ...i, x: p ? p.x : 0, y: p ? p.y : 0, r: p ? p.r : 0, placed: !!p, pinned: !!i.pinned };
+    return { ...i, x: p ? p.x : 0, y: p ? p.y : 0, r: p ? p.r : 0, placed: !!p, pinned: !!i.pinned, ...(p && p.m ? { m: p.m } : {}) };
   });
   return deserialize({
     app: APP_ID, version: 8, name: '', grid: { cols, rows, cellSize, data: cut(kept.f), zoneData: cut(kept.z) }, zones: kept.zones,
@@ -450,13 +450,13 @@ async function restoreSnapshot(id) {
 function moveBack(sn) {
   pushUndo();
   const had = new Set(sn.kept.instances.map(i => i.id));
-  state.instances.forEach(it => { const p = sn.pos[it.id]; if (p) Object.assign(it, { x: p.x, y: p.y, r: p.r, placed: true }); else if (had.has(it.id)) { it.placed = false; it.pinned = false; } });
+  state.instances.forEach(it => { const p = sn.pos[it.id]; if (p) { it.placed = true; putAt(it, p.x, p.y, p.r, p.m || null); } else if (had.has(it.id)) { it.placed = false; it.pinned = false; } });
   refreshAll();
   toast(`Things are back where they were in “${sn.name}” · Ctrl+Z to undo`);
 }
 function restorePositions(sn) {
   pushUndo();
-  state.instances.forEach(it => { const p = sn.pos[it.id]; if (p) { it.x = p.x; it.y = p.y; it.r = p.r; it.placed = true; } else { it.placed = false; it.pinned = false; } });
+  state.instances.forEach(it => { const p = sn.pos[it.id]; if (p) { it.placed = true; putAt(it, p.x, p.y, p.r, p.m || null); } else { it.placed = false; it.pinned = false; } });
   ui.preview = null; $('#previewBanner').classList.add('hidden');
   const n = validateLayout();
   renderResults(); refreshAll();

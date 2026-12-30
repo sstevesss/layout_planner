@@ -258,7 +258,7 @@ function dropPlacing() {
   if (!p.ok && p.wallOnly && !inWallAt(p.id, p.x, p.y, p.r)) return toast('Click on a wall, or close to one. Esc stops.');
   if (!p.ok && state.settings.strictDrops) return toast('Cannot place there: ' + whyHere(p.id, p.x, p.y, p.r));
   if (carried && carried.id === p.id) { pushUndoEntry(carried.entry); carried = null; } else pushUndo();
-  const it = instById(p.id); it.x = p.x; it.y = p.y; it.r = p.r; it.placed = true;
+  const it = putAt(instById(p.id), p.x, p.y, p.r); it.placed = true;
   ui.selected=it.id; selection=new Set([it.id]); ui.placing=null;cv.style.cursor='default';lastPlaced=it.typeId;
   refreshAll();
   if (p.wallOnly && state.instances.some(i => i.typeId === p.typeId && !i.placed)) placeInWall(p.typeId);
@@ -286,7 +286,7 @@ function rotateSelected() {
   }
   if (!turns.length) return;
   pushUndo();
-  turns.forEach(([it, to]) => Object.assign(it, to));
+  turns.forEach(([it, to]) => putAt(it, to.x, to.y, to.r));
   refreshAll();
 }
 

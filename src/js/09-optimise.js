@@ -335,7 +335,7 @@ function applyResultBase(i) {
   if (Object.keys(currentMap()).length && !state.snapshots.some(sn => sameAsNow(sn)))
     saved = saveSnapshot('Before optimise ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), true);
   const map = resultMap(i);
-  state.instances.forEach(it => { const p = map[it.id]; if (p) { it.x = p.x; it.y = p.y; it.r = p.r; it.placed = true; } });
+  state.instances.forEach(it => { const p = map[it.id]; if (p) putAt(it, p.x, p.y, p.r).placed = true; });
   // "Fit as many" units become real objects and the quantity becomes the count that fitted
   let added = 0;
   for (const tmp of ui.results.temp) {

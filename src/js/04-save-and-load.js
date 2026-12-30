@@ -45,7 +45,7 @@ function serialize(...a) {
   });
   o.instances.forEach(i => {
     const src = instById(i.id);
-    Object.assign(i, { label: src.label || '', note: src.note || '', group: src.group || null });
+    Object.assign(i, { label: src.label || '', note: src.note || '', group: src.group || null }, trueSaved(src));
   });
   o.jobs = state.jobs.map(j => ({ ...j, steps: j.steps.slice() }));
   o.snapshots = state.snapshots.map(({ came, kept, ...s }) => ({ ...s, v8meta: s.v8meta || null, ...(kept ? { kept } : {}) }));
@@ -90,6 +90,8 @@ function deserializeBase(o) {
   return s;
 }
 function deserialize(o) {
+  // before anything else is looked at: what is in it may not be what this version expects
+  if (o && o.app === APP_ID && newerThanThis(o)) throw Object.assign(new Error(NEWER_SAYS), { newer: true });
   // Preserve specific-instance steps while allowing the legacy parser to handle all older fields.
   const source = clone(o),
     refs = source.jobs?.map(j => j.steps.slice()) || [];
@@ -124,6 +126,7 @@ function deserialize(o) {
   s.instances.forEach(i => {
     const src = o.instances?.find(x => x.id === i.id);
     if (src) Object.assign(i, { label: src.label || '', note: src.note || '', group: src.group || null });
+    if (src && src.m) Object.assign(i, trueSaved({ ...i, m: src.m }, s.types.find(t => t.id === i.typeId), s.grid.cellSize));
   });
   s.jobs.forEach((j, k) => {
     const raw = o.jobs[k];

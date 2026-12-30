@@ -147,7 +147,7 @@ function makeLessons(course) {
           state.instances
             .filter(i => !i.placed)
             .forEach(i => {
-              if (!autoPlace(i.id)) Object.assign(i, { x: 5, y: 5, placed: true });
+              if (!autoPlace(i.id)) putAt(i, 5, 5, i.r).placed = true;
             });
           refreshAll();
         },
@@ -178,7 +178,7 @@ function seedWalkingLesson() {
     bench = add('bench', 2),
     bin = add('bin', 1);
   const put = (t, k, x, y, r = 0, fixed = false) =>
-    Object.assign(state.instances.filter(i => i.typeId === t.id)[k], { x, y, r, placed: true, pinned: fixed });
+    Object.assign(putAt(state.instances.filter(i => i.typeId === t.id)[k], x, y, r), { placed: true, pinned: fixed });
   // The door occupies the top wall, with approach space facing inside. No wall is erased.
   put(door, 0, 12, 2, 0, true);
   put(rack, 0, 3, 3);
@@ -344,7 +344,7 @@ function advancedLesson(course) {
         doit: () => {
           pushUndo();
           const it = door();
-          if (it) Object.assign(it, { x: 12, y: 2, r: 0, placed: true, pinned: true });
+          if (it) Object.assign(putAt(it, 12, 2, 0), { placed: true, pinned: true });
           refreshAll();
         },
       },

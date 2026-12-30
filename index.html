@@ -2944,6 +2944,11 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const icon = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
 const APP_ID = '5S Layout Planner', FILE_VERSION = 4, LS_KEY = '5s-layout-planner-autosave-v1';
+// A project may carry a whole number `needs`: what a version has to understand to open it and lose nothing. No `needs` is 0.
+// 1: true positions beside the squares (02d-true-place.js). Raise UNDERSTANDS with whatever starts to write a higher number
+const UNDERSTANDS = 1, NEWER_SAYS = 'Made with a newer version. Update to open it.';
+const tooNew = n => n !== undefined && n !== null && !(+n <= UNDERSTANDS);
+const newerThanThis = o => !!o && (tooNew(o.needs) || (Array.isArray(o.places) ? o.places : []).some(p => (Array.isArray(p?.storeys) ? p.storeys : []).some(f => tooNew(f?.floor?.needs))));
 const EFFORT = {
   quick: { iters: 15000, restarts: 3, polish: 120 },
   standard: { iters: 50000, restarts: 4, polish: 300 },
@@ -3413,6 +3418,49 @@ function gapsAround(boxes, others) {
 }
 // Do two things share floor? Touching is not sharing
 const boxesOverlap = (A, B) => A.some(a => B.some(b => shareX(a, b) > TRUE_NEAR && shareY(a, b) > TRUE_NEAR));
+/* ===================== TRUE PLACES =====================
+   A thing stands on squares: x, y, r. It may also have its true place, `m`: { x, y, from }. x and y are metres on its floor to the
+   top left corner of its body's true box (02c-true-size.js), and `from` the squares it goes with: [x, y, r, cellSize, w, h].
+   The squares win: once they are no longer those, `m` counts for nothing and is not saved. Nothing in the app makes one yet. */
+const squaresFor = (it, t, cs) => {
+  const xs = t.cells.map(c => c[0]), ys = t.cells.map(c => c[1]);
+  return [it.x, it.y, it.r, cs, Math.max(...xs) - Math.min(...xs) + 1, Math.max(...ys) - Math.min(...ys) + 1];
+};
+// its `m`, if it has one that still goes with its squares and is within a square of where they put it. Otherwise null
+function trueAt(it, t = typeOf(it), cs = state.grid.cellSize) {
+  const m = it.m;
+  if (!m || !it.placed || !t || !Number.isFinite(m.x) || !Number.isFinite(m.y) || !Array.isArray(m.from)) return null;
+  const now = squaresFor(it, t, cs);
+  if (m.from.length !== now.length || now.some((v, k) => v !== m.from[k])) return null;
+  const boxes = trueBoxes(t, it, cs), x = Math.min(...boxes.map(b => b.x0)), y = Math.min(...boxes.map(b => b.y0));
+  return Math.abs(m.x - x) <= cs + TRUE_NEAR && Math.abs(m.y - y) <= cs + TRUE_NEAR ? m : null;
+}
+const trueSaved = (it, t, cs) => { const m = it.m && trueAt(it, t, cs); return m ? { m: { x: m.x, y: m.y, from: m.from.slice() } } : {}; };
+// give it this one, or none if it does not go with its squares. An `m` is never changed, only replaced: saved layouts share them
+function takeTrue(it, m, t, cs) {
+  if (m) it.m = m;
+  if (it.m && (!m || !trueAt(it, t, cs))) delete it.m;
+}
+// say where it truly is, in metres, on the squares it has now. False if that is not where they are
+function setTrueAt(it, x, y, t = typeOf(it), cs = state.grid.cellSize) {
+  takeTrue(it, { x: Math.round(x * 1e6) / 1e6, y: Math.round(y * 1e6) / 1e6, from: squaresFor(it, t, cs) }, t, cs);
+  return !!it.m;
+}
+
+/* ---------- the one way to change where a thing stands ---------- */
+/* Every change to an instance's x, y or r goes through here (tests/exact.py looks for any that do not). Set `placed` separately.
+   On the floor and moved by whole squares it keeps how far off them it truly stood; turned, reshaped or fresh from put aside it goes
+   by its squares. `m`: the true place it had there, as a saved layout kept it, or null for none */
+function putAt(it, x, y, r, m) {
+  const had = m === undefined && it.m && r === it.r ? trueAt(it) : null, dx = x - it.x, dy = y - it.y;
+  it.x = x; it.y = y; it.r = r;
+  if (!had) takeTrue(it, m);
+  else if (dx || dy) setTrueAt(it, had.x + dx * state.grid.cellSize, had.y + dy * state.grid.cellSize);
+  return it;
+}
+// to try a thing somewhere and then have it back exactly as it was
+const whereIs = it => ({ x: it.x, y: it.y, r: it.r, placed: it.placed, m: it.m || null });
+function putBack(it, was) { it.placed = was.placed; putAt(it, was.x, was.y, was.r, was.m); }
 /* ---------- state helpers ---------- */
 function blankState() {
   return { name: 'Untitled work area', grid: { cols: 10, rows: 10, cellSize: 0.5, cells: new Uint8Array(100), zones: new Uint8Array(100) }, zones: [], types: [], instances: [], jobs: [],
@@ -3617,13 +3665,13 @@ function validateLayout() { return 0; }
 function placeReason(id, x, y, r) {
   const it = instById(id);
   if (!it) return 'bounds';
-  const old = { x: it.x, y: it.y, r: it.r, placed: it.placed };
-  Object.assign(it, { x, y, r, placed: true });
+  const old = whereIs(it);
+  putAt(it, x, y, r).placed = true;
   let P;
   try {
     P = buildP();
   } finally {
-    Object.assign(it, old);
+    putBack(it, old);
   }
   const i = P.ids.indexOf(id);
   P.instances[i].placed = false;
@@ -3642,10 +3690,10 @@ const canPlace = (id, x, y, r) => placeReason(id, x, y, r) === '';
 const whyText = w => WHY[w] || 'that spot isn’t allowed';
 // Which of the possible reasons it really is, in the check list's words
 function whyHere(id, x, y, r) {
-  const it = instById(id), old = { x: it.x, y: it.y, r: it.r, placed: it.placed };
+  const it = instById(id), old = whereIs(it);
   let found;
-  Object.assign(it, { x, y, r, placed: true });
-  try { found = errorsOf(checkLayout()).find(i => i.ids.includes(id)); } finally { Object.assign(it, old); }
+  putAt(it, x, y, r).placed = true;
+  try { found = errorsOf(checkLayout()).find(i => i.ids.includes(id)); } finally { putBack(it, old); }
   return found ? found.text : whyText(placeReason(id, x, y, r));
 }
 function autoPlace(id) {
@@ -3657,7 +3705,7 @@ function autoPlace(id) {
       for (let x = 0; x < ctx.cols; x++) {
         if (!ctx.fits(i, x, y, r)) continue;
         ctx.X[i] = x; ctx.Y[i] = y; ctx.R[i] = r; ctx.PL[i] = 1; ctx.stamp(i, i);
-        if (ctx.allAccessOK()) { it.x = x; it.y = y; it.r = r; it.placed = true; return true; }
+        if (ctx.allAccessOK()) { putAt(it, x, y, r).placed = true; return true; }
         ctx.stamp(i, -1); ctx.PL[i] = 0;
       }
   return false;
@@ -3681,7 +3729,7 @@ function smartPlace(id) {
     at = at || spots().spot(P, P.ids.indexOf(id));
   }
   if (!at) return false;
-  Object.assign(instById(id), at, { placed: true });
+  putAt(instById(id), at.x, at.y, at.r).placed = true;
   return true;
 }
 // "against the top wall", "in the bottom left corner", "near the middle of the floor"
@@ -3793,7 +3841,7 @@ function makeRoomNow() {
     P.instances.forEach((o, k) => (o.fixed = !!instById(P.ids[k]).group));
     const got = spots().makeRoom(P, P.ids.indexOf(it.id), Math.max(300, (end - Date.now()) / 2));
     if (!got) continue;
-    got.forEach((m, k) => { const o = instById(P.ids[m.i]); Object.assign(o, { x: m.x, y: m.y, r: m.r, placed: true }); if (k) moved.add(o.id); });
+    got.forEach((m, k) => { const o = instById(P.ids[m.i]); putAt(o, m.x, m.y, m.r).placed = true; if (k) moved.add(o.id); });
     done.push(it);
   }
   if (!done.length) return toast('No room could be made by moving one or two things. Try Find better layouts on step 5, which may move everything.');
@@ -3851,7 +3899,7 @@ function serialize(...a) {
   });
   o.instances.forEach(i => {
     const src = instById(i.id);
-    Object.assign(i, { label: src.label || '', note: src.note || '', group: src.group || null });
+    Object.assign(i, { label: src.label || '', note: src.note || '', group: src.group || null }, trueSaved(src));
   });
   o.jobs = state.jobs.map(j => ({ ...j, steps: j.steps.slice() }));
   o.snapshots = state.snapshots.map(({ came, kept, ...s }) => ({ ...s, v8meta: s.v8meta || null, ...(kept ? { kept } : {}) }));
@@ -3896,6 +3944,8 @@ function deserializeBase(o) {
   return s;
 }
 function deserialize(o) {
+  // before anything else is looked at: what is in it may not be what this version expects
+  if (o && o.app === APP_ID && newerThanThis(o)) throw Object.assign(new Error(NEWER_SAYS), { newer: true });
   // Preserve specific-instance steps while allowing the legacy parser to handle all older fields.
   const source = clone(o),
     refs = source.jobs?.map(j => j.steps.slice()) || [];
@@ -3930,6 +3980,7 @@ function deserialize(o) {
   s.instances.forEach(i => {
     const src = o.instances?.find(x => x.id === i.id);
     if (src) Object.assign(i, { label: src.label || '', note: src.note || '', group: src.group || null });
+    if (src && src.m) Object.assign(i, trueSaved({ ...i, m: src.m }, s.types.find(t => t.id === i.typeId), s.grid.cellSize));
   });
   s.jobs.forEach((j, k) => {
     const raw = o.jobs[k];
@@ -5180,7 +5231,7 @@ function dropPlacing() {
   if (!p.ok && p.wallOnly && !inWallAt(p.id, p.x, p.y, p.r)) return toast('Click on a wall, or close to one. Esc stops.');
   if (!p.ok && state.settings.strictDrops) return toast('Cannot place there: ' + whyHere(p.id, p.x, p.y, p.r));
   if (carried && carried.id === p.id) { pushUndoEntry(carried.entry); carried = null; } else pushUndo();
-  const it = instById(p.id); it.x = p.x; it.y = p.y; it.r = p.r; it.placed = true;
+  const it = putAt(instById(p.id), p.x, p.y, p.r); it.placed = true;
   ui.selected=it.id; selection=new Set([it.id]); ui.placing=null;cv.style.cursor='default';lastPlaced=it.typeId;
   refreshAll();
   if (p.wallOnly && state.instances.some(i => i.typeId === p.typeId && !i.placed)) placeInWall(p.typeId);
@@ -5208,7 +5259,7 @@ function rotateSelected() {
   }
   if (!turns.length) return;
   pushUndo();
-  turns.forEach(([it, to]) => Object.assign(it, to));
+  turns.forEach(([it, to]) => putAt(it, to.x, to.y, to.r));
   refreshAll();
 }
 
@@ -5899,7 +5950,7 @@ function applyResultBase(i) {
   if (Object.keys(currentMap()).length && !state.snapshots.some(sn => sameAsNow(sn)))
     saved = saveSnapshot('Before optimise ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), true);
   const map = resultMap(i);
-  state.instances.forEach(it => { const p = map[it.id]; if (p) { it.x = p.x; it.y = p.y; it.r = p.r; it.placed = true; } });
+  state.instances.forEach(it => { const p = map[it.id]; if (p) putAt(it, p.x, p.y, p.r).placed = true; });
   // "Fit as many" units become real objects and the quantity becomes the count that fitted
   let added = 0;
   for (const tmp of ui.results.temp) {
@@ -6099,7 +6150,7 @@ function applyPart() {
     saveSnapshot('Before optimise ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), true);
   for (const id of ids) {
     const it = instById(id);
-    if (map[id]) Object.assign(it, map[id], { placed: true });
+    if (map[id]) putAt(it, map[id].x, map[id].y, map[id].r).placed = true;
     else it.placed = false;
   }
   exitPreview(true);
@@ -7110,7 +7161,7 @@ function saveEditorBase() {
   if (!realSize({ ...t, placement: $('#placement').value })) delete t.size;
   syncInstances(t);
   const nr = getRots(t).length;
-  state.instances.forEach(i => { if (i.typeId === t.id && i.r >= nr) i.r = 0; });
+  state.instances.forEach(i => { if (i.typeId === t.id && i.r >= nr) putAt(i, i.x, i.y, 0); });
   const n = validateLayout();
   if (ui.preview) exitPreview(true);
   closeModals();
@@ -7190,7 +7241,7 @@ function exampleBuilder(s) {
     s.types.push(t); return t;
   };
   const inst = () => s.types.forEach(t => { for (let k = s.instances.filter(i => i.typeId === t.id).length; k < t.qty; k++) s.instances.push({ id: uid(), typeId: t.id, x: 0, y: 0, r: 0, placed: false, pinned: false }); });
-  const pin = (t, x, y) => { const d = s.instances.find(i => i.typeId === t.id); Object.assign(d, { x, y, placed: true, pinned: true }); };
+  const pin = (t, x, y) => { const d = s.instances.find(i => i.typeId === t.id); putAt(d, x, y, d.r); d.placed = d.pinned = true; };
   return { T, inst, pin };
 }
 function exampleWorkshop() {
@@ -7318,7 +7369,7 @@ async function loadExample(kind) {
   s.settings.uiMode = state.settings.uiMode;
   showState(s, true);
   // Deliberately naive "current" layout so the optimiser has something to beat
-  const put = (name, k, x, y, r = 0) => { const t = state.types.find(t => t.name === name); const it = state.instances.filter(i => i.typeId === t.id)[k]; Object.assign(it, { x, y, r, placed: true }); };
+  const put = (name, k, x, y, r = 0) => { const t = state.types.find(t => t.name === name); const it = state.instances.filter(i => i.typeId === t.id)[k]; putAt(it, x, y, r).placed = true; };
   messy.forEach(m => put(...m));
   validateLayout();
   state.instances.filter(i => !i.placed).forEach(i => autoPlace(i.id));
@@ -7498,7 +7549,7 @@ function addRule() {
 // A saved layout is {id, name, created, pos, v8meta, kept}. pos and v8meta are what earlier versions know.
 // kept holds everything else needed to draw and measure it as it was (not the site plan picture). Layouts
 // saved by earlier versions have none, and are positions only.
-function currentMap() { const m = {}; state.instances.forEach(i => { if (i.placed) m[i.id] = { x: i.x, y: i.y, r: i.r }; }); return m; }
+function currentMap() { const m = {}; state.instances.forEach(i => { if (i.placed) m[i.id] = { x: i.x, y: i.y, r: i.r, ...trueSaved(i) }; }); return m; }
 function snapMap(sn) { const m = {}; for (const it of state.instances) { const p = sn.pos[it.id]; if (p) m[it.id] = p; } return m; }
 const mapKey = m => Object.keys(m).sort().map(k => k + ':' + m[k].x + ',' + m[k].y + ',' + m[k].r).join('|');
 
@@ -7558,7 +7609,7 @@ function openKept(kept, pos) {
   const instances = kept.instances.map(i => {
     const p = pos[i.id];
     if (p && ![p.x, p.y, p.r].every(v => Number.isInteger(v) && v >= (v === p.r ? 0 : -1000))) throw new Error('damaged');
-    return { ...i, x: p ? p.x : 0, y: p ? p.y : 0, r: p ? p.r : 0, placed: !!p, pinned: !!i.pinned };
+    return { ...i, x: p ? p.x : 0, y: p ? p.y : 0, r: p ? p.r : 0, placed: !!p, pinned: !!i.pinned, ...(p && p.m ? { m: p.m } : {}) };
   });
   return deserialize({
     app: APP_ID, version: 8, name: '', grid: { cols, rows, cellSize, data: cut(kept.f), zoneData: cut(kept.z) }, zones: kept.zones,
@@ -7946,13 +7997,13 @@ async function restoreSnapshot(id) {
 function moveBack(sn) {
   pushUndo();
   const had = new Set(sn.kept.instances.map(i => i.id));
-  state.instances.forEach(it => { const p = sn.pos[it.id]; if (p) Object.assign(it, { x: p.x, y: p.y, r: p.r, placed: true }); else if (had.has(it.id)) { it.placed = false; it.pinned = false; } });
+  state.instances.forEach(it => { const p = sn.pos[it.id]; if (p) { it.placed = true; putAt(it, p.x, p.y, p.r, p.m || null); } else if (had.has(it.id)) { it.placed = false; it.pinned = false; } });
   refreshAll();
   toast(`Things are back where they were in “${sn.name}” · Ctrl+Z to undo`);
 }
 function restorePositions(sn) {
   pushUndo();
-  state.instances.forEach(it => { const p = sn.pos[it.id]; if (p) { it.x = p.x; it.y = p.y; it.r = p.r; it.placed = true; } else { it.placed = false; it.pinned = false; } });
+  state.instances.forEach(it => { const p = sn.pos[it.id]; if (p) { it.placed = true; putAt(it, p.x, p.y, p.r, p.m || null); } else { it.placed = false; it.pinned = false; } });
   ui.preview = null; $('#previewBanner').classList.add('hidden');
   const n = validateLayout();
   renderResults(); refreshAll();
@@ -9747,7 +9798,7 @@ function makeLessons(course) {
           state.instances
             .filter(i => !i.placed)
             .forEach(i => {
-              if (!autoPlace(i.id)) Object.assign(i, { x: 5, y: 5, placed: true });
+              if (!autoPlace(i.id)) putAt(i, 5, 5, i.r).placed = true;
             });
           refreshAll();
         },
@@ -9778,7 +9829,7 @@ function seedWalkingLesson() {
     bench = add('bench', 2),
     bin = add('bin', 1);
   const put = (t, k, x, y, r = 0, fixed = false) =>
-    Object.assign(state.instances.filter(i => i.typeId === t.id)[k], { x, y, r, placed: true, pinned: fixed });
+    Object.assign(putAt(state.instances.filter(i => i.typeId === t.id)[k], x, y, r), { placed: true, pinned: fixed });
   // The door occupies the top wall, with approach space facing inside. No wall is erased.
   put(door, 0, 12, 2, 0, true);
   put(rack, 0, 3, 3);
@@ -9944,7 +9995,7 @@ function advancedLesson(course) {
         doit: () => {
           pushUndo();
           const it = door();
-          if (it) Object.assign(it, { x: 12, y: 2, r: 0, placed: true, pinned: true });
+          if (it) Object.assign(putAt(it, 12, 2, 0), { placed: true, pinned: true });
           refreshAll();
         },
       },
@@ -10777,11 +10828,10 @@ const dragged = d => [d.id, ...(selection.has(d.id) ? [...selection] : []).filte
 function dragFits(d, x, y) {
   const its = dragged(d);
   if (its.length < 2) return canPlace(d.id, x, y, d.r);
-  const was = its.map(i => [i.x, i.y, i.r]), dx = x - its[0].x, dy = y - its[0].y;
-  its.forEach(i => { i.x += dx; i.y += dy; });
-  its[0].r = d.r;
+  const was = its.map(whereIs), dx = x - its[0].x, dy = y - its[0].y;
+  its.forEach((i, k) => putAt(i, i.x + dx, i.y + dy, k ? i.r : d.r));
   try { const bad = new Set(errorsOf(checkLayout()).flatMap(i => i.ids)); return !its.some(i => bad.has(i.id)); }
-  finally { its.forEach((i, k) => { [i.x, i.y, i.r] = was[k]; }); }
+  finally { its.forEach((i, k) => putBack(i, was[k])); }
 }
 function commitDraftDrag(d) {
   const it = instById(d.id),
@@ -10800,11 +10850,7 @@ function commitDraftDrag(d) {
   pushUndo();
   for (const id of ids) {
     const o = instById(id);
-    if (o && o.placed) {
-      o.x += dx;
-      o.y += dy;
-      if (id === d.id) o.r = d.r;
-    }
+    if (o && o.placed) putAt(o, o.x + dx, o.y + dy, id === d.id ? d.r : o.r);
   }
   ui.lastMoved = Date.now();
   refreshAll();
@@ -10818,7 +10864,7 @@ function duplicateSelected() {
   for (const it of items) {
     const t = typeOf(it);
     t.qty++;
-    const n = { ...clone(it), id: uid(), ...at.get(it), pinned: false, group: null, label: it.label ? it.label + ' copy' : '' };
+    const n = putAt({ ...clone(it), id: uid(), pinned: false, group: null, label: it.label ? it.label + ' copy' : '' }, at.get(it).x, at.get(it).y, it.r);
     state.instances.push(n);
     selection.add(n.id);
     ui.selected = n.id;
@@ -11193,10 +11239,7 @@ function nudge(dx, dy) {
   const key = on.map(i => i.id).sort().join(), now = Date.now();
   if (!(nudgeRun && nudgeRun.key === key && now - nudgeRun.at < 1500)) pushUndo();
   nudgeRun = { key, at: now };
-  on.forEach(i => {
-    i.x += dx;
-    i.y += dy;
-  });
+  on.forEach(i => putAt(i, i.x + dx, i.y + dy, i.r));
   ui.lastMoved = Date.now();
   refreshAll();
   return true;
@@ -11270,7 +11313,7 @@ function resizeTypes(cs) {
     if (!n) { delete t.size; continue; }
     Object.assign(t, { cells: n.cells, access: n.access, wall: n.wall, danger: n.danger, rev: (t.rev || 0) + 1 });
     const turns = getRots(t).length;
-    state.instances.forEach(i => { if (i.typeId === t.id && i.r >= turns) i.r = 0; });
+    state.instances.forEach(i => { if (i.typeId === t.id && i.r >= turns) putAt(i, i.x, i.y, 0); });
   }
 }
 
@@ -11375,9 +11418,9 @@ function setItemSize(it, across, down, x, y, { all = false, real = null } = {}) 
   Object.assign(t, shape, { size, rev: (t.rev || 0) + 1 });
   const turns = getRots(t).length;
   for (const i of state.instances) if (i.typeId === t.id) {
-    if (i === it) { i.x = x; i.y = y; }
-    i.r %= turns;   // a square looks the same turned
-    if (i.placed && fitsDrawing(i, i.r)) Object.assign(i, onDrawing(i, i.x, i.y, i.r));
+    const r = i.r % turns, to = i === it ? { x, y } : { x: i.x, y: i.y };   // a square looks the same turned
+    const at = i.placed && fitsDrawing(i, r) ? onDrawing(i, to.x, to.y, r) : to;
+    putAt(i, at.x, at.y, r);
   }
 }
 
@@ -11524,6 +11567,7 @@ const OLD_ID = 'old';     // LS_KEY itself, while it could not be copied
 const held = new Map();   // id -> what this browser could not keep in full. Lasts as long as the tab
 let proj = { id: null, rev: null, last: null, status: 'ok', at: '', stopped: '' };
 let saveTimer = null, savePending = false, oldCopied = false;
+let newerLeft = null;     // the name of a project from a newer version that the start had to pass over
 
 // not uid(): the examples and checks rely on its sequence
 const newId = () => Date.now().toString(36) + crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
@@ -11543,6 +11587,7 @@ function readStored(id) {
   if (raw === null) return null;
   try {
     const o = JSON.parse(raw), e = id === OLD_ID ? { rev: raw, changed: Date.parse(o.savedAt) || 0, data: o } : o;
+    if (newerThanThis(e.data)) return { ...e, newer: true };   // only listed: it is never opened, copied or written to
     if (!e.data.grid) throw 0;
     return e;
   } catch (e) { return { bad: true, rev: raw }; }
@@ -11556,6 +11601,7 @@ function getEntry(id) {
 const objectsIn = d => [d, ...(d.places || []).flatMap(p => (p.storeys || []).map(f => f.s || f.floor))].reduce((n, f) => n + ((f && f.instances) || []).length, 0);
 function lineFor(id, e) {
   if (!e || e.bad) return { id, bad: true, rev: '', name: 'A project that can’t be read', changed: 0, objects: 0 };
+  if (e.newer) return { id, rev: e.rev, name: String(nameIn(e.data)), changed: +e.changed || 0, objects: 0, newer: true };
   return { id, rev: e.rev, name: nameIn(e.data), changed: e.changed, objects: objectsIn(e.data) };
 }
 function indexLine(id) {
@@ -11567,7 +11613,8 @@ function listProjects() {
   const known = new Map((readIndex()?.projects || []).map(p => [p.id, p]));
   const lines = entryIds().map(id => {
     const p = known.get(id), raw = readKey(keyOf(id));
-    return p && p.rev && raw && raw.startsWith(`{"rev":"${p.rev}"`) ? p : lineFor(id, readStored(id));
+    // (a line for one that says what it needs is made again: another version may have written it)
+    return p && p.rev && raw && raw.startsWith(`{"rev":"${p.rev}"`) && !raw.includes('"needs":') ? p : lineFor(id, readStored(id));
   });
   writeIndex(lines);
   const all = new Map(lines.map(p => [p.id, p]));
@@ -11586,7 +11633,8 @@ function storeProject(id, data) {
     return e;
   };
   let status = 'fail', rev = null;
-  try { rev = put(data).rev; status = 'ok'; held.delete(id); }
+  // never over one from a newer version
+  if (!before?.newer) try { rev = put(data).rev; status = 'ok'; held.delete(id); }
   catch (err) {
     const bare = d => (d.sitePlan ? { ...d, sitePlan: { ...d.sitePlan, src: null } } : d);
     const floors = [data, ...(data.places || []).flatMap(p => p.storeys.map(f => f.floor))];
@@ -11662,7 +11710,9 @@ function showTabBar() {
   const why = tut ? '' : proj.stopped;
   $('#tabBar').classList.toggle('hidden', !why);
   if (!why) return;
-  $('#tabText').textContent = why === 'deleted' ? 'This project was deleted in another tab.' : 'This project was also changed in another tab.';
+  const newer = why === 'changed' && !!readStored(proj.id)?.newer;
+  $('#tabUse').classList.toggle('hidden', newer);
+  $('#tabText').textContent = why === 'deleted' ? 'This project was deleted in another tab.' : 'This project was also changed in another tab.' + (newer ? ' ' + NEWER_SAYS : '');
   $('#tabUse').textContent = why === 'deleted' ? 'Leave it deleted' : 'Use that version';
 }
 // is there anything in this tab that is in neither the stored project nor the other tab's?
@@ -11678,12 +11728,14 @@ function checkOtherTab() {
 async function useOtherVersion() {
   const deleted = proj.stopped === 'deleted';
   if (ownChanges() && !await ask('The changes made in this tab have not been saved, and will be lost.', { title: deleted ? 'Leave it deleted?' : 'Use that version?', okText: deleted ? 'Leave it deleted' : 'Use that version', danger: true })) return;
+  if (deleted) { held.delete(proj.id); return showAnother(proj.id); }
+  // read first: once it is taken on, this tab saves over it
+  let s;
+  try { s = deserialize(readStored(proj.id).data); }
+  catch (err) { showTabBar(); return toast(err.newer ? NEWER_SAYS : 'That version can’t be read. Choose Keep mine as a copy.'); }
   held.delete(proj.id);
-  if (deleted) return showAnother(proj.id);
-  const e = readStored(proj.id);
-  if (!e || e.bad) return toast('That version can’t be read. Choose Keep mine as a copy.');
   takeOn(proj.id);
-  showState(deserialize(e.data));
+  showState(s);
 }
 function keepMineAsCopy() {
   held.delete(proj.id);
@@ -11759,7 +11811,7 @@ async function openProject(id) {
   if (id === proj.id || !await okToLeave()) return;
   const e = getEntry(id);
   let s;
-  try { s = deserialize(e.data); } catch (err) { return toast('That project can’t be read. It has been left as it is.'); }
+  try { s = deserialize(e.data); } catch (err) { return toast(err.newer ? NEWER_SAYS : 'That project can’t be read. It has been left as it is.'); }
   takeOn(id);
   showState(s);
   goSaved();
@@ -11805,13 +11857,14 @@ function renderProjects() {
   el.innerHTML = '';
   for (const p of list) {
     const mine = p.id === proj.id && !proj.stopped, name = mine ? state.name : p.name, d = new Date(p.changed);
-    const when = p.changed ? `Changed ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} · ${p.objects} object${p.objects === 1 ? '' : 's'}` : 'It has been left as it is.';
+    const shut = p.bad || (p.newer && !mine), when = p.changed ? `Changed ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}${p.newer ? '' : ` · ${p.objects} object${p.objects === 1 ? '' : 's'}`}` : 'It has been left as it is.';
     const b = (a, i, words, cls = '') => `<button class="btn sm ${cls}" type="button" data-a="${a}" data-id="${esc(p.id)}" aria-label="${words} ${esc(name)}">${icon(i)}${words}</button>`;
     const row = document.createElement('div');
     row.className = 'proj' + (mine ? ' on' : '');
     row.innerHTML = `<div class="pname"><b>${esc(name)}</b>${mine ? '<span class="badge">Open now</span>' : ''}</div><div class="small muted">${when}</div>` +
+      (p.newer && !mine ? `<div class="small amber">${NEWER_SAYS}</div>` : '') +
       (p.notSaved ? `<div class="small amber">${p.notSaved}</div>` : '') +
-      `<div class="row acts">${mine || p.bad ? '' : b('open', 'open', 'Open', 'primary')}${p.bad ? '' : b('copy', 'copy', 'Copy')}${p.id === OLD_ID ? '' : b('delete', 'trash', 'Delete', 'danger')}</div>`;
+      `<div class="row acts">${mine || shut ? '' : b('open', 'open', 'Open', 'primary')}${shut ? '' : b('copy', 'copy', 'Copy')}${p.id === OLD_ID ? '' : b('delete', 'trash', 'Delete', 'danger')}</div>`;
     el.appendChild(row);
   }
   if (had) (el.querySelector(`[data-a="${had[0]}"][data-id="${had[1]}"]`) || $('#projModal .modal')).focus();
@@ -11824,6 +11877,7 @@ function copyProject(id) {
   flushSave();
   const e = getEntry(id), mine = id === proj.id && !proj.stopped;
   if (!mine && (!e || e.bad)) return renderProjects();
+  if (!mine && e.newer) { renderProjects(); return toast(NEWER_SAYS); }
   const data = mine ? serializeProject() : clone(e.data);
   data.name = nameIn(data) + ' (copy)';
   const r = storeProject(newId(), data);
@@ -11853,13 +11907,13 @@ function copyOldSave() {
   const raw = readKey(LS_KEY);
   if (raw === null) return 'none';
   let data;
-  try { data = JSON.parse(raw); deserialize(data); } catch (e) { return 'bad'; }
+  try { data = JSON.parse(raw); deserialize(data); } catch (e) { return e.newer ? 'newer' : 'bad'; }
   try {
     if (readKey(keyOf('first')) === null) localStorage.setItem(keyOf('first'), JSON.stringify({ rev: 'first', changed: Date.parse(data.savedAt) || Date.now(), data }));
     return 'ok';
   } catch (e) { return 'failed'; }
 }
-// Opens this tab's project, or the one changed last. Says what it found: 'opened', 'none' or 'unreadable'
+// Opens this tab's project, or the one changed last. Says what it found: 'opened', 'none', 'unreadable' or 'newer'
 function startProjects() {
   const index = readIndex();
   oldCopied = index ? !!index.oldCopied : entryIds().length > 0;
@@ -11874,6 +11928,7 @@ function startProjects() {
   const list = listProjects();
   list.sort((a, b) => (b.id === want) - (a.id === want));
   for (const p of list) {
+    if (p.newer) { found = 'newer'; newerLeft = newerLeft ?? p.name; continue; }
     if (p.bad) { found = 'unreadable'; continue; }
     let s;
     try { s = deserialize(getEntry(p.id).data); } catch (e) { found = 'unreadable'; continue; }
@@ -12102,8 +12157,12 @@ function passJoiners(from, to) {
     const at = b.types.findIndex(x => x.id === t.id);
     copy.rev = (at >= 0 ? b.types[at].rev || 0 : 0) + 1;
     if (at >= 0) b.types[at] = copy; else b.types.push(copy);
-    b.instances = b.instances.filter(i => i.typeId !== t.id).concat(a.instances.filter(i => i.typeId === t.id).map(i => ({ ...i,
-      x: Math.round((i.x * ca - from.ox + to.ox) / cb), y: Math.round((i.y * ca - from.oy + to.oy) / cb) })));
+    b.instances = b.instances.filter(i => i.typeId !== t.id).concat(a.instances.filter(i => i.typeId === t.id).map(i => {
+      const { m, ...rest } = i, was = trueAt(i, t, ca);
+      const n = putAt(rest, Math.round((i.x * ca - from.ox + to.ox) / cb), Math.round((i.y * ca - from.oy + to.oy) / cb), i.r);
+      if (was) setTrueAt(n, was.x - from.ox + to.ox, was.y - from.oy + to.oy, copy, cb);
+      return n;
+    }));
   }
 }
 // called as a floor inside a place is left
@@ -12249,7 +12308,7 @@ function addSiteDoor(area, sx, sy, sort = 'roller') {
       if (now.cells.some(([dx, dy]) => taken.has(String([best.x + dx, best.y + dy])))) continue;
       state.types.push(t);
       syncInstances(t, false);
-      Object.assign(state.instances.find(i => i.typeId === t.id), { x: best.x, y: best.y, r: best.r, placed: true, pinned: true });
+      Object.assign(putAt(state.instances.find(i => i.typeId === t.id), best.x, best.y, best.r), { placed: true, pinned: true });
       return true;
     }
     return false;
@@ -17158,7 +17217,7 @@ function copySearch(items) {
     for (const kind of ['access', 'danger']) for (const c of cellsOf(it, kind)) taken.add(key(c));
   }
   const rooms = items.map(it => roomOf(it, solid));
-  return { items, rooms, body, taken, shapes: items.map(it => cellsOf({ ...it, x: 0, y: 0, placed: true })) };
+  return { items, rooms, body, taken, shapes: items.map(it => cellsOf(putAt({ ...it, placed: true }, 0, 0, it.r))) };
 }
 // Would another set of them go there, moved by dx,dy? Their kinds must be in the project.
 // `any`: it need only be clear of other things and exclusion zones, and in the same room
@@ -17173,7 +17232,7 @@ function copiesFit(q, dx, dy, any) {
       if (!inWall && (q.taken.has(k) || (!any && cells[k] !== 1))) return false;
     }
   }
-  const news = items.map(i => ({ ...i, id: uid(), x: i.x + dx, y: i.y + dy, placed: true })), was = state.instances;
+  const news = items.map(i => putAt({ ...i, id: uid(), placed: true }, i.x + dx, i.y + dy, i.r)), was = state.instances;
   state.instances = was.concat(news);
   try {
     if (!any && news.length === 1) { news[0].placed = false; const can = canPlace(news[0].id, news[0].x, news[0].y, news[0].r); news[0].placed = true; if (!can) return false; }
@@ -17206,7 +17265,7 @@ function firstFit(q, tries) {
 function freeNear(items, by) {
   const q = copySearch(items), b = roundOf(items), far = Math.max(b.x1 - b.x0, b.y1 - b.y0) + 2, tries = [];
   // the room is the one asked for, wherever the copied things were
-  const there = items.map(i => roomOf({ ...i, x: i.x + by[0], y: i.y + by[1] }, new Set()));
+  const there = items.map(i => roomOf(putAt({ ...i }, i.x + by[0], i.y + by[1], i.r), new Set()));
   q.rooms = there;
   for (let dy = -far; dy <= far; dy++) for (let dx = -far; dx <= far; dx++) tries.push([by[0] + dx, by[1] + dy]);
   const off = ([x, y]) => (x - by[0]) ** 2 + (y - by[1]) ** 2;
@@ -17260,7 +17319,7 @@ function pasteCopied(at) {
     const t = kindHere(type);
     t.qty++;
     if (it.group && !groups.has(it.group)) groups.set(it.group, uid());
-    return { ...clone(it), id: uid(), typeId: t.id, x: from[k].x, y: from[k].y, r: from[k].r, placed: true, pinned: false, group: it.group ? groups.get(it.group) : null, label: it.label ? it.label + ' copy' : '' };
+    return putAt({ ...clone(it), id: uid(), typeId: t.id, placed: true, pinned: false, group: it.group ? groups.get(it.group) : null, label: it.label ? it.label + ' copy' : '' }, from[k].x, from[k].y, from[k].r);
   });
   let by = null, full = false, poor = false;
   if (at) {
@@ -17272,13 +17331,14 @@ function pasteCopied(at) {
     full = !by; poor = !!by?.[2];
     by = by || keepOnDrawing(news.map(it => ({ it })), 1, 1);
   }
-  news.forEach(i => { i.x += by[0]; i.y += by[1]; });
+  news.forEach(i => putAt(i, i.x + by[0], i.y + by[1], i.r));
   state.instances.push(...news);
   selection = new Set(news.map(i => i.id));
   ui.selected = news[news.length - 1].id;
   if (at && news.length === 1) {   // a door turns to the wall it is put on
     const s = snapDraft(news[0].id, news[0].x, news[0].y, news[0].r);
-    Object.assign(news[0], onDrawing(news[0], s.x, s.y, s.r), { r: s.r });
+    const to = onDrawing(news[0], s.x, s.y, s.r);
+    putAt(news[0], to.x, to.y, s.r);
   }
   clip.last = news.map(({ x, y, r }) => ({ x, y, r }));
   refreshAll();
@@ -17794,7 +17854,8 @@ function boot() {
   wireZoom();
   fitHeader();   // before the floor is sized to the room that is left
   const found = startProjects(), restored = found === 'opened';
-  if (found === 'unreadable') setTimeout(() => dialog({ title: 'Your last project could not be read', msg: 'It has been left where it is, untouched. You are starting with an empty floor.', cancelText: null }), 250);
+  if (newerLeft !== null) setTimeout(() => dialog({ title: NEWER_SAYS, msg: `“${newerLeft}” has been left as it is. ${restored ? `“${state.name}” is open instead.` : 'You are starting with an empty floor.'}`, cancelText: null }), 250);
+  else if (found === 'unreadable') setTimeout(() => dialog({ title: 'Your last project could not be read', msg: 'It has been left where it is, untouched. You are starting with an empty floor.', cancelText: null }), 250);
   else if (!restored) setTimeout(askStart, 250);
   else setTimeout(() => toast('Welcome back. Your last project is open'), 300);
   setMode('arrange');
@@ -17817,7 +17878,7 @@ function boot() {
           sessionStorage.removeItem(LESSON_RECOVERY);
           b.remove();
         } catch (e) {
-          toast('That copy could not be read. Open your saved project file instead.');
+          toast(e.newer ? NEWER_SAYS : 'That copy could not be read. Open your saved project file instead.');
         }
       };
       $('#scoreStrip').before(b);

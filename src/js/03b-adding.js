@@ -17,7 +17,7 @@ function smartPlace(id) {
     at = at || spots().spot(P, P.ids.indexOf(id));
   }
   if (!at) return false;
-  Object.assign(instById(id), at, { placed: true });
+  putAt(instById(id), at.x, at.y, at.r).placed = true;
   return true;
 }
 // "against the top wall", "in the bottom left corner", "near the middle of the floor"
@@ -129,7 +129,7 @@ function makeRoomNow() {
     P.instances.forEach((o, k) => (o.fixed = !!instById(P.ids[k]).group));
     const got = spots().makeRoom(P, P.ids.indexOf(it.id), Math.max(300, (end - Date.now()) / 2));
     if (!got) continue;
-    got.forEach((m, k) => { const o = instById(P.ids[m.i]); Object.assign(o, { x: m.x, y: m.y, r: m.r, placed: true }); if (k) moved.add(o.id); });
+    got.forEach((m, k) => { const o = instById(P.ids[m.i]); putAt(o, m.x, m.y, m.r).placed = true; if (k) moved.add(o.id); });
     done.push(it);
   }
   if (!done.length) return toast('No room could be made by moving one or two things. Try Find better layouts on step 5, which may move everything.');

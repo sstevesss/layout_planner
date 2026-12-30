@@ -5,6 +5,11 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const icon = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
 const APP_ID = '5S Layout Planner', FILE_VERSION = 4, LS_KEY = '5s-layout-planner-autosave-v1';
+// A project may carry a whole number `needs`: what a version has to understand to open it and lose nothing. No `needs` is 0.
+// 1: true positions beside the squares (02d-true-place.js). Raise UNDERSTANDS with whatever starts to write a higher number
+const UNDERSTANDS = 1, NEWER_SAYS = 'Made with a newer version. Update to open it.';
+const tooNew = n => n !== undefined && n !== null && !(+n <= UNDERSTANDS);
+const newerThanThis = o => !!o && (tooNew(o.needs) || (Array.isArray(o.places) ? o.places : []).some(p => (Array.isArray(p?.storeys) ? p.storeys : []).some(f => tooNew(f?.floor?.needs))));
 const EFFORT = {
   quick: { iters: 15000, restarts: 3, polish: 120 },
   standard: { iters: 50000, restarts: 4, polish: 300 },

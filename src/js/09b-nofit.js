@@ -154,7 +154,7 @@ function applyPart() {
     saveSnapshot('Before optimise ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), true);
   for (const id of ids) {
     const it = instById(id);
-    if (map[id]) Object.assign(it, map[id], { placed: true });
+    if (map[id]) putAt(it, map[id].x, map[id].y, map[id].r).placed = true;
     else it.placed = false;
   }
   exitPreview(true);

@@ -11,7 +11,8 @@ function boot() {
   wireZoom();
   fitHeader();   // before the floor is sized to the room that is left
   const found = startProjects(), restored = found === 'opened';
-  if (found === 'unreadable') setTimeout(() => dialog({ title: 'Your last project could not be read', msg: 'It has been left where it is, untouched. You are starting with an empty floor.', cancelText: null }), 250);
+  if (newerLeft !== null) setTimeout(() => dialog({ title: NEWER_SAYS, msg: `“${newerLeft}” has been left as it is. ${restored ? `“${state.name}” is open instead.` : 'You are starting with an empty floor.'}`, cancelText: null }), 250);
+  else if (found === 'unreadable') setTimeout(() => dialog({ title: 'Your last project could not be read', msg: 'It has been left where it is, untouched. You are starting with an empty floor.', cancelText: null }), 250);
   else if (!restored) setTimeout(askStart, 250);
   else setTimeout(() => toast('Welcome back. Your last project is open'), 300);
   setMode('arrange');
@@ -34,7 +35,7 @@ function boot() {
           sessionStorage.removeItem(LESSON_RECOVERY);
           b.remove();
         } catch (e) {
-          toast('That copy could not be read. Open your saved project file instead.');
+          toast(e.newer ? NEWER_SAYS : 'That copy could not be read. Open your saved project file instead.');
         }
       };
       $('#scoreStrip').before(b);

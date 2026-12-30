@@ -8,6 +8,7 @@ const OLD_ID = 'old';     // LS_KEY itself, while it could not be copied
 const held = new Map();   // id -> what this browser could not keep in full. Lasts as long as the tab
 let proj = { id: null, rev: null, last: null, status: 'ok', at: '', stopped: '' };
 let saveTimer = null, savePending = false, oldCopied = false;
+let newerLeft = null;     // the name of a project from a newer version that the start had to pass over
 
 // not uid(): the examples and checks rely on its sequence
 const newId = () => Date.now().toString(36) + crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
@@ -27,6 +28,7 @@ function readStored(id) {
   if (raw === null) return null;
   try {
     const o = JSON.parse(raw), e = id === OLD_ID ? { rev: raw, changed: Date.parse(o.savedAt) || 0, data: o } : o;
+    if (newerThanThis(e.data)) return { ...e, newer: true };   // only listed: it is never opened, copied or written to
     if (!e.data.grid) throw 0;
     return e;
   } catch (e) { return { bad: true, rev: raw }; }
@@ -40,6 +42,7 @@ function getEntry(id) {
 const objectsIn = d => [d, ...(d.places || []).flatMap(p => (p.storeys || []).map(f => f.s || f.floor))].reduce((n, f) => n + ((f && f.instances) || []).length, 0);
 function lineFor(id, e) {
   if (!e || e.bad) return { id, bad: true, rev: '', name: 'A project that can’t be read', changed: 0, objects: 0 };
+  if (e.newer) return { id, rev: e.rev, name: String(nameIn(e.data)), changed: +e.changed || 0, objects: 0, newer: true };
   return { id, rev: e.rev, name: nameIn(e.data), changed: e.changed, objects: objectsIn(e.data) };
 }
 function indexLine(id) {
@@ -51,7 +54,8 @@ function listProjects() {
   const known = new Map((readIndex()?.projects || []).map(p => [p.id, p]));
   const lines = entryIds().map(id => {
     const p = known.get(id), raw = readKey(keyOf(id));
-    return p && p.rev && raw && raw.startsWith(`{"rev":"${p.rev}"`) ? p : lineFor(id, readStored(id));
+    // (a line for one that says what it needs is made again: another version may have written it)
+    return p && p.rev && raw && raw.startsWith(`{"rev":"${p.rev}"`) && !raw.includes('"needs":') ? p : lineFor(id, readStored(id));
   });
   writeIndex(lines);
   const all = new Map(lines.map(p => [p.id, p]));
@@ -70,7 +74,8 @@ function storeProject(id, data) {
     return e;
   };
   let status = 'fail', rev = null;
-  try { rev = put(data).rev; status = 'ok'; held.delete(id); }
+  // never over one from a newer version
+  if (!before?.newer) try { rev = put(data).rev; status = 'ok'; held.delete(id); }
   catch (err) {
     const bare = d => (d.sitePlan ? { ...d, sitePlan: { ...d.sitePlan, src: null } } : d);
     const floors = [data, ...(data.places || []).flatMap(p => p.storeys.map(f => f.floor))];
@@ -146,7 +151,9 @@ function showTabBar() {
   const why = tut ? '' : proj.stopped;
   $('#tabBar').classList.toggle('hidden', !why);
   if (!why) return;
-  $('#tabText').textContent = why === 'deleted' ? 'This project was deleted in another tab.' : 'This project was also changed in another tab.';
+  const newer = why === 'changed' && !!readStored(proj.id)?.newer;
+  $('#tabUse').classList.toggle('hidden', newer);
+  $('#tabText').textContent = why === 'deleted' ? 'This project was deleted in another tab.' : 'This project was also changed in another tab.' + (newer ? ' ' + NEWER_SAYS : '');
   $('#tabUse').textContent = why === 'deleted' ? 'Leave it deleted' : 'Use that version';
 }
 // is there anything in this tab that is in neither the stored project nor the other tab's?
@@ -162,12 +169,14 @@ function checkOtherTab() {
 async function useOtherVersion() {
   const deleted = proj.stopped === 'deleted';
   if (ownChanges() && !await ask('The changes made in this tab have not been saved, and will be lost.', { title: deleted ? 'Leave it deleted?' : 'Use that version?', okText: deleted ? 'Leave it deleted' : 'Use that version', danger: true })) return;
+  if (deleted) { held.delete(proj.id); return showAnother(proj.id); }
+  // read first: once it is taken on, this tab saves over it
+  let s;
+  try { s = deserialize(readStored(proj.id).data); }
+  catch (err) { showTabBar(); return toast(err.newer ? NEWER_SAYS : 'That version can’t be read. Choose Keep mine as a copy.'); }
   held.delete(proj.id);
-  if (deleted) return showAnother(proj.id);
-  const e = readStored(proj.id);
-  if (!e || e.bad) return toast('That version can’t be read. Choose Keep mine as a copy.');
   takeOn(proj.id);
-  showState(deserialize(e.data));
+  showState(s);
 }
 function keepMineAsCopy() {
   held.delete(proj.id);
@@ -243,7 +252,7 @@ async function openProject(id) {
   if (id === proj.id || !await okToLeave()) return;
   const e = getEntry(id);
   let s;
-  try { s = deserialize(e.data); } catch (err) { return toast('That project can’t be read. It has been left as it is.'); }
+  try { s = deserialize(e.data); } catch (err) { return toast(err.newer ? NEWER_SAYS : 'That project can’t be read. It has been left as it is.'); }
   takeOn(id);
   showState(s);
   goSaved();
@@ -289,13 +298,14 @@ function renderProjects() {
   el.innerHTML = '';
   for (const p of list) {
     const mine = p.id === proj.id && !proj.stopped, name = mine ? state.name : p.name, d = new Date(p.changed);
-    const when = p.changed ? `Changed ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} · ${p.objects} object${p.objects === 1 ? '' : 's'}` : 'It has been left as it is.';
+    const shut = p.bad || (p.newer && !mine), when = p.changed ? `Changed ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}${p.newer ? '' : ` · ${p.objects} object${p.objects === 1 ? '' : 's'}`}` : 'It has been left as it is.';
     const b = (a, i, words, cls = '') => `<button class="btn sm ${cls}" type="button" data-a="${a}" data-id="${esc(p.id)}" aria-label="${words} ${esc(name)}">${icon(i)}${words}</button>`;
     const row = document.createElement('div');
     row.className = 'proj' + (mine ? ' on' : '');
     row.innerHTML = `<div class="pname"><b>${esc(name)}</b>${mine ? '<span class="badge">Open now</span>' : ''}</div><div class="small muted">${when}</div>` +
+      (p.newer && !mine ? `<div class="small amber">${NEWER_SAYS}</div>` : '') +
       (p.notSaved ? `<div class="small amber">${p.notSaved}</div>` : '') +
-      `<div class="row acts">${mine || p.bad ? '' : b('open', 'open', 'Open', 'primary')}${p.bad ? '' : b('copy', 'copy', 'Copy')}${p.id === OLD_ID ? '' : b('delete', 'trash', 'Delete', 'danger')}</div>`;
+      `<div class="row acts">${mine || shut ? '' : b('open', 'open', 'Open', 'primary')}${shut ? '' : b('copy', 'copy', 'Copy')}${p.id === OLD_ID ? '' : b('delete', 'trash', 'Delete', 'danger')}</div>`;
     el.appendChild(row);
   }
   if (had) (el.querySelector(`[data-a="${had[0]}"][data-id="${had[1]}"]`) || $('#projModal .modal')).focus();
@@ -308,6 +318,7 @@ function copyProject(id) {
   flushSave();
   const e = getEntry(id), mine = id === proj.id && !proj.stopped;
   if (!mine && (!e || e.bad)) return renderProjects();
+  if (!mine && e.newer) { renderProjects(); return toast(NEWER_SAYS); }
   const data = mine ? serializeProject() : clone(e.data);
   data.name = nameIn(data) + ' (copy)';
   const r = storeProject(newId(), data);
@@ -337,13 +348,13 @@ function copyOldSave() {
   const raw = readKey(LS_KEY);
   if (raw === null) return 'none';
   let data;
-  try { data = JSON.parse(raw); deserialize(data); } catch (e) { return 'bad'; }
+  try { data = JSON.parse(raw); deserialize(data); } catch (e) { return e.newer ? 'newer' : 'bad'; }
   try {
     if (readKey(keyOf('first')) === null) localStorage.setItem(keyOf('first'), JSON.stringify({ rev: 'first', changed: Date.parse(data.savedAt) || Date.now(), data }));
     return 'ok';
   } catch (e) { return 'failed'; }
 }
-// Opens this tab's project, or the one changed last. Says what it found: 'opened', 'none' or 'unreadable'
+// Opens this tab's project, or the one changed last. Says what it found: 'opened', 'none', 'unreadable' or 'newer'
 function startProjects() {
   const index = readIndex();
   oldCopied = index ? !!index.oldCopied : entryIds().length > 0;
@@ -358,6 +369,7 @@ function startProjects() {
   const list = listProjects();
   list.sort((a, b) => (b.id === want) - (a.id === want));
   for (const p of list) {
+    if (p.newer) { found = 'newer'; newerLeft = newerLeft ?? p.name; continue; }
     if (p.bad) { found = 'unreadable'; continue; }
     let s;
     try { s = deserialize(getEntry(p.id).data); } catch (e) { found = 'unreadable'; continue; }
