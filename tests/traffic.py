@@ -235,7 +235,7 @@ def traffic_draw_with_the_mouse(t):
 
     first = lambda: plan(p)["routes"][0]["pts"]
     drag(at(10, 24), at(11, 26))
-    t.same(first()[0], [11, 24], "a dragged point keeps to straight or 45 degree lines")
+    t.same(first()[0], [11, 26], "a dragged point goes where it is dragged")
     drag(at(*first()[0]), at(8, 24))
     t.same(first()[0], [8, 24], "moved")
     drag(at(14, 24), at(14, 26))
@@ -294,6 +294,7 @@ def traffic_draw_with_the_mouse(t):
     p.keyboard.press("r")
     p.keyboard.press("Control+a")
     t.same([p.evaluate("[state.instances[0].x,state.instances[0].y]"), p.evaluate("ui.mode"), p.evaluate("ui.selected")], [where, "traffic", None], "objects can't be dragged or moved by accident")
+    p.wait_for_timeout(400)   # the arrow key also scrolls the floor, and the browser takes a moment over it
     p.click("#btnLayout")
     t.same([p.evaluate("ui.mode"), p.is_visible("#stepTitle"), p.is_visible("#modeSeg")], ["arrange", True, True], "Back to layout")
     drag(at(7, 7), at(12, 7))
