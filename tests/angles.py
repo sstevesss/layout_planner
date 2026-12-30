@@ -225,6 +225,19 @@ def angles_older_copy(t):
 
 
 @check
+def angles_on_the_sheet(t):
+    """One thing over the edge and two close together at an angle: the sheet counts the one that is wrong."""
+    p = floor(t)
+    put(p, ["ute", 6, 6, 45], ["ute", 6 + 2.3 * 0.7071, 6 - 2.3 * 0.7071, 45], ["table", 19.7, 12, 0])
+    p.evaluate("()=>{window.said=[];const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(w,...a){said.push(String(w));return f.call(this,w,...a);};}")
+    p.locator("button:visible", has_text="Share").first.click()
+    p.wait_for_function("said.some(w=>w.includes('Largest clear area'))")
+    line = p.evaluate("said.filter(w=>w.includes('Largest clear area')).pop()")
+    t.ok("1 object no longer fit" in line, f"one, not three: {line}")
+    t.same(p.errors, [], "no errors")
+
+
+@check
 def angles_none_no_change(t):
     """A plan with nothing at an angle: nothing about them is saved, and it draws as it did."""
     p = t.page()

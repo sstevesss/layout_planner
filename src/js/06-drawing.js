@@ -267,8 +267,10 @@ function drawShape(t, ro, x, y, o = {}) {
     }
   }
 }
+let tilting = false;   // while something at an angle is drawn (atTilt in 02e-angles.js)
 // the ones that are on the drawing, for a thing at x, y
 function onFloor(list, x, y) {
+  if (tilting) return list;   // turned, its squares are not where these say. The edge of the drawing cuts it off
   const { cols, rows } = state.grid, on = ([a, b]) => x + a >= 0 && y + b >= 0 && x + a < cols && y + b < rows;
   return list.every(on) ? list : list.filter(on);
 }

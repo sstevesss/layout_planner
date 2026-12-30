@@ -236,7 +236,8 @@ function atTilt(t, ro, x, y, draw) {
   const [x0, y0, x1, y1] = trueShape(t, ro.base).box, X = (x + (x0 + x1) / 2) * PX, Y = (y + (y0 + y1) / 2) * PX;
   g.save();
   g.translate(X, Y); g.rotate(ro.tilt * Math.PI / 180); g.translate(-X, -Y);
-  try { draw(ro.base); } finally { g.restore(); }
+  tilting = true;
+  try { draw(ro.base); } finally { tilting = false; g.restore(); }
 }
 // The same for something a wall may cut off: only the squares of `on`, which are counted from x, y, are drawn on. All of them when it is null
 function tiltedOn(on, x, y, draw) {

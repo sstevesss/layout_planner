@@ -3894,7 +3894,8 @@ function atTilt(t, ro, x, y, draw) {
   const [x0, y0, x1, y1] = trueShape(t, ro.base).box, X = (x + (x0 + x1) / 2) * PX, Y = (y + (y0 + y1) / 2) * PX;
   g.save();
   g.translate(X, Y); g.rotate(ro.tilt * Math.PI / 180); g.translate(-X, -Y);
-  try { draw(ro.base); } finally { g.restore(); }
+  tilting = true;
+  try { draw(ro.base); } finally { tilting = false; g.restore(); }
 }
 // The same for something a wall may cut off: only the squares of `on`, which are counted from x, y, are drawn on. All of them when it is null
 function tiltedOn(on, x, y, draw) {
@@ -4960,8 +4961,10 @@ function drawShape(t, ro, x, y, o = {}) {
     }
   }
 }
+let tilting = false;   // while something at an angle is drawn (atTilt in 02e-angles.js)
 // the ones that are on the drawing, for a thing at x, y
 function onFloor(list, x, y) {
+  if (tilting) return list;   // turned, its squares are not where these say. The edge of the drawing cuts it off
   const { cols, rows } = state.grid, on = ([a, b]) => x + a >= 0 && y + b >= 0 && x + a < cols && y + b < rows;
   return list.every(on) ? list : list.filter(on);
 }
@@ -8733,7 +8736,9 @@ function composeExportBase(o) {
     if (p.total != null && pe.dangTotal > 1e-9) st += ` · ${fmtM(pe.dangTotal * cs)} m through exclusion zones`;
     let st2 = `Largest clear area ${L.area ? `${fmtM(L.w * cs)} × ${fmtM(L.h * cs)} m (${fmtM(L.area * a2)} m²)` : '–'} · gaps too narrow to use ${fmtM(pe.space.dead * a2)} m² · floor used ${Math.round(pe.space.usedPct * 100)}%`;
     if (pe.rulesBroken) st2 += ` · ${pe.rulesBroken} rule${pe.rulesBroken > 1 ? 's' : ''} not met`;
-    if (pe.invalid.length) st2 += ` · ${pe.invalid.length} object${pe.invalid.length > 1 ? 's' : ''} no longer fit`;
+    // the figures go by whole squares. What only shares a square with something, at its true size or angle, does fit
+    const wrong = notWhole() && new Set(errorsOf(checkLayout(p.map)).flatMap(i => i.ids)), unfit = pe.invalid.filter(i => !wrong || wrong.has(pe.P.ids[i])).length;
+    if (unfit) st2 += ` · ${unfit} object${unfit > 1 ? 's' : ''} no longer fit`;
     if (cantReach(pe)) st2 += ` · ${cantReach(pe)} can’t be reached`;
     G.fillText(st, x, y0 + 40, pw);
     G.fillText(st2, x, y0 + 58, pw);

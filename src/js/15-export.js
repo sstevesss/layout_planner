@@ -165,7 +165,9 @@ function composeExportBase(o) {
     if (p.total != null && pe.dangTotal > 1e-9) st += ` · ${fmtM(pe.dangTotal * cs)} m through exclusion zones`;
     let st2 = `Largest clear area ${L.area ? `${fmtM(L.w * cs)} × ${fmtM(L.h * cs)} m (${fmtM(L.area * a2)} m²)` : '–'} · gaps too narrow to use ${fmtM(pe.space.dead * a2)} m² · floor used ${Math.round(pe.space.usedPct * 100)}%`;
     if (pe.rulesBroken) st2 += ` · ${pe.rulesBroken} rule${pe.rulesBroken > 1 ? 's' : ''} not met`;
-    if (pe.invalid.length) st2 += ` · ${pe.invalid.length} object${pe.invalid.length > 1 ? 's' : ''} no longer fit`;
+    // the figures go by whole squares. What only shares a square with something, at its true size or angle, does fit
+    const wrong = notWhole() && new Set(errorsOf(checkLayout(p.map)).flatMap(i => i.ids)), unfit = pe.invalid.filter(i => !wrong || wrong.has(pe.P.ids[i])).length;
+    if (unfit) st2 += ` · ${unfit} object${unfit > 1 ? 's' : ''} no longer fit`;
     if (cantReach(pe)) st2 += ` · ${cantReach(pe)} can’t be reached`;
     G.fillText(st, x, y0 + 40, pw);
     G.fillText(st2, x, y0 + 58, pw);
