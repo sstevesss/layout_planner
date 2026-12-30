@@ -128,3 +128,33 @@ def tryout_right_click_takes_a_point_out(t):
     p.mouse.click(*spot(p, 10, 5), button="right")
     t.same(p.evaluate("ui.traffic.draft.pts"), [[5, 5], [10, 10]], "and on a line still being drawn")
     t.same(p.errors, [], "no errors")
+
+
+@check
+def tryout_floor_stays_put_when_panels_open(t):
+    p = start(t)
+    at = "()=>{const r=cv.getBoundingClientRect();return [Math.round(r.left),Math.round(r.top),ui.px]}"
+    seen = "()=>{const r=cv.getBoundingClientRect(),v=$('#canvasWrap').getBoundingClientRect();return r.left>=v.left&&r.right<=v.right&&r.top>=v.top&&r.bottom<=v.bottom}"
+
+    def close(a, b, why):
+        t.ok(a[2] == b[2] and abs(a[0] - b[0]) < 2 and abs(a[1] - b[1]) < 2, f"{why}: {a} {b}")
+
+    p.evaluate("()=>{goLayout();ns.side=null;ns.list=false;drawFrame();}"); settle(p)
+    p.evaluate("()=>{ui.px=12;sizeCanvas();lookTo(20*12+40,15*12);}"); settle(p)      # small enough to clear the panel once moved over
+    first = p.evaluate(at)
+    p.evaluate("()=>LAY_TOOLS.things()"); settle(p)
+    t.ok(p.evaluate(at)[2] == first[2] and p.evaluate(seen), f"the list opens: same size, all of it in view {first} {p.evaluate(at)}")
+    p.evaluate("()=>LAY_TOOLS.things()"); settle(p)
+    close(p.evaluate(at), first, "and shuts: it is back where it was")
+    p.evaluate("()=>fitZoom()"); settle(p)
+    full = p.evaluate(at)
+    p.evaluate("()=>openSide(4)"); settle(p)
+    t.ok(p.evaluate(seen), "a panel with no room beside the floor: it is made smaller, and all in view")
+    p.evaluate("()=>closeSide()"); settle(p)
+    close(p.evaluate(at), full, "shut again, it is just as it was")
+    p.evaluate("()=>{ui.px=40;sizeCanvas();lookTo(800,600);}"); settle(p)
+    near = p.evaluate(at)
+    for go in ("openSide(4)", "closeSide()", "LAY_TOOLS.things()", "goTraffic(2)", "goLayout()"):
+        p.evaluate(f"()=>{{{go}}}"); settle(p)
+        close(p.evaluate(at), near, f"zoomed in, {go} does not move it")
+    t.same(p.errors, [], "no errors")

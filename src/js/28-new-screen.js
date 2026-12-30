@@ -52,13 +52,41 @@ function chooseScreen(on) {
 }
 
 /* ---------- the list and the side panel: one place, one at a time ---------- */
-// the floor is fitted again only if it was fitted before; a view someone has zoomed to is left alone
+// The floor stays where it is on the screen when something opens or shuts beside it. If all of it (or of the bay) could be
+// seen and no longer can, it moves over just enough, or is made smaller when there is no room. Shutting puts that back
+let eased = null;
 function keepFit(change) {
-  const w = $('#canvasWrap'), aw = Math.max(200, w.clientWidth - 44), ah = Math.max(200, w.clientHeight - 44);
-  const was = ui.px === Math.max(2, Math.min(40, fitPx(Math.min(aw / state.grid.cols, ah / state.grid.rows))));
+  const w = $('#canvasWrap'), px = ui.px, was = cv.getBoundingClientRect(), grid = state.grid;
+  // how much of a side is over the edge of the view: left, top, right, bottom
+  const over = gap => {
+    const v = w.getBoundingClientRect(), r = cv.getBoundingClientRect(), b = bayBox() || { x: 0, y: 0, w: state.grid.cols, h: state.grid.rows };
+    const x = r.left + b.x * ui.px, y = r.top + b.y * ui.px;
+    return [v.left + gap - x, v.top + gap - y, x + b.w * ui.px - (v.left + w.clientWidth - gap), y + b.h * ui.px - (v.top + w.clientHeight - gap)];
+  };
+  const put = (left, top) => { const r = cv.getBoundingClientRect(); w.scrollLeft += r.left - left; w.scrollTop += r.top - top; };
+  const whole = over(-1).every(o => o <= 0), W0 = w.clientWidth;
   change();
   drawFrame();
-  if (was) fitZoom();
+  if (state.grid !== grid || ui.px !== px) return;   // another floor, or fitted already
+  roomRound();
+  // moved or zoomed by hand since: that is the view they want
+  if (eased && (eased.grid !== grid || eased.now !== px || Math.hypot(eased.at.left - was.left, eased.at.top - was.top) > 2)) eased = null;
+  if (eased && w.clientWidth >= eased.W - 1) {
+    const e = eased;
+    eased = null;
+    if (ui.px !== e.px) { ui.px = e.px; sizeCanvas(); }
+    return put(e.left, e.top);
+  }
+  put(was.left, was.top);
+  if (!whole) return;
+  const [l, t, r, b] = over(8);
+  if (Math.max(l, t, r, b) <= 0) return;
+  if (l + r > 0 || t + b > 0) fitZoom();
+  else {
+    const c = cv.getBoundingClientRect();
+    put(c.left + Math.max(0, l) - Math.max(0, r), c.top + Math.max(0, t) - Math.max(0, b));
+  }
+  eased = { ...(eased || { px, grid, W: W0, left: was.left, top: was.top }), now: ui.px, at: cv.getBoundingClientRect() };
 }
 // `step`: a step of the layout, 't' and a step of the traffic plan, or 'safe'
 function openSide(step, focus = true) {

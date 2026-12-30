@@ -128,7 +128,7 @@ function sizeCanvas() {
   drawCost = performance.now() - t0;
 }
 // Room round the floor, so it can be moved about however far out the view is. Up to 30% of the view always has floor in it.
-// When the space for it changes, what was in the middle stays there
+// When the window changes size, what was in the middle stays there. When something opens or shuts beside it, the floor stays still
 let viewRoom = null;
 function roomRound() {
   const w = $('#canvasWrap'), W = w.clientWidth, H = w.clientHeight, v = w.getBoundingClientRect(), was = viewRoom;
@@ -137,7 +137,7 @@ function roomRound() {
   const pad = (parseFloat(getComputedStyle(w).paddingLeft) || 0) + w.clientLeft, sx = w.scrollLeft, sy = w.scrollTop;
   viewRoom = { W, H, x: Math.round(W * 0.7), y: Math.round(H * 0.7), left: v.left, top: v.top };
   cv.style.margin = `${viewRoom.y}px ${viewRoom.x}px`;
-  if (was && was.W && Math.abs(was.W - W) < 24 && Math.abs(was.H - H) < 24) {   // a bar a little taller than the last one: the floor stays where it was
+  if (was && was.W && (Math.abs(was.left - v.left) > 1 || Math.abs(was.W - W) < 24 && Math.abs(was.H - H) < 24)) {   // a bar a little taller than the last one: the floor stays where it was
     const r = cv.getBoundingClientRect();
     w.scrollLeft += r.left - (was.left + pad + was.x - sx);
     w.scrollTop += r.top - (was.top + pad + was.y - sy);
