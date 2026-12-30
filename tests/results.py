@@ -36,7 +36,7 @@ INLINE = "()=>{window.Worker=function(){throw 0;};}"
 def search(p, seed=None):
     if seed is not None:
         p.evaluate("s=>{reseed(s);ui.results=null;}", seed)
-    p.click("#btnOptimise")
+    p.click("#btnOptimise", timeout=20000)   # searches in other checks keep the computer busy; this is not about how fast a click is
     p.wait_for_function("ui.results&&!ui.worker", timeout=60000)
     settle(p)
 

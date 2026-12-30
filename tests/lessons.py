@@ -401,8 +401,9 @@ def lesson_draft(t, restore=False, new=False):
     a = L.items("Workbench")[0]
     L.click_cell(a["x"], a["y"])
     L.names("Copy")
-    L.spot("#selTools", canvas=True)
-    p.click("#selTools [data-a=duplicate]")
+    where = "#nearBar" if p.is_visible("#nearBar") else "#selTools"   # beside the thing on the new screen
+    L.spot(where, canvas=True)
+    p.click(where + " [data-a=duplicate]")
     L.ok(len(L.items("Workbench")) == 3, "Copy makes another bench")
     # shift-click a square of another bench, one the new copy does not cover
     at = p.evaluate("""()=>{const has=(i,x,y)=>cellsOf(i).some(c=>c[0]===x&&c[1]===y),on=state.instances.filter(i=>i.placed);
@@ -411,6 +412,7 @@ def lesson_draft(t, restore=False, new=False):
     L.click_cell(*at)
     p.keyboard.up("Shift")
     L.names("Group")
+    L.spot("#selTools", canvas=True)
     p.click("#selTools [data-a=group]")
     L.ok(p.evaluate("state.instances.filter(i=>i.group).length>=2"), "Group keeps them together")
     L.next()

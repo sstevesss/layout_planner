@@ -447,7 +447,8 @@ function advancedLesson(course) {
         enter: () => clearFloor(3),
         text: () =>
           'Click a bench and choose <b>Copy</b> (or press Ctrl+D). Then Shift-click another bench and choose <b>Group</b>. Dragging one now moves both. Grouping is for moving things by hand; better layouts may still separate them.',
-        target: () => selItem() ? $('#selTools') : rectOfItem(placedOf(/workbench/i)),
+        // on the new screen Copy is beside the thing, and Group is in the bar below
+        target: () => !selItem() ? rectOfItem(placedOf(/workbench/i)) : selection.size < 2 && $('#nearBar')?.getClientRects().length ? $('#nearBar') : $('#selTools'),
       },
       done,
     ];
