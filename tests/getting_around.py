@@ -74,7 +74,9 @@ def getting_around_middle_button(t):
     x, y = p.evaluate(AT, [12, 11])   # on a bench
     kept = p.evaluate("JSON.stringify(serializeProject().instances)")
     for mode in ("arrange", "paint", "measure", "traffic"):
-        p.evaluate("m=>{setMode(m);(w=>lookTo(100+w.clientWidth/2,100+w.clientHeight/2))($('#canvasWrap'));}", mode)
+        p.evaluate("m=>setMode(m)", mode)
+        p.wait_for_timeout(100)   # the bar for measuring is taller, and the view follows a frame later
+        p.evaluate("()=>{(w=>lookTo(100+w.clientWidth/2,100+w.clientHeight/2))($('#canvasWrap'));}")
         a = p.evaluate(VIEW)
         p.mouse.move(x, y)
         p.mouse.down(button="middle")

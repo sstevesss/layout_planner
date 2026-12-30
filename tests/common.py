@@ -1,4 +1,5 @@
 """Shared bits for the checks: a browser, a small web server, and one way to talk to both pages."""
+import os
 import contextlib, functools, http.server, pathlib, sys, threading
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -53,6 +54,13 @@ def open_page(browser, base, path="index.html", width=1440, height=850, **kw):
     page.errors = []
     page.on("pageerror", lambda e: page.errors.append(str(e)))
     page.add_init_script(SEED)
+    # WIDE_FONT=Verdana: other computers' lettering is wider than Windows' (GitHub's own run has such a one). Run the checks so before a push
+    wide = os.environ.get("WIDE_FONT")
+    if wide:
+        def swap(route):
+            got = route.fetch()
+            route.fulfill(response=got, body=got.text().replace("system-ui", wide))
+        page.route("**/index.html", swap)
     page.goto(f"{base}/{path}")
     page.add_script_tag(content=OLD_NAMES if "v8.1" in path else NEW_NAMES)
     # the welcome window opens a moment after loading (later on a slow machine): wait for it, then close it
