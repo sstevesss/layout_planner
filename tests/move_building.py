@@ -1,4 +1,5 @@
 """Picking up a whole building on the site and putting it down (28f-move-building.js)."""
+from angles import MAKE
 from tryout4 import settle
 
 CHECKS = []
@@ -98,4 +99,41 @@ def move_building_says_what_it_does(t):
     p.click('#selTools [data-t="moveBuilding"]')
     settle(p)
     t.ok(p.evaluate("!!moving()") and "Put down" in p.inner_text("#selTools"), "Move building does")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def move_bay_takes_its_things(t):
+    p = t.page(width=1366, height=768)
+    p.evaluate("()=>{closeModals();chooseScreen(true);const s=blankState();s.grid=makeRectArea(24,12,.5,0,false);showState(s,true);fitZoom();}")
+    p.evaluate(MAKE)
+    p.evaluate("""()=>{const z=[];for(let y=4;y<12;y++)for(let x=4;x<12;x++)z.push([x,y]);
+      mk('bench',4,4,30);const r=mk('bench',3.5,5.5,0);r.pinned=true;mk('table',15,9,0);refreshAll();addBay(z,'Bay 1');}""")
+    settle(p, 400)
+    at = "k=>{const i=state.instances[k];return [...middleOf(i),angleOf(i)].map(v=>+v.toFixed(3))}"
+    was = [p.evaluate(at, k) for k in range(3)]
+    x, y, m = p.evaluate("()=>{const r=cv.getBoundingClientRect();return [r.left,r.top,ui.px/state.grid.cellSize]}")
+    p.mouse.move(x + 5.3 * m, y + 2.6 * m)
+    p.mouse.down()
+    p.mouse.move(x + 7 * m, y + 3 * m)
+    p.mouse.move(x + 9.3 * m, y + 3.6 * m)
+    p.mouse.up()
+    settle(p)
+    t.same(p.evaluate("bayBoxOf({kind:'zone',id:state.zones[0].id}).x"), 12, "the bay went 4 m across")
+    t.same(p.evaluate(at, 0), [was[0][0] + 4, was[0][1] + 1, 30], "its bench went too, at its angle")
+    t.same([p.evaluate(at, 1), p.evaluate(at, 2)], was[1:], "what is pinned or outside stayed")
+    t.ok("1 pinned thing stayed" in p.inner_text("#toast"), "and that is said: " + p.inner_text("#toast"))
+    p.keyboard.press("Escape")
+    p.evaluate("()=>{document.activeElement.blur();undo();}")
+    t.same(p.evaluate(at, 0), was[0], "one Undo puts both back")
+    p.evaluate("()=>{openBayCard(state.zones[0].id);}")
+    qty = p.evaluate("state.types.reduce((n,t)=>n+t.qty,0)")
+    p.click('#bayCard [data-b="more"]')
+    settle(p)
+    t.same(p.evaluate("[state.zones.length,state.instances.length,state.types.reduce((n,t)=>n+t.qty,0)]"), [2, 5, qty + 2], "another the same has the same things")
+    t.same(p.evaluate(at, 3), [was[0][0] + 4, was[0][1], 30], "in the same place in it")
+    p.evaluate("()=>{openBayCard(state.zones[0].id);state.grid.zones.forEach((z,i,a)=>{if(z===2)a[i]=0;});state.zones.pop();}")
+    p.click('#bayCard [data-b="bare"]')
+    settle(p)
+    t.same(p.evaluate("[state.zones.length,state.instances.length]"), [2, 5], "or an empty one")
     t.same(p.errors, [], "no errors")

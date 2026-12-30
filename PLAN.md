@@ -540,7 +540,7 @@ Going into a building or a bay changes what is on the screen, **never what is tr
   - [x] Right-click a point on a route or barrier to take it out. A small ruler along the bottom shows the scale (both asked for by the owner, 30 Dec)
   - [x] The message after adding a building has the way in. [x] Adding a building leaves the person in Traffic only until the building is let go
   - [x] The drawing holds still when a panel opens or the top bar gets a second row
-  - [x] A bay is dragged out, named and copied without the big floor panel (`28c-bay-tool.js`); a click on its name opens its card again. [x] With its card open a bay can be dragged and its sides pulled. [ ] Things in a bay go with it, and are copied with it
+  - [x] A bay is dragged out, named and copied without the big floor panel (`28c-bay-tool.js`); a click on its name opens its card again. [x] With its card open a bay can be dragged and its sides pulled. [x] Things in a bay go with it, and are copied with it (30 Dec; pinned things, doors and windows stay)
   - [x] Turn does not put a thing through a wall. [x] "Paint the body first" showed for no reason: the Menu's panels were wired to the shape editor too
   - [x] The sheet's headline says "Largest clear area". "3 to look at" brings the list into view. [x] So does the saved list
   - [x] A tool chest does not have to be against a wall. [x] The red hatching is explained under the mouse. [ ] A bay opens in the middle of the view

@@ -19759,7 +19759,7 @@ wireNearBar();
    Room or bay, then A bay, on the new screen: a box dragged on the floor becomes a named area, the same kind that is painted
    in the Floor panel. A small card below it has its name, and makes another the same size beside it. Clicking a bay's name
    on the drawing opens the card again. While it is open the bay itself can be dragged, and its corners and sides pulled.
-   Only the marking moves: what stands in it stays where it is. */
+   What stands in it goes with it when it is moved, and is copied with it. Doors, windows and pinned things stay. */
 const bay = { on: false, el: null, id: null, fresh: false, from: null, grip: null };
 
 function startBay() {
@@ -19789,12 +19789,27 @@ function bayName(like) {
   while (had.has((stem + n).toLowerCase())) n++;
   return stem + n;
 }
-function addBay(squares, name) {
+// what goes with a bay: things with their middle in it, but not what is part of a wall. Pinned ones are fixed to the floor
+function bayThings(id, pinned = false) {
+  const k = zoneIndex(id), { cols, zones, cellSize } = state.grid;
+  return state.instances.filter(it => it.placed && !!it.pinned === pinned && typeOf(it).placement !== 'wall' && (([x, y]) => zones[Math.floor(y / cellSize) * cols + Math.floor(x / cellSize)] === k)(middleOf(it)));
+}
+// where a thing is after so many squares across and down
+const shiftedBy = (it, dx, dy) => { const [x, y] = middleOf(it), cs = state.grid.cellSize; return placeAtAngle(it, x + dx * cs, y + dy * cs, angleOf(it)); };
+function addBay(squares, name, things = [], by = null) {
   if (state.zones.length >= MAX_ZONES) return toast('That’s the maximum number of named areas');
   pushUndo();
   const k = state.zones.length, z = { id: uid(), name, color: ZONE_COLOURS[k % ZONE_COLOURS.length] };
   state.zones.push(z);
   for (const [x, y] of squares) state.grid.zones[y * state.grid.cols + x] = k + 1;
+  const groups = new Map();
+  for (const it of things) {
+    if (it.group && !groups.has(it.group)) groups.set(it.group, uid());
+    const c = { ...clone(it), id: uid(), pinned: false, group: it.group ? groups.get(it.group) : null, label: it.label ? it.label + ' copy' : '' };
+    typeOf(it).qty++;
+    state.instances.push(c);
+    putPlace(c, shiftedBy(it, ...by));
+  }
   markBase();
   renderZones();
   refreshAll();
@@ -19808,14 +19823,14 @@ function bayDrawn(a, b) {
   addBay(squares, bayName());
 }
 // the same shape on the first side with room for all of it: right, left, below, above
-function anotherBay() {
+function anotherBay(empty = false) {
   const ref = { kind: 'zone', id: bay.id }, b = bayBoxOf(ref), k = zoneIndex(bay.id), { cols, zones } = state.grid, own = [];
   if (!b) return closeBayCard();
   for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) if (zones[y * cols + x] === k) own.push([x, y]);
   const side = [[b.w, 0], [-b.w, 0], [0, b.h], [0, -b.h]].find(([dx, dy]) => own.every(([x, y]) => bayFree(x + dx, y + dy)));
   if (!side) return toast('There is no room beside this bay for another the same. Drag one out where it goes.');
   keepBayName();
-  addBay(own.map(([x, y]) => [x + side[0], y + side[1]]), bayName(state.zones[k - 1].name));
+  addBay(own.map(([x, y]) => [x + side[0], y + side[1]]), bayName(state.zones[k - 1].name), empty ? [] : [...bayThings(bay.id), ...bayThings(bay.id, true)], side);
 }
 
 /* ---------- moved or stretched while its card is open ---------- */
@@ -19849,14 +19864,19 @@ function bayGripEnd(h, q) {
   const to = all.filter(([x, y]) => free(x, y));
   if (!to.length || (moved && to.length < all.length)) return toast('The bay does not fit there: a wall or another bay is in the way');
   keepBayName();
+  const its = moved ? bayThings(bay.id) : [], fixed = moved ? bayThings(bay.id, true).length : 0, places = its.map(it => [it, shiftedBy(it, q.x - b.x, q.y - b.y)]);
   pushUndo();
+  places.forEach(([it, p]) => putPlace(it, p));
   for (const [x, y] of own) zones[y * cols + x] = 0;
   for (const [x, y] of to) zones[y * cols + x] = k;
   bay.fresh = false;
   markBase(); renderZones(); refreshAll();
+  if (fixed) toast(`${fixed} pinned ${fixed > 1 ? 'things' : 'thing'} stayed where ${fixed > 1 ? 'they were' : 'it was'}. Unpin to take ${fixed > 1 ? 'them' : 'it'} along`);
 }
 // corners to take hold of, drawn last
 function drawBayGrips() {
+  const h = bay.grip, q = bay.to;
+  if (h && !h.x && !h.y && q && g === mainG && (q.x !== h.b.x || q.y !== h.b.y)) { const its = bayThings(bay.id); if (its.length) drawPlaces({ places: its.map(it => [it, shiftedBy(it, q.x - h.b.x, q.y - h.b.y)]), ok: true }); }
   const b = bay.id && !bay.grip && g === mainG && bayBoxOf({ kind: 'zone', id: bay.id });
   if (!b || baySquares(bay.id).length !== b.w * b.h) return;
   g.save(); g.fillStyle = '#fff'; g.strokeStyle = '#2e5eaa'; g.lineWidth = 2;
@@ -19896,6 +19916,7 @@ function placeBayCard() {
   const b = ns.on && ui.mode === 'arrange' && !ui.preview && bayBoxOf({ kind: 'zone', id: bay.id });
   if (!b) { bay.id = null; bay.el.classList.add('hidden'); return; }   // taken back with Undo, or another view
   bay.el.querySelector('span').textContent = `${fmtM(b.w * state.grid.cellSize)} × ${fmtM(b.h * state.grid.cellSize)} m`;
+  bay.el.querySelector('[data-b="bare"]').classList.toggle('hidden', !bayThings(bay.id).length && !bayThings(bay.id, true).length);
   const v = $('#canvasWrap').getBoundingClientRect(), r = cv.getBoundingClientRect(), w = bay.el.offsetWidth, h = bay.el.offsetHeight;
   const top = r.top + b.y * ui.px, end = top + b.h * ui.px, y = end + 8 + h <= v.bottom - 6 ? end + 8 : top - 8 - h >= v.top + 6 ? top - 8 - h : v.bottom - h - 8;
   bay.el.style.left = Math.round(between(r.left + (b.x + b.w / 2) * ui.px - w / 2, v.left + 6, Math.max(v.left + 6, v.right - w - 6))) + 'px';
@@ -19910,9 +19931,9 @@ async function removeBay() {
 function wireBay() {
   const el = bay.el = document.createElement('div');
   el.id = 'bayCard'; el.className = 'plate hidden'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'This bay');
-  el.innerHTML = `<input type="text" maxlength="40" aria-label="Name of the bay"><span class="muted"></span><button class="btn sm" type="button" data-b="more" title="The same size, right beside this one">Another the same</button><button class="iconbtn" type="button" data-b="del" title="Take the bay away" aria-label="Take the bay away">${icon('trash')}</button><button class="btn sm primary" type="button" data-b="done">Done</button>`;
+  el.innerHTML = `<input type="text" maxlength="40" aria-label="Name of the bay"><span class="muted"></span><button class="btn sm" type="button" data-b="more" title="The same size, right beside this one, with the same things in it">Another the same</button><button class="btn sm" type="button" data-b="bare" title="The same size beside this one, with nothing in it">An empty one</button><button class="iconbtn" type="button" data-b="del" title="Take the bay away" aria-label="Take the bay away">${icon('trash')}</button><button class="btn sm primary" type="button" data-b="done">Done</button>`;
   document.body.appendChild(el);
-  el.addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) ({ more: anotherBay, del: removeBay, done: closeBayCard })[b](); });
+  el.addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) ({ more: () => anotherBay(), bare: () => anotherBay(true), del: removeBay, done: closeBayCard })[b](); });
   el.addEventListener('keydown', e => {
     e.stopPropagation();
     if (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName === 'INPUT')) { e.preventDefault(); closeBayCard(); }
