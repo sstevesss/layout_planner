@@ -116,6 +116,20 @@ function bayGripEnd(h, q) {
   markBase(); renderZones(); refreshAll();
   if (fixed) toast(`${fixed} pinned ${fixed > 1 ? 'things' : 'thing'} stayed where ${fixed > 1 ? 'they were' : 'it was'}. Unpin to take ${fixed > 1 ? 'them' : 'it'} along`);
 }
+// Whole bays that were in the box drawn round several things go with them. `dx`, `dy` in squares
+const baysBoxed = () => (ns.on && ui.bandBays && ui.bandBays.key === [...selection].sort().join() ? ui.bandBays.ids.filter(id => zoneIndex(id)) : []);
+function baysGo(dx, dy) {
+  const ids = baysBoxed(), { cols, zones, cells } = state.grid;
+  dx = Math.round(dx); dy = Math.round(dy);
+  if (!ids.length || (!dx && !dy)) return;
+  const ks = new Set(ids.map(zoneIndex)), rows = state.grid.rows, own = [];
+  zones.forEach((z, i) => { if (ks.has(z)) own.push([i % cols, Math.floor(i / cols), z]); });
+  const fits = own.every(([x, y]) => { const X = x + dx, Y = y + dy, c = Y * cols + X; return X >= 0 && Y >= 0 && X < cols && Y < rows && cells[c] && cells[c] !== 2 && (!zones[c] || ks.has(zones[c])); });
+  if (!fits) return toast(`The ${ids.length > 1 ? 'bays' : 'bay'} stayed: a wall or another bay is in the way there`);
+  for (const [x, y] of own) zones[y * cols + x] = 0;
+  for (const [x, y, z] of own) zones[(y + dy) * cols + x + dx] = z;
+  markBase(); renderZones();
+}
 // corners to take hold of, drawn last
 function drawBayGrips() {
   const h = bay.grip, q = bay.to;
@@ -128,13 +142,13 @@ function drawBayGrips() {
 }
 
 /* ---------- its card ---------- */
-function openBayCard(id, fresh = false) {
+function openBayCard(id, fresh = false, typing = true) {
   bay.id = id; bay.fresh = fresh;
   const input = bay.el.querySelector('input');
   input.value = state.zones[zoneIndex(id) - 1].name;
   bay.el.classList.remove('hidden');
   placeBayCard();
-  input.focus({ preventScroll: true }); input.select();
+  if (typing) { input.focus({ preventScroll: true }); input.select(); }
   render();
 }
 function closeBayCard() {
@@ -188,6 +202,7 @@ function wireBay() {
   const show = b => { bay.to = b; const q = boxOf(bay.from, b), m = state.grid.cellSize; ui.band = { on: true, a: { x: q.x, y: q.y }, b: { x: q.x + q.w, y: q.y + q.h }, words: `${fmtM(q.w * m)} × ${fmtM(q.h * m)} m` }; render(); };
   const showGrip = q => { const m = state.grid.cellSize; bay.to = q; ui.band = { on: true, a: { x: q.x, y: q.y }, b: { x: q.x + q.w, y: q.y + q.h }, words: `${fmtM(q.w * m)} × ${fmtM(q.h * m)} m` }; render(); };
   window.addEventListener('pointerdown', e => {
+    bay.had = !!(bay.id || selection.size || ui.selected || ui.wall || ui.guide || ui.building);
     if (bay.id && e.target === cv && e.button === 0 && !ns.hand) {
       const h = bayGrip(cellAtF(e));
       if (h) {
@@ -230,14 +245,19 @@ function wireBay() {
   }, true);
   window.addEventListener('pointercancel', () => { if (bay.from || bay.grip) { bay.grip = null; bay.from = ui.band = null; render(); } }, true);
   window.addEventListener('keydown', e => { if (bay.on && e.key === 'Escape') { e.stopImmediatePropagation(); stopBay(); } }, true);
+  // a bay chosen by its floor has nothing in it to type in
+  window.addEventListener('keydown', e => { if (bay.id && e.key === 'Escape' && !bay.grip && [document.body, cv].includes(document.activeElement)) { e.preventDefault(); e.stopImmediatePropagation(); closeBayCard(); } }, true);
   $('#strip').addEventListener('click', e => { if (e.target.closest('[data-tool3]')) stopBay(); }, true);
-  // a click on a bay's name
+  // a click on a bay's name, or on its floor when nothing was chosen
   let down = null;
   cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
   cv.addEventListener('click', e => {
     if (!ns.on || ns.hand || ui.mode !== 'arrange' || ui.preview || ui.placing || ui.picking || ui.bgTool || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
     const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, hit = (ui.bayNames || []).find(n => x >= n.x - 3 && x <= n.x + n.w + 3 && y >= n.y - 3 && y <= n.y + 15);
-    if (hit && zoneIndex(hit.id) && !instanceAt(cellAt(e))) openBayCard(hit.id);
+    if (instanceAt(cellAt(e))) return;
+    if (hit && zoneIndex(hit.id)) return openBayCard(hit.id);
+    const c = cellAt(e), z = !bay.had && !ui.guide && !ui.wall && inBounds(c) && state.zones[state.grid.zones[c.y * state.grid.cols + c.x] - 1];
+    if (z && !(ui.focus && ui.focus.id === z.id)) openBayCard(z.id, false, false);
   });
 }
 wireBay();

@@ -146,6 +146,7 @@ const LAY_TOOLS = {
   route() { goTraffic(2); setTool('route'); trafficPanelFor('route'); },
   paint() { openSide(1, false); setMode('paint'); },
   measure() { if (ui.placing) stopPlacing(); setMode('measure'); },
+  guide() { startGuide(); },
   safe() { if (ns.side === 'safe') closeSide(); else openSide('safe'); },
 };
 // what is drawn next is chosen in the panel. On a phone the bar has the kinds, and the floor needs the room
@@ -158,8 +159,8 @@ function drawStrip() {
   // choosing any tool puts the hand away
   if (ns.hand && ns.tool !== tool) { ns.tool = tool; return setHand(false); }
   ns.tool = tool;
-  $('#roomMenu > button').classList.toggle('on', bay.on);
-  const on = { hand: ns.hand, door: !ns.hand && door, choose: !ns.hand && !door && !bay.on && (tool === 'select' || tool === 'arrange'), paint: !ns.hand && tool === 'paint', measure: !ns.hand && tool === 'measure' };
+  $('#roomMenu > button').classList.toggle('on', bay.on || (wt.on && !wt.guide));
+  const on = { hand: ns.hand, door: !ns.hand && door, choose: !ns.hand && !door && !bay.on && !wt.on && (tool === 'select' || tool === 'arrange'), paint: !ns.hand && tool === 'paint', measure: !ns.hand && tool === 'measure', guide: !ns.hand && wt.on && wt.guide };
   for (const [k, is] of Object.entries(on)) { const b = $(`#strip [data-tool3=${k}]`); b.classList.toggle('on', is); b.setAttribute('aria-pressed', is); }
   const things = $('#strip [data-tool3=things]'), open = document.body.classList.contains('ns-list') && m !== 'traffic';
   things.classList.toggle('open', open); things.setAttribute('aria-expanded', open);
@@ -276,7 +277,7 @@ function startNewScreen() {
   $('#mPlacedBtn').addEventListener('click', () => openSide(3, false));
   $('#wcPlan').addEventListener('click', () => openSide(1, false));
   $('#wtPlan').addEventListener('click', () => openSide('t1', false));
-  for (const [el, shut] of [['aside.left', closeSide], ['#shelf', () => $('#shelfClose').click()]]) $(el).addEventListener('keydown', e => {
+  for (const [el, shut] of [['aside.left', closeSide], ['#shelf', () => $('#strip [data-tool3=things]').focus()]]) $(el).addEventListener('keydown', e => {
     if (!ns.on || e.key !== 'Escape' || e.defaultPrevented || $('.menu.open') || ui.bgTool || ui.placing || ui.picking || ui.drag) return;
     e.stopPropagation(); shut();
   });

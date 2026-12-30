@@ -101,24 +101,48 @@ function guideBack() { const d = guideDrag; guideDrag = null; if (d) { d.l.a = d
 /* ---------- things that line up with one ---------- */
 /* Held with its middle at `mid` (metres), would thing `it` line up with a guide, or with a wall at an angle? Then its place there: turned the
    least way that is square to the line, or with its back to a wall it needs, its side on the line and still free to slide along. Or null */
-function placeByLine(it, mid, deg) {
+// The faces of painted walls near a point, for things that need their back to one: { l, sgn: the side of it the floor is on }
+function facesNear(mid, reach) {
+  const { cols, rows, cells, cellSize: cs } = state.grid, x = Math.floor(mid[0] / cs), y = Math.floor(mid[1] / cs), out = [];
+  const at = (a, b) => (a < 0 || b < 0 || a >= cols || b >= rows ? 0 : cells[b * cols + a]), wall = (a, b) => at(a, b) === 2, floor = (a, b) => at(a, b) !== 0 && !wall(a, b);
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    // out from floor to the wall, or from inside the wall to the floor
+    let n = 0; const inWall = wall(x, y), far = inWall ? 3 : Math.ceil(reach / cs) + 1;
+    while (n < far && (inWall ? wall(x + dx * n, y + dy * n) : floor(x + dx * n, y + dy * n))) n++;
+    const [wx, wy] = inWall ? [x + dx * (n - 1), y + dy * (n - 1)] : [x + dx * n, y + dy * n], [fx, fy] = inWall ? [x + dx * n, y + dy * n] : [wx - dx, wy - dy];
+    if (n >= far || !wall(wx, wy) || !floor(fx, fy)) continue;
+    let a = 0, b = 0;
+    while (wall(wx + (dx ? 0 : a - 1), wy + (dx ? a - 1 : 0)) && floor(fx + (dx ? 0 : a - 1), fy + (dx ? a - 1 : 0))) a--;
+    while (wall(wx + (dx ? 0 : b + 1), wy + (dx ? b + 1 : 0)) && floor(fx + (dx ? 0 : b + 1), fy + (dx ? b + 1 : 0))) b++;
+    const face = (dx ? Math.max(wx, fx) : Math.max(wy, fy)) * cs, l = dx ? { a: [face, (wy + a) * cs], b: [face, (wy + b + 1) * cs] } : { a: [(wx + a) * cs, face], b: [(wx + b + 1) * cs, face] };
+    out.push({ l, thick: 0, sgn: Math.sign(alongLine(l, [(fx + 0.5) * cs, (fy + 0.5) * cs]).side), away: n });
+  }
+  return out;
+}
+// `asked`: it has been turned by hand since it was picked up, so it keeps that way round
+function placeByLine(it, mid, deg, asked = false) {
   const t = typeOf(it), cs = state.grid.cellSize, near = GUIDE_CATCH / ui.px * cs;
   if (t.rotate === false || t.placement === 'wall') return null;
-  const b = squareBox({ ...it, r: 0, m: undefined, placed: true }), w = (b[2] - b[0]) * cs, d = (b[3] - b[1]) * cs, wall = getRots(t)[0].wall || [];
+  const b = squareBox({ ...it, x: 0, y: 0, r: 0, m: undefined, placed: true }), w = (b[2] - b[0]) * cs, d = (b[3] - b[1]) * cs, wall = getRots(t)[0].wall || [];
+  // the middle of some of its squares, from its own middle, unturned; and which way that is: 0 right, 90 below, 180 left, 270 above
+  const towards = c => { const m = [0, 1].map(k => c.reduce((v, q) => v + q[k] + 0.5, 0) / c.length * cs - (b[k] + b[k + 2]) / 2 * cs); return Math.abs(m[0]) / w > Math.abs(m[1]) / d ? (m[0] > 0 ? 0 : 180) : m[1] > 0 ? 90 : 270; };
+  const works = getRots(t)[0].access || [];
   let best = null;
-  const lines = [...(ui.showGuides ? guides().map(l => ({ l, thick: 0 })) : []), ...wallLines().filter(l => Math.abs(((lineAngle(l) % 90) + 135) % 90 - 45) > 0.05).map(l => ({ l, thick: l.t }))];
-  for (const { l, thick } of lines) {
-    const { s, side, n } = alongLine(l, mid), way = lineAngle(l), sgn = side < 0 ? -1 : 1;
+  const backed = wall.length > 0 && !asked, crooked = l => Math.abs(((lineAngle(l) % 90) + 135) % 90 - 45) > 0.05;
+  const lines = [...(ui.showGuides ? guides().map(l => ({ l, thick: 0 })) : []), ...wallLines().filter(l => backed || crooked(l)).map(l => ({ l, thick: l.t })),
+    ...(ns.on && backed ? facesNear(mid, Math.min(w, d) / 2 + 0.6) : [])];
+  for (const { l, thick, sgn: room } of lines) {
+    const { s, side, n } = alongLine(l, mid), way = lineAngle(l), sgn = room || (thick && roomSide(l, s)) || (side < 0 ? -1 : 1), square = Math.abs((((deg - way) % 90) + 135) % 90 - 45) < 0.1;
     let turn = Math.round((deg - way) / 90) * 90 + way;
-    if (thick && wall.length) {   // which side of it the wall goes, unturned: 0 right, 90 below, 180 left, 270 above
-      const mx = wall.reduce((v, c) => v + c[0] + 0.5, 0) / wall.length * cs - (b[0] + b[2]) / 2 * cs, my = wall.reduce((v, c) => v + c[1] + 0.5, 0) / wall.length * cs - (b[1] + b[3]) / 2 * cs;
-      const back = Math.abs(mx) / w > Math.abs(my) / d ? (mx > 0 ? 0 : 180) : my > 0 ? 90 : 270;
-      turn = way - sgn * 90 - back;
-    }
-    const across = Math.round((turn - way) / 90) % 2 !== 0, deep = (across ? w : d) / 2, half = (across ? d : w) / 2, off = deep + thick / 2, away = Math.abs(Math.abs(side) - off);
-    if (s < -half || s > n + half || away > Math.max(near, 0.25) || (best && best.away <= away)) continue;
+    // along a wall by its long side, unless it already stands square to that wall or was turned by hand
+    if (thick && !asked && !square) { const base = way + (w >= d ? 0 : 90); turn = base + Math.round((deg - base) / 180) * 180;
+      // and worked at from the room, not from inside the wall
+      if (works.length) { const out = way - sgn * 90 - (towards(works) + 180); if (Math.abs(Math.round((out - turn) / 90)) % 2 === 0) turn = out; } }
+    if ((thick || room) && backed) turn = way - sgn * 90 - towards(wall);
+    const across = Math.round((turn - way) / 90) % 2 !== 0, deep = (across ? w : d) / 2, half = (across ? d : w) / 2, off = deep + thick / 2, away = Math.abs(side * sgn - off);
+    if (s < -half || s > n + half || away > (backed && (thick || room) ? Math.max(near, off + 0.3) : Math.max(near, 0.25)) || (best && best.away <= away)) continue;
     // along it: to its ends when near them, or by 5 cm
-    let at = Math.round(s / 0.05) * 0.05;
+    let at = room ? half + Math.round((s - half) / cs) * cs : Math.round(s / 0.05) * 0.05;
     for (const e of [half, n - half]) if (Math.abs(s - e) <= near) at = e;
     const p = pointAlong(l, at), r = way * Math.PI / 180;
     best = { away, at: [p[0] - Math.sin(r) * sgn * off, p[1] + Math.cos(r) * sgn * off], turn };
@@ -171,4 +195,3 @@ function drawGuides(G, px, picked, list = guides()) {
   G.restore();
 }
 $('#selTools').addEventListener('click', e => { const a = e.target.closest('[data-g]')?.dataset.g; if (a && (guidePicked() || a === 'deselect')) GUIDE_ACTS[a](); });
-$('#roomGuide').addEventListener('click', () => { if (ns.on) startGuide(); });

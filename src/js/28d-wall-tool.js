@@ -73,6 +73,31 @@ function drawnTo(b) {
 
 /* ---------- changing one ---------- */
 /* What a drag of wall l takes with it, as it was: `part` is 'a', 'b' or 'all'. Ends of other walls that meet it, and its doors */
+// things on the floor that stand against wall l: a side along its face, no more than 10 cm off
+function standingBy(l) {
+  const cs = state.grid.cellSize;
+  return state.instances.filter(i => i.placed && !i.pinned && typeOf(i).placement !== 'wall' && Math.abs((((angleOf(i) - lineAngle(l)) % 90) + 135) % 90 - 45) < 1).flatMap(it => {
+    const { s, side, n } = alongLine(l, middleOf(it)), gap = Math.min(...outlineNow(it).map(p => Math.abs(alongLine(l, p.map(v => v * cs)).side))) - l.t / 2;
+    return s > 0 && s < n && gap > -0.02 && gap <= 0.1 ? [{ it, o: l, s, side, back: n - s, turn: angleOf(it) - lineAngle(l) }] : [];
+  });
+}
+// where such a thing would be now that its wall has moved
+function stillBy(q) {
+  const { o } = q, n = lineLong(o) || 1, p = pointAlong(o, between(q.fromB ? n - q.back : q.s, 0, n));
+  return placeAtAngle(q.it, p[0] - (o.b[1] - o.a[1]) / n * q.side, p[1] + (o.b[0] - o.a[0]) / n * q.side, lineAngle(o) + q.turn);
+}
+// offered, not done: they may be meant to stay
+function bringAlong(h) {
+  const list = h.by.filter(q => { const p = stillBy(q), [x, y] = middleOf(q.it), [X, Y] = middleOf({ ...q.it, m: undefined, ...p, placed: true }); return Math.hypot(X - x, Y - y) > 0.02; });
+  if (!list.length) return;
+  const one = list.length === 1, was = state;
+  toastAct(one ? `${nameOf(list[0].it)} stood against this wall and has stayed where it was.` : `${list.length} things stood against this wall and have stayed where they were.`, one ? 'Bring it along' : 'Bring them along', () => {
+    if (state !== was) return;
+    pushUndo();
+    list.forEach(q => { if (state.instances.includes(q.it) && q.it.placed) putPlace(q.it, stillBy(q)); });
+    refreshAll();
+  });
+}
 function wallGrip(l, part) {
   const ends = [];
   for (const o of wallLines()) if (o !== l) for (const k of ['a', 'b']) {
@@ -81,7 +106,7 @@ function wallGrip(l, part) {
   }
   // the doors of every wall that changes
   const all = [...new Set([l, ...ends.map(e => e.o)])];
-  return { l, part, a: l.a.slice(), b: l.b.slice(), t: l.t, ends, doors: all.map(o => ({ o, list: doorsIn(o), fromB: o === l ? part === 'a' : ends.some(e => e.o === o && e.k === 'a') })) };
+  return { l, part, a: l.a.slice(), b: l.b.slice(), t: l.t, ends, room: [0.25, 0.5, 0.75].map(k => roomSide(l, lineLong(l) * k)), by: all.flatMap(o => standingBy(o).map(q => ({ ...q, fromB: o === l ? part === 'a' : ends.some(e => e.o === o && e.k === 'a') }))), doors: all.map(o => ({ o, list: doorsIn(o), fromB: o === l ? part === 'a' : ends.some(e => e.o === o && e.k === 'a') })) };
 }
 function wallGripTo(h, a, b) {
   const { l } = h, by = [a[0] - h.a[0], a[1] - h.a[1]];
@@ -93,8 +118,33 @@ function wallGripTo(h, a, b) {
   h.doors.forEach(d => { if (lineLong(d.o) >= LINE_LEAST) doorsWith(d.o, d.list, d.fromB); });
   layWalls(); markBase();
 }
+// a whole wall joined to another at each end, moved `by`: its new ends, on the lines of those walls. Null when it is not
+function wallSlid(h, by) {
+  const n = Math.hypot(h.b[0] - h.a[0], h.b[1] - h.a[1]) || 1, u = [(h.b[0] - h.a[0]) / n, (h.b[1] - h.a[1]) / n], flat = Math.abs(u[0]) < 1e-6 || Math.abs(u[1]) < 1e-6, step = flat ? state.grid.cellSize : 0.1;
+  const off = Math.round((by[1] * u[0] - by[0] * u[1]) / step) * step, from = [h.a[0] - u[1] * off, h.a[1] + u[0] * off];
+  const ends = [h.a, h.b].map(p => {
+    const e = h.ends.find(q => q.s === undefined && sameEnd(q.was, p));
+    if (!e) return null;
+    const far = e.k === 'a' ? e.o.b : e.o.a, v = [far[0] - p[0], far[1] - p[1]], cross = u[0] * v[1] - u[1] * v[0];
+    if (Math.abs(cross) < 0.1 * Math.hypot(...v)) return null;
+    const k = ((from[0] - p[0]) * u[1] - (from[1] - p[1]) * u[0]) / (v[0] * u[1] - v[1] * u[0]);
+    return k > 0.98 ? null : [p[0] + v[0] * k, p[1] + v[1] * k].map(q => Math.round(q * 1e6) / 1e6);
+  });
+  return ends.every(Boolean) ? ends : null;
+}
 // let go: the floor follows a wall that went outward
-function wallGripDone(h) { floorBehind([[h.a, h.b, h.l.a, h.l.b], ...h.ends.map(({ o, k, was }) => { const far = k === 'a' ? o.b : o.a; return [was, far, o[k], far]; })]); }
+function wallGripDone(h) {
+  // only when the same side of all of it was floor, and it was pulled in towards that side
+  const { a, b, l } = h, n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, to = h.room[0], nx = -(b[1] - a[1]) / n, ny = (b[0] - a[0]) / n, went = [[a, l.a], [b, l.b]].map(([p, q]) => ((q[0] - p[0]) * nx + (q[1] - p[1]) * ny) * to), far = -to * (h.t / 2 + 0.01);
+  const pulledIn = to && h.room.every(v => v === to) && Math.min(...went) > -1e-6 && Math.max(...went) > 1e-6;
+  const out = [nx * far, ny * far, to, h.t / 2], strips = h.ends.filter(e => e.s === undefined).map(({ o, k, was }) => {
+    const v = [was[0] - o[k][0], was[1] - o[k][1]], m = Math.hypot(...v), x = m ? [-v[1] / m * (o.t / 2 + 0.01), v[0] / m * (o.t / 2 + 0.01)] : [0, 0], e = m ? [v[0] / m * h.t, v[1] / m * h.t] : [0, 0];
+    return [[o[k][0] + x[0], o[k][1] + x[1]], [was[0] + e[0] + x[0], was[1] + e[1] + x[1]], [was[0] + e[0] - x[0], was[1] + e[1] - x[1]], [o[k][0] - x[0], o[k][1] - x[1]]];
+  });
+  if (pulledIn) floorBehind([[a, b, l.a, l.b, out], ...strips.map(s => [a, b, l.a, l.b, out, s])]);
+  else floorBehind([[h.a, h.b, h.l.a, h.l.b], ...h.ends.map(({ o, k, was }) => { const far = k === 'a' ? o.b : o.a; return [was, far, o[k], far]; })]);
+  bringAlong(h);
+}
 const wallGripBack = h => { h.l.t = h.t; wallGripTo(h, h.a, h.b); };
 // a change typed in: one undo step, or nothing at all when it would not fit on the drawing
 function changeWall(l, part, a, b) {
@@ -234,9 +284,10 @@ function wireWalls() {
     if (!d.moved) { d.moved = true; d.entry = undoEntry(); }
     const p = metresAt(e), h = d.h, not = [h.l, ...h.ends.map(x => x.o)];
     if (h.part === 'all') {
-      // by whole squares. One that is square to the page and joined to others only goes in or out, so that the corners stay square
+      // One joined to others at its ends goes in or out only: those walls get longer or shorter and keep their own way
       const by = [p[0] - d.at[0], p[1] - d.at[1]], g = state.grid, cs = g.cellSize, move = freely(e.altKey) ? by : by.map(v => Math.round(v / cs) * cs);
-      if (!freely(e.altKey) && h.ends.length) [0, 1].forEach(k => { if (Math.abs(h.a[1 - k] - h.b[1 - k]) < LINE_SAME) move[k] = 0; });
+      const slid = !freely(e.altKey) && wallSlid(h, by);
+      if (slid) { if (slid.every(q => q.every((v, k) => v >= 0 && v <= [g.cols, g.rows][k] * cs))) wallGripTo(h, ...slid); updateSelTools(); return render(); }
       [g.cols * cs, g.rows * cs].forEach((far, k) => { move[k] = between(move[k], -Math.min(h.a[k], h.b[k]), far - Math.max(h.a[k], h.b[k])); });
       wallGripTo(h, [h.a[0] + move[0], h.a[1] + move[1]], [h.b[0] + move[0], h.b[1] + move[1]]);
     } else {
@@ -262,7 +313,12 @@ function wireWalls() {
   }, true);
   cv.addEventListener('click', e => {
     const p = wt.pick; wt.pick = null;
-    if (!p || !free() || Math.hypot(e.clientX - p.from[0], e.clientY - p.from[1]) >= 4) return;
+    if (!p || !free()) return;
+    if (Math.hypot(e.clientX - p.from[0], e.clientY - p.from[1]) >= 4) {   // pulled at a wall that was not chosen
+      const g = state.grid, x = Math.floor(p.at[0] / g.cellSize), y = Math.floor(p.at[1] / g.cellSize);
+      if (!selection.size && x >= 0 && y >= 0 && x < g.cols && y < g.rows && g.cells[y * g.cols + x] === 2) toast('To move a wall, click it first, then drag it');
+      return;
+    }
     const line = guideAtPoint(p.at);
     if (line) { deselect(); ui.wall = null; ui.guide = line.id; updateSelTools(); return render(); }
     const l = wallUnder(p.at);

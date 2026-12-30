@@ -93,7 +93,7 @@ let evalTimer = null;
 function scheduleEval() { clearTimeout(evalTimer); evalTimer = setTimeout(evalNow, 40); }
 // Evaluate a position map (null = live layout) and work out drawable walking paths
 function evalForBase(map) {
-  const P = standingP(map), ev = figures(P);
+  const P = standingP(map, true), ev = figures(P);
   trueApart(ev, map);
   ev.P = P;
   const visible = state.jobs.filter(j => j.visible !== false);
@@ -117,7 +117,8 @@ function evalForBase(map) {
 function evalFor(map) {
   const ev = evalForBase(map);
   ev.issues = checkLayout(map);
-  if (errorsOf(ev.issues).length) {
+  const wrong = errorsOf(ev.issues);
+  if (wrong.length && !onlyOffWall(wrong)) {
     ev.paths = [];
     ev.isDraft = true;
   }
@@ -134,7 +135,7 @@ function evalNow() {
   renderGoal();   // what Auto picks follows the jobs
   const seen = looking();
   ui.lastEval = inLayout(seen, () => evalFor(ui.preview ? ui.preview.map : null));
-  const cur = ui.preview ? figures(standingP()) : ui.lastEval;
+  const cur = ui.preview ? figures(standingP(undefined, true)) : ui.lastEval;
   ui.current = cur;
   ui.currentTotal = measurable(cur) ? cur.total : null;
   ui.snapStats = {};
@@ -146,7 +147,7 @@ function evalNow() {
     const map = snapMap(sn), key = mk + '|' + mapKey(map);
     let st = snapCache.get(key);
     if (!st) {
-      const ev = figures(standingP(map));
+      const ev = figures(standingP(map, true));
       st = { total: measurable(ev) ? ev.total : null, off: ev.offTotal, dang: ev.dangTotal, hasWalk: ev.hasWalk, clear: ev.space.largest.area,
         invalid: ev.invalid.length, placed: Object.keys(map).length - ev.invalid.length };
       snapCache.set(key, st);

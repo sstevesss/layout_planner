@@ -244,7 +244,7 @@ function allTrafficIssues(ev = ui.lastEval, map = null) {
     const blocked = solidAreas(t).filter(a => shut(a).length);
     // it goes in by a door and is only too wide for it: say that, with both sizes
     const tight = a => { const all = on(r, a), left = shut(a); return site.at || left.length === all.length ? null
-      : siteDoors(a).filter(d => all.some(([x, y]) => inSiteDoor([d], x, y))).find(d => r.width > d.wide * cellSize + 0.01); };
+      : siteDoors(a).filter(d => all.some(([x, y]) => inSiteDoor([d], x, y))).find(d => r.width > d.wide * cellSize + 0.01 && nearestRoute(d.mid[0], d.mid[1], [r]).d <= d.wide / 2 && [r.pts[0], r.pts.at(-1)].some(([x, y]) => inArea(a, x, y) || Math.hypot(x - d.mid[0], y - d.mid[1]) <= d.wide / 2 + 1)); };
     const doors = blocked.map(tight);
     if (blocked.length && doors.every(Boolean)) add(0, 'solid:' + r.id, `${q} is ${fmtM(r.width)} m wide and does not fit through ${someOf(doors.map(d => `${d.name} (${fmtM(d.wide * cellSize)} m)`))}. Make the route narrower or the door wider.`, blocked.flatMap(shut));
     else if (blocked.length) add(0, 'solid:' + r.id, `${q} runs into ${someOf(blocked.map(called))}. Nothing can drive through there.`, blocked.flatMap(shut));
@@ -1220,12 +1220,12 @@ function trafficBar(el) {
   } else if (o) {
     el.innerHTML = `<span class="name">${esc(thingName(u.sel.kind, o))}</span>` +
       (u.sel.pt !== undefined && o.pts && o.pts.length > 2 ? button('removePoint', 'minus', 'Remove point', 'Or right-click the point') : '') +
-      (ns.on && u.sel.kind === 'area' && o.kind === 'building' && !site.at ? button('moveBuilding', 'move', 'Move building') : '') +
+      (ns.on && u.sel.kind === 'area' && o.kind === 'building' && !site.at ? button('moveBuilding', 'move', 'Move building') + button('nameBuilding', 'edit', 'Name') : '') +
       button('delete', 'trash', 'Delete') + button('deselect', 'x', 'Deselect');
   } else el.innerHTML = `<span class="hint">${u.tool === 'walkway' && u.rub ? 'Drag over a walkway to rub it out.' : TRAFFIC_TOOLS[u.tool]}</span>`;
   if (held) el.querySelector(`[data-t="${held}"]`)?.focus();
 }
-const TRAFFIC_ACTS = { finish: finishDraft, back: undoDraftPoint, cancel: cancelDraft, removePoint, addPoint, delete: deleteSelected, moveBuilding: () => pickUpBuilding(selThing()), deselect: () => selectThing(null) };
+const TRAFFIC_ACTS = { finish: finishDraft, back: undoDraftPoint, cancel: cancelDraft, removePoint, addPoint, delete: deleteSelected, moveBuilding: () => pickUpBuilding(selThing()), nameBuilding: () => nameBuilding(selThing()), deselect: () => selectThing(null) };
 
 /* ---------- the panel ---------- */
 function renderTraffic() {

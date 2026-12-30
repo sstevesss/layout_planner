@@ -157,6 +157,7 @@ function commitDraftDrag(d) {
     const o = instById(id);
     if (o && o.placed) putAt(o, o.x + dx, o.y + dy, id === d.id ? d.r : o.r);
   }
+  if (selection.has(d.id)) baysGo(dx, dy);
   ui.lastMoved = Date.now();
   refreshAll();
 }
@@ -548,6 +549,7 @@ function nudge(dx, dy) {
   }
   nudgeUndo(on);
   on.forEach(i => putAt(i, i.x + dx, i.y + dy, i.r));
+  baysGo(dx, dy);
   ui.lastMoved = Date.now();
   refreshAll();
   return true;

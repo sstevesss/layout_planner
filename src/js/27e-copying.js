@@ -191,6 +191,11 @@ function bandMove(e) {
 function bandEnd(cancel) {
   const n = ui.band;
   ui.band = null;
+  if (!cancel && n.on) {
+    const x0 = Math.min(n.a.x, n.b.x) - 0.5, x1 = Math.max(n.a.x, n.b.x) + 0.5, y0 = Math.min(n.a.y, n.b.y) - 0.5, y1 = Math.max(n.a.y, n.b.y) + 0.5;
+    ui.bandBays = { key: [...selection].sort().join(), ids: state.zones.filter(z => { const b = bayBoxOf({ kind: 'zone', id: z.id }); return b && b.x >= x0 && b.x + b.w <= x1 && b.y >= y0 && b.y + b.h <= y1; }).map(z => z.id) };
+    updateSelTools();
+  }
   if (cancel) { selection = new Set(n.had); ui.selected = n.had[n.had.length - 1] || null; updateSelTools(); }
   render();
 }

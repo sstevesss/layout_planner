@@ -138,7 +138,7 @@ def new_screen_tools(t):
     p = new(t)
     on = "[...document.querySelectorAll('#strip .on')].map(b=>b.textContent.trim())"
     t.same(p.evaluate("[...document.querySelectorAll('#strip .tool')].filter(b=>b.getClientRects().length).map(b=>b.textContent.trim())"),
-           ["Things", "Choose", "Move about", "Room or bay", "Door", "Route or arrow", "Paint floor", "Measure", "Safety"], "the tools, in words")
+           ["Things", "Choose", "Move about", "Room or bay", "Door", "Route or arrow", "Paint floor", "Measure", "Guide line", "Safety"], "the tools, in words")
     t.same(p.evaluate(on), ["Choose"], "Choose to begin with")
     wide = p.evaluate("$('#canvasWrap').clientWidth")
     tool(p, "things")
@@ -168,7 +168,7 @@ def new_screen_tools(t):
     t.same(p.evaluate("ui.mode"), "arrange", "Choose ends it")
 
     p.click(TOOL % "room")
-    t.same(p.evaluate("[...document.querySelectorAll('#roomMenu .dd button')].filter(b=>b.getClientRects().length).length"), 6, "Room or bay asks which")
+    t.same(p.evaluate("[...document.querySelectorAll('#roomMenu .dd button')].filter(b=>b.getClientRects().length).length"), 5, "Room or bay asks which")
     p.click("#roomWalls")
     a, b = p.evaluate(AT, [1, 1]), p.evaluate(AT, [4, 3])
     before = p.evaluate("state.grid.cells.filter(v=>v===2).length")
@@ -326,7 +326,7 @@ def new_screen_keyboard(t):
     p.keyboard.press("Enter")
     t.same(p.evaluate("document.activeElement.id"), "shelfFind", "the list opens ready to type in")
     p.keyboard.press("Escape")
-    t.same([p.is_visible("#shelf"), p.evaluate("document.activeElement.dataset.tool3")], [False, "things"], "and shuts the same way")
+    t.same([p.is_visible("#shelf"), p.evaluate("document.activeElement.dataset.tool3")], [True, "things"], "Esc leaves the list open and goes back to its button")
     p.focus(TOOL % "room")
     p.keyboard.press("Enter")
     p.focus("#roomBay")

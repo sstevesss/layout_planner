@@ -582,6 +582,33 @@ Going into a building or a bay changes what is on the screen, **never what is tr
       - A thing dragged near one lines its side up with it and slides along it. Alt lets go, as everywhere. The same snapping turns a bench to match a crooked wall (e7c), so build the two together
       - Reuses the wall tool's drawing, ends and typing (`28d-wall-tool.js`). To settle when building: a line started from a thing stays where it is if that thing moves, unless testers expect otherwise
   - [ ] When the computer is very busy, a search sometimes ends with the goods areas still 10 m or more from the door (about 1 in 5, before e6 too; check `tryouts_goods_near_a_door`). Give that pull a turn at the end of the search, however little time it had
+  - [x] e7e. Testers, round 6 (31 December): supervisor, operations manager, lean specialist, neighbour. All finished what they set out to do and would use it again. The supervisor's list leads
+    - Fixed (checks in tests/round6.py):
+      - [x] Supervisor: a wall that moves leaves what stood against it. Offer to bring those things along
+      - [x] Supervisor: guide lines are hard to find under Room or bay. A button of their own on the left
+      - [x] Supervisor: a whole wall should drag, crooked or not
+      - [x] Supervisor, neighbour: a bench goes along a wall, not end-on. Shelves put their back to a straight wall as they do to a crooked one
+      - [x] Supervisor: a door in a crooked wall is used from inside. Floor left outside a wall that was pulled in is not floor
+      - [x] Supervisor: Escape does not shut the Things list
+      - [x] Neighbour, lean: a click anywhere in a bay chooses it, not only on its name. A long name stays in its bay
+      - [x] Lean: boxing whole bays and dragging takes the bays along
+      - [x] Lean: the walking distance still shows when the only thing wrong is something not against its wall
+      - [x] Operations: a site can be saved as a layout when everything is inside its buildings
+      - [x] Operations: a building put down on a route is said as that, not as a door too narrow
+      - [x] Operations: a building can be named from Traffic; what it would stand on is not cut short
+      - [x] Neighbour: "353.99 degrees" beside a bench; Deselect hidden behind Snap; the wall stays outlined when something else is chosen
+    - Later:
+      - [ ] Operations: options A and B of a whole site beside each other, with what each upsets; what is inside the buildings kept with a saved site
+      - [ ] Operations: the distance between buildings, and how it changes while one is moved. "Move 15 m towards"
+      - [ ] Operations: a zone or sign that belongs to a building's door is pointed out when the building goes
+      - [ ] Operations: a one-page sheet for a director; Share starts with fewer pages than 13
+      - [ ] Operations: Layout says everything fits while Traffic has 2 to look at. The lone Take away button beside a building
+      - [ ] Lean: change the kit of one bay and give it to the others the same. "Was 320 m, now 92 m" while dragging
+      - [ ] Lean: parking with painted lines, at an angle
+      - [ ] Lean: with Jobs open, two things in a bay both say "1"
+      - [ ] Supervisor: type "2 m in" for a whole wall. A new thing is not put where nobody can reach it
+      - [ ] Neighbour: words under Undo and Redo. A mower, bicycles
+      - [ ] With Snap off, bays boxed with their things move by whole squares while the things move exactly. Goes away when bays are outlines (e8)
   - [ ] e8. Buildings, rooms and bays of any shape and angle. Storeys follow the building's outline
     - **Three kinds of thing drawn, for everything (owner, 30 December):** a line with a thickness (walls, barriers, routes, walkways), an outline round an area (buildings, bays, zones, keep-clear floor), and a thing put down. Painted squares become outlines when a project is opened, after a copy is kept
     - From the builder games: a building carries its own grid, turned with it, so what is put inside snaps square to its walls whatever angle it is at. A room is dragged as a box, and more boxes are added to or cut from it to make an L or a T. An outline's points can be moved, added and taken out. A finished building or bay can be kept and put down again

@@ -303,7 +303,7 @@ async function renameLayout(id) {
 }
 function saveSnapshotBase(name, silent) {
   const pos = currentMap();
-  if (!Object.keys(pos).length) { if (!silent) toast('Place some objects first'); return null; }
+  if (!Object.keys(pos).length && !hasTraffic()) { if (!silent) toast('Place some objects first'); return null; }
   const sn = { id: uid(), name: name || 'Layout ' + (state.snapshots.length + 1), created: new Date().toISOString(), pos, kept: packNow() };
   state.snapshots.push(sn);
   return sn;
@@ -315,7 +315,7 @@ function saveSnapshot(name, silent) {
     if (silent) autosave();
     else {
       refreshAll();
-      toastAct(`Saved as “${r.name}”, under Saved layouts. It keeps the floor, objects and jobs as they are now.`, 'Rename', () => renameLayout(r.id));
+      toastAct(`Saved as “${r.name}”, under Saved layouts. It keeps the floor, objects and jobs as they are now${!site.at && (state.places || []).length ? ', and where the buildings are, but not what is inside them' : ''}.`, 'Rename', () => renameLayout(r.id));
     }
   }
   return r;

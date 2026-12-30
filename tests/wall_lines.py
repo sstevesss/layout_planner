@@ -135,7 +135,10 @@ def walls_drawn_moved_and_typed(t):
     p.evaluate("()=>{takeFromShelf('pedestrian');freePlacing(ui.placing,{x:16,y:8.2},false);dropPlacing();stopPlacing();deselect();}")
     p.mouse.click(*at(4.5, 2.56))
     drag(p, at(4.5, 2.56), at(4.5, 3.56))
-    t.same(p.evaluate(ends)[:3], [[[3, 3], [11, 6]], [[11, 6], [9, 9]], [[3, 3], [2, 7]]], "chosen, it moves and the joined ends go with it")
+    now, turn = p.evaluate(ends)[:3], lambda l: math.degrees(math.atan2(l[1][1] - l[0][1], l[1][0] - l[0][0]))
+    was = [[[3, 2], [11, 5]], [[11, 5], [9, 9]], [[3, 2], [2, 7]]]
+    t.ok(now[0][0] == now[2][0] and now[0][1] == now[1][0] and 0.8 < now[0][0][1] - 2 < 1, f"chosen, it moves and the joined ends go with it: {now}")
+    t.ok(all(abs(turn(a) - turn(b)) < 0.01 for a, b in zip(now, was)), "and all three keep the way they went")
     t.same(p.evaluate("[state.instances.every(i=>!!lineOf(i)),checkLayout().length]"), [True, 0], "and so does its door")
     p.keyboard.press("Control+z")
     settle(p)

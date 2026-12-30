@@ -98,6 +98,12 @@ function lineOf(it, p = it) {
 // What goes with a wall when it moves: each door in it, how far it is from the end that stays, and the way it faces
 const doorsIn = l => state.instances.filter(i => i.placed && lineOf(i)?.l === l).map(i => { const { s } = lineOf(i); return { it: i, s, back: lineLong(l) - s, turn: angleOf(i) - lineAngle(l) }; });
 const doorsWith = (l, doors, fromB = false) => doors.forEach(d => { const [x, y] = pointAlong(l, fromB ? lineLong(l) - d.back : d.s); putAtAngle(d.it, x, y, lineAngle(l) + d.turn, true); });
+// which side of a wall is floor when only one is: 1 or -1 as in alongLine, else 0
+function roomSide(l, s) {
+  const { cols, rows, cellSize: cs } = state.grid, p = pointAlong(l, between(s, 0, lineLong(l))), n = lineLong(l) || 1, nx = -(l.b[1] - l.a[1]) / n, ny = (l.b[0] - l.a[0]) / n;
+  const floor = k => { const far = (l.t / 2 + Math.max(cs, 0.3)) * k, x = Math.floor((p[0] + nx * far) / cs), y = Math.floor((p[1] + ny * far) / cs); return x >= 0 && y >= 0 && x < cols && y < rows && floorUnder(y * cols + x) !== 0; };
+  return floor(1) - floor(-1);
+}
 // Where a door or window held at f (squares) would go in the nearest wall line, as a place, or null when none is near
 function placeInLine(it, f, alt) {
   const cs = state.grid.cellSize, near = Math.max(0.6, 24 / ui.px * cs), at = [f.x * cs, f.y * cs];
@@ -112,8 +118,9 @@ function placeInLine(it, f, alt) {
   if (!alt && state.settings.snap !== false) { const step = Math.min(cs, 0.25); s = Math.round((s - half) / step) * step + half; }
   s = n < 2 * half ? n / 2 : between(s, half, n - half);
   const [x, y] = pointAlong(l, s);
-  // the side it is used from is the side the pointer is on
-  const back = getRots(typeOf(it))[0].access.some(c => c[1] < 0) ? 1 : 0, deg = lineAngle(l) + (side < 0) * 180 + back * 180;
+  // used from the side that is floor, or from the side the pointer is on when both are
+  const from = roomSide(l, s) || (side < 0 ? -1 : 1);
+  const back = getRots(typeOf(it))[0].access.some(c => c[1] < 0) ? 1 : 0, deg = lineAngle(l) + (from < 0) * 180 + back * 180;
   const c = putAtAngle({ ...it, m: undefined }, x, y, deg, true);
   return { x: c.x, y: c.y, r: c.r, ...(c.m ? { m: c.m } : {}) };
 }
@@ -164,15 +171,17 @@ function paintedToLines() {
 /* A wall pulled outward takes the floor with it: what lay outside between where it was and where it is becomes floor. `moves` are
    [a, b, new a, new b] */
 function floorBehind(moves) {
-  const g = state.grid, cs = g.cellSize;
-  for (const [a, b, c, d] of moves) {
-    const P = [a, b, d, c].map(p => p.map(v => v / cs)), [x0, y0, x1, y1] = polyRound(P);
+  const g = state.grid, cs = g.cellSize, set = (k, v) => { if (g.under && k in g.under) g.under[k] = v; else g.cells[k] = v; };
+  for (const [a0, b0, c, d, out, strip] of moves) {
+    // `out`: how far, and to which side, the ground outside the old wall begins. Pulled in, the floor between goes,
+    // but not a square that shows on the room's side of the new wall (out[2]: which side that is, out[3]: half its thickness). `strip`: another four corners to clear the same way, where a joined wall has become shorter
+    const a = out ? [a0[0] + out[0], a0[1] + out[1]] : a0, b = out ? [b0[0] + out[0], b0[1] + out[1]] : b0, P = (strip || [a, b, d, c]).map(p => p.map(v => v / cs)), [x0, y0, x1, y1] = polyRound(P);
     for (let y = Math.max(0, Math.floor(y0)); y < Math.min(g.rows, y1); y++) for (let x = Math.max(0, Math.floor(x0)); x < Math.min(g.cols, x1); x++) {
       let inside = false;
       P.forEach((p, i) => { const q = P[(i + 1) % 4]; if ((p[1] > y + 0.5) !== (q[1] > y + 0.5) && x + 0.5 < p[0] + (y + 0.5 - p[1]) / (q[1] - p[1]) * (q[0] - p[0])) inside = !inside; });
       const k = y * g.cols + x;
-      if (!inside || floorUnder(k) !== 0) continue;
-      if (g.under && k in g.under) g.under[k] = 1; else g.cells[k] = 1;
+      if (inside && out && [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]].some(([X, Y]) => alongLine({ a: c, b: d }, [X * cs, Y * cs]).side * out[2] > out[3] + 1e-6)) continue;
+      if (inside && (out ? floorUnder(k) !== 0 : floorUnder(k) === 0)) set(k, out ? 0 : 1);
     }
   }
 }

@@ -34,7 +34,7 @@ function freeDrag(d, f, alt) {
   const off = offSquares(it, t), tilt = tiltOf(it);
   d.lined = false;
   if (!exact && dragged(d).length === 1) {   // beside a guide line, or a wall at an angle
-    const [a, b] = middleOf(it), cs = state.grid.cellSize, held = [f.x - d.offX - it.x, f.y - d.offY - it.y], p = placeByLine(it, [a + held[0] * cs, b + held[1] * cs], angleOf(it) + (d.r - it.r) * 90);
+    const [a, b] = middleOf(it), cs = state.grid.cellSize, held = [f.x - d.offX - it.x, f.y - d.offY - it.y], p = placeByLine(it, [a + held[0] * cs, b + held[1] * cs], angleOf(it) + (d.r - it.r) * 90, d.r !== it.r);
     if (p) {
       const [x, y] = middleOf({ ...it, x: p.x, y: p.y, r: p.r, m: p.m, placed: true });
       Object.assign(d, { places: [[it, p]], held, by: [(x - a) / cs, (y - b) / cs], x: p.x, y: p.y, fresh: false, lined: true, key: '' });
@@ -110,6 +110,7 @@ function commitPlaces(d) {
   if (state.settings.strictDrops && !d.ok) { render(); return toast('That doesn’t fit there, and View is set to only allow drops that fit'); }
   pushUndo();
   d.places.forEach(([i, p]) => putPlace(i, p));
+  if (selection.has(d.id)) baysGo(...d.by);
   ui.lastMoved = Date.now();
   refreshAll();
 }
@@ -118,7 +119,7 @@ function freePlacing(p, f, alt) {
   p.f = f; p.lined = false;
   const inLine = typeById(p.typeId).placement === 'wall' && placeInLine(instById(p.id), f, alt);
   if (inLine) { Object.assign(p, { place: inLine, x: inLine.x, y: inLine.y, r: inLine.r, hasPos: true, cell: { x: Math.floor(f.x), y: Math.floor(f.y) }, ok: placesFit([[instById(p.id), inLine]]) }); return true; }
-  const cell = state.grid.cellSize, beside = !freely(alt) && placeByLine({ ...instById(p.id), placed: true }, [f.x * cell, f.y * cell], p.r * 90);
+  const cell = state.grid.cellSize, beside = !freely(alt) && placeByLine({ ...instById(p.id), placed: true }, [f.x * cell, f.y * cell], p.r * 90, p.r !== 0);
   if (beside) { Object.assign(p, { place: beside, x: beside.x, y: beside.y, lined: true, hasPos: true, cell: { x: Math.floor(f.x), y: Math.floor(f.y) }, ok: placesFit([[instById(p.id), beside]]) }); return true; }
   if (!freely(alt) || typeById(p.typeId).placement === 'wall') { if (p.place) { p.place = null; p.hasPos = false; } return false; }
   const it = { ...instById(p.id), placed: true }, cs = state.grid.cellSize, { cols, rows } = state.grid;
@@ -185,6 +186,8 @@ function turnEnd() {
   refreshAll();
 }
 function turnCancel() { ui.turning = null; cv.style.cursor = 'default'; render(); }
+// at a glance: 354 is said as -6, to the nearest half
+const tiltWords = deg => { const d = Math.round((((deg + 180) % 360 + 360) % 360 - 180) * 2) / 2; return `${d < 0 ? '\u2212' : ''}${Math.abs(d)}°`; };
 const angleWords = deg => `${Math.round(deg * 100) / 100}°`;
 
 /* ---------- drawn over the floor ---------- */

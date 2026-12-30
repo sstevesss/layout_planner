@@ -398,7 +398,14 @@ function drawZoneLabels(items) {
     spot = spot || first;
     if (!spot) return;
     g.fillStyle = shade(z.color, -70); g.globalAlpha = 0.9;
-    g.fillText(label, spot[0] * px + 3, spot[1] * px + Math.max(1, (mp - 12) / 2));
+    // one longer than its bay is written smaller, and then cut short, so that it stays inside
+    let run = 0, said = label;
+    while (spot[0] + run < cols && zones[spot[1] * cols + spot[0] + run] === i + 1) run++;
+    const room = run * px - 6, font = g.font, wide = () => g.measureText(said).width;
+    if (wide() > room) g.font = `600 ${Math.max(8, Math.floor(parseFloat(font.split(' ')[1]) * room / wide()))}px Segoe UI, Arial, sans-serif`;
+    while (said.length > 2 && wide() > room) said = said.replace(/.…?$/, '') + '…';
+    g.fillText(said, spot[0] * px + 3, spot[1] * px + Math.max(1, (mp - 12) / 2));
+    g.font = font;
     names.push({ id: z.id, x: spot[0] * px + 3, y: spot[1] * px + Math.max(1, (mp - 12) / 2), w: g.measureText(label).width });
     g.globalAlpha = 1;
   });

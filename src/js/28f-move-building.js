@@ -58,14 +58,15 @@ function movedWords() {
 }
 
 /* ---------- the bar, and what is drawn ---------- */
+async function nameBuilding(a) {
+  const v = await dialog({ title: 'Name of the building', msg: 'What do people call it?', input: true, value: a.name || '', okText: 'Set name' });
+  if (v === null || v === undefined || !areaOnSite(a.id)) return;
+  pushUndo(); areaOnSite(a.id).name = String(v).trim().slice(0, 40); refreshAll();
+}
 const BUILDING_ACTS = {
   open() { const a = buildingPicked(); ui.building = null; openPlace(a.id); },
   move() { pickUpBuilding(buildingPicked()); },
-  async name() {
-    const a = buildingPicked(), v = await dialog({ title: 'Name of the building', msg: 'What do people call it?', input: true, value: a.name || '', okText: 'Set name' });
-    if (v === null || v === undefined || !areaOnSite(a.id)) return;
-    pushUndo(); areaOnSite(a.id).name = String(v).trim().slice(0, 40); refreshAll();
-  },
+  name() { nameBuilding(buildingPicked()); },
   deselect() { ui.building = null; updateSelTools(); render(); },
   put() { putDownBuilding(); },
   cancel() { stopMoving(); },
@@ -75,7 +76,7 @@ function buildingBar(el) {
   if (!a) return false;
   if (going) {
     const over = buildingOver(movedAs());   // said, never stopped
-    el.innerHTML = `<span class="name">${esc(placeName(a))}</span><span class="hint">${movedWords()}${over.length ? `. On ${esc(listed(over))}` : ''}. Click to put it down.</span>` + b('put', 'check', 'Put down', 'Put it down here (Enter)') + b('cancel', 'x', 'Cancel', 'Leave it where it was (Esc)');
+    el.innerHTML = `<span class="name">${esc(placeName(a))}</span><span class="hint">${movedWords()}${over.length ? `. On ${esc(listed(over))}` : ''}</span>` + b('put', 'check', 'Put down', 'Put it down here (Enter)') + b('cancel', 'x', 'Cancel', 'Leave it where it was (Esc)');
   } else el.innerHTML = `<span class="name">${esc(placeName(a))}</span><span class="hint">${fmtM(a.w * cs)} × ${fmtM(a.h * cs)} m</span>` + b('open', 'open', 'Go in', 'See and plan the inside. Or double-click it') + b('move', 'move', 'Move building', 'Pick up the building with everything in it') + b('name', 'edit', 'Name', 'Change its name') + b('deselect', 'x', 'Deselect', 'Select nothing (Esc)');
   return true;
 }

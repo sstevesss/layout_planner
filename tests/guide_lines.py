@@ -56,8 +56,7 @@ def guides_are_counted_from_what_they_start_on(t):
     p, at = room(t)
     p.evaluate("()=>{const b=state.instances[0];putPlace(b,placeAtAngle(b,8,6,20));refreshAll();}")
     c = p.evaluate("()=>{const c=outlineNow(state.instances[0])[1];return c.map(v=>v*state.grid.cellSize)}")
-    p.click('#strip [data-tool3="room"]')
-    p.click("#roomGuide")
+    p.click("#strip [data-tool3=guide]")
     # 30 degrees from the bench, which is at 20: 50 on the page
     way = lambda d, n, o: (o[0] + n * math.cos(math.radians(d)), o[1] + n * math.sin(math.radians(d)))
     e = way(51, 4.03, c)

@@ -197,9 +197,12 @@ function checkLayout(posMap = null, bySquares = false) {
    The search, and the figures it works out, go by whole squares. Two things can share a square and not touch: then nothing is wrong. */
 const notWhole = () => wallLines().length > 0 || state.types.some(t => t.size && t.qty > 0 && getRots(t).some(ro => { const sh = trueShape(t, ro); return !sh.whole || sh.reach; })) || state.instances.some(i => i.m);
 // the layout as the figures are worked out from it. When there is nothing wrong but by whole squares, nothing is left out of them
-function standingP(map) {
+// `loose`: for the figures shown. Something that is only not against its wall still has a place, and people still walk to it
+const onlyOffWall = list => list.length > 0 && list.every(i => i.code === 'wall-side');
+function standingP(map, loose = false) {
   const P = buildP(map);
-  if (notWhole() && !errorsOf(checkLayout(map)).length && errorsOf(checkLayout(map, true)).length) P.asStands = true;
+  if (loose && onlyOffWall(errorsOf(checkLayout(map)))) P.asStands = true;
+  else if (notWhole() && !errorsOf(checkLayout(map)).length && errorsOf(checkLayout(map, true)).length) P.asStands = true;
   return P;
 }
 // May it stand there, for something put there by hand?
