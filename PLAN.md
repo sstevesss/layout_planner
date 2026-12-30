@@ -530,6 +530,19 @@ Going into a building or a bay changes what is on the screen, **never what is tr
 - [x] d1. Handling: dragging never resizes, flush to walls, copies take the nearest free spot in the same room
 - [x] d2. Turn, Copy and Take away beside the thing (`28b-near-bar.js`), the one thing allowed over the floor. The rest of the actions stay in the bottom bar
 - [ ] d3. Rooms as one thing, once walls are lines (e7)
+- [ ] t4. What four new people found on the new screen (try-outs round 4, 30 December 2026). All four finished what they came for and would use it again; all called the amount of safety about right. In order, the supervisor first:
+  - [ ] A route's points go where they are dragged, not only along one line
+  - [ ] "Nothing can drive through there" says why: a route wider than its door, and by how much
+  - [ ] Dragging from the list fails after button text has been highlighted by accident
+  - [ ] The before-and-after sheet says what is still open (a route through racking), and "Everything fits" does not read as all clear when traffic has something
+  - [ ] Simple box is in the new screen's list and in the library when nothing matches; Find is emptied when the floor changes; the library does not show an item the search leaves out
+  - [ ] Walking counts getting from where one leg ends to where the next begins. The figures go up, saved ones too, so the owner decides. Say what the figure assumes beside it
+  - [ ] "Open this place" is named in a message but not seen; adding a building leaves the person in Traffic
+  - [ ] The drawing holds still when a panel opens or the top bar gets a second row
+  - [ ] A bay is dragged out, named and copied without the big floor panel
+  - [ ] Turn does not put a thing through a wall. "Paint the body first" shows for no reason
+  - [ ] "Clear area" is the largest empty rectangle: say so. "3 to look at" brings the list into view
+  - [ ] Things on wheels do not have to be against a wall; the red hatching is explained; a bay opens in the middle of the view
 - [ ] e. True measurements and walls as lines, with old projects brought across. The groundwork is in (24-30 December 2026): marks and lettering follow the zoom, not the size of a square; `02b-walls.js` reads painted walls as lines and paints exactly the same squares back; `02c-true-size.js` has true boxes and gaps. Nothing uses the last two yet. The rest in steps, each fit to release:
   - [x] e0. A guard first: a project says which version it needs, and an older one says "Made with a newer version" and writes nothing
   - [x] e1. Things carry a true position beside their squares, saved but not used. The squares are always saved too
