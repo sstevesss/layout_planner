@@ -376,3 +376,8 @@ body.new-screen{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto
 }
 #printArea{display:none}
 @media print{@page{size:landscape;margin:8mm}body>*:not(#printArea){display:none!important}html,body{height:auto;background:#fff;display:block}#printArea{display:block!important}#printImg{display:block;margin:0 auto;max-width:100%;max-height:190mm}}
+/* ---------- Turn, Copy and Take away beside what is chosen (28b-near-bar.js), new screen only ----------
+   The one thing allowed over the floor. The bar at the bottom leaves out what is here */
+#nearBar{position:fixed;z-index:25;display:flex;gap:2px;padding:4px;border-radius:12px;box-shadow:var(--lift)}#nearBar .b{height:34px;padding:0 9px;white-space:nowrap}
+body:not(.new-screen) #nearBar{display:none}
+.new-screen.ns-near #selTools :is([data-a=rotate],[data-a=duplicate],[data-a=delete],[data-t=delete]){display:none}

@@ -13,9 +13,9 @@ SAVED = "JSON.stringify(Object.keys(localStorage).filter(k=>k.startsWith('5s-lay
 TREE = "[...document.querySelectorAll('body *')].filter(e=>!e.closest('svg,script')).map(e=>e.tagName+'#'+e.id+'<'+e.parentElement.tagName+'#'+e.parentElement.id).join()"
 PLACES = "JSON.stringify(['header','#steps','aside.left','#scoreStrip','#toolbar','#shelf','#canvasWrap','footer','#btnView'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [s,r.x,r.y,r.width,r.height]}))"
 FLOOR = "()=>{const r=$('#canvasWrap').getBoundingClientRect();return r.width*r.height/innerWidth/innerHeight}"
-# parts of the floor under something else, and parts of the frame that lie over each other or off the screen
+# parts of the floor under something else (the small bar beside what is chosen is allowed: near_bar.py), and parts of the frame that lie over each other or off the screen
 OVER = """()=>{const bad=[],box=s=>[s,$(s).getBoundingClientRect()],w=$('#canvasWrap'),r=w.getBoundingClientRect();
-  for(let i=0;i<=8;i++)for(let j=0;j<=8;j++){const e=document.elementFromPoint(r.left+3+(r.width-6)*i/8,r.top+3+(r.height-6)*j/8);if(e!==w&&e!==$('#grid'))bad.push('floor under '+(e&&(e.id||e.className)));}
+  for(let i=0;i<=8;i++)for(let j=0;j<=8;j++){const e=document.elementFromPoint(r.left+3+(r.width-6)*i/8,r.top+3+(r.height-6)*j/8);if(e!==w&&e!==$('#grid')&&!e?.closest('#nearBar'))bad.push('floor under '+(e&&(e.id||e.className)));}
   const parts=['#strip','header','#canvasWrap','footer','#shelf','aside.left','#nsNotes'].map(box).filter(p=>p[1].width&&p[1].height);
   for(const [n,a] of parts){if(a.left<-1||a.top<-1||a.right>innerWidth+1||a.bottom>innerHeight+1)bad.push(n+' off the screen');
     for(const [m,b] of parts)if(n<m&&Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)bad.push(n+' over '+m);}
