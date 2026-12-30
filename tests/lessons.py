@@ -558,6 +558,7 @@ def new_lesson_way_back(t):
     p.wait_for_timeout(300)
     p.click("header .menu > button")
     p.click("#btnScreen")
+    p.wait_for_timeout(300)   # the message fades in
     t.ok(p.evaluate("ns.on&&!!tut") and "Finish or leave the lesson" in p.inner_text("#toast"), "the screen is not changed in the middle of a lesson")
     p.keyboard.press("Escape")
     p.evaluate("tutGo(3)")

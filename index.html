@@ -18679,6 +18679,7 @@ function closeBayCard() {
   if (!bay.id) return;
   keepBayName();
   bay.id = null;
+  if (bay.el.contains(document.activeElement)) document.activeElement.blur();   // or it takes the next key, such as Ctrl+Z
   bay.el.classList.add('hidden');
   cv.style.cursor = 'default';
   render();
