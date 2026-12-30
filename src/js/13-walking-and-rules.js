@@ -68,7 +68,7 @@ function updateRuleStatus() {
   });
 }
 function addRule() {
-  if (!state.types.length) return toast('Add objects first (step 2)');
+  if (!state.types.length) return toast('Add objects first');
   pushUndo();
   const a = state.types[0].id, b = (state.types[1] || state.types[0]).id;
   state.rules.push({ id: uid(), a, b, kind: 'near', dist: 5 });

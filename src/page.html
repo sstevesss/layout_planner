@@ -167,7 +167,7 @@
         <li>Pin fixed things like doors so they stay where they are.</li>
       </ol>
       <div class="btnrow"><button class="btn" id="btnPlaceAll" title="Put every waiting object in a free spot, against the walls first">Place all for me</button><button class="btn primary" id="btnSaveBefore"><svg class="ic"><use href="#i-camera"/></svg>Save as ‘Before’</button></div>
-      <div class="sub">Saving a ‘Before’ lets you print a before-and-after later. Starting from scratch? Use Place all, then skip to Improve.</div>
+      <div class="sub">Saving a ‘Before’ lets you print a before-and-after later. Starting from scratch? Use Place all for me, then Find better layouts.</div>
     </section>
     <!-- ===== Step 2/3: Objects ===== -->
     <section data-steps="2,3">
@@ -325,7 +325,7 @@
       <div class="metric"><span>Largest clear area</span><b id="mClear">–</b></div>
       <button class="metric" id="mPlacedBtn" type="button" disabled><span>Objects placed</span><b id="mPlaced">–</b></button>
       <div class="stripacts">
-      <button class="btn" id="warnBtn" type="button" title="See what was checked, and anything to fix"></button>
+      <button class="btn" id="warnBtn" type="button" title="See what was checked, and anything to look at"></button>
       <button class="btn" id="btnScore" type="button" title="All the figures for this layout" aria-haspopup="true">Figures<svg class="ic"><use href="#i-caret"/></svg></button>
       </div>
       <div id="scorePop" class="hidden"><h3>Figures for this layout</h3><div id="stats"></div><div class="warns" id="warns"></div></div>
@@ -410,7 +410,7 @@
       <button type="button" class="wcard" id="wcMeasure"><svg class="ic"><use href="#i-ruler"/></svg><b>Start from measurements</b><p>Type the length and width of the area, then paint in doors, pillars and walkways.</p></button>
       <button type="button" class="wcard" id="wcPlan"><svg class="ic"><use href="#i-image"/></svg><b>Trace a floor plan</b><p>Load a plan, photo or screenshot, set its scale and trace over it.</p></button>
     </div>
-    <p class="small muted" style="margin:0">The step bar along the top walks you through it: Floor › Objects › Current layout › Jobs › Improve › Share. You’re in <b>Simple</b> mode, which hides the fine-tuning settings. Switch to <b>Advanced</b> in the Menu at any time.</p>
+    <p class="small muted" style="margin:0">The usual order is the floor, then your objects, then dragging them to where they go. Jobs, better layouts and sharing come after that, if you want them. You’re in <b>Simple</b> mode, which hides the fine-tuning settings. Switch to <b>Advanced</b> in the Menu at any time.</p>
    </div>
    <div id="startTraffic" class="hidden">
     <p style="margin:0 0 12px;line-height:1.5">Draw the site, add the routes, loading areas and signs, then fill in the rules that go with them. The planner points out things to look at and prints the plan. It is a planning aid, so check it on site and with the people who work there.</p>
@@ -558,7 +558,7 @@
       <div data-room="ed"></div>
       <div class="label">Named area</div>
       <div class="row"><select id="edZone" aria-label="Named area" style="flex:1;min-width:0"></select><select id="edZoneRule" aria-label="Area rule" class="adv"><option value="prefer">Prefer</option><option value="must">Must stay inside</option></select></div>
-      <p class="small muted" id="edZoneNote">Create named areas in step 1 first.</p>
+      <p class="small muted" id="edZoneNote">There are no named areas yet. They are added with the floor.</p>
     </div>
   </div>
   <div class="mf"><button class="btn" data-close>Cancel</button><button class="btn primary" id="edSave">Save</button></div>
@@ -568,7 +568,7 @@
   <div class="mh">How it works <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb">
     <div class="row helpgo"><span style="flex:1">New here? Choose a space-planning or walking lesson. Each uses a practice project and waits for you to click Next.</span><button class="btn primary" type="button" id="btnTutHelp"><svg class="ic"><use href="#i-learn"/></svg>Choose a lesson</button></div>
-    <p>Work left to right along the step bar. You can jump to any step at any time. <b>Simple</b> mode hides the fine-tuning settings; <b>Advanced</b> shows everything. Settings you’ve used still apply when hidden.</p>
+    <p>The usual order is the one below: the floor first, then your objects, then where they go. You can go back to any part at any time. <b>Simple</b> mode hides the fine-tuning settings; <b>Advanced</b> shows everything. Settings you’ve used still apply when hidden.</p>
     <h3>Words used in the app</h3>
     <ul>
       <li><b>Working space</b>: where someone stands to use an object (e.g. 1 m in front of a bench). It’s kept clear and walking is measured to it.</li>
@@ -577,7 +577,7 @@
       <li><b>Keep clear</b>: floor people can walk on but nothing can be placed (exits, extinguishers, forklift lanes).</li>
       <li><b>Named area</b>: a part of the floor where certain objects belong, like Storage or Wash bay.</li>
     </ul>
-    <h3>1 · Floor</h3>
+    <h3>Floor</h3>
     <ul>
       <li><b>From measurements…</b> makes a walled rectangle. Paint over it to add doorways, pillars, alcoves or extensions. <b>Fill rect</b> and <b>Outline rect</b> are the fastest tools.</li>
       <li><b>Add a door</b> and <b>Add a window</b> put an object into the wall: add it, then click a wall. Don’t paint doors.</li>
@@ -586,46 +586,46 @@
       <li><b>Site plan</b>: load an image (screenshot a PDF first), press <b>Set scale</b>, click two points a known distance apart and type the distance. <b>Move</b> drags it, <b>Fit drawing to plan</b> grows the grid to cover it.</li>
       <li><b>Named areas</b>: add one, press <b>Paint</b> and paint it on. Link objects to it in the object editor.</li>
     </ul>
-    <h3>2 · Objects</h3>
+    <h3>Objects</h3>
     <ul>
       <li><b>From library</b> adds common items (benches, racking, bins, press, charger, door…) with sensible working spaces and exclusion zones. Search it, type the size and quantity, and add several before closing.</li>
       <li><b>Draw your own</b> or <b>Customise…</b> opens the editor: paint the body, working space, wall side and exclusion zone, or use the side buttons.</li>
       <li>To start or finish jobs at a doorway, add a <b>Door</b>, place it in the doorway and pin it.</li>
     </ul>
-    <h3>3 · Current layout</h3>
+    <h3>Where things go</h3>
     <ul>
       <li><b>Place</b> an object, then click the floor. Drag to move. <kbd>R</kbd> rotates, <kbd>P</kbd> pins, <kbd>B</kbd> puts it aside, <kbd>Delete</kbd> removes it. If a spot isn’t allowed, the message says why.</li>
       <li>While you drag one object, the clear gap to the next thing on each side is shown (switch it off under <b>View</b>).</li>
-      <li><b>Measure</b> (beside Move objects): click or drag from one point to another, or choose both ends from the lists. From an object or wall it measures from the edge. <b>Keep apart…</b> makes a rule, and the check list says when it is broken. <kbd>Esc</kbd> clears, then leaves.</li>
+      <li><b>Measure</b>: click or drag from one point to another, or choose both ends from the lists. From an object or wall it measures from the edge. <b>Keep apart…</b> makes a rule, and the check list says when it is broken. <kbd>Esc</kbd> clears, then leaves.</li>
       <li><b>Save as ‘Before’</b> keeps a copy for before-and-after comparisons.</li>
     </ul>
-    <h3>4 · Jobs (optional)</h3>
+    <h3>Jobs (optional)</h3>
     <ul>
       <li>A job is the order objects and places are visited and how often: times a shift, a day or a week. Thicker paths mean more often. Skip jobs if you only want the most open floor.</li>
       <li><b>+ New job</b>, or <b>Click the stops on the floor</b> on a job: click each thing, or the floor of a named area, in order, then <b>Done</b> or <kbd>Esc</kbd>. The list in the job can also choose <b>Any</b> bench, meaning whichever is nearest.</li>
       <li>Where the work itself is, such as a car in a bay, can be a stop too. While choosing stops, click the floor of a named area, or press <b>New work area</b> and drag a box. Walking is measured to the free square nearest the middle of the area.</li>
-      <li>Click a step to move it, change it, add one before or after it, or remove it. You can also drag it, or move it with the left and right arrow keys.</li>
+      <li>Click a stop in a job to move it, change it, add one before or after it, or remove it. You can also drag it, or move it with the left and right arrow keys.</li>
       <li>Pointing at a job shows only its line, with numbered stops. <b>Show only this job</b> keeps it so. <b>Leg by leg</b> lists each part of the walk.</li>
       <li>Advanced adds <b>placement rules</b>: keep one thing within X m of another, or at least X m away.</li>
     </ul>
-    <h3>5 · Improve</h3>
+    <h3>Better layouts</h3>
     <ul>
       <li><b>How much may move?</b> limits the options to a few moves from where things are now. Each says what it moves, and the drawing shows where those things were.</li>
       <li><b>Find better layouts</b> suggests up to three options compared with your current layout. Preview one, then apply it. Your old layout is kept under Saved layouts. Pinned objects stay put.</li>
       <li>Goals: <b>Minimise walking</b>, <b>Maximise open space</b>, <b>Balanced</b>, or <b>Auto</b> (walking if you have jobs, otherwise space). Results are good suggestions, not guaranteed best answers. Run it again for different options.</li>
     </ul>
-    <h3>6 · Share</h3>
+    <h3>Share</h3>
     <ul>
       <li><b>Share</b> makes a one-page sheet with a legend, scale bar, walking figures and the sizes of the room and objects. <b>Show gaps</b> adds the distances between things. Pick a saved layout under <b>Compare with</b> for a before-and-after.</li>
       <li><b>Save a project file</b> (Menu, or <kbd>Ctrl</kbd>+<kbd>S</kbd>) downloads everything. The browser also autosaves, but the file is your real backup.</li>
     </ul>
     <h3>Traffic plan</h3>
     <ul>
-      <li><b>Traffic plan</b> (top bar, or the Menu on a small screen) is for how vehicles and people move. <b>Back to layout</b> leaves it. Objects stay where they are while you are in it.</li>
+      <li><b>Traffic</b>, in the bar at the top, is for how vehicles and people move. <b>Layout</b>, beside it, goes back. Objects stay where they are while you are in it.</li>
       <li><b>Route</b>: click along the way a vehicle goes, then <kbd>Enter</kbd>, double-click or <b>Finish</b>. Points snap to half squares and to straight or 45° lines; hold <kbd>Alt</kbd> to ignore that. Set the vehicle, width and direction in the panel. Widths are examples to check for your own vehicles.</li>
       <li><b>Area</b>: choose the kind (loading, driver safety zone, parking, no go and so on), then drag a box. Drag its corners to change the size.</li>
       <li><b>Walkway</b> paints or rubs out the green walkways people use. <b>Crossing</b> marks where people cross a route. <b>Sign</b> places road signs and points such as the vehicle entry. <b>Barrier</b> draws a barrier.</li>
-      <li>With <b>Select</b>, drag a point to move it, a + to add one, or the whole thing. <kbd>Delete</kbd> removes, <kbd>Esc</kbd> deselects. From the keyboard: arrows move, and while drawing <kbd>Space</kbd> puts a point.</li>
+      <li>With no tool in use, drag a point to move it, a + to add one, or the whole thing. <kbd>Delete</kbd> removes, <kbd>Esc</kbd> deselects. From the keyboard: arrows move, and while drawing <kbd>Space</kbd> puts a point.</li>
       <li><b>Things to look at</b> lists places where the plan may need thought. Click one to see where. It is a planning aid: it cannot tell you a site is all right.</li>
       <li><b>Print or share</b> makes the traffic management plan: the floor, a key, the routes, speed limits, things to look at and your notes.</li>
       <li><b>Find better layouts</b> puts no movable object on a vehicle route, or in areas that must stay clear (no go, assembly, parking, turning, reversing and driver safety).</li>
@@ -641,23 +641,23 @@
     </ul>
     <h3>Rough drafts</h3>
     <ul>
-      <li>You can drop things anywhere, even overlapping. An orange outline means it needs attention, and the check button above the floor says why. Nothing is ever removed for you.</li>
+      <li>You can drop things anywhere, even overlapping. An orange outline means it needs attention, and the check button says why. Nothing is ever removed for you.</li>
       <li>Right-click the floor or an object for what you can do there. <b>Copy</b> puts another beside it; move that one and the next copy keeps the same spacing. <kbd>Ctrl</kbd>+<kbd>C</kbd> and <kbd>Ctrl</kbd>+<kbd>V</kbd> also work, from one floor to another too.</li>
       <li><b>Put aside</b> (<kbd>B</kbd>) takes an object off the floor but keeps it in your project. <b>Delete</b> (<kbd>Delete</kbd>) removes it; <b>Undo</b> brings it back.</li>
       <li>Drag a box round several, or Shift-click each, then <b>Group</b> to keep them together when you drag. Double-click a pile to choose one.</li>
       <li>Turn the mouse wheel over the floor to zoom towards the pointer. Hold the middle button and drag to move around. Shift and the wheel scrolls sideways.</li>
-      <li>To resize, click an object and pull one of its white squares, or click its size in the bar above the floor and type one. Only that object changes.</li>
+      <li>To resize, click an object and pull one of its white squares, or click its size in the bar of buttons for it and type one. Only that object changes.</li>
       <li>Arrow keys nudge by one square, or five with Shift. Presses close together undo in one go. While dragging, the dashed outline shows where it will land. Esc puts it back, and holding Alt ignores snapping.</li>
       <li>Objects stop at the edge of the drawing.</li>
-      <li>Walking and space figures are held back while a draft has things to fix, because they would not be reliable.</li>
+      <li>Walking and space figures are held back while a draft has things that do not fit, because they would not be reliable.</li>
     </ul>
     <h3>Doors and windows</h3>
     <ul>
       <li>They sit in a wall and leave the wall as it was underneath. Finding better layouts never moves them.</li>
       <li>Whether people can walk through is a separate setting. Roller doors start as not walkable.</li>
     </ul>
-    <h3>Score bar</h3>
-    <p>The bar above the floor shows walking per shift, the largest clear area and objects placed. Click the check button for details. Click an issue with <u>Show</u> to select the object involved.</p>
+    <h3>Figures and checks</h3>
+    <p><b>Figures</b> has walking per shift and the largest clear area. The check button says <b>Everything fits</b>, or how many things need attention: click it for the list, then <u>Show</u> to select the object involved.</p>
     <p class="muted small">Shortcuts: <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo · <kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>R</kbd> rotate · <kbd>P</kbd> pin · <kbd>B</kbd> put aside · <kbd>Ctrl</kbd>+<kbd>C</kbd> copy · <kbd>Ctrl</kbd>+<kbd>V</kbd> paste · <kbd>Delete</kbd> remove · <kbd>Esc</kbd> cancel</p>
   </div>
 </div></div>
@@ -720,7 +720,7 @@
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exClear"> Largest clear area</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exSizes" checked> Sizes of objects and room</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exGaps"> Show gaps</label>
-      <p class="small muted" data-sheet="layout">Tip: for a before-and-after, save your layout as a ‘Before’ in step 3, then change it.</p>
+      <p class="small muted" data-sheet="layout">Tip: for a before-and-after, use Save as ‘Before’ first, then change the layout.</p>
     </div>
     <div><div id="exPrevWrap"><canvas id="exPrev"></canvas></div><div class="small muted" id="exInfo" style="margin-top:6px"></div></div>
   </div>

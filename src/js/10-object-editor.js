@@ -28,7 +28,7 @@ function openEditorBase(t, asNew) {
   $('#edZone').value = t && t.zoneId && zoneIndex(t.zoneId) ? t.zoneId : '';
   $('#edZoneRule').value = t && t.zoneStrict ? 'must' : 'prefer';
   $('#edZone').disabled = !state.zones.length;
-  $('#edZoneNote').textContent = state.zones.length ? (document.body.classList.contains('simple') ? 'Better layouts try to keep it in this area.' : '“Prefer” nudges it into the area. “Must” is a hard rule.') : 'Create named areas in step 1 (Floor) first.';
+  $('#edZoneNote').textContent = state.zones.length ? (document.body.classList.contains('simple') ? 'Better layouts try to keep it in this area.' : '“Prefer” nudges it into the area. “Must” is a hard rule.') : 'There are no named areas yet. They are added with the floor.';
   syncZoneRule();
   if (t) {
     const all = t.cells.concat(t.access, t.wall || [], t.danger || []);

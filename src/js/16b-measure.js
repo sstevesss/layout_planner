@@ -180,7 +180,7 @@ async function keepApart() {
   const rule = apartRule(a, b);
   if (rule) Object.assign(rule, { dist, keep: true }); else state.rules.push({ id: uid(), a, b, kind: 'apart', dist, keep: true });
   refreshAll();
-  toast(`Rule kept: at least ${fmtSize(dist)} m apart. The check list says when it is broken. Placement rules are on step 4 (Jobs).`);
+  toast(`Rule kept: at least ${fmtSize(dist)} m apart. The check list says when it is broken. Placement rules are listed with the jobs.`);
 }
 // Distances someone asked to have kept (the Keep apart button) that are not, for the check list. Other placement
 // rules stay a note with the figures. Measured as rules always are: between the boxes round the objects

@@ -1267,7 +1267,7 @@ function renderTraffic() {
     (i.fix ? `<button type="button" class="btn sm" data-fix="${esc(i.key)}" data-key="fix:${esc(i.key)}">${esc(i.fix.label)}</button> ` : '') + acceptHtml(i) + '</div>';
   $('#tpLook').innerHTML = !trafficDrawn(t) && !issues.length && !lookInside().length ? '<div class="empty">Draw a vehicle route or an area, and anything to look at is listed here.</div>'
     : (work.length ? work.map(card).join('') : `<div class="small muted">Nothing found that stops the plan working${lookInside().length ? ' out on the site' : ''}.</div>`) + insideHtml() + acceptedHtml() +
-    (ui.lastEval?.isDraft && usableJobs().length ? '<div class="small muted">Walking paths are only checked when everything fits (see the button above the floor).</div>' : '');
+    (ui.lastEval?.isDraft && usableJobs().length ? '<div class="small muted">Walking paths are only checked when everything fits (see the check button in the layout).</div>' : '');
   if (typed && $('#tpLook form')) { $('#tpLook form').elements.why.value = typed[0]; $('#tpLook form').elements.who.value = typed[1]; }
   renderDrawn(t);
   renderWritten();

@@ -4,7 +4,7 @@
    other places in the page (body.new-screen in style.css says how they look there) and put back exactly where they were on the way
    out. Nothing here changes the project; only the choice of screen is kept, in this browser. */
 const SCREEN_KEY = 'layout-planner-screen-v1';
-const ns = { on: false, wanted: false, list: true, side: null, hand: false, homes: [], from: null, tool: '' };   // side: null, 'step' or 'safe'
+const ns = { on: false, list: true, side: null, hand: false, homes: [], from: null, tool: '' };   // side: null, 'step' or 'safe'
 const SIDE_TITLES = { 1: 'Floor and site plan', 2: 'Things on the plan', 3: 'Things on the plan', 4: 'Jobs and walking', 5: 'Better layouts (experimental)', 6: 'Saved layouts' };
 const SIDE_TRAFFIC = { 1: 'Floor and site plan', 2: 'Routes and walkways', 3: 'Areas', 4: 'Signs', 5: 'Written plan', 6: 'Print or share' };
 const onPhone = () => innerWidth <= 760;
@@ -40,20 +40,16 @@ function showScreen(on) {
   document.body.classList.toggle('new-screen', on);
   if (on) movePartsIn(); else movePartsBack();
   drawFrame();
-  oldWords($('#paintBadge')); oldWords($('#warnBtn'));
-  fitHeader();
+  renderPlaceBar();   // the site has a trail on the new screen only
   settle();
   fitZoom();
+  updatePaintBadge(); scheduleEval();   // these word a thing or two by which screen it is
 }
 function chooseScreen(on) {
-  ns.wanted = on;
   try { localStorage.setItem(SCREEN_KEY, on ? 'new' : 'old'); } catch (e) {}
   showScreen(on);
-  if (!on) updateStripWords();
   $('header .menu > button').focus({ preventScroll: true });
 }
-// words that were put another way for the new screen are written again by whoever wrote them
-function updateStripWords() { updatePaintBadge(); scheduleEval(); }
 
 /* ---------- the list and the side panel: one place, one at a time ---------- */
 // the floor is fitted again only if it was fitted before; a view someone has zoomed to is left alone
@@ -129,6 +125,7 @@ const TRAFFIC_PANELS = { route: 't2', crossing: 't2', walkway: 't2', area: 't3',
 function trafficPanelFor(tool) { if (TRAFFIC_PANELS[tool] && !onPhone()) openSide(TRAFFIC_PANELS[tool], false); }
 function drawStrip() {
   if (!ns.on || !state) return;
+  if ($('#toast').classList.contains('show')) placeMessage();
   const m = ui.mode, tool = m === 'traffic' ? ui.traffic.tool : m, door = !!(ui.siteDoor || ui.placing?.wallOnly);
   // choosing any tool puts the hand away
   if (ns.hand && ns.tool !== tool) { ns.tool = tool; return setHand(false); }
@@ -171,10 +168,42 @@ function wireHand() {
   $('#shelfList').addEventListener('click', () => ns.hand && setHand(false), true);
 }
 
-/* ---------- messages that name a step, or a place on the old screen ---------- */
-const OLD_WORDS = [[/ to fix$/, ' to look at'], [/on step 3 \(Current layout\)/, 'in the Menu, Things on the plan'], [/on step 1 \(Floor\), under Walking,/, 'in the Menu, Floor and site plan, under Walking,'],
-  [/on step 4 \(Jobs\)/, 'in the Menu, Jobs and walking'], [/ \(steps 5 and 6\)/, ' in the Menu'], [/ on step 5,/, ' in the Menu,'], [/ \(step 2\)/, ''], [/Check them in step 2/, 'Check them in the Menu, Things on the plan'],
-  [/Pick another in step 1/, 'Pick another in the panel'], [/above the floor/, 'below the floor']];
+/* ---------- where a message goes: in a part of the bars with no buttons, never over the tools or the floor ----------
+   The top bar first (the project's name may be under it for a moment), then the bottom bar, then the foot of the list or panel.
+   Where none has the room, and on most phones, it lies along the very edge of the floor. Nothing is ever cut off to make it fit */
+function freeRuns(bar) {
+  const b = bar.getBoundingClientRect(), trail = $('#placeBar').getBoundingClientRect(), tools = $('header .tools').getBoundingClientRect();
+  const split = bar.tagName === 'HEADER' && trail.height && trail.top >= tools.bottom - 6 ? trail.top - 2 : 0;   // the trail has a row of its own
+  const taken = [...bar.querySelectorAll('button,select,input,b,#bayNote,#pickText,#previewText,#paintBadge,#stSave.failed')]
+    .filter(e => (e.id !== 'projName' || e === document.activeElement) && !e.closest('.dd,#scorePop,#pvChanges')).map(e => e.getBoundingClientRect()).filter(r => r.width);
+  return (split ? [[b.top, split], [split, b.bottom]] : [[b.top, b.bottom]]).map(([top, bottom]) => {
+    let from = b.left + 6, best = { w: 0 };
+    const upTo = x => { if (x - from > best.w) best = { x: from, w: x - from, y: top, h: bottom - top }; };
+    for (const r of taken.filter(r => r.bottom > top + 1 && r.top < bottom - 1).sort((p, q) => p.left - q.left)) { upTo(Math.min(r.left, b.right) - 6); from = Math.max(from, r.right + 6); }
+    upTo(b.right - 6);
+    return best;
+  }).filter(r => r.w > 120);
+}
+function placeMessage() {
+  const t = $('#toast'), column = [$('#shelf'), $('aside.left')].map(e => e.getBoundingClientRect()).find(r => r.height > 200), floor = $('#canvasWrap').getBoundingClientRect();
+  const spots = [...freeRuns($('header')), ...freeRuns($('footer'))];
+  if (column && !onPhone()) spots.push({ x: column.left + 8, w: column.width - 16, y: 0, h: ($('#shelfMore').getBoundingClientRect().top || column.bottom) - 6, low: true });
+  const wide = floor.width - 16;
+  spots.push({ x: floor.left + 8, w: wide, y: floor.top, h: floor.height - 6, low: true, last: true });
+  for (const s of spots) {
+    t.style.left = '0px';   // measured where nothing squeezes it
+    t.style.maxWidth = Math.min(560, s.w) + 'px';
+    const w = t.offsetWidth, h = t.offsetHeight;
+    if (!s.last && (h > s.h || t.scrollWidth > t.clientWidth)) continue;
+    t.style.left = (s.low ? s.x : s.x + s.w - w) + 'px';
+    const guide = s.last && $('#tutCoach').getClientRects()[0], over = guide && guide.bottom > s.y + s.h - h && guide.top < s.y + s.h;   // the guide of a lesson is there: the top edge
+    t.style.bottom = innerHeight - (over ? s.y + 6 + h : s.low ? s.y + s.h : s.y + (s.h + h) / 2) + 'px';
+    return;
+  }
+}
+
+/* ---------- the few messages left that name a step of the old screen ---------- */
+const OLD_WORDS = [[/on step 3 \(Current layout\)/, 'in the Menu, Things on the plan'], [/on step 1 \(Floor\), under Walking,/, 'with the floor, under Walking,'], [/Pick another in step 1/, 'Pick another in the panel']];
 function oldWords(el) {
   if (!ns.on || !el) return;
   const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -239,11 +268,14 @@ function startNewScreen() {
     if (!ns.side && trafficView() && ui.tstep === 1 && !site.at && !tut) return openSide('t1', false);   // a traffic plan with no floor yet
     settle(); drawFrame();
   });
-  watch(['#toast', '#warnBtn', '#paintBadge', '#persistent', '#reviewList', '#jobs'], { childList: true }, all => new Set(all.map(m => m.target)).forEach(oldWords));
-  // lessons point at today's steps and buttons, so they run on today's screen
-  watch(['#tutCoach'], { attributes: true, attributeFilter: ['class'] }, () => showScreen(ns.wanted && !tut));
+  watch(['#toast', '#paintBadge', '#persistent', '#reviewList', '#jobs'], { childList: true }, all => {
+    new Set(all.map(m => m.target)).forEach(oldWords);
+    strip();   // once whatever said it has finished changing the bars, the message is placed again
+  });
+  window.addEventListener('resize', strip);
 
   ns.list = !onPhone();
-  try { ns.wanted = localStorage.getItem(SCREEN_KEY) === 'new'; } catch (e) {}
-  if (ns.wanted) showScreen(true);
+  let wanted = false;
+  try { wanted = localStorage.getItem(SCREEN_KEY) === 'new'; } catch (e) {}
+  if (wanted) showScreen(true);
 }

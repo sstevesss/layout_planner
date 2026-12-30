@@ -17,6 +17,7 @@ function toast(msg, act) {
 }
 // the message sits on the row under the floor, left of its buttons; where there's no room for that, at the very bottom
 function placeToast(t) {
+  if (ns.on) return placeMessage();
   const f = $('footer').getBoundingClientRect(), v = $('footer .menu').getBoundingClientRect(), room = v.left - f.left - 8;
   const onRow = innerWidth > 760 && room >= 200 && f.bottom <= innerHeight;
   t.style.left = (onRow ? f.left : 8) + 'px';

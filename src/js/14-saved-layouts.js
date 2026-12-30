@@ -314,7 +314,7 @@ function saveSnapshot(name, silent) {
     if (silent) autosave();
     else {
       refreshAll();
-      toastAct(`Saved as “${r.name}”, under Saved layouts (steps 5 and 6). It keeps the floor, objects and jobs as they are now.`, 'Rename', () => renameLayout(r.id));
+      toastAct(`Saved as “${r.name}”, under Saved layouts. It keeps the floor, objects and jobs as they are now.`, 'Rename', () => renameLayout(r.id));
     }
   }
   return r;

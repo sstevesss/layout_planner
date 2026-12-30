@@ -525,7 +525,7 @@ Going into a building or a bay changes what is on the screen, **never what is tr
 - [ ] The driver's sheet draws the site only. A drawing with tables can run onto a second, mostly blank page. An answer given inside a building can only be cleared there
 - [x] The floor can be pulled about at any zoom, even when all of it is in view (the owner)
 - [x] c. The frame, behind "Try the new screen" in the menu (`28-new-screen.js`, kept in `layout-planner-screen-v1`). It moves the existing parts and puts them back; it does not copy them. The floor's share of a 1366 x 768 window goes from 40% to 65%, or 80% with the list shut
-- [ ] c2. Left over from the frame: the lessons still switch to the old screen; some help wording still names steps; a Note tool (nothing in the app holds a loose note yet); messages cover part of the top bar for a moment; printing from the new screen has no check of its own
+- [x] c2. Lessons run on the new screen, help names no steps, messages keep off the buttons and tools, the project name has its room, and printing is checked against the old screen. [ ] Three messages in 07 and 21 still name steps (put right by `OLD_WORDS` on the new screen). [ ] A Note tool waits for the owner
 - [ ] c3. For the owner: on the new screen Safety is a button with an amber dot in the strip, not words always in view. Is that present enough?
 - [x] d1. Handling: dragging never resizes, flush to walls, copies take the nearest free spot in the same room
 - [ ] d2. Rooms as one thing, once walls are lines. Turn, Copy and Take away beside the thing, in the new frame
