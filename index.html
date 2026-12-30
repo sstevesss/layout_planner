@@ -9254,13 +9254,19 @@ function updateStrip(ev, nMeas, placed, total, nWarn) {
   if (!trafficView()) renderSafety();
 }
 // things to fix open the check list; softer notes are with the figures
+// `fix` and `notes` are the open floor's. From the site, what is inside the buildings is added
+let lastCheck = [0, 0];
 function setCheckButton(fix, notes) {
-  const b = $('#warnBtn');
+  lastCheck = [fix, notes];
+  const b = $('#warnBtn'), inside = ui.preview ? [] : fitsInside();
+  b.title = inside.length ? `See the list: ${insideWords(inside)}${fix ? `, ${fix} out on the site` : ''}` : 'See what was checked, and anything to fix';
+  fix += inside.length;
   b.innerHTML = fix ? `${icon('warn')}${fix} to fix` : notes ? `${icon('info')}Fits · ${notes} note${notes > 1 ? 's' : ''}` : `${icon('check')}Everything fits`;
   b.classList.toggle('warnOn', !!fix);
   b.dataset.opens = fix || !notes ? 'review' : 'figures';
   bayStatus();
 }
+function checkButtonAgain() { setCheckButton(...lastCheck); sayNoWayIn(); }
 // From "Objects placed 10 of 12" to the ones that are waiting
 function showWaiting() {
   if (ui.preview) exitPreview();
@@ -11020,35 +11026,29 @@ const cantReach = ev => (ev.unreachable || []).length + (ev.lostAreas || []).len
 const areaLostWords = a => a.full
   ? `There is no free floor to stand on in ‘${a.name}’, so walking there can’t be measured. Move something off it, or paint more of the area.`
   : noWayWords(`The middle of ‘${a.name}’`);
+// Everything that counts as something to fix on the open floor. Whether a thing can be got to is only said once the rest fits
+function layoutFaults(ev, map = null) {
+  const out = checkLayout(map);
+  if (!map && ev && !errorsOf(out).length) {
+    const cols = state.grid.cols;
+    for (const a of ev.lostAreas || [])
+      out.push({ code: 'route', ids: [], text: areaLostWords(a), severity: 'error', cells: a.squares.map(c => [c % cols, Math.floor(c / cols)]) });
+    for (const i of ev.unreachable || []) out.push({ code: 'route', ids: [ev.P.ids[i]], text: noWayWords(nameOf(instById(ev.P.ids[i]))), severity: 'error' });
+  }
+  return out.concat(brokenRules(map));
+}
 function openReview() {
   const seen = looking();
   // nothing in the list can be acted on while looking at a saved layout
   if (seen) return inLayout(seen, () => { openReview(); $$('#reviewList button').forEach(b => b.remove()); });
-  reviewIssues = checkLayout(ui.preview ? ui.preview.map : null);
-  const ev = ui.current;
-  if (!ui.preview && ev?.lostAreas?.length && !errorsOf(reviewIssues).length) {
-    const cols = state.grid.cols;
-    for (const a of ev.lostAreas)
-      reviewIssues.push({ code: 'route', ids: [], text: areaLostWords(a), severity: 'error', cells: a.squares.map(c => [c % cols, Math.floor(c / cols)]) });
-  }
-  if (!ui.preview && ev?.unreachable?.length && !errorsOf(reviewIssues).length) {
-    for (const i of ev.unreachable) {
-      const id = ev.P.ids[i];
-      reviewIssues.push({
-        code: 'route',
-        ids: [id],
-        text: noWayWords(nameOf(instById(id))),
-        severity: 'error',
-      });
-    }
-  }
-  reviewIssues.push(...brokenRules(ui.preview ? ui.preview.map : null));
+  reviewIssues = layoutFaults(ui.current, ui.preview ? ui.preview.map : null);
   if (!ui.preview) reviewIssues.push(...noWayIn());
   const el = $('#reviewList');
   el.innerHTML = '';
   if (!ui.preview) offerFreestanding(reviewIssues, el);
+  const inside = !ui.preview && fitsInside().length > 0;
   if (!reviewIssues.length)
-    el.innerHTML = '<p><b>Everything fits.</b> This checks the drawing only, not safety. Check real sizes, access and site rules yourself.</p>';
+    el.innerHTML = inside ? '<p>Nothing to fix out on the site.</p>' : '<p><b>Everything fits.</b> This checks the drawing only, not safety. Check real sizes, access and site rules yourself.</p>';
   for (const issue of reviewIssues) {
     const d = document.createElement('div');
     d.className = 'd-issue';
@@ -11103,6 +11103,7 @@ function openReview() {
     }
     el.appendChild(d);
   }
+  if (inside) insideFits(el);
   openModal('#reviewModal');
 }
 // The squares a message is about, outlined until something changes or the floor is clicked
@@ -16223,27 +16224,61 @@ function siteList(facts) {
   for (const f of facts) for (const i of f.accepted) if (once(i)) accepted.push(`${prefix(f, i)}${i.text} Reason: ${i.by.why} (${i.by.who}, ${i.by.when})`);
   return { list, accepted };
 }
-/* From the site, the list on the screen counts what is inside the buildings too, as the print does. Going through every floor
-   takes a moment on a big site, so it is done once things have settled, and the last answer stands until then. */
-let insideLook = { root: null, list: [] }, insideTimer = 0;
+/* From the site, the lists on the screen count what is inside the buildings too, as the print does: what the traffic plan has to
+   look at (list), and what does not fit in the layout (fits). Going through every floor takes a moment on a big site, so it is
+   done once for both when things have settled, and the last answer stands until then. */
+let insideLook = { root: null, list: [], fits: [] }, insideTimer = 0;
 const lookInside = () => (site.at || insideLook.root !== siteState() ? [] : insideLook.list);
+const fitsInside = () => (site.at || insideLook.root !== siteState() ? [] : insideLook.fits);
 function lookInsideSoon() { clearTimeout(insideTimer); insideTimer = setTimeout(lookInsideNow, 120); }
 function lookInsideNow() {
   if (!state || site.at || ui.preview) return;
-  const was = JSON.stringify(lookInside()), facts = f => ({ floor: f, issues: f ? onStorey(f, () => trafficIssues(evalFor(null))) : trafficIssues(), accepted: [] });
-  const floors = insideDrawn();
-  insideLook = { root: siteState(), list: !floors.length ? [] : siteList([null, ...floors].map(facts)).list.filter(q => q.f.floor && !q.safety)
-    .map(q => ({ at: q.f.floor.at, name: q.f.floor.name, key: q.i.key, text: q.i.text })) };
-  if (JSON.stringify(insideLook.list) !== was) renderTraffic();
+  const was = JSON.stringify([lookInside(), fitsInside()]), floors = insideFloors(), told = new Set();
+  // a zone through a doorway is said on both floors, but it is one thing to fix
+  const first = (i, here) => { const k = acrossKey(i, here), is = !k || !told.has(k); if (k) told.add(k); return is; };
+  if (floors.length) (ui.lastEval?.issues || checkLayout()).forEach(i => first(i, ''));
+  const facts = floors.map(f => onStorey(f, () => {
+    const drawn = hasInside(f), ev = drawn || state.instances.some(i => i.placed) ? evalFor(null) : null;
+    return { floor: f, drawn, issues: drawn ? trafficIssues(ev) : [], accepted: [],
+      fits: ev ? layoutFaults(ev).filter(i => first(i, placeName(areaOnSite(f.at.area)))).map(i => ({ at: f.at, name: f.name, text: i.text, ids: i.ids, cells: i.cells || [] })) : [] };
+  }));
+  const drawn = facts.filter(f => f.drawn);
+  insideLook = { root: siteState(), fits: facts.flatMap(f => f.fits),
+    list: !drawn.length ? [] : siteList([{ floor: null, issues: trafficIssues(), accepted: [] }, ...drawn]).list.filter(q => q.f.floor && !q.safety)
+      .map(q => ({ at: q.f.floor.at, name: q.f.floor.name, key: q.i.key, text: q.i.text })) };
+  if (JSON.stringify([insideLook.list, insideLook.fits]) === was) return;
+  renderTraffic();
+  checkButtonAgain();
 }
+// the same words for one problem between two floors, whichever of them it was found from (see reachIssues). '' for any other
+function acrossKey(i, here) {
+  const [, kind, other] = /^reach-(in|out|on|room|need|walk|floor):(.*)$/s.exec(i.code) || [], id = i.ids[0];
+  return { in: `zone ${other} ${id}`, out: `zone ${id} ${other}`, on: 'on ' + [id, other].sort().join(' '), room: `room ${other} ${id}`, need: `room ${id} ${other}`,
+    walk: `walk ${other} ${here}`, floor: `walk ${id} ${other}` }[kind] || '';
+}
+const insideNames = list => [...new Set(list.map(q => q.name))];
+// "1 inside Workshop and 2 inside Store shed"
+const insideWords = list => andList(insideNames(list).map(n => `${list.filter(q => q.name === n).length} inside ${n}`));
 function insideHtml() {
-  const list = lookInside(), names = [...new Set(list.map(q => q.name))];
-  return names.map(n => `<h3 class="inhead">Inside ${esc(n)}</h3>` + list.map((q, k) => (q.name !== n ? '' :
+  const list = lookInside();
+  return insideNames(list).map(n => `<h3 class="inhead">Inside ${esc(n)}</h3>` + list.map((q, k) => (q.name !== n ? '' :
     `<div class="tpissue"><button type="button" class="where" data-in="${k}" data-key="in:${esc(q.at.storey + q.key)}">${esc(q.text)}</button><button type="button" class="btn sm" data-in="${k}">Go in and look</button></div>`)).join('')).join('');
+}
+// the same for the layout's check list
+function insideFits(el) {
+  const list = fitsInside();
+  el.insertAdjacentHTML('beforeend', insideNames(list).map(n => `<h3 class="inhead">Inside ${esc(n)}</h3>` + list.map((q, k) => (q.name !== n ? '' :
+    `<div class="d-issue"><div><button type="button" class="d-where" data-in="${k}">${esc(q.text)}</button></div><div class="row"><button type="button" class="btn sm" data-in="${k}">Go in and look</button></div></div>`)).join('')).join(''));
+  el.querySelectorAll('[data-in]').forEach(b => (b.onclick = () => { hideModal('reviewModal'); goLookInside(list[b.dataset.in]); }));
 }
 function goLookInside(q) {
   const a = q && areaOnSite(q.at.area), f = a && storeyAt(q.at);
-  if (f) zoomWhile(a, f, () => { const went = goFloor(q.at); if (went) lookAt(q.key); return went; });
+  if (f) zoomWhile(a, f, () => {
+    const went = goFloor(q.at);
+    if (went && q.key) lookAt(q.key);
+    else if (went) { const id = q.ids.find(i => instById(i)?.placed); if (id) focusItem(id); pointAt(q.cells); }
+    return went;
+  });
 }
 // One floor's drawing with its key, speed limits and tables, on a page of its own. `numbers` are its things to look at.
 // Called with that floor open
@@ -16663,9 +16698,13 @@ function goSaved() {
 function trafficStrip() {
   if (!state || !trafficView()) return;
   const t = trafficNow(), n = workIssues().length + lookInside().length, b = $('#tmLook');
-  $('#tmRoutes').textContent = t.routes.length;
-  $('#tmAreas').textContent = t.areas.length;
-  $('#tmSigns').textContent = t.signs.length;
+  // the whole site: a route that carries on through a door is one route
+  const inside = insideFloors().map(f => fullTraffic(f.s.traffic));
+  for (const [id, own, more] of [['#tmRoutes', t.routes.length, q => q.routes.filter(r => !r.from).length], ['#tmAreas', t.areas.length, q => q.areas.length], ['#tmSigns', t.signs.length, q => q.signs.length]]) {
+    const n = inside.reduce((s, q) => s + more(q), 0);
+    $(id).textContent = own + n;
+    $(id).parentElement.title = n ? `${own} out on the site, ${n} inside its buildings` : '';
+  }
   b.innerHTML = n ? `${icon('warn')}${n} to look at` : `${icon('info')}Nothing listed to look at`;
   b.classList.toggle('warnOn', n > 0);
   bayStatus();
@@ -17602,14 +17641,14 @@ function renderBayBar() {
   sel.classList.toggle('empty', !b);
   bayStatus();
 }
-// "2 to look at here, 1 elsewhere": the button above counts the whole floor
+// "2 to look at here, 1 elsewhere": the button above counts the whole floor, and from the site what is inside buildings
 function bayStatus() {
   if (ns.on) trailAgain();
   const el = $('#bayNote'), b = !ui.preview && bayBox();
   if (!b) { el.textContent = ''; return; }
   const on = cells => (cells || []).some(([x, y]) => inArea(b, x, y));
   const list = trafficView() ? workIssues() : checkLayout().filter(i => i.severity === 'error');
-  const here = list.filter(i => on(i.cells) || (i.ids || []).some(id => { const it = instById(id); return it && it.placed && on(cellsOf(it)); })).length, off = list.length - here;
+  const here = list.filter(i => on(i.cells) || (i.ids || []).some(id => { const it = instById(id); return it && it.placed && on(cellsOf(it)); })).length, off = list.length - here + (trafficView() ? lookInside() : fitsInside()).length;
   el.textContent = here || off ? `${here || 'Nothing'} to look at here${off ? `, ${off} elsewhere` : ''}` : 'Nothing listed to look at here';
 }
 // finding a spot by itself: keep to the bay if there is room in it

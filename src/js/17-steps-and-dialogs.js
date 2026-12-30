@@ -150,13 +150,19 @@ function updateStrip(ev, nMeas, placed, total, nWarn) {
   if (!trafficView()) renderSafety();
 }
 // things to fix open the check list; softer notes are with the figures
+// `fix` and `notes` are the open floor's. From the site, what is inside the buildings is added
+let lastCheck = [0, 0];
 function setCheckButton(fix, notes) {
-  const b = $('#warnBtn');
+  lastCheck = [fix, notes];
+  const b = $('#warnBtn'), inside = ui.preview ? [] : fitsInside();
+  b.title = inside.length ? `See the list: ${insideWords(inside)}${fix ? `, ${fix} out on the site` : ''}` : 'See what was checked, and anything to fix';
+  fix += inside.length;
   b.innerHTML = fix ? `${icon('warn')}${fix} to fix` : notes ? `${icon('info')}Fits · ${notes} note${notes > 1 ? 's' : ''}` : `${icon('check')}Everything fits`;
   b.classList.toggle('warnOn', !!fix);
   b.dataset.opens = fix || !notes ? 'review' : 'figures';
   bayStatus();
 }
+function checkButtonAgain() { setCheckButton(...lastCheck); sayNoWayIn(); }
 // From "Objects placed 10 of 12" to the ones that are waiting
 function showWaiting() {
   if (ui.preview) exitPreview();

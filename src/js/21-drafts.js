@@ -316,35 +316,29 @@ const cantReach = ev => (ev.unreachable || []).length + (ev.lostAreas || []).len
 const areaLostWords = a => a.full
   ? `There is no free floor to stand on in ‘${a.name}’, so walking there can’t be measured. Move something off it, or paint more of the area.`
   : noWayWords(`The middle of ‘${a.name}’`);
+// Everything that counts as something to fix on the open floor. Whether a thing can be got to is only said once the rest fits
+function layoutFaults(ev, map = null) {
+  const out = checkLayout(map);
+  if (!map && ev && !errorsOf(out).length) {
+    const cols = state.grid.cols;
+    for (const a of ev.lostAreas || [])
+      out.push({ code: 'route', ids: [], text: areaLostWords(a), severity: 'error', cells: a.squares.map(c => [c % cols, Math.floor(c / cols)]) });
+    for (const i of ev.unreachable || []) out.push({ code: 'route', ids: [ev.P.ids[i]], text: noWayWords(nameOf(instById(ev.P.ids[i]))), severity: 'error' });
+  }
+  return out.concat(brokenRules(map));
+}
 function openReview() {
   const seen = looking();
   // nothing in the list can be acted on while looking at a saved layout
   if (seen) return inLayout(seen, () => { openReview(); $$('#reviewList button').forEach(b => b.remove()); });
-  reviewIssues = checkLayout(ui.preview ? ui.preview.map : null);
-  const ev = ui.current;
-  if (!ui.preview && ev?.lostAreas?.length && !errorsOf(reviewIssues).length) {
-    const cols = state.grid.cols;
-    for (const a of ev.lostAreas)
-      reviewIssues.push({ code: 'route', ids: [], text: areaLostWords(a), severity: 'error', cells: a.squares.map(c => [c % cols, Math.floor(c / cols)]) });
-  }
-  if (!ui.preview && ev?.unreachable?.length && !errorsOf(reviewIssues).length) {
-    for (const i of ev.unreachable) {
-      const id = ev.P.ids[i];
-      reviewIssues.push({
-        code: 'route',
-        ids: [id],
-        text: noWayWords(nameOf(instById(id))),
-        severity: 'error',
-      });
-    }
-  }
-  reviewIssues.push(...brokenRules(ui.preview ? ui.preview.map : null));
+  reviewIssues = layoutFaults(ui.current, ui.preview ? ui.preview.map : null);
   if (!ui.preview) reviewIssues.push(...noWayIn());
   const el = $('#reviewList');
   el.innerHTML = '';
   if (!ui.preview) offerFreestanding(reviewIssues, el);
+  const inside = !ui.preview && fitsInside().length > 0;
   if (!reviewIssues.length)
-    el.innerHTML = '<p><b>Everything fits.</b> This checks the drawing only, not safety. Check real sizes, access and site rules yourself.</p>';
+    el.innerHTML = inside ? '<p>Nothing to fix out on the site.</p>' : '<p><b>Everything fits.</b> This checks the drawing only, not safety. Check real sizes, access and site rules yourself.</p>';
   for (const issue of reviewIssues) {
     const d = document.createElement('div');
     d.className = 'd-issue';
@@ -399,6 +393,7 @@ function openReview() {
     }
     el.appendChild(d);
   }
+  if (inside) insideFits(el);
   openModal('#reviewModal');
 }
 // The squares a message is about, outlined until something changes or the floor is clicked

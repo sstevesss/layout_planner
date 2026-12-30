@@ -235,3 +235,63 @@ def near_bar_box_keeps_to_the_bay(t):
     settle(p)
     a, b = p.evaluate(AT, [12.5, 10.5]), p.evaluate(AT, [33, 25])
     t.same(draw(), ["Edge", "In", "Out", "Pair"], "outside the bay a box takes everything it touches")
+
+
+@check
+def inside_counts_what_does_not_fit(t):
+    """From the site, the layout's button and list count what is inside the buildings, say where, and go there"""
+    p = t.page()
+    p.evaluate(SITE)
+    put = lambda *a: p.evaluate("a=>(" + PUT + ")(...a)", list(a))
+    words = lambda: p.inner_text("#warnBtn").strip()
+    p.evaluate("()=>{goLayout();openPlace('shed');endZoom();}")
+    put("Bench", 8, 8)
+    p.evaluate("()=>{backToSite();endZoom();}")
+    settle(p, 400)
+    t.same([words(), p.evaluate("ui.view")], ["Everything fits", "layout"], "nothing wrong anywhere")
+    p.click("#warnBtn")
+    t.ok("Everything fits." in p.inner_text("#reviewList"), "and the list says so")
+    p.evaluate("()=>{closeModals();openPlace('shed');endZoom();}")
+    put("Press", 9, 8)
+    p.evaluate("()=>{backToSite();endZoom();}")
+    p.wait_for_function("$('#warnBtn').textContent.includes('to fix')")
+    t.same([words(), p.evaluate("$('#warnBtn').classList.contains('warnOn')")], ["1 to fix", True], "two things overlap in the shed: counted on the site")
+    t.ok("inside Shed" in p.get_attribute("#warnBtn", "title"), "the button says where")
+    p.click("#warnBtn")
+    said = p.inner_text("#reviewList")
+    t.ok("Inside Shed" in said and "overlaps" in said and "Everything fits" not in said, f"so does the list: {said!r}")
+    p.click("#reviewList >> text=Go in and look")
+    p.evaluate("endZoom()")
+    settle(p, 200)
+    t.same(p.evaluate("[site.at&&site.at.area,ui.view,['Bench','Press'].includes(instById(ui.selected)?.typeId),ui.pointed.length>0,$('#reviewModal').classList.contains('hidden')]"), ["shed", "layout", True, True, True], "in it goes, with the thing chosen and the squares marked")
+    t.same(words(), "1 to fix", "the shed says the same")
+    p.evaluate("()=>{state.instances.find(i=>i.typeId==='Press').x+=10;refreshAll();backToSite();endZoom();}")
+    p.wait_for_function("$('#warnBtn').textContent.includes('Everything fits')")
+    # a zone through the doorway is said on both floors, but is one thing to fix
+    p.evaluate("()=>{openPlace('shed');endZoom();}")
+    p.evaluate(DOOR, 10)
+    put("Trolley", 3, 11)
+    p.evaluate("()=>{backToSite();endZoom();}")
+    put("Crusher", 7, 19, 3)
+    settle(p, 400)
+    t.same(p.evaluate("[checkLayout().map(i=>i.text),fitsInside().map(i=>i.text)]"), [["Trolley, in Shed, is inside Crusher's exclusion zone."], ["Roller door opens into the exclusion zone of Crusher, out on the site."]], "the trolley in the zone is said once, from the site")
+    t.same(words(), "2 to fix", "that and the door")
+    # looking closer at a bay of the site
+    p.evaluate("()=>{goBay({kind:'area',id:'bay'});endZoom();bayStatus();}")
+    t.same(p.inner_text("#bayNote"), "Nothing to look at here, 2 elsewhere", "a bay of the site")
+
+
+@check
+def inside_counts_routes_areas_signs(t):
+    p = t.page()
+    p.evaluate("async()=>{await loadExampleSite();closeModals();}")
+    settle(p, 200)
+    got = p.evaluate("['#tmRoutes','#tmAreas','#tmSigns'].map(s=>+$(s).textContent)")
+    whole = p.evaluate("""()=>{const all=[trafficNow(),...state.places.flatMap(q=>q.storeys.map(f=>fullTraffic(f.s.traffic)))];
+      return [all.flatMap(q=>q.routes.filter(r=>!r.from)).length,all.flatMap(q=>q.areas).length,all.flatMap(q=>q.signs).length]}""")
+    own = p.evaluate("(q=>[q.routes.length,q.areas.length,q.signs.length])(trafficNow())")
+    t.ok(got == whole and got != own, f"the whole site is counted: {got}, {own} of them outside")
+    t.ok("inside its buildings" in p.evaluate("$('#tmSigns').parentElement.title"), "and it says how many are inside")
+    p.evaluate("()=>{openPlace(trafficNow().areas.find(a=>a.name==='Workshop').id);endZoom();}")
+    settle(p, 200)
+    t.same(p.evaluate("[+$('#tmSigns').textContent,$('#tmSigns').parentElement.title]"), [p.evaluate("trafficNow().signs.length"), ""], "inside a building, that floor's")
