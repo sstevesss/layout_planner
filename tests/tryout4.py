@@ -205,3 +205,19 @@ def tryout_turn_stays_out_of_walls(t):
         p.evaluate("()=>{selection=new Set([state.instances[0].id]);ui.selected=state.instances[0].id;rotateSelected();}")
         t.same([p.evaluate(hit), p.evaluate("state.instances[0].r")], [0, (n + 1) % 4], "turned, and not in the wall")
     t.ok(p.evaluate("Math.abs(state.instances[0].x-10)+Math.abs(state.instances[0].y-6)<=8"), "and not far off")
+
+
+@check
+def tryout_small_things(t):
+    p = start(t)
+    p.evaluate("()=>{goLayout();openLibrary();}")
+    p.fill("#libSearch", "zzz")
+    t.same([p.is_visible("#libAbout"), p.is_disabled("#libAdd")], [False, True], "nothing found: nothing shown beside it, nothing to add")
+    p.fill("#libSearch", "tool chest")
+    t.same([p.is_visible("#libAbout"), p.input_value("#libName"), p.evaluate("!!libSel.wall")], [True, "Tool chest", False], "a tool chest is back, and needs no wall")
+    p.evaluate("()=>{closeModals();addBuilding(12,8,1,'Shed');}")
+    settle(p)
+    p.click("#toast button")
+    p.evaluate("endZoom()"); settle(p)
+    t.ok(p.evaluate("!!site.at"), "a new building can be gone into from the message")
+    t.same(p.errors, [], "no errors")

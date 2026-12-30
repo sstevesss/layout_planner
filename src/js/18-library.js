@@ -16,7 +16,7 @@ const LIBRARY = [
   { key: 'grinder', name: 'Bench grinder', color: '#0f766e', w: 1, d: 0.5, op: 1, ex: 1, exSides: 'noFront', desc: 'Operator at the front. 1 m exclusion zone on the back and sides for sparks.' },
   { key: 'washer', name: 'Parts washer', color: '#f2a541', w: 1.5, d: 1, op: 1, desc: 'Worked at from the front.' },
   { key: 'charger', name: 'Charging station', color: '#f59e0b', w: 1, d: 0.5, op: 1, ex: 1, exSides: 'all', desc: '1 m exclusion zone all round, with the approach to the front left open.' },
-  { key: 'chest', name: 'Tool chest', color: '#be4b7a', w: 1, d: 0.5, op: 1, wall: true, desc: 'Back against a wall, drawers open to the front.' },
+  { key: 'chest', name: 'Tool chest', color: '#be4b7a', w: 1, d: 0.5, op: 1, also: 'trolley roll cab wheels', desc: 'On wheels, so it can stand anywhere. Drawers open to the front.' },
   { key: 'timber', name: 'Timber rack', color: '#a1662f', w: 2.5, d: 0.5, op: 1, wall: true, also: 'wood lumber boards', desc: 'For long boards. Back against a wall, boards lifted off from the front.' },
   { key: 'tablesaw', name: 'Table saw', color: '#d9822b', w: 1, d: 1, op: 1, clear: { front: 2.4, back: 2.4 }, desc: 'Worked from the front. Long boards need about 2.4 m clear in front and behind.' },
   { key: 'bandsaw', name: 'Bandsaw', color: '#c2571a', w: 1, d: 1, op: 1, clear: { front: 1.5, back: 1.5 }, desc: 'Worked from the front. Allow about 1.5 m in front and behind for long pieces.' },
@@ -127,6 +127,9 @@ function filterLib() {
   });
   $$('#libGrid .libgroup').forEach(h => h.classList.toggle('hidden', !shown.some(k => libGroup(LIBRARY.find(p => p.key === k)) === h.dataset.g)));
   $('#libNone').classList.toggle('hidden', !!shown.length);
+  // the side about one thing goes when the search leaves nothing to be about
+  $('#libAbout').classList.toggle('hidden', !shown.length);
+  $('#libAdd').disabled = $('#libCustom').disabled = !shown.length;
   renderLibBuilding();
   $('#libAdd').disabled = $('#libCustom').disabled = !shown.length;
   return shown;

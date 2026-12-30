@@ -35,7 +35,7 @@ function addBuilding(L, W, storeys, name) {
   for (let n = 0; n < storeys; n++) p.storeys.push(makeStorey(a, storeyName(n)));
   (state.places = state.places || []).push(p);
   showBuilding(a.id);
-  toast('Building added. Drag it to where it goes, or press Open this place to lay out the inside');
+  toastAct('Building added. Drag it to where it goes. To lay out the inside, double-click it or', 'Go inside', () => openPlace(a.id));
   return true;
 }
 function showBuilding(id) {
@@ -73,7 +73,7 @@ function drawOutside(L, W, name) {
   site = { root: null, at: null };
   loadState(root, { fit: true, going: true });
   showBuilding(a.id);
-  toast('Your floor is now a building on the site. Drag it to where it goes, or press Open this place to go back in');
+  toastAct('Your floor is now a building on the site. Drag it to where it goes. To go back in, double-click it or', 'Go inside', () => openPlace(a.id));
   return true;
 }
 

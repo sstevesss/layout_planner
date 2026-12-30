@@ -374,7 +374,7 @@ function snapExtra(st) {
   const cs = st.cs || state.grid.cellSize, bits = [];
   if (st.total != null && st.hasWalk && st.total > 0) bits.push(`${Math.round((1 - st.off / st.total) * 100)}% on walkways (${fmtM(st.off * cs)} m off)`);
   if (st.total != null && st.dang > 1e-9) bits.push(`<span class="bad">${fmtM(st.dang * cs)} m in exclusion zones</span>`);
-  if (st.clear != null) bits.push(`clear ${fmtM(st.clear * cs * cs)} m²`);
+  if (st.clear != null) bits.push(`largest clear area ${fmtM(st.clear * cs * cs)} m²`);
   return bits.length ? '<br>' + bits.join(' · ') : '';
 }
 async function deleteSnapshot(id) {

@@ -26,7 +26,7 @@ NEW = {
     "extractor": (0.5, 0.5, False, 0, None),
     "compressor": (1, 0.5, False, 0, None),
     "timber": (2.5, 0.5, True, 0, None),
-    "chest": (1, 0.5, True, 0, None),
+    "chest": (1, 0.5, False, 0, None),
     "bicycle": (2, 0.5, False, 0, None),
     "weld": (1.5, 1, False, 1, None),
 }
