@@ -503,7 +503,7 @@ Going into a building or a bay changes what is on the screen, **never what is tr
 | Does it measure? | Gaps, line-up guides, tape measure | [ ] Inside a bay, show the nearest real thing even when it is past the bay's edge. The mock-up stops at the edge, which would hide it |
 | Does it count or judge? | "Nothing overlaps", walking, clear area, number of racks | The status looks at the whole building from inside a bay, and says "2 here, 1 elsewhere": [x] done for bays |
 | Does it change more than is on the screen? | Moving a wall two rooms share, moving or deleting a bay or building, undo, Replace with | [ ] Say what else changes before it happens. [ ] Undo goes back to where the change was made |
-| Does it pick or change many at once? | Select all, box select, copy, delete | [x] Select all takes what is in the bay. [ ] So should a box drawn round things |
+| Does it pick or change many at once? | Select all, box select, copy, delete | [x] Select all takes what is in the bay. [x] So does a box drawn round things |
 | Does it leave the app? | Print, picture, share | [x] The site's plan covers every floor, and one building says it is part of a larger site. [ ] A print of one bay shows what reaches in, and says it is part of a larger plan |
 | Can someone say "that's fine"? | Accepting a warning | [x] Kept once for the whole site, and asked again if either side moves |
 
@@ -521,14 +521,15 @@ Going into a building or a bay changes what is on the screen, **never what is tr
 - [x] The check `search cancel` no longer depends on how fast the computer is, nor do four others like it
 - [x] The workshop in the example site is a real building that can be gone into, and so is the store shed
 - [x] The site's written plan and print cover what is inside buildings, or say what they leave out
-- [x] The site's list on the screen counts what is inside the buildings as the print does, and goes there. [ ] In the layout view, "Everything fits" on the site still covers the site only, and so do the counts of routes, areas and signs
+- [x] The site's list on the screen counts what is inside the buildings as the print does, and goes there. [x] So do "Everything fits" in the layout view and the counts of routes, areas and signs
 - [ ] The driver's sheet draws the site only. A drawing with tables can run onto a second, mostly blank page. An answer given inside a building can only be cleared there
 - [x] The floor can be pulled about at any zoom, even when all of it is in view (the owner)
 - [x] c. The frame, behind "Try the new screen" in the menu (`28-new-screen.js`, kept in `layout-planner-screen-v1`). It moves the existing parts and puts them back; it does not copy them. The floor's share of a 1366 x 768 window goes from 40% to 65%, or 80% with the list shut
 - [x] c2. Lessons run on the new screen, help names no steps, messages keep off the buttons and tools, the project name has its room, and printing is checked against the old screen. [ ] Three messages in 07 and 21 still name steps (put right by `OLD_WORDS` on the new screen). [ ] A Note tool waits for the owner
 - [ ] c3. For the owner: on the new screen Safety is a button with an amber dot in the strip, not words always in view. Is that present enough?
 - [x] d1. Handling: dragging never resizes, flush to walls, copies take the nearest free spot in the same room
-- [ ] d2. Rooms as one thing, once walls are lines. Turn, Copy and Take away beside the thing, in the new frame
+- [x] d2. Turn, Copy and Take away beside the thing (`28b-near-bar.js`), the one thing allowed over the floor. The rest of the actions stay in the bottom bar
+- [ ] d3. Rooms as one thing, once walls are lines (e7)
 - [ ] e. True measurements and walls as lines, with old projects brought across. The groundwork is in (24-30 December 2026): marks and lettering follow the zoom, not the size of a square; `02b-walls.js` reads painted walls as lines and paints exactly the same squares back; `02c-true-size.js` has true boxes and gaps. Nothing uses the last two yet. The rest in steps, each fit to release:
   - [x] e0. A guard first: a project says which version it needs, and an older one says "Made with a newer version" and writes nothing
   - [x] e1. Things carry a true position beside their squares, saved but not used. The squares are always saved too

@@ -701,27 +701,61 @@ function siteList(facts) {
   for (const f of facts) for (const i of f.accepted) if (once(i)) accepted.push(`${prefix(f, i)}${i.text} Reason: ${i.by.why} (${i.by.who}, ${i.by.when})`);
   return { list, accepted };
 }
-/* From the site, the list on the screen counts what is inside the buildings too, as the print does. Going through every floor
-   takes a moment on a big site, so it is done once things have settled, and the last answer stands until then. */
-let insideLook = { root: null, list: [] }, insideTimer = 0;
+/* From the site, the lists on the screen count what is inside the buildings too, as the print does: what the traffic plan has to
+   look at (list), and what does not fit in the layout (fits). Going through every floor takes a moment on a big site, so it is
+   done once for both when things have settled, and the last answer stands until then. */
+let insideLook = { root: null, list: [], fits: [] }, insideTimer = 0;
 const lookInside = () => (site.at || insideLook.root !== siteState() ? [] : insideLook.list);
+const fitsInside = () => (site.at || insideLook.root !== siteState() ? [] : insideLook.fits);
 function lookInsideSoon() { clearTimeout(insideTimer); insideTimer = setTimeout(lookInsideNow, 120); }
 function lookInsideNow() {
   if (!state || site.at || ui.preview) return;
-  const was = JSON.stringify(lookInside()), facts = f => ({ floor: f, issues: f ? onStorey(f, () => trafficIssues(evalFor(null))) : trafficIssues(), accepted: [] });
-  const floors = insideDrawn();
-  insideLook = { root: siteState(), list: !floors.length ? [] : siteList([null, ...floors].map(facts)).list.filter(q => q.f.floor && !q.safety)
-    .map(q => ({ at: q.f.floor.at, name: q.f.floor.name, key: q.i.key, text: q.i.text })) };
-  if (JSON.stringify(insideLook.list) !== was) renderTraffic();
+  const was = JSON.stringify([lookInside(), fitsInside()]), floors = insideFloors(), told = new Set();
+  // a zone through a doorway is said on both floors, but it is one thing to fix
+  const first = (i, here) => { const k = acrossKey(i, here), is = !k || !told.has(k); if (k) told.add(k); return is; };
+  if (floors.length) (ui.lastEval?.issues || checkLayout()).forEach(i => first(i, ''));
+  const facts = floors.map(f => onStorey(f, () => {
+    const drawn = hasInside(f), ev = drawn || state.instances.some(i => i.placed) ? evalFor(null) : null;
+    return { floor: f, drawn, issues: drawn ? trafficIssues(ev) : [], accepted: [],
+      fits: ev ? layoutFaults(ev).filter(i => first(i, placeName(areaOnSite(f.at.area)))).map(i => ({ at: f.at, name: f.name, text: i.text, ids: i.ids, cells: i.cells || [] })) : [] };
+  }));
+  const drawn = facts.filter(f => f.drawn);
+  insideLook = { root: siteState(), fits: facts.flatMap(f => f.fits),
+    list: !drawn.length ? [] : siteList([{ floor: null, issues: trafficIssues(), accepted: [] }, ...drawn]).list.filter(q => q.f.floor && !q.safety)
+      .map(q => ({ at: q.f.floor.at, name: q.f.floor.name, key: q.i.key, text: q.i.text })) };
+  if (JSON.stringify([insideLook.list, insideLook.fits]) === was) return;
+  renderTraffic();
+  checkButtonAgain();
 }
+// the same words for one problem between two floors, whichever of them it was found from (see reachIssues). '' for any other
+function acrossKey(i, here) {
+  const [, kind, other] = /^reach-(in|out|on|room|need|walk|floor):(.*)$/s.exec(i.code) || [], id = i.ids[0];
+  return { in: `zone ${other} ${id}`, out: `zone ${id} ${other}`, on: 'on ' + [id, other].sort().join(' '), room: `room ${other} ${id}`, need: `room ${id} ${other}`,
+    walk: `walk ${other} ${here}`, floor: `walk ${id} ${other}` }[kind] || '';
+}
+const insideNames = list => [...new Set(list.map(q => q.name))];
+// "1 inside Workshop and 2 inside Store shed"
+const insideWords = list => andList(insideNames(list).map(n => `${list.filter(q => q.name === n).length} inside ${n}`));
 function insideHtml() {
-  const list = lookInside(), names = [...new Set(list.map(q => q.name))];
-  return names.map(n => `<h3 class="inhead">Inside ${esc(n)}</h3>` + list.map((q, k) => (q.name !== n ? '' :
+  const list = lookInside();
+  return insideNames(list).map(n => `<h3 class="inhead">Inside ${esc(n)}</h3>` + list.map((q, k) => (q.name !== n ? '' :
     `<div class="tpissue"><button type="button" class="where" data-in="${k}" data-key="in:${esc(q.at.storey + q.key)}">${esc(q.text)}</button><button type="button" class="btn sm" data-in="${k}">Go in and look</button></div>`)).join('')).join('');
+}
+// the same for the layout's check list
+function insideFits(el) {
+  const list = fitsInside();
+  el.insertAdjacentHTML('beforeend', insideNames(list).map(n => `<h3 class="inhead">Inside ${esc(n)}</h3>` + list.map((q, k) => (q.name !== n ? '' :
+    `<div class="d-issue"><div><button type="button" class="d-where" data-in="${k}">${esc(q.text)}</button></div><div class="row"><button type="button" class="btn sm" data-in="${k}">Go in and look</button></div></div>`)).join('')).join(''));
+  el.querySelectorAll('[data-in]').forEach(b => (b.onclick = () => { hideModal('reviewModal'); goLookInside(list[b.dataset.in]); }));
 }
 function goLookInside(q) {
   const a = q && areaOnSite(q.at.area), f = a && storeyAt(q.at);
-  if (f) zoomWhile(a, f, () => { const went = goFloor(q.at); if (went) lookAt(q.key); return went; });
+  if (f) zoomWhile(a, f, () => {
+    const went = goFloor(q.at);
+    if (went && q.key) lookAt(q.key);
+    else if (went) { const id = q.ids.find(i => instById(i)?.placed); if (id) focusItem(id); pointAt(q.cells); }
+    return went;
+  });
 }
 // One floor's drawing with its key, speed limits and tables, on a page of its own. `numbers` are its things to look at.
 // Called with that floor open

@@ -669,6 +669,7 @@ function render() {
   drawMeasure();
   drawTrafficMarks();
   drawAreaBox();
+  nearBar();
 }
 
 // Paths: solid on walkways, dashed (job colour) off walkways when the walkway rule is on, red dashed through danger zones

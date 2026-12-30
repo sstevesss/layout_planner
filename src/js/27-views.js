@@ -73,9 +73,13 @@ function goSaved() {
 function trafficStrip() {
   if (!state || !trafficView()) return;
   const t = trafficNow(), n = workIssues().length + lookInside().length, b = $('#tmLook');
-  $('#tmRoutes').textContent = t.routes.length;
-  $('#tmAreas').textContent = t.areas.length;
-  $('#tmSigns').textContent = t.signs.length;
+  // the whole site: a route that carries on through a door is one route
+  const inside = insideFloors().map(f => fullTraffic(f.s.traffic));
+  for (const [id, own, more] of [['#tmRoutes', t.routes.length, q => q.routes.filter(r => !r.from).length], ['#tmAreas', t.areas.length, q => q.areas.length], ['#tmSigns', t.signs.length, q => q.signs.length]]) {
+    const n = inside.reduce((s, q) => s + more(q), 0);
+    $(id).textContent = own + n;
+    $(id).parentElement.title = n ? `${own} out on the site, ${n} inside its buildings` : '';
+  }
   b.innerHTML = n ? `${icon('warn')}${n} to look at` : `${icon('info')}Nothing listed to look at`;
   b.classList.toggle('warnOn', n > 0);
   bayStatus();

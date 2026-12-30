@@ -166,7 +166,8 @@ function pasteCopied(at) {
 const pasteByKey = () => pasteCopied(mouseCell && inBounds(mouseCell) && !instanceAt(mouseCell) ? mouseCell : null);
 
 /* ---------- a box round several ---------- */
-// Dragging from empty floor. What the box touches is chosen as it grows; doors and windows only when there is nothing else
+// Dragging from empty floor. What the box touches is chosen as it grows; doors and windows only when there is nothing else.
+// Looking closer at a bay, only what is in the bay, as with Select everything
 function bandStart(e) {
   const f = cellAtF(e);
   ui.band = { a: f, b: f, from: { x: e.clientX, y: e.clientY }, id: e.pointerId, had: [...selection], on: false };
@@ -176,11 +177,11 @@ function bandMove(e) {
   if (!n.on && Math.hypot(e.clientX - n.from.x, e.clientY - n.from.y) < 5) return;
   n.on = true; n.b = cellAtF(e);
   const x0 = Math.min(n.a.x, n.b.x), x1 = Math.max(n.a.x, n.b.x), y0 = Math.min(n.a.y, n.b.y), y1 = Math.max(n.a.y, n.b.y);
-  let hit = state.instances.filter(i => i.placed && (!ui.layer || ui.layer === 'all' || (typeOf(i).layer || 'contents') === ui.layer)
+  let hit = state.instances.filter(i => i.placed && inBay(i) && (!ui.layer || ui.layer === 'all' || (typeOf(i).layer || 'contents') === ui.layer)
     && cellsOf(i).some(([x, y]) => x < x1 && x + 1 > x0 && y < y1 && y + 1 > y0));
   if (hit.some(i => !byHand(i))) hit = hit.filter(i => !byHand(i));
   const groups = new Set(hit.map(i => i.group).filter(Boolean));
-  const next = new Set([...n.had, ...hit.map(i => i.id), ...state.instances.filter(i => i.placed && groups.has(i.group)).map(i => i.id)]);
+  const next = new Set([...n.had, ...hit.map(i => i.id), ...state.instances.filter(i => i.placed && groups.has(i.group) && inBay(i)).map(i => i.id)]);
   if (next.size !== selection.size || [...next].some(id => !selection.has(id))) {
     selection = next; ui.selected = [...next].pop() || null;
     updateSelTools();

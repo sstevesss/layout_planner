@@ -103,14 +103,14 @@ function renderBayBar() {
   sel.classList.toggle('empty', !b);
   bayStatus();
 }
-// "2 to look at here, 1 elsewhere": the button above counts the whole floor
+// "2 to look at here, 1 elsewhere": the button above counts the whole floor, and from the site what is inside buildings
 function bayStatus() {
   if (ns.on) trailAgain();
   const el = $('#bayNote'), b = !ui.preview && bayBox();
   if (!b) { el.textContent = ''; return; }
   const on = cells => (cells || []).some(([x, y]) => inArea(b, x, y));
   const list = trafficView() ? workIssues() : checkLayout().filter(i => i.severity === 'error');
-  const here = list.filter(i => on(i.cells) || (i.ids || []).some(id => { const it = instById(id); return it && it.placed && on(cellsOf(it)); })).length, off = list.length - here;
+  const here = list.filter(i => on(i.cells) || (i.ids || []).some(id => { const it = instById(id); return it && it.placed && on(cellsOf(it)); })).length, off = list.length - here + (trafficView() ? lookInside() : fitsInside()).length;
   el.textContent = here || off ? `${here || 'Nothing'} to look at here${off ? `, ${off} elsewhere` : ''}` : 'Nothing listed to look at here';
 }
 // finding a spot by itself: keep to the bay if there is room in it
