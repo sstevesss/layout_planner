@@ -158,3 +158,34 @@ def written_site_without_buildings_as_before(t):
     said = text(pages)
     t.ok(not re.search(r"Out on the site|What is marked where|larger site|left out|Inside ", said), "nothing about buildings")
     t.ok(not p.is_visible("#tpCover"), "and nothing in the panel")
+
+
+@check
+def written_site_list_on_the_screen(t):
+    """The screen counts what is inside the buildings as the print does, says where, and goes there"""
+    p = start(t)
+    p.evaluate("""()=>{closeModals();goTraffic(2);const f=placeOf(siteState().traffic.areas.find(a=>a.name==='Workshop').id).storeys[0];
+      f.s.traffic=cleanTraffic({...f.s.traffic,areas:[...f.s.traffic.areas,{id:'stuck',kind:'solid',name:'Old press',x:36,y:20,w:4,h:4}]},f.s.grid.cols,f.s.grid.rows);refreshAll();}""")
+    p.wait_for_function("lookInside().length>0")
+    n = p.evaluate("[workIssues().length,lookInside().length]")
+    printed = p.evaluate("siteList([floorFacts(null),...insideDrawn().map(floorFacts)]).list.filter(q=>!q.safety).length")
+    t.same(sum(n), printed, "as many as the print has")
+    t.ok(p.inner_text("#tmLook").strip().startswith(f"{sum(n)} to look at"), f"the button counts them all: {p.inner_text('#tmLook')}")
+    t.ok("Inside Workshop" in p.inner_text("#tpLook") and "Old press" in p.inner_text("#tpLook"), "the list says where")
+    p.click("#tpLook [data-in]")
+    p.evaluate("endZoom()")
+    t.same(p.evaluate("[placeName(areaOnSite(site.at.area)),!!ui.traffic.look,lookInside().length]"), ["Workshop", True, 0], "in it goes, with the spot marked")
+    p.evaluate("()=>{const f=state.traffic;f.areas=f.areas.filter(r=>r.id!=='stuck');backToSite();endZoom();}")
+    p.wait_for_function("!document.querySelector('#tpLook').textContent.includes('Old press')")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def written_site_list_is_quick(t):
+    """Twenty-six buildings do not hold the screen up"""
+    p = start(t)
+    took = p.evaluate("""()=>{const r=siteState(),a=r.traffic.areas.find(a=>a.name==='Workshop'),q=placeOf(a.id);
+      for(let i=0;i<24;i++){const b=structuredClone(a),pl=structuredClone(q);b.id='b'+i;b.name='B'+i;pl.area=b.id;r.traffic.areas.push(b);r.places.push(pl);}
+      const t0=performance.now();lookInsideNow();return performance.now()-t0;}""")
+    t.ok(p.evaluate("insideDrawn().length") == 26, "all of them are looked into")
+    t.ok(took < 1500, f"{took:.0f} ms")

@@ -1259,14 +1259,14 @@ function renderTraffic() {
   const issues = trafficIssues();
   if (u.look && !issues.some(i => i.key === u.look)) u.look = null;
   const work = issues.filter(i => !isSafety(i));
-  $('#tpLookCount').textContent = work.length || '';
+  $('#tpLookCount').textContent = work.length + lookInside().length || '';
   // a reason being typed is not rubbed out by a redraw
   if (ui.traffic.accepting && !issues.some(i => i.key === ui.traffic.accepting)) ui.traffic.accepting = null;
   const typing = $('#tpLook form'), typed = typing && typing.dataset.keyForm === ui.traffic.accepting ? [typing.elements.why.value, typing.elements.who.value] : null;
   const card = i => `<div class="tpissue${u.look === i.key ? ' on' : ''}"><button type="button" class="where" data-key="${esc(i.key)}" aria-pressed="${u.look === i.key}">${esc(i.text)}</button>${i.hint ? `<p class="small hint">${esc(i.hint)}</p>` : ''}` +
     (i.fix ? `<button type="button" class="btn sm" data-fix="${esc(i.key)}" data-key="fix:${esc(i.key)}">${esc(i.fix.label)}</button> ` : '') + acceptHtml(i) + '</div>';
-  $('#tpLook').innerHTML = !trafficDrawn(t) && !issues.length ? '<div class="empty">Draw a vehicle route or an area, and anything to look at is listed here.</div>'
-    : (work.length ? work.map(card).join('') : '<div class="small muted">Nothing found that stops the plan working.</div>') + acceptedHtml() +
+  $('#tpLook').innerHTML = !trafficDrawn(t) && !issues.length && !lookInside().length ? '<div class="empty">Draw a vehicle route or an area, and anything to look at is listed here.</div>'
+    : (work.length ? work.map(card).join('') : `<div class="small muted">Nothing found that stops the plan working${lookInside().length ? ' out on the site' : ''}.</div>`) + insideHtml() + acceptedHtml() +
     (ui.lastEval?.isDraft && usableJobs().length ? '<div class="small muted">Walking paths are only checked when everything fits (see the button above the floor).</div>' : '');
   if (typed && $('#tpLook form')) { $('#tpLook form').elements.why.value = typed[0]; $('#tpLook form').elements.who.value = typed[1]; }
   renderDrawn(t);
@@ -1390,6 +1390,8 @@ function wireTraffic() {
     if (fold) ui.traffic.open[fold.dataset.fold] = !fold.open;
     if (act?.reopen) return reopenIssue(act.reopen);
     if (act) { ui.traffic.accepting = act.accept || null; renderTraffic(); $('#tpLook form textarea')?.focus(); return; }
+    const inside = e.target.closest('[data-in]');
+    if (inside) return goLookInside(lookInside()[inside.dataset.in]);
     const fix = e.target.closest('[data-fix]')?.dataset.fix, key = e.target.closest('.where')?.dataset.key;
     if (fix) return trafficIssues().find(i => i.key === fix)?.fix.run();
     if (key) lookAt(key);

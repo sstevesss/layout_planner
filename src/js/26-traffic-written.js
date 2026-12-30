@@ -701,6 +701,28 @@ function siteList(facts) {
   for (const f of facts) for (const i of f.accepted) if (once(i)) accepted.push(`${prefix(f, i)}${i.text} Reason: ${i.by.why} (${i.by.who}, ${i.by.when})`);
   return { list, accepted };
 }
+/* From the site, the list on the screen counts what is inside the buildings too, as the print does. Going through every floor
+   takes a moment on a big site, so it is done once things have settled, and the last answer stands until then. */
+let insideLook = { root: null, list: [] }, insideTimer = 0;
+const lookInside = () => (site.at || insideLook.root !== siteState() ? [] : insideLook.list);
+function lookInsideSoon() { clearTimeout(insideTimer); insideTimer = setTimeout(lookInsideNow, 120); }
+function lookInsideNow() {
+  if (!state || site.at || ui.preview) return;
+  const was = JSON.stringify(lookInside()), facts = f => ({ floor: f, issues: f ? onStorey(f, () => trafficIssues(evalFor(null))) : trafficIssues(), accepted: [] });
+  const floors = insideDrawn();
+  insideLook = { root: siteState(), list: !floors.length ? [] : siteList([null, ...floors].map(facts)).list.filter(q => q.f.floor && !q.safety)
+    .map(q => ({ at: q.f.floor.at, name: q.f.floor.name, key: q.i.key, text: q.i.text })) };
+  if (JSON.stringify(insideLook.list) !== was) renderTraffic();
+}
+function insideHtml() {
+  const list = lookInside(), names = [...new Set(list.map(q => q.name))];
+  return names.map(n => `<h3 class="inhead">Inside ${esc(n)}</h3>` + list.map((q, k) => (q.name !== n ? '' :
+    `<div class="tpissue"><button type="button" class="where" data-in="${k}" data-key="in:${esc(q.at.storey + q.key)}">${esc(q.text)}</button><button type="button" class="btn sm" data-in="${k}">Go in and look</button></div>`)).join('')).join('');
+}
+function goLookInside(q) {
+  const a = q && areaOnSite(q.at.area), f = a && storeyAt(q.at);
+  if (f) zoomWhile(a, f, () => { const went = goFloor(q.at); if (went) lookAt(q.key); return went; });
+}
 // One floor's drawing with its key, speed limits and tables, on a page of its own. `numbers` are its things to look at.
 // Called with that floor open
 function drawingSheet(all, o, { name, heading, numbers, routeName }) {

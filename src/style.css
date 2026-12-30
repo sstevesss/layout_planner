@@ -258,6 +258,7 @@ body.traffic aside.left>.pintro,body.traffic aside.left>.pbody{display:none}.off
 #trafficPanel section:first-child{border-top:0}
 #trafficPanel .form input,#trafficPanel .form textarea,#trafficPanel .form select{min-width:0;width:100%}#trafficPanel .form .row{flex-wrap:nowrap}#trafficPanel .form .takes{grid-column:1/-1}
 #tpThing>*+*{margin-top:8px}
+.inhead{font-size:13px;font-weight:600;margin:10px 0 6px}
 .tpissue{border:1px solid var(--warnline);background:var(--warnbg);color:var(--warn);border-radius:10px;padding:7px 9px;margin-bottom:6px;font-size:13px}
 .tpissue.on{box-shadow:0 0 0 2px var(--warn)}.tpissue .where{display:block;width:100%;text-align:left;border:0;background:none;padding:0;color:inherit}.tpissue .btn{margin-top:6px;color:var(--ink)}.tpadds{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.tpissue .hint{margin:4px 0 0;color:var(--ink)}
 .tpaccept label{display:block;margin-top:6px;color:var(--ink)}.tpaccept textarea,.tpaccept input{display:block;width:100%;margin-top:3px}.tpdone{padding:6px 0;border-bottom:1px solid var(--line)}.tpdone p{margin:0 0 4px}#tpLook .tpfold ul{margin:4px 0;padding-left:18px}

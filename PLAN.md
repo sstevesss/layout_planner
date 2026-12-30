@@ -521,7 +521,7 @@ Going into a building or a bay changes what is on the screen, **never what is tr
 - [x] The check `search cancel` no longer depends on how fast the computer is, nor do four others like it
 - [x] The workshop in the example site is a real building that can be gone into, and so is the store shed
 - [x] The site's written plan and print cover what is inside buildings, or say what they leave out
-- [ ] The site's list on the screen ("2 to look at") and its counts cover the site only, while the print covers the insides too. They should agree
+- [x] The site's list on the screen counts what is inside the buildings as the print does, and goes there. [ ] In the layout view, "Everything fits" on the site still covers the site only, and so do the counts of routes, areas and signs
 - [ ] The driver's sheet draws the site only. A drawing with tables can run onto a second, mostly blank page. An answer given inside a building can only be cleared there
 - [x] The floor can be pulled about at any zoom, even when all of it is in view (the owner)
 - [x] c. The frame, behind "Try the new screen" in the menu (`28-new-screen.js`, kept in `layout-planner-screen-v1`). It moves the existing parts and puts them back; it does not copy them. The floor's share of a 1366 x 768 window goes from 40% to 65%, or 80% with the list shut

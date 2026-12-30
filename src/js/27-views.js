@@ -72,7 +72,7 @@ function goSaved() {
 // the figures above the floor, in the traffic view
 function trafficStrip() {
   if (!state || !trafficView()) return;
-  const t = trafficNow(), n = workIssues().length, b = $('#tmLook');
+  const t = trafficNow(), n = workIssues().length + lookInside().length, b = $('#tmLook');
   $('#tmRoutes').textContent = t.routes.length;
   $('#tmAreas').textContent = t.areas.length;
   $('#tmSigns').textContent = t.signs.length;
