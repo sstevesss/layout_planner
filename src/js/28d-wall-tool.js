@@ -190,7 +190,7 @@ function drawWallMarks(px) {
 /* ---------- the pointer ---------- */
 function wireWalls() {
   const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); };
-  const free = () => ns.on && !ns.hand && ui.mode === 'arrange' && !ui.preview && !ui.placing && !ui.picking && !ui.bgTool && !bay.on;
+  const free = () => ns.on && !ns.hand && ui.mode === 'arrange' && !ui.preview && !ui.placing && !ui.picking && !ui.bgTool && !bay.on && !mv.id;
   window.addEventListener('pointerdown', e => {
     if (e.target !== cv || e.button !== 0) return;
     if (wt.on) {
@@ -266,7 +266,9 @@ function wireWalls() {
     const line = guideAtPoint(p.at);
     if (line) { deselect(); ui.wall = null; ui.guide = line.id; updateSelTools(); return render(); }
     const l = wallUnder(p.at);
-    if (l) { deselect(); ui.wall = l.id; updateSelTools(); render(); }
+    if (l) { deselect(); ui.wall = l.id; updateSelTools(); return render(); }
+    const b = buildingAt(p.at.map(v => v / state.grid.cellSize));
+    if (b) { deselect(); ui.building = b.id; updateSelTools(); render(); }
   });
   window.addEventListener('pointercancel', () => { if (wt.drag) { if (wt.drag.moved) wallGripBack(wt.drag.h); wt.drag = null; render(); } guideBack(); wt.down = null; }, true);
   window.addEventListener('keydown', e => {
