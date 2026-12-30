@@ -132,3 +132,47 @@ function againstLine(it, p) {
   const back = ro.polys ? ro.polys.wall.map(P => shiftPoly(P, p.x, p.y)) : hug(sh, ro, boxesOf(ro.wall)).map(b => shiftPoly(boxPoly(b), p.x + off[0], p.y + off[1]));
   return back.length > 0 && wallLines().some(l => Math.abs((((deg - lineAngle(l)) % 90) + 135) % 90 - 45) < 1 && back.some(P => polysMeet(P, lineOutline(l), 1e-3)));
 }
+
+/* ---------- painted walls, when one is chosen ----------
+   Painted walls stay painted until someone clicks one on the new screen. Then the straight ones on this floor become lines over the very
+   same squares (readWalls in 02b-walls.js finds them), so nothing looks or measures differently. If a single square would, they stay painted */
+function paintedToLines() {
+  const g = state.grid, cs = g.cellSize, was = { cells: g.cells.slice(), lines: g.lines, under: g.under }, bare = g.cells.map((v, k) => floorUnder(k));
+  const plan = readWalls({ cols: g.cols, rows: g.rows, cellSize: cs, cells: bare });
+  if (!plan.walls.length) return 0;
+  // joined ends run to the middle of the wall they meet, on both sides of a corner, so that the two share a point
+  const mid = new Map(plan.walls.map(w => [w.id, w.ends.map(e => (e.wall === undefined ? e.at : wallById(plan, e.wall).at))]));
+  for (const w of plan.walls) w.ends.forEach(e => {
+    const o = e.wall !== undefined && wallById(plan, e.wall);
+    if (o) o.ends.forEach((q, k) => { if (q.wall === undefined && Math.abs(q.at - w.at) <= w.t / 2 + WALL_NEAR) mid.get(o.id)[k] = w.at; });
+  });
+  const lines = plan.walls.flatMap(w => {
+    const [from, to] = mid.get(w.id), cuts = [from, ...w.gaps.slice().sort((p, q) => p.from - q.from).flatMap(q => [q.from, q.to]), to], out = [];
+    for (let i = 0; i < cuts.length; i += 2) if (cuts[i + 1] - cuts[i] >= LINE_LEAST) out.push({ id: uid(), t: w.t, a: w.flat ? [cuts[i], w.at] : [w.at, cuts[i]], b: w.flat ? [cuts[i + 1], w.at] : [w.at, cuts[i + 1]] });
+    return out;
+  });
+  // off the squares: floor is what is under them
+  const own = paintWalls({ walls: plan.walls, blocks: [] }, g);
+  if (g.under) for (const k in g.under) if (g.cells[k] === 2) g.cells[k] = g.under[k];
+  own.forEach((v, k) => { if (v) g.cells[k] = 1; });
+  g.under = {}; g.lines = [...wallLines(g), ...lines];
+  layWalls(g);
+  if (g.cells.some((v, k) => v !== was.cells[k])) { g.cells = was.cells; g.lines = was.lines; g.under = was.under; if (!was.lines) { delete g.lines; delete g.under; } layWalls(g); return 0; }
+  markBase();
+  return lines.length;
+}
+/* A wall pulled outward takes the floor with it: what lay outside between where it was and where it is becomes floor. `moves` are
+   [a, b, new a, new b] */
+function floorBehind(moves) {
+  const g = state.grid, cs = g.cellSize;
+  for (const [a, b, c, d] of moves) {
+    const P = [a, b, d, c].map(p => p.map(v => v / cs)), [x0, y0, x1, y1] = polyRound(P);
+    for (let y = Math.max(0, Math.floor(y0)); y < Math.min(g.rows, y1); y++) for (let x = Math.max(0, Math.floor(x0)); x < Math.min(g.cols, x1); x++) {
+      let inside = false;
+      P.forEach((p, i) => { const q = P[(i + 1) % 4]; if ((p[1] > y + 0.5) !== (q[1] > y + 0.5) && x + 0.5 < p[0] + (y + 0.5 - p[1]) / (q[1] - p[1]) * (q[0] - p[0])) inside = !inside; });
+      const k = y * g.cols + x;
+      if (!inside || floorUnder(k) !== 0) continue;
+      if (g.under && k in g.under) g.under[k] = 1; else g.cells[k] = 1;
+    }
+  }
+}

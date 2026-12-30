@@ -86,3 +86,15 @@ def fine_figures_when_fitting_as_many_as_possible(t):
     settle(p, 400)
     t.ok(abs(said - p.evaluate("openSpace().largest.area")) < 1e-6, "and it is the same once applied")
     t.same(p.errors, [], "no errors")
+
+
+@check
+def fine_figures_pressed_again_never_give_less(t):
+    p = t.page()
+    p.evaluate("async()=>{await loadExample('workshop');ui.askedBefore=true;ui.mayMove=0;startOptimise();}")
+    p.wait_for_function("!ui.worker&&ui.results&&ui.results.list.length", timeout=60000)
+    settle(p, 300)
+    got = p.evaluate("""()=>{const R=ui.results,a=R.list[0],worse={...a,X:Array.from(a.X).map(v=>v+1),cost:a.cost+5},better={...worse,cost:a.cost-5},run=(first,goal='walk')=>{const q={...R,goal,list:[first,...R.list.slice(1)]};keepBefore(q,a,1);return [q.list[0]===a,q.list.length<=3,q.list.filter(r=>r===a).length];};
+      return [run(worse),run(better),run(a),run({...worse,space:{...a.space,largest:{...a.space.largest,area:a.space.largest.area-1}}},'space'),lastFound.shown===a&&lastFound.list.length===R.list.length&&lastFound.list.every(r=>!r.raw)];}""")
+    t.same(got, [[True, True, 1], [False, True, 0], [True, True, 1], [True, True, 1], True], "what was first stays first unless the new one is as good by the figures shown")
+    t.same(p.errors, [], "no errors")

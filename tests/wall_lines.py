@@ -128,8 +128,10 @@ def walls_drawn_moved_and_typed(t):
     t.same(p.evaluate("wt.on"), False, "Esc puts the tool away")
     # a drag does not shift a wall that is not chosen
     drag(p, at(7, 3.5), at(7, 4.5))
-    t.same(p.evaluate(ends)[0], [[3, 2], [11, 5]], "the first press only chooses it")
-    t.ok("8.5 m long" in p.inner_text("#selTools"), p.inner_text("#selTools"))
+    t.same(p.evaluate(ends)[0], [[3, 2], [11, 5]], "one that is not chosen is not dragged")
+    p.mouse.click(*at(7, 3.5))
+    settle(p)
+    t.ok(p.evaluate("fmtM(wallLong(state.grid.lines[0]))+' m long'") in p.inner_text("#selTools"), p.inner_text("#selTools"))
     p.evaluate("()=>{takeFromShelf('pedestrian');freePlacing(ui.placing,{x:16,y:8.2},false);dropPlacing();stopPlacing();deselect();}")
     p.mouse.click(*at(4.5, 2.56))
     drag(p, at(4.5, 2.56), at(4.5, 3.56))
@@ -147,7 +149,7 @@ def walls_drawn_moved_and_typed(t):
     p.fill("#dlgInput", "6")
     p.keyboard.press("Enter")
     settle(p)
-    t.ok(abs(p.evaluate("lineLong(state.grid.lines[0])") - 6) < 1e-6, "a length is typed")
+    t.ok(abs(p.evaluate("wallLong(state.grid.lines[0])") - 6) < 0.001, "a length is typed")
     p.click("#selTools [data-w=angle]")
     p.fill("#dlgInput", "15")
     p.keyboard.press("Enter")
@@ -177,4 +179,41 @@ def walls_too_short_for_their_door_say_so(t):
     t.ok(abs(abs(a[0] - b[0]) - 180) < 0.05 and b[1] and math.dist(a[2:], b[2:]) < 0.01, f"Turn has it open to the other side, still in its wall: {a} {b}")
     p.evaluate("()=>{const l=state.grid.lines[0];changeWall(l,'b',l.a.slice(),pointAlong(l,3));}")
     t.ok("wall-opening" in p.evaluate(SAYS) and p.evaluate("state.instances[0].placed"), "in 3 m it does not: it is said, and the door is not lost")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def walls_painted_become_lines_when_clicked(t):
+    p = t.page()
+    p.evaluate("()=>{closeModals();chooseScreen(true);}")
+    for kind in ("workshop", "yard", "storage"):
+        p.evaluate("async k=>{await loadExample(k);}", kind)
+        settle(p, 400)
+        look = "()=>{const e=evalFor(null);return JSON.stringify([[...state.grid.cells],checkLayout().map(i=>i.text).sort(),e.total&&+e.total.toFixed(3),+e.space.largest.area.toFixed(3)]);}"
+        a = p.evaluate(look)
+        n = p.evaluate("paintedToLines()")
+        t.ok(n >= 4, f"{kind}: {n} walls")
+        t.same(p.evaluate(look) == a, True, f"{kind}: the same squares, checks and figures as lines")
+        t.ok(p.evaluate("state.instances.filter(i=>i.placed&&typeOf(i).placement==='wall').every(i=>!!lineOf(i))"), f"{kind}: its doors are in them")
+    # by hand: the right wall of a room, 2 m further out
+    p.evaluate("()=>{const s=blankState();s.grid=makeRectArea(10,6,.5,8,true);showState(s,true);fitZoom();}")
+    settle(p, 400)
+    x, y, m = p.evaluate("()=>{const r=cv.getBoundingClientRect();return [r.left,r.top,ui.px/state.grid.cellSize]}")
+    w = p.evaluate("()=>{const g=state.grid,c=g.cells;let b=0;c.forEach((v,k)=>{if(v===2)b=Math.max(b,k%g.cols);});return (b+.5)*g.cellSize;}")
+    mid = p.evaluate("state.grid.rows/2*state.grid.cellSize") + 0.1
+    at = lambda a, b: (x + a * m, y + b * m)
+    floor_ = "()=>state.grid.cells.filter(v=>v===1).length*state.grid.cellSize**2"
+    was = p.evaluate(floor_)
+    t.same(p.evaluate("wallLines().length"), 0, "painted until it is clicked")
+    p.mouse.click(*at(w, mid))
+    settle(p)
+    t.ok("6 m long" in p.inner_text("#selTools"), "as a tape inside the room has it: " + p.inner_text("#selTools"))
+    t.ok("Wall" in p.inner_text("#selTools") and p.evaluate("wallLines().length") == 4, "a click on a painted wall chooses it")
+    drag(p, at(w, mid), at(w + 2, mid))
+    got = p.evaluate(floor_)
+    t.ok(abs(got - was - 2 * 6) < 0.6, f"pulled out 2 m, the room is 12 m² bigger: {was} to {got}")
+    t.same(p.evaluate("wallRooms(readWalls(state.grid)).length"), 1, "and still closed")
+    p.keyboard.press("Control+z")
+    settle(p)
+    t.same(p.evaluate(floor_), was, "Undo puts it all back")
     t.same(p.errors, [], "no errors")

@@ -125,7 +125,8 @@ function startOptimiseBase() {
     if (!res.results.length) { ui.results = null; renderResults(); return lookForCause(P, res, { stamp, effort, baseline, ids }); }
     ui.results = { gaps: !!P.gaps && !tight, gapsDropped: tight, list: res.results.slice(0, 3), ids, stood: P.stood, stamp, temp, goal, baseline, finely, secs, fails: res.fails, draftBaseline, walksUnmet: !P.keepWalksClear };
     showFinely(ui.results);
-    lastFound = temp.length ? null : { stamp, list: res.results.slice(0, 3) };
+    if (lastFound && lastFound.stamp === stamp && !temp.length) keepBefore(ui.results, lastFound.shown, 0.5 * totalF);
+    lastFound = temp.length ? null : { stamp, list: ui.results.list.map(r => r.raw || r), shown: ui.results.list[0] };
     renderResults();
     if (!resultsStale()) previewResult(0);   // something may have changed while it was searching
   };
@@ -232,10 +233,18 @@ function showFinely(R) {
   if (!FINE.on) return;
   const all = R.list.map((r, i) => (r.blocked ? null : fineFigures(resultMap(i))));
   if (all.some((f, i) => f && !f.walked && R.goal !== 'space' && !R.list[i].unreach)) return;   // they do not agree on what can be walked: leave it as found
-  R.list = R.list.map((r, i) => (all[i] ? { ...r, cost: all[i].walked ? all[i].cost : r.cost, off: all[i].off, dang: all[i].dang, space: { ...r.space, ...all[i].space } } : r));
+  R.list = R.list.map((r, i) => (all[i] ? { ...r, raw: r, cost: all[i].walked ? all[i].cost : r.cost, off: all[i].off, dang: all[i].dang, space: { ...r.space, ...all[i].space } } : r));
   if (was) R.baseline = { ...R.baseline, walk: R.baseline.walk == null ? null : was.cost, off: R.baseline.off == null ? null : was.off, dang: R.baseline.dang == null ? null : was.dang, clear: was.space.largest.area, dead: was.space.dead };
   // better on the grid by less than the grid can tell may be no better at all: such an option is not one to offer
   if (was && !R.draftBaseline) { const better = R.list.filter(r => noWorse(r, R.goal, R.baseline)); R.list = better.length || R.few ? better : R.list.slice(0, 1); }
+}
+// The button was pressed again: what came first before stays first unless the new one is as good by the figures shown, or fits better.
+// bestOf sees to the same by the search's own figures, which can put two close ones the other way round
+function keepBefore(R, before, lambda) {
+  const now = R.list[0], of = r => (R.goal === 'space' ? -r.space.largest.area : R.goal === 'balanced' ? r.cost + lambda * ((r.space.exposed || 0) - r.space.largest.area) : r.cost);
+  if (!before || !now || of(now) <= of(before) + 1e-6 || cutOffCount(now, R.ids) < cutOffCount(before, R.ids) || (now.broken || 0) + (now.outside || 0) < (before.broken || 0) + (before.outside || 0)) return;
+  const key = r => [r.X, r.Y, r.R].map(a => Array.from(a).join()).join('|');
+  R.list = [before, ...R.list.filter(r => key(r) !== key(before))].slice(0, 3);
 }
 // "▼ 12%" style change (lower is better unless up=true), or '' when there's nothing to compare with
 function chg(now, before, label, upGood) {
