@@ -240,6 +240,7 @@ function wireCopying() {
   el.addEventListener('contextmenu', e => e.preventDefault());
   $('#canvasWrap').addEventListener('contextmenu', e => {
     e.preventDefault();
+    if (ui.mode === 'traffic') return trafficRightClick(e);
     if (!canMenu()) return;
     // a long press with a finger opens it too, and lets go of what was under the finger
     if (ui.drag) { ui.drag = null; }

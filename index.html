@@ -725,7 +725,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
         </div>
         <div id="tpSpeed" class="form"><label for="tpSpeedValue">Speed</label><span class="row"><input type="number" id="tpSpeedValue" min="1" max="99" step="1"><select id="tpSpeedUnit" aria-label="Speed unit"><option value="kmh">km/h</option><option value="mph">mph</option></select></span></div>
         <div id="tpTurn" class="btnrow"><button class="btn sm" id="tpTurnBtn" type="button"><svg class="ic"><use href="#i-rotate"/></svg>Turn the arrow</button></div>
-        <div id="tpSelActs" class="btnrow"><button class="btn sm" id="tpAddPoint" type="button">Add a point</button><button class="btn sm" id="tpRemovePoint" type="button">Remove point</button><button class="btn sm danger" id="tpDelete" type="button">Delete</button><button class="btn sm" id="tpDeselect" type="button">Deselect</button></div>
+        <div id="tpSelActs" class="btnrow"><button class="btn sm" id="tpAddPoint" type="button">Add a point</button><button class="btn sm" id="tpRemovePoint" type="button" title="Or right-click the point">Remove point</button><button class="btn sm danger" id="tpDelete" type="button">Delete</button><button class="btn sm" id="tpDeselect" type="button">Deselect</button></div>
       </section>
       <section data-tstep="2 3 4 6">
         <h2>Things to look at <span class="muted" id="tpLookCount"></span></h2>
@@ -14704,6 +14704,22 @@ function removePoint() {
   delete s.pt;
   refreshAll();
 }
+// the right button on a point of a route or barrier takes that point out, on the line being drawn too
+function trafficRightClick(e) {
+  const u = ui.traffic, p = cellAtF(e), d = u.draft;
+  if (u.drag || e.pointerType === 'touch' || ui.preview || modalOpen()) return;   // a long press with a finger is most often the start of a drag
+  if (d && d.pts) {
+    const i = d.pts.findIndex(([x, y]) => Math.hypot(p.x - x, p.y - y) * ui.px <= 9);
+    if (i < 0) return;
+    d.pts.splice(i, 1);
+    if (!d.pts.length) u.draft = null;
+    return trafficChanged();
+  }
+  const hit = thingAt(p, false);
+  if (!hit || hit.part !== 'pt') return;
+  selectThing(hit.kind, hit.id, hit.i);
+  removePoint();
+}
 function addPoint() {
   const s = ui.traffic.sel, o = selThing();
   if (!o || !o.pts) return;
@@ -15074,7 +15090,7 @@ function trafficBar(el) {
       button('finish', 'check', 'Finish') + button('back', 'undo', 'Undo point') + button('cancel', 'x', 'Cancel');
   } else if (o) {
     el.innerHTML = `<span class="name">${esc(thingName(u.sel.kind, o))}</span>` +
-      (u.sel.pt !== undefined && o.pts && o.pts.length > 2 ? button('removePoint', 'minus', 'Remove point') : '') +
+      (u.sel.pt !== undefined && o.pts && o.pts.length > 2 ? button('removePoint', 'minus', 'Remove point', 'Or right-click the point') : '') +
       button('delete', 'trash', 'Delete') + button('deselect', 'x', 'Deselect');
   } else el.innerHTML = `<span class="hint">${u.tool === 'walkway' && u.rub ? 'Drag over a walkway to rub it out.' : TRAFFIC_TOOLS[u.tool]}</span>`;
   if (held) el.querySelector(`[data-t="${held}"]`)?.focus();
@@ -17767,6 +17783,7 @@ function wireCopying() {
   el.addEventListener('contextmenu', e => e.preventDefault());
   $('#canvasWrap').addEventListener('contextmenu', e => {
     e.preventDefault();
+    if (ui.mode === 'traffic') return trafficRightClick(e);
     if (!canMenu()) return;
     // a long press with a finger opens it too, and lets go of what was under the finger
     if (ui.drag) { ui.drag = null; }

@@ -102,3 +102,29 @@ def tryout_blocked_route_is_said_everywhere(t):
     p.evaluate("()=>{putAt(state.instances[0],10,3,0);refreshAll();goLayout();}")
     p.wait_for_function("document.querySelector('#warnBtn').textContent.includes('blocked')===false")
     t.ok("blocked" not in p.inner_text("#warnBtn") and "To sort out" not in p.evaluate(words), f"clear again once it is moved: {p.inner_text('#warnBtn')} {p.evaluate(words)[-900:]}")
+
+
+@check
+def tryout_right_click_takes_a_point_out(t):
+    p = start(t)
+    for kind, lst in (("barrier", "barriers"), ("route", "routes")):
+        extra = "vehicle:'truck',name:'Trucks',width:3," if kind == "route" else ""
+        p.evaluate("([l,x])=>{state.traffic=cleanTraffic({[l]:[Object.assign({id:'b',pts:[[4,20],[12,12],[20,20]]},x)]},40,30);selectThing(null);refreshAll();}",
+                   [lst, {"vehicle": "truck", "name": "Trucks", "width": 3} if extra else {}])
+        settle(p)
+        pts = f"state.traffic.{lst}[0].pts"
+        p.mouse.click(*spot(p, 8, 16), button="right")
+        t.same(len(p.evaluate(pts)), 3, f"{kind}: on the line between points it does nothing")
+        p.mouse.click(*spot(p, 12, 12), button="right"); settle(p, 60)
+        t.same(p.evaluate(pts), [[4, 20], [20, 20]], f"{kind}: the point is gone, without choosing the line first")
+        p.mouse.click(*spot(p, 4, 20), button="right"); settle(p, 60)
+        t.same(len(p.evaluate(pts)), 2, f"{kind}: a line keeps two points")
+        t.ok("needs two points" in p.inner_text("#toast"), "and it says so")
+        p.keyboard.press("Control+z"); settle(p, 60)
+        t.same(len(p.evaluate(pts)), 3, f"{kind}: undo brings it back")
+    p.evaluate("()=>{state.traffic=undefined;selectThing(null);refreshAll();setTool('barrier');}")
+    for q in ((5, 5), (10, 5), (10, 10)):
+        p.mouse.click(*spot(p, *q))
+    p.mouse.click(*spot(p, 10, 5), button="right")
+    t.same(p.evaluate("ui.traffic.draft.pts"), [[5, 5], [10, 10]], "and on a line still being drawn")
+    t.same(p.errors, [], "no errors")

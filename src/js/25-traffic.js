@@ -825,6 +825,22 @@ function removePoint() {
   delete s.pt;
   refreshAll();
 }
+// the right button on a point of a route or barrier takes that point out, on the line being drawn too
+function trafficRightClick(e) {
+  const u = ui.traffic, p = cellAtF(e), d = u.draft;
+  if (u.drag || e.pointerType === 'touch' || ui.preview || modalOpen()) return;   // a long press with a finger is most often the start of a drag
+  if (d && d.pts) {
+    const i = d.pts.findIndex(([x, y]) => Math.hypot(p.x - x, p.y - y) * ui.px <= 9);
+    if (i < 0) return;
+    d.pts.splice(i, 1);
+    if (!d.pts.length) u.draft = null;
+    return trafficChanged();
+  }
+  const hit = thingAt(p, false);
+  if (!hit || hit.part !== 'pt') return;
+  selectThing(hit.kind, hit.id, hit.i);
+  removePoint();
+}
 function addPoint() {
   const s = ui.traffic.sel, o = selThing();
   if (!o || !o.pts) return;
@@ -1195,7 +1211,7 @@ function trafficBar(el) {
       button('finish', 'check', 'Finish') + button('back', 'undo', 'Undo point') + button('cancel', 'x', 'Cancel');
   } else if (o) {
     el.innerHTML = `<span class="name">${esc(thingName(u.sel.kind, o))}</span>` +
-      (u.sel.pt !== undefined && o.pts && o.pts.length > 2 ? button('removePoint', 'minus', 'Remove point') : '') +
+      (u.sel.pt !== undefined && o.pts && o.pts.length > 2 ? button('removePoint', 'minus', 'Remove point', 'Or right-click the point') : '') +
       button('delete', 'trash', 'Delete') + button('deselect', 'x', 'Deselect');
   } else el.innerHTML = `<span class="hint">${u.tool === 'walkway' && u.rub ? 'Drag over a walkway to rub it out.' : TRAFFIC_TOOLS[u.tool]}</span>`;
   if (held) el.querySelector(`[data-t="${held}"]`)?.focus();
