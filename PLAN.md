@@ -550,9 +550,17 @@ Going into a building or a bay changes what is on the screen, **never what is tr
   - [x] e2. Every change of place goes through one function, `putAt()`
   - [x] e3. Drawn and picked at true size. Zones start at the true body and keep their depth
   - [x] e4. Checks and gaps go by true boxes, across walls too. `checkLayout(map, true)` is the whole-square answer, which the search uses until e6
-  - [ ] e5. Free placing: the grid becomes a guide. An untouched copy of the project is kept first. `mapKey` must tell true places apart; write `needs` and raise `UNDERSTANDS`
-  - [ ] e6. The search for better layouts stays on squares. "Near" rules, walking figures and "too narrow" still go by squares
-  - [ ] e7. Walls as lines: drag one, type its length, joins hold. A wall with a doorway moves as one. Try it on real saved projects first
+  - **The owner chose gridless (30 December 2026).** The feel is a theme park builder from above: things snap by default, and holding a key, or an on-screen switch, places them anywhere at any angle. Snapping stays the default because it is what keeps a plan neat for people not used to software. Nobody has to know the key. Real sites are not all square, so angles are built in from the start, not added later
+  - [ ] e5. Any position, any angle, for things. In this order, each fit to release:
+    - [ ] e5a. A thing carries an angle beside its true position, through `putAt()` only. `mapKey` tells true places and angles apart; write `needs` and raise `UNDERSTANDS`. An untouched copy of the project is kept before its first change. A plan with nothing at an angle stays exactly as it is, to the pixel
+    - [ ] e5b. Overlaps, gaps, exclusion zones, room to work and "fits in here" work for turned boxes, across walls and doors too (`20b-whole-site.js`)
+    - [ ] e5c. Drawing, picking, box select, copy, groups, print and share at an angle
+    - [ ] e5d. By hand: a handle to turn it, Turn still a quarter turn, the angle typed in Details. Snaps to the grid, to walls and to other things, angled ones too: a bench pushed up to a crooked wall turns to match. Hold Alt, or the Snap switch, to place freely
+    - [ ] e5e. Testers, the supervisor weighted most, before going on
+  - [ ] e6. The hidden squares. Walking, "too narrow" and the search for better layouts work on fine squares nobody sees; an angled thing fills the ones it touches. The search suggests square-on places only, and leaves angled things where people put them
+  - [ ] e7. Walls as lines at any angle: drag one, type its length, joins hold. A wall with a doorway moves as one. Try it on real saved projects first
+  - [ ] e8. Buildings, rooms and bays of any shape and angle. Storeys follow the building's outline
+  - [ ] e9. Bring a site in: trace over a site plan or fire plan with a known length for scale, then building outlines from OpenStreetMap as an extra that needs the internet (credit shown, address sent only when asked). Outlines can be missing or metres out: a starting point, corrected against a measured wall
 - [ ] f. Traffic, sharing and small screens in the new frame. Better layouts, jobs and walking figures to one side. Then the old screen goes
 
 **Feature ideas for after that**
