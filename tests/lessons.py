@@ -1,11 +1,11 @@
-"""Plays all six lessons with real clicks, doing only what each step says.
+"""Plays all six lessons with real clicks, doing only what each step says, on the old screen and on the new one.
 
-    python tests/lessons.py            all of them, three at a time
+    python tests/lessons.py            all of them, two at a time
     python tests/lessons.py walk       only those with that word in their name
 
 check.py can run these too: every function in CHECKS takes its Tester.
 """
-import base64, struct, sys, time, zlib
+import base64, re, struct, sys, time, zlib
 from concurrent.futures import ProcessPoolExecutor
 
 # what must come back exactly when the user chooses "Restore my project"
@@ -39,9 +39,11 @@ ITEM = """name=>state.instances.filter(i=>i.placed&&typeById(i.typeId).name===na
 
 
 class Lesson:
-    def __init__(self, t, course, project="workshop"):
-        self.t, self.course, self.n = t, course, 0
-        p = self.p = t.page()
+    def __init__(self, t, course, project="workshop", new=False):
+        self.t, self.course, self.n, self.new = t, course, 0, new
+        p = self.p = t.page(width=1366, height=768) if new else t.page()
+        if new:
+            p.evaluate("()=>chooseScreen(true)")
         # a real project of the user's own, to be set aside and brought back
         p.evaluate("async k=>{reseed(7);await loadExample(k);}", project)
         p.evaluate("()=>{goStep(2);}")
@@ -66,6 +68,8 @@ class Lesson:
         p.wait_for_timeout(300)
         count = p.inner_text("#tutCount")
         self.ok(count.startswith(f"{self.n} of "), f"counter reads {count}")
+        self.ok(p.evaluate("document.body.classList.contains('new-screen')") == self.new, "the screen is the one the person was on")
+        self.ok(not re.search(r"step \d|above the floor|step bar", self.text()), f"no step or place of one screen is named: {self.text()}")
         self.names(*names)
         if spot:
             self.spot(spot, canvas)
@@ -132,9 +136,10 @@ class Lesson:
 
     # ---- steps several lessons share
     def library(self, title, key, name, qty=1):
-        self.step(title, ["From library"], "#btnLib")
+        words, way = ("More…", "#shelfMore") if self.new else ("From library", "#btnLib")
+        self.step(title, [words], way)
         self.waiting()
-        self.p.click("#btnLib")
+        self.p.click(way)
         item = f'.libitem[data-k="{key}"]'
         self.p.wait_for_timeout(300)
         if "Choose" in self.text():
@@ -154,6 +159,10 @@ class Lesson:
         self.names("Done")
         self.spot("#libClose")
         self.p.click("#libClose")
+
+    def aside(self):
+        """A click on nothing in particular, which shuts a menu or ends typing."""
+        self.p.click("#sideTitle" if self.new else "#stepTitle")
 
     def finish(self, title, restore):
         p = self.p
@@ -193,9 +202,10 @@ class Lesson:
         self.waiting()
         p.click("#pvApply")
         self.next()
-        self.step("Make a before-and-after picture", ["Picture or print…"], "#btnExportImg2")
+        words, way = ("Share", "#btnExportImg") if self.new else ("Picture or print…", "#btnExportImg2")
+        self.step("Make a before-and-after picture", [words], way)
         self.waiting()
-        p.click("#btnExportImg2")
+        p.click(way)
         p.wait_for_timeout(400)
         self.names("Compare with", "Download picture", "Print")
         self.spot("#exBefore")
@@ -205,8 +215,8 @@ class Lesson:
         self.next()
 
 
-def lesson_space(t, restore=True):
-    L = Lesson(t, "space")
+def lesson_space(t, restore=True, new=False):
+    L = Lesson(t, "space", new=new)
     p = L.p
     L.step("Lesson 1 · Make more usable space")
     L.next()
@@ -247,7 +257,7 @@ def lesson_space(t, restore=True):
 
     L.step("See what needs attention", [], "#warnBtn")
     words = p.inner_text("#warnBtn")
-    L.ok(any(w in words for w in ("Everything fits", "to fix", "note")), f"check button reads {words}")
+    L.ok(any(w in words for w in ("Everything fits", "to look at" if new else "to fix", "note")), f"check button reads {words}")
     p.click("#warnBtn")
     p.wait_for_timeout(300)
     if p.is_visible("#reviewModal"):
@@ -276,8 +286,8 @@ def lesson_space(t, restore=True):
     L.finish("Lesson complete", restore)
 
 
-def lesson_walk(t, restore=False):
-    L = Lesson(t, "walk", "storage")
+def lesson_walk(t, restore=False, new=False):
+    L = Lesson(t, "walk", "storage", new=new)
     p = L.p
     L.step("Lesson 2 · Cut the walking")
     L.next()
@@ -294,13 +304,15 @@ def lesson_walk(t, restore=False):
         L.click_cell(it["x"], it["y"])
         L.next()
     freq = "#jobs input[data-a=freq]"
-    L.step("Set how often the job happens", ["Done", "times a shift", "Walking per shift"], "#pickDone")
+    L.step("Set how often the job happens", ["Done", "times a shift", "Walking per shift"][:2 if new else 3], "#pickDone")
     L.waiting()
     p.click("#pickDone")
     L.spot(freq)
     p.click(freq)
+    if new:
+        L.names("Figures")   # there the walking is under that button
     p.fill(freq, "10")
-    p.click("#stepTitle")
+    L.aside()
     L.next()
     L.step("Save your Before layout", ["Save as ‘Before’"], "#btnSaveBefore")
     p.click("#btnSaveBefore")
@@ -309,16 +321,21 @@ def lesson_walk(t, restore=False):
     L.finish("Lesson complete", restore)
 
 
-def lesson_building(t, restore=True):
-    L = Lesson(t, "building")
+def lesson_building(t, restore=True, new=False):
+    L = Lesson(t, "building", new=new)
     p = L.p
     L.step("Lesson 3 · Doors and windows")
     L.next()
-    L.library("Add a pedestrian door", "pedestrian", "Pedestrian door")
-    L.next()
-    L.step("Put the door in a wall", ["Place", "Put aside"], "#stage")
-    L.waiting()
-    p.click("#stageList button:has-text('Place')")
+    if new:
+        L.step("Put a door in a wall", ["Door"], "#strip [data-tool3=door]")
+        L.waiting()
+        p.click("#strip [data-tool3=door]")
+    else:
+        L.library("Add a pedestrian door", "pedestrian", "Pedestrian door")
+        L.next()
+        L.step("Put the door in a wall", ["Place", "Put aside"], "#stage")
+        L.waiting()
+        p.click("#stageList button:has-text('Place')")
     L.spot("#canvasWrap", canvas=True)
     c = L.cell(12, 2)  # the top wall
     p.mouse.move(c["x"], c["y"])
@@ -349,8 +366,8 @@ def lesson_building(t, restore=True):
     L.finish("Practice complete", restore)
 
 
-def lesson_draft(t, restore=False):
-    L = Lesson(t, "draft")
+def lesson_draft(t, restore=False, new=False):
+    L = Lesson(t, "draft", new=new)
     p = L.p
     L.step("Lesson 4 · Rough drafts and groups")
     L.next()
@@ -369,7 +386,7 @@ def lesson_draft(t, restore=False):
     L.next()
 
     L.step("Check what needs attention", [], "#warnBtn")
-    L.ok("to fix" in p.inner_text("#warnBtn"), "the check button counts things to fix")
+    L.ok(("to look at" if new else "to fix") in p.inner_text("#warnBtn"), "the check button counts things to fix")
     p.click("#warnBtn")
     p.wait_for_timeout(300)
     L.names("Show", "Edit it", "Put aside")
@@ -400,8 +417,8 @@ def lesson_draft(t, restore=False):
     L.finish("Practice complete", restore)
 
 
-def lesson_areas(t, restore=True):
-    L = Lesson(t, "areas")
+def lesson_areas(t, restore=True, new=False):
+    L = Lesson(t, "areas", new=new)
     p = L.p
     L.step("Lesson 5 · Named areas and rules")
     L.next()
@@ -435,7 +452,7 @@ def lesson_areas(t, restore=True):
     p.click("#uiModeSeg [data-ui=advanced]")
     p.wait_for_timeout(400)
     if p.is_visible("#uiModeSeg"):
-        p.click("#stepTitle")
+        L.aside()
     L.names("+ New rule")
     L.spot("#btnNewRule")
     p.click("#btnNewRule")
@@ -454,8 +471,8 @@ def plan_picture(path):
             "buffer": b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 0, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")}
 
 
-def lesson_plan(t, restore=False):
-    L = Lesson(t, "plan")
+def lesson_plan(t, restore=False, new=False):
+    L = Lesson(t, "plan", new=new)
     p = L.p
     L.step("Lesson 6 · Trace a site plan")
     L.next()
@@ -485,12 +502,102 @@ def lesson_plan(t, restore=False):
     L.step("Check before you rely on it", ["Menu"], "#warnBtn")
     p.click("header .menu > button")
     L.names("Save a project file")
-    p.click("#stepTitle")
+    L.aside()
     L.next()
     L.finish("Practice complete", restore)
 
 
-CHECKS = [lesson_space, lesson_walk, lesson_building, lesson_draft, lesson_areas, lesson_plan]
+# the same on the new screen, each ending the other way
+def new_lesson_space(t):
+    lesson_space(t, False, True)
+
+
+def new_lesson_walk(t):
+    lesson_walk(t, True, True)
+
+
+def new_lesson_building(t):
+    lesson_building(t, False, True)
+
+
+def new_lesson_draft(t):
+    lesson_draft(t, True, True)
+
+
+def new_lesson_areas(t):
+    lesson_areas(t, False, True)
+
+
+def new_lesson_plan(t):
+    lesson_plan(t, True, True)
+
+
+def new_lesson_way_back(t):
+    """A panel shut, or another view opened, in the middle of a step"""
+    L = Lesson(t, "areas", new=True)
+    p = L.p
+    L.next()
+    L.step = None
+    p.wait_for_timeout(400)
+    L.names("+ Add area", "Floor and site plan")
+    p.click("#sideClose")
+    L.names("Menu")
+    L.spot("header .menu > button")
+    p.click("header .menu > button")
+    L.names("Floor and site plan")
+    L.spot("header [data-side='1']")
+    p.click("header [data-side='1']")
+    L.names("+ Add area")
+    L.spot("#btnNewZone")
+    p.click("#btnTraffic")
+    L.names("Layout")
+    L.spot("#btnLayout")
+    p.click("#btnLayout")
+    p.wait_for_timeout(300)
+    p.click("header .menu > button")
+    p.click("#btnScreen")
+    t.ok(p.evaluate("ns.on&&!!tut") and "Finish or leave the lesson" in p.inner_text("#toast"), "the screen is not changed in the middle of a lesson")
+    p.keyboard.press("Escape")
+    p.evaluate("tutGo(3)")
+    p.wait_for_timeout(300)
+    L.names("More…")
+    p.click("#shelfClose")
+    L.names("Things")
+    L.spot("#strip [data-tool3=things]")
+    p.click("#strip [data-tool3=things]")
+    L.names("More…")
+    p.click("#tutX")
+    p.click("#tutCoach [data-t=home]")
+    p.wait_for_timeout(500)
+    t.same(p.evaluate(PROJECT), L.before, "your own project comes back the same")
+    t.same(p.evaluate("[ns.on,ns.side,ns.list,localStorage.getItem('layout-planner-screen-v1')]"), [True, None, True, "new"], "on the new screen, as it was left")
+
+
+def new_lesson_on_a_phone(t):
+    """Every step of every lesson: what it points at is on the screen, and the guide is not over it"""
+    p = t.page(width=390, height=844, has_touch=True)
+    p.evaluate("()=>chooseScreen(true)")
+    for course in ("space", "walk", "building", "draft", "areas", "plan"):
+        p.evaluate("c=>tutStart(c)", course)
+        for i in range(p.evaluate("TUT.length")):
+            p.evaluate("i=>tutGo(i)", i)
+            p.wait_for_timeout(450)
+            got = p.evaluate("""()=>{const s=TUT[tut.i],back=wayBack(s),e=back?back.target:s.target?s.target():null;if(!e)return [s.title,'',''];
+              if(e.cell||e.id==='canvasWrap')return [s.title,'',back?back.text:''];const r=e.getBoundingClientRect(),h=document.elementFromPoint(r.left+r.width/2,r.top+Math.min(r.height/2,30));
+              return [s.title,r.width&&h&&e.contains(h)?'':(e.id||e.className)+' is under '+(h&&(h.id||h.className||h.outerHTML.slice(0,80))),back?back.text:''];}""")
+            t.ok(not got[1] and not got[2], f"{course}, {got[0]}: {got[1]} {got[2]}")
+            p.evaluate("()=>{const s=TUT[tut.i];if(s.doit&&s.title!=='Find better layouts')s.doit();}")
+            if got[0] == "Load your plan":
+                p.set_input_files("#planFile", plan_picture("plan.png"))
+                p.wait_for_function("state.bg&&state.bg.src")
+            if got[0] == "Find better layouts":
+                p.evaluate("()=>{$('#effort').value='quick';startOptimise();}")
+                p.wait_for_function("ui.results&&!ui.worker", timeout=60000)
+        p.evaluate("tutEnd(true)")
+
+
+CHECKS = [lesson_space, lesson_walk, lesson_building, lesson_draft, lesson_areas, lesson_plan, new_lesson_on_a_phone,
+          new_lesson_space, new_lesson_walk, new_lesson_building, new_lesson_draft, new_lesson_areas, new_lesson_plan, new_lesson_way_back]
 
 
 def _run(name):
@@ -518,7 +625,7 @@ if __name__ == "__main__":
     word = "_".join(sys.argv[1:]).lower()
     names = [f.__name__ for f in CHECKS if word in f.__name__]
     good, bad, t0 = 0, 0, time.time()
-    with ProcessPoolExecutor(max_workers=3) as pool:
+    with ProcessPoolExecutor(max_workers=2) as pool:
         for name, g, b, secs in pool.map(_run, names):
             good, bad = good + g, bad + len(b)
             print(f"{'FAIL' if b else 'ok  '} {name.replace('_', ' ')}  ({g} checks, {secs:.1f}s)")

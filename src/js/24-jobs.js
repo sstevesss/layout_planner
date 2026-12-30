@@ -104,7 +104,7 @@ function stepBar(j) {
     b('share', shared ? 'Use the nearest' : 'Share over all', 'group', !canShare(kind), shared ? 'Always go to the nearest one' : canShare(kind) ? 'Share the trips evenly over every one of these' : 'There is only one of these') + '</div>';
 }
 function addSelect(j) {
-  if (!state.types.length && !state.zones.length) return '<span class="small muted" data-key="none">Add some objects first (step 2)</span>';
+  if (!state.types.length && !state.zones.length) return '<span class="small muted" data-key="none">Add some objects first</span>';
   const p = ui.picking?.jobId === j.id ? ui.picking : null;
   const first = p?.mode === 'change' ? 'Change it to…' : 'Add a step…';
   return `<select data-key="add" data-a="add" aria-label="${first.slice(0, -1)} from a list" title="Or choose from a list"><option value="">${first}</option><optgroup label="Whichever is nearest">` +

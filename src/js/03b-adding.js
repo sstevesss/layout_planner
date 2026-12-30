@@ -132,7 +132,7 @@ function makeRoomNow() {
     got.forEach((m, k) => { const o = instById(P.ids[m.i]); putAt(o, m.x, m.y, m.r).placed = true; if (k) moved.add(o.id); });
     done.push(it);
   }
-  if (!done.length) return toast('No room could be made by moving one or two things. Try Find better layouts on step 5, which may move everything.');
+  if (!done.length) return toast('No room could be made by moving one or two things. Try Find better layouts, which may move everything.');
   pushUndoEntry(before);
   const others = [...moved].filter(id => !done.some(i => i.id === id)).map(instById), left = waiting.filter(i => !i.placed);
   lastStarterMessage = '';

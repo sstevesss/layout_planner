@@ -54,7 +54,7 @@ function startOptimiseBase() {
   if (ui.worker) return;
   if (ui.preview) exitPreview();
   const P = prepareSearch(buildP());
-  if (!P.instances.length) return toast('Add some objects first (step 2)');
+  if (!P.instances.length) return toast('Add some objects first');
   const goal = resolveGoal();
   const usable = P.jobs.filter(j => j.steps.length >= 2 && j.freq > 0);
   if (goal !== 'space' && !usable.length) return toast('Add a job with two or more steps and a frequency above 0, or set the goal to Maximise open space');

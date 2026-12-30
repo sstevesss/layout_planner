@@ -330,13 +330,15 @@ body.new-screen{display:grid;overflow:hidden;height:100vh;height:100dvh;grid-tem
 .new-screen #canvasWrap{grid-column:3;grid-row:3;height:auto;min-height:0;border:0;border-radius:0}.new-screen #zoomOver{border-radius:0}.ns-hand #grid,.ns-hand #canvasWrap{cursor:grab!important;touch-action:none}
 /* the bar at the top */
 .new-screen header{grid-column:3;grid-row:1;flex-wrap:nowrap;gap:6px 10px;min-width:0;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line)}
-.new-screen .brand,.new-screen header.tight .brand{flex:0 1 210px;width:auto;min-width:96px}.new-screen .tools{flex:none;margin-left:0}.new-screen #viewSeg{order:0;margin-left:auto}
+.new-screen .brand,.new-screen header.tight .brand{flex:0 1000 auto;width:auto;min-width:130px}.new-screen .tools{flex:none;margin-left:0}.new-screen #viewSeg{order:0;margin-left:auto}
 .new-screen header .dd{max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px)}
 /* room for three steps: Site, a building, a bay */
-.new-screen #placeBar{flex:1 1 0;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0;border:0;background:none}.new-screen #storeyBits{flex:none;margin-left:0}.new-screen #trail{flex:none}.new-screen #placeBar select{max-width:150px}.new-screen #placeBar #bayGo{max-width:230px}.new-screen #bayNote{flex:none;white-space:nowrap}.new-screen #storeyBits .btn{padding-inline:7px}
-.new-screen header:has(#placeBar:not(.hidden)) .brand{flex-basis:130px}
-/* messages are said here, never over the floor */
-.new-screen #toast{left:auto!important;right:12px;top:4px;bottom:auto!important;max-width:min(560px,calc(100vw - 24px))!important;max-height:44px;overflow:auto;z-index:60}
+.new-screen #placeBar{flex:1 1 auto;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0;border:0;background:none}.new-screen #storeyBits{flex:none;margin-left:0}.new-screen #trail{flex:none}.new-screen #placeBar select{max-width:150px}.new-screen #placeBar #bayGo{max-width:230px}.new-screen #bayNote{flex:none;white-space:nowrap}.new-screen #storeyBits .btn{padding-inline:7px}
+/* the project's name is as wide as its words, where there is the room. The trail beside it comes first */
+.new-screen #projName{field-sizing:content;width:auto;min-width:calc(100% + 6px);max-width:calc(100% + 6px)}
+@supports not (field-sizing:content){.new-screen .brand{flex-basis:300px}}
+/* messages: placeMessage() finds them a place */
+.new-screen #toast{width:max-content}.new-screen #toast button{padding-block:0}
 .new-screen #nsNotes{grid-column:3;grid-row:2;min-width:0}.new-screen #nsNotes>:not(.hidden){margin:6px 12px}.new-screen:has(#previewBanner.saved:not(.hidden)) #pvChanges{display:block}
 /* the bar at the bottom */
 .new-screen footer{grid-column:3;grid-row:4;gap:6px;min-width:0;height:60px;padding:0 10px;background:var(--panel);border-top:1px solid var(--line);container-type:inline-size}
@@ -367,12 +369,12 @@ body.new-screen{display:grid;overflow:hidden;height:100vh;height:100dvh;grid-tem
 @media screen and (max-width:760px){
 body.new-screen{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(120px,1fr) auto 60px 66px}
 .new-screen :is(header,#nsNotes,#canvasWrap,footer,#strip,#shelf,aside.left){grid-column:1}
-.new-screen header{min-height:52px;flex-wrap:wrap;padding:4px 8px}.new-screen .brand,.new-screen header.tight .brand,.new-screen header:has(#placeBar:not(.hidden)) .brand{flex:1 1 0}.new-screen .tools{flex:none}.new-screen #placeBar{order:3;flex:1 0 100%;flex-wrap:wrap}.new-screen #placeBar select{max-width:108px}.new-screen .tools .btn.primary{margin-left:2px}
+.new-screen header{min-height:52px;flex-wrap:wrap;padding:4px 8px}.new-screen .brand,.new-screen header.tight .brand,.new-screen header:has(#placeBar:not(.hidden)) .brand{flex:1 1 0}.new-screen .brand{min-width:96px!important}.new-screen .tools{flex:none}.new-screen #placeBar{order:3;flex:1 0 100%;flex-wrap:wrap}.new-screen #placeBar select{max-width:108px}.new-screen .tools .btn.primary{margin-left:2px}
 .new-screen :is(#shelf,aside.left){grid-row:4;border:0;border-top:1px solid var(--line)}.new-screen aside.left{width:auto;max-height:44vh;overflow:hidden}.new-screen #shelf{width:auto;padding:5px 6px}.new-screen #shelf .phead b{display:none}.new-screen #shelf .phead{order:3}
 .new-screen footer{grid-row:5}.new-screen #strip{grid-row:6;flex-direction:row;padding:4px 6px;overflow:auto hidden;border:0;border-top:1px solid var(--line)}.new-screen #strip hr{display:none}
 .new-screen #strip .tool,.new-screen #trafficTools button{width:68px;min-width:68px;height:56px;padding:4px 2px;font-size:11.5px;justify-content:flex-start}.new-screen #trafficTools{flex-direction:row;width:auto}.new-screen #strip [data-tool3=safe]{margin:0 0 0 auto}
-.new-screen footer{gap:3px;padding:0 6px}.new-screen footer .b{min-width:32px;padding:0 5px}.new-screen #selTools .name{max-width:90px}.new-screen #btnDetails{padding:0 8px}
-.new-screen:has(#selTools :is(.b,select),#pickBar:not(.hidden),#previewBanner:not(.hidden)) :is(#btnView,#zoomIn,#zoomOut){display:none}.new-screen #toast{top:auto;bottom:5px!important;max-height:116px}.new-screen footer .b{padding:0 3px}.new-screen #btnScore{display:none}.new-screen #selTools .hint{font-size:12px}.new-screen footer>#toolbar{padding-left:6px}.new-screen #scoreStrip>.metric{display:none}.new-screen .stripacts .btn{padding:0 8px;font-size:12.5px;line-height:1.15;max-width:116px;white-space:normal;text-align:left}
+.new-screen #previewBanner .btn{white-space:normal;line-height:1.15;padding:4px 9px;max-width:96px}.new-screen footer>#previewBanner{padding:0 4px 0 8px;gap:5px}.new-screen footer{gap:3px;padding:0 6px}.new-screen footer .b{min-width:32px;padding:0 5px}.new-screen #selTools .name{max-width:90px}.new-screen #btnDetails{padding:0 8px}
+.new-screen:has(#selTools :is(.b,select),#pickBar:not(.hidden),#previewBanner:not(.hidden)) :is(#btnView,#zoomIn,#zoomOut){display:none}.new-screen footer .b{padding:0 3px}.new-screen #btnScore{display:none}.new-screen #selTools .hint{font-size:12px}.new-screen footer>#toolbar{padding-left:6px}.new-screen #scoreStrip>.metric{display:none}.new-screen .stripacts .btn{padding:0 8px;font-size:12.5px;line-height:1.15;max-width:116px;white-space:normal;text-align:left}
 }
 #printArea{display:none}
 @media print{@page{size:landscape;margin:8mm}body>*:not(#printArea){display:none!important}html,body{height:auto;background:#fff;display:block}#printArea{display:block!important}#printImg{display:block;margin:0 auto;max-width:100%;max-height:190mm}}

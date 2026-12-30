@@ -2,8 +2,10 @@
 
     python tests/check.py new_screen
 """
+import hashlib, re
+
 from dragging import AT
-from screens import CONTRAST, NAMES, SELECT, SIDEWAYS, workshop
+from screens import CONTRAST, LOAD as LOAD_AGAIN, NAMES, SELECT, SIDEWAYS, workshop
 
 CHECKS = []
 ON = "()=>chooseScreen(true)"
@@ -60,7 +62,10 @@ def new_screen_switch(t):
     t.ok(p.evaluate("document.body.classList.contains('new-screen')") and p.is_visible("#strip"), "the Menu turns it on")
     p.wait_for_timeout(500)
     t.same([p.evaluate(x) for x in (PROJECT, SAVED)], look[2:], "the project and its saved copy are not touched")
+    p.evaluate("evalNow()")
+    t.ok(p.is_visible("#placeBar"), "the site has a trail here")
     menu(p, "text=Back to the old screen")
+    t.ok(not p.is_visible("#placeBar"), "and it is gone at once on the way back")
     p.evaluate("()=>{flushSave();$('#toast').classList.remove('show');}")
     p.wait_for_timeout(500)
     for what, was, x in zip(("every part back where it was", "at the same size", "the project the same", "and its saved copy"), look, (TREE, PLACES, PROJECT, SAVED)):
@@ -85,7 +90,7 @@ def new_screen_frame(t):
         p.evaluate(ON)
         if w > 760:
             sizes = p.evaluate("['#strip','#shelf','header','footer'].map(s=>$(s).getBoundingClientRect()).map((r,i)=>i<2?r.width:r.height)")
-            t.same([round(s) for s in sizes], [84, 248, 52, 60], f"{w}: strip, list, top bar and bottom bar")
+            t.same([round(s) for s in sizes], [84, 248, 99 if w == 1024 else 52, 60], f"{w}: strip, list, top bar (with a row for the trail where it is narrow) and bottom bar")
         t.ok(p.evaluate(FLOOR) > was * 1.25, f"{w}: more floor than today: {was:.3f} then {p.evaluate(FLOOR):.3f}")
         if (w, h) == (1366, 768):
             t.ok(p.evaluate(FLOOR) > .64, "about two thirds of a laptop's screen with the list open")
@@ -318,15 +323,123 @@ def new_screen_keyboard(t):
     t.same([p.is_visible("#roomBay"), p.evaluate("document.activeElement.dataset.tool3")], [False, "room"], "so do the choices of Room or bay")
 
 
+# what a message lies over that it must not: any button of the bars, the tools, and all of the floor but its edge
+UNDER_MESSAGE = """()=>{const t=$('#toast').getBoundingClientRect(),bad=[],on=r=>r.width&&Math.min(r.right,t.right)-Math.max(r.left,t.left)>1&&Math.min(r.bottom,t.bottom)-Math.max(r.top,t.top)>1;
+  if(!$('#toast').classList.contains('show')||!t.width)return ['no message'];
+  for(const e of document.querySelectorAll('header button,header select,footer button,footer select,footer input,#pickText,#previewText,#strip'))if(!e.closest('.dd')&&e.getClientRects().length&&on(e.getBoundingClientRect()))bad.push(e.id||e.className||e.textContent);
+  const w=$('#canvasWrap').getBoundingClientRect(),edge=innerWidth>760?0:70;
+  if(on(new DOMRect(w.x,w.y+edge,w.width,w.height-2*edge)))bad.push('the floor');
+  if(t.left<0||t.top<0||t.right>innerWidth||t.bottom>innerHeight)bad.push('off the screen');
+  if($('#toast').scrollHeight>$('#toast').clientHeight+1||$('#toast').scrollWidth>$('#toast').clientWidth+1)bad.push('cut off');
+  return bad;}"""
+SAY = ["Undone", "Placed 3 objects. Drag things to tidy up. Something else worth saying at length, so that it takes two lines of this."]
+
+
 @check
-def new_screen_lessons_on_the_old_one(t):
+def new_screen_messages(t):
+    for w, h in ((1366, 768), (1920, 960), (1024, 700), (390, 844)):
+        p = new(t, w, h)
+        for name, code in (("the list", "()=>{}"), ("one chosen", f"()=>({SELECT})(1)"), ("a panel", "()=>openSide(1)"), ("clicking stops", "()=>{openSide(4);$('#btnNewJob').click();}"),
+                           ("a saved layout", "()=>{endPicking();closeSide();saveSnapshot('Before',false);previewSnapshot(state.snapshots.at(-1).id);}"),
+                           ("a site", "async()=>{exitPreview();await loadExampleSite();}"),
+                           ("inside", "()=>openPlace(state.traffic.areas.find(a=>a.kind==='building').id)")):
+            p.evaluate(code)
+            p.wait_for_timeout(700 if name == "inside" else 150)
+            # beside a list or a panel there is always room. With neither, and the bars full, only the floor is left
+            for words in SAY:
+                for act in ("", ",{label:'Undo',run(){}}"):
+                    p.evaluate(f"m=>toast(m{act})", words)
+                    p.wait_for_timeout(30)
+                    t.same(p.evaluate(UNDER_MESSAGE), [], f"{w}, {name}: {words[:9]}{' with a button' if act else ''}")
+    # said first, and the bar filled up after it by the same click
     p = new(t)
-    p.evaluate("tutStart('space')")
-    p.wait_for_function("!document.body.classList.contains('new-screen')")
-    t.ok(p.is_visible("#steps"), "a lesson points at today's steps, so it runs there")
-    p.evaluate("tutEnd(true)")
-    p.wait_for_function("document.body.classList.contains('new-screen')")
-    t.same([p.is_visible("#steps"), p.evaluate("localStorage.getItem('layout-planner-screen-v1')")], [False, "new"], "and the new screen comes back after it")
+    p.evaluate(f"()=>{{toast('Selected: the first of several things on this floor');({SELECT})(2);}}")
+    p.wait_for_timeout(100)
+    t.same(p.evaluate(UNDER_MESSAGE), [], "it moves when the bar under it changes")
+    p.evaluate("()=>{chooseScreen(false);toast('Undone');}")
+    p.wait_for_timeout(100)
+    t.ok(p.evaluate("$('#toast').getBoundingClientRect().top>=$('#canvasWrap').getBoundingClientRect().bottom"), "the old screen has it under the floor, as before")
+
+
+@check
+def new_screen_project_name(t):
+    cut = "$('#projName').scrollWidth>$('#projName').clientWidth"
+    for w, h in ((1366, 768), (1920, 960)):
+        p = new(t, w, h)
+        name = p.input_value("#projName")
+        t.ok(not p.evaluate(cut), f"{w}: {name!r} in full")
+        p.fill("#projName", "Main workshop, north end")
+        t.ok(not p.evaluate(cut), f"{w}: and a longer one, as it is typed")
+        p.fill("#projName", "A name far too long for any bar at the top of any screen, " * 5)
+        p.keyboard.press("Tab")
+        t.same(p.evaluate(OVER), [], f"{w}: one that is too long pushes nothing off")
+        t.ok(p.evaluate("$('#placeBar').scrollWidth<=$('#placeBar').clientWidth+1"), f"{w}: nor the trail")
+
+
+@check
+def new_screen_restore_on_a_phone(t):
+    p = new(t, 390, 844)
+    p.evaluate("()=>{saveSnapshot('Before',false);state.instances[2].x++;refreshAll();previewSnapshot(state.snapshots.at(-1).id);}")
+    p.wait_for_timeout(100)
+    t.same(p.inner_text("#pvApply").strip(), "Restore this layout", "the words")
+    t.ok(p.evaluate("""()=>{const b=$('#previewBanner').getBoundingClientRect();return ['#pvExit','#pvApply'].every(s=>{const e=$(s),r=e.getBoundingClientRect();
+      return r.left>=b.left&&r.right<=b.right&&r.top>=b.top&&r.bottom<=b.bottom&&e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1;})}"""), "all of both buttons is in the bar")
+
+
+STEP_WORDS = r"\bsteps? [1-6]\b|step bar|above the floor|[Cc]urrent layout step|on step"
+
+
+@check
+def new_screen_words(t):
+    """Nothing a person can read there names a step, or a place, of the old screen"""
+    p = new(t)
+    found = "s=>{const r=new RegExp(s),e=[...document.querySelectorAll('body *')].filter(e=>!e.closest('script,style,svg,#paintBadge.hidden'));return [...new Set(e.flatMap(x=>[...x.childNodes].filter(n=>n.nodeType===3).map(n=>n.data).concat(x.title||'',x.placeholder||'',x.getAttribute('aria-label')||'')).filter(w=>r.test(w)))].slice(0,5)}"
+    t.same(p.evaluate(found, STEP_WORDS), [], "the page, its windows and help")
+    said = """async()=>{const out=[],note=()=>out.push($('#toast').textContent),wait=()=>new Promise(r=>setTimeout(r,20));
+      saveSnapshot('Before',false);await wait();note();
+      const it=state.instances.find(i=>i.placed&&typeOf(i).layer!=='building');it.placed=false;refreshAll();focusItem(it.id);await wait();note();
+      setMode('paint');await wait();out.push($('#paintBadge').textContent);setMode('arrange');
+      state.types=[];state.instances=[];state.jobs=[];refreshAll();startOptimise();await wait();note();openSide(4);$('#btnNewRule').click();await wait();note();return out;}"""
+    words = p.evaluate(said)
+    t.ok(all(words) and "Saved layouts" in words[0] and "Put aside" in words[1] and "Add some objects" in words[3], f"what is said: {words}")
+    t.same([w for w in words if re.search(STEP_WORDS, w)], [], "and none of it names a step")
+
+
+PRINTED = """async()=>{const n=window.printed;for(let i=0;i<200&&window.printed===n;i++)await new Promise(r=>setTimeout(r,50));
+  return [...document.querySelectorAll('#printArea img')].filter(i=>i.src).map(i=>i.src)}"""
+
+
+def pages(p):
+    """The pages as the printer gets them, without the time they were made"""
+    raw = p.pdf(prefer_css_page_size=True)
+    return len(re.findall(rb"/Type\s*/Page\b", raw)), [m.decode() for m in re.findall(rb"/MediaBox\s*\[[^\]]*\]", raw)], hashlib.sha256(re.sub(rb"\(D:[^)]*\)|/ID\s*\[[^\]]*\]", b"", raw)).hexdigest()
+
+
+@check
+def new_screen_prints_the_same(t):
+    p = workshop(t, 1366, 768)
+    p.evaluate("()=>{window.printed=0;window.print=()=>window.printed++;const D=Date,at=D.now();window.Date=class extends D{constructor(...a){super(...(a.length?a:[at]));}static now(){return at;}};}")
+    for what, load, sheet in (("a layout", LOAD_AGAIN, "layout"), ("a layout with its Before", LOAD_AGAIN, "before"), ("a traffic plan", "async()=>{await loadExampleSite();}", "traffic"),
+                              ("one building", "async()=>{await loadExampleSite();openPlace(state.traffic.areas.find(a=>a.kind==='building').id);endZoom();}", "traffic")):
+        p.evaluate(load)
+        p.wait_for_timeout(300)
+        got = []
+        for on in (False, True):
+            p.evaluate("on=>{closeModals();chooseScreen(on);}", on)
+            p.wait_for_timeout(200)
+            p.click("#btnExportImg")
+            p.evaluate("s=>{$('#exSheet').value=s==='traffic'?'traffic':'layout';$('#exSheet').dispatchEvent(new Event('change',{bubbles:true}));if(s==='before'){const b=$('#exBefore');b.value=b.options[b.options.length-1].value;b.dispatchEvent(new Event('change',{bubbles:true}));}}", sheet)
+            p.evaluate("()=>{window.done=(" + PRINTED + ")();}")
+            p.click("#exPrint")
+            images = p.evaluate("()=>window.done")
+            got.append((images, *pages(p)))
+            t.ok(p.evaluate("ns.on") == on, f"{what}: from the {'new' if on else 'old'} screen")
+        old, now = got
+        t.ok(old[0] and all(len(i) > 5000 for i in old[0]), f"{what}: {len(old[0])} pictures, {old[1]} pages")
+        t.ok(old[0] == now[0], f"{what}: the same pictures")
+        t.same(now[1:3], old[1:3], f"{what}: as many pages, of the same sizes")
+        t.ok(now[3] == old[3], f"{what}: and the pages the same throughout")
+    p.evaluate("closeModals()")
 
 
 @check

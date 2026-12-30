@@ -117,7 +117,7 @@ function floorNote() {
     html += '<br><b class="bad">Heads up:</b> ' +
       (redrawn ? 'objects made from measurements are redrawn for the new cell size where their shape has not been changed. ' : '') +
       (rest ? `${redrawn ? 'The others' : 'Objects'} are drawn in cells, so changing the cell size changes their real-world size. ` : '') +
-      'Check them in step 2.';
+      'Check the sizes in your list of objects.';
   }
   $('#naNote').innerHTML = html;
 }
