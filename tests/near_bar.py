@@ -211,3 +211,27 @@ def near_bar_by_keyboard(t):
     settle(p)
     t.same([p.is_visible("#nearBar"), p.evaluate("document.activeElement.dataset.tool3")], [False, "choose"], "Esc lets go, and the focus is not lost")
     p.keyboard.press("Tab")
+
+
+@check
+def near_bar_box_keeps_to_the_bay(t):
+    """A box drawn round things while looking closer at a bay takes what is in the bay, as Select everything does"""
+    p = t.page()
+    p.evaluate(BAYS)
+    for a in (["In", 7, 6], ["Edge", 11, 9], ["Out", 13.5, 6], ["Pair", 14, 10]):
+        p.evaluate("a=>(" + PUT + ")(...a)", a)
+    p.evaluate("()=>{for(const i of state.instances)if(['In','Pair'].includes(i.typeId))i.group='g';goBay({kind:'area',id:'b1'});endZoom();}")
+    settle(p)
+    a, b = p.evaluate(AT, [12.5, 10.5]), p.evaluate(AT, [33, 25])
+    box = "[...selection].map(i=>instById(i).typeId).sort()"
+    def draw():
+        p.mouse.move(*a); p.mouse.down(); p.mouse.move(*b, steps=6); p.mouse.up()
+        settle(p)
+        return p.evaluate(box)
+    t.same(draw(), ["Edge", "In"], "only what is in the bay, wholly or partly")
+    p.evaluate("()=>{deselect();selectAll();}")
+    t.same(p.evaluate(box), ["Edge", "In"], "the same as Select everything")
+    p.evaluate("()=>{deselect();const at=cv.getBoundingClientRect();lookCloser(null);endZoom();}")
+    settle(p)
+    a, b = p.evaluate(AT, [12.5, 10.5]), p.evaluate(AT, [33, 25])
+    t.same(draw(), ["Edge", "In", "Out", "Pair"], "outside the bay a box takes everything it touches")
