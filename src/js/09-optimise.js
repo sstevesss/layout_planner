@@ -58,7 +58,7 @@ function startOptimiseBase() {
   const goal = resolveGoal();
   const usable = P.jobs.filter(j => j.steps.length >= 2 && j.freq > 0);
   if (goal !== 'space' && !usable.length) return toast('Add a job with two or more steps and a frequency above 0, or set the goal to Maximise open space');
-  const ev = core.evaluate(buildP());   // the live layout (ui.lastEval may still be a preview)
+  const ev = core.evaluate(standingP());   // the live layout (ui.lastEval may still be a preview)
   const allPlaced = state.instances.every(i => i.placed);
   const baseOK = allPlaced && ev && !ev.invalid.length && !errorsOf(checkLayout()).length;
   const walkOK = baseOK && !ev.blocked && ev.jobs.every(j => j.empty || j.total !== undefined) && ev.jobs.some(j => j.total !== undefined);

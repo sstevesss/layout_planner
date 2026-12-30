@@ -1,6 +1,6 @@
 /* ---------- measure a distance ----------
    An end is an object {id}, a wall square {wall} or a point on the floor {x, y}, all in squares.
-   Objects and walls are measured from their edges: the shortest clear gap between the squares drawn. */
+   Objects and walls are measured from their edges: the shortest clear gap between them, at their true sizes. */
 ui.measure = null;        // { a, b, hover, down } while the Measure tool is in use
 ui.showDragGaps = true;   // the View switch
 const measureMap = () => (ui.preview ? ui.preview.map : null);
@@ -36,7 +36,7 @@ function endShape(end, items) {
   if (!end) return null;
   if (end.id) {
     const o = items.find(o => o.it.id === end.id);
-    return o && { kind: 'object', name: nameOf(o.it), o, boxes: o.ro.cells.map(([x, y]) => [o.x + x, o.y + y, o.x + x + 1, o.y + y + 1]) };
+    return o && { kind: 'object', name: nameOf(o.it), o, boxes: trueShape(o.t, o.ro).whole && o.off === NOT_OFF ? o.ro.cells.map(([x, y]) => [o.x + x, o.y + y, o.x + x + 1, o.y + y + 1]) : bodyBoxes(o) };
   }
   if (end.wall !== undefined) {
     if (state.grid.cells[end.wall] !== 2) return null;
@@ -63,23 +63,13 @@ function shortest(A, B) {
   ties.sort((p, q) => p.a.x - q.a.x || p.a.y - q.a.y);
   return { d: best, ...ties[Math.floor(ties.length / 2)] };
 }
-// Is the real thing narrower than its squares along this gap? Then the real gap can only be bigger
-function slack(shape, way) {
-  if (shape.kind !== 'object') return false;
-  const { t, it, ro, x } = shape.o, s = realSize(t), cs = state.grid.cellSize;
-  if (!s || x === undefined) return false;
-  const turned = (measureMap()?.[it.id]?.r ?? it.r) % 2;
-  const w = turned ? s.d : s.w, d = turned ? s.w : s.d;
-  return (way.dx > 0 && w < ro.w * cs - 1e-6) || (way.dy > 0 && d < ro.h * cs - 1e-6);
-}
 // The measurement between two ends, or null
 function measured(a, b, items = measureItems()) {
   const A = endShape(a, items), B = endShape(b, items);
   if (!A || !B) return null;
   const way = shortest(A.boxes, B.boxes), cs = state.grid.cellSize;
   const m = Math.floor(way.d * cs * 100 + 1e-6) / 100;   // never say more than there is
-  const least = m > 0 && (slack(A, way) || slack(B, way)) ? 'at least ' : '';
-  const length = `${least}${fmtSize(m)} m`;
+  const length = `${fmtSize(m)} m`;
   const overlap = !m && A.boxes.some(p => B.boxes.some(q => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3]));
   const both = `${cap(A.name)} and ${B.name}`, solid = A.kind !== 'point' && B.kind !== 'point';
   const words = !m && solid ? `${both} ${overlap ? 'overlap' : 'are touching'}`
@@ -188,8 +178,7 @@ function brokenRules(posMap = null) {
   const kept = state.rules.filter(r => r.keep && r.kind === 'apart');
   if (!kept.length) return [];
   const cs = state.grid.cellSize, items = itemsFor(posMap, false), out = [];
-  const box = o => [o.x, o.y, o.x + o.ro.w, o.y + o.ro.h];
-  const gap = (p, q) => shortest([box(p)], [box(q)]).d * cs;
+  const gap = (p, q) => shortest([bodyRound(p)], [bodyRound(q)]).d * cs;
   const show = v => fmtSize(Math.floor(v * 100 + 1e-6) / 100);
   for (const r of kept) {
     const A = items.filter(o => o.it.typeId === r.a), B = items.filter(o => o.it.typeId === r.b);
@@ -238,36 +227,12 @@ function drawMeasure() {
   }
   g.restore();
 }
-// While one object is dragged: the clear gap to the next thing on each side, counted as the sheet counts it
+// While one object is dragged: the clear gap to the next thing on each side, measured as the sheet measures it
 function dragGaps(d) {
-  const it = instById(d.id), t = typeOf(it), cs = state.grid.cellSize;
+  const it = instById(d.id), t = typeOf(it), ro = getRots(t)[d.r];
   if (t.placement === 'wall') return [];
-  const me = { it, t, ro: getRots(t)[d.r], x: d.x, y: d.y };
-  const { blocked } = gapMap(itemsFor(null, true)), out = [];
-  const own = new Set(me.ro.cells.map(([x, y]) => (me.x + x) + ',' + (me.y + y)));
-  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-    const across = dx !== 0, way = across ? dx : dy, edge = new Map();
-    for (const [cx, cy] of me.ro.cells) {
-      const x = me.x + cx, y = me.y + cy, line = across ? y : x, at = across ? x : y;
-      if (!edge.has(line) || (at - edge.get(line)) * way > 0) edge.set(line, at);
-    }
-    let best = Infinity, lines = [];
-    for (const [line, at] of edge) {
-      let n = 0;
-      while (n * cs < GAP_MAX_M) {
-        const x = across ? at + way * (n + 1) : line, y = across ? line : at + way * (n + 1);
-        if (blocked(x, y) || own.has(x + ',' + y)) break;
-        n++;
-      }
-      if (n < best) { best = n; lines = []; }
-      if (n === best) lines.push({ line, at });
-    }
-    if (!best || best * cs >= GAP_MAX_M - 1e-9) continue;
-    lines.sort((a, b) => a.line - b.line);
-    const l = lines[Math.floor(lines.length / 2)];
-    out.push({ across, way, n: best, m: best * cs, from: way > 0 ? l.at + 1 : l.at - best, line: l.line });
-  }
-  return out;
+  const { solid, shut } = gapMap(itemsFor(null, true)), me = { it, boxes: bodyBoxes({ t, ro, x: d.x, y: d.y, off: d.r === it.r ? offSquares(it, t) : NOT_OFF }) };
+  return gapsBeside(me, solid, shut).map(({ lines, ...q }) => ({ ...q, line: lines[Math.floor(lines.length / 2)] }));
 }
 function drawDragGaps() {
   const d = ui.drag;

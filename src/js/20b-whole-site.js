@@ -33,23 +33,58 @@ function zoneOnSite(f, i, posMap, { fine, wall }, kind = 'danger') {
   return core.clipReach({ cells: split(ro.cells), danger: split(ro[kind]) }, 0, 0, (a, b) => wall(X + (a + 0.5) * s, Y + (b + 0.5) * s))
     .map(([a, b]) => ({ x0: X + a * s, y0: Y + b * s, x1: X + (a + 1) * s, y1: Y + (b + 1) * s, i: [a, b], c: [p.x + Math.floor(a / n), p.y + Math.floor(b / n)] }));
 }
+// the same boxes drawn up to the true body of a thing whose squares have their corner at X, Y, and moved as far as it stands off them
+function drawnUp(boxes, sh, ro, off, X, Y, cs, kind) {
+  const at = boxes.map(b => [(b.x0 - X) / cs, (b.y0 - Y) / cs, (b.x1 - X) / cs, (b.y1 - Y) / cs]), OX = X + off[0] * cs, OY = Y + off[1] * cs;
+  return (kind === 'room' ? hugRoom : hug)(sh, ro, at).map((q, k) => ({ x0: OX + q[0] * cs, y0: OY + q[1] * cs, x1: OX + q[2] * cs, y1: OY + q[3] * cs, i: boxes[k].i, c: boxes[k].c }));
+}
 // What stands on a floor and how far it reaches, as boxes in metres on the site. `span` is the box round all of it before any wall
 // is looked at. The rest is worked out only when it is asked for, as most things are nowhere near another floor
-function footprints(f, posMap, how) {
-  return withFloor(f.s, () => {
-    const cs = f.s.grid.cellSize, box = ([x, y]) => ({ x0: f.x + x * cs, y0: f.y + y * cs, x1: f.x + (x + 1) * cs, y1: f.y + (y + 1) * cs, c: [x, y] });
-    return f.s.instances.filter(i => (posMap ? posMap[i.id] : i.placed)).map(i => {
-      const t = typeOf(i), p = posMap ? posMap[i.id] : i, ro = getRots(t)[p.r] || getRots(t)[0], kept = {};
-      const once = (k, fn) => kept[k] || (kept[k] = withFloor(f.s, fn));
-      let [x0, y0, x1, y1] = [0, 0, ro.w, ro.h];
-      for (const l of [ro.danger, ro.room]) for (const [x, y] of l) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x >= x1) x1 = x + 1; if (y >= y1) y1 = y + 1; }
-      return { id: i.id, wall: t.placement === 'wall', span: { x0: f.x + (p.x + x0) * cs, y0: f.y + (p.y + y0) * cs, x1: f.x + (p.x + x1) * cs, y1: f.y + (p.y + y1) * cs },
-        get name() { return withFloor(f.s, () => nameOf(i)); },
-        get body() { return once('body', () => cellsOf(i, 'cells', posMap).map(box)); },
-        get danger() { return once('danger', () => (ro.danger.length ? zoneOnSite(f, i, posMap, how) : [])); },
-        get room() { return once('room', () => (ro.room.length ? zoneOnSite(f, i, posMap, how, 'room') : [])); } };
+// `bySquares` as in checkLayout. `squares` is the same thing by its squares
+function footprints(f, posMap, how, bySquares = false) {
+  return withFloor(f.s, () => f.s.instances.filter(i => (posMap ? posMap[i.id] : i.placed)).map(i => new Footprint(f, i, posMap, how, bySquares)));
+}
+const roundRots = new WeakMap();   // for each turn of a kind of thing, the box round it and all it reaches
+function roundRot(ro) {
+  const had = roundRots.get(ro);
+  if (had) return had;
+  let [x0, y0, x1, y1] = [0, 0, ro.w, ro.h];
+  for (const l of [ro.danger, ro.room]) for (const [x, y] of l) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x >= x1) x1 = x + 1; if (y >= y1) y1 = y + 1; }
+  const out = [x0, y0, x1, y1];
+  roundRots.set(ro, out);
+  return out;
+}
+class Footprint {
+  constructor(f, i, posMap, how, bySquares) {
+    const t = typeOf(i), p = posMap ? posMap[i.id] : i, ro = getRots(t)[p.r] || getRots(t)[0], cs = f.s.grid.cellSize, sh = trueShape(t, ro), off = bySquares ? NOT_OFF : offSquares(i, t, p);
+    const [a, b, c, d] = roundRot(ro), X = f.x + p.x * cs, Y = f.y + p.y * cs, [l, u] = [off[0] * cs, off[1] * cs];
+    this.id = i.id; this.wall = t.placement === 'wall'; this.f = f; this.i = i; this.posMap = posMap; this.how = how;
+    this.t = t; this.p = p; this.ro = ro; this.sh = sh; this.off = off; this.X = X; this.Y = Y; this.kept = {};
+    this.plain = bySquares || (sh.whole && !sh.reach && off === NOT_OFF);
+    this.span = { x0: X + a * cs + Math.min(0, l), y0: Y + b * cs + Math.min(0, u), x1: X + c * cs + Math.max(0, l), y1: Y + d * cs + Math.max(0, u) };
+  }
+  once(k, fn) { return this.kept[k] || (this.kept[k] = withFloor(this.f.s, fn)); }
+  // the box round its squares
+  get spot() { const cs = this.f.s.grid.cellSize; return { x0: this.X, y0: this.Y, x1: this.X + this.ro.w * cs, y1: this.Y + this.ro.h * cs }; }
+  get squares() { return this.plain || this.off !== NOT_OFF ? this : this.once('squares', () => new Footprint(this.f, this.i, this.posMap, this.how, true)); }
+  get name() { return withFloor(this.f.s, () => nameOf(this.i)); }
+  // its body, a piece for each square it is on
+  get body() {
+    return this.once('body', () => {
+      const { f, p, t, ro, off } = this, cs = f.s.grid.cellSize, inSite = ([a, b, c, d], q) => ({ x0: f.x + a * cs, y0: f.y + b * cs, x1: f.x + c * cs, y1: f.y + d * cs, c: q });
+      if (this.plain) return cellsOf(this.i, 'cells', this.posMap).map(([x, y]) => inSite([x, y, x + 1, y + 1], [x, y]));
+      return bodyBoxes({ t, ro, x: p.x, y: p.y, off }).flatMap(b => squaresIn([b]).map(([x, y]) => inSite([Math.max(b[0], x), Math.max(b[1], y), Math.min(b[2], x + 1), Math.min(b[3], y + 1)], [x, y])));
     });
-  });
+  }
+  zone(kind) {
+    if (!this.ro[kind].length) return [];
+    return this.once(kind, () => {
+      const l = this.squares === this ? zoneOnSite(this.f, this.i, this.posMap, this.how, kind) : this.squares.zone(kind);
+      return this.plain || !l.length ? l : drawnUp(l, this.sh, this.ro, this.off, this.X, this.Y, this.f.s.grid.cellSize, kind);
+    });
+  }
+  get danger() { return this.zone('danger'); }
+  get room() { return this.zone('room'); }
 }
 // the ground a floor covers, and whether something on floor `f` could reach floor `to` at all: nothing does that stays inside its own building
 const groundOf = f => ({ x0: f.x, y0: f.y, x1: f.x + f.s.grid.cols * f.s.grid.cellSize, y1: f.y + f.s.grid.rows * f.s.grid.cellSize });
@@ -84,42 +119,46 @@ function floorsAround() {
   return here ? { here, all, others: all.filter(f => f !== here), how: { fine: Math.min(...all.map(f => f.s.grid.cellSize)), wall: wallsOnSite(all) } } : null;
 }
 /* What the open floor has to know about the others, the same rules as on one floor. `add` is checkLayout's own */
-function reachIssues(add, posMap = null) {
+function reachIssues(add, posMap = null, bySquares = false) {
   const near = floorsAround();
   if (!near) return;
-  const mine = footprints(near.here, posMap, near.how), at = l => l.map(b => b.c);
+  const mine = footprints(near.here, posMap, near.how, bySquares), at = l => l.map(b => b.c);
+  // by true sizes, and only where the squares meet too: drawn up to the body, the side of a zone comes in a little in front of the thing
+  const meet = (i, a, o, b) => { const l = sharedBoxes(i.squares[a], o.squares[b]); return l.length && (i.squares !== i || o.squares !== o) ? sharedBoxes(i[a], o[b]) : l; };
+  const painted = (f, o) => { const l = paintedUnder(f, o.danger, [3, 4]); if (o.squares === o || !l.length) return l; const was = new Set(paintedUnder(f, o.squares.danger, [3, 4]).map(String)); return l.filter(q => was.has(String(q))); };
   for (const f of near.others) {
     const where = f.name ? `in ${f.name}` : 'out on the site';
-    for (const o of footprints(f, null, near.how)) {
+    for (const o of footprints(f, null, near.how, bySquares)) {
       for (const i of mine) {
         if (!share(i.span, o.span)) continue;
-        const inTheirs = sharedBoxes(i.body, o.danger), inMine = sharedBoxes(i.danger, o.body), both = i.wall || o.wall ? [] : sharedBoxes(i.body, o.body);
+        const inTheirs = meet(i, 'body', o, 'danger'), inMine = meet(i, 'danger', o, 'body'), both = i.wall || o.wall ? [] : meet(i, 'body', o, 'body');
         if (inTheirs.length && i.wall) add('reach-door:' + o.id, [i.id], `${i.name} opens into the exclusion zone of ${o.name}, ${where}.`, 'warning', at(inTheirs));
         else if (inTheirs.length) add('reach-in:' + o.id, [i.id], `${i.name} is inside the exclusion zone of ${o.name}, ${where}.`, 'error', at(inTheirs));
         if (inMine.length && !o.wall) add('reach-out:' + o.id, [i.id], `${o.name}, ${where}, is inside ${i.name}'s exclusion zone.`, 'error', at(inMine));
         if (both.length) { add('reach-on:' + o.id, [i.id], `${i.name} is in the same spot as ${o.name}, ${where}.`, 'error', at(both)); continue; }
         // space to keep clear, through a doorway
-        const needed = i.wall ? [] : sharedBoxes(i.body, o.room), taken = o.wall ? [] : sharedBoxes(i.room, o.body);
+        const needed = i.wall ? [] : meet(i, 'body', o, 'room'), taken = o.wall ? [] : meet(i, 'room', o, 'body');
         if (needed.length) add('reach-room:' + o.id, [i.id], `${i.name} is in the space ${o.name}, ${where}, needs kept clear.`, 'error', at(needed));
-        if (taken.length) add('reach-need:' + o.id, [i.id], `${o.name}, ${where}, is in the space ${i.name} needs kept clear.`, 'error', at(taken));
+        // two that only share a square: the one is said in place of the other
+        if (taken.length && !(needed.length && sharedBoxes(i.squares.body, o.squares.body).length)) add('reach-need:' + o.id, [i.id], `${o.name}, ${where}, is in the space ${i.name} needs kept clear.`, 'error', at(taken));
       }
-      const walked = mayReach(f, o.span, near.here) ? paintedUnder(near.here, o.danger, [3, 4]) : [];
+      const walked = mayReach(f, o.span, near.here) ? painted(near.here, o) : [];
       if (walked.length) add('reach-walk:' + o.id, [], `The exclusion zone of ${o.name}, ${where}, covers a walkway or keep-clear floor here.`, 'warning', walked);
     }
     for (const i of mine) {
       if (!mayReach(near.here, i.span, f)) continue;
-      const out = paintedUnder(f, i.danger, [3, 4]);
+      const out = painted(f, i);
       if (out.length) add('reach-floor:' + f.name, [i.id], `${i.name}'s exclusion zone covers a walkway or keep-clear floor ${where}.`, 'warning', at(i.danger.filter(b => paintedUnder(f, [b], [3, 4]).length)));
     }
   }
 }
 // what stands on the other floors and could reach the open one
-const reachers = near => near.others.flatMap(f => footprints(f, null, near.how).filter(o => mayReach(f, o.span, near.here)).map(o => ({ f, o })));
-// squares of the open floor that something on another floor reaches over. Whatever finds a spot by itself keeps off them
+const reachers = (near, bySquares) => near.others.flatMap(f => footprints(f, null, near.how, bySquares).filter(o => mayReach(f, o.span, near.here)).map(o => ({ f, o })));
+// squares of the open floor that something on another floor reaches over. Whatever finds a spot by itself goes by whole squares, and keeps off them
 function reachedSquares() {
   const near = floorsAround(), cols = state.grid.cols;
   if (!near) return [];
-  return reachers(near).flatMap(({ o }) => paintedUnder(near.here, o.danger.concat(o.room), [1]).map(([x, y]) => y * cols + x));
+  return reachers(near, true).flatMap(({ o }) => paintedUnder(near.here, o.danger.concat(o.room), [1]).map(([x, y]) => y * cols + x));
 }
 // Is there real floor on the far side of a doorway, where the open floor has none? Answers for one of its squares, or null
 // when no other floor is near. All of the square has to be floor
@@ -152,19 +191,19 @@ function drawReach() {
     g.beginPath(); g.rect(0, 0, cols * PX, rows * PX); g.clip();
     g.fillStyle = patternFor(g, 'danger');
     for (const b of seen) g.fillRect(...at(b));
-    const has = new Set(o.danger.map(b => b.i.join())), s = seen[0].x1 - seen[0].x0;
+    const has = new Set(o.danger.map(b => b.i.join())), q = spanOf(seen);
     g.strokeStyle = '#dc2626'; g.lineWidth = Math.max(1.2, mk / 10); g.setLineDash([Math.max(3, mk / 3), Math.max(2, mk / 5)]);
     g.beginPath();
     for (const b of seen) {
-      const [x, y, w] = at(b), [c, r] = b.i;
+      const [x, y, w, h] = at(b), [c, r] = b.i;
       if (!has.has(c + ',' + (r - 1))) { g.moveTo(x, y); g.lineTo(x + w, y); }
-      if (!has.has(c + ',' + (r + 1))) { g.moveTo(x, y + w); g.lineTo(x + w, y + w); }
-      if (!has.has((c - 1) + ',' + r)) { g.moveTo(x, y); g.lineTo(x, y + w); }
-      if (!has.has((c + 1) + ',' + r)) { g.moveTo(x + w, y); g.lineTo(x + w, y + w); }
+      if (!has.has(c + ',' + (r + 1))) { g.moveTo(x, y + h); g.lineTo(x + w, y + h); }
+      if (!has.has((c - 1) + ',' + r)) { g.moveTo(x, y); g.lineTo(x, y + h); }
+      if (!has.has((c + 1) + ',' + r)) { g.moveTo(x + w, y); g.lineTo(x + w, y + h); }
     }
     g.stroke(); g.setLineDash([]);
-    if (s * k * Math.sqrt(seen.length) > 34) {
-      const q = spanOf(seen), words = o.name + (f.name ? ', ' + f.name : ', on the site'), size = Math.max(9, Math.min(13, mk * 0.8));
+    if (k * Math.sqrt(seen.reduce((n, b) => n + (b.x1 - b.x0) * (b.y1 - b.y0), 0)) > 34) {
+      const words = o.name + (f.name ? ', ' + f.name : ', on the site'), size = Math.max(9, Math.min(13, mk * 0.8));
       g.font = `600 ${size}px system-ui,"Segoe UI",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
       const w = g.measureText(words).width + 8, X = Math.max(w / 2, Math.min(cols * PX - w / 2, ((q.x0 + q.x1) / 2 - h.x) * k)), Y = Math.max(size, (q.y0 - h.y) * k - size * 0.8);   // above it, so a thing standing in it does not hide the name
       g.fillStyle = 'rgba(255,255,255,.88)'; g.fillRect(X - w / 2, Y - size * 0.75, w, size * 1.5);
@@ -284,7 +323,7 @@ function acrossIssues() {
   // what stands just past a door that a route goes to
   const stands = new Map(), standing = f => stands.get(f) || stands.set(f, footprints(f, null, near.how).filter(o => !o.wall)).get(f), m = near.all[0].s.grid.cellSize;
   for (const { from, to, route, end, door, way } of doorWays(near)) {
-    const hit = standing(to).filter(o => share(o.span, way)).map(o => ({ said: o.name, boxes: o.body.filter(b => share(b, way)), all: spanOf(o.body) })).filter(q => q.boxes.length);
+    const hit = standing(to).filter(o => share(o.span, way)).map(o => ({ said: o.name, boxes: o.body.filter(b => share(b, way)), all: o.spot })).filter(q => q.boxes.length);
     if (!to.area) for (const b of solidAreas(to.s.traffic)) if (b.id !== door.area && share(boxOnSite(b), way)) hit.push({ said: withFloor(to.s, () => quoted(thingName('area', b))), boxes: [], area: b, all: boxOnSite(b) });
     if (!hit.length) continue;
     const pt = route.pts[end ? route.pts.length - 1 : 0], round = b => ['x0', 'y0', 'x1', 'y1'].map(k => Math.round(b[k] * 100));

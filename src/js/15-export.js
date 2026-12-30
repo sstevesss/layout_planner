@@ -405,7 +405,7 @@ function drawSizeTable(G, x, y, w, rows, heading, gaps) {
     G.textAlign = 'right'; G.fillText(`×${r.on}` + (r.aside ? ` (+${r.aside} put aside)` : ''), cx + col - 16, cy, col * 0.26 - 24);
   });
   G.textAlign = 'left'; G.fillStyle = '#4b5563'; G.font = '12px Segoe UI, Arial, sans-serif';
-  G.fillText('Sizes are width × depth, and things are drawn at that size.' + (gaps ? ' Gaps are measured between the drawn squares.' : ''), x, y + 34 + Math.ceil(rows.length / SIZE_COLS) * SIZE_ROW, w);
+  G.fillText('Sizes are width × depth, and things are drawn at that size.' + (gaps ? ' Gaps are measured between the things themselves.' : ''), x, y + 34 + Math.ceil(rows.length / SIZE_COLS) * SIZE_ROW, w);
   G.textBaseline = 'alphabetic';
 }
 // the room's overall length above its picture, and width down the left
@@ -425,51 +425,61 @@ function drawRoomSize(G, x, y, px, bb) {
 }
 
 // The clear distance from each side of each object to the next thing that way: a wall, the edge of the floor
-// or another object. Measured in whole squares, as drawn. Openings in walls are part of the wall.
+// or another object. From the things themselves, not their squares. Openings in walls are part of the wall.
 const GAP_MAX_M = 3;
 function gapMap(items) {
-  const { cols, rows, cells } = state.grid, occ = new Int32Array(cols * rows).fill(-1);
-  const solid = items.filter(o => o.t.placement !== 'wall' && !o.t.door);
-  solid.forEach((o, n) => o.ro.cells.forEach(([dx, dy]) => { const x = o.x + dx, y = o.y + dy; if (x >= 0 && y >= 0 && x < cols && y < rows) occ[y * cols + x] = n; }));
-  const blocked = (x, y) => x < 0 || y < 0 || x >= cols || y >= rows || !FLOORISH(cells[y * cols + x]) || occ[y * cols + x] >= 0;
-  return { solid, blocked };
+  const { cols, rows, cells } = state.grid, solid = items.filter(o => o.t.placement !== 'wall' && !o.t.door).map(o => ({ ...o, boxes: bodyBoxes(o) }));
+  return { solid, shut: (x, y) => x < 0 || y < 0 || x >= cols || y >= rows || !FLOORISH(cells[y * cols + x]) };
+}
+/* The gap on each side of one thing, in squares: { across, way, n, from, lines }. n is how wide it is and `from` where it starts. `lines` are
+   the rows (or columns) it is that wide on: each is where to draw it, half a square up, so a whole row is its own number */
+function gapsBeside(me, solid, shut) {
+  const cs = state.grid.cellSize, most = GAP_MAX_M / cs, near = 1e-6, out = [];
+  for (const [across, way] of [[true, -1], [true, 1], [false, -1], [false, 1]]) {
+    const u = across ? 0 : 1, v = 1 - u, edge = new Map();   // along the gap, and across it. For each row of the object, its outermost edge that way
+    for (const b of me.boxes) for (let line = Math.floor(b[v] + near); line < b[v + 2] - near; line++) {
+      const at = way > 0 ? b[u + 2] : b[u], lo = Math.max(b[v], line), hi = Math.min(b[v + 2], line + 1), was = edge.get(line);
+      if (!was || (at - was.at) * way > near) edge.set(line, { at, lo, hi });
+      else if (Math.abs(at - was.at) <= near) { was.lo = Math.min(was.lo, lo); was.hi = Math.max(was.hi, hi); }
+    }
+    let best = most, lines = [];
+    for (const [line, { at, lo, hi }] of edge) {
+      // the floor stops at the first square that is not floor
+      let k = way > 0 ? Math.floor(at + near) : Math.ceil(at - near) - 1;
+      while (Math.abs((way > 0 ? k : k + 1) - at) < best + 1 && !shut(across ? k : line, across ? line : k)) k += way;
+      let n = Math.max(0, ((way > 0 ? k : k + 1) - at) * way), mid = (lo + hi) / 2;
+      for (const o of solid) if (o.it !== me.it) for (const b of o.boxes) {
+        const p = Math.max(lo, b[v]), q = Math.min(hi, b[v + 2]), d = way > 0 ? b[u] - at : at - b[u + 2];
+        if (q - p <= near || d >= n || (way > 0 ? b[u + 2] : -b[u]) <= at * way + near) continue;
+        n = Math.max(0, d); mid = (p + q) / 2;
+      }
+      if (n < best - near) { best = n; lines = []; }
+      if (n < best + near) lines.push({ line: Math.round((mid - 0.5) * 1e6) / 1e6, at });
+    }
+    if (best * cs < 0.005 || best >= most - near || !lines.length) continue;
+    const start = l => (way > 0 ? l.at : l.at - best), from = start(lines[0]);
+    out.push({ across, way, n: Math.round(best * 1e6) / 1e6, m: Math.round(best * cs * 1e6) / 1e6, from: Math.round(from * 1e6) / 1e6, lines: lines.filter(l => Math.abs(start(l) - from) < near).map(l => l.line).sort((a, b) => a - b) });
+  }
+  return out;
 }
 function findGaps(items) {
-  const cs = state.grid.cellSize, { solid, blocked } = gapMap(items), found = new Map();
-  solid.forEach(o => {
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-      const across = dx !== 0, edge = new Map();   // for each row (or column) of the object, its outermost square that way
-      for (const [cx, cy] of o.ro.cells) {
-        const x = o.x + cx, y = o.y + cy, line = across ? y : x, at = across ? x : y, way = across ? dx : dy;
-        if (!edge.has(line) || (at - edge.get(line)) * way > 0) edge.set(line, at);
-      }
-      let best = Infinity, lines = [];
-      for (const [line, at] of edge) {
-        let n = 0;
-        const way = across ? dx : dy;
-        while (n * cs < GAP_MAX_M && !blocked(across ? at + way * (n + 1) : line, across ? line : at + way * (n + 1))) n++;
-        if (n < best) { best = n; lines = []; }
-        if (n === best) lines.push({ line, at });
-      }
-      if (!best || best * cs >= GAP_MAX_M - 1e-9) continue;
-      const way = across ? dx : dy, from = way > 0 ? lines[0].at + 1 : lines[0].at - best;
-      lines = lines.filter(l => (way > 0 ? l.at + 1 : l.at - best) === from).map(l => l.line).sort((a, b) => a - b);
-      const id = `${across ? 'h' : 'v'}:${from}:${best}:`;
-      // the same space seen from the object on the other side is one gap
-      if (![...found.keys()].some(k => k.startsWith(id) && found.get(k).lines.some(l => lines.includes(l))))
-        found.set(id + lines[0], { across, from, n: best, m: best * cs, lines });
-    }
-  });
+  const { solid, shut } = gapMap(items), found = new Map(), row = l => Math.floor(l + 0.5 + 1e-6);
+  for (const o of solid) for (const { across, from, n, m, lines } of gapsBeside(o, solid, shut)) {
+    const id = `${across ? 'h' : 'v'}:${from.toFixed(4)}:${n.toFixed(4)}:`, rows = lines.map(row);
+    // the same space seen from the object on the other side is one gap
+    if (![...found.keys()].some(k => k.startsWith(id) && found.get(k).lines.some(l => rows.includes(row(l))))) found.set(id + lines[0], { across, from, n, m, lines });
+  }
   return [...found.values()].sort((a, b) => a.m - b.m || a.from - b.from || a.lines[0] - b.lines[0]);
 }
 // Draws the gaps over a picture whose top left square is (0, 0) at x, y. The smallest go first, and one whose
 // number has no clear space to sit in, or would run into another, is left out. Returns those drawn
 function drawGaps(G, px, items) {
-  const { blocked } = gapMap(items), used = [], drawn = [];
+  const { solid, shut } = gapMap(items), used = [], drawn = [];
   const hits = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
   const clear = box => {
     for (let y = Math.floor((box.y + 1) / px); y <= Math.floor((box.y + box.h - 1) / px); y++)
-      for (let x = Math.floor((box.x + 1) / px); x <= Math.floor((box.x + box.w - 1) / px); x++) if (blocked(x, y)) return false;
+      for (let x = Math.floor((box.x + 1) / px); x <= Math.floor((box.x + box.w - 1) / px); x++) if (shut(x, y)) return false;
+    if (solid.some(o => o.boxes.some(([a, b, c, d]) => a * px <= box.x + box.w - 1 && c * px > box.x + 1 && b * px <= box.y + box.h - 1 && d * px > box.y + 1))) return false;
     return !used.some(u => hits(u, box));
   };
   G.save();

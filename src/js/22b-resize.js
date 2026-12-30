@@ -105,7 +105,7 @@ function resizeEnd() {
   if (!it || (a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h)) return render();
   pushUndo();
   setItemSize(it, b.w, b.h, b.x, b.y);
-  if (state.settings.strictDrops && !canPlace(it.id, it.x, it.y, it.r)) {
+  if (state.settings.strictDrops && !fitsHere(it.id, it.x, it.y, it.r)) {
     undo(); redoStack.pop();
     return toast('That size doesn’t fit there, and View is set to only allow drops that fit');
   }

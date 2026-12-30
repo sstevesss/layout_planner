@@ -152,7 +152,7 @@ cv.addEventListener('pointerdown', e => {
   if (ui.picking) { ui.picking.box ? boxDown(e, c) : pickStop(c); return; }
   if (ui.placing) {
     // Touch has no hover, so put the ghost where the finger lands first
-    if (e.pointerType && e.pointerType !== 'mouse') { const p = ui.placing, gp = snapDraft(p.id, ghostFor(p.id, c, p.r).x, ghostFor(p.id, c, p.r).y, p.r); if (gp.r !== undefined) p.r = gp.r; Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r), { hasPos: true, cell: c }); p.ok = canPlace(p.id, p.x, p.y, p.r); }
+    if (e.pointerType && e.pointerType !== 'mouse') { const p = ui.placing, gp = snapDraft(p.id, ghostFor(p.id, c, p.r).x, ghostFor(p.id, c, p.r).y, p.r); if (gp.r !== undefined) p.r = gp.r; Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r), { hasPos: true, cell: c }); p.ok = fitsHere(p.id, p.x, p.y, p.r); }
     dropPlacing(); return;
   }
   if (ui.mode === 'paint') {
@@ -205,7 +205,7 @@ window.addEventListener('pointermove', e => {
   } else if (ui.placing && e.target === cv) {
     const p = ui.placing, gp0=ghostFor(p.id,c,p.r),gsnap=snapDraft(p.id,gp0.x,gp0.y,p.r,e.altKey);p.r=gsnap.r;
     const gpos = onDrawing(instById(p.id), gsnap.x, gsnap.y, p.r);
-    if (gpos.x !== p.x || gpos.y !== p.y || !p.hasPos) { p.x = gpos.x; p.y = gpos.y; p.hasPos = true; p.ok = canPlace(p.id, p.x, p.y, p.r); p.cell = c; placingCursor(p); render(); }
+    if (gpos.x !== p.x || gpos.y !== p.y || !p.hasPos) { p.x = gpos.x; p.y = gpos.y; p.hasPos = true; p.ok = fitsHere(p.id, p.x, p.y, p.r); p.cell = c; placingCursor(p); render(); }
   } else if (ui.mode === 'arrange' && e.target === cv && !ui.preview) {
     const h = inBounds(c) ? instanceAt(c) : null;
     if (ui.picking) cv.style.cursor = !ui.picking.box && (h || areaAt(c)) ? 'pointer' : 'crosshair';
@@ -291,7 +291,7 @@ function rotateSelected() {
     let at = it.placed ? onDrawing(it, it.x, it.y, nr) : { x: it.x, y: it.y };
     // it was fine where it stood: move it over just enough that turning does not push it into a wall or another object
     if (it.placed && items.length === 1 && !(typeOf(it).wall || []).length && !byHand(it) && !canPlace(it.id, at.x, at.y, nr) && canPlace(it.id, it.x, it.y, it.r)) at = nearbySpot(it, at, nr) || at;
-    if (!state.settings.strictDrops || canPlace(it.id, at.x, at.y, nr)) turns.push([it, { ...at, r: nr }]);
+    if (!state.settings.strictDrops || fitsHere(it.id, at.x, at.y, nr)) turns.push([it, { ...at, r: nr }]);
   }
   if (!turns.length) return;
   pushUndo();

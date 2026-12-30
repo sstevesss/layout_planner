@@ -171,7 +171,7 @@ def functions_in_squares():
 def true_size_list_of_functions_in_squares(t):
     """The list for the switch to true positions finds the ones known to matter."""
     names = {n for l in functions_in_squares().values() for n, _ in l}
-    t.same(sorted({"cellsOf", "autoPlace", "buildPBase", "drawShape", "drawConflicts", "footprints", "getRots"} - names), [], "known ones are in it")
+    t.same(sorted({"cellsOf", "autoPlace", "buildPBase", "drawShape", "drawConflicts", "zoneOnSite", "getRots"} - names), [], "known ones are in it")
 
 
 if __name__ == "__main__":
