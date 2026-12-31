@@ -268,11 +268,11 @@ function bayNameAt(e) {
 function wireBay() {
   const el = bay.el = document.createElement('div');
   el.id = 'bayCard'; el.className = 'plate hidden'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'This bay'); keepLabelsIn(el);
-  const tool = (k, i, words, tip) => `<button class="b" type="button" data-b="${k}" aria-description="${tip}">${icon(i)}<span data-tip="${tip}">${words}</span></button>`;
+  const tool = (k, i, words, tip) => `<button class="b" type="button" data-b="${k}" aria-description="${tip}">${icon(i)}<span>${words}</span><i class="tip" aria-hidden="true">${tip}</i></button>`;
   el.innerHTML = `<div class="bayhead"><input type="text" maxlength="40" aria-label="Name of the bay"><span class="muted"></span><button class="btn sm primary" type="button" data-b="done">Done</button></div><div class="baytools">`
-    + tool('edit', 'move', 'Move or resize', 'Unlock buildings, zones and bays, with this one chosen') + tool('right', 'rotate', 'Turn', 'Turn the bay and what is in it 15 degrees. Or drag its round handle') + tool('angle', 'angle', 'Angle…', 'Type the angle of the bay')
-    + tool('more', 'copy', 'Another the same', 'The same size, right beside this one, with the same things in it') + tool('bare', 'plus', 'An empty one', 'The same size beside this one, with nothing in it')
-    + tool('fav', 'star', 'Save to favourites', 'This bay and what is in it, for any project') + tool('del', 'trash', 'Take away', 'Take the bay away. What is in it stays') + '</div>';
+    + tool('edit', 'move', 'Move', 'Move or resize it: unlocks buildings, zones and bays, with this one chosen') + tool('right', 'rotate', 'Turn', 'Turn the bay and what is in it 15 degrees. Or drag its round handle') + tool('angle', 'angle', 'Angle', 'Type the angle of the bay')
+    + tool('more', 'copy', 'Copy', 'Another the same: the same size, right beside this one, with the same things in it') + tool('bare', 'plus', 'Empty copy', 'The same size beside this one, with nothing in it')
+    + tool('fav', 'star', 'Favourite', 'Save to favourites: this bay and what is in it, for any project') + tool('del', 'trash', 'Take away', 'Take the bay away. What is in it stays') + '</div>';
   document.body.appendChild(el);
   el.addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) ({ right: () => turnBay((bayShape(bay.id)?.turn || 0) + 15), angle: askBayAngle, edit: () => { const id = bay.id; setEditing(true); openBayCard(id, false, false); }, more: () => anotherBay(), bare: () => anotherBay(true), fav: () => { const id = bay.id; closeBayCard(); saveFav([...bayThings(id), ...bayThings(id, true)], [id]); }, del: removeBay, done: closeBayCard })[b](); });
   el.addEventListener('keydown', e => {

@@ -93,6 +93,7 @@ def dragging_doors_and_far_out(t):
     p.evaluate("()=>{const t=libType(LIBRARY.find(l=>l.key==='roller'||l.name==='Roller door'),4,.5,1,'Way in');state.types.push(t);syncInstances(t);refreshAll();placeInWall(t.id);}")
     wall = p.evaluate("(()=>{for(let y=0;y<state.grid.rows;y++)if(state.grid.cells[y*state.grid.cols+20]===2)return y})()")
     p.mouse.click(*p.evaluate(AT, [20, wall + .5]))
+    p.wait_for_timeout(300)   # the floor moves down a little as the "click a wall" bar goes
     x, y = p.evaluate("(i=>[i.x,i.y])(state.instances[2])")
     hold(p, [x + 4, y + .5], (6, 1))
     p.mouse.up()

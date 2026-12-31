@@ -390,7 +390,7 @@ body.new-screen{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto
    The one thing allowed over the floor. The bar at the bottom leaves out what is here */
 #nearBar{position:fixed;z-index:25;display:flex;gap:2px;padding:4px;border-radius:12px;box-shadow:var(--lift)}#nearBar .b{height:34px;padding:0 9px;white-space:nowrap}
 #nearBar.arc{display:block;padding:0;background:none;border-color:transparent;box-shadow:none;pointer-events:none}#nearBar.arc .b{position:absolute;pointer-events:auto;width:36px;height:36px;padding:0;justify-content:center;border-radius:50%;background:var(--panel);border:1px solid var(--line);box-shadow:var(--lift)}#nearBar.arc .b:hover,#nearBar.arc .b:focus-visible{background:var(--plate);border-color:var(--on);z-index:3}
-:is(#nearBar.arc,#bayCard) .b span{position:absolute;pointer-events:none;opacity:0;padding:3px 8px;border-radius:7px;background:var(--ink);color:var(--panel);font-size:12.5px;line-height:1.35;white-space:nowrap;z-index:2;top:calc(100% + 5px);left:50%;transform:translateX(-50%)}:is(#nearBar.arc,#bayCard) .b:is(:hover,:focus-visible) span{opacity:1}:is(#nearBar.arc,#bayCard) .b span::after{content:attr(data-tip);content:attr(data-tip) / "";display:block;width:max-content;max-width:190px;white-space:normal;font-size:11.5px;opacity:.8}#nearBar.arc[data-side=up] .b span{top:auto;bottom:calc(100% + 5px)}#nearBar.arc[data-side=right] .b span{top:50%;left:calc(100% + 6px);transform:translateY(-50%)}#nearBar.arc[data-side=left] .b span{top:50%;left:auto;right:calc(100% + 6px);transform:translateY(-50%)}
+:is(#nearBar.arc .b span,#bayCard .b .tip){position:absolute;pointer-events:none;opacity:0;padding:3px 8px;border-radius:7px;background:var(--ink);color:var(--panel);font-size:12.5px;line-height:1.35;white-space:nowrap;z-index:2;top:calc(100% + 5px);left:50%;transform:translateX(-50%)}#nearBar.arc .b:is(:hover,:focus-visible) span,#bayCard .b:is(:hover,:focus-visible) .tip{opacity:1}#nearBar.arc .b span::after{content:attr(data-tip);content:attr(data-tip) / "";display:block;width:max-content;max-width:190px;white-space:normal;font-size:11.5px;opacity:.8}#nearBar.arc[data-side=up] .b span{top:auto;bottom:calc(100% + 5px)}#nearBar.arc[data-side=right] .b span{top:50%;left:calc(100% + 6px);transform:translateY(-50%)}#nearBar.arc[data-side=left] .b span{top:50%;left:auto;right:calc(100% + 6px);transform:translateY(-50%)}
 
 .new-screen.ns-near #selTools :is([data-a=rotate],[data-a=duplicate],[data-a=delete],[data-t=delete],[data-t=turnArea],[data-w=length],[data-w=corner],[data-w=uncorner],[data-w=detach],[data-w=copy],[data-w=delete]){display:none}
 
@@ -406,8 +406,8 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 .new-screen.ns-edit #canvasWrap{box-shadow:inset 0 0 0 3px var(--on)}
 /* favourites, first in the list of things */
 #favList{display:contents}.favrow{display:flex;align-items:center;gap:2px;flex:none}.favrow .shelfitem{flex:1;min-width:0}.new-screen .favrow .shelfitem{display:grid;grid-template-columns:32px 1fr;column-gap:9px;row-gap:0}.new-screen .favrow canvas{grid-row:1/3}.new-screen .favrow small{margin:0;text-align:left}.favrow .shelfitem span{overflow-wrap:anywhere}.favrow .iconbtn{flex:none;opacity:.65}.favrow .iconbtn:hover,.favrow .iconbtn:focus-visible{opacity:1}.favnone{margin:0 6px 4px;line-height:1.35}#favFile{align-self:flex-start;margin:2px 6px 4px;flex:none}
-/* a bay's card: its name and size, and under them a row of symbols with their names on hover */
-#bayCard{flex-direction:column;align-items:stretch;gap:4px;padding:6px}#bayCard .bayhead,#bayCard .baytools{display:flex;align-items:center;gap:8px}#bayCard .baytools{gap:2px;justify-content:center}#bayCard .baytools .b{position:relative;width:34px;height:34px;padding:0;justify-content:center}#bayCard .b.hidden{display:none}@media (hover:none){#bayCard .baytools{flex-wrap:wrap}#bayCard .baytools .b{width:auto;padding:0 8px}#bayCard .b span::after{display:none}#bayCard .b span{position:static;opacity:1;transform:none;background:none;color:inherit;padding:0}}
+/* a bay's card: its name and size, and under them a row of symbols with a word each. What they do is said on hover */
+#bayCard{flex-direction:column;align-items:stretch;gap:4px;padding:6px}#bayCard .bayhead,#bayCard .baytools{display:flex;align-items:center;gap:8px}#bayCard .baytools{gap:2px;justify-content:center;flex-wrap:wrap}#bayCard .baytools .b{position:relative;flex-direction:column;gap:2px;height:auto;min-width:46px;padding:5px 5px 4px;justify-content:center;font-size:11.5px;line-height:1.2}#bayCard .b.hidden{display:none}#bayCard .baytools .b .tip{font-style:normal;font-weight:400;width:max-content;max-width:200px;white-space:normal;text-align:center}@media (hover:none){#bayCard .baytools .b .tip{display:none}}
 </style>
 </head>
 <body class="new-screen simple">
@@ -447,7 +447,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 <symbol id="i-wall" viewBox="0 0 48 48"><path d="M5 9H27V19H5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M30 9H43V19H30Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><path d="M5 22H16V31H5Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><path d="M19 22H43V31H19Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M5 34H27V43H5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M30 34H43V43H30Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-fence" viewBox="0 0 48 48"><path d="M10 8V42M24 8V42M38 8V42" fill="none" stroke="var(--i-a)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17H44M4 31H44" fill="none" stroke="var(--i-b)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-detach" viewBox="0 0 48 48"><path d="M4 15H18V6" fill="none" stroke="var(--i-b)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 33H30V42" fill="none" stroke="var(--i-a)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 28L28 20" fill="none" stroke="var(--i-d)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-<symbol id="i-row" viewBox="0 0 48 48"><path d="M8 34L16 14M20 34L28 14M32 34L40 14" fill="none" stroke="var(--i-b)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-row" viewBox="0 0 48 48"><path d="M5 14H13V26H5Z M20 14H28V26H20Z M35 14H43V26H35Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M5 37H43" fill="none" stroke="var(--i-a)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-snap" viewBox="0 0 48 48"><path d="M13 12V25A11 11 0 0 0 35 25V12" fill="none" stroke="var(--i-b)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 8V9" fill="none" stroke="var(--i-a)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M35 8V9" fill="none" stroke="var(--i-a)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-ruler" viewBox="0 0 48 48"><path d="M5 30L30 5L43 18L18 43Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><path d="M13 25L17 29M20 18L26 24M27 11L31 15" fill="none" stroke="var(--i-w)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-print" viewBox="0 0 48 48"><path d="M13 5H35V13H13Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/><path d="M5 19H43V35H38V29H10V35H5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M16 35H32V43H16Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/></symbol>
@@ -959,6 +959,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
   <div class="mh">New floor <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb">
     <div class="form">
+      <label for="naName" class="naname">Name</label><input type="text" id="naName" class="naname" maxlength="80" placeholder="Such as the shop or the depot">
       <label for="naL">Length (m)</label><input type="number" id="naL" value="12" min="0.5" step="0.1">
       <label for="naW">Width (m)</label><input type="number" id="naW" value="8" min="0.5" step="0.1">
       <label for="naCS">Square size</label><select id="naCS"><option value="0.1">0.1 m (very fine)</option><option value="0.25">0.25 m (fine)</option><option value="0.5" selected>0.5 m (recommended)</option><option value="1">1 m (coarse)</option></select>
@@ -6166,7 +6167,7 @@ async function deleteZone(i) {
   validateLayout();
   refreshAll();
   const after = undoStack[undoStack.length - 1];
-  toast(stops ? `‘${z.name}’ taken away, and the ${went}. Undo brings them back.` : `‘${z.name}’ taken away. Undo brings it back.`, { label: 'Undo', run: () => { if (undoStack[undoStack.length - 1] === after) undo(); else toast('Something else has changed since. Use Undo at the top'); } });
+  toast(stops ? `‘${z.name}’ taken away, and the ${went} taken out. Undo brings them back.` : `‘${z.name}’ taken away. Undo brings it back.`, { label: 'Undo', run: () => { if (undoStack[undoStack.length - 1] === after) undo(); else toast('Something else has changed since. Use Undo at the top'); } });
 }
 function miniPreview(canvas, t) {
   const c = canvas.getContext('2d'), S = 56, dpr = window.devicePixelRatio || 1;
@@ -9512,6 +9513,8 @@ function placeToast(t) {
   t.style.maxWidth = (onRow ? room : innerWidth - 16) + 'px';
 }
 let openedFrom = null;
+// the project has no name of its own yet. Inside a building there is none to give
+const unnamed = () => !site.at && state.name === blankState().name;
 function openModal(id) {
   const m = $(id);
   if (!modalOpen()) openedFrom = opener();
@@ -9611,7 +9614,7 @@ function wire() {
   $('#edDangerAll').onclick = dangerAllRound;
   $('#btnNewZone').onclick = addZone;
   { const seen = new ResizeObserver(onceDrawn(rulerRoom)); for (const b of ['footer', '#toolbar', '#selTools', '#pickBar', '#previewBanner', '#scoreStrip', '#trafficStrip']) if ($(b)) seen.observe($(b)); }
-  $('#btnNewArea').onclick = () => { $('#naCS').value = String(state.grid.cellSize); openModal('#areaModal'); floorNote(); };
+  $('#btnNewArea').onclick = () => { $('#naCS').value = String(state.grid.cellSize); openModal('#areaModal'); $('#naName').value = ''; $$('.naname').forEach(e => e.classList.toggle('hidden', !unnamed())); floorNote(); if (unnamed()) $('#naName').focus(); };
   $('#naCS').onchange = floorNote;
   $('#naCreate').onclick = () => {
     const L = +$('#naL').value, W = +$('#naW').value, cs = +$('#naCS').value, m = Math.max(0, +$('#naM').value | 0);
@@ -9620,6 +9623,8 @@ function wire() {
     if (!across || !down) return toast(`The floor needs to be at least one ${cs} m square each way.`);
     const walls = $('#naWalls').checked;
     if (squaresNeeded(L, cs, m, walls) > MAX_SQUARES || squaresNeeded(W, cs, m, walls) > MAX_SQUARES) return toast('That’s too big for this cell size. Try a bigger cell size.');
+    const name = unnamed() && $('#naName').value.trim();
+    if (name) { state.name = name; $('#projName').value = name; }
     pushUndo();
     resizeTypes(cs);
     const was = state.grid.cellSize;
@@ -20000,6 +20005,8 @@ function bandEnd(cancel) {
     const x0 = Math.min(n.a.x, n.b.x) - 0.5, x1 = Math.max(n.a.x, n.b.x) + 0.5, y0 = Math.min(n.a.y, n.b.y) - 0.5, y1 = Math.max(n.a.y, n.b.y) + 0.5;
     ui.bandBays = { key: [...selection].sort().join(), ids: state.zones.filter(z => { const b = bayBoxOf({ kind: 'zone', id: z.id }); return b && b.x >= x0 && b.x + b.w <= x1 && b.y >= y0 && b.y + b.h <= y1; }).map(z => z.id) };
     updateSelTools();
+    const c = { x: Math.floor(n.a.x), y: Math.floor(n.a.y) }, z = !selection.size && !editing() && inBounds(c) && state.zones[state.grid.zones[c.y * state.grid.cols + c.x] - 1];
+    if (z && ui.focus?.id !== z.id) toastAct(`${z.name} is locked, so it stays put.`, 'Unlock to move it', () => { if (zoneIndex(z.id)) { setEditing(true); openBayCard(z.id, false, false); } });
   }
   if (cancel) { selection = new Set(n.had); ui.selected = n.had[n.had.length - 1] || null; updateSelTools(); }
   render();
@@ -20479,6 +20486,7 @@ function favTo(p, f, alt) {
     p.key = key;
     to.places.forEach(([i, q]) => putPlace(i, q));
     let wrong;
+    if (!to.bays.every(favBayFits)) { p.its.forEach((i, k) => putBack(i, was[k])); p.noWall = p.ok = false; return true; }
     try { wrong = errorsOf(checkLayout()).filter(e => e.ids.some(id => ids.has(id))); } finally { p.its.forEach((i, k) => putBack(i, was[k])); }
     // away from a wall is said, but is no reason for red: it may have been saved like that
     p.noWall = wrong.some(e => e.code === 'wall-side'); p.ok = to.bays.every(favBayFits) && !wrong.some(e => e.code !== 'wall-side');
@@ -20495,7 +20503,22 @@ function drawFavBays(p) {
   });
   g.restore();
 }
+// A bay let go where not all of it fits goes to the nearest place that takes all of it, if there is one close by. Says how far that is (metres)
+const FAV_NEAR = 3;
+function favNearest(p) {
+  const { f, alt } = p, cs = state.grid.cellSize, n = Math.ceil(FAV_NEAR / cs), from = p.at, tries = [], until = performance.now() + 700;
+  for (let y = -n; y <= n; y++) for (let x = -n; x <= n; x++) if ((x || y) && Math.hypot(x, y) * cs <= FAV_NEAR) tries.push([x, y]);
+  tries.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+  for (const [x, y] of tries) {
+    if (performance.now() > until) break;
+    favTo(p, { x: f.x + x, y: f.y + y }, alt);
+    if (p.ok) return Math.hypot(p.at[0] - from[0], p.at[1] - from[1]);
+  }
+  favTo(p, f, alt);
+  return 0;
+}
 function dropFav(p) {
+  const moved = !p.ok && p.bays.length && !p.alt ? favNearest(p) : 0, crowded = !p.ok && p.bays.length > 0;
   if (!p.ok && state.settings.strictDrops) return toast('It doesn’t fit there, and View is set to only allow drops that fit');
   pushUndoEntry(carried.entry); carried = null;
   p.places.forEach(([i, q]) => putPlace(i, q));
@@ -20512,7 +20535,8 @@ function dropFav(p) {
   ui.placing = null; cv.style.cursor = 'default';
   markBase(); renderZones(); refreshAll();
   const n = p.its.length;
-  toast(`${p.set.name} is down.${none ? ' A bay in it was left out: there is no free floor for it there.' : part ? ' Its bay covers only the free floor there.' : ''}${p.set.grew ? ` Shapes were rounded up to this floor’s ${fmtM(state.grid.cellSize)} m squares, and the rest moved over to make room.` : ''}${n > 1 ? ' Drag any of them to move them all.' : ''} Undo takes it back`);
+  if (crowded) return toastAct(`${p.set.name} is down, but there is no room for all of it there or close by${none ? ': a bay in it was left out' : part ? ': its bay covers only the free floor' : ''}.`, 'Undo', undo);
+  toast(`${p.set.name} is down${moved ? `, ${fmtM(moved)} m from there, where all of it fits` : ''}.${none ? ' A bay in it was left out: there is no free floor for it there.' : part ? ' Its bay covers only the free floor there.' : ''}${p.set.grew ? ` Shapes were rounded up to this floor’s ${fmtM(state.grid.cellSize)} m squares, and the rest moved over to make room.` : ''}${n > 1 ? ' Drag any of them to move them all.' : ''} Undo takes it back`);
 }
 // from the keyboard: the free place nearest the middle of what is in view, or the middle itself
 function dropFavAnywhere(p) {
@@ -20958,7 +20982,7 @@ function placeNear() {
 // the name shown on hover is moved to where all of it can be read
 function keepLabelsIn(el) {
   const fit = e => {
-    const b = e.target.closest?.('.b'), s = b?.querySelector('span');
+    const b = e.target.closest?.('.b'), s = b?.querySelector('.tip') || b?.querySelector('span');
     if (!s || getComputedStyle(s).position !== 'absolute') return;
     s.style.translate = '';
     const r = s.getBoundingClientRect(), q = b.getBoundingClientRect(), W = innerWidth - 6, H = innerHeight - 6;
@@ -21265,11 +21289,11 @@ function bayNameAt(e) {
 function wireBay() {
   const el = bay.el = document.createElement('div');
   el.id = 'bayCard'; el.className = 'plate hidden'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'This bay'); keepLabelsIn(el);
-  const tool = (k, i, words, tip) => `<button class="b" type="button" data-b="${k}" aria-description="${tip}">${icon(i)}<span data-tip="${tip}">${words}</span></button>`;
+  const tool = (k, i, words, tip) => `<button class="b" type="button" data-b="${k}" aria-description="${tip}">${icon(i)}<span>${words}</span><i class="tip" aria-hidden="true">${tip}</i></button>`;
   el.innerHTML = `<div class="bayhead"><input type="text" maxlength="40" aria-label="Name of the bay"><span class="muted"></span><button class="btn sm primary" type="button" data-b="done">Done</button></div><div class="baytools">`
-    + tool('edit', 'move', 'Move or resize', 'Unlock buildings, zones and bays, with this one chosen') + tool('right', 'rotate', 'Turn', 'Turn the bay and what is in it 15 degrees. Or drag its round handle') + tool('angle', 'angle', 'Angle…', 'Type the angle of the bay')
-    + tool('more', 'copy', 'Another the same', 'The same size, right beside this one, with the same things in it') + tool('bare', 'plus', 'An empty one', 'The same size beside this one, with nothing in it')
-    + tool('fav', 'star', 'Save to favourites', 'This bay and what is in it, for any project') + tool('del', 'trash', 'Take away', 'Take the bay away. What is in it stays') + '</div>';
+    + tool('edit', 'move', 'Move', 'Move or resize it: unlocks buildings, zones and bays, with this one chosen') + tool('right', 'rotate', 'Turn', 'Turn the bay and what is in it 15 degrees. Or drag its round handle') + tool('angle', 'angle', 'Angle', 'Type the angle of the bay')
+    + tool('more', 'copy', 'Copy', 'Another the same: the same size, right beside this one, with the same things in it') + tool('bare', 'plus', 'Empty copy', 'The same size beside this one, with nothing in it')
+    + tool('fav', 'star', 'Favourite', 'Save to favourites: this bay and what is in it, for any project') + tool('del', 'trash', 'Take away', 'Take the bay away. What is in it stays') + '</div>';
   document.body.appendChild(el);
   el.addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) ({ right: () => turnBay((bayShape(bay.id)?.turn || 0) + 15), angle: askBayAngle, edit: () => { const id = bay.id; setEditing(true); openBayCard(id, false, false); }, more: () => anotherBay(), bare: () => anotherBay(true), fav: () => { const id = bay.id; closeBayCard(); saveFav([...bayThings(id), ...bayThings(id, true)], [id]); }, del: removeBay, done: closeBayCard })[b](); });
   el.addEventListener('keydown', e => {

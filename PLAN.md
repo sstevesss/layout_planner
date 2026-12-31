@@ -618,9 +618,9 @@ Going into a building or a bay changes what is on the screen, **never what is tr
     - [ ] e7l. **Round 8 of the testers (31 December): supervisor, lean specialist, operations manager, older neighbour.** All did their main jobs, with some workarounds; copying a set-up bay and taking it to another project were what three of them liked most.
       - [x] Set angle on a bay did nothing when its button was pressed, only with Enter (supervisor, lean). Turning a bay left things near its edge behind (lean). Taking a bay away now says "bay", that what stands in it stays, and offers Undo (neighbour).
       - Expected while working, worst first:
-        - A saved bay dropped on a floor too small for it, or near a wall, puts things in the wall and outside (supervisor, lean). Find the nearest place where all of it fits, or say there is none.
-        - A locked bay that is dragged does nothing and says nothing (neighbour). Say why, with Move or resize right there.
-        - A new project never asks for a name: two called "Untitled work area" (supervisor, operations manager).
+        - [x] A saved bay dropped on a floor too small for it, or near a wall, put things in the wall and outside (supervisor, lean). It goes to the nearest place within 3 m that takes all of it, or says there is none, with Undo. Alt puts it exactly where it is let go.
+        - [x] A locked bay that is dragged did nothing and said nothing (neighbour). It says it is locked, with a button that unlocks it. Not yet for locked buildings and other zones.
+        - [x] A new project never asked for a name: two called "Untitled work area" (supervisor, operations manager). New floor from measurements asks, and it can be left empty. Not yet when starting by drawing.
         - Two round arrows beside a thing look alike: the Turn button and the handle to drag (all four, when asked). Turn is a quarter on things and 15 degrees on a bay (lean).
         - Done on a new bay's card leaves Edit site on (supervisor).
         - Red stripes and orange warnings say nothing on the drawing about what they mean; shelving standing free in a bay is noise (supervisor, neighbour).
@@ -629,8 +629,9 @@ Going into a building or a bay changes what is on the screen, **never what is tr
         - At 1366 and 1280 wide the bottom bar squashes the size of what is chosen, and its last button goes behind the X.
         - Numbered circles print on the shared drawing, with no switch for them (operations manager).
         - A bay's size cannot be typed, and the gap between bays is not shown while one is dragged (lean).
+        - Found by the checks: the floor jumps 30 points as the "Now click a wall" bar goes away. It should keep still.
         - Smaller: several things turn as one, not each where it stands; a copy landed outside its bay; messages cover the project's name or the Things list; two things both cut to "Tool…"; "Area deleted" for a building.
-      - The symbols, asked afterwards: bin, turn and copy were understood without words. The bay's row was not: the plus, and for some the angle and star. The row symbol for several things was unclear to both who saw it. Three pressed the round buttons without hovering first; the fourth hovered only because the instructions said the mouse can be moved. All four would have words showing on the bay's row, or on everything.
+      - The symbols, asked afterwards: bin, turn and copy were understood without words. The bay's row was not: the plus, and for some the angle and star. The row symbol for several things was unclear to both who saw it. Three pressed the round buttons without hovering first; the fourth hovered only because the instructions said the mouse can be moved. All four would have words showing on the bay's row, or on everything. Done: the bay's row has its words, and the row symbol is three things standing in a line.
       - Ideas only: space bays evenly by a typed gap; bring all copies of a bay up to date; two plans side by side; one PDF to send.
     - [ ] e7g. Later, for looks: walkways and paths as smooth curves with a few points to pull, instead of brush strokes. A first job for idea agents, some who know the app and some who do not
     - [ ] e7c. Left: Measure and gaps go by the squares of a slanted wall, not its face; a bench turns to match a crooked wall when dragged up to it; routes and what a driver can see stop at its squares; copy and paste of a wall; on a phone, a wall is not tried yet

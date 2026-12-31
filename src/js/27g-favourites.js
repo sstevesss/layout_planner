@@ -244,6 +244,7 @@ function favTo(p, f, alt) {
     p.key = key;
     to.places.forEach(([i, q]) => putPlace(i, q));
     let wrong;
+    if (!to.bays.every(favBayFits)) { p.its.forEach((i, k) => putBack(i, was[k])); p.noWall = p.ok = false; return true; }
     try { wrong = errorsOf(checkLayout()).filter(e => e.ids.some(id => ids.has(id))); } finally { p.its.forEach((i, k) => putBack(i, was[k])); }
     // away from a wall is said, but is no reason for red: it may have been saved like that
     p.noWall = wrong.some(e => e.code === 'wall-side'); p.ok = to.bays.every(favBayFits) && !wrong.some(e => e.code !== 'wall-side');
@@ -260,7 +261,22 @@ function drawFavBays(p) {
   });
   g.restore();
 }
+// A bay let go where not all of it fits goes to the nearest place that takes all of it, if there is one close by. Says how far that is (metres)
+const FAV_NEAR = 3;
+function favNearest(p) {
+  const { f, alt } = p, cs = state.grid.cellSize, n = Math.ceil(FAV_NEAR / cs), from = p.at, tries = [], until = performance.now() + 700;
+  for (let y = -n; y <= n; y++) for (let x = -n; x <= n; x++) if ((x || y) && Math.hypot(x, y) * cs <= FAV_NEAR) tries.push([x, y]);
+  tries.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+  for (const [x, y] of tries) {
+    if (performance.now() > until) break;
+    favTo(p, { x: f.x + x, y: f.y + y }, alt);
+    if (p.ok) return Math.hypot(p.at[0] - from[0], p.at[1] - from[1]);
+  }
+  favTo(p, f, alt);
+  return 0;
+}
 function dropFav(p) {
+  const moved = !p.ok && p.bays.length && !p.alt ? favNearest(p) : 0, crowded = !p.ok && p.bays.length > 0;
   if (!p.ok && state.settings.strictDrops) return toast('It doesn’t fit there, and View is set to only allow drops that fit');
   pushUndoEntry(carried.entry); carried = null;
   p.places.forEach(([i, q]) => putPlace(i, q));
@@ -277,7 +293,8 @@ function dropFav(p) {
   ui.placing = null; cv.style.cursor = 'default';
   markBase(); renderZones(); refreshAll();
   const n = p.its.length;
-  toast(`${p.set.name} is down.${none ? ' A bay in it was left out: there is no free floor for it there.' : part ? ' Its bay covers only the free floor there.' : ''}${p.set.grew ? ` Shapes were rounded up to this floor’s ${fmtM(state.grid.cellSize)} m squares, and the rest moved over to make room.` : ''}${n > 1 ? ' Drag any of them to move them all.' : ''} Undo takes it back`);
+  if (crowded) return toastAct(`${p.set.name} is down, but there is no room for all of it there or close by${none ? ': a bay in it was left out' : part ? ': its bay covers only the free floor' : ''}.`, 'Undo', undo);
+  toast(`${p.set.name} is down${moved ? `, ${fmtM(moved)} m from there, where all of it fits` : ''}.${none ? ' A bay in it was left out: there is no free floor for it there.' : part ? ' Its bay covers only the free floor there.' : ''}${p.set.grew ? ` Shapes were rounded up to this floor’s ${fmtM(state.grid.cellSize)} m squares, and the rest moved over to make room.` : ''}${n > 1 ? ' Drag any of them to move them all.' : ''} Undo takes it back`);
 }
 // from the keyboard: the free place nearest the middle of what is in view, or the middle itself
 function dropFavAnywhere(p) {

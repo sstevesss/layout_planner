@@ -168,7 +168,7 @@ function placeNear() {
 // the name shown on hover is moved to where all of it can be read
 function keepLabelsIn(el) {
   const fit = e => {
-    const b = e.target.closest?.('.b'), s = b?.querySelector('span');
+    const b = e.target.closest?.('.b'), s = b?.querySelector('.tip') || b?.querySelector('span');
     if (!s || getComputedStyle(s).position !== 'absolute') return;
     s.style.translate = '';
     const r = s.getBoundingClientRect(), q = b.getBoundingClientRect(), W = innerWidth - 6, H = innerHeight - 6;

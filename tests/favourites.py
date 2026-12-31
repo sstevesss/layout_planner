@@ -160,3 +160,65 @@ def favourites_from_finer_to_coarser_squares(t):
             size = p.evaluate("()=>{const t=state.types.find(t=>t.libraryKey==='bench');return [t.size.w,t.size.d]}")
             t.same(size, [2, 1], f"{cs} m: the bench keeps its true size")
     t.same(p.errors, [], "no errors")
+
+
+@check
+def favourites_bay_finds_room_close_by(t):
+    """Two of round 8's testers dropped a saved bay by a wall, and had its things in the wall and outside"""
+    p = floor(t, 30, 16)
+    p.evaluate(SET)
+    p.evaluate("()=>{const f=favOf('Weld bay',state.instances.slice(),['z1']);changeFavs(l=>[...l,f]);}")
+    p.evaluate("()=>{const g=state.grid;for(let y=0;y<g.rows;y++)for(const x of [40,41])g.cells[y*g.cols+x]=2;markBase();refreshAll();}")   # a wall 20 to 21 m across
+    n = p.evaluate("state.instances.length")
+    p.evaluate("()=>{undoStack.length=0;}")
+    drag_out(p, "Weld bay", 18, 8)
+    said = p.inner_text("#toast")
+    t.ok("where all of it fits" in said, "says it went a little way: " + said)
+    t.same(p.evaluate("()=>{const id=state.zones[1].id,b=bayBoxOf({kind:'zone',id});return [state.zones.length,b.w,b.h,b.x+b.w<=40,bayThings(id).length]}"), [2, 14, 12, True, 2], "all of the bay, this side of the wall, with its things in it")
+    t.ok(p.evaluate("n=>{const ids=new Set(state.instances.slice(n).map(i=>i.id));return !errorsOf(checkLayout()).some(e=>e.code!=='wall-side'&&e.ids.some(id=>ids.has(id)))}", n), "nothing in it is in the wall")
+    p.evaluate("undo()")
+    t.same(p.evaluate("[state.zones.length,state.instances.length]"), [1, n], "one Undo takes it back")
+    # nowhere to go: down where it was let go, and it says so, with Undo in reach
+    p.evaluate("()=>{const g=state.grid;for(let i=0;i<g.cells.length;i++)if((i%g.cols)%9===0)g.cells[i]=2;markBase();refreshAll();}")
+    drag_out(p, "Weld bay", 25, 8)
+    t.ok("no room for all of it" in p.inner_text("#toast"), p.inner_text("#toast"))
+    p.click("#toast button")
+    settle(p)
+    t.same(p.evaluate("[state.zones.length,state.instances.length]"), [1, n], "and its Undo takes it back")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def bay_locked_says_so_when_dragged(t):
+    p = floor(t, 30, 16)
+    p.evaluate(SET)
+    at = screen(p)
+    settle(p)
+    p.evaluate("()=>{setEditing(false);deselect();}")
+    was = p.evaluate("JSON.stringify([...state.grid.zones])")
+    p.mouse.move(*at(2.5, 7.5)); p.mouse.down(); p.mouse.move(*at(3.4, 7.7), steps=4); p.mouse.up()
+    settle(p)
+    t.ok("Bay 1 is locked" in p.inner_text("#toast"), "why nothing moved: " + p.inner_text("#toast"))
+    t.same(p.evaluate("JSON.stringify([...state.grid.zones])"), was, "and nothing did")
+    p.click("#toast button")
+    settle(p)
+    t.same([p.evaluate("editing()"), p.is_visible("#bayCard")], [True, True], "one click unlocks it, with the bay chosen")
+    p.mouse.move(*at(2.5, 7.5)); p.mouse.down(); p.mouse.move(*at(6.5, 9.5), steps=5); p.mouse.up()
+    settle(p)
+    t.same(p.evaluate("(b=>[b.x,b.y])(bayBoxOf({kind:'zone',id:'z1'}))"), [12, 8], "and now it drags")
+    p.evaluate("()=>{setEditing(false);closeBayCard();deselect();$('#toast').classList.remove('show');}")
+    p.mouse.move(*at(20, 3)); p.mouse.down(); p.mouse.move(*at(22, 5), steps=4); p.mouse.up()
+    settle(p, 350)
+    t.ok(not p.is_visible("#toast"), "nothing is said on open floor")
+
+
+@check
+def bay_card_has_words(t):
+    p = floor(t, 30, 16)
+    p.evaluate(SET)
+    p.evaluate("()=>{setEditing(false);openBayCard('z1',false,false);}")
+    settle(p)
+    t.same(p.evaluate("[...document.querySelectorAll('#bayCard .baytools .b')].map(b=>b.querySelector('span').innerText)"), ["Move", "Turn", "Angle", "Copy", "Empty copy", "Favourite", "Take away"], "a word under each symbol")
+    p.hover('#bayCard [data-b="bare"]')
+    settle(p)
+    t.same(p.evaluate("(e=>{const r=e.getBoundingClientRect();return [getComputedStyle(e).opacity,r.top>=0&&r.left>=0&&r.bottom<=innerHeight&&r.right<=innerWidth,e.scrollWidth<=e.clientWidth+1]})($('#bayCard [data-b=bare] .tip'))"), ["1", True, True], "and what it does on hover")

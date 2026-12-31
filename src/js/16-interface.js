@@ -25,6 +25,8 @@ function placeToast(t) {
   t.style.maxWidth = (onRow ? room : innerWidth - 16) + 'px';
 }
 let openedFrom = null;
+// the project has no name of its own yet. Inside a building there is none to give
+const unnamed = () => !site.at && state.name === blankState().name;
 function openModal(id) {
   const m = $(id);
   if (!modalOpen()) openedFrom = opener();
@@ -124,7 +126,7 @@ function wire() {
   $('#edDangerAll').onclick = dangerAllRound;
   $('#btnNewZone').onclick = addZone;
   { const seen = new ResizeObserver(onceDrawn(rulerRoom)); for (const b of ['footer', '#toolbar', '#selTools', '#pickBar', '#previewBanner', '#scoreStrip', '#trafficStrip']) if ($(b)) seen.observe($(b)); }
-  $('#btnNewArea').onclick = () => { $('#naCS').value = String(state.grid.cellSize); openModal('#areaModal'); floorNote(); };
+  $('#btnNewArea').onclick = () => { $('#naCS').value = String(state.grid.cellSize); openModal('#areaModal'); $('#naName').value = ''; $$('.naname').forEach(e => e.classList.toggle('hidden', !unnamed())); floorNote(); if (unnamed()) $('#naName').focus(); };
   $('#naCS').onchange = floorNote;
   $('#naCreate').onclick = () => {
     const L = +$('#naL').value, W = +$('#naW').value, cs = +$('#naCS').value, m = Math.max(0, +$('#naM').value | 0);
@@ -133,6 +135,8 @@ function wire() {
     if (!across || !down) return toast(`The floor needs to be at least one ${cs} m square each way.`);
     const walls = $('#naWalls').checked;
     if (squaresNeeded(L, cs, m, walls) > MAX_SQUARES || squaresNeeded(W, cs, m, walls) > MAX_SQUARES) return toast('That’s too big for this cell size. Try a bigger cell size.');
+    const name = unnamed() && $('#naName').value.trim();
+    if (name) { state.name = name; $('#projName').value = name; }
     pushUndo();
     resizeTypes(cs);
     const was = state.grid.cellSize;

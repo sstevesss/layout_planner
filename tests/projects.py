@@ -840,3 +840,21 @@ def projects_menu_fits_a_short_screen(t):
         t.ok(p.evaluate("document.querySelector('header .dd').getBoundingClientRect().bottom<=innerHeight"), f"{w}x{h}: the Menu ends on the screen")
         p.click("#lookSeg button[data-look=dark]")
         t.same(p.evaluate("document.documentElement.dataset.look"), "dark", f"{w}x{h}: its last control can be used")
+
+
+@check
+def new_floor_asks_for_a_name(t):
+    p = t.page()
+    p.evaluate("()=>{showState(blankState(),true);$('#btnNewArea').click();}")
+    t.same([p.is_visible("#naName"), p.evaluate("document.activeElement.id")], [True, "naName"], "a project with no name of its own is asked for one")
+    p.keyboard.type("North depot")
+    p.click("#naCreate")
+    p.wait_for_timeout(200)
+    t.same(p.evaluate("[state.name,$('#projName').value]"), ["North depot"] * 2, "and has it from then on")
+    p.evaluate("()=>$('#btnNewArea').click()")
+    t.ok(not p.is_visible("#naName"), "not asked twice")
+    p.evaluate("()=>{closeModals();showState(blankState(),true);$('#btnNewArea').click();}")
+    p.click("#naCreate")
+    p.wait_for_timeout(200)
+    t.same(p.evaluate("[state.name,state.grid.cells.includes(1)]"), ["Untitled work area", True], "it can be left empty")
+    t.same(p.errors, [], "no errors")
