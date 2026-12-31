@@ -80,7 +80,7 @@ def groups_and_search(t):
            ["Benches and storage", "Machines", "Vehicles and lifting", "Warehouse", "Safety and waste", "Doors and windows", "Goods in and out", "Between storeys", "Other"], "the groups")
     every = p.evaluate("LIBRARY.map(p=>p.key)")
     t.same(sorted(shown(p)), sorted(every), "everything is listed once")
-    for words, want in (("saw", {"tablesaw", "bandsaw", "mitre"}), ("BIKE", {"bicycle"}), ("thickness", {"planer"}), ("door", {"door", "pedestrian", "doubleDoor", "roller", "window"}),
+    for words, want in (("saw", {"tablesaw", "bandsaw", "mitre"}), ("BIKE", {"bicycle"}), ("thickness", {"planer"}), ("door", {"door", "pedestrian", "doubleDoor", "roller", "window", "gate", "vehicleGate"}),
                         ("table saw", {"tablesaw"})):
         p.fill("#libSearch", words)
         t.same(set(shown(p)), want, f"search for {words}")

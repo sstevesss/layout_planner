@@ -113,6 +113,7 @@ const measureUp = e => {
 window.addEventListener('pointermove', measureMove);
 window.addEventListener('pointerup', measureUp);
 window.addEventListener('pointercancel', () => { if (ui.measure) ui.measure.down = null; });
+// Esc clears a measurement first, and then leaves. The X on the bar puts the tool away at once
 function measureEsc() {
   if (ui.measure && ui.measure.a) { ui.measure = {}; updateSelTools(); render(); }
   else setMode('arrange');
@@ -145,7 +146,7 @@ function measureBar(el) {
     `<span id="mSay" role="status"${got ? ' class="got"' : ''}>${esc(say)}</span>` +
     (got && got.d > 1e-6 && !ui.preview && distanceMover(got) ? `<button class="b" type="button" data-a="distance" title="Type the distance you want, and it moves there">${icon('edit')}<span>Set…</span></button>` : '') +
     (pair ? `<button class="b" type="button" data-a="keep" title="Add a placement rule, so the check list says when they are too close">${icon('pin')}<span>${rule ? `Rule: ${fmtSize(+rule.dist)} m apart` : 'Keep apart…'}</span></button>` : '') +
-    (m.a ? `<button class="b" type="button" data-a="unmeasure" title="Clear this measurement (Esc)" aria-label="Clear">${icon('x')}</button>` : '');
+    `<button class="b" type="button" data-a="unmeasure" title="Stop measuring. To measure something else, just click it" aria-label="Stop measuring">${icon('x')}</button>`;
   for (const [id, key] of [['mFrom', 'a'], ['mTo', 'b']]) $('#' + id).onchange = e => {
     if (e.target.value === '*') return;
     const now = ui.measure || (ui.measure = {});

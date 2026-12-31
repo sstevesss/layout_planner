@@ -198,8 +198,17 @@ const wallGripBack = h => { h.l.t = h.t; wallGripTo(h, h.a, h.b); };
 // a change typed in: one undo step, or nothing at all when it would not fit on the drawing
 function changeWall(l, part, a, b) {
   const h = wallGrip(l, part), g = state.grid, inside = p => p[0] >= -1e-6 && p[1] >= -1e-6 && p[0] <= g.cols * g.cellSize + 1e-6 && p[1] <= g.rows * g.cellSize + 1e-6;
-  if (![a, b].every(inside)) return toast('That goes past the edge of the drawing');
-  pushUndo(); wallGripTo(h, a, b); wallGripDone(h); wallsChanged();
+  const make = () => { const now = wallGrip(lineById(l.id), part); wallGripTo(now, a, b); wallGripDone(now); wallsChanged(); };
+  if ([a, b].every(inside)) { pushUndo(); return make(); }
+  // the drawing can grow to the right and down with everything where it is. To the left or up it would all have to shift, saved layouts too
+  if ([a, b].some(p => p[0] < -1e-6 || p[1] < -1e-6)) return toast('That goes past the left or top edge of the drawing. Move the wall in from the edge first');
+  const most = Math.max(MAX_SQUARES, g.cols, g.rows), was = state;
+  const [cols, rows] = [g.cols, g.rows].map((n, k) => { const far = Math.ceil(Math.max(a[k], b[k]) / g.cellSize - 1e-6); return far > n ? Math.min(far + 4, most) : n; });
+  if (![a, b].every(p => p[0] <= cols * g.cellSize + 1e-6 && p[1] <= rows * g.cellSize + 1e-6)) return toast('That is further than the drawing can go with squares of this size');
+  toastAct('That goes past the edge of the drawing.', 'Make the drawing bigger', () => {
+    if (state !== was || state.grid !== g || !lineById(l.id)) return;
+    pushUndo(); resizeGrid(cols, rows); ui.wall = l.id; make();
+  });
 }
 const metresTyped = v => { const n = parseFloat(String(v || '').replace(',', '.')); return n > 0 ? n : null; };
 const WALL_ACTS = {
@@ -233,7 +242,8 @@ const WALL_ACTS = {
     state.grid.lines = wallLines().filter(o => o !== l); ui.wall = null;
     doors.forEach(d => { d.it.placed = false; });
     wallsChanged();
-    toast(doors.length ? `Wall taken away. ${doors.length > 1 ? `The ${doors.length} doors and windows in it are` : `${nameOf(doors[0].it)} is`} under Put aside` : 'Wall taken away');
+    const what = l.fence ? 'Fence' : 'Wall';
+    toast(doors.length ? `${what} taken away. ${doors.length > 1 ? `The ${doors.length} ${l.fence ? 'gates' : 'doors and windows'} in it are` : `${nameOf(doors[0].it)} is`} under Put aside` : `${what} taken away`);
   },
   deselect() { ui.wall = null; updateSelTools(); render(); },
 };
@@ -352,6 +362,7 @@ function wireWalls() {
     if (guideMoved(e)) return e.stopImmediatePropagation();
     const d = wt.drag;
     if (!d) {
+      if (!e.buttons && e.target === cv && free() && labelAt(cellAtF(e))) { e.stopImmediatePropagation(); cv.style.cursor = 'pointer'; return; }
       const l = !e.buttons && e.target === cv && free() && wallLines().length && !instanceAt(cellAt(e)) && wallAtPoint(metresAt(e));
       if (l) { e.stopImmediatePropagation(); const p = metresAt(e), near = 9 / ui.px * state.grid.cellSize, end = l.id === ui.wall && ['a', 'b'].some(k => Math.hypot(p[0] - l[k][0], p[1] - l[k][1]) <= near); cv.style.cursor = end ? 'crosshair' : l.id === ui.wall ? 'move' : 'pointer'; }
       return;

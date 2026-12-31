@@ -110,7 +110,14 @@ const roundOfItem = it => { const t = typeOf(it); return bodyRound({ t, ro: shap
 const NOTHING = { at: [], boxes: null }, NEVER = () => false;
 const onAny = (boxes, x, y) => boxes.some(b => b[0] < x + 1 - 1e-6 && b[2] > x + 1e-6 && b[1] < y + 1 - 1e-6 && b[3] > y + 1e-6);
 const squaresIn = boxes => squaresUnder(boxes.map(([x0, y0, x1, y1]) => ({ x0, y0, x1, y1 })), 1);
-function takenUp({ t, ro, x, y, off }, stops, bySquares) {
+function takenUp(o, stops, bySquares) {
+  const u = takenAll(o, stops, bySquares);
+  // a gate, or a door in a fence, may open onto bare ground outside the floor: nothing is wanted of that ground
+  if (o.t.placement !== 'wall' || !u.access.at.length || !opensOutdoors(o)) return u;
+  const { cols, rows } = state.grid;
+  return { ...u, access: { ...u.access, at: u.access.at.filter(([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows && floorUnder(y * cols + x) !== 0) } };
+}
+function takenAll({ t, ro, x, y, off }, stops, bySquares) {
   if (ro.polys) return takenTilted(t, ro, x, y, stops, bySquares);
   const sh = trueShape(t, ro), still = off === NOT_OFF, plain = bySquares || (sh.whole && still), X = x + off[0], Y = y + off[1];
   const from = l => l.map(([a, b]) => [x + a, y + b]), squares = l => ({ at: from(l), boxes: null });

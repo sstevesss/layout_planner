@@ -52,7 +52,7 @@ const LIB_GROUPS = [
   ['Vehicles and lifting', ['servicebay', 'ute', 'truck', 'machine', 'forklift', 'hoist', 'jib', 'gantry']],
   ['Warehouse', ['palletrack', 'packbench', 'conveyor', 'rollcage', 'wrapper']],
   ['Safety and waste', ['ext', 'firstaid', 'spill', 'sink', 'bin']],
-  ['Doors and windows', ['door', 'pedestrian', 'doubleDoor', 'roller', 'window']],
+  ['Doors and windows', ['door', 'pedestrian', 'doubleDoor', 'roller', 'window', 'gate', 'vehicleGate']],
   ['Goods in and out', ['goodsin', 'goodsout']],
   ['Between storeys', ['stairs', 'lift', 'ramp']],
   ['Other', []],
@@ -146,7 +146,7 @@ function selectLib(k) {
   $$('#libGrid .libitem').forEach(b => b.classList.toggle('on', b.dataset.k === k));
   $('#libName').value = uniqueName(libSel.name);
   $('#libW').value = libSel.w || ''; $('#libD').value = libSel.d || ''; $('#libQty').value = 1;
-  $('#libDesc').textContent = libSel.desc + (libSel.placement === 'wall' ? ' It goes one square deep, to match the wall.' : '');
+  $('#libDesc').textContent = libSel.desc + (libSel.placement === 'wall' && !isGate(libSel) ? ' It goes one square deep, to match the wall.' : '');
   setRoom('lib', libSel.clear);
   $$('#libModal .libsz').forEach(e => e.classList.toggle('hidden', !!libSel.door));
   libNote();
@@ -170,7 +170,7 @@ function addFromLibrary() {
   refreshAll();
   // the message says where it went; amber when some of it is still waiting
   const mine = state.instances.filter(i => i.typeId === t.id), waits = mine.some(i => !i.placed);
-  $('#libAdded').textContent = inWall ? `Added ${t.qty} × ${t.name}. Click Done, then Place, then a wall.` : noRoomNote(t) || lastStarterMessage;
+  $('#libAdded').textContent = inWall ? `Added ${t.qty} × ${t.name}. Click Done, then Place, then ${wallWord(t)}.` : noRoomNote(t) || lastStarterMessage;
   $('#libAdded').classList.toggle('amber', waits && !inWall);
   $('#libAdded').classList.toggle('good', !waits || inWall);
   $('#libClose').textContent = 'Done';
@@ -181,7 +181,7 @@ function placeInWall(typeId) {
   startPlacing(typeId);
   if (!ui.placing) return;
   ui.placing.wallOnly = true;
-  toast('Now click a wall. It turns to fit, with the side you use it from inside.');
+  toast(`Now click ${wallWord(typeById(typeId))}. It turns to fit, with the side you use it from inside.`);
 }
 function closeMenus() {
   const open = $$('.menu.open');
@@ -289,6 +289,34 @@ LIBRARY.push(
     passage: false,
     defaultFixed: true,
     desc: 'Window occupies the wall but is not a walking route. Fixed by default.',
+  },
+  {
+    key: 'gate',
+    name: 'Pedestrian gate',
+    color: '#0284c7',
+    w: 1.2,
+    d: 0.5,
+    op: 1,
+    layer: 'building',
+    placement: 'wall',
+    passage: true,
+    defaultFixed: true,
+    also: 'fence yard people walk',
+    desc: '1.2 m opening in a fence, for people on foot. Drag it onto a fence and it turns to fit. It swings to its front.',
+  },
+  {
+    key: 'vehicleGate',
+    name: 'Vehicle gate',
+    color: '#64748b',
+    w: 4,
+    d: 0.5,
+    op: 1,
+    layer: 'building',
+    placement: 'wall',
+    passage: true,
+    defaultFixed: true,
+    also: 'fence yard truck sliding drive',
+    desc: '4 m opening in a fence, for vehicles. People can walk through it too. Drag it onto a fence and it turns to fit. Example size: type in yours.',
   },
   {
     key: 'mounted',

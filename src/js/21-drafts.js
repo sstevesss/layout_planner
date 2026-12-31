@@ -152,6 +152,7 @@ function commitDraftDrag(d) {
     toast('That doesn’t fit there, and View is set to only allow drops that fit');
     return;
   }
+  const amiss = openingAmiss(it);
   pushUndo();
   for (const id of ids) {
     const o = instById(id);
@@ -160,6 +161,7 @@ function commitDraftDrag(d) {
   if (selection.has(d.id)) baysGo(dx, dy);
   ui.lastMoved = Date.now();
   refreshAll();
+  sayOpenings([instById(d.id)], amiss);
 }
 function duplicateSelected() {
   const items = selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean);

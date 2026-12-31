@@ -282,7 +282,7 @@ def wall_angle_typed_at_a_corner_and_at_a_t(t):
     t.same(p.evaluate("wallAngles(wallPicked()).map(a=>[+a.deg.toFixed(1),a.at])"), [[90, [9, 3]], [76, [6, 3]]], "the corner, and the wall that ends part way along it")
 
     def type_angle(k, v):
-        x, y = p.evaluate("k=>{const a=wallAngles(wallPicked())[k],n=wallLabels.length-wallAngles(wallPicked()).length+k,b=wallLabels[n],r=cv.getBoundingClientRect(),z=ui.px/PX;return [r.left+(b.x+b.w/2)*z,r.top+(b.y+b.h/2)*z]}", k)
+        x, y = p.evaluate("k=>{const a=wallAngles(wallPicked())[k],n=wallLabels.length-wallAngles(wallPicked()).length+k,b=wallLabels[n],r=cv.getBoundingClientRect(),z=1;return [r.left+(b.x+b.w/2)*z,r.top+(b.y+b.h/2)*z]}", k)
         p.mouse.click(x, y)
         p.wait_for_selector("#dlgModal:not(.hidden)")
         p.fill("#dlgInput", v)

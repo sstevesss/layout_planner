@@ -115,10 +115,13 @@ const nowhereFloor = l => [0.05, 0.25, 0.5, 0.75, 0.95].every(k => { const [p, q
 // Where a door or window held at f (squares) would go in the nearest wall line, as a place, or null when none is near
 function placeInLine(it, f, alt) {
   const cs = state.grid.cellSize, near = Math.max(0.6, 24 / ui.px * cs), at = [f.x * cs, f.y * cs];
+  // where a fence meets a wall, a gate goes to the fence and a door to the wall unless it is clearly held to the other
   let best = null;
+  const gate = isGate(typeOf(it));
   for (const l of wallLines()) {
     const { s, side, n } = alongLine(l, at), away = Math.hypot(Math.max(0, -s, s - n), Math.max(0, Math.abs(side) - l.t / 2));
-    if (away <= near && (!best || away < best.away)) best = { l, s, side, n, away };
+    const far = away + (gate === !!l.fence ? 0 : 0.3);
+    if (away <= near && (!best || far < best.far)) best = { l, s, side, n, far };
   }
   if (!best) return null;
   const { l, side, n } = best, flat = { ...it, r: 0, m: undefined, placed: true }, half = halfOpening(flat);
@@ -134,14 +137,19 @@ function placeInLine(it, f, alt) {
 }
 
 /* ---------- drawing ---------- */
-// a thin line with a post at each end and about every 2.5 m
-function drawFences(px, colour) {
+// a thin line with a post at each end and about every 2.5 m, open where one of `items` is a gate in it. Not part of the floor's
+// own picture, as gates move
+function drawFences(px, items = [], colour = '#4b5563') {
   const cs = state.grid.cellSize;
   for (const l of wallLines()) if (l.fence) {
     const n = lineLong(l), posts = Math.max(1, Math.round(n / 2.5)), r = Math.max(2.5, Math.min(5, l.t / cs * px * 0.9)), at = s => pointAlong(l, s).map(v => v / cs * px);
     g.strokeStyle = g.fillStyle = colour; g.lineWidth = Math.max(1.5, l.t / cs * px * 0.45);
-    g.beginPath(); g.moveTo(...at(0)); g.lineTo(...at(n)); g.stroke();
-    g.beginPath(); for (let i = 0; i <= posts; i++) { const [x, y] = at(n * i / posts); g.rect(x - r, y - r, 2 * r, 2 * r); } g.fill();
+    const gaps = gateGaps(items, l), open = s => gaps.some(([p, q]) => s > p - 0.05 && s < q + 0.05);
+    let from = 0;
+    g.beginPath();
+    for (const [p, q] of [...gaps, [n, n]]) { if (p > from) { g.moveTo(...at(from)); g.lineTo(...at(p)); } from = Math.max(from, q); }
+    g.stroke();
+    g.beginPath(); for (let i = 0; i <= posts; i++) if (!open(n * i / posts)) { const [x, y] = at(n * i / posts); g.rect(x - r, y - r, 2 * r, 2 * r); } g.fill();
   }
 }
 // how one looks in a key
@@ -151,7 +159,6 @@ function drawWallLines(px, colour = '#4b5563') {
   g.fillStyle = colour; g.beginPath();
   for (const l of wallLines()) if (!l.fence) { lineOutline(l).forEach(([x, y], i) => (i ? g.lineTo(x * px, y * px) : g.moveTo(x * px, y * px))); g.closePath(); }
   g.fill('nonzero');
-  drawFences(px, colour);
 }
 // is a thing that needs a wall behind it standing along a wall line?
 function againstLine(it, p) {
