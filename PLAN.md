@@ -57,15 +57,49 @@ We have looked into traffic rules and other planning programs, never into the tr
 
 Each topic has to answer questions this plan has open, give its sources, say how sure it is, and keep "a rule here in Australia", "a guide" and "someone's habit" apart. Australian sources first. A finding ends as one of: change this in the app, a number to use (with its source), a question for the supervisors at work, or nothing to do.
 
-- [ ] R1. **How layouts are planned and compared by those who do it for a living.** Which things have to be near each other, flow, choosing between options, what is decided first. Feeds: Compare, before and after, the order the app leads people through, what the optimiser is for.
-- [ ] R1b. **The field itself: textbooks and research papers on layout planning (asked for by the owner).** The core methods, step by step, how options are judged, computer methods and why industry seldom uses them. The test of it: if it does not come up with Muther's Systematic Layout Planning by itself, the search looked in the wrong places and is done again. (The researcher was not told the name.)
-- [ ] R2. **The numbers.** Bays for heavy machines, trucks and utes, room round them, doors, aisles, walkways, benches, racking, turning and swept paths. Feeds: every default size, gap and warning, and the red stripes nobody could explain.
-- [ ] R3. **How people new to software draw and move things to scale.** Snapping, turning, handles, undo, modes, touch, older people. Feeds: turning that seems to slide, small bars whose buttons move, where Things and Gates are looked for, the phone.
+- [x] R1. **How layouts are planned and compared by those who do it for a living.** Which things have to be near each other, flow, choosing between options, what is decided first. Feeds: Compare, before and after, the order the app leads people through, what the optimiser is for.
+- [x] R1b. **The field itself: textbooks and research papers on layout planning (asked for by the owner).** The core methods, step by step, how options are judged, computer methods and why industry seldom uses them. The test of it: if it does not come up with Muther's Systematic Layout Planning by itself, the search looked in the wrong places and is done again. (The researcher was not told the name.)
+- [x] R2. **The numbers.** Bays for heavy machines, trucks and utes, room round them, doors, aisles, walkways, benches, racking, turning and swept paths. Feeds: every default size, gap and warning, and the red stripes nobody could explain.
+- [x] R3. **How people new to software draw and move things to scale.** Snapping, turning, handles, undo, modes, touch, older people. Feeds: turning that seems to slide, small bars whose buttons move, where Things and Gates are looked for, the phone.
 - [ ] R4. **How a repair workshop runs from day to day.** Jobs through bays, parts, tools, waiting, wash and dirty work, what goes wrong with a layout after a year. Feeds: jobs and walking, sets for whole bays, what a standard bay holds.
 - [ ] R5. **How a case is put to a boss, and what makes it believed.** Feeds: both sheets.
 - [ ] R6. **The methods under the bonnet.** Swept paths, smooth paths, comparing layouts by search, reading a wall plan from a picture. Feeds: the way in, walkways, the optimiser, floor plan import (e9).
 - Each researcher keeps a wishlist of works behind a paywall or login; the owner has offered to source them. They come together as one list, most useful first, and what arrives is read before R7.
 - [ ] R7. **Bring it together.** One list of findings here, the plan put in a new order by it, and a short list of questions only the people at work can answer.
+
+#### What the first topics found (1 January 2027)
+
+R1b passed its test: Systematic Layout Planning came first, unprompted. Full reports with sources are kept outside the repo. None of it was tested on our own users, and a good part is borrowed from factories or from other kinds of program.
+
+Changes it points to, in the order they look worth doing:
+
+1. [ ] **Near and apart, with a reason.** The heart of the field's core method: "Welding and fuel: keep apart, sparks", "Parts store near the bays, fetched all day". Said in a line, drawn on the floor when asked for, and printed on the sheets. Light enough for ten minutes; nobody has tested that, so testers have to.
+2. [ ] **Everything turns where it sits**, the quarter turn too, with the pivot shown. (Testers saw things slide.)
+3. [ ] **Buttons on the small bar keep their places**; what cannot be used is grey, not gone. Words rather than bare signs; the half circle of icons has to be looked at again, as older people understood 38% of icons without words and 71% with.
+4. [ ] **Getting in and out, not only fitting.** Room to line up outside a door, and where it has to reverse, in Compare. The figures come from R2.
+5. [ ] **Must-haves first, then the rest in words.** Compare already gives no total and names no winner, which the sources support strongly: weights are guesses and hide what was traded. Keep it so. Add yes or no lines for what a bay must have.
+6. [ ] **A tap for every drag** on a phone (tap the thing, tap where it goes), and targets of about 44 px.
+7. [ ] **Measure once, then the tool is put away**, or stays in plain words beside the pointer. Nothing only behind a double or right click.
+8. [ ] **What has to fit, before arranging**: a list of what is needed and its floor, against the floor there is.
+9. [ ] **Distances from two walls**, printed, to mark the plan out on the real floor with tape.
+10. [ ] **The commonest errands**, a few, in place of every job; and say that walking figures rest on the jobs typed in.
+11. [ ] **Checks a drawing can show**: hot work near fuel or oil, no door for people, people and vehicles through one door. One at a time, in the strip.
+12. [ ] **The optimiser**: its single figure hides trade-offs. Show a few different layouts with what each is good and bad at; no study was found where a better score gave a better workplace.
+
+The numbers (R2), against what the app uses. No Australian Standard was read and many figures come from summaries, so each is checked against its source before it goes in:
+
+- [ ] **Mobile machine, 6 x 2.5 m, is far too small** for what comes into such a workshop. Offer kinds with their heights: a 20 t excavator about 9.5 x 3, a mid-size loader about 8.4 x 2.75, a large haul truck about 12 x 7.5.
+- [ ] Trucks by length: 6.4, 8.8, 12.5 and 19 m (ours, 9 m, is a medium rigid and no more). Buses 12.5 and 14.5 m.
+- [ ] Doors with a height, and wider choices than 4 m.
+- [ ] Racking aisle: 3 m suits a reach truck; a counterbalance forklift is said to need 3.5 to 4.5 m (from a seller of racking).
+- [ ] To add: switchboard with 1 m clear in front, eyewash and shower, gas bottle store, battery charging.
+- [ ] Turning radii for a turning check: car about 6 m, medium rigid 10, heavy rigid and semi 12.5.
+- [ ] The 1 m in front of cabinets, press, grinder, sink and first aid rests on nothing found. Call it our own habit, and let it be changed.
+- Borne out: walkway 1 m, pedestrian door 1 m, ute, forklift, semi 19 m.
+
+Only the people at work can say (to be asked in R7): which machines come in, and with what fitted; how much room round one in pieces; what must never stand side by side; what settles it between two bays, and what the boss asks; back in or drive through; which narrow gaps are dead space; what blocks a bay most.
+
+Not found by anyone: a guide to comparing two repair bays, an Australian design guide for heavy equipment workshops, a study of beginners drawing floors to scale. For these the supervisors at work are the best source there is.
 
 ### Phase 1: Make it safe to change (built)
 - Put the original v8.1 in the repo untouched, as the reference copy.
@@ -696,6 +730,7 @@ Going into a building or a bay changes what is on the screen, **never what is tr
       - Not in it: turning paths, height, cranes, any angle inside the bay, more than two bays, bays in other buildings or projects, trips a day, example machines by name.
     - [ ] e7p. **Round 10 (1 January, five testers: supervisor, operations manager, lean specialist, neighbour of 74, a phone).** All five finished what they came for. Expected while working, and what became of it:
       - Compare gave wrong answers (supervisor, lean). Now both bays treat parked vehicles as the job; a long one goes in by an end; walks start from the one parked and end where a person stands; how far it is from the door is a line.
+      - A review of the code then found eleven faults in Compare, some of them a wrong yes: a door narrower than the machine, a no-go area on the site, a door into a closed room, a bench behind a wall, "fits if you move the bin" when it would not. All fixed, each with a check. On very big floors it now says how rough its figures are.
       - Being built on 1 January, each by its own builder: bays (gap shown, typed size, gap of a copy, drawn a square too big); gates and Find; strips and small screens (Things on a phone, the jumbled measuring strip, Go in on a building's bar); the before-and-after sheet (its big headline argued against the person, names of the two sides, fence area) and storeys ("+" added a floor with no undo, and it could not be removed).
       - Not taken up yet: a thing turns about its corner and seems to slide (neighbour); a bench does not turn itself to a side wall as shelves do; buttons on the small bar change places; Fit leaves a big margin; "share the trips over all 3" when each bay has its own on purpose; red stripes in half-metre slots beside a cabinet where nobody walks; clicking inside a bay in Layout chooses nothing; the example with a yard is only in the menu; a label cut at the plan's edge on a phone.
       - Ideas given because they were asked: a walk from the way in through my own job, in Compare; room left on every side of the ute; "replace my bay with this one" when one is sent; two versions of a standard bay without using up a bay.

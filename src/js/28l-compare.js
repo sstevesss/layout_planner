@@ -6,6 +6,8 @@ const CMP_INK = ['#2e5eaa', '#b45309'];
 const CMP_FOOT = 'Worked out from the drawing. Height, turning and ground are not checked.';
 const cmpOpen = () => ns.side === 'compare' && !!cmp.a;
 const cm = v => fmtM(Math.floor(v * 10 + 1e-6) / 10), about = v => fmtM(Math.round(v * 10) / 10);   // room is rounded down
+const upTen = v => fmtM(Math.ceil(v * 10 - 0.11) / 10), machineLong = s => `${upTen(s[0])} × ${upTen(s[1])} m`;   // a machine is never said to be smaller than it is
+const roughly = () => { const v = Math.max(0, ...(cmp.got || []).map(r => (r && r.rough) || 0)); return v ? ` On a floor this big, figures are good to about ${cm(v * 2)} m.` : ''; };
 const twoLong = s => `${cm(s[0])} × ${cm(s[1])} m`;
 
 function compareWith() {
@@ -27,7 +29,7 @@ function openCompare(id) {
 const compareSoon = () => { if (!cmpOpen()) return; clearTimeout(cmp.timer); cmp.timer = setTimeout(compareNow, 150); };
 function sizedUp(id, map) {
   if (!zoneIndex(id)) return null;
-  const machine = cmp.machine && cmp.machine !== 'size' ? cmp.machine : null, r = measureBay(id, { map, round: cmp.round, machine, size: cmp.machine === 'size' ? cmp.size : null });
+  const machine = cmp.machine && cmp.machine !== 'size' ? cmp.machine : null, r = measureBay(id, { map, round: cmp.round, machine, size: cmp.machine ? cmp.sized : null });
   return r && { ...r, words: compareWords(r) };   // names are those of the layout it is in
 }
 function compareNow() {
@@ -35,6 +37,7 @@ function compareNow() {
   if (!state || ui.preview || !zoneIndex(cmp.a) || !compareWith().some(o => o.key === cmp.b)) { cmp.got = null; return closeSide(); }
   if (cmp.machine && cmp.machine !== 'size' && !instById(cmp.machine)?.placed) cmp.machine = '';
   const [kind, id] = [cmp.b.slice(0, cmp.b.indexOf(':')), cmp.b.slice(cmp.b.indexOf(':') + 1)];
+  cmp.sized = cmp.machine === 'size' ? cmp.size : cmp.machine ? sizeOfMachine(instById(cmp.machine)) : null;   // the same machine for both, even if a saved layout has it another size
   cmp.got = [sizedUp(cmp.a, null), kind === 'bay' ? sizedUp(id, null) : atKey(cmp.b, map => sizedUp(cmp.a, map))];
   drawComparePanel();
   render();
@@ -80,7 +83,7 @@ function drawComparePanel() {
     <div class="cmpnums"><label>Room to walk round it <input id="cmpRound" type="number" min="0" max="5" step="0.1" value="${cmp.round}"> m</label></div>
     <div class="cmphead"><span><i style="background:${CMP_INK[0]}"></i>${esc(names[0])}</span><span><i style="background:${CMP_INK[1]}"></i>${esc(names[1])}</span></div>
     ${lines.map(([k, words]) => { const d = a && b ? compareDiff(k, [a, b], names) : ''; return `<button type="button" class="cmpline" id="cmp_${k}" data-line="${k}" aria-pressed="${k === cmp.line}"><b>${words()}</b><span>${esc(a ? a.words[k] : '–')}</span><span>${esc(b ? b.words[k] : 'Not in that layout')}</span>${d ? `<em>${esc(d)}</em>` : ''}</button>`; }).join('')}
-    <button type="button" class="btn" id="cmpSheet">${icon('print')}Sheet for the boss</button><p class="small muted">Press a line to see it on the floor. ${CMP_JOB} ${CMP_FOOT}</p>`;
+    <button type="button" class="btn" id="cmpSheet">${icon('print')}Sheet for the boss</button><p class="small muted">Press a line to see it on the floor. ${CMP_JOB} ${CMP_FOOT}${roughly()}</p>`;
   if (held) document.getElementById(held)?.focus({ preventScroll: true });
 }
 // the line pointed at, on both bays. What was saved is drawn dashed
@@ -106,7 +109,7 @@ function drawFinding(r, n, k, old, bare = false) {
         const c = mid(spot), grow = spot.map((p, i) => { const q = spot[(i + 1) % 4], o = spot[(i + 3) % 4], u = (s, t) => { const l = Math.hypot(s[0] - t[0], s[1] - t[1]) || 1; return [(s[0] - t[0]) / l, (s[1] - t[1]) / l]; }, e = u(p, q), f = u(p, o), d = r.round / r.cs; return [p[0] + (e[0] + f[0]) * d, p[1] + (e[1] + f[1]) * d]; });
         g.setLineDash([3, 4]); g.lineWidth = 1; trace(grow); g.stroke(); g.setLineDash([]); g.lineWidth = 2;
         if (r.fit?.inWay) things(r.fit.inWay);
-        words(r.spot ? twoLong(r.fit ? r.fit.size : r.spot.size) : 'Does not fit', c);
+        words(r.spot ? (r.fit ? machineLong(r.fit.size) : twoLong(r.spot.size)) : 'Does not fit', c);
       } else if (k === 'way' && r.way) { area(r.way.outline, 0.22); // written near the machine: the far end may be a long way off
         const c = mid(spot), o = mid(r.way.outline), d = r.way.outline.map((p, i, l) => mid([p, l[(i + 1) % 4]])).sort((p, q) => Math.hypot(p[0] - c[0], p[1] - c[1]) - Math.hypot(q[0] - c[0], q[1] - c[1]))[0], n1 = Math.hypot(o[0] - d[0], o[1] - d[1]) || 1, t = Math.min(1, 1.6 / r.cs / n1);
         words(`${cm(r.way.wide)} m`, [d[0] + (o[0] - d[0]) * t, d[1] + (o[1] - d[1]) * t]); }
@@ -115,7 +118,7 @@ function drawFinding(r, n, k, old, bare = false) {
     g.restore();
 }
 function wireCompare() {
-  const box = $('#cmpDock'), num = (id, was, least) => { const v = +$(id).value; return v >= least && v <= 60 ? v : was; };
+  const box = $('#cmpDock'), num = (id, was, least) => { const v = $(id).value.trim() === '' ? NaN : +$(id).value; return v >= least && v <= 60 ? v : was; };
   box.addEventListener('change', e => {
     const id = e.target.id;
     if (id === 'cmpWith') cmp.b = e.target.value;
@@ -176,7 +179,7 @@ function composeCompare() {
   text(compareTitle(), M, 42, font(700, 26), '#fff', W - 2 * M);
   text(`${state.name}${site.at ? ' · ' + coverWords() : ''} · ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`, M, 68, font(400, 14), '#d1d5db', W - 2 * M);
   const fit = (a || b).fit, it = cmp.machine && cmp.machine !== 'size' && instById(cmp.machine);
-  text(fit ? `Machine to fit: ${it ? nameOf(it) + ', ' : ''}${twoLong(fit.size)}, with ${fmtM(cmp.round)} m to walk round it` : `The biggest machine that fits, with ${fmtM(cmp.round)} m to walk round it`, M, HEAD + 34, font(600, 16), '#111827', W - 2 * M);
+  text(fit ? `Machine to fit: ${it ? nameOf(it) + ', ' : ''}${machineLong(fit.size)}, with ${fmtM(cmp.round)} m to walk round it` : `The biggest machine that fits, with ${fmtM(cmp.round)} m to walk round it`, M, HEAD + 34, font(600, 16), '#111827', W - 2 * M);
   views.forEach((v, n) => {
     const x = M + n * (half + GAP);
     G.fillStyle = CMP_INK[n]; G.fillRect(x, top + 5, 12, 12);
@@ -206,6 +209,6 @@ function composeCompare() {
   G.strokeStyle = '#6b7280'; G.lineWidth = 1.5; G.strokeRect(M, end + 24, W - 2 * M, box);
   text('Which would you use, and why?', M + 16, end + 48, font(700, 16), '#111827');
   said.forEach((t, k) => text(t, M + 16, end + 74 + k * 22, font(400, 16), '#111827'));
-  text(`${CMP_JOB} ${CMP_FOOT} “Straight way in” tries straight lines only.`, M, H - 12, font(400, 13), '#4b5563', W - 2 * M);
+  text(`${CMP_JOB} ${CMP_FOOT}${roughly()} “Straight way in” tries straight lines only.`, M, H - 12, font(400, 13), '#4b5563', W - 2 * M);
   return c;
 }

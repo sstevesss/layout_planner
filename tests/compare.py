@@ -243,3 +243,97 @@ def compare_long_ones_go_in_by_an_end(t):
     r = p.evaluate(OF, [c, {"size": [5, 2]}])
     t.ok(r.get("way") and near(r["way"]["drive"], 19 - max(q[1] for q in r["spot"]["outline"]) * 0.5, 0.35), f"nose first where it is deep enough, and how far: {r.get('way')}")
     t.same(p.errors, [], "no errors")
+
+
+LINES = "(l)=>{state.grid.lines=l.map(([a,b,t])=>({id:uid(),a,b,t:t||.2}));layWalls();markBase();refreshAll();}"
+BOX = lambda x0, y0, x1, y1: [[[x0, y0], [x1, y0]], [[x1, y0], [x1, y1]], [[x1, y1], [x0, y1]], [[x0, y1], [x0, y0]]]
+
+
+@check
+def compare_never_a_wrong_yes(t):
+    """From a review of the code, 1 January: each of these once said yes, or a better figure than is so"""
+    # a door narrower than the machine
+    p = floor(t, 30, 20)
+    p.evaluate(LINES, BOX(4, 4, 16, 14))
+    p.evaluate("()=>{mk('roller',9.05,14,0,{w:3});refreshAll();}")
+    a = p.evaluate(BAY, ["A", 5, 5, 8, 6, 0])
+    for wide, ok in ((2.9, True), (3.1, False)):
+        r = p.evaluate(OF, [a, {"size": [5, wide]}])
+        t.ok(r["fit"]["ok"] and ("way" in r) == ok, f"{wide} m wide, a door of 3 m: {r.get('way')}")
+        if ok:
+            t.ok(r["way"]["wide"] <= 3.001, f"no wider than the door: {r['way']['wide']}")
+    # a route beside the lane is not the end of it
+    p = floor(t, 30, 20)
+    a = p.evaluate(BAY, ["A", 5, 5, 8, 6, 0])
+    p.evaluate("()=>{state.traffic=cleanTraffic({routes:[{id:'r',name:'R',who:'forklift',kind:'vehicle',width:2,pts:[[0,8],[60,8]]}]},60,40);refreshAll();}")
+    r = p.evaluate(OF, [a, {"size": [6, 2.5]}])
+    t.ok(r["way"]["drive"] > 1, f"it goes past the route, not into it: {r['way']['drive']} m")
+    # a door into a closed room
+    p = floor(t, 30, 20)
+    p.evaluate(LINES, BOX(4, 4, 16, 14) + BOX(16, 6, 24, 12))
+    p.evaluate("()=>{mk('roller',16,9,90,{w:4});refreshAll();}")
+    a = p.evaluate(BAY, ["A", 5, 5, 8, 6, 0])
+    r = p.evaluate(OF, [a, {"size": [5, 2]}])
+    t.ok("way" not in r, f"the store is no way out: {r.get('way')}")
+    p.evaluate("()=>{mk('roller',24,9,90,{w:4});refreshAll();}")
+    r = p.evaluate(OF, [a, {"size": [5, 2]}])
+    t.ok("way" in r, "until the store has a door of its own")
+    # no reaching a bench through a wall
+    p = floor(t, 30, 20)
+    p.evaluate(LINES, [[[12, 0], [12, 20]]])
+    p.evaluate("()=>{mk('bench',12.7,8,90);refreshAll();}")
+    a = p.evaluate(BAY, ["A", 5, 5, 6, 6, 0])
+    for turn in (90, 270):
+        p.evaluate("d=>{const i=state.instances[0];putAtAngle(i,12.7,8,d);refreshAll();}", turn)
+        r = p.evaluate(OF, [a, {"size": [4, 2]}])
+        t.ok(not r["walks"]["bench"], f"a bench behind a wall, turned {turn}: {r['walks']['bench']}")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def compare_moving_it_has_to_help(t):
+    """'Fits if you move the bin' is only said when it then fits"""
+    p = floor(t, 30, 20)
+    a = p.evaluate(BAY, ["A", 5, 5, 8, 6, 0])
+    p.evaluate("()=>{mk('bin',6,10,0);refreshAll();}")
+    r = p.evaluate(OF, [a, {"size": [7, 5]}])
+    t.ok(not r["fit"]["ok"] and len(r["fit"]["inWay"]) == 1, "the bin alone is in the way")
+    p.evaluate("()=>{state.traffic=cleanTraffic({areas:[{id:'n',kind:'nogo',name:'Keep out',x:14,y:10,w:12,h:4}]},60,40);refreshAll();}")
+    r = p.evaluate(OF, [a, {"size": [7, 5]}])
+    t.ok(not r["fit"]["ok"] and not r["fit"].get("inWay"), f"with a no-go area there too, moving the bin is not enough: {r['fit']}")
+    # an empty box is not nought
+    p.evaluate("a=>{openBayCard(a,false,false);mk('ute',20,14,0);refreshAll();}", a)
+    p.evaluate(BAY, ["B", 18, 5, 8, 6, 0])
+    p.evaluate("a=>{openCompare(a);}", a)
+    p.fill("#cmpRound", "")
+    p.press("#cmpRound", "Tab")
+    p.wait_for_timeout(150)
+    t.same(p.evaluate("cmp.round"), 1, "cleared, the room to walk round stays")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def compare_a_tight_fit_is_a_fit(t):
+    """A metre round is a metre, though the mesh is a little finer than 0.1 m"""
+    p = floor(t, 30, 20)
+    p.evaluate("()=>{state.grid=makeRectArea(30,20,.25,0,false);refreshAll();}")
+    p.evaluate(LINES, [[[3.9, 2], [3.9, 18], 0.2], [[11.35, 2], [11.35, 18], 0.2]])
+    a = p.evaluate(BAY.replace("*2", "*4"), ["A", 5, 5, 5.25, 8, 0])
+    r = p.evaluate(OF, [a, {"size": [8, 5.25]}])
+    t.ok(r["fit"]["ok"], f"walls exactly 1 m off each side: {r['fit']}")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def compare_a_no_go_on_the_site_counts_inside(t):
+    """One plan, many views: a no-go area drawn on the site over a building is no-go in its bays"""
+    p = floor(t, 30, 20)
+    p.evaluate("()=>{const s=blankState();s.name='W';s.grid=makeRectArea(80,60,1,2,false);s.traffic=fullTraffic({areas:[{id:'shed',kind:'building',name:'Shed',x:10,y:10,w:30,h:20},{id:'ng',kind:'nogo',name:'Demolition',x:5,y:15,w:15,h:10}],routes:[]});closeModals();showState(s,true);ui.snapOff=true;}")
+    ox, oy, cs = p.evaluate("()=>{openPlace('shed');endZoom();const st=storeyAt(site.at);return [st.ox,st.oy,state.grid.cellSize]}")
+    # inside, the no-go runs from the left wall to 10 m, and from 5 to 15 m down; the bay from 2 and 4 m
+    a = p.evaluate(BAY.replace("*2", f"*{1 / cs}"), ["Bay", ox + 2, oy + 4, 10, 8, 0])
+    r = p.evaluate(OF, [a, {"size": [6, 3]}])
+    t.ok(not r["fit"]["ok"], f"1 m of the bay is clear above it: {r['spot'] and r['spot']['outline']}")
+    big = p.evaluate(OF, [a, None])
+    t.ok(not big.get("most") or big["most"]["size"][0] * big["most"]["size"][1] < 15, f"nowhere near all of the bay: {big.get('most')}")
+    t.same(p.errors, [], "no errors")
