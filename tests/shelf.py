@@ -122,6 +122,8 @@ def shelf_doors_click_and_keys(t):
 @check
 def shelf_by_touch(t):
     p = empty(t, width=390, height=844, has_touch=True, is_mobile=True)
+    p.tap("#strip [data-tool3=things]")
+    p.wait_for_timeout(300)
     a, b = tile(p, "bench"), p.evaluate(AT, [16, 16])
     cdp = p.context.new_cdp_session(p)
     cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": a[0], "y": a[1]}]})

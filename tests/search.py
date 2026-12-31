@@ -184,10 +184,11 @@ def search_waiting_is_said_and_reachable(t):
     settle(p)
     t.same(p.inner_text("#mPlaced"), "11 of 12", "the count")
     t.same(p.get_attribute("#mPlacedBtn", "aria-label"), "Objects placed 11 of 12. Show the 1 waiting", "named for a screen reader")
+    p.evaluate("()=>{pick([]);updateSelTools();render();}")   # it makes way while something is chosen
     p.focus("#mPlacedBtn")
     p.keyboard.press("Enter")
     settle(p)
-    t.same(p.evaluate("ui.step"), 3, "the count leads to the waiting ones")
+    t.same(p.evaluate("[ui.step,ns.side]"), [3, "step"], "the count leads to the waiting ones")
     t.ok(p.evaluate("!!document.activeElement.closest('#stage')"), "with the keyboard on them")
     p.click("#placeByHand")
     t.ok(p.evaluate("!!ui.placing&&nameOf(instById(ui.placing.id))==='Car'"), "Place it by hand picks it up")
@@ -414,13 +415,13 @@ def search_check_list_stays_on_the_step(t):
     p.click("#reviewList button:text-matches('^Put aside ') >> nth=0")
     settle(p)
     t.same([p.evaluate("ui.step"), len(p.evaluate(WAITING))], [5, 1], "Put aside stays on the step")
-    t.ok("listed on step 3" in p.inner_text("#toast"), "and says where it went")
+    t.ok("listed in the Menu, Things on the plan" in p.inner_text("#toast"), "and says where it went")
 
 
 @check
 def search_walkway_words_are_true(t):
     # a bench across the middle of the floor with a 0.5 m way past it
-    for aisle, words in ((1, "there is no way to it at least 1 m wide. The walkway width is set on step 1 (Floor), under Walking, once Advanced is chosen in the Menu."), (1.5, "at least 1.5 m wide.")):
+    for aisle, words in ((1, "there is no way to it at least 1 m wide. The walkway width is set with the floor, under Walking, once Advanced is chosen in the Menu."), (1.5, "at least 1.5 m wide.")):
         p = made(t, [["Wall unit", 7, 1, 1], ["Saw", 2, 2, 1], ["Vice", 2, 2, 1]], 4, 4, aisle=aisle)
         p.evaluate(PUT, ["Saw", 0, 0])
         p.evaluate(PUT, ["Wall unit", 0, 3])

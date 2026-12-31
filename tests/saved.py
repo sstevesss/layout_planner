@@ -100,7 +100,7 @@ def saved_before_stays_as_it_was(t):
         t.ok(p.evaluate(DRAWING, "snap:" + p.evaluate("state.snapshots[0].id")) == sheet, "and the sheet draws it the same, pixel for pixel")
         t.same(figures(p), then, "with the figures it had then")
         t.same(row(p).locator(".small").first.text_content().replace(" · same as current", ""), listed.replace(" · same as current", ""), "the list's figures are the same too")
-        said = p.inner_text("#previewBanner")
+        said = p.inner_text("#previewBanner") + p.inner_text("#pvChanges")
         for words in ("Changed since then", "Taken away:", "Added: Baler", "Keep clear:", "New jobs: Bale up"):
             t.ok(words in said, f"the banner says {words!r}: {said}")
         t.ok("jobs differ" in said and "jobs differ" in row(p).inner_text(), "and that the walking totals aren't like for like")

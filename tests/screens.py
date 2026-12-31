@@ -24,7 +24,7 @@ CLASH = """()=>{goStep(3);const a=state.instances.filter(i=>i.placed&&typeById(i
   a[1].x=a[0].x;a[1].y=a[0].y;refreshAll();pick([a[1].id]);updateSelTools();render();}"""
 
 # the states of the main page
-SCREENS = [(f"step {n}", f"()=>goStep({n})") for n in range(1, 7)] + [
+SCREENS = [("the list", "()=>closeSide()")] + [(f"panel {n}", f"()=>openSide({n})") for n in range(1, 7)] + [
     ("one selected", f"()=>({SELECT})(1)"),
     ("several selected", f"()=>({SELECT})(3)"),
     ("painting", "()=>{goStep(1);setMode('paint');}"),
@@ -77,8 +77,8 @@ def option(p):
 # ---------- nothing on top of the floor or the main buttons ----------
 COVERED = """()=>{
   const bad=[],name=e=>e?(e.id?'#'+e.id:e.tagName.toLowerCase()+'.'+[...e.classList].join('.')):'nothing';
-  const buttons=['#btnUndo','#btnRedo','#btnHelp','header .menu>button','#btnExportImg','#steps .step.on','#warnBtn','#btnScore',
-    '#modeSeg button','#selTools button','footer .menu>button','#zoomOut','#zoomIn','#zoomFit','#navNext','#navBack','#pvApply','#pvExit'];
+  const buttons=['#btnUndo','#btnRedo','header .menu>button','#btnExportImg','#strip .tool.on','#warnBtn','#btnScore',
+    '#nearBar button','footer .menu>button','#zoomOut','#zoomIn','#zoomFit','#pvApply','#pvExit'];
   for(const sel of buttons)for(const el of document.querySelectorAll(sel)){
     if(!el.getClientRects().length)continue;
     el.scrollIntoView({block:'center',inline:'nearest'});
@@ -89,7 +89,7 @@ COVERED = """()=>{
   const w=wrap.getBoundingClientRect();
   for(let i=1;i<8;i++)for(let j=1;j<8;j++){
     const x=w.left+w.width*i/8,y=w.top+w.height*j/8,top=document.elementFromPoint(x,y);
-    if(top!==wrap&&top!==document.querySelector('#grid'))bad.push('floor at '+i+'/8,'+j+'/8 is under '+name(top));
+    if(top!==wrap&&top!==document.querySelector('#grid')&&!top.closest('#nearBar'))bad.push('floor at '+i+'/8,'+j+'/8 is under '+name(top));
   }
   window.scrollTo(0,0);
   return [...new Set(bad)].slice(0,6);
@@ -108,7 +108,7 @@ def screens_nothing_covers_the_floor_or_buttons(t):
         show(p, CLASH)
         t.same(p.evaluate(COVERED), [], f"{w}x{h} things to fix")
         if w > 760:   # on a phone the message goes to the bottom of the screen instead
-            show(p, "()=>{goStep(3);toast('Pinned: the optimiser won’t move it');}")
+            show(p, "()=>{openSide(3);toast('Pinned: the optimiser won’t move it');}")
             t.same(p.evaluate(COVERED), [], f"{w}x{h} with a message showing")
             over = p.evaluate("""()=>{const a=document.querySelector('#toast').getBoundingClientRect(),b=document.querySelector('#canvasWrap').getBoundingClientRect();
               return Math.max(0,Math.round(Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)));}""")
@@ -124,7 +124,7 @@ SIDEWAYS = """root=>{
     const r=e.getBoundingClientRect(),s=getComputedStyle(e);
     if(!r.width||s.visibility==='hidden')continue;
     if((r.right>W+1||r.left<-1)&&!scrolls(e))bad.push(name(e)+' is off the side');
-    if(e.matches('.pbody,.mb,.dd,#toolbar,#previewBanner,#scorePop,#steps,.lib')&&e.scrollWidth>e.clientWidth+1)bad.push(name(e)+' scrolls sideways');
+    if(e.matches('.pbody,.mb,.dd,'+(W<800?'':'#toolbar,')+'#previewBanner,#scorePop,#steps,.lib')&&e.scrollWidth>e.clientWidth+1)bad.push(name(e)+' scrolls sideways');
     if(e.matches('#snapList input,#jobs input[data-a=name]')&&e.scrollWidth>e.clientWidth+1)bad.push(name(e)+' is cut off: '+e.value);
   }
   return [...new Set(bad)].slice(0,6);
@@ -144,25 +144,20 @@ def screens_no_sideways_scrolling(t):
 
 
 @check
-def screens_steps_fit_with_wider_lettering(t):
+def screens_fit_with_wider_lettering(t):
     # other computers do not have this one's lettering. Verdana is about as wide as any (Linux uses one like it)
     for w, h in ((1920, 1000), (1440, 850), (1366, 768), (1200, 800), (1024, 768), (768, 1024)):
         p = workshop(t, w, h)
         p.add_style_tag(content="*{font-family:Verdana,'DejaVu Sans',sans-serif!important}")
         p.evaluate("()=>window.dispatchEvent(new Event('resize'))")
-        for step in (1, 3, 6):
-            p.evaluate("n=>goStep(n)", step)
-            t.same(p.evaluate("()=>{const s=$('#steps');return s.scrollWidth-s.clientWidth;}") <= 1, True, f"{w} wide, step {step}: all the steps can be seen")
-        t.ok(p.evaluate("()=>document.documentElement.scrollWidth<=innerWidth"), f"{w} wide: nothing off the side")
-    # the top bar keeps its height from step to step, or the floor would jump
-    p = workshop(t, 1500, 850)
-    p.add_style_tag(content="*{font-family:Verdana,'DejaVu Sans',sans-serif!important}")
-    seen = 0
-    for w in range(1330, 1561, 10):
-        p.set_viewport_size({"width": w, "height": 850})
-        heights = p.evaluate("()=>[1,2,3,4,5,6].map(n=>{goStep(n);return document.querySelector('header').offsetHeight;})")
-        seen += len(set(heights)) == 1
-    t.same(seen, 24, "the same height at every step, at 24 widths")
+        tall = set()
+        for n in (0, 1, 2, 3, 4, 5, 6):
+            p.evaluate("n=>n?openSide(n):closeSide()", n)
+            p.wait_for_timeout(60)
+            t.ok(p.evaluate("()=>document.documentElement.scrollWidth<=innerWidth"), f"{w} wide, panel {n}: nothing off the side")
+            if n:   # a panel can be wider than the list
+                tall.add(p.evaluate("document.querySelector('header').offsetHeight"))
+        t.same(len(tall), 1, f"{w} wide: the top bar keeps its height from panel to panel, or the floor would jump: {tall}")
 
 
 # ---------- every control has a name, and a tooltip if it is only an icon ----------
@@ -286,8 +281,8 @@ def screens_keyboard(t):
       .filter(e=>!e.disabled&&e.type!=='file'&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&!e.dataset.tabbed&&!e.closest('.dd,.chip,#scorePop'))
       .map(e=>e.id||e.outerHTML.slice(0,80)).slice(0,6)""")
     t.same(missed, [], "controls Tab never reaches")
-    first = [order.index(x) for x in ("projName", "btnUndo", "btnExportImg", "btnLib", "warnBtn", "zoomFit") if x in order]
-    t.ok(len(first) == 6 and first == sorted(first), f"Tab goes header, panel, figures, floor row: {first}")
+    first = [order.index(x) for x in ("projName", "btnUndo", "btnExportImg", "warnBtn", "zoomFit") if x in order]
+    t.ok(len(first) == 5 and first == sorted(first), f"Tab goes header, then the row under the floor: {first}")
 
     # pop-ups: Escape shuts them and goes back to the button, even from a tick box inside
     for button, inside, popup in (("header .menu>button", "#btnImport", ".menu.open"), ("footer .menu>button", "#optGrid", ".menu.open"),
@@ -302,10 +297,10 @@ def screens_keyboard(t):
              f"Escape shuts the pop-up from {button} and returns there")
 
     # windows: Tab stays inside, Escape shuts and returns focus
-    p.evaluate("goStep(2)")
-    for button, window in (("#btnLib", "#libModal"), ("#btnNewObj", "#objModal"), ("#simple", "#quickModal"), ("#btnHelp", "#helpModal"),
-                           ("#btnExportImg", "#expModal"), ('#bank [data-a="del"]', "#dlgModal")):
+    for button, window in (("#shelfMore", "#libModal"), ("#shelfOwn", "#quickModal"), ("#btnExportImg", "#expModal"),
+                           ("#btnLib", "#libModal"), ("#btnNewObj", "#objModal"), ('#bank [data-a="del"]', "#dlgModal")):
         p.evaluate(RESET)
+        p.evaluate("side=>side?openSide(2):closeSide()", button in ("#btnLib", "#btnNewObj") or button.startswith("#bank"))
         p.focus(button)
         p.keyboard.press("Enter")
         p.wait_for_timeout(80)

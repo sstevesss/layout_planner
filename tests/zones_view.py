@@ -142,7 +142,7 @@ def what_the_second_garage_found(t):
         t.ok(p.evaluate("k=>{const q=LIBRARY.find(q=>q.key===k),d=libType(q,q.w,q.d,1,q.name);return d.wall.length>0&&d.access.length>0;}", key), f"{name} is in the library, against a wall")
     for size in ((1440, 640), (390, 700)):
         p.set_viewport_size({"width": size[0], "height": size[1]})
-        p.evaluate("ui.selected=null;render();document.querySelector('#btnView').scrollIntoView({block:'end'})")
+        p.evaluate("pick([]);updateSelTools();render();document.querySelector('#btnView').scrollIntoView({block:'end'})")
         p.wait_for_timeout(200)
         p.click("#btnView")
         box = p.locator("#btnView + .dd").bounding_box()

@@ -20,7 +20,7 @@ TYPES = """()=>state.types.map(t=>[t.name,Math.max(...t.cells.map(c=>c[0]))+1,Ma
 
 
 def library(p, w, d, key="bench", add=True):
-    p.click("#btnLib")
+    p.click("#btnLib" if p.is_visible("#btnLib") else "#shelfMore")
     p.click(f'#libGrid [data-k="{key}"]')
     p.fill("#libW", str(w))
     p.fill("#libD", str(d))

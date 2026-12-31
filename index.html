@@ -344,7 +344,7 @@ body.new-screen{display:grid;overflow:hidden;height:100vh;height:100dvh;grid-tem
 /* the bar at the top */
 .new-screen header{grid-column:3;grid-row:1;flex-wrap:nowrap;gap:6px 10px;min-width:0;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line)}
 .new-screen .brand,.new-screen header.tight .brand{flex:0 1000 auto;width:auto;min-width:130px}.new-screen .tools{flex:none;margin-left:0}.new-screen #viewSeg{order:0;margin-left:auto}
-.new-screen header .dd{max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px)}
+.new-screen header .dd{max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px)}.new-screen footer .menu.up .dd{max-height:calc(100vh - 140px);max-height:calc(100dvh - 140px)}
 /* room for three steps: Site, a building, a bay */
 .new-screen #placeBar{flex:1 1 auto;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0;border:0;background:none}.new-screen #storeyBits{flex:none;margin-left:0}.new-screen #trail{flex:none}.new-screen #placeBar select{max-width:150px}.new-screen #placeBar #bayGo{max-width:230px}.new-screen #bayNote{flex:none;white-space:nowrap}.new-screen #storeyBits .btn{padding-inline:7px}
 /* the project's name is as wide as its words, where there is the room. The trail beside it comes first */
@@ -356,7 +356,7 @@ body.new-screen{display:grid;overflow:hidden;height:100vh;height:100dvh;grid-tem
 /* the bar at the bottom */
 .new-screen footer{grid-column:3;grid-row:4;gap:6px;min-width:0;height:60px;padding:0 10px;background:var(--panel);border-top:1px solid var(--line);container-type:inline-size}
 .new-screen footer>*{flex:none}.new-screen footer .plate{border:0;box-shadow:none;background:none;border-radius:0;padding:0}
-.new-screen #scorePop{right:auto;left:0;top:auto;bottom:calc(100% + 14px)}.new-screen .stripacts{margin:0;gap:4px}.new-screen .stripacts .btn{border-color:transparent}.new-screen .stripacts .warnOn{border-color:var(--warnline)}
+.new-screen #scorePop{max-width:calc(100cqw - 20px);right:auto;left:0;top:auto;bottom:calc(100% + 14px)}.new-screen .stripacts{margin:0;gap:4px}.new-screen .stripacts .btn{border-color:transparent}.new-screen .stripacts .warnOn{border-color:var(--warnline)}
 .new-screen footer>:is(#toolbar,#pickBar,#previewBanner){flex:1 1 0;min-width:0;min-height:0;height:46px;flex-wrap:nowrap;overflow:auto hidden;scrollbar-width:none}
 .new-screen footer>#toolbar{border-left:1px solid var(--line);padding-left:12px;scroll-padding-right:44px}.new-screen footer>:is(#pickBar,#previewBanner){padding:0 6px 0 12px;border-radius:10px}.new-screen #previewBanner .btn{flex:none}.new-screen #previewText{flex:1;min-width:90px;line-height:1.25;max-height:2.5em;overflow:hidden}
 .new-screen #selTools{flex-wrap:nowrap;min-height:0}.new-screen #selTools>*{flex:none}.new-screen #selTools [data-a=deselect]{position:sticky;right:0;background:var(--plate)}.new-screen #selTools [data-a=deselect] span{display:none}.new-screen #selTools .hint{flex:1 1 0;min-width:0;max-height:2.6em;overflow:hidden}.new-screen #selTools.measuring{flex-wrap:nowrap}.new-screen #selTools .name{display:block;max-width:130px}.new-screen #paintBadge:not(.hidden)+#selTools{display:none}
@@ -366,7 +366,9 @@ body.new-screen{display:grid;overflow:hidden;height:100vh;height:100dvh;grid-tem
 }
 @container (max-width:720px){.new-screen :is(#btnView,#btnSnapTo) span{display:none}}
 @container (max-width:800px){.new-screen:has(#selTools :is(.b,select),#pickBar:not(.hidden),#previewBanner:not(.hidden)) :is(#scoreStrip,#trafficStrip){display:none}}
-@container (max-width:520px){.new-screen #pickArea{font-size:0;gap:0}}
+@container (max-width:520px){.new-screen :is(#pickArea,#pickUndo){font-size:0;gap:0}.new-screen #btnScore{display:none}
+.new-screen:has(#selTools :is(.b,select),#pickBar:not(.hidden),#previewBanner:not(.hidden)) :is(#btnView,#btnSnapTo,#zoomIn,#zoomOut){display:none}}
+@container (max-width:440px){.new-screen footer .b{min-width:30px;padding:0 3px}.new-screen footer>:is(.menu,.b){margin-inline:-2px}.new-screen .stripacts .btn{padding:0 6px;font-size:12.5px;line-height:1.15;max-width:104px;white-space:normal;text-align:left}.new-screen #selTools .hint{display:none}}
 /* not enough room for the trail beside the rest: a row of its own */
 @media screen and (max-width:1180px) and (min-width:761px){.new-screen header:has(#placeBar:not(.hidden)){flex-wrap:wrap;padding-block:7px 6px}.new-screen header #placeBar{order:3;flex:1 0 100%}body.new-screen:has(#placeBar:not(.hidden)){grid-template-rows:auto auto minmax(0,1fr) 60px}}
 /* three steps, the last one a bay, sooner */
@@ -19920,6 +19922,8 @@ function startNewScreen() {
   $('#wtPlan').addEventListener('click', () => openSide('t1', false));
   for (const [el, shut] of [['aside.left', closeSide], ['#shelf', () => $('#strip [data-tool3=things]').focus()]]) $(el).addEventListener('keydown', e => {
     if (!ns.on || e.key !== 'Escape' || e.defaultPrevented || $('.menu.open') || ui.bgTool || ui.placing || ui.picking || ui.drag) return;
+    // just dragged out of the list: Escape lets go of it first
+    if (el === '#shelf' && selection.size && e.target.tagName !== 'INPUT') return;
     e.stopPropagation(); shut();
   });
   wireHand();

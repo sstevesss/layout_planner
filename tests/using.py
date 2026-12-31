@@ -250,7 +250,7 @@ def toolbar_actions(t):
     p = t.page()
     example(p)
     start = p.evaluate(SAVED)
-    press = lambda a: (p.click(f"#selTools [data-a={a}]"), settle(p))
+    press = lambda a: (p.click(f":is(#selTools,#nearBar) [data-a={a}]"), settle(p))
     a = select(p, "Workbench")
     press("rotate")
     t.same(by_id(p, a["id"])["r"], (a["r"] + 1) % a["turns"], "Turn")
@@ -730,7 +730,7 @@ def touch_tap_and_drag(t):
     settle(p)
     now = by_id(p, a["id"])
     t.same([now["x"], now["y"]], spot, "a finger drag moves it to where the finger lifts")
-    p.tap("#stArea")                              # Chromium drops the first tap after a scripted touch drag
+    p.tap("#zoomFit")                              # Chromium drops the first tap after a scripted touch drag
     p.tap("#btnUndo")
     settle(p)
     t.same(p.evaluate(SAVED), before, "tapping Undo returns it")

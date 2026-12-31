@@ -280,6 +280,8 @@ function startNewScreen() {
   $('#wtPlan').addEventListener('click', () => openSide('t1', false));
   for (const [el, shut] of [['aside.left', closeSide], ['#shelf', () => $('#strip [data-tool3=things]').focus()]]) $(el).addEventListener('keydown', e => {
     if (!ns.on || e.key !== 'Escape' || e.defaultPrevented || $('.menu.open') || ui.bgTool || ui.placing || ui.picking || ui.drag) return;
+    // just dragged out of the list: Escape lets go of it first
+    if (el === '#shelf' && selection.size && e.target.tagName !== 'INPUT') return;
     e.stopPropagation(); shut();
   });
   wireHand();
