@@ -15,14 +15,15 @@ function startBay() {
   setMode('arrange');
   bay.on = true;
   cv.style.cursor = 'crosshair';
-  drawStrip();
+  drawStrip(); updateSelTools();
   toast('Drag a box on the floor where the bay goes. Esc stops');
 }
 function stopBay() {
   if (!bay.on) return;
   bay.on = false; bay.from = null; ui.band = null;
   if (ui.mode === 'arrange') cv.style.cursor = 'default';
-  drawStrip(); render();
+  $('#toast').classList.remove('show');   // what to do is done, or given up
+  drawStrip(); updateSelTools(); render();
 }
 // floor that is not a wall and not in another bay
 const bayFree = (x, y) => { const { cols, rows, cells, zones } = state.grid, c = y * cols + x; return x >= 0 && y >= 0 && x < cols && y < rows && cells[c] && cells[c] !== 2 && !zones[c]; };
@@ -68,6 +69,7 @@ function bayDrawn(a, b, exact = null) {
   const box = boxOf(a, b), squares = [];
   for (let y = box.y; y < box.y + box.h; y++) for (let x = box.x; x < box.x + box.w; x++) if (bayFree(x, y)) squares.push([x, y]);
   stopBay();
+  if (es.on) setEditing(false);   // an empty site begins in Edit site, and the first bay was then left in it, unlike the next
   if (exact && !plainBox(exact) && boxFits(exact)) return addBay(boxSquares(exact), bayName(), [], null, exact);
   if (!squares.length) return toast('There is no free floor in that box. Walls and other bays are left as they are.');
   addBay(squares, bayName());

@@ -179,7 +179,7 @@ function startGuide() {
 }
 function guideBar(el) {
   const l = guidePicked();
-  if (!l) { if (!wt.on || !wt.guide) return false; el.innerHTML = '<span class="hint">Drag out a line, or click where it starts and ends. Start on a corner or side of something to count the angle from it. Esc stops.</span>'; return true; }
+  if (!l) { if (!wt.on || !wt.guide) return false; el.innerHTML = '<span class="hint">Drag out a line, or click its two ends. Start on a corner or side to count the angle from it. Esc stops.</span>' + (noKeys() ? `<button class="b" type="button" data-g="deselect">${icon('x')}<span>Finish</span></button>` : ''); return true; }
   const b = (a, i, words, tip) => `<button class="b" type="button" data-g="${a}" title="${tip}">${icon(i)}<span>${words}</span></button>`;
   el.innerHTML = '<span class="name">Guide line</span>' + b('length', 'ruler', `${fmtM(lineLong(l))} m long`, 'Type its length') + b('angle', 'rotate', `${guideTurn(l)}°`, `Type its angle, counted from ${l.from ? 'what it starts on' : 'straight across the page'}`) +
     (wt.on ? '' : b('next', 'plus', 'Next line', 'Draw another from its far end')) + b('delete', 'trash', 'Take away', 'Remove this guide line (Delete)') + (guides().length > 1 ? b('clear', 'erase', 'Clear all', 'Remove every guide line. Undo brings them back') : '') + b('deselect', 'x', wt.on ? 'Finish' : 'Deselect', wt.on ? 'Stop drawing (Esc)' : 'Select nothing (Esc)');

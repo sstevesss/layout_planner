@@ -12,16 +12,17 @@ function nearActs() {
   if (ui.mode === 'traffic') {
     const o = selThing();
     if (!o || ui.traffic.draft) return [];
-    return [...(ui.traffic.sel.kind === 'area' && !areaLoose(o) ? [['t', 'editThis', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen']] : []), ...(areaTurns(o) ? [['t', 'turnArea', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter']] : []), ...(ui.traffic.sel.kind === 'sign' && o.type === 'oneway' ? [['n', 'arrow', 'rotate', 'Turn', 'Turn the arrow']] : []),
+    return [...(ui.traffic.sel.kind === 'area' && goesIn(o) && !site.at ? [['t', 'goIn', 'open', 'Go in', 'See and plan the inside. Or double-click it']] : []), ...(ui.traffic.sel.kind === 'area' && !areaLoose(o) ? [['t', 'editThis', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen']] : []), ...(areaTurns(o) ? [['t', 'turnArea', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter']] : []), ...(ui.traffic.sel.kind === 'sign' && o.type === 'oneway' ? [['n', 'arrow', 'rotate', 'Turn', 'Turn the arrow']] : []),
       ['t', 'delete', 'trash', 'Take away', 'Remove it from the plan. Undo brings it back']];
   }
   const its = ui.mode === 'arrange' ? chosen() : [];
+  if (!its.length && buildingPicked() && !editing() && !moving()) return [...(goesIn(buildingPicked()) && !site.at ? [['b', 'open', 'open', 'Go in', 'See and plan the inside. Or double-click it']] : []), ['b', 'move', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen']];
   if (!its.length) return ui.mode === 'arrange' ? nearWallActs() : [];
   const turns = its.some(i => getRots(typeOf(i)).length > 1);   // a square one looks the same whichever way it is turned
   return selActs(its).filter(([a]) => (a === 'rotate' && turns) || (a === 'row' && its.length > 1) || a === 'duplicate' || a === 'delete')
     .map(([a, i, words, tip]) => ['a', a, i, a === 'delete' ? 'Take away' : words, tip]);
 }
-const nearKey = () => ui.mode + ':' + (ui.mode === 'traffic' ? ui.traffic.sel?.id : chosen().map(i => i.id).join() || ui.wall);
+const nearKey = () => ui.mode + ':' + (ui.mode === 'traffic' ? ui.traffic.sel?.id : chosen().map(i => i.id).join() || ui.wall || ui.building);
 
 /* ---------- where it goes. Everything here is in points on the drawing ---------- */
 const boxRound = (x0, y0, x1, y1, by = 0) => ({ x0: x0 - by, y0: y0 - by, x1: x1 + by, y1: y1 + by });
@@ -60,6 +61,7 @@ function nearShapes() {
     if (b && (typeOf(last).access.length || (ro.room || []).length)) round.push([boxRound(b.x0, b.y1, b.x0 + 170, b.y1 + 36), 2]);
     // clear of how it will stand once turned, so that Turn can be pressed again without moving the mouse
     if (all.length === 1) round.push([boxOf(picked[0], (picked[0].r + 1) % getRots(typeOf(picked[0])).length), 0.8]);
+  } else if (ui.mode !== 'traffic' && buildingPicked()) { const q = areaRound(buildingPicked()), b = boxRound(q.x * px, q.y * px, (q.x + q.w) * px, (q.y + q.h) * px, 6); own.push(b); by.push(b);
   } else if (ui.mode !== 'traffic') { const w = nearWallShapes(px); own.push(...w.own); by.push(...w.by);
   } else {
     const t = trafficNow(), sel = ui.traffic.sel, spots = signSpots(t.signs, px), size = signSize(px) / 2 + 6;
@@ -187,7 +189,7 @@ function wireNearBar() {
     if (!b) return;
     const r = el.getBoundingClientRect();
     nb.hold = e.detail && (d.a === 'rotate' || d.n || d.t === 'turnArea') ? { x: r.left, y: r.top } : null;
-    if (d.w) { if (wallPicked()) WALL_ACTS[d.w](); } else if (d.a) SEL_ACTIONS[d.a](); else if (d.t) TRAFFIC_ACTS[d.t](); else $('#tpTurnBtn').click();
+    if (d.w) { if (wallPicked()) WALL_ACTS[d.w](); } else if (d.a) SEL_ACTIONS[d.a](); else if (d.b) { if (buildingPicked()) BUILDING_ACTS[d.b](); } else if (d.t) TRAFFIC_ACTS[d.t](); else $('#tpTurnBtn').click();
     nearBar();
   });
   // it stays put after a turn until the mouse has left all of it: the gaps between the symbols count as part of it

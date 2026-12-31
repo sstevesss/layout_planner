@@ -86,7 +86,7 @@ function backOnShelf() {
 let carryWait = 0;
 function carryHint(p) {
   clearTimeout(carryWait);
-  const say = words => { const h = $('#selTools .hint'); if (h && ui.placing === p) { h.textContent = words; h.title = words; } };
+  const say = words => { const h = $('#selTools .hint'); if (h && ui.placing === p) { h.textContent = words = touchWords(words); h.title = words; } };
   if (!p.ok && p.set) return say('Something is in the way here, or near it. It can still go down. R turns it.');
   if (p.set && p.noWall) return say('Let go to put it here. Something in it should have its back to a wall. R turns it.');
   if (p.ok) return say('Let go to put it here. R turns it, Esc puts it back.');
