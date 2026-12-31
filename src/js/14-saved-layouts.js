@@ -174,7 +174,7 @@ function describe(map) {
     jobs: new Map(state.jobs.map(j => [j.id, { name: j.name, steps: JSON.stringify([j.steps, !!j.loop]), freq: +j.freq || 0 }])),
     rules: JSON.stringify(state.rules.map(r => [r.a, r.b, r.kind, r.dist])),
     walk: JSON.stringify([+state.settings.aisle || 0, !!state.settings.diagonal, state.settings.walkwayLevel | 0]),
-    traffic: trafficSaved() || {}
+    traffic: trafficSaved() || {}, paths: JSON.stringify(walkPaths().map(p => [p.pts, p.w, p.sharp || []]))
   };
 }
 // Lines saying what is different in B. Most important first; long lists are cut off and say how many more
@@ -203,6 +203,7 @@ function differences(A, B) {
     else continue;
     floor = true;
   }
+  if (sameGrid && A.paths !== B.paths && !lines.some(l => l.startsWith('Green walkway'))) lines.push('Green walkway: its line or width changed');
   const zoneOf = (d, o, z) => areas(d, o, i => d.zoneCells[i] === d.zones.indexOf(z) + 1);
   for (const z of B.zones) {
     const was = A.zones.find(x => x.id === z.id), b = zoneOf(B, ob, z);

@@ -52,7 +52,7 @@ function layWalls(g = state.grid) {
   if (!wallLines(g).length && !g.under && !g.paths) return;
   for (const k in under) if (g.cells[k] === 2) g.cells[k] = under[k];   // otherwise it has been painted since, and that is what is under it now
   g.under = {};
-  relayPaths(g);   // the walkways, which lie under the walls (20e-paths.js)
+  pathAreasKept = null; relayPaths(g);   // the walkways, which lie under the walls (20e-paths.js)
   for (const l of wallLines(g)) for (const k of outlineSquares(lineOutline(l, g), g)) { if (!(k in g.under)) g.under[k] = g.cells[k]; g.cells[k] = 2; }
   if (!wallLines(g).length) { delete g.lines; delete g.under; }
   wallAreasKept = null;

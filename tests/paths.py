@@ -4,6 +4,7 @@ import math
 from angles import floor, put
 from tryout4 import settle
 from wall_lines import drag, new_screen
+from written_site import AREA, start
 
 CHECKS = []
 
@@ -291,7 +292,7 @@ def paths_corners_are_parts_of_a_circle(t):
     on = lambda d: p.evaluate(IN, [7.5 + d / math.sqrt(2), 4.5 - d / math.sqrt(2)])
     t.same([on(d) for d in (0.98, 1.02, 1.98, 2.02)], [False, True, True, False], "a metre wide all the way round")
     t.same([p.evaluate(COLOUR, [7.5 + d / math.sqrt(2), 4.5 - d / math.sqrt(2)]) for d in (0.95, 1.5, 2.05)], [WHITE, GREEN, WHITE], "and drawn so")
-    radii = "[...pathCorners(walkPaths()[0]).values()].map(q=>Math.round(q.r*1000)/1000)"
+    radii = "[...pathCorners(walkPaths()[0]).values()].map(q=>Math.round(q.bend*1000)/1000)"
     for pts, w, r, why in (
         ([[3, 3], [9, 3], [9, 7]], 2, [3], "wider bends wider"),
         ([[3, 3], [4.2, 3], [4.2, 7]], 1, [1.2], "a short run at an end is all there is room for"),
@@ -346,4 +347,80 @@ def paths_corners_are_made_sharp_and_round(t):
     p.mouse.click(*at(8, 1), button="right")
     settle(p)
     t.same(p.evaluate("walkPaths()[1].pts"), [[13, 1], [13, 4], [9, 4], [13, 1]], "also when that corner goes")
+    t.same(p.errors, [], "no errors")
+
+
+SAID = "()=>checkLayout(currentMap()).map(i=>i.text).filter(m=>/walkway/i.test(m))"
+
+
+@check
+def paths_are_stood_on_only_by_their_outline(t):
+    p = floor(t, 16, 10)
+    # at 45 degrees through 6,5, 1 m wide. The nearest corner of a 1 by 1 m bin is d from its middle line
+    p.evaluate(LAY, [[[[3, 2], [9, 8]], 1]])
+    for d, on in ((0.56, False), (0.44, True)):
+        x, y = 6 + d / math.sqrt(2), 5 - d / math.sqrt(2)   # its bottom left corner
+        p.evaluate("([x,y])=>{state.instances=[];mk('bin',x+.5,y-.5,0,{w:1,d:1});refreshAll();}", [x, y])
+        b = p.evaluate("(m=>[m.x,m.y+1])(trueAt(state.instances[0]))")
+        t.ok(abs(b[0] - x) + abs(b[1] - y) < 0.002, f"it stands where it was put: {b}")
+        t.same(bool(p.evaluate(SAID)), on, f"a corner {d} m from the middle of a walkway 0.5 m to each side")
+    t.ok("0.9 m of its 1 m is left there" in p.evaluate(SAID)[0], f"and how much is left: {p.evaluate(SAID)}")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def paths_say_how_much_is_left(t):
+    p = floor(t, 16, 10)
+    p.evaluate(LAY, [[[[2, 5], [12, 5]], 1.5]])   # from 4.25 to 5.75
+    left = "P=>{const l=pathLeft([P.map(q=>q.map(v=>v/state.grid.cellSize))]);return l&&Math.round(l.left*100)/100;}"
+    box = lambda x0, y0, x1, y1: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+    t.same(p.evaluate(left, box(5, 3, 7, 4.75)), 1, "half a metre taken from one side of 1.5")
+    t.same(p.evaluate(left, box(5, 4.6, 7, 5.2)), 0.55, "in the middle: the wider of the two sides, 0.35 and 0.55")
+    t.same(p.evaluate(left, box(5, 4, 7, 6)), 0, "right across")
+    t.same(p.evaluate(left, box(5, 2, 7, 4.2)), None, "beside it")
+    p.evaluate(LAY, [[[[3, 2], [9, 8]], 1]])
+    c, h = [6.5, 4.5], 0.4 * math.sqrt(2)   # a square turned 45 degrees, its near side 0.707 - 0.4 = 0.307 from the middle line
+    t.same(p.evaluate(left, [[c[0], c[1] - h], [c[0] + h, c[1]], [c[0], c[1] + h], [c[0] - h, c[1]]]), 0.81, "on the slant: 0.5 and 0.307")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def paths_are_walked_by_their_outline(t):
+    p = floor(t, 20, 12)
+    for deg in (0, 17, 30, 45, 63):
+        c, s = 4.5 * math.cos(math.radians(deg)), 4.5 * math.sin(math.radians(deg))
+        p.evaluate(LAY, [[[[10 - c, 6 - s], [10 + c, 6 + s]], 1]])
+        r = p.evaluate("""()=>{const ev=evalFor(currentMap());return [ev.hasWalk,ev.fine>1,ev.walkNarrow.length];}""")
+        t.same(r, [True, True, 0], f"{deg} degrees: a walkway, on fine squares, and a metre of it is not too narrow")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def paths_are_in_the_print_and_what_changed_is_said(t):
+    p = floor(t, 16, 10)
+    p.evaluate(LAY, [[[[3, 2], [9, 8]], 1]])
+    put(p, ["bench", 2, 8, 0])
+    p.evaluate("()=>{const b=$('#optWalk');b.checked=false;b.dispatchEvent(new Event('change'));}")
+    t.same(p.evaluate(COLOUR, [6, 5, {}]), GREEN, "a sheet shows it whatever View says")
+    p.evaluate("()=>{saveSnapshot('One',true);state.grid.paths[0].w=1.02;wallsChanged();saveSnapshot('Two',true);}")
+    t.same(p.evaluate("sameAsNow(state.snapshots[1])&&!sameAsNow(state.snapshots[0])"), True, "a width changed by 2 cm is a change")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def paths_go_with_a_building(t):
+    p = start(t)
+    wid = p.evaluate(AREA, "Workshop")
+    p.evaluate("id=>openPlace(id)", wid)
+    settle(p, 500)
+    p.evaluate("()=>{const g=state.grid,c=g.cellSize;const k=g.cells.indexOf(1),x=k%g.cols*c,y=Math.floor(k/g.cols)*c;g.paths=[{id:'in',pts:[[x+1,y+1],[x+6,y+1],[x+6,y+5]],w:1}];wallsChanged();}")
+    pts = p.evaluate("walkPaths()[0].pts")
+    r = p.evaluate("""id=>{const o=JSON.parse(JSON.stringify(buildingProject(id))),s=deserialize(o),g=s.places[0].storeys[0].s.grid;return [o.needs,g.paths,s.grid.paths||null];}""", wid)
+    t.same(r, [7, [{"id": "in", "pts": pts, "w": 1}], None], "in the file of the building, on the floor it is on, and the file says what it needs")
+    p.evaluate("()=>backToSite()")
+    settle(p, 500)
+    t.same(p.evaluate("[walkPaths().length,needsOf(serializeProject())]"), [0, 7], "not on the site outside, but the project knows")
+    p.evaluate("id=>openPlace(id)", wid)
+    settle(p, 500)
+    t.same(p.evaluate("walkPaths()[0].pts"), pts, "and there on going in again")
     t.same(p.errors, [], "no errors")

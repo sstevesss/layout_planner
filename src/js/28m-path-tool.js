@@ -278,11 +278,11 @@ function pathBar(el) {
 function pathSides(p) {
   const h = p.w / 2, corners = pathCorners(p), runs = pathRuns(p, corners), loop = pathLoops(p), n = p.pts.length - 1;
   return [-1, 1].map(k => {
-    const line = [], in_ = q => (q && !q.r && q.side === k && q.turn < 2.4 ? h * Math.tan(q.turn / 2) : 0);   // on the inner side two runs are cut where they cross
+    const line = [], in_ = q => (q && !q.bend && q.side === k && q.turn < 2.4 ? h * Math.tan(q.turn / 2) : 0);   // on the inner side two runs are cut where they cross
     runs.forEach((r, i) => {
       const q = corners.get(i + 1), at = s => [r.a[0] + r.u[0] * s - r.u[1] * h * k, r.a[1] + r.u[1] * s + r.u[0] * h * k];
       line.push(at(Math.min(r.long, in_(corners.get(i)))), at(Math.max(0, r.long - in_(q))));
-      if (q && (i + 1 < n || loop)) line.push(...(q.r ? cornerArc(q, k * h) : cornerSide(q, k, h)));
+      if (q && (i + 1 < n || loop)) line.push(...(q.bend ? cornerArc(q, k * h) : cornerSide(q, k, h)));
     });
     return line;
   });

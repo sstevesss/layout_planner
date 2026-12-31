@@ -8408,7 +8408,7 @@ function finer(P, by, gone) {
   const up = a => { const out = new a.constructor(N * by * by); for (let y = 0; y < rows * by; y++) { const r = Math.floor(y / by) * cols; for (let x = 0; x < W; x++) out[y * W + x] = a[r + Math.floor(x / by)]; } return out; };
   const g = state.grid, lines = wallLines(), over = lines.length ? wallAreas() : null;
   // the floor under the wall lines, which go on again by their outlines
-  const bare = a => (over ? (a = a.slice(), over.forEach((v, k) => { a[k] = floorUnder(k); }), a) : a);
+  const bare = a => (over || walkPaths().length ? (a = a.slice(), over && over.forEach((v, k) => { a[k] = floorUnder(k); }), offPaths(a)) : a);
   const Q = { ...P, cols: W, rows: rows * by, cells: up(bare(P.cells)), zones: up(P.zones), baseCells: up(bare(P.baseCells)), openOwner: up(P.openOwner), asStands: true, rules: [], round: true, walk: { ...P.walk, k: P.walk.k * by } };
   if (P.keptClear) Q.keptClear = up(P.keptClear);
   delete Q.beyond;
@@ -8420,6 +8420,7 @@ function finer(P, by, gone) {
     const { it, at } = P.standsAt[P.ids[i]], d = lineOf(it, at);
     if (d) for (const [x, y] of fineIn({ polys: [lineStrip(d.l, d.s - d.half, d.s + d.half, d.l.t + 0.02, g.cellSize)] }, by)) if (x >= 0 && y >= 0 && x < W && y < Q.rows) { const k = y * W + x; if (Q.cells[k] === 2) Q.cells[k] = 1; Q.openOwner[k] = i; }
   });
+  pathsOnFine(Q, by);
   const turns = new Map();
   Q.instances = P.instances.map((q, i) => {
     if (!q.placed || gone.has(i)) return { ...q, x: 0, y: 0, placed: false };
@@ -8717,7 +8718,7 @@ function describe(map) {
     jobs: new Map(state.jobs.map(j => [j.id, { name: j.name, steps: JSON.stringify([j.steps, !!j.loop]), freq: +j.freq || 0 }])),
     rules: JSON.stringify(state.rules.map(r => [r.a, r.b, r.kind, r.dist])),
     walk: JSON.stringify([+state.settings.aisle || 0, !!state.settings.diagonal, state.settings.walkwayLevel | 0]),
-    traffic: trafficSaved() || {}
+    traffic: trafficSaved() || {}, paths: JSON.stringify(walkPaths().map(p => [p.pts, p.w, p.sharp || []]))
   };
 }
 // Lines saying what is different in B. Most important first; long lists are cut off and say how many more
@@ -8746,6 +8747,7 @@ function differences(A, B) {
     else continue;
     floor = true;
   }
+  if (sameGrid && A.paths !== B.paths && !lines.some(l => l.startsWith('Green walkway'))) lines.push('Green walkway: its line or width changed');
   const zoneOf = (d, o, z) => areas(d, o, i => d.zoneCells[i] === d.zones.indexOf(z) + 1);
   for (const z of B.zones) {
     const was = A.zones.find(x => x.id === z.id), b = zoneOf(B, ob, z);
@@ -11249,7 +11251,9 @@ function checkLayout(posMap = null, bySquares = false) {
     rows = state.grid.rows,
     cells = solidCells(), lines = bySquares ? null : wallAreas();
   // what the floor is where a part of a thing is: a wall line takes only what its outline does of the squares it goes over
-  const floorAt = (part, k) => (lines && cells[k] === 2 && lines.has(k) && !meetIn(part, lines.get(k), k % cols, Math.floor(k / cols)) ? floorUnder(k) : cells[k]);
+  // and a walkway only what its own does (20e-paths.js)
+  const onPaths = (part, k, v) => (bySquares ? v : pathFloor(part, k, v));
+  const floorAt = (part, k) => onPaths(part, k, lines && cells[k] === 2 && lines.has(k) && !meetIn(part, lines.get(k), k % cols, Math.floor(k / cols)) ? floorUnder(k) : cells[k]);
   const placed = state.instances.filter(i => (posMap ? !!posMap[i.id] : i.placed)),
     body = new Map(),
     access = new Map(),
@@ -11298,7 +11302,7 @@ function checkLayout(posMap = null, bySquares = false) {
     if (zone && !bySquares && zoneOf(t.zoneId)?.box && bodyInBox(mine.body, zoneOf(t.zoneId).box)) zone = false;
     if (bounds) add('bounds', [it.id], `${name} is partly outside the drawing. Move it or put it aside.`, 'error', inside);
     if (wall) add('wall-opening', [it.id], `${name} needs a wall behind its full opening. Snap it onto a wall.`, 'error', wallAt);
-    if (floor.size) add('floor', [it.id], floorWords(name, floor), 'error', [...floor.values()].flat());
+    if (floor.size) add('floor', [it.id], floorWords(name, floor) + (floor.has(4) && !bySquares && walkPaths().length ? pathLeftWords(partPolys(mine.body)) : ''), 'error', [...floor.values()].flat());
     if (zone) add('zone', [it.id], `${name} is outside its required named area.`, 'error', zoneAt);
     if (t.placement === 'attached' || (t.wall || []).length) {
       const bad = cellsOf(it, 'wall', posMap).filter(([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows && cells[idx(x, y)] !== 2 && cells[idx(x, y)] !== 0);
@@ -11326,9 +11330,10 @@ function checkLayout(posMap = null, bySquares = false) {
         a.push(it.id);
         danger.set(k, a);
         if (mine.own(x, y)) continue;
-        if (cells[k] === 4) onWalk = true;
-        if (cells[k] === 3) onClear = true;
-        if (cells[k] === 4 || cells[k] === 3) onThem.push([x, y]);
+        const v = onPaths(mine.danger, k, cells[k]);
+        if (v === 4) onWalk = true;
+        if (v === 3) onClear = true;
+        if (v === 4 || v === 3) onThem.push([x, y]);
       }
     }
     if (onWalk || onClear)
@@ -11397,7 +11402,7 @@ function checkLayout(posMap = null, bySquares = false) {
 }
 /* ---------- where whole squares say no and true sizes say yes ----------
    The search, and the figures it works out, go by whole squares. Two things can share a square and not touch: then nothing is wrong. */
-const notWhole = () => wallLines().length > 0 || state.types.some(t => t.size && t.qty > 0 && getRots(t).some(ro => { const sh = trueShape(t, ro); return !sh.whole || sh.reach; })) || state.instances.some(i => i.m);
+const notWhole = () => wallLines().length > 0 || walkPaths().length > 0 || state.types.some(t => t.size && t.qty > 0 && getRots(t).some(ro => { const sh = trueShape(t, ro); return !sh.whole || sh.reach; })) || state.instances.some(i => i.m);
 // the layout as the figures are worked out from it. When there is nothing wrong but by whole squares, nothing is left out of them
 // `loose`: for the figures shown. Something that is only not against its wall still has a place, and people still walk to it
 const onlyOffWall = list => list.length > 0 && list.every(i => i.code === 'wall-side');
@@ -12009,7 +12014,7 @@ function layWalls(g = state.grid) {
   if (!wallLines(g).length && !g.under && !g.paths) return;
   for (const k in under) if (g.cells[k] === 2) g.cells[k] = under[k];   // otherwise it has been painted since, and that is what is under it now
   g.under = {};
-  relayPaths(g);   // the walkways, which lie under the walls (20e-paths.js)
+  pathAreasKept = null; relayPaths(g);   // the walkways, which lie under the walls (20e-paths.js)
   for (const l of wallLines(g)) for (const k of outlineSquares(lineOutline(l, g), g)) { if (!(k in g.under)) g.under[k] = g.cells[k]; g.cells[k] = 2; }
   if (!wallLines(g).length) { delete g.lines; delete g.under; }
   wallAreasKept = null;
@@ -12390,22 +12395,22 @@ const farApart = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
 const pathLoops = p => p.pts.length > 3 && sameEnd(p.pts[0], p.pts[p.pts.length - 1]);
 
 /* ---------- its shape ---------- */
-/* The corner at each point that has one, by the point's number: { c, u, v, turn, side, r, cut }. u and v are the ways in and out, turn how far
-   it turns (radians), side 1 when it turns clockwise on the page, r how far its middle is from the middle of the circle, and cut how much of
-   each run it takes. Less than half a width and the inner side would fold: then, as at a sharp one, r and cut are 0 */
+/* The corner at each point that has one, by the point's number: { c, u, v, turn, side, bend, cut }. u and v are the ways in and out, turn how far
+   it turns (radians), side 1 when it turns clockwise on the page, bend how far its middle is from the middle of the circle, and cut how much of
+   each run it takes. Less than half a width and the inner side would fold: then, as at a sharp one, bend and cut are 0 */
 function pathCorners(p) {
   const { pts } = p, n = pts.length - 1, loop = pathLoops(p), out = new Map();
   for (let i = loop ? 0 : 1; i < n; i++) {
     const c = pts[i], a = pts[i ? i - 1 : n - 1], b = pts[i + 1], la = farApart(a, c), lb = farApart(c, b);
     if (la < 1e-6 || lb < 1e-6) continue;
     const u = [(c[0] - a[0]) / la, (c[1] - a[1]) / la], v = [(b[0] - c[0]) / lb, (b[1] - c[1]) / lb], cross = u[0] * v[1] - u[1] * v[0], turn = Math.abs(Math.atan2(cross, u[0] * v[0] + u[1] * v[1]));
-    if (turn > 1e-4) out.set(i, { c, u, v, turn, side: cross < 0 ? -1 : 1, r: 0, cut: 0, la, lb });
+    if (turn > 1e-4) out.set(i, { c, u, v, turn, side: cross < 0 ? -1 : 1, bend: 0, cut: 0, la, lb });
   }
   // a run between two round corners is shared by them
   const round = i => out.has(i) && !(p.sharp || []).includes(i);
   for (const [i, q] of out) if (round(i)) {
     const before = i ? i - 1 : n - 1, after = i + 1 === n && loop ? 0 : i + 1, room = Math.min(q.la / (round(before) ? 2 : 1), q.lb / (round(after) ? 2 : 1)), r = Math.min(PATH_BEND * p.w, room / Math.tan(q.turn / 2));
-    if (r >= p.w / 2 - 1e-6) { q.r = r; q.cut = r * Math.tan(q.turn / 2); }
+    if (r >= p.w / 2 - 1e-6) { q.bend = r; q.cut = r * Math.tan(q.turn / 2); }
   }
   if (out.has(0)) out.set(n, out.get(0));
   return out;
@@ -12438,14 +12443,14 @@ function pathPieces(p, g = state.grid, inset = 0) {
   return out.map(P => turnedRight(P.map(c => c.map(v => v / g.cellSize))));
 }
 // a round corner at so far from its middle line, to the right of the way it goes or, below 0, to the left: the points along it
-function cornerArc({ c, u, turn, side, r, cut }, off) {
-  const far = r - side * off, nx = -u[1] * side, ny = u[0] * side, o = [c[0] - u[0] * cut + nx * r, c[1] - u[1] * cut + ny * r], from = Math.atan2(-ny, -nx), n = Math.max(1, Math.ceil(turn / PATH_STEP - 1e-6));
+function cornerArc({ c, u, turn, side, bend, cut }, off) {
+  const r = bend, far = r - side * off, nx = -u[1] * side, ny = u[0] * side, o = [c[0] - u[0] * cut + nx * r, c[1] - u[1] * cut + ny * r], from = Math.atan2(-ny, -nx), n = Math.max(1, Math.ceil(turn / PATH_STEP - 1e-6));
   return Array.from({ length: n + 1 }, (_, i) => [o[0] + far * Math.cos(from + side * turn * i / n), o[1] + far * Math.sin(from + side * turn * i / n)]);
 }
 // what fills a corner. The outer side of one that is not round: square up to a good right angle, and round past that, where a point would stick out far
 function cornerPieces(q, h) {
   const { c, u, v, turn, side } = q;
-  if (q.r) { const a = cornerArc(q, h), b = cornerArc(q, -h); return a.slice(1).map((p, i) => [a[i], p, b[i + 1], b[i]].filter((s, k, all) => farApart(s, all[(k + 1) % 4]) > 1e-6)); }
+  if (q.bend) { const a = cornerArc(q, h), b = cornerArc(q, -h); return a.slice(1).map((p, i) => [a[i], p, b[i + 1], b[i]].filter((s, k, all) => farApart(s, all[(k + 1) % 4]) > 1e-6)); }
   if (turn > 1.75) return [roundPiece(c, h)];
   const k = -side * h, a = [c[0] - u[1] * k, c[1] + u[0] * k], b = [c[0] - v[1] * k, c[1] + v[0] * k], far = Math.abs(k) * Math.tan(turn / 2);
   return [[c, a, [a[0] + u[0] * far, a[1] + u[1] * far], b]];
@@ -12479,6 +12484,59 @@ const rowsBack = rows => { const sharp = rows.flatMap((r, i) => (r.sharp ? [i] :
 function setPathRows(p, rows) { const { pts, sharp } = rowsBack(rows); p.pts = pts; delete p.sharp; if (sharp) p.sharp = sharp; }
 // the walkways with every point put through `on`
 const pathsPut = (paths, on) => paths.map(p => ({ ...p, pts: p.pts.map(on) }));
+
+/* ---------- by its true outline ---------- */
+/* The squares any of a walkway is over: Map of square to { polys, X, Y }, as takenUp's parts are, for meetIn. More than those laid as
+   walkway, which have their middle in it */
+let pathAreasKept = null;
+function pathAreas() {
+  const g = state.grid;
+  if (pathAreasKept && pathAreasKept.g === g && pathAreasKept.ver === ui.baseVer) return pathAreasKept.map;
+  const map = new Map();
+  for (const p of walkPaths()) for (const P of pathPieces(p)) for (const k of outlineSquares(P, g)) { if (!map.has(k)) map.set(k, { polys: [], X: 0, Y: 0 }); map.get(k).polys.push(P); }
+  pathAreasKept = { g, ver: ui.baseVer, map };
+  return map;
+}
+// what the floor is where a part of a thing is, v being what square k is laid as: walkway only where the part is over the outline
+function pathFloor(part, k, v) {
+  if (!walkPaths().length) return v;
+  const bare = pathlessFloor(k, v), here = bare === 1 && pathAreas().get(k), { cols } = state.grid;
+  return bare !== 1 ? bare : here && meetIn(part, here, k % cols, Math.floor(k / cols)) ? 4 : 1;
+}
+/* The narrowest way left along a walkway where these outlines (in squares) stand on it, in metres: { w, left }, or null when they are on
+   none. Looked at every 5 cm along it, and exactly across it */
+function pathLeft(polys) {
+  const cs = state.grid.cellSize;
+  let worst = null;
+  for (const p of walkPaths()) {
+    if (!pathPieces(p).some(P => polys.some(Q => polysMeet(P, Q, 1e-3 / cs)))) continue;
+    const h = p.w / 2, corners = pathCorners(p), across = [];   // [a point of the middle line, the way across]
+    for (const r of pathRuns(p, corners)) for (let i = 0, n = Math.max(1, Math.ceil(r.long / 0.05)); i <= n; i++) across.push([[r.a[0] + r.u[0] * r.long * i / n, r.a[1] + r.u[1] * r.long * i / n], [-r.u[1], r.u[0]]]);
+    for (const q of corners.values()) if (q.bend) { const out = cornerArc(q, h); cornerArc(q, 0).forEach((c, i) => across.push([c, [(out[i][0] - c[0]) / h, (out[i][1] - c[1]) / h]])); }
+    for (const [c, n] of across) {
+      // what of the line from one side to the other is taken, by each outline
+      const taken = polys.map(P => {
+        let from = -h, to = h;
+        for (let i = 0; i < P.length && from < to; i++) {
+          const a = P[i], b = P[(i + 1) % P.length], side = q => (b[0] - a[0]) * (q[1] / cs - a[1]) - (b[1] - a[1]) * (q[0] / cs - a[0]), s = side(c), d = side([c[0] + n[0], c[1] + n[1]]) - s;
+          if (Math.abs(d) < 1e-12) { if (s < 0) to = from; } else if (d > 0) from = Math.max(from, -s / d); else to = Math.min(to, -s / d);
+        }
+        return [from, to];
+      }).filter(([from, to]) => to - from > 1e-6).sort((q, r) => q[0] - r[0]);
+      let at = -h, left = 0;
+      for (const [from, to] of taken) { left = Math.max(left, from - at); at = Math.max(at, to); }
+      left = Math.max(left, h - at);
+      if (!worst || left < worst.left) worst = { w: p.w, left };
+    }
+  }
+  return worst;
+}
+const pathLeftWords = polys => { const l = pathLeft(polys); return !l || fmtM(l.left) === fmtM(l.w) ? '' : l.left < 0.05 ? ' Nobody can get by on it there.' : ` ${fmtM(l.left)} m of its ${fmtM(l.w)} m is left there.`; };
+// for walking, on fine squares (13b-fine-walking.js): the squares off, and the outlines on in their place
+function offPaths(cells) { const u = state.grid.pathUnder; for (const k in u) if (cells[k] === 4) cells[k] = u[k]; return cells; }
+function pathsOnFine(Q, by) {
+  for (const p of walkPaths()) for (const [x, y] of fineIn({ polys: pathPieces(p) }, by)) if (x >= 0 && y >= 0 && x < Q.cols && y < Q.rows) for (const a of [Q.cells, Q.baseCells]) if (a[y * Q.cols + x] === 1) a[y * Q.cols + x] = 4;
+}
 
 /* ---------- saved ---------- */
 const pathsSaved = (g = state.grid) => (walkPaths(g).length ? { paths: g.paths.map(p => ({ id: p.id, pts: p.pts.map(q => q.slice()), w: p.w, ...(p.sharp?.length ? { sharp: p.sharp.slice() } : {}) })), pathUnder: { ...g.pathUnder } } : {});
@@ -23302,6 +23360,7 @@ function fillMesh(m, map, skip) {
     if (v !== 1) b[j * m.nx + i] |= v === 0 ? M_VOID : v === 2 ? M_WALL : M_KEEP;   // keep clear and walkway are painted
   }
   for (const l of wallLines()) put(lineOutline(l), M_WALL);
+  for (const p of walkPaths()) pathPieces(p).forEach(P => put(P, M_KEEP));
   for (const a of trafficNow().areas) {
     const bit = SOLID_KINDS.includes(a.kind) ? M_WALL : a.kind === 'nogo' ? M_ZONE : ['muster', 'driver'].includes(a.kind) ? M_KEEP : 0;
     if (bit) areaPolys(a).forEach(P => put(P, bit));
@@ -23973,11 +24032,11 @@ function pathBar(el) {
 function pathSides(p) {
   const h = p.w / 2, corners = pathCorners(p), runs = pathRuns(p, corners), loop = pathLoops(p), n = p.pts.length - 1;
   return [-1, 1].map(k => {
-    const line = [], in_ = q => (q && !q.r && q.side === k && q.turn < 2.4 ? h * Math.tan(q.turn / 2) : 0);   // on the inner side two runs are cut where they cross
+    const line = [], in_ = q => (q && !q.bend && q.side === k && q.turn < 2.4 ? h * Math.tan(q.turn / 2) : 0);   // on the inner side two runs are cut where they cross
     runs.forEach((r, i) => {
       const q = corners.get(i + 1), at = s => [r.a[0] + r.u[0] * s - r.u[1] * h * k, r.a[1] + r.u[1] * s + r.u[0] * h * k];
       line.push(at(Math.min(r.long, in_(corners.get(i)))), at(Math.max(0, r.long - in_(q))));
-      if (q && (i + 1 < n || loop)) line.push(...(q.r ? cornerArc(q, k * h) : cornerSide(q, k, h)));
+      if (q && (i + 1 < n || loop)) line.push(...(q.bend ? cornerArc(q, k * h) : cornerSide(q, k, h)));
     });
     return line;
   });
