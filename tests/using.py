@@ -644,10 +644,10 @@ def download_picture(p, before, name):
     return path.read_bytes()
 
 
-# Five things on the sheet are worded differently on purpose (the last: which clear area the headline means). For the comparison only, they are drawn in v8.1's
+# Some things on the sheet are worded differently on purpose. For the comparison only, they are drawn in v8.1's
 # words, and what was put back is noted, so everything else must still match to the pixel
 OLD_WORDS = """()=>{window.reworded=new Set();const now=new Date(),date=now.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
-  const swaps=[['Layout \u00b7 ','5S layout \u00b7 ','name'],['Made with the Layout Planner.','Generated with the 5S Layout Planner.','made with'],[date,now.toLocaleDateString(),'date'],['Largest clear area \u25b2','Clear area \u25b2','same'],['Largest clear area \u25bc','Clear area \u25bc','same'],['1 grid square =','1 grid cell =','grid square'],['gaps too narrow to use','dead space'],['between working spaces and round the things in the way','between operator spaces','working spaces'],['Same walking','Walking \u25bc 0%','same'],['Same largest clear area','Clear area \u25b2 0%','same']];
+  const swaps=[['Layout \u00b7 ','5S layout \u00b7 ','name'],['Made with the Layout Planner.','Generated with the 5S Layout Planner.','made with'],[date,now.toLocaleDateString(),'date'],['1 grid square =','1 grid cell =','grid square'],['gaps too narrow to use','dead space'],['between working spaces and round the things in the way','between operator spaces','working spaces']];
   const C=CanvasRenderingContext2D.prototype,back=s=>{s=String(s);for(const [a,b,name] of swaps)if(s.includes(a)){s=s.split(a).join(b);reworded.add(name||a);}return s;};
   for(const f of ['fillText','measureText']){const was=C[f];C[f]=function(s,...r){return was.call(this,back(s),...r);};}}"""
 
@@ -658,6 +658,9 @@ def compare_exports(t, cases, openings=None):
     # new on purpose, and checked in results.py: exclusion zones over walkways (outlined, and said on the bottom line)
     new.evaluate("()=>{const all=checkLayout;checkLayout=m=>all(m).filter(i=>i.code!=='danger-walk');otherProblems=()=>'';}")   # the last is checked in newcomer.py
     old.evaluate(NEW_WORDS, new.evaluate("textOn.toString()"))
+    # v8.1's big headline said which way one figure went. There is none now: the person says what the sheet is for (case_sheet.py)
+    old.evaluate("()=>{const C=CanvasRenderingContext2D.prototype,was=C.fillText;C.fillText=function(s,x,y,...r){if(this.textAlign==='right'&&(y===42||y===68))return;return was.call(this,s,x,y,...r);};}")
+    new.evaluate("()=>{ONE_DOOR.on=false;}")   # and a door is one piece (case_sheet.py)
     new.evaluate(OLD_WORDS)
     new.evaluate("()=>{noWalkWords=()=>false;}")   # new on purpose, and checked in saved.py: with no jobs, no words about walking
     new.evaluate("()=>{core.TRIP.apart=true;}")   # and walking counted leg by leg, as v8.1 did
@@ -671,7 +674,7 @@ def compare_exports(t, cases, openings=None):
             settle(p, 300)
             pics.append(download_picture(p, before, f"{name}-{who}.png"))
         said = new.evaluate("()=>{const s=[...reworded];reworded.clear();return s.sort();}")
-        t.same(said, ["date", "gaps too narrow to use", "grid square", "made with", "name", *(["same"] if before else []), "working spaces"], f"{name}: the new words are on it")
+        t.same(said, ["date", "gaps too narrow to use", "grid square", "made with", "name", "working spaces"], f"{name}: the new words are on it")
         size = png_size(pics[1])
         t.ok(size and size[0] >= 1100 and 500 <= size[1] <= 4000 and len(pics[1]) > 20000, f"{name}: a PNG of sensible size, {size}, {len(pics[1])} bytes")
         d = new.evaluate(DIFF, [base64.b64encode(x).decode() for x in pics])

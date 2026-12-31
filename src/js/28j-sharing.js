@@ -114,10 +114,24 @@ function carryBuilding(e) { const p = cellAtF(e); buildingTo(p.x - mv.w / 2, p.y
 /* ---------- the two windows ---------- */
 let sharing = null;   // { fav } from the list, or as packed() takes it
 const whatBay = id => { const its = [...bayThings(id), ...bayThings(id, true)]; return favOf(zoneOf(id).name, its, [id]); };
-// something on the floor, ready to send: { area } a building, { bay } with what is in it, or { ids } of things
+// an area drawn on the traffic plan that is used as a bay. It arrives as a bay, with its name and what is in it
+function whatAreaBay(id) {
+  const a = trafficNow().areas.find(q => q.id === id), cs = state.grid.cellSize, r = areaRound(a), m = v => Math.round(v * 1e5) / 1e5, b = partHere({ kind: 'area', id });
+  const its = state.instances.filter(i => i.placed && typeOf(i).placement !== 'wall' && b.has(middleOf(i).map(v => v / cs)));
+  const f = its.length ? favOf(placeName(a), its, []) : { id: newId(), name: placeName(a), cs, from: [0, 0], types: [], things: [] };
+  const all = its.map(roundOfItem).concat([[r.x, r.y, r.x + r.w, r.y + r.h]]), mid = [0, 1].map(k => m((Math.min(...all.map(q => q[k])) + Math.max(...all.map(q => q[k + 2]))) / 2 * cs));
+  f.things.forEach(q => { q.m = q.m.map((v, k) => m(v + f.from[k] - mid[k])); });
+  f.from = mid;
+  const x0 = Math.floor(r.x), y0 = Math.floor(r.y);
+  f.bays = [{ name: placeName(a).slice(0, 40), color: ZONE_COLOURS[0], ...(a.cut ? { at: [m(x0 * cs - mid[0]), m(y0 * cs - mid[1])], squares: areaSquares(a).map(([x, y]) => [x - x0, y - y0]) }
+    : { box: { x: m(a.x * cs - mid[0]), y: m(a.y * cs - mid[1]), w: m(a.w * cs), h: m(a.h * cs), turn: a.turn || 0 } }) }];
+  return f;
+}
+// something on the floor, ready to send: { area } a building, { bay } or { spot } (an area used as one) with what is in it, or { ids } of things
 function packed(w) {
   if (w.area) return { name: placeName(areaOnSite(w.area)), building: buildingProject(w.area) };
   if (w.bay) return whatBay(w.bay);
+  if (w.spot) return whatAreaBay(w.spot);
   const its = w.ids.map(instById).filter(Boolean);
   return favOf(its.length > 1 ? `Set of ${its.length}` : nameOf(its[0]), its, []);
 }
@@ -129,10 +143,13 @@ const savedSays = `Downloaded. Send them the file. They ${HOW_IN} and choose it.
 let sendList = [];
 function sendChoices() {
   const its = ui.preview ? [] : selectedItems().filter(i => i.placed), here = !ui.preview, bays = here ? state.zones.filter(z => bayBoxOf({ kind: 'zone', id: z.id })) : [];
+  // areas of the traffic plan are bays too, once something stands in one or it is open
+  const open = here ? ui.focus : null, spots = here ? baysHere().filter(({ ref }) => ref.kind === 'area' && (ref.id === open?.id || (b => state.instances.some(i => i.placed && typeOf(i).placement !== 'wall' && b.has(middleOf(i).map(v => v / state.grid.cellSize))))(partHere(ref)))) : [];
+  const called = (id, name) => `${open?.id === id ? 'This bay' : 'Bay'}: ${name}, with what is in it`;
   const buildings = !here ? [] : site.at ? [areaOnSite(site.at.area)].filter(a => a?.kind === 'building') : trafficNow().areas.filter(a => a.kind === 'building');
   sendList = [...(its.length ? [{ words: its.length > 1 ? `What you chose: ${its.length} things` : `What you chose: ${nameOf(its[0])}`, ids: its.map(i => i.id) }] : []),
-    ...bays.map(z => ({ words: `Bay: ${z.name}, with what is in it`, bay: z.id })), ...buildings.map(a => ({ words: `Building: ${placeName(a)}, with everything inside`, area: a.id })), { words: 'The whole plan', all: true }];
-  const looked = its.length ? 0 : sendList.findIndex(w => (w.area && w.area === ui.building) || (w.bay && w.bay === ui.focus?.id));
+    ...bays.map(z => ({ words: called(z.id, z.name), bay: z.id })), ...spots.map(({ ref, box }) => ({ words: called(ref.id, box.name), spot: ref.id })), ...buildings.map(a => ({ words: `Building: ${placeName(a)}, with everything inside`, area: a.id })), { words: 'The whole plan', all: true }];
+  const looked = its.length ? 0 : sendList.findIndex(w => (w.area && w.area === ui.building) || ((w.bay || w.spot) && (w.bay || w.spot) === ui.focus?.id));
   $('#sendWhat').replaceChildren(...sendList.map((w, k) => new Option(w.words, k)));
   $('#sendWhat').value = looked >= 0 ? looked : sendList.length - 1;
   sendPicked();

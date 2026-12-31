@@ -19,7 +19,7 @@ function prunePictures() {
   const used = new Set();
   for (const list of [undoStack, redoStack, tut?.undo || [], tut?.redo || []])
     for (const s of list) { const at = s.lastIndexOf('"pic":"'); if (at >= 0) used.add(s.slice(at + 7, s.indexOf('"', at + 7))); }
-  pruneInsides([undoStack, redoStack, tut?.undo || [], tut?.redo || []].flat());
+  pruneInsides([undoStack, redoStack, tut?.undo || [], tut?.redo || []].flat()); pruneStoreySteps([undoStack, redoStack, tut?.undo || [], tut?.redo || []].flat());
   for (const [id, src] of pictures) if (!used.has(id)) { pictures.delete(id); pictureIds.delete(src); }
 }
 function pushUndo() { if (ui.preview && ui.preview.kind === 'snap') exitPreview();   // nothing is changed while looking
@@ -39,6 +39,7 @@ function undo() {
   if (carried) stopPlacing();
   if (!undoStack.length) return toast('Nothing to undo');
   const step = undoStack.pop();
+  if (storeyStepOf(step)) return swapStoreys(step, redoStack, 'Undone');   // 23c-storeys.js
   if (!goToStep(step)) return updateUndoBtns();
   redoStack.push(reverseEntry(step));
   keepSelected(() => restoreFrom(step));

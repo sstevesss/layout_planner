@@ -72,7 +72,7 @@ Each topic has to answer questions this plan has open, give its sources, say how
 Side by side, each in a copy of its own where it changes the app. Every helper commits after each finished item, so that none loses work to a limit.
 
 - Researchers: R4 (a repair workshop day by day), R5 (putting a case to a boss), R6 (methods), and the works on the wishlist that have arrived in `process-archive/foundations/pdfs`.
-- Builders: (a) things turn where they sit, with the pivot shown, and the small bar's buttons keep their places; (b) near and apart with a reason, first step: say it, see it, print it; (c) walkways step 4: joins, doors, yard to building; (d) the figures from R2, each checked against its source first.
+- Builders: (a) things turn where they sit, with the pivot shown, and the small bar's buttons keep their places; (b) near and apart with a reason, first step: say it, see it, print it, kept so that the optimiser can aim for it next (item 12 below); (c) walkways step 4: joins, doors, yard to building; (d) the figures from R2, each checked against its source first.
 - Then join, run everything, and look at pictures.
 
 #### What the first topics found (1 January 2027)
@@ -92,7 +92,15 @@ Changes it points to, in the order they look worth doing:
 9. [ ] **Distances from two walls**, printed, to mark the plan out on the real floor with tape.
 10. [ ] **The commonest errands**, a few, in place of every job; and say that walking figures rest on the jobs typed in.
 11. [ ] **Checks a drawing can show**: hot work near fuel or oil, no door for people, people and vehicles through one door. One at a time, in the strip.
-12. [ ] **The optimiser**: its single figure hides trade-offs. Show a few different layouts with what each is good and bad at; no study was found where a better score gave a better workplace.
+12. [ ] **Muther's closeness method as an aim of the optimiser (asked for by the owner, 1 January, "unless we see good reasons to do otherwise").** Beside walking and free floor, a third thing to aim for: near and apart. It stands on item 1, whose wishes are its input.
+    - A wish is between two places (a bay, a thing, a door, an area), with how much it matters and why: must be near, better near, nice to have near, does not matter, keep apart. These are his closeness ratings in plain words, with the reasons he asks for.
+    - Measured as people go, round walls and through doors, not as the crow flies. Keeping apart is measured straight, as sparks and noise do not walk.
+    - The result says which wishes are met, half met and broken, by name, before any figure. The figure is a guide for comparing two layouts of the same place and says so. Weights are guesses, so they are few, shown, and a broken "must" is never hidden by a good total.
+    - The person chooses what it aims for, or it shows one good layout for each aim side by side, which says more than one blend.
+    - Also shown for a layout made by hand, so that it is of use without the search.
+    - Before building: read his own rating rules in the book (first on the wishlist), as we have only summaries. Reasons to stop: testers cannot fill in the wishes in ten minutes, or its layouts are no better by eye than the walking ones.
+    - Results on the examples are held; a new aim must leave the old ones as they are.
+13. [ ] **The optimiser's own figure**: its single figure hides trade-offs. Show a few different layouts with what each is good and bad at; no study was found where a better score gave a better workplace.
 
 The numbers (R2), against what the app uses. No Australian Standard was read and many figures come from summaries, so each is checked against its source before it goes in:
 

@@ -521,7 +521,7 @@ function drawObjects(G, px, o) {
     if (follow) drawFollow(follow, ev);
     else if (o.paths && ev && ev.paths && (o.interactive || !ev.isDraft)) drawPaths(ev.paths, ev);
     if (o.clear && ev && ev.space) drawClearArea(ev.space);
-    if (o.traffic === 'full') drawTraffic(g, px, o.interactive ? { small: mp < 4, routes: ui.showRoutes, signs: ui.showSigns } : {});
+    if (o.traffic === 'full') drawTraffic(g, px, o.interactive ? { small: mp < 4, routes: ui.showRoutes, signs: ui.showSigns } : { items });
     if (o.interactive) drawOverlays();
   } finally { g = sg; PX = sp; }
 }
@@ -548,6 +548,7 @@ function drawWayIn(it, px) {
   g.stroke();
   g.restore();
 }
+const ONE_DOOR = { on: true };   // a door is one piece, whether its wall is painted or a line. Off only where a check compares with v8.1, which drew it in panes
 function drawOpenings(G, px, o) {
   const live = Object.fromEntries(
     (o.items || []).map(item => [item.it.id, { x: item.x + item.off[0], y: item.y + item.off[1], r: Math.max(0, getRots(item.t).indexOf(item.ro.base || item.ro)) }]),
@@ -586,7 +587,7 @@ function drawOpenings(G, px, o) {
         G.restore();
         continue;
       }
-      const sh = trueShape(t, ro), boxes = hug(sh, ro, boxesOf(ro.cells, markN())), [x0, y0, x1, y1] = sh.box;
+      const sh = trueShape(t, ro), boxes = hug(sh, ro, boxesOf(ro.cells, ONE_DOOR.on ? 0 : markN())), [x0, y0, x1, y1] = sh.box;
       fillBoxes(G, boxes, px, p.x, p.y);
       for (const [a, b, c, d] of boxes) G.strokeRect((p.x + a) * px + 1, (p.y + b) * px + 1, (c - a) * px - 2, (d - b) * px - 2);
       // a window gets a line of glass along it
@@ -842,21 +843,27 @@ function drawConflicts(G, px, map) {
     // in its top right corner
     let x = (X + sh.box[2]) * px - 10, y = (Y + sh.box[1]) * px + 10;
     if (its.tilt) [x, y] = turnPoint([x, y], [(X + (sh.box[0] + sh.box[2]) / 2) * px, (Y + (sh.box[1] + sh.box[3]) / 2) * px], its.tilt);
-    G.fillStyle = '#f59e0b';
-    G.strokeStyle = '#92400e';
-    G.lineWidth = 1.5;
-    G.beginPath();
-    G.moveTo(x, y - 8);
-    G.lineTo(x + 8, y + 7);
-    G.lineTo(x - 8, y + 7);
-    G.closePath();
-    G.fill();
-    G.stroke();
-    G.fillStyle = '#78350f';
-    G.font = 'bold 11px Arial';
-    G.textAlign = 'center';
-    G.textBaseline = 'middle';
-    G.fillText('!', x, y + 2);
+    lookMark(G, x, y);
   }
+  G.restore();
+}
+// the triangle: on the drawing, and in the key of a sheet
+function lookMark(G, x, y) {
+  G.fillStyle = '#f59e0b';
+  G.strokeStyle = '#92400e';
+  G.lineWidth = 1.5;
+  G.beginPath();
+  G.moveTo(x, y - 8);
+  G.lineTo(x + 8, y + 7);
+  G.lineTo(x - 8, y + 7);
+  G.closePath();
+  G.fill();
+  G.stroke();
+  G.save();
+  G.fillStyle = '#78350f';
+  G.font = 'bold 11px Arial';
+  G.textAlign = 'center';
+  G.textBaseline = 'middle';
+  G.fillText('!', x, y + 2);
   G.restore();
 }

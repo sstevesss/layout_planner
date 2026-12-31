@@ -350,11 +350,11 @@ body.new-screen{display:grid;overflow:hidden;height:100vh;height:100dvh;grid-tem
 .new-screen footer>*{flex:none}.new-screen footer .plate{border:0;box-shadow:none;background:none;border-radius:0;padding:0}
 .new-screen #scorePop{max-width:calc(100cqw - 20px);right:auto;left:0;top:auto;bottom:calc(100% + 14px)}.new-screen .stripacts{margin:0;gap:4px}.new-screen .stripacts .btn{border-color:transparent}.new-screen .stripacts .warnOn{border-color:var(--warnline)}
 .new-screen footer>:is(#toolbar,#pickBar,#previewBanner){flex:1 1 0;min-width:0;min-height:0;height:46px;flex-wrap:nowrap;overflow:auto hidden;scrollbar-width:none}
-.new-screen footer>#toolbar{border-left:1px solid var(--line);padding-left:12px;scroll-padding-right:44px}.new-screen footer>:is(#pickBar,#previewBanner){padding:0 6px 0 12px;border-radius:10px}.new-screen #previewBanner .btn{flex:none}.new-screen #previewText{flex:1;min-width:90px;line-height:1.25;max-height:2.5em;overflow:hidden}
+.new-screen footer>#toolbar{border-left:1px solid var(--line);padding-left:12px;scroll-padding-right:44px}.new-screen footer>:is(#pickBar,#previewBanner){padding:0 6px 0 12px;border-radius:10px}.new-screen #previewBanner .btn{flex:none}.new-screen #previewBanner .spacer{display:none}.new-screen #previewText{flex:1;min-width:90px;line-height:1.25;max-height:2.5em;overflow:hidden}
 .new-screen #selTools{flex-wrap:nowrap;min-height:0}.new-screen #selTools>*{flex:none}.new-screen #selTools [data-a=deselect]{position:sticky;right:0;background:var(--plate)}.new-screen #selTools [data-a=deselect] span{display:none}.new-screen #selTools .hint{flex:1 1 0;min-width:0;max-height:2.6em;overflow:hidden}.new-screen #selTools.measuring{flex-wrap:nowrap}.new-screen #selTools .name{display:block;max-width:130px}.new-screen #paintBadge:not(.hidden)+#selTools{display:none}
 /* the thing chosen needs the room more than these */
 .new-screen:has(#selTools :is(.b,select),#pickBar:not(.hidden),#previewBanner:not(.hidden)) :is(#btnScore,#btnView span,#zoomFit span,#mPlacedBtn){display:none}
-.new-screen #pickDone{position:sticky;right:0}.new-screen #pickText{flex:1 1 0;min-width:84px;max-height:2.6em;overflow:hidden}.new-screen #storeyAdd{font-size:0;gap:0}
+.new-screen #pickDone{position:sticky;right:0}.new-screen #pickText{flex:1 1 0;min-width:84px;max-height:2.6em;overflow:hidden}
 }
 @container (max-width:720px){.new-screen :is(#btnView,#btnSnapTo) span{display:none}}
 @container (max-width:800px){.new-screen:has(#selTools :is(.b,select),#pickBar:not(.hidden),#previewBanner:not(.hidden)) :is(#scoreStrip,#trafficStrip){display:none}}
@@ -364,6 +364,9 @@ body.new-screen{display:grid;overflow:hidden;height:100vh;height:100dvh;grid-tem
 /* not enough room for the trail beside the rest: a row of its own */
 @media screen and (max-width:1180px) and (min-width:761px){.new-screen header:has(#placeBar:not(.hidden)){flex-wrap:wrap;padding-block:7px 6px}.new-screen header #placeBar{order:3;flex:1 0 100%}body.new-screen:has(#placeBar:not(.hidden)){grid-template-rows:auto auto minmax(0,1fr) 60px}}
 /* three steps, the last one a bay, sooner */
+/* with more than one storey the trail has a row to itself at any width, and goes on to another before anything is cut off */
+@media screen and (min-width:761px){.new-screen header:has(#placeBar.floors){flex-wrap:wrap;padding-block:7px 6px}.new-screen header:has(#placeBar.floors) #placeBar{order:3;flex:1 0 100%;flex-wrap:wrap}body.new-screen:has(#placeBar.floors){grid-template-rows:auto auto minmax(0,1fr) 60px}}
+.new-screen #placeBar.floors #storeyBits{flex:0 1 auto;max-width:100%}.new-screen #storeyBits .btn{white-space:nowrap;flex:none}
 @media screen and (max-width:1440px) and (min-width:761px){.new-screen header:has(#placeBar.three){flex-wrap:wrap;padding-block:7px 6px}.new-screen header:has(#placeBar.three) #placeBar{order:3;flex:1 0 100%}body.new-screen:has(#placeBar.three){grid-template-rows:auto auto minmax(0,1fr) 60px}}
 @media screen and (max-height:740px) and (min-width:761px){.new-screen #strip{gap:1px;padding:5px 6px}.new-screen #strip .tool,.new-screen #trafficTools button{padding:4px 2px;font-size:12px;gap:1px}.new-screen #strip .tool .ic,.new-screen #trafficTools .ic{width:21px;height:21px}}
 @media screen and (min-width:761px){
@@ -378,7 +381,7 @@ body.new-screen{display:grid;overflow:hidden;height:100vh;height:100dvh;grid-tem
 @media screen and (max-width:760px){
 body.new-screen{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(120px,1fr) auto 60px 66px}
 .new-screen :is(header,#nsNotes,#canvasWrap,footer,#strip,#shelf,aside.left){grid-column:1}
-.new-screen header{min-height:52px;flex-wrap:wrap;padding:4px 8px}.new-screen .brand,.new-screen header:has(#placeBar:not(.hidden)) .brand{flex:1 1 0}.new-screen .brand{min-width:96px!important}.new-screen .tools{flex:none}.new-screen #placeBar{order:3;flex:1 0 100%;flex-wrap:wrap}.new-screen #placeBar select{max-width:108px}.new-screen .tools .btn.primary{margin-left:2px}
+.new-screen header{min-height:52px;flex-wrap:wrap;padding:4px 8px}.new-screen .brand,.new-screen header:has(#placeBar:not(.hidden)) .brand{flex:1 1 0}.new-screen .brand{min-width:96px!important}.new-screen .tools{flex:none}.new-screen #placeBar{order:3;flex:1 0 100%;flex-wrap:wrap}.new-screen #placeBar select{max-width:108px}.new-screen #storeyBits{flex-wrap:wrap}.new-screen .tools .btn.primary{margin-left:2px}
 .new-screen :is(#shelf,aside.left){grid-row:4;border:0;border-top:1px solid var(--line)}.new-screen aside.left{width:auto;max-height:44vh;overflow:hidden}.new-screen #shelf{width:auto;padding:5px 6px}.new-screen #shelf .phead b{display:none}.new-screen #shelf .phead{order:3}
 .new-screen footer{grid-row:5}.new-screen #btnSnapTo{display:none}.new-screen #strip{grid-row:6;flex-direction:row;padding:4px 6px;overflow:auto hidden;border:0;border-top:1px solid var(--line)}.new-screen #strip hr{display:none}
 .new-screen #strip .tool,.new-screen #trafficTools button{width:68px;min-width:68px;height:56px;padding:4px 2px;font-size:11.5px;justify-content:flex-start}.new-screen #trafficTools{flex-direction:row;width:auto}.new-screen #strip [data-tool3=safe]{margin:0 0 0 auto}
@@ -422,6 +425,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 .cmpline{width:100%;text-align:left;padding:8px;border:1px solid transparent;border-top-color:var(--line);background:none;color:inherit;font:inherit;border-radius:0;cursor:pointer;overflow-wrap:anywhere}.cmpline b,.cmpline em{grid-column:1/-1}.cmpline b{font-weight:600;font-size:12.5px}.cmpline em{font-style:normal;opacity:.8}.cmpline:hover{background:var(--chip)}.cmpline[aria-pressed=true]{border-color:var(--on);border-radius:8px}
 #cmpWhy{width:100%;margin:6px 0 12px;resize:vertical;font:inherit}#cmpPrev{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px}#cmpSheet{margin-top:10px}
 #bayCard.faded{opacity:0;pointer-events:none}#bayCard .baysize,#bayCard .baygap{display:inline-flex;align-items:center;gap:6px;font-size:12.5px}#bayCard .baysize.hidden,#bayCard .baygap.hidden,#bayCard .muted:empty{display:none}#bayCard .baysize input,#bayCard .baygap input{width:50px;padding-left:4px;padding-right:4px;text-align:center}#bayCard .baygap b{max-width:120px;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+#exSay{width:100%;resize:vertical;font:inherit}label.label{display:block}#cmpWhy{width:100%;margin:6px 0 12px;resize:vertical;font:inherit}#cmpPrev{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px}#cmpSheet{margin-top:10px}
 </style>
 </head>
 <body class="new-screen simple">
@@ -523,7 +527,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 <header>
   <div class="brand">
     <div class="who"><input id="projName" type="text" value="Untitled work area" aria-label="Project name" title="Click to rename. Also used for the file name"><span id="stSave" role="status"></span></div></div>
-  <div id="placeBar" class="hidden"><nav id="trail" aria-label="Where you are"><button class="btn" id="placeBack" type="button" title="Up to the site (Esc, a click of the mouse wheel, or a double-click outside)"><svg class="ic"><use href="#i-up"/></svg>Site</button><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg><b id="placeWhere" aria-current="true"></b><select id="placeGo" aria-label="Go to another building or place" title="Go to another building or place"></select><span id="bayStep"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg><select id="bayGo" aria-label="Look closer at a bay or area" title="Look closer at a bay or area. The rest of the floor stays, faded"></select></span></nav><span id="bayNote" role="status"></span><div id="storeyBits"><div class="seg" id="storeySeg" role="group" aria-label="Storeys, lowest first" title="Page Up and Page Down go up and down"></div><button class="btn icon" id="storeyName" type="button" title="Rename this storey" aria-label="Rename this storey"><svg class="ic"><use href="#i-edit"/></svg></button><button class="btn icon" id="storeyDrop" type="button" title="Remove this storey" aria-label="Remove this storey"><svg class="ic"><use href="#i-trash"/></svg></button><button class="btn" id="storeyAdd" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add a storey</button></div></div>
+  <div id="placeBar" class="hidden"><nav id="trail" aria-label="Where you are"><button class="btn" id="placeBack" type="button" title="Up to the site (Esc, a click of the mouse wheel, or a double-click outside)"><svg class="ic"><use href="#i-up"/></svg>Site</button><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg><b id="placeWhere" aria-current="true"></b><select id="placeGo" aria-label="Go to another building or place" title="Go to another building or place"></select><span id="bayStep"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg><select id="bayGo" aria-label="Look closer at a bay or area" title="Look closer at a bay or area. The rest of the floor stays, faded"></select></span></nav><span id="bayNote" role="status"></span><div id="storeyBits"><div class="seg" id="storeySeg" role="group" aria-label="Storeys, lowest first" title="Page Up and Page Down go up and down"></div><button class="btn icon" id="storeyName" type="button" title="Rename this storey" aria-label="Rename this storey"><svg class="ic"><use href="#i-edit"/></svg></button><button class="btn" id="storeyDrop" type="button" title="Takes away the storey that is open, with what is on it. Undo brings it back"><svg class="ic"><use href="#i-trash"/></svg>Remove</button><button class="btn" id="storeyAdd" type="button" title="Another floor above this one, such as an upstairs. Undo takes it away again"><svg class="ic"><use href="#i-plus"/></svg>Add a storey</button></div></div>
   <div class="seg" id="viewSeg" role="group" aria-label="What to work on"><button id="btnLayout" type="button" title="Arrange objects, jobs and better layouts">Layout</button><button id="btnTraffic" type="button" title="Plan how vehicles and people move, and print a traffic management plan">Traffic</button></div>
   <div class="tools">
     <button class="b" id="btnUndo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="ic"><use href="#i-undo"/></svg></button>
@@ -711,7 +715,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
     <section data-steps="6">
       <h2>Share and save</h2>
       <button class="btn primary big" id="btnExportImg2"><svg class="ic"><use href="#i-export"/></svg>Picture or print…</button>
-      <div class="sub" style="margin-bottom:10px">Pick a saved layout under “Compare with” for a before-and-after with the % change. Good for team talks and noticeboards.</div>
+      <div class="sub" style="margin-bottom:10px">Pick a saved layout under “Compare with” for a before-and-after, or to set two ideas side by side. Good for team talks and noticeboards.</div>
       <button class="btn big" id="btnExport2"><svg class="ic"><use href="#i-save"/></svg>Save a project file</button>
       <div class="sub">The browser autosaves on this computer, but the project file is your real backup and how you share the layout.</div>
     </section>
@@ -1241,10 +1245,12 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
         <label class="row" style="cursor:pointer"><input type="checkbox" id="exPgDriver" checked> Driver’s sheet</label>
         <label class="row hidden" id="exInsideRow" style="cursor:pointer"><input type="checkbox" id="exInside" checked> Inside the buildings</label>
         <label class="row" style="cursor:pointer"><input type="checkbox" id="exA3"> Drawing on A3 paper</label></div>
+      <div data-sheet="layout"><label class="label" for="exSay">What is this sheet saying?</label><textarea id="exSay" rows="2" maxlength="200" placeholder="In your own words, if you like. It goes at the top"></textarea>
+      <div id="exPartRow"><label class="label" for="exPart">Show</label><select id="exPart" style="width:100%"></select></div></div>
       <div data-sheet="layout"><div class="label">Layout</div><select id="exMain" aria-label="Layout" style="width:100%"></select>
-      <div class="label">Compare with (shown as “Before”)</div><select id="exBefore" aria-label="Compare with" style="width:100%"></select></div>
+      <div class="label">Compare with</div><select id="exBefore" aria-label="Compare with" style="width:100%"></select></div>
       <div class="small amber" id="exWarn" role="status"></div>
-      <div class="label">Show</div>
+      <div class="label">On the sheet</div>
       <label class="row hidden" id="exRoutesRow" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exRoutes"> Traffic routes and signs</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exPaths" checked> Walking paths</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exZones" checked> Named areas</label>
@@ -1252,13 +1258,13 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exGrid" checked> Grid</label>
       <label class="row hidden" id="exGuidesRow" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exGuides"> Guide lines</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exPlan"> Site plan</label>
-      <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exChanges" checked> What changed</label>
+      <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exChanges" checked> What changed, and the figures</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exLegend" checked> Legend</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exClear"> Largest clear area</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exSizes" checked> Sizes of objects and room</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exGaps"> Distances between things</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exNarrow" checked> Gaps too narrow to walk</label>
-      <p class="small muted" data-sheet="layout">Tip: for a before-and-after, use Save as ‘Before’ first, then change the layout.</p>
+      <p class="small muted" data-sheet="layout">Tip: for a before-and-after, use Save as ‘Before’ first, then change the layout. To compare two ideas, save each under its own name.</p>
     </div>
     <div><div id="exPrevWrap"><canvas id="exPrev"></canvas></div><div class="small muted" id="exInfo" style="margin-top:6px"></div></div>
   </div>
@@ -4705,7 +4711,7 @@ function prunePictures() {
   const used = new Set();
   for (const list of [undoStack, redoStack, tut?.undo || [], tut?.redo || []])
     for (const s of list) { const at = s.lastIndexOf('"pic":"'); if (at >= 0) used.add(s.slice(at + 7, s.indexOf('"', at + 7))); }
-  pruneInsides([undoStack, redoStack, tut?.undo || [], tut?.redo || []].flat());
+  pruneInsides([undoStack, redoStack, tut?.undo || [], tut?.redo || []].flat()); pruneStoreySteps([undoStack, redoStack, tut?.undo || [], tut?.redo || []].flat());
   for (const [id, src] of pictures) if (!used.has(id)) { pictures.delete(id); pictureIds.delete(src); }
 }
 function pushUndo() { if (ui.preview && ui.preview.kind === 'snap') exitPreview();   // nothing is changed while looking
@@ -4725,6 +4731,7 @@ function undo() {
   if (carried) stopPlacing();
   if (!undoStack.length) return toast('Nothing to undo');
   const step = undoStack.pop();
+  if (storeyStepOf(step)) return swapStoreys(step, redoStack, 'Undone');   // 23c-storeys.js
   if (!goToStep(step)) return updateUndoBtns();
   redoStack.push(reverseEntry(step));
   keepSelected(() => restoreFrom(step));
@@ -5371,7 +5378,7 @@ function drawObjects(G, px, o) {
     if (follow) drawFollow(follow, ev);
     else if (o.paths && ev && ev.paths && (o.interactive || !ev.isDraft)) drawPaths(ev.paths, ev);
     if (o.clear && ev && ev.space) drawClearArea(ev.space);
-    if (o.traffic === 'full') drawTraffic(g, px, o.interactive ? { small: mp < 4, routes: ui.showRoutes, signs: ui.showSigns } : {});
+    if (o.traffic === 'full') drawTraffic(g, px, o.interactive ? { small: mp < 4, routes: ui.showRoutes, signs: ui.showSigns } : { items });
     if (o.interactive) drawOverlays();
   } finally { g = sg; PX = sp; }
 }
@@ -5398,6 +5405,7 @@ function drawWayIn(it, px) {
   g.stroke();
   g.restore();
 }
+const ONE_DOOR = { on: true };   // a door is one piece, whether its wall is painted or a line. Off only where a check compares with v8.1, which drew it in panes
 function drawOpenings(G, px, o) {
   const live = Object.fromEntries(
     (o.items || []).map(item => [item.it.id, { x: item.x + item.off[0], y: item.y + item.off[1], r: Math.max(0, getRots(item.t).indexOf(item.ro.base || item.ro)) }]),
@@ -5436,7 +5444,7 @@ function drawOpenings(G, px, o) {
         G.restore();
         continue;
       }
-      const sh = trueShape(t, ro), boxes = hug(sh, ro, boxesOf(ro.cells, markN())), [x0, y0, x1, y1] = sh.box;
+      const sh = trueShape(t, ro), boxes = hug(sh, ro, boxesOf(ro.cells, ONE_DOOR.on ? 0 : markN())), [x0, y0, x1, y1] = sh.box;
       fillBoxes(G, boxes, px, p.x, p.y);
       for (const [a, b, c, d] of boxes) G.strokeRect((p.x + a) * px + 1, (p.y + b) * px + 1, (c - a) * px - 2, (d - b) * px - 2);
       // a window gets a line of glass along it
@@ -5692,22 +5700,28 @@ function drawConflicts(G, px, map) {
     // in its top right corner
     let x = (X + sh.box[2]) * px - 10, y = (Y + sh.box[1]) * px + 10;
     if (its.tilt) [x, y] = turnPoint([x, y], [(X + (sh.box[0] + sh.box[2]) / 2) * px, (Y + (sh.box[1] + sh.box[3]) / 2) * px], its.tilt);
-    G.fillStyle = '#f59e0b';
-    G.strokeStyle = '#92400e';
-    G.lineWidth = 1.5;
-    G.beginPath();
-    G.moveTo(x, y - 8);
-    G.lineTo(x + 8, y + 7);
-    G.lineTo(x - 8, y + 7);
-    G.closePath();
-    G.fill();
-    G.stroke();
-    G.fillStyle = '#78350f';
-    G.font = 'bold 11px Arial';
-    G.textAlign = 'center';
-    G.textBaseline = 'middle';
-    G.fillText('!', x, y + 2);
+    lookMark(G, x, y);
   }
+  G.restore();
+}
+// the triangle: on the drawing, and in the key of a sheet
+function lookMark(G, x, y) {
+  G.fillStyle = '#f59e0b';
+  G.strokeStyle = '#92400e';
+  G.lineWidth = 1.5;
+  G.beginPath();
+  G.moveTo(x, y - 8);
+  G.lineTo(x + 8, y + 7);
+  G.lineTo(x - 8, y + 7);
+  G.closePath();
+  G.fill();
+  G.stroke();
+  G.save();
+  G.fillStyle = '#78350f';
+  G.font = 'bold 11px Arial';
+  G.textAlign = 'center';
+  G.textBaseline = 'middle';
+  G.fillText('!', x, y + 2);
   G.restore();
 }
 /* ===================== WHERE THERE IS STILL ROOM =====================
@@ -8748,6 +8762,39 @@ const jobsKey = () => JSON.stringify(usableJobs().map(j => JSON.stringify([j.ste
 const JOBS_DIFFER = 'The jobs differ, so the walking totals aren’t like for like.';
 
 /* ---------- what changed ---------- */
+const polySize = P => Math.abs(P.reduce((s, [x, y], i) => { const [a, b] = P[(i + 1) % P.length]; return s + x * b - a * y; }, 0)) / 2;
+// the part of P that lies in Q. Neither bends inwards
+function polyShared(P, Q) {
+  const way = Math.sign(Q.reduce((s, [x, y], i) => { const [a, b] = Q[(i + 1) % Q.length]; return s + x * b - a * y; }, 0));
+  let out = P;
+  for (let i = 0; i < Q.length && out.length; i++) {
+    const [ax, ay] = Q[i], [bx, by] = Q[(i + 1) % Q.length], side = ([x, y]) => ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) * way, from = out;
+    out = [];
+    from.forEach((p, k) => {
+      const q = from[(k + 1) % from.length], d = side(p), e = side(q);
+      if (d >= 0) out.push(p);
+      if (d > 0 && e < 0 || d < 0 && e > 0) { const t = d / (d - e); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); }
+    });
+  }
+  return out.length > 2 ? out : [];
+}
+// what several take up together, counting where they lie over each other once
+const polysCover = ([P, ...rest]) => (!P ? 0 : polySize(P) + polysCover(rest) - polysCover(rest.map(q => polyShared(q, P)).filter(q => q.length)));
+// Square metres of each kind of floor. A wall or fence line counts for its own outline, not for every square it touches
+function floorKinds() {
+  const g = state.grid, sq = g.cellSize * g.cellSize, sum = {}, add = (v, n) => { sum[v] = (sum[v] || 0) + n * sq; }, on = new Map();
+  g.cells.forEach((v, k) => add(floorUnder(k), 1));
+  for (const l of wallLines()) {
+    const P = lineOutline(l);
+    for (const k of outlineSquares(P, g)) {
+      if (floorUnder(k) === 2) continue;   // painted wall already
+      const x = k % g.cols, y = (k - x) / g.cols, part = polyInBox(P, x, y, x + 1, y + 1);
+      if (part.length) { if (!on.has(k)) on.set(k, []); on.get(k).push(part); }
+    }
+  }
+  for (const [k, parts] of on) { const n = polysCover(parts); add(floorUnder(k), -n); add(2, n); }
+  return sum;
+}
 // a plain description of the project in place, for the positions given
 function describe(map) {
   const g = state.grid, cs = g.cellSize, box = roomBox() || { x0: 0, y0: 0, x1: g.cols - 1, y1: g.rows - 1 };
@@ -8761,7 +8808,7 @@ function describe(map) {
     }];
   }));
   return {
-    cs, cols: g.cols, rows: g.rows, cells: g.cells, zoneCells: g.zones, box, zones: state.zones, objs,
+    cs, cols: g.cols, rows: g.rows, cells: g.cells, kinds: floorKinds(), zoneCells: g.zones, box, zones: state.zones, objs,
     jobs: new Map(state.jobs.map(j => [j.id, { name: j.name, steps: JSON.stringify([j.steps, !!j.loop]), freq: +j.freq || 0 }])),
     rules: JSON.stringify(state.rules.map(r => [r.a, r.b, r.kind, r.dist])),
     walk: JSON.stringify([+state.settings.aisle || 0, !!state.settings.diagonal, state.settings.walkwayLevel | 0]),
@@ -8789,7 +8836,8 @@ function differences(A, B) {
   let floor = false;
   for (const [name, is] of [['Green walkway', v => v === 4], ['Keep clear', v => v === 3], ['Walls and blocked', v => v === 2], ['Floor inside the room', v => FLOORISH(v)]]) {
     const a = areas(A, oa, (i, d) => is(d.cells[i])), b = areas(B, ob, (i, d) => is(d.cells[i]));
-    if (differs(a.area, b.area)) lines.push(`${name}: ${m(a.area)} → ${m(b.area)} m²`);
+    for (const [d, r] of [[A, a], [B, b]]) r.area = Object.entries(d.kinds).reduce((s, [v, n]) => s + (is(+v) ? n : 0), 0);
+    if (m(a.area) !== m(b.area)) lines.push(`${name}: ${m(a.area)} → ${m(b.area)} m²`);
     else if (moved(a, b) && (name !== 'Floor inside the room' || !floor)) lines.push(`${name}: moved, still ${m(a.area)} m²`);
     else continue;
     floor = true;
@@ -8869,9 +8917,18 @@ function differences(A, B) {
   if (A.walk !== B.walk) lines.push('Walking settings changed (walkway width, walkway rule or diagonal walking)');
   return lines.length ? lines : ['Nothing has changed.'];
 }
-// What is different in `to` compared with `from` (sheet keys)
-function changeLines(from, to) {
+// Only what is different in one bay, for a sheet of that bay. ids: the things in it, on either side
+function bayDifferences(A, B, { ref, ids }) {
+  const only = d => ({ ...d, objs: new Map([...d.objs].filter(([id]) => ids.has(id))), cells: [], kinds: {}, jobs: new Map(), rules: '', walk: '', traffic: {} }), name = bayBoxOf(ref)?.name || '';
+  const nothing = 'Nothing has changed.', all = differences(A, B).filter(l => l !== nothing);
+  const mine = differences(only(A), only(B)).filter(l => l !== nothing && !/^(Room|Grid squares): /.test(l) && (!/^Named area /.test(l) || ref.kind === 'zone' && l.includes(name)));
+  const more = all.some(l => !mine.includes(l));
+  return [...(mine.length ? mine : ['Nothing in this bay has changed.']), ...(more ? ['There are other changes on the plan that are not listed here.'] : [])];
+}
+// What is different in `to` compared with `from` (sheet keys). `part`: in one bay
+function changeLines(from, to, part = null) {
   const full = k => !k.startsWith('snap:') || !!snapFor(k)?.kept;
+  if (part && full(from) && full(to)) return bayDifferences(atKey(from, describe), atKey(to, describe), part);
   if (full(from) && full(to)) return differences(atKey(from, describe), atKey(to, describe));
   // positions only: compare where things stood, on the floor and objects of the other side
   const [old, other] = full(from) ? [to, from] : [from, to], sn = snapFor(old);
@@ -9003,17 +9060,18 @@ function previewSnapshot(id) {
 }
 function previewWords(sn) {
   const st = ui.snapStats[sn.id] || (sn.kept ? figuresFor(sn) : {});
-  return `Viewing saved layout <b>${esc(sn.name)}</b>` + (st.total != null ? ` · ${fmtM(st.total * (st.cs || state.grid.cellSize))} m walking per shift` : '') + (sn.kept ? '' : ' · positions only');
+  // the bar may have room for the first few words only, and a name such as “Current state” must not be taken for the plan as it is now
+  return `Saved copy, not your plan now: <b>${esc(sn.name)}</b>` + (st.total != null ? ` · ${fmtM(st.total * (st.cs || state.grid.cellSize))} m walking per shift` : '') + (sn.kept ? '' : ' · positions only');
 }
 // under the banner: what has changed between the saved layout and now
 function renderBanner() {
   const sn = ui.preview && ui.preview.kind === 'snap' && state.snapshots.find(x => x.id === ui.preview.id);
   $('#previewBanner').classList.toggle('saved', !!sn);
   if (!sn) return;
-  $('#previewText').innerHTML = previewWords(sn);
+  $('#previewText').innerHTML = previewWords(sn); $('#previewText').title = $('#previewText').textContent;
   const st = ui.snapStats[sn.id] || {}, key = 'snap:' + sn.id;
   const notes = [sn.kept && st.jobs !== jobsKey() && (st.jobCount || usableJobs().length) && JOBS_DIFFER, state.bg && sn.kept && 'The site plan picture is not kept with a saved layout.'].filter(Boolean);
-  $('#pvChanges').innerHTML = `<b>Changed since then</b><ul>${changeLines(key, 'current').map(l => `<li>${esc(l)}</li>`).join('')}</ul>` + notes.map(n => `<div class="amber">${n}</div>`).join('');
+  $('#pvChanges').innerHTML = `<b>“${esc(sn.name)}”, saved ${whenText(sn.created)}. Changed since then:</b><ul>${changeLines(key, 'current').map(l => `<li>${esc(l)}</li>`).join('')}</ul>` + notes.map(n => `<div class="amber">${n}</div>`).join('');
 }
 async function restoreSnapshot(id) {
   const sn = state.snapshots.find(x => x.id === id); if (!sn) return;
@@ -9070,6 +9128,59 @@ function mapFor(key) {
   return sn ? posIn(sn) : {};
 }
 const labelFor = key => (exportSources().find(o => o.key === key) || { label: key }).label.replace(/^Saved: /, '');
+/* What the two sides are called: by the names people gave them. Before and After are only for a layout saved as the ‘before’ of a change, and
+   for one with no name of its own. { short } is for headings and lists, { full } for over the picture */
+function sheetSides(from, to) {
+  const sn = key => (key.startsWith('snap:') ? snapFor(key) : null), a = sn(from), b = sn(to);
+  const plain = s => autoSaved(s) || /^(layout \d+|saved layout)$/i.test(s.name.trim()), side = (short, key) => ({ short, full: labelFor(key).toLowerCase() === short.toLowerCase() ? short : `${short}: ${labelFor(key)}` });
+  if (!a || !(/before/i.test(a.name) || plain(a) && to === 'current')) return [from, to].map(key => ({ short: labelFor(key), full: labelFor(key) }));
+  return [side('Before', from), b && !plain(b) || to.startsWith('opt:') ? { short: labelFor(to), full: labelFor(to) } : side('After', to)];
+}
+const shortSide = s => (s.length > 30 ? s.slice(0, 29).trim() + '…' : s);
+
+/* ---------- a sheet of one bay ----------
+   `part` is the bay: { kind, id }, as ui.focus. It is a view of its floor (PLAN.md, "One plan, many views"): what is round it is still drawn, faded,
+   what reaches in is drawn in full, and the figures say they are the bay's */
+const partOf = o => (o.part ? { kind: o.part.split(':')[0], id: o.part.slice(o.part.indexOf(':') + 1) } : null);
+const partKey = ref => (ref ? ref.kind + ':' + ref.id : '');
+// where the bay is on the floor in place: { x, y, w, h, line } in squares, or null where there is no such bay
+function partHere(ref) {
+  const box = bayBoxOf(ref);
+  if (!box) return null;
+  const own = ref.kind === 'area' ? trafficNow().areas.find(a => a.id === ref.id) : bayShape(ref.id), r = own || box;
+  const k = ref.kind === 'zone' && !own && zoneIndex(ref.id), { cols, zones } = state.grid;
+  return { ...box, wide: r.w, deep: r.h, line: own ? areaOutline(own) : bayCorners(box),
+    has: ([x, y]) => (k ? zones[Math.floor(y) * cols + Math.floor(x)] === k : own.cut ? inArea(own, x, y) : inBox(own, [x, y])) };
+}
+const itemMiddle = i => { const [a, b, c, d] = bodyRound(i); return [(a + c) / 2, (b + d) / 2]; };
+// the things in it, by where their middle is, and the squares outside it that are taken up by what stands in it or reaches in
+function partItems(b, items) {
+  const { cols, rows } = state.grid, mine = new Set(), out = new Set(), inn = (x, y) => b.has([x + 0.5, y + 0.5]);
+  for (const i of items) {
+    if (i.t.placement !== 'wall' && b.has(itemMiddle(i))) mine.add(i.it.id);
+    const all = [...i.ro.cells, ...i.ro.danger, ...(i.ro.room || [])].map(([x, y]) => [i.x + x, i.y + y]);
+    if (all.some(([x, y]) => inn(x, y))) for (const [x, y] of all) if (!inn(x, y) && x >= 0 && y >= 0 && x < cols && y < rows) out.add(y * cols + x);
+  }
+  return { mine, out };
+}
+// the largest clear area inside the bay, by the same rules as that of the whole floor
+function partClear(b, map) {
+  const P = standingP(map, true);
+  P.cells = P.cells.slice();
+  for (let k = 0; k < P.cells.length; k++) if (P.cells[k] === 1 && !b.has([k % P.cols + 0.5, Math.floor(k / P.cols) + 0.5])) P.cells[k] = 3;
+  return figures(P).space.largest;
+}
+function drawPartVeil(G, px, p) {
+  const { cols, rows } = state.grid, b = p.part, trace = () => { b.line.forEach(([x, y], i) => (i ? G.lineTo(x * px, y * px) : G.moveTo(x * px, y * px))); G.closePath(); };
+  G.save();
+  G.beginPath(); G.rect(0, 0, cols * px, rows * px); trace();
+  for (const k of p.out) G.rect((k % cols) * px, Math.floor(k / cols) * px, px, px);
+  G.fillStyle = 'rgba(255,255,255,.62)'; G.fill('evenodd');
+  G.beginPath(); trace(); G.strokeStyle = '#2e5eaa'; G.lineWidth = 2; G.stroke();
+  G.restore();
+}
+const partName = ref => bayBoxOf(ref)?.name || 'This bay';
+const partCover = ref => `${partName(ref)} only, part of ${site.at ? placeName(areaOnSite(site.at.area)) : 'a larger plan'}`;
 function contentBBox() {
   const { cols, rows, cells } = state.grid;
   let x0 = cols, y0 = rows, x1 = -1, y1 = -1;
@@ -9084,6 +9195,8 @@ function keepSheetTitle() {
   if (title && state.name === blankState().name) { state.name = title; $('#projName').value = title; autosave(); }
   sheetTitle = title && title !== state.name ? { of: state.name, title } : null;
 }
+// What the sheet leads with is for the person to say. Kept while the page is open, with its project
+let sheetSay = { of: null, text: '' };
 // with no jobs the sheet says nothing about walking
 function noWalkWords() { return !state.jobs.length; }
 function openExport() {
@@ -9102,6 +9215,12 @@ function openExport() {
   $('#exMain').innerHTML = opt(main);
   $('#exBefore').innerHTML = '<option value="">Nothing (single layout)</option>' + opt(before, main);
   $('#exTitle').value = sheetTitle && sheetTitle.of === state.name ? sheetTitle.title : state.name;
+  $('#exSay').value = sheetSay.of === proj.id ? sheetSay.text : '';
+  // one bay of the floor, and the one that is open to begin with
+  const bays = ui.preview ? [] : baysHere();
+  $('#exPart').replaceChildren(new Option(site.at ? 'All of ' + placeName(areaOnSite(site.at.area)) : 'The whole plan', ''), ...bays.map(({ ref, box }) => new Option(partKey(ref) === partKey(ui.focus) ? `This bay: ${box.name}` : `Bay: ${box.name}`, partKey(ref))));
+  $('#exPart').value = bays.some(({ ref }) => partKey(ref) === partKey(ui.focus)) ? partKey(ui.focus) : '';
+  $('#exPartRow').classList.toggle('hidden', !bays.length);
   $('#exRoutes').checked = hasTraffic();   // the sheet shows what the screen shows
   $('#exPlan').disabled = !state.bg; $('#exPlan').checked = !!state.bg && ui.showPlan;
   $('#exChanges').disabled = !before;
@@ -9110,7 +9229,7 @@ function openExport() {
   updateExportPreview();
 }
 function exportOpts() {
-  return { sheet: hasTraffic() ? $('#exSheet').value : 'layout', routes: $('#exRoutes').checked, main: $('#exMain').value, before: $('#exBefore').value || null, title: $('#exTitle').value.trim() || state.name,
+  return { sheet: hasTraffic() ? $('#exSheet').value : 'layout', routes: $('#exRoutes').checked, main: $('#exMain').value, before: $('#exBefore').value || null, title: $('#exTitle').value.trim() || state.name, say: $('#exSay').value.trim(), part: $('#exPart').value || null,
     paths: $('#exPaths').checked, zones: $('#exZones').checked, grid: $('#exGrid').checked, guides: guides().length > 0 && $('#exGuides').checked, plan: $('#exPlan').checked, legend: $('#exLegend').checked, clear: $('#exClear').checked, sizes: $('#exSizes').checked, gaps: $('#exGaps').checked, narrow: $('#exNarrow').checked, changes: $('#exChanges').checked,
     pages: { draw: $('#exPgDraw').checked, plan: $('#exPgPlan').checked, check: $('#exPgCheck').checked, driver: $('#exPgDriver').checked }, a3: $('#exA3').checked, within: $('#exWithin').checked, inside: $('#exInside').checked };
 }
@@ -9146,88 +9265,85 @@ function sheetPanel(key, o) {
     if (o.noComparison) state.jobs = [];   // no walking figures, so no jobs
     try { return fn(); } finally { state.jobs = jobs; }
   });
+  const ref = partOf(o), asIs = ref && partHere(ref), csNow = state.grid.cellSize;
   return run(() => {
-    const map = mapFor(key), ev = evalFor(map), bb = contentBBox(), drawn = instList(map).filter(i => map[i.id]).map(i => typeOf(i));
+    const map = mapFor(key), ev = evalFor(map), drawn = instList(map).filter(i => map[i.id]).map(i => typeOf(i)), cs = state.grid.cellSize, { cols, rows } = state.grid;
+    // a layout saved before the bay was marked out is shown at the same spot
+    const here = ref && partHere(ref), k = csNow / cs, q = here || (asIs && { x: asIs.x * k, y: asIs.y * k, w: asIs.w * k, h: asIs.h * k, wide: asIs.wide * k, deep: asIs.deep * k, line: asIs.line.map(p => p.map(v => v * k)), has: ([x, y]) => asIs.has([x / k, y / k]) });
+    const part = q || null, items = itemsFor(map, false), pad = 1.5 / cs;
+    const bb = part ? { x0: Math.max(0, Math.floor(part.x - pad)), y0: Math.max(0, Math.floor(part.y - pad)), x1: Math.min(cols, Math.ceil(part.x + part.w + pad)) - 1, y1: Math.min(rows, Math.ceil(part.y + part.h + pad)) - 1 } : contentBBox();
+    const { mine, out } = part ? partItems(part, items) : { mine: null, out: null };
+    const looks = checkLayout(map).filter(i => i.ids.some(id => map[id] && (!mine || mine.has(id))));
+    const count = t => (mine ? items.filter(i => i.t.id === t.id && mine.has(i.it.id)).length : t.qty);
     return {
-      key, map, ev, run, bb, jobsLeftOut: !!o.noComparison && had, bw: bb.x1 - bb.x0 + 1, bh: bb.y1 - bb.y0 + 1, cs: state.grid.cellSize, jobs: state.jobs, types: state.types, zones: state.zones,
-      total: measurable(ev) ? ev.total : null, jobsKey: jobsKey(), sizes: o.sizes ? sizeRows(map) : null,
+      part, mine, out, notThen: !!part && !here, clear: part ? partClear(part, map) : null, looks: [...new Set(looks.map(i => i.text))],
+      key, map, ev, run, bb, jobsLeftOut: !!o.noComparison && had, bw: bb.x1 - bb.x0 + 1, bh: bb.y1 - bb.y0 + 1, cs, jobs: part ? [] : state.jobs, types: part ? state.types.map(t => ({ ...t, qty: count(t) })) : state.types, zones: part ? state.zones.filter(z => ref.kind === 'zone' && z.id === ref.id) : state.zones,
+      total: !part && measurable(ev) ? ev.total : null, jobsKey: part ? '' : jobsKey(), sizes: o.sizes ? sizeRows(map, mine) : null,
       fences: wallLines().some(l => l.fence), walk: hasWalkCells(), offdash: hasWalkCells() && walkLevel() > 0, narrow: walkK() > 1 || hasWalkCells(), narrowM: walkK() * state.grid.cellSize,
-      danger: state.types.some(t => t.qty > 0 && (t.danger || []).length), room: state.types.some(t => t.qty > 0 && t.clear), used: drawn.length
+      danger: state.types.some(t => count(t) > 0 && (t.danger || []).length), room: state.types.some(t => count(t) > 0 && t.clear), used: drawn.length
     };
   });
 }
 function composeExportBase(o) {
   const cs = state.grid.cellSize, keys = o.before && o.before !== o.main ? [o.before, o.main] : [o.main];
-  const panels = keys.map((k, i) => Object.assign(sheetPanel(k, o), { label: labelFor(k), role: keys.length > 1 ? (i ? 'After' : 'Before') : '' }));
+  const sides = keys.length > 1 ? sheetSides(...keys) : [{ short: labelFor(o.main), full: labelFor(o.main) }], ref = partOf(o), called = ref ? partName(ref) : '';
+  const panels = keys.map((k, i) => Object.assign(sheetPanel(k, o), { label: sides[i].full, short: shortSide(sides[i].short) }));
   const two = keys.length > 1, main = panels[panels.length - 1];
   for (const p of panels) p.shut = p.run(() => shutRoutes(p.ev, p.map).map(i => i.text));
   // both pictures at one scale
   const fine = Math.min(...panels.map(p => p.cs)), across = Math.max(...panels.map(p => p.bw * p.cs / fine));
   const unit = Math.max(6, Math.min(40, Math.floor((two ? 820 : 1400) / across + 1e-9))) / fine;
   panels.forEach(p => { p.px = +(unit * p.cs).toFixed(4); p.pw = Math.ceil(p.bw * p.px); p.ph = Math.ceil(p.bh * p.px); });
-  const ph = Math.max(...panels.map(p => p.ph)), M = 36, GAP = 40, HEAD = 88, SHUT = panels.some(p => p.shut.length) ? 18 : 0, PT = (o.sizes ? 94 : 72) + SHUT, SB = 40;
+  const ph = Math.max(...panels.map(p => p.ph)), M = 36, GAP = 40, TOP = 88, SHUT = panels.some(p => p.shut.length) ? 18 : 0, PT = (o.sizes ? 94 : 72) + SHUT, SB = 40;
   const totalW = panels.reduce((s, p) => s + p.pw, 0) + GAP * (keys.length - 1);
   const W = Math.max(1100, M * 2 + totalW);
   const tmp = document.createElement('canvas').getContext('2d');
-  const changes = two && o.changes ? changeBlock(changeLines(o.before, o.main), W - 2 * M, tmp) : null;
-  const jobsDiffer = two && !o.noComparison && panels[0].jobsKey !== main.jobsKey;
+  const jobsDiffer = two && !o.noComparison && panels[0].jobsKey !== main.jobsKey, between = two ? `(${panels[0].short} → ${main.short})` : '';
+  const changes = two && o.changes ? changeBlock(`WHAT CHANGED ${between}`, changeLines(o.before, o.main, ref && { ref, ids: new Set(panels.flatMap(p => [...p.mine || []])) }), W - 2 * M, tmp) : null;
+  const numbers = two && o.changes ? changeBlock(`THE FIGURES ${between}`, figureLines(...panels, jobsDiffer, o.noComparison), W - 2 * M, tmp) : null;
+  // every triangle on the drawings is in the key, and what each is about is written out
+  const looks = [...new Set(panels.flatMap(p => p.looks))], most = 6;
+  const marked = looks.length ? changeBlock('MARKED WITH A TRIANGLE', looks.length > most ? [...looks.slice(0, most - 1), `And ${looks.length - most + 1} more.`] : looks, W - 2 * M, tmp) : null;
+  // what the person has to say comes first. With nothing typed there is nothing there
+  tmp.font = '700 24px Segoe UI, Arial, sans-serif';
+  const said = o.say ? wrapText(tmp, o.say, W - 2 * M) : [], HEAD = TOP + (said.length ? said.length * 31 + 18 : 0);
   const legend = o.legend ? buildLegend(panels, jobsDiffer, o.narrow !== false) : null;
   // one table of sizes, or one for each side when they differ
   const tables = [];
   if (main.sizes?.length) {
     const both = two && JSON.stringify(panels[0].sizes) !== JSON.stringify(main.sizes);
-    for (const p of both ? [main, panels[0]] : [main]) if (p.sizes.length) tables.push({ rows: p.sizes, h: sizeTableHeight(p.sizes), head: 'SIZES AND NUMBERS' + (two ? ` (${p === main ? '' : 'Before: '}${p.label})` : '') });
+    for (const p of both ? [main, panels[0]] : [main]) if (p.sizes.length) tables.push({ rows: p.sizes, h: sizeTableHeight(p.sizes), head: 'SIZES AND NUMBERS' + (two ? ` (${p === main ? labelFor(p.key) : p.label})` : '') });
   }
   const table = tables.reduce((s, t) => s + t.h, 0);
-  const H = HEAD + 20 + PT + ph + SB + (changes ? changes.h : 0) + (legend ? legend.h + 16 : 0) + table + 34;
+  const H = HEAD + 20 + PT + ph + SB + (changes ? changes.h : 0) + (numbers ? numbers.h : 0) + (marked ? marked.h : 0) + (legend ? legend.h + 16 : 0) + table + 34;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const G = c.getContext('2d');
   G.fillStyle = '#fff'; G.fillRect(0, 0, W, H);
   // header
-  G.fillStyle = '#1f2937'; G.fillRect(0, 0, W, HEAD);
-  G.fillStyle = '#f5b400'; G.fillRect(0, HEAD - 5, W, 5);
+  G.fillStyle = '#1f2937'; G.fillRect(0, 0, W, TOP);
+  G.fillStyle = '#f5b400'; G.fillRect(0, TOP - 5, W, 5);
   G.textBaseline = 'alphabetic'; G.textAlign = 'left';
   G.fillStyle = '#fff'; G.font = '700 26px Segoe UI, Arial, sans-serif'; G.fillText(o.title, M, 42);
-  // a picture of one building says so
-  if (site.at) {
+  // a picture of one building or one bay says so
+  if (site.at || ref) {
     const after = M + G.measureText(o.title).width + 16;
-    G.fillStyle = '#f5b400'; G.font = '700 15px Segoe UI, Arial, sans-serif'; G.fillText(coverWords(), after, 42, Math.max(200, W * 0.55 - after));
+    G.fillStyle = '#f5b400'; G.font = '700 15px Segoe UI, Arial, sans-serif'; G.fillText(ref ? partCover(ref) : coverWords(), after, 42, Math.max(200, W - M - after));
   }
   G.fillStyle = '#d1d5db'; G.font = '14px Segoe UI, Arial, sans-serif';
   const k = walkK();
   const hw = panels[0].ev.hasWalk, lvl = walkLevel();
   // how walking is measured is only said where walking is
-  G.fillText(`Layout · ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} · 1 grid square = ${cs} m · walkways ≥ ${fmtM(k * cs)} m${!noWalkWords() ? ` · ${state.settings.diagonal ? 'diagonal walking' : 'grid walking'}${hw ? ' · walkway rule: ' + WALK_LEVELS[lvl].name : ''}` : ''}`, M, 68, W * 0.55);
+  G.fillText(`Layout · ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} · 1 grid square = ${cs} m · walkways ≥ ${fmtM(k * cs)} m${!noWalkWords() && !ref ? ` · ${state.settings.diagonal ? 'diagonal walking' : 'grid walking'}${hw ? ' · walkway rule: ' + WALK_LEVELS[lvl].name : ''}` : ''}`, M, 68, W * 0.55);
+  G.fillStyle = '#111827'; G.font = '700 24px Segoe UI, Arial, sans-serif';
+  said.forEach((line, i) => G.fillText(line, M, TOP + 34 + i * 31));
   const onPct = ev => ev.total > 0 ? Math.round((1 - ev.offTotal / ev.total) * 100) + '%' : '–';
-  const spaceHead = resolveGoal() === 'space' || panels.some(p => p.total == null);
-  if (two && !o.noComparison) {
-    const [b, a] = panels;
-    let big = '', small = '', good = true;
-    if (!spaceHead && b.total > 0 && a.total != null && !jobsDiffer) {
-      const was = b.total * b.cs, is = a.total * a.cs, pct = (is - was) / was * 100;
-      good = pct <= 0; big = Math.abs(pct) < 0.5 ? 'Same walking' : `Walking ${pct <= 0 ? '▼' : '▲'} ${Math.abs(pct).toFixed(0)}%`;
-      small = `${fmtM(was)} m → ${fmtM(is)} m per shift`;
-      if (hw) small += ` · on walkways ${onPct(b.ev)} → ${onPct(a.ev)}`;
-      if (b.ev.dangTotal > 1e-9 || a.ev.dangTotal > 1e-9) small += ` · exclusion zones ${fmtM(b.ev.dangTotal * b.cs)} → ${fmtM(a.ev.dangTotal * a.cs)} m`;
-    } else {
-      const c0 = b.ev.space.largest.area * b.cs * b.cs, c1 = a.ev.space.largest.area * a.cs * a.cs;
-      if (c0 > 0) { const pct = (c1 - c0) / c0 * 100; good = pct >= 0; big = Math.abs(pct) < 0.5 ? 'Same largest clear area' : `Largest clear area ${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct).toFixed(0)}%`; }
-      small = `Largest clear area ${fmtM(c0)} → ${fmtM(c1)} m² · gaps too narrow to use ${fmtM(b.ev.space.dead * b.cs * b.cs)} → ${fmtM(a.ev.space.dead * a.cs * a.cs)} m²`;
-    }
-    G.textAlign = 'right';
-    if (big) { G.fillStyle = main.shut.length ? '#fcd34d' : good ? '#86efac' : '#fca5a5'; G.font = '700 28px Segoe UI, Arial, sans-serif'; G.fillText(big, W - M, 42); }
-    G.fillStyle = '#d1d5db'; G.font = '14px Segoe UI, Arial, sans-serif';
-    if (jobsDiffer) { G.fillStyle = '#fcd34d'; G.fillText('The jobs differ, so the walking totals aren’t like for like.', W - M, 68, W * 0.44); if (!big) G.fillText(small, W - M, 42, W * 0.44); }
-    else G.fillText(small, W - M, 68, W * 0.44);
-    G.textAlign = 'left';
-  }
   // panels
   const y0 = HEAD + 20;
   let x = Math.round((W - totalW) / 2);
   for (const p of panels) p.run(() => {
     const { pw, px, bb } = p, cs = p.cs, a2 = cs * cs;
     G.fillStyle = '#111827'; G.font = '700 18px Segoe UI, Arial, sans-serif';
-    G.fillText((p.role ? p.role + ': ' : '') + p.label, x, y0 + 20, pw);
+    G.fillText(p.label, x, y0 + 20, pw);
     G.fillStyle = '#4b5563'; G.font = '14px Segoe UI, Arial, sans-serif';
     const pe = p.ev, L = pe.space.largest;
     let st = p.total != null ? `${fmtM(p.total * cs)} m walking per shift` : p.jobsLeftOut ? 'Walking figures left out: see the foot of the sheet' : state.jobs.length ? 'Walking not measurable (unplaced or blocked objects)' : noWalkWords() ? '' : 'No jobs';
@@ -9238,30 +9354,50 @@ function composeExportBase(o) {
     // the figures go by whole squares. What only shares a square with something, at its true size or angle, does fit
     // Room to work and reach are counted on their own
     const wrong = pe.invalid.length ? new Set(errorsOf(checkLayout(p.map)).filter(i => !/access/.test(i.code)).flatMap(i => i.ids)) : null, unfit = pe.invalid.filter(i => wrong.has(pe.P.ids[i])).length;
-    if (unfit) st2 += ` · ${unfit} ${unfit > 1 ? 'things do' : 'thing does'} not fit`;
-    if (cantReach(pe)) st2 += ` · ${cantReach(pe)} can’t be reached`;
+    if (p.part) {   // what does not fit is said at the foot, for the bay and for the rest
+      st = `${called} ${fmtM(p.part.wide * cs)} × ${fmtM(p.part.deep * cs)} m · ${many(p.mine.size, 'thing')} in it${p.notThen ? ' · not marked out as a bay in this layout' : ''}`;
+      st2 = p.clear.area ? `Largest clear area in it ${fmtM(p.clear.w * cs)} × ${fmtM(p.clear.h * cs)} m (${fmtM(p.clear.area * a2)} m²)` : 'No clear area in it';
+    }
+    if (unfit && !p.part) st2 += ` · ${unfit} ${unfit > 1 ? 'things do' : 'thing does'} not fit`;
+    if (!p.part && cantReach(pe)) st2 += ` · ${cantReach(pe)} can’t be reached`;
     if (st) G.fillText(st, x, y0 + 40, pw);
     G.fillText(st2, x, y0 + (st ? 58 : 40), pw);
     if (p.shut.length) { G.fillStyle = '#b91c1c'; G.font = '600 14px Segoe UI, Arial, sans-serif'; G.fillText('To sort out first: ' + p.shut[0] + (p.shut.length > 1 ? ` And ${p.shut.length - 1} more.` : ''), x, y0 + 76, pw); }
     G.save(); G.translate(x, y0 + PT); G.beginPath(); G.rect(0, 0, pw, p.ph); G.clip(); G.translate(-bb.x0 * px, -bb.y0 * px);
     drawScene(G, px, { items: itemsFor(p.map, false), ev: p.ev, paths: o.paths, zones: o.zones, grid: o.grid, plan: o.plan, clear: o.clear, narrow: o.narrow, guides: o.guides, traffic: o.routes ? 'full' : undefined });
+    if (p.part) drawPartVeil(G, px, p);
     if (o.gaps) drawGaps(G, px, itemsFor(p.map, false));
     G.restore();
-    if (o.sizes) drawRoomSize(G, x, y0 + PT, px, bb);
+    if (o.sizes && !p.part) drawRoomSize(G, x, y0 + PT, px, bb);
     G.strokeStyle = '#9ca3af'; G.lineWidth = 1; G.strokeRect(x + 0.5, y0 + PT + 0.5, pw - 1, p.ph - 1);
     scaleBar(G, x, y0 + PT + p.ph + 22, px, pw);
     x += pw + GAP;
   });
   let y = y0 + PT + ph + SB;
-  if (changes) { changes.draw(G, M, y); y += changes.h; }
+  for (const block of [changes, numbers, marked]) if (block) { block.draw(G, M, y); y += block.h; }
   if (legend) { legend.draw(G, M, y + 8, W - 2 * M); y += legend.h + 16; }
   for (const t of tables) { drawSizeTable(G, M, y + 4, W - 2 * M, t.rows, t.head, o.gaps); y += t.h; }
   G.fillStyle = '#9ca3af'; G.font = '11px Segoe UI, Arial, sans-serif'; G.textAlign = 'left';
   G.fillText('Made with the Layout Planner.' + (noWalkWords() ? '' : ' Walking distances follow walkable paths between working spaces and round the things in the way, weighted by job frequency.'), M, H - 14);
   return c;
 }
-// The "What changed" list, in two columns. Long lines wrap rather than being squeezed
-function changeBlock(lines, w, M) {
+// The figures of both sides, plainly: which way is better is for the reader to say
+function figureLines(b, a, jobsDiffer, noComparison) {
+  const m2 = (p, n) => fmtM(n * p.cs * p.cs), line = (name, was, is, unit) => `${name}: ${was === is ? `${is}${unit}, the same` : `${was} → ${is}${unit}`}`, out = [];
+  if (a.part) return [line('Things in it', String(b.mine.size), String(a.mine.size), ''), line('Largest clear area in it', m2(b, b.clear.area), m2(a, a.clear.area), ' m²')];
+  if (!noComparison && jobsDiffer) out.push(JOBS_DIFFER);
+  else if (!noComparison && b.total != null && a.total != null) {
+    out.push(line('Walking per shift', fmtM(b.total * b.cs), fmtM(a.total * a.cs), ' m'));
+    if (b.ev.hasWalk || a.ev.hasWalk) out.push(line('Of that, off walkways', fmtM(b.ev.offTotal * b.cs), fmtM(a.ev.offTotal * a.cs), ' m'));
+    if (b.ev.dangTotal > 1e-9 || a.ev.dangTotal > 1e-9) out.push(line('Of that, through exclusion zones', fmtM(b.ev.dangTotal * b.cs), fmtM(a.ev.dangTotal * a.cs), ' m'));
+  }
+  out.push(line('Largest clear area', m2(b, b.ev.space.largest.area), m2(a, a.ev.space.largest.area), ' m²'));
+  if (b.ev.space.dead || a.ev.space.dead) out.push(line('Gaps too narrow to use', m2(b, b.ev.space.dead), m2(a, a.ev.space.dead), ' m²'));
+  out.push(line('Floor used', Math.round(b.ev.space.usedPct * 100) + '%', Math.round(a.ev.space.usedPct * 100) + '%', ''));
+  return out;
+}
+// A list under a heading, such as "What changed", in two columns. Long lines wrap rather than being squeezed
+function changeBlock(heading, lines, w, M) {
   const RH = 19, col = (w - 24) / 2;
   M.font = '13px Segoe UI, Arial, sans-serif';
   const rows = [];
@@ -9280,7 +9416,7 @@ function changeBlock(lines, w, M) {
   return { h, rows, draw(G, x, y) {
     G.textBaseline = 'middle'; G.textAlign = 'left';
     G.fillStyle = '#4b5563'; G.font = '700 12px Segoe UI, Arial, sans-serif';
-    G.fillText('WHAT CHANGED (Before → After)', x, y + 8);
+    G.fillText(heading, x, y + 8, w);
     G.fillStyle = '#111827'; G.font = '13px Segoe UI, Arial, sans-serif';
     rows.forEach((r, i) => G.fillText(r, x + (i < half ? 0 : col + 24), y + 30 + (i < half ? i : i - half) * RH, col));
     G.textBaseline = 'alphabetic';
@@ -9305,7 +9441,7 @@ function composeSheet(o) {
   const zones = found.map(list => list.filter(i => i.code === 'danger-walk').length);
   const sayZones = n => n ? `${n} exclusion zone${n > 1 ? 's cover' : ' covers'} a walkway or keep-clear area` : 'no exclusion zone covers a walkway or keep-clear area';
   const warning = !zones.some(n => n) ? ''
-    : zones.length > 1 ? `Before: ${sayZones(zones[0])}. After: ${sayZones(zones[1])}.` : `${sayZones(zones[0])}. Sort this out before using the layout.`;
+    : zones.length > 1 ? (([a, b]) => `${shortSide(a.short)}: ${sayZones(zones[0])}. ${shortSide(b.short)}: ${sayZones(zones[1])}.`)(sheetSides(...keys)) : `${sayZones(zones[0])}. Sort this out before using the layout.`;
   const other = otherProblems(atKey(o.main, evalFor));   // of the last picture: the plan itself
   const stale = 'The objects or jobs have changed since a layout was saved, so the walking figures are left out.';
   const changed = keys.some(k => {
@@ -9321,20 +9457,24 @@ function composeSheet(o) {
   const G = out.getContext('2d');
   G.drawImage(base, 0, 0);
   const asideItems = atKey(o.main, map => state.instances.filter(i => !map[i.id] && typeOf(i))), aside = asideItems.length;
-  const alert = issues.length || warning || other;
+  const alert = issues.length || warning || other, ref = partOf(o);
+  // a sheet of one bay says what is wrong in it, and that there is more elsewhere
+  const mine = ref && issues.length ? new Set(keys.flatMap(k => atKey(k, map => { const b = partHere(ref); return b ? [...partItems(b, itemsFor(map, false)).mine] : []; }))) : null;
+  const inIt = mine ? issues.filter(i => (i.ids || []).some(id => mine.has(id))).length : 0, off = issues.length - inIt, fix = n => `${n} thing${n > 1 ? 's' : ''} to fix`;
   G.fillStyle = alert ? '#fff7ed' : '#f1f5f9';
   G.fillRect(0, base.height, out.width, 70);
   G.fillStyle = alert ? '#9a3412' : '#334155';
   G.font = 'bold 15px Arial';
   G.fillText(
-    issues.length
+    mine ? `Draft · ${inIt ? fix(inIt) + ' in this bay' : 'nothing to fix in this bay'}${off ? `, ${off} elsewhere` : ''}.`
+      : issues.length
       ? `Draft · ${issues.length} thing${issues.length > 1 ? 's' : ''} to fix${state.jobs.length ? ', so the walking figures are left out' : ''}.`
-      : [other && other + '.', warning].filter(Boolean).join(' ') || (changed ? stale : `Everything ${aside ? 'shown ' : ''}fits on the drawing. Check real sizes and site rules.`),
+      : [other && other + '.', warning].filter(Boolean).join(' ') || (changed ? stale : `Everything ${aside || ref ? 'shown ' : ''}fits on the drawing. Check real sizes and site rules.`),
     24,
     base.height + 27,
   );
   G.font = '12px Arial';
-  G.fillText((!issues.length && (warning || other) && changed ? stale + ' ' : '') + 'A planning aid, not a safety check. ' + (aside ? `Left out because ${aside > 1 ? 'they are' : 'it is'} put aside: ${listNames(asideItems)}.` : 'Objects that are put aside are not shown.'), 24, base.height + 50);
+  G.fillText((!issues.length && (warning || other) && changed ? stale + ' ' : '') + 'A planning aid, not a safety check. ' + (aside && !ref ? `Left out because ${aside > 1 ? 'they are' : 'it is'} put aside: ${listNames(asideItems)}.` : 'Objects that are put aside are not shown.'), 24, base.height + 50);
   return out;
 }
 
@@ -9357,7 +9497,7 @@ function buildLegend(panels, jobsDiffer, narrow = true) {
   const jobs = order(p => p.jobs).map(j => ({ j, vals: panels.map(p => { const k = p.jobs.findIndex(x => x.id === j.id); return k < 0 ? null : { v: p.ev.jobs[k], cs: p.cs }; }) }));
   const objs = order(p => p.types.filter(t => t.qty > 0)).map(t => {
     const was = two && panels[0].types.find(x => x.id === t.id && x.qty > 0), here = main.types.some(x => x.id === t.id && x.qty > 0);
-    return { t, qty: !here ? `×${t.qty} (before only)` : was && was.qty !== t.qty ? `×${was.qty} → ×${t.qty}` : `×${t.qty}` };
+    return { t, qty: !here ? `×${t.qty} (${panels[0].short === 'Before' ? 'before' : panels[0].short} only)` : was && was.qty !== t.qty ? `×${was.qty} → ×${t.qty}` : `×${t.qty}` };
   });
   const zones = order(p => p.zones), any = k => panels.some(p => p[k]);
   const key = [['wall', 'Wall / blocked'], ['clear', 'Keep clear'], ['wallside', 'Against-wall edge']];
@@ -9368,6 +9508,7 @@ function buildLegend(panels, jobsDiffer, narrow = true) {
   if (any('room')) key.push(['room', 'Space to keep clear']);
   if (narrow && any('narrow')) key.push(['narrow', `Too narrow to walk (< ${fmtM(main.narrowM)} m)`]);
   if (!noWalkWords()) key.push(['path', 'Walking path (thicker = more often)']);
+  if (panels.some(p => p.looks.length)) key.push(['look', 'Something to look at']);
   if (any('offdash')) key.push(['offdash', 'Off walkway (dashed)']);
   if (anyDanger) key.push(['dangpath', 'Through exclusion zone (red dashed)']);
   const zk = zones.length + key.length + (zones.length ? 1 : 0);
@@ -9379,7 +9520,8 @@ function buildLegend(panels, jobsDiffer, narrow = true) {
     G.fillStyle = '#f9fafb'; G.fillRect(x - 12, y - 8, w + 24, h + 8);
     G.textBaseline = 'middle'; G.textAlign = 'left';
     G.fillStyle = '#6b7280'; G.font = '700 12px Segoe UI, Arial, sans-serif';
-    if (!noWalkWords()) G.fillText(two ? `JOBS (m per shift, before → after${jobsDiffer ? '; the jobs differ' : ''})` : 'JOBS (m per shift)', cx[0], y + 8);
+    const ways = two && panels[0].short !== 'Before' ? `${panels[0].short} → ${main.short}` : 'before → after';
+    if (!noWalkWords() && !main.part) G.fillText(two ? `JOBS (m per shift, ${ways}${jobsDiffer ? '; the jobs differ' : ''})` : 'JOBS (m per shift)', cx[0], y + 8, cw[0] - 20);
     G.fillText('OBJECTS', cx[1], y + 8);
     G.fillText(zones.length ? 'AREAS & KEY' : 'KEY', cx[2], y + 8);
     G.font = '13px Segoe UI, Arial, sans-serif';
@@ -9410,6 +9552,7 @@ function buildLegend(panels, jobsDiffer, narrow = true) {
     key.forEach(([kd, label]) => {
       const yy = y + 30 + (i++) * RH;
       if (kd === 'fence') fenceMark(G, cx[2], yy, 14);
+      else if (kd === 'look') lookMark(G, cx[2] + 7, yy);
       else if (kd === 'wall') { G.fillStyle = '#4b5563'; G.fillRect(cx[2], yy - 7, 14, 14); }
       else if (kd === 'clear' || kd === 'narrow') { G.fillStyle = patternFor(G, kd); G.fillRect(cx[2], yy - 7, 14, 14); G.strokeStyle = '#d1d5db'; G.lineWidth = 1; G.strokeRect(cx[2] + 0.5, yy - 6.5, 13, 13); }
       else if (kd === 'wallside') { G.fillStyle = '#e07a5f'; G.fillRect(cx[2], yy - 4, 14, 10); G.fillStyle = '#111827'; G.fillRect(cx[2], yy - 7, 14, 4); }
@@ -9475,10 +9618,10 @@ function roomBox() {
   return r;
 }
 // one row for each kind of object: its size, how many are drawn, and how many are put aside
-function sizeRows(map) {
-  const cs = state.grid.cellSize, drawn = instList(map).filter(i => map[i.id]);
+function sizeRows(map, only = null) {
+  const cs = state.grid.cellSize, drawn = instList(map).filter(i => map[i.id] && (!only || only.has(i.id)));
   return state.types.map(t => {
-    const on = drawn.filter(i => i.typeId === t.id).length, aside = state.instances.filter(i => i.typeId === t.id && !map[i.id]).length;
+    const on = drawn.filter(i => i.typeId === t.id).length, aside = only ? 0 : state.instances.filter(i => i.typeId === t.id && !map[i.id]).length;
     if (!on && !aside) return null;
     const s = realSize(t), w = Math.max(...t.cells.map(c => c[0])) - Math.min(...t.cells.map(c => c[0])) + 1,
       d = Math.max(...t.cells.map(c => c[1])) - Math.min(...t.cells.map(c => c[1])) + 1;
@@ -9620,7 +9763,7 @@ function exportWarning(o) {
   const out = [], two = o.before && o.before !== o.main;
   const things = k => errorsOf(mapIssues(k)).length, many = n => `${n} thing${n > 1 ? 's' : ''} to fix`;
   const a = two ? things(o.before) : 0, b = things(o.main);
-  if (a) out.push(`The ‘Before’ has ${many(a)}.`);
+  if (a) out.push(`‘${shortSide(sheetSides(o.before, o.main)[0].short)}’ has ${many(a)}.`);
   if (b) out.push(`This layout has ${many(b)}.`);
   const stale = [o.main, ...(two ? [o.before] : [])].some(k => { const sn = state.snapshots.find(s => 'snap:' + s.id === k); return sn?.v8meta && !sn.kept && !sameModel(sn.v8meta); });
   if (a || b) out.push('The sheet will be marked as a rough draft' + (state.jobs.length ? ', without walking figures.' : '.'));
@@ -9724,7 +9867,8 @@ function wire() {
   $('#stats').addEventListener('click', e => { if (e.target.closest('[data-addjob]')) { closePopups(); openSide(4); $('#btnNewJob').click(); } });
   // export / print
   $('#btnExportImg').onclick = openExport;
-  ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exGuides', '#exPlan', '#exLegend', '#exClear', '#exSizes', '#exGaps', '#exNarrow', '#exChanges', '#exSheet', '#exRoutes', '#exPgDraw', '#exPgPlan', '#exPgCheck', '#exPgDriver', '#exInside', '#exWithin', '#exA3'].forEach(id => $(id).onchange = updateExportPreview);
+  ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exGuides', '#exPlan', '#exLegend', '#exClear', '#exSizes', '#exGaps', '#exNarrow', '#exChanges', '#exSheet', '#exRoutes', '#exPgDraw', '#exPgPlan', '#exPgCheck', '#exPgDriver', '#exInside', '#exWithin', '#exA3', '#exPart'].forEach(id => $(id).onchange = updateExportPreview);
+  $('#exSay').oninput = () => { sheetSay = { of: proj.id, text: $('#exSay').value }; updateExportPreview(); };
   $('#exTitle').oninput = updateExportPreview; $('#exTitle').onchange = keepSheetTitle;
   $('#exPng').onclick = downloadPNG;
   $('#exPrint').onclick = printExport;
@@ -10275,6 +10419,7 @@ function restoreFrom(json) {
 function redo() {
   if (!redoStack.length) return toast('Nothing to redo');
   const step = redoStack.pop();
+  if (storeyStepOf(step)) return swapStoreys(step, undoStack, 'Redone');
   if (!goToStep(step)) return updateUndoBtns();
   undoStack.push(reverseEntry(step));
   restoreFrom(step);
@@ -14622,6 +14767,7 @@ function renderPlaceBar() {
 }
 // the View switches for roofs and insides, once there is something on the site they would change
 function renderPlaceSwitches() {
+  renderStoreyDrop();
   renderBuildingButtons();
   $('#btnDrawBuilding').classList.toggle('hidden', !!site.at || ui.view !== 'traffic');
   const some = !site.at && fullTraffic(state.traffic).areas.some(b => b.kind === 'building' || placeOf(b.id));
@@ -14673,16 +14819,51 @@ function shareJoiners(at) {
   for (const f of place.storeys) if (f !== from) { passJoiners(from, f); forgetPictures(f); }
 }
 
+/* ---------- Undo ----------
+   Adding or removing a storey is one step. The step only has a number: which storeys there were, which was open and the bay gone into are
+   kept here, whole, so one that comes back has everything on it, and earlier steps made on it still find it */
+const storeySteps = new Map();
+let storeyStepNo = 0;
+const storeyStepOf = step => { const m = /^\{"storeys":(\d+)/.exec(step); return m ? +m[1] : 0; };
+function storeyEntry(area) {
+  storeySteps.set(++storeyStepNo, { area, storeys: placeOf(area).storeys.slice(), open: site.at && site.at.area === area ? site.at.storey : null, bay: ui.focus && { ...ui.focus } });
+  return JSON.stringify({ storeys: storeyStepNo });
+}
+function pruneStoreySteps(steps) { const used = new Set(steps.map(storeyStepOf)); for (const k of storeySteps.keys()) if (!used.has(k)) storeySteps.delete(k); }
+// goes back to the storeys a step names. `other` is the list the way back goes on: Redo's for Undo, and Undo's for Redo
+function swapStoreys(step, other, said) {
+  const want = storeySteps.get(storeyStepOf(step)), place = want && placeOf(want.area);
+  if (!place) { updateUndoBtns(); return toast('That change was in a place that is no longer here'); }
+  other.push(storeyEntry(want.area));
+  // one that is still here may have been made again since, for a new shape of its building
+  const now = place.storeys, list = want.storeys.map(f => now.find(q => q.id === f.id) || f), back = list.filter(f => !now.includes(f));
+  const open = list.find(f => f.id === want.open) || back[0] || list[0];
+  place.storeys = [...now, ...back];
+  goFloor({ area: want.area, storey: open.id });
+  place.storeys = list;
+  ui.focus = want.bay && bayBoxOf(want.bay) ? { ...want.bay } : null;
+  nudgeRun = null;
+  prunePictures();
+  renderPlaceBar();
+  fitZoom();
+  refreshAll();
+  toast(said);
+}
+
 const storeyName = n => (n ? 'Level ' + n : 'Ground');
+// the lowest one, once it is in use, is the building itself: it is not offered for removal
+const storeyStays = () => { const at = site.at, place = at && placeOf(at.area); return !place || place.storeys.length < 2 || (place.storeys[0].id === at.storey && floorUsed(state)); };
 function addStorey() {
   const place = site.at && placeOf(site.at.area), a = place && areaOnSite(place.area);
   if (!a || a.kind !== 'building' || place.storeys.length >= MAX_STOREYS) return false;
   let n = place.storeys.length;
   while (place.storeys.some(f => f.name === storeyName(n))) n++;
-  const f = makeStorey(a, storeyName(n));
+  const f = makeStorey(a, storeyName(n)), entry = storeyEntry(place.area);
   place.storeys.push(f);
   goStorey(f.id);
-  toast(state.types.some(isJoiner) ? `${f.name} added. The stairs, lifts and ramps come up with it` : `${f.name} added. Join it with stairs, a lift or a ramp from the object library`);
+  pushUndoEntry(entry);
+  toast(state.types.some(isJoiner) ? `${f.name} added. The stairs, lifts and ramps come up with it` : `${f.name} added. Join it with stairs, a lift or a ramp from the object library`,
+    { label: 'Undo', run: () => { if (undoStack[undoStack.length - 1] === entry) undo(); else toast('Something else has changed since. Use the Undo button at the top.'); } });
   return true;
 }
 const goStorey = id => !!site.at && site.at.storey !== id && fadeWhile(() => goFloor({ area: site.at.area, storey: id }));
@@ -14698,23 +14879,29 @@ async function renameStorey() {
   renderPlaceBar();
   autosave();
 }
+// the one that is open
 async function removeStorey() {
   const at = site.at, place = at && placeOf(at.area), f = storeyAt(at);
-  if (!f || place.storeys.length < 2) return;
+  if (!f || storeyStays()) return;
   const n = state.instances.filter(i => !isJoiner(typeOf(i))).length;
-  if (!await ask(`${n ? `${f.name} has ${n} object${n > 1 ? 's' : ''} on it. ` : ''}Undo can't bring a storey back.`, { title: `Remove ${f.name}?`, okText: 'Remove', danger: true }) || !sameSpot(at, site.at)) return;
-  const k = place.storeys.indexOf(f);
+  if (n && (!await ask(`${f.name} has ${n} object${n > 1 ? 's' : ''} on it. Undo brings it back.`, { title: `Remove ${f.name}?`, okText: 'Remove', danger: true }) || !sameSpot(at, site.at))) return;
+  const k = place.storeys.indexOf(f), entry = storeyEntry(at.area);
   if (!goFloor({ area: at.area, storey: place.storeys[k ? k - 1 : 1].id })) return;
   place.storeys.splice(k, 1);
+  pushUndoEntry(entry);
   renderPlaceBar();
   autosave();
+  toast(`${f.name} removed. Undo brings it back.`);
 }
 function renderStoreys(a) {
   const place = a && a.kind === 'building' && placeOf(a.id), all = place ? place.storeys : [];
   $('#storeyBits').classList.toggle('hidden', !place);
   $('#storeySeg').classList.toggle('hidden', all.length < 2);
   $('#storeyName').classList.toggle('hidden', all.length < 2);
-  $('#storeyDrop').classList.toggle('hidden', all.length < 2);
+  $('#placeBar').classList.toggle('floors', all.length > 1);   // a row of its own under the project's name, so that nothing is cut off
+  renderStoreyDrop();
+  const open = place && storeyAt(site.at);
+  if (open) $('#storeyName').title = `Rename ${open.name}`, $('#storeyName').setAttribute('aria-label', `Rename ${open.name}`);
   $('#storeyAdd').classList.toggle('hidden', all.length >= MAX_STOREYS);
   $('#storeySeg').replaceChildren(...all.map(f => {
     const b = document.createElement('button'), on = f.id === site.at.storey;
@@ -14722,6 +14909,12 @@ function renderStoreys(a) {
     b.onclick = () => { if (goStorey(f.id)) $('#storeySeg .on')?.focus(); };
     return b;
   }));
+}
+// it says which one goes: the one that is open
+function renderStoreyDrop() {
+  const f = storeyAt(site.at), b = $('#storeyDrop');
+  b.classList.toggle('hidden', !f || storeyStays());
+  b.lastChild.textContent = f ? 'Remove ' + f.name : '';
 }
 function wireStoreys() {
   $('#storeyAdd').onclick = addStorey;
@@ -17014,7 +17207,8 @@ function drawAreaPatch(G, x, y, w, h, kind, alpha = G.globalAlpha, path = null) 
 const PICTURED = ['driver', 'muster', 'turning', 'reversing', 'loading', 'dock', 'crane', 'lift'];
 const drawArea = (G, px, a) => withTurn(G, px, a, () => drawAreaPatch(G, a.x * px, a.y * px, a.w * px, a.h * px, a.kind, G.globalAlpha, a.cut && shapePath(px, a)));
 // drawn very small on screen, a name much wider than its area is left out: it would cover its neighbours
-function drawAreaName(G, px, a, small) {
+// On a sheet it is given the things there: the name goes where it covers none of them, if there is such a spot in the area
+function drawAreaName(G, px, a, small, items = []) {
   G.font = '700 11px Segoe UI, Arial, sans-serif';
   const w = G.measureText(planAreaName(a)).width + 8;
   if (small && w > a.w * px * 1.3) return;
@@ -17022,7 +17216,14 @@ function drawAreaName(G, px, a, small) {
   const s = PICTURED.includes(a.kind) ? Math.min(a.w * px - 8, a.h * px - 26, 40) / 2 : 0, low = s >= 7 ? s + 11 : 0;
   // in an L or a T it is on the biggest piece
   const [l, t, W, H] = a.cut ? partsOf(a).sort((p, q) => q[2] * q[3] - p[2] * p[3])[0] : [0, 0, a.w, a.h], [mx, my] = turnedWith(a, [a.x + l + W / 2, a.y + t + H / 2]);
-  textPlate(G, planAreaName(a), Math.max(w / 2 + 1, mx * px), a.turn ? my * px + low : (a.y + t) * px + 12, 11, AREA_LOOK[AREA_KINDS[a.kind].fill][1]);
+  let at = [Math.max(w / 2 + 1, mx * px), a.turn ? my * px + low : (a.y + t) * px + 12];
+  const over = items.map(i => bodyRound(i).map(v => v * px)), free = ([x, y]) => !over.some(b => x + w / 2 > b[0] && x - w / 2 < b[2] && y + 9 > b[1] && y - 9 < b[3]);
+  if (!free(at)) {
+    const r = areaRound(a), fits = ([x, y]) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].every(([i, j]) => inArea(a, (x + i * w / 2) / px + 1e-6, (y + j * 9) / px + 1e-6)), spots = [];
+    for (let y = r.y * px + 12; y <= (r.y + r.h) * px - 10; y += 6) for (let x = r.x * px + w / 2 + 3; x <= (r.x + r.w) * px - w / 2 - 3; x += 6) if (free([x, y]) && fits([x, y])) spots.push([x, y]);
+    if (spots.length) at = spots.reduce((p, q) => (Math.hypot(q[0] - at[0], (q[1] - at[1]) * 2) < Math.hypot(p[0] - at[0], (p[1] - at[1]) * 2) ? q : p));
+  }
+  textPlate(G, planAreaName(a), ...at, 11, AREA_LOOK[AREA_KINDS[a.kind].fill][1]);
 }
 function drawRouteName(G, px, r) {
   const s = segsOf(r.pts).sort((p, q) => Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) - Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]))[0];
@@ -17161,7 +17362,7 @@ function drawTraffic(G, px, o = {}) {
   if (signs) t.barriers.forEach(b => drawBarrier(G, px, b));
   if (routes && !o.faint) t.routes.forEach(r => drawRouteName(G, px, r));
   if (signs && o.faint) { G.globalAlpha = 1; t.areas.filter(a => a.kind === 'building').forEach(a => drawAreaName(G, px, a, o.small)); G.globalAlpha = 0.45; }
-  if (signs && !o.faint) t.areas.forEach(a => drawAreaName(G, px, a, o.small));
+  if (signs && !o.faint) t.areas.forEach(a => drawAreaName(G, px, a, o.small, o.items));
   const size = o.faint ? signSize(px) * 0.8 : signSize(px) * (o.small ? 0.75 : 1), spots = signSpots(t.signs, px, size);
   // words that would lie on an earlier sign's go above their sign instead
   const words = [];
@@ -21315,7 +21516,6 @@ function startNewScreen() {
   $$('#trafficTools button').forEach(b => b.addEventListener('click', () => { setHand(false); trafficPanelFor(b.dataset.tool); }));
   // the Menu, the bar and the panels
   $$('header [data-side]').forEach(b => b.addEventListener('click', () => openSide(b.dataset.side)));
-  $('#storeyAdd').title = 'Add a storey';   // its words do not fit here
   $('#menuHelp').addEventListener('click', () => openModal('#helpModal'));
   $('#menuFigures').addEventListener('click', e => { e.stopPropagation(); $('#scorePop').classList.remove('hidden'); });
   $('#sideClose').onclick = closeSide;
@@ -23461,10 +23661,24 @@ function carryBuilding(e) { const p = cellAtF(e); buildingTo(p.x - mv.w / 2, p.y
 /* ---------- the two windows ---------- */
 let sharing = null;   // { fav } from the list, or as packed() takes it
 const whatBay = id => { const its = [...bayThings(id), ...bayThings(id, true)]; return favOf(zoneOf(id).name, its, [id]); };
-// something on the floor, ready to send: { area } a building, { bay } with what is in it, or { ids } of things
+// an area drawn on the traffic plan that is used as a bay. It arrives as a bay, with its name and what is in it
+function whatAreaBay(id) {
+  const a = trafficNow().areas.find(q => q.id === id), cs = state.grid.cellSize, r = areaRound(a), m = v => Math.round(v * 1e5) / 1e5, b = partHere({ kind: 'area', id });
+  const its = state.instances.filter(i => i.placed && typeOf(i).placement !== 'wall' && b.has(middleOf(i).map(v => v / cs)));
+  const f = its.length ? favOf(placeName(a), its, []) : { id: newId(), name: placeName(a), cs, from: [0, 0], types: [], things: [] };
+  const all = its.map(roundOfItem).concat([[r.x, r.y, r.x + r.w, r.y + r.h]]), mid = [0, 1].map(k => m((Math.min(...all.map(q => q[k])) + Math.max(...all.map(q => q[k + 2]))) / 2 * cs));
+  f.things.forEach(q => { q.m = q.m.map((v, k) => m(v + f.from[k] - mid[k])); });
+  f.from = mid;
+  const x0 = Math.floor(r.x), y0 = Math.floor(r.y);
+  f.bays = [{ name: placeName(a).slice(0, 40), color: ZONE_COLOURS[0], ...(a.cut ? { at: [m(x0 * cs - mid[0]), m(y0 * cs - mid[1])], squares: areaSquares(a).map(([x, y]) => [x - x0, y - y0]) }
+    : { box: { x: m(a.x * cs - mid[0]), y: m(a.y * cs - mid[1]), w: m(a.w * cs), h: m(a.h * cs), turn: a.turn || 0 } }) }];
+  return f;
+}
+// something on the floor, ready to send: { area } a building, { bay } or { spot } (an area used as one) with what is in it, or { ids } of things
 function packed(w) {
   if (w.area) return { name: placeName(areaOnSite(w.area)), building: buildingProject(w.area) };
   if (w.bay) return whatBay(w.bay);
+  if (w.spot) return whatAreaBay(w.spot);
   const its = w.ids.map(instById).filter(Boolean);
   return favOf(its.length > 1 ? `Set of ${its.length}` : nameOf(its[0]), its, []);
 }
@@ -23476,10 +23690,13 @@ const savedSays = `Downloaded. Send them the file. They ${HOW_IN} and choose it.
 let sendList = [];
 function sendChoices() {
   const its = ui.preview ? [] : selectedItems().filter(i => i.placed), here = !ui.preview, bays = here ? state.zones.filter(z => bayBoxOf({ kind: 'zone', id: z.id })) : [];
+  // areas of the traffic plan are bays too, once something stands in one or it is open
+  const open = here ? ui.focus : null, spots = here ? baysHere().filter(({ ref }) => ref.kind === 'area' && (ref.id === open?.id || (b => state.instances.some(i => i.placed && typeOf(i).placement !== 'wall' && b.has(middleOf(i).map(v => v / state.grid.cellSize))))(partHere(ref)))) : [];
+  const called = (id, name) => `${open?.id === id ? 'This bay' : 'Bay'}: ${name}, with what is in it`;
   const buildings = !here ? [] : site.at ? [areaOnSite(site.at.area)].filter(a => a?.kind === 'building') : trafficNow().areas.filter(a => a.kind === 'building');
   sendList = [...(its.length ? [{ words: its.length > 1 ? `What you chose: ${its.length} things` : `What you chose: ${nameOf(its[0])}`, ids: its.map(i => i.id) }] : []),
-    ...bays.map(z => ({ words: `Bay: ${z.name}, with what is in it`, bay: z.id })), ...buildings.map(a => ({ words: `Building: ${placeName(a)}, with everything inside`, area: a.id })), { words: 'The whole plan', all: true }];
-  const looked = its.length ? 0 : sendList.findIndex(w => (w.area && w.area === ui.building) || (w.bay && w.bay === ui.focus?.id));
+    ...bays.map(z => ({ words: called(z.id, z.name), bay: z.id })), ...spots.map(({ ref, box }) => ({ words: called(ref.id, box.name), spot: ref.id })), ...buildings.map(a => ({ words: `Building: ${placeName(a)}, with everything inside`, area: a.id })), { words: 'The whole plan', all: true }];
+  const looked = its.length ? 0 : sendList.findIndex(w => (w.area && w.area === ui.building) || ((w.bay || w.spot) && (w.bay || w.spot) === ui.focus?.id));
   $('#sendWhat').replaceChildren(...sendList.map((w, k) => new Option(w.words, k)));
   $('#sendWhat').value = looked >= 0 ? looked : sendList.length - 1;
   sendPicked();

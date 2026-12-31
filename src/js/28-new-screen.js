@@ -230,7 +230,6 @@ function startNewScreen() {
   $$('#trafficTools button').forEach(b => b.addEventListener('click', () => { setHand(false); trafficPanelFor(b.dataset.tool); }));
   // the Menu, the bar and the panels
   $$('header [data-side]').forEach(b => b.addEventListener('click', () => openSide(b.dataset.side)));
-  $('#storeyAdd').title = 'Add a storey';   // its words do not fit here
   $('#menuHelp').addEventListener('click', () => openModal('#helpModal'));
   $('#menuFigures').addEventListener('click', e => { e.stopPropagation(); $('#scorePop').classList.remove('hidden'); });
   $('#sideClose').onclick = closeSide;

@@ -124,7 +124,7 @@ def saved_before_stays_as_it_was(t):
         t.same(p.evaluate("document.querySelector('#exBefore').selectedOptions[0].textContent"), "Saved: Current state (before)", "the Before is offered")
         words = p.evaluate(WORDS, {})
         for w in ("WHAT CHANGED (Before → After)", "The jobs differ, so the walking totals aren’t like for like."):
-            t.ok(w in words, f"the sheet says {w!r}")
+            t.ok(any(w in s for s in words), f"the sheet says {w!r}")
         t.ok(any(w.startswith("• Added: Baler") for w in words) and not any(re.match(r"Walking [▼▲]", w) for w in words), "lists the baler and gives no percentage")
         t.ok(any(w.startswith("SIZES AND NUMBERS (Before:") for w in words), "sizes for both sides")
         p.uncheck("#exChanges")

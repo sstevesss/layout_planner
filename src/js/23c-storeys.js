@@ -41,16 +41,51 @@ function shareJoiners(at) {
   for (const f of place.storeys) if (f !== from) { passJoiners(from, f); forgetPictures(f); }
 }
 
+/* ---------- Undo ----------
+   Adding or removing a storey is one step. The step only has a number: which storeys there were, which was open and the bay gone into are
+   kept here, whole, so one that comes back has everything on it, and earlier steps made on it still find it */
+const storeySteps = new Map();
+let storeyStepNo = 0;
+const storeyStepOf = step => { const m = /^\{"storeys":(\d+)/.exec(step); return m ? +m[1] : 0; };
+function storeyEntry(area) {
+  storeySteps.set(++storeyStepNo, { area, storeys: placeOf(area).storeys.slice(), open: site.at && site.at.area === area ? site.at.storey : null, bay: ui.focus && { ...ui.focus } });
+  return JSON.stringify({ storeys: storeyStepNo });
+}
+function pruneStoreySteps(steps) { const used = new Set(steps.map(storeyStepOf)); for (const k of storeySteps.keys()) if (!used.has(k)) storeySteps.delete(k); }
+// goes back to the storeys a step names. `other` is the list the way back goes on: Redo's for Undo, and Undo's for Redo
+function swapStoreys(step, other, said) {
+  const want = storeySteps.get(storeyStepOf(step)), place = want && placeOf(want.area);
+  if (!place) { updateUndoBtns(); return toast('That change was in a place that is no longer here'); }
+  other.push(storeyEntry(want.area));
+  // one that is still here may have been made again since, for a new shape of its building
+  const now = place.storeys, list = want.storeys.map(f => now.find(q => q.id === f.id) || f), back = list.filter(f => !now.includes(f));
+  const open = list.find(f => f.id === want.open) || back[0] || list[0];
+  place.storeys = [...now, ...back];
+  goFloor({ area: want.area, storey: open.id });
+  place.storeys = list;
+  ui.focus = want.bay && bayBoxOf(want.bay) ? { ...want.bay } : null;
+  nudgeRun = null;
+  prunePictures();
+  renderPlaceBar();
+  fitZoom();
+  refreshAll();
+  toast(said);
+}
+
 const storeyName = n => (n ? 'Level ' + n : 'Ground');
+// the lowest one, once it is in use, is the building itself: it is not offered for removal
+const storeyStays = () => { const at = site.at, place = at && placeOf(at.area); return !place || place.storeys.length < 2 || (place.storeys[0].id === at.storey && floorUsed(state)); };
 function addStorey() {
   const place = site.at && placeOf(site.at.area), a = place && areaOnSite(place.area);
   if (!a || a.kind !== 'building' || place.storeys.length >= MAX_STOREYS) return false;
   let n = place.storeys.length;
   while (place.storeys.some(f => f.name === storeyName(n))) n++;
-  const f = makeStorey(a, storeyName(n));
+  const f = makeStorey(a, storeyName(n)), entry = storeyEntry(place.area);
   place.storeys.push(f);
   goStorey(f.id);
-  toast(state.types.some(isJoiner) ? `${f.name} added. The stairs, lifts and ramps come up with it` : `${f.name} added. Join it with stairs, a lift or a ramp from the object library`);
+  pushUndoEntry(entry);
+  toast(state.types.some(isJoiner) ? `${f.name} added. The stairs, lifts and ramps come up with it` : `${f.name} added. Join it with stairs, a lift or a ramp from the object library`,
+    { label: 'Undo', run: () => { if (undoStack[undoStack.length - 1] === entry) undo(); else toast('Something else has changed since. Use the Undo button at the top.'); } });
   return true;
 }
 const goStorey = id => !!site.at && site.at.storey !== id && fadeWhile(() => goFloor({ area: site.at.area, storey: id }));
@@ -66,23 +101,29 @@ async function renameStorey() {
   renderPlaceBar();
   autosave();
 }
+// the one that is open
 async function removeStorey() {
   const at = site.at, place = at && placeOf(at.area), f = storeyAt(at);
-  if (!f || place.storeys.length < 2) return;
+  if (!f || storeyStays()) return;
   const n = state.instances.filter(i => !isJoiner(typeOf(i))).length;
-  if (!await ask(`${n ? `${f.name} has ${n} object${n > 1 ? 's' : ''} on it. ` : ''}Undo can't bring a storey back.`, { title: `Remove ${f.name}?`, okText: 'Remove', danger: true }) || !sameSpot(at, site.at)) return;
-  const k = place.storeys.indexOf(f);
+  if (n && (!await ask(`${f.name} has ${n} object${n > 1 ? 's' : ''} on it. Undo brings it back.`, { title: `Remove ${f.name}?`, okText: 'Remove', danger: true }) || !sameSpot(at, site.at))) return;
+  const k = place.storeys.indexOf(f), entry = storeyEntry(at.area);
   if (!goFloor({ area: at.area, storey: place.storeys[k ? k - 1 : 1].id })) return;
   place.storeys.splice(k, 1);
+  pushUndoEntry(entry);
   renderPlaceBar();
   autosave();
+  toast(`${f.name} removed. Undo brings it back.`);
 }
 function renderStoreys(a) {
   const place = a && a.kind === 'building' && placeOf(a.id), all = place ? place.storeys : [];
   $('#storeyBits').classList.toggle('hidden', !place);
   $('#storeySeg').classList.toggle('hidden', all.length < 2);
   $('#storeyName').classList.toggle('hidden', all.length < 2);
-  $('#storeyDrop').classList.toggle('hidden', all.length < 2);
+  $('#placeBar').classList.toggle('floors', all.length > 1);   // a row of its own under the project's name, so that nothing is cut off
+  renderStoreyDrop();
+  const open = place && storeyAt(site.at);
+  if (open) $('#storeyName').title = `Rename ${open.name}`, $('#storeyName').setAttribute('aria-label', `Rename ${open.name}`);
   $('#storeyAdd').classList.toggle('hidden', all.length >= MAX_STOREYS);
   $('#storeySeg').replaceChildren(...all.map(f => {
     const b = document.createElement('button'), on = f.id === site.at.storey;
@@ -90,6 +131,12 @@ function renderStoreys(a) {
     b.onclick = () => { if (goStorey(f.id)) $('#storeySeg .on')?.focus(); };
     return b;
   }));
+}
+// it says which one goes: the one that is open
+function renderStoreyDrop() {
+  const f = storeyAt(site.at), b = $('#storeyDrop');
+  b.classList.toggle('hidden', !f || storeyStays());
+  b.lastChild.textContent = f ? 'Remove ' + f.name : '';
 }
 function wireStoreys() {
   $('#storeyAdd').onclick = addStorey;

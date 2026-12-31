@@ -48,7 +48,7 @@
 <header>
   <div class="brand">
     <div class="who"><input id="projName" type="text" value="Untitled work area" aria-label="Project name" title="Click to rename. Also used for the file name"><span id="stSave" role="status"></span></div></div>
-  <div id="placeBar" class="hidden"><nav id="trail" aria-label="Where you are"><button class="btn" id="placeBack" type="button" title="Up to the site (Esc, a click of the mouse wheel, or a double-click outside)"><svg class="ic"><use href="#i-up"/></svg>Site</button><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg><b id="placeWhere" aria-current="true"></b><select id="placeGo" aria-label="Go to another building or place" title="Go to another building or place"></select><span id="bayStep"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg><select id="bayGo" aria-label="Look closer at a bay or area" title="Look closer at a bay or area. The rest of the floor stays, faded"></select></span></nav><span id="bayNote" role="status"></span><div id="storeyBits"><div class="seg" id="storeySeg" role="group" aria-label="Storeys, lowest first" title="Page Up and Page Down go up and down"></div><button class="btn icon" id="storeyName" type="button" title="Rename this storey" aria-label="Rename this storey"><svg class="ic"><use href="#i-edit"/></svg></button><button class="btn icon" id="storeyDrop" type="button" title="Remove this storey" aria-label="Remove this storey"><svg class="ic"><use href="#i-trash"/></svg></button><button class="btn" id="storeyAdd" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add a storey</button></div></div>
+  <div id="placeBar" class="hidden"><nav id="trail" aria-label="Where you are"><button class="btn" id="placeBack" type="button" title="Up to the site (Esc, a click of the mouse wheel, or a double-click outside)"><svg class="ic"><use href="#i-up"/></svg>Site</button><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg><b id="placeWhere" aria-current="true"></b><select id="placeGo" aria-label="Go to another building or place" title="Go to another building or place"></select><span id="bayStep"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg><select id="bayGo" aria-label="Look closer at a bay or area" title="Look closer at a bay or area. The rest of the floor stays, faded"></select></span></nav><span id="bayNote" role="status"></span><div id="storeyBits"><div class="seg" id="storeySeg" role="group" aria-label="Storeys, lowest first" title="Page Up and Page Down go up and down"></div><button class="btn icon" id="storeyName" type="button" title="Rename this storey" aria-label="Rename this storey"><svg class="ic"><use href="#i-edit"/></svg></button><button class="btn" id="storeyDrop" type="button" title="Takes away the storey that is open, with what is on it. Undo brings it back"><svg class="ic"><use href="#i-trash"/></svg>Remove</button><button class="btn" id="storeyAdd" type="button" title="Another floor above this one, such as an upstairs. Undo takes it away again"><svg class="ic"><use href="#i-plus"/></svg>Add a storey</button></div></div>
   <div class="seg" id="viewSeg" role="group" aria-label="What to work on"><button id="btnLayout" type="button" title="Arrange objects, jobs and better layouts">Layout</button><button id="btnTraffic" type="button" title="Plan how vehicles and people move, and print a traffic management plan">Traffic</button></div>
   <div class="tools">
     <button class="b" id="btnUndo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="ic"><use href="#i-undo"/></svg></button>
@@ -236,7 +236,7 @@
     <section data-steps="6">
       <h2>Share and save</h2>
       <button class="btn primary big" id="btnExportImg2"><svg class="ic"><use href="#i-export"/></svg>Picture or print…</button>
-      <div class="sub" style="margin-bottom:10px">Pick a saved layout under “Compare with” for a before-and-after with the % change. Good for team talks and noticeboards.</div>
+      <div class="sub" style="margin-bottom:10px">Pick a saved layout under “Compare with” for a before-and-after, or to set two ideas side by side. Good for team talks and noticeboards.</div>
       <button class="btn big" id="btnExport2"><svg class="ic"><use href="#i-save"/></svg>Save a project file</button>
       <div class="sub">The browser autosaves on this computer, but the project file is your real backup and how you share the layout.</div>
     </section>
@@ -766,10 +766,12 @@
         <label class="row" style="cursor:pointer"><input type="checkbox" id="exPgDriver" checked> Driver’s sheet</label>
         <label class="row hidden" id="exInsideRow" style="cursor:pointer"><input type="checkbox" id="exInside" checked> Inside the buildings</label>
         <label class="row" style="cursor:pointer"><input type="checkbox" id="exA3"> Drawing on A3 paper</label></div>
+      <div data-sheet="layout"><label class="label" for="exSay">What is this sheet saying?</label><textarea id="exSay" rows="2" maxlength="200" placeholder="In your own words, if you like. It goes at the top"></textarea>
+      <div id="exPartRow"><label class="label" for="exPart">Show</label><select id="exPart" style="width:100%"></select></div></div>
       <div data-sheet="layout"><div class="label">Layout</div><select id="exMain" aria-label="Layout" style="width:100%"></select>
-      <div class="label">Compare with (shown as “Before”)</div><select id="exBefore" aria-label="Compare with" style="width:100%"></select></div>
+      <div class="label">Compare with</div><select id="exBefore" aria-label="Compare with" style="width:100%"></select></div>
       <div class="small amber" id="exWarn" role="status"></div>
-      <div class="label">Show</div>
+      <div class="label">On the sheet</div>
       <label class="row hidden" id="exRoutesRow" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exRoutes"> Traffic routes and signs</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exPaths" checked> Walking paths</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exZones" checked> Named areas</label>
@@ -777,13 +779,13 @@
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exGrid" checked> Grid</label>
       <label class="row hidden" id="exGuidesRow" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exGuides"> Guide lines</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exPlan"> Site plan</label>
-      <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exChanges" checked> What changed</label>
+      <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exChanges" checked> What changed, and the figures</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exLegend" checked> Legend</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exClear"> Largest clear area</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exSizes" checked> Sizes of objects and room</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exGaps"> Distances between things</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exNarrow" checked> Gaps too narrow to walk</label>
-      <p class="small muted" data-sheet="layout">Tip: for a before-and-after, use Save as ‘Before’ first, then change the layout.</p>
+      <p class="small muted" data-sheet="layout">Tip: for a before-and-after, use Save as ‘Before’ first, then change the layout. To compare two ideas, save each under its own name.</p>
     </div>
     <div><div id="exPrevWrap"><canvas id="exPrev"></canvas></div><div class="small muted" id="exInfo" style="margin-top:6px"></div></div>
   </div>

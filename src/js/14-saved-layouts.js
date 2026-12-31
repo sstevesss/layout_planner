@@ -157,6 +157,39 @@ const jobsKey = () => JSON.stringify(usableJobs().map(j => JSON.stringify([j.ste
 const JOBS_DIFFER = 'The jobs differ, so the walking totals aren’t like for like.';
 
 /* ---------- what changed ---------- */
+const polySize = P => Math.abs(P.reduce((s, [x, y], i) => { const [a, b] = P[(i + 1) % P.length]; return s + x * b - a * y; }, 0)) / 2;
+// the part of P that lies in Q. Neither bends inwards
+function polyShared(P, Q) {
+  const way = Math.sign(Q.reduce((s, [x, y], i) => { const [a, b] = Q[(i + 1) % Q.length]; return s + x * b - a * y; }, 0));
+  let out = P;
+  for (let i = 0; i < Q.length && out.length; i++) {
+    const [ax, ay] = Q[i], [bx, by] = Q[(i + 1) % Q.length], side = ([x, y]) => ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) * way, from = out;
+    out = [];
+    from.forEach((p, k) => {
+      const q = from[(k + 1) % from.length], d = side(p), e = side(q);
+      if (d >= 0) out.push(p);
+      if (d > 0 && e < 0 || d < 0 && e > 0) { const t = d / (d - e); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); }
+    });
+  }
+  return out.length > 2 ? out : [];
+}
+// what several take up together, counting where they lie over each other once
+const polysCover = ([P, ...rest]) => (!P ? 0 : polySize(P) + polysCover(rest) - polysCover(rest.map(q => polyShared(q, P)).filter(q => q.length)));
+// Square metres of each kind of floor. A wall or fence line counts for its own outline, not for every square it touches
+function floorKinds() {
+  const g = state.grid, sq = g.cellSize * g.cellSize, sum = {}, add = (v, n) => { sum[v] = (sum[v] || 0) + n * sq; }, on = new Map();
+  g.cells.forEach((v, k) => add(floorUnder(k), 1));
+  for (const l of wallLines()) {
+    const P = lineOutline(l);
+    for (const k of outlineSquares(P, g)) {
+      if (floorUnder(k) === 2) continue;   // painted wall already
+      const x = k % g.cols, y = (k - x) / g.cols, part = polyInBox(P, x, y, x + 1, y + 1);
+      if (part.length) { if (!on.has(k)) on.set(k, []); on.get(k).push(part); }
+    }
+  }
+  for (const [k, parts] of on) { const n = polysCover(parts); add(floorUnder(k), -n); add(2, n); }
+  return sum;
+}
 // a plain description of the project in place, for the positions given
 function describe(map) {
   const g = state.grid, cs = g.cellSize, box = roomBox() || { x0: 0, y0: 0, x1: g.cols - 1, y1: g.rows - 1 };
@@ -170,7 +203,7 @@ function describe(map) {
     }];
   }));
   return {
-    cs, cols: g.cols, rows: g.rows, cells: g.cells, zoneCells: g.zones, box, zones: state.zones, objs,
+    cs, cols: g.cols, rows: g.rows, cells: g.cells, kinds: floorKinds(), zoneCells: g.zones, box, zones: state.zones, objs,
     jobs: new Map(state.jobs.map(j => [j.id, { name: j.name, steps: JSON.stringify([j.steps, !!j.loop]), freq: +j.freq || 0 }])),
     rules: JSON.stringify(state.rules.map(r => [r.a, r.b, r.kind, r.dist])),
     walk: JSON.stringify([+state.settings.aisle || 0, !!state.settings.diagonal, state.settings.walkwayLevel | 0]),
@@ -198,7 +231,8 @@ function differences(A, B) {
   let floor = false;
   for (const [name, is] of [['Green walkway', v => v === 4], ['Keep clear', v => v === 3], ['Walls and blocked', v => v === 2], ['Floor inside the room', v => FLOORISH(v)]]) {
     const a = areas(A, oa, (i, d) => is(d.cells[i])), b = areas(B, ob, (i, d) => is(d.cells[i]));
-    if (differs(a.area, b.area)) lines.push(`${name}: ${m(a.area)} → ${m(b.area)} m²`);
+    for (const [d, r] of [[A, a], [B, b]]) r.area = Object.entries(d.kinds).reduce((s, [v, n]) => s + (is(+v) ? n : 0), 0);
+    if (m(a.area) !== m(b.area)) lines.push(`${name}: ${m(a.area)} → ${m(b.area)} m²`);
     else if (moved(a, b) && (name !== 'Floor inside the room' || !floor)) lines.push(`${name}: moved, still ${m(a.area)} m²`);
     else continue;
     floor = true;
@@ -278,9 +312,18 @@ function differences(A, B) {
   if (A.walk !== B.walk) lines.push('Walking settings changed (walkway width, walkway rule or diagonal walking)');
   return lines.length ? lines : ['Nothing has changed.'];
 }
-// What is different in `to` compared with `from` (sheet keys)
-function changeLines(from, to) {
+// Only what is different in one bay, for a sheet of that bay. ids: the things in it, on either side
+function bayDifferences(A, B, { ref, ids }) {
+  const only = d => ({ ...d, objs: new Map([...d.objs].filter(([id]) => ids.has(id))), cells: [], kinds: {}, jobs: new Map(), rules: '', walk: '', traffic: {} }), name = bayBoxOf(ref)?.name || '';
+  const nothing = 'Nothing has changed.', all = differences(A, B).filter(l => l !== nothing);
+  const mine = differences(only(A), only(B)).filter(l => l !== nothing && !/^(Room|Grid squares): /.test(l) && (!/^Named area /.test(l) || ref.kind === 'zone' && l.includes(name)));
+  const more = all.some(l => !mine.includes(l));
+  return [...(mine.length ? mine : ['Nothing in this bay has changed.']), ...(more ? ['There are other changes on the plan that are not listed here.'] : [])];
+}
+// What is different in `to` compared with `from` (sheet keys). `part`: in one bay
+function changeLines(from, to, part = null) {
   const full = k => !k.startsWith('snap:') || !!snapFor(k)?.kept;
+  if (part && full(from) && full(to)) return bayDifferences(atKey(from, describe), atKey(to, describe), part);
   if (full(from) && full(to)) return differences(atKey(from, describe), atKey(to, describe));
   // positions only: compare where things stood, on the floor and objects of the other side
   const [old, other] = full(from) ? [to, from] : [from, to], sn = snapFor(old);
@@ -412,17 +455,18 @@ function previewSnapshot(id) {
 }
 function previewWords(sn) {
   const st = ui.snapStats[sn.id] || (sn.kept ? figuresFor(sn) : {});
-  return `Viewing saved layout <b>${esc(sn.name)}</b>` + (st.total != null ? ` · ${fmtM(st.total * (st.cs || state.grid.cellSize))} m walking per shift` : '') + (sn.kept ? '' : ' · positions only');
+  // the bar may have room for the first few words only, and a name such as “Current state” must not be taken for the plan as it is now
+  return `Saved copy, not your plan now: <b>${esc(sn.name)}</b>` + (st.total != null ? ` · ${fmtM(st.total * (st.cs || state.grid.cellSize))} m walking per shift` : '') + (sn.kept ? '' : ' · positions only');
 }
 // under the banner: what has changed between the saved layout and now
 function renderBanner() {
   const sn = ui.preview && ui.preview.kind === 'snap' && state.snapshots.find(x => x.id === ui.preview.id);
   $('#previewBanner').classList.toggle('saved', !!sn);
   if (!sn) return;
-  $('#previewText').innerHTML = previewWords(sn);
+  $('#previewText').innerHTML = previewWords(sn); $('#previewText').title = $('#previewText').textContent;
   const st = ui.snapStats[sn.id] || {}, key = 'snap:' + sn.id;
   const notes = [sn.kept && st.jobs !== jobsKey() && (st.jobCount || usableJobs().length) && JOBS_DIFFER, state.bg && sn.kept && 'The site plan picture is not kept with a saved layout.'].filter(Boolean);
-  $('#pvChanges').innerHTML = `<b>Changed since then</b><ul>${changeLines(key, 'current').map(l => `<li>${esc(l)}</li>`).join('')}</ul>` + notes.map(n => `<div class="amber">${n}</div>`).join('');
+  $('#pvChanges').innerHTML = `<b>“${esc(sn.name)}”, saved ${whenText(sn.created)}. Changed since then:</b><ul>${changeLines(key, 'current').map(l => `<li>${esc(l)}</li>`).join('')}</ul>` + notes.map(n => `<div class="amber">${n}</div>`).join('');
 }
 async function restoreSnapshot(id) {
   const sn = state.snapshots.find(x => x.id === id); if (!sn) return;
