@@ -167,9 +167,9 @@ def tryout_bays_by_hand(t):
     names = "()=>state.zones.map(z=>z.name)"
     size = "()=>state.zones.map(z=>{const b=bayBoxOf({kind:'zone',id:z.id});return [b.x,b.y,b.w,b.h]})"
     p.click("#strip [data-tool3=room]"); p.click("#roomBay")
-    drag(p, (4.5, 4.5), (9.5, 9.5))
+    drag(p, (4.2, 3.8), (9.8, 10.2))
     t.same([p.evaluate(names), p.evaluate(size)], [["Bay 1"], [[4, 4, 6, 6]]], "the box is the bay")
-    t.ok("6" in p.inner_text("#bayCard .muted") and p.evaluate("document.activeElement===$('#bayCard input')"), "its size, and its name ready to type over")
+    t.ok([p.input_value("#bayCard [data-n=w]"), p.input_value("#bayCard [data-n=h]")] == ["6", "6"] and p.evaluate("document.activeElement===$('#bayCard input')"), "its size, and its name ready to type over")
     p.keyboard.type("Truck bay 1")
     for _ in range(3):
         p.click("#bayCard [data-b=more]"); settle(p, 60)
@@ -229,7 +229,7 @@ def tryout_bays_moved_and_stretched(t):
     p.evaluate("()=>{goLayout();ns.list=false;drawFrame();fitZoom();}"); settle(p)
     size = "()=>state.zones.map(z=>{const b=bayBoxOf({kind:'zone',id:z.id});return [b.x,b.y,b.w,b.h]})"
     p.click("#strip [data-tool3=room]"); p.click("#roomBay")
-    drag(p, (4.5, 4.5), (9.5, 9.5))
+    drag(p, (4.2, 3.8), (9.8, 10.2))
     drag(p, (7.5, 7.5), (13.5, 9.5))
     t.same(p.evaluate(size), [[10, 6, 6, 6]], "dragged by its middle")
     drag(p, (16, 12), (20, 14))

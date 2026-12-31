@@ -183,6 +183,8 @@ function renderStatsBase() {
   if (ev.narrow && ev.narrow.length && walkK() > 1) w.push(`Red hatching marks gaps narrower than the ${fmtM(walkK() * state.grid.cellSize)} m minimum walkway.`);
   const tall = (ev.issues || []).filter(onlyNote);
   if (tall.length) { w.push(tall.length > 1 ? `${tall.length} racks stand away from any wall. If they are tall, see that they are fixed to the floor.` : tall[0].text); wIds[w.length - 1] = tall.flatMap(i => i.ids); }
+  const over = overBayLine(ui.preview?.map || null);
+  if (over.length) { w.push(overLineWords(over)); wIds[w.length - 1] = over.map(o => o.it.id); }
   $('#warns').innerHTML = w.map((x, i) => wIds[i] ? `<button type="button" class="click" data-w="${i}" title="Select it on the layout">${esc(x)}<u>Show</u></button>` : `<div>${esc(x)}</div>`).join('');
   $$('#warns [data-w]').forEach(d => d.onclick = () => focusObjects(wIds[+d.dataset.w]));
   updateStrip(ev, measurable, placed, total, w.length);

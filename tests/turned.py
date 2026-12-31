@@ -183,7 +183,7 @@ def turned_bay_with_what_is_in_it(t):
     t.ok(all(abs(a - b) < 0.02 for g, w in zip(got, want) for a, b in zip(g, w)), f"what stands in it turned about the middle of the bay: {got} {want}")
     t.same(p.evaluate(BOX), [{"x": 10, "y": 8, "w": 12, "h": 12, "turn": 30}], "its box is the same size, turned")
     t.ok(abs(p.evaluate(COUNT) - 144) <= 4, f"it is as many squares as it was, near enough: {p.evaluate(COUNT)}")
-    t.ok("6 × 6 m" in p.inner_text("#bayCard") and "30°" in p.inner_text("#bayCard"), "the card says so: " + p.inner_text("#bayCard"))
+    t.ok([p.input_value('#bayCard [data-n=w]'), p.input_value('#bayCard [data-n=h]')] == ['6', '6'] and "30°" in p.inner_text("#bayCard"), "the card says so: " + p.inner_text("#bayCard"))
     q = p.evaluate("()=>{const o=JSON.parse(JSON.stringify(serializeProject()));const s=deserialize(o);return [o.needs,s.zones[0].box.turn,s.grid.zones.filter(Boolean).length===state.grid.zones.filter(Boolean).length]}")
     t.same(q, [3, 30, True], "saved and read back")
     p.click('#bayCard [data-b="more"]')

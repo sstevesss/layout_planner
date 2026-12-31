@@ -420,6 +420,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 .cmphead,.cmpline{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}.cmphead{margin-top:14px;padding:0 8px 6px;font-weight:700;overflow-wrap:anywhere}.cmphead i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .cmpline{width:100%;text-align:left;padding:8px;border:1px solid transparent;border-top-color:var(--line);background:none;color:inherit;font:inherit;border-radius:0;cursor:pointer;overflow-wrap:anywhere}.cmpline b,.cmpline em{grid-column:1/-1}.cmpline b{font-weight:600;font-size:12.5px}.cmpline em{font-style:normal;opacity:.8}.cmpline:hover{background:var(--chip)}.cmpline[aria-pressed=true]{border-color:var(--on);border-radius:8px}
 #cmpWhy{width:100%;margin:6px 0 12px;resize:vertical;font:inherit}#cmpPrev{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px}#cmpSheet{margin-top:10px}
+#bayCard.faded{opacity:0;pointer-events:none}#bayCard .baysize,#bayCard .baygap{display:inline-flex;align-items:center;gap:6px;font-size:12.5px}#bayCard .baysize.hidden,#bayCard .baygap.hidden,#bayCard .muted:empty{display:none}#bayCard .baysize input,#bayCard .baygap input{width:50px;padding-left:4px;padding-right:4px;text-align:center}#bayCard .baygap b{max-width:120px;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 </style>
 </head>
 <body class="new-screen simple">
@@ -5771,8 +5772,11 @@ function coveredWords(was) {
   const over = [...(walk ? [`${size(walk)} of green walkway`] : []), ...[...areas].filter(([z]) => state.zones[z - 1]).map(([z, n]) => `${size(n)} of the area ‘${state.zones[z - 1].name}’`)];
   return over.length ? `This covered ${andList(over)}. Undo brings it back.` : '';
 }
-function ghostFor(id, c, r) {
-  const ro = getRots(typeById(instById(id).typeId))[r];
+// Where it would stand with the pointer in square c. `f` is exactly where the pointer is: then its middle is as near that as the grid lets it be,
+// also for one an even number of squares long, whose middle is on a line
+function ghostFor(id, c, r, f = null) {
+  const t = typeById(instById(id).typeId), ro = getRots(t)[r];
+  if (f && t.placement !== 'wall') return { x: Math.round(f.x - ro.w / 2), y: Math.round(f.y - ro.h / 2) };
   return { x: c.x - Math.floor((ro.w - 1) / 2), y: c.y - Math.floor((ro.h - 1) / 2) };
 }
 /* ---------- staying on the drawing ---------- */
@@ -5857,7 +5861,7 @@ cv.addEventListener('pointerdown', e => {
   if (ui.placing) {
     // Touch has no hover, so put the ghost where the finger lands first
     if (ui.placing.set) favTo(ui.placing, cellAtF(e), e.altKey);
-    else if (e.pointerType && e.pointerType !== 'mouse') { const p = ui.placing, gp = snapDraft(p.id, ghostFor(p.id, c, p.r).x, ghostFor(p.id, c, p.r).y, p.r); if (gp.r !== undefined) p.r = gp.r; Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r), { hasPos: true, cell: c }); p.ok = fitsHere(p.id, p.x, p.y, p.r); }
+    else if (e.pointerType && e.pointerType !== 'mouse') { const p = ui.placing, on = ghostFor(p.id, c, p.r, cellAtF(e)), gp = snapDraft(p.id, on.x, on.y, p.r); if (gp.r !== undefined) p.r = gp.r; Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r), { hasPos: true, cell: c }); p.ok = fitsHere(p.id, p.x, p.y, p.r); }
     dropPlacing(); return;
   }
   if (ui.mode === 'paint') {
@@ -5915,7 +5919,7 @@ window.addEventListener('pointermove', e => {
   } else if (ui.placing && e.target === cv && freePlacing(ui.placing, cellAtF(e), e.altKey)) {
     placingCursor(ui.placing); render();
   } else if (ui.placing && e.target === cv) {
-    const p = ui.placing, gp0=ghostFor(p.id,c,p.r),gsnap=snapDraft(p.id,gp0.x,gp0.y,p.r,e.altKey);p.r=gsnap.r;
+    const p = ui.placing, gp0=ghostFor(p.id,c,p.r,p.at=cellAtF(e)),gsnap=snapDraft(p.id,gp0.x,gp0.y,p.r,e.altKey);p.r=gsnap.r;
     const gpos = onDrawing(instById(p.id), gsnap.x, gsnap.y, p.r);
     if (gpos.x !== p.x || gpos.y !== p.y || !p.hasPos) { p.x = gpos.x; p.y = gpos.y; p.hasPos = true; p.ok = fitsHere(p.id, p.x, p.y, p.r); p.cell = c; placingCursor(p); render(); }
   } else if (ui.mode === 'arrange' && e.target === cv && !ui.preview) {
@@ -6347,6 +6351,8 @@ function renderStatsBase() {
   if (ev.narrow && ev.narrow.length && walkK() > 1) w.push(`Red hatching marks gaps narrower than the ${fmtM(walkK() * state.grid.cellSize)} m minimum walkway.`);
   const tall = (ev.issues || []).filter(onlyNote);
   if (tall.length) { w.push(tall.length > 1 ? `${tall.length} racks stand away from any wall. If they are tall, see that they are fixed to the floor.` : tall[0].text); wIds[w.length - 1] = tall.flatMap(i => i.ids); }
+  const over = overBayLine(ui.preview?.map || null);
+  if (over.length) { w.push(overLineWords(over)); wIds[w.length - 1] = over.map(o => o.it.id); }
   $('#warns').innerHTML = w.map((x, i) => wIds[i] ? `<button type="button" class="click" data-w="${i}" title="Select it on the layout">${esc(x)}<u>Show</u></button>` : `<div>${esc(x)}</div>`).join('');
   $$('#warns [data-w]').forEach(d => d.onclick = () => focusObjects(wIds[+d.dataset.w]));
   updateStrip(ev, measurable, placed, total, w.length);
@@ -9800,7 +9806,7 @@ function wire() {
       if (ui.drag && ui.drag.moved && ui.drag.places) turnHeld();
       else if (ui.placing && (ui.placing.place || ui.placing.set)) turnHeld();
       else if (ui.drag && ui.drag.moved) { const n = getRots(typeById(instById(ui.drag.id).typeId)).length; ui.drag.r = (ui.drag.r + 1) % n; Object.assign(ui.drag, dragTarget(ui.drag, ui.drag.x, ui.drag.y)); ui.drag.ok = dragFits(ui.drag, ui.drag.x, ui.drag.y); render(); }
-      else if (ui.placing) { const p = ui.placing, n = getRots(typeById(p.typeId)).length; p.r = (p.r + 1) % n; if (p.cell) { const gp = typeById(p.typeId).placement === 'wall' ? snapDraft(p.id, ghostFor(p.id, p.cell, p.r).x, ghostFor(p.id, p.cell, p.r).y, p.r) : ghostFor(p.id, p.cell, p.r); if (gp.r !== undefined) p.r = gp.r; Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r)); p.ok = fitsHere(p.id, p.x, p.y, p.r); } render(); }
+      else if (ui.placing) { const p = ui.placing, n = getRots(typeById(p.typeId)).length; p.r = (p.r + 1) % n; if (p.cell) { const gp = typeById(p.typeId).placement === 'wall' ? snapDraft(p.id, ghostFor(p.id, p.cell, p.r).x, ghostFor(p.id, p.cell, p.r).y, p.r) : ghostFor(p.id, p.cell, p.r, p.at); if (gp.r !== undefined) p.r = gp.r; Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r)); p.ok = fitsHere(p.id, p.x, p.y, p.r); } render(); }
       else if (ui.selected) rotateSelected();
     }
     else if (k === 'p' && ui.selected) togglePin();
@@ -13556,6 +13562,8 @@ function openRow() {
   $('#rowAngle').value = round2(row.angle); $('#rowGap').value = round2(row.gap);
   $('#rowWay').innerHTML = `<option value="0">Left to right</option><option value="90">Top to bottom</option>` + (own ? `<option value="${row.way}">As it runs now</option>` : '');
   $('#rowWay').value = own ? String(row.way) : Math.abs(row.way) < 0.5 ? '0' : '90';
+  // four to start with, or as many as its bay has room for
+  if (its.length < 2) for (let n = 4; n > 2 && rowTyped()?.bay?.over; n--) $('#rowN').value = n - 1;
   rowNote();
   openModal('#rowModal');
   const at = its.length > 1 ? $('#rowAngle') : $('#rowN');
@@ -13571,16 +13579,18 @@ function rowTyped() {
   // a row that would run off the edge is moved in, when there is room for it at all
   const slide = (lo, hi, far) => (lo < -1e-6 ? -lo : hi > far + 1e-6 ? far - hi : 0), by = [slide(x0, x1, cols), slide(y0, y1, rows)], moved = by.some(Boolean);
   if (moved) places = places.map(([i, p]) => { const at = putAt({ ...i, placed: true, m: undefined }, p.x, p.y, p.r, p.m || null), [x, y] = middleOf(at); return [i, placeAtAngle(i, x + by[0] * cs, y + by[1] * cs, angle)]; });
-  return { more, places, moved, off: x1 - x0 > cols + 1e-6 || y1 - y0 > rows + 1e-6, w: (x1 - x0) * cs, h: (y1 - y0) * cs };
+  const inBay = rowInBay(places, row.its.length);
+  if (inBay) places = inBay.places;
+  return { more, places, moved: moved && !inBay?.moved, bay: inBay, off: x1 - x0 > cols + 1e-6 || y1 - y0 > rows + 1e-6, w: (x1 - x0) * cs, h: (y1 - y0) * cs };
 }
 function rowNote() {
   const z = rowTyped(), least = ui.row.its.length;
-  $('#rowSay').textContent = !z ? `Type how many (${Math.max(2, least)} or more), an angle and a gap in metres.` : z.off ? 'That is longer than the drawing. Try fewer, a smaller gap or the other way.' : `Takes ${sizeText(Math.round(z.w * 100) / 100, Math.round(z.h * 100) / 100)} of floor. ${z.moved ? 'It is moved in from the edge of the drawing to fit.' : 'The first one stays where it is.'}`;
-  $('#rowSave').disabled = !z || z.off;
+  $('#rowSay').textContent = !z ? `Type how many (${Math.max(2, least)} or more), an angle and a gap in metres.` : z.off ? 'That is longer than the drawing. Try fewer, a smaller gap or the other way.' : z.bay?.over ? `That is longer than ${z.bay.name}, the bay ${least > 1 ? 'they are' : 'it is'} in. Try fewer, a smaller gap or the other way.` : `Takes ${sizeText(Math.round(z.w * 100) / 100, Math.round(z.h * 100) / 100)} of floor. ${z.bay?.moved ? `It is moved to stay inside ${z.bay.name}.` : z.moved ? 'It is moved in from the edge of the drawing to fit.' : 'The first one stays where it is.'}`;
+  $('#rowSave').disabled = !z || z.off || !!z.bay?.over;
 }
 function saveRow() {
   const z = rowTyped();
-  if (!z || z.off) return;
+  if (!z || z.off || z.bay?.over) return;
   if (state.settings.strictDrops) {
     const was = state.instances.length;
     state.instances.push(...z.more);
@@ -19828,7 +19838,7 @@ function carryTo(e) {
   const p = ui.placing;
   if (!p) return;
   if (freePlacing(p, cellAtF(e), e.altKey)) { placingCursor(p); render(); return carryHint(p); }
-  const c = cellAt(e), gp = ghostFor(p.id, c, p.r), s = snapDraft(p.id, gp.x, gp.y, p.r, e.altKey);
+  const c = cellAt(e), gp = ghostFor(p.id, c, p.r, p.at = cellAtF(e)), s = snapDraft(p.id, gp.x, gp.y, p.r, e.altKey);
   const to = onDrawing(instById(p.id), s.x, s.y, s.r);
   if (p.hasPos && to.x === p.x && to.y === p.y && s.r === p.r) return;
   Object.assign(p, to, { r: s.r, hasPos: true, cell: c });
@@ -21178,24 +21188,26 @@ function bayName(like) {
   return stem + n;
 }
 // what goes with a bay: things with their middle in it, but not what is part of a wall. Pinned ones are fixed to the floor
-function bayThings(id, pinned = false) {
-  const k = zoneIndex(id), { cols, zones, cellSize } = state.grid, box = zoneOf(id)?.box;
+const bayThings = (id, pinned = false) => state.instances.filter(it => it.placed && !!it.pinned === pinned && typeOf(it).placement !== 'wall' && bayHolds(id, middleOf(it)));
+// is a point, in metres, in the bay?
+function bayHolds(id, [x, y]) {
+  const { cols, zones, cellSize } = state.grid, box = zoneOf(id)?.box;
+  if (!box) return zones[Math.floor(y / cellSize) * cols + Math.floor(x / cellSize)] === zoneIndex(id);
   // one at an angle goes by its own outline: its squares only come near it, and things by its edge would be left behind
-  const inside = ([x, y]) => {
-    if (!box) return zones[Math.floor(y / cellSize) * cols + Math.floor(x / cellSize)] === k;
-    const [px, py] = unturned(box, [x / cellSize, y / cellSize]);
-    return px >= box.x - 1e-6 && px <= box.x + box.w + 1e-6 && py >= box.y - 1e-6 && py <= box.y + box.h + 1e-6;
-  };
-  return state.instances.filter(it => it.placed && !!it.pinned === pinned && typeOf(it).placement !== 'wall' && inside(middleOf(it)));
+  const [px, py] = unturned(box, [x / cellSize, y / cellSize]);
+  return px >= box.x - 1e-6 && px <= box.x + box.w + 1e-6 && py >= box.y - 1e-6 && py <= box.y + box.h + 1e-6;
 }
+// the bay a thing belongs to
+const bayOf = it => state.zones.find(z => bayHolds(z.id, middleOf(it))) || null;
 // where a thing is after so many squares across and down
 const shiftedBy = (it, dx, dy) => { const [x, y] = middleOf(it), cs = state.grid.cellSize; return placeAtAngle(it, x + dx * cs, y + dy * cs, angleOf(it)); };
-function addBay(squares, name, things = [], by = null, box = null) {
+function addBay(squares, name, things = [], by = null, box = null, of = null) {
   if (state.zones.length >= MAX_ZONES) return toast('That’s the maximum number of named areas');
   pushUndo();
   const k = state.zones.length, z = { id: uid(), name, color: ZONE_COLOURS[k % ZONE_COLOURS.length] };
   state.zones.push(z);
   layBay(z.id, box, squares);
+  if (of) { bayCopies.set(z.id, of); if (bayApart.has(of)) bayApart.set(z.id, bayApart.get(of)); }
   const groups = new Map();
   for (const it of things) {
     if (it.group && !groups.has(it.group)) groups.set(it.group, uid());
@@ -21209,31 +21221,35 @@ function addBay(squares, name, things = [], by = null, box = null) {
   refreshAll();
   openBayCard(z.id, true);
 }
+// The box from one point of the floor to another, each on the nearest line of the grid: the size that was dragged, not every square touched.
+// One that comes to nothing across or down is the row of squares it was drawn in
+function bayLines(a, b) {
+  const [across, down] = [0, 1].map(k => { const p = Math.round(a[k]), q = Math.round(b[k]), most = [state.grid.cols, state.grid.rows][k]; return p !== q ? [Math.min(p, q), Math.abs(p - q)] : [between(Math.floor((a[k] + b[k]) / 2), 0, most - 1), 1]; });
+  return { x: across[0], y: down[0], w: across[1], h: down[1] };
+}
 function bayDrawn(a, b, exact = null) {
-  const box = boxOf(a, b), squares = [];
+  const box = bayLines(a, b), squares = [];
   for (let y = box.y; y < box.y + box.h; y++) for (let x = box.x; x < box.x + box.w; x++) if (bayFree(x, y)) squares.push([x, y]);
   stopBay();
   if (exact && !plainBox(exact) && boxFits(exact)) return addBay(boxSquares(exact), bayName(), [], null, exact);
   if (!squares.length) return toast('There is no free floor in that box. Walls and other bays are left as they are.');
   addBay(squares, bayName());
 }
-// the same shape on the first side with room for all of it: right, left, below, above
+// the same shape on the first side with room for all of it: right, left, below, above, the way it is turned. As far off as the last copy was set
 function anotherBay(empty = false) {
-  const ref = { kind: 'zone', id: bay.id }, b = bayBoxOf(ref), k = zoneIndex(bay.id), { cols, zones } = state.grid, own = [];
+  const id = bay.id, s = bayShape(id), b = s || bayBoxOf({ kind: 'zone', id }), cs = state.grid.cellSize, own = s ? [] : baySquares(id), want = (bayApart.get(id) || 0) / cs;
   if (!b) return closeBayCard();
-  const box = zoneOf(bay.id).box, had = () => (empty ? [] : [...bayThings(bay.id), ...bayThings(bay.id, true)]);
-  if (box) {   // beside it the way it is turned
-    const ways = [[box.w, 0], [-box.w, 0], [0, box.h], [0, -box.h]].map(p => turnPoint(p, [0, 0], box.turn || 0)), by = ways.find(([dx, dy]) => boxFits({ ...box, x: box.x + dx, y: box.y + dy }));
-    if (!by) return toast('There is no room beside this bay for another the same. Drag one out where it goes.');
-    keepBayName();
-    const to = tidyBox({ ...box, x: box.x + by[0], y: box.y + by[1] });
-    return addBay(boxSquares(to), bayName(zoneOf(bay.id).name), had(), by, to);
-  }
-  for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) if (zones[y * cols + x] === k) own.push([x, y]);
-  const side = [[b.w, 0], [-b.w, 0], [0, b.h], [0, -b.h]].find(([dx, dy]) => own.every(([x, y]) => bayFree(x + dx, y + dy)));
-  if (!side) return toast('There is no room beside this bay for another the same. Drag one out where it goes.');
+  const sideWith = gap => [[b.w + gap, 0], [-b.w - gap, 0], [0, b.h + gap], [0, -b.h - gap]].map(p => {
+    const by = turnPoint(p, [0, 0], b.turn || 0);
+    if (!s) return own.every(([x, y]) => bayFree(x + by[0], y + by[1])) && { by, squares: own.map(([x, y]) => [x + by[0], y + by[1]]) };
+    const to = tidyBox({ ...s, x: s.x + by[0], y: s.y + by[1] }), squares = boxSquares(to);
+    return (plainBox(to) ? squares.every(([x, y]) => bayFree(x, y)) : !bayStop(to)) && { by, squares, to };
+  }).find(Boolean);
+  const first = sideWith(want), at = first || (want && sideWith(0));
+  if (!at) return toast('There is no room beside this bay for another the same. Drag one out where it goes.');
   keepBayName();
-  addBay(own.map(([x, y]) => [x + side[0], y + side[1]]), bayName(state.zones[k - 1].name), had(), side);
+  addBay(at.squares, bayName(zoneOf(id).name), empty ? [] : [...bayThings(id), ...bayThings(id, true)], at.by, at.to || null, id);
+  if (!first) toast(`There is no room for the ${fmtSize(want * cs)} m gap, so this copy is right beside the first`);
 }
 
 /* ---------- moved or stretched while its card is open ---------- */
@@ -21294,19 +21310,22 @@ function bayAngle(deg, b, free) {
   return cleanTurn(like !== undefined && Math.abs(like) <= TURN_NEAR ? deg + like : Math.round(deg / TURN_STEP) * TURN_STEP);
 }
 // the bay goes to box q, with what stands in it when it is moved or turned
-function bayTo(b, s, q, taking, free) {
+// `say`: only exactly there will do, and this puts what is in the way into words
+function bayTo(b, s, q, taking, free, say = null) {
   const { cols, cells, zones } = state.grid, k = zoneIndex(bay.id), deg = (q.turn || 0) - (b.turn || 0);
   q = tidyBox(q);
   if (!q.turn && !free) q = { ...q, x: Math.round(q.x), y: Math.round(q.y) };   // a quarter turn about the middle can end between squares
   if (!deg && ['x', 'y', 'w', 'h'].every(v => Math.abs(q[v] - b[v]) < 1e-6)) return false;
   let to;
-  if (plainBox(q)) {
+  const why = say && s ? bayStop(q, bay.id) : '';
+  if (say && s) to = why ? null : boxSquares(q);
+  else if (plainBox(q)) {
     const isFree = ([x, y]) => bayFree(x, y) || (inBounds({ x, y }) && cells[y * cols + x] !== 2 && zones[y * cols + x] === k);
     const all = s ? boxSquares(q) : baySquares(bay.id).map(([x, y]) => [x + q.x - b.x, y + q.y - b.y]);
     to = all.filter(isFree);
     if (!to.length || ((taking || b.turn) && to.length < all.length)) to = null;
   } else if (boxFits(q, new Set([k]))) to = boxSquares(q);
-  if (!to) { toast(`The bay does not fit there${deg ? ' at that angle' : ''}: a wall, another bay or the edge is in the way`); return false; }
+  if (!to) { toast(say ? say(why || 'a wall, another bay or the edge is in the way') : `The bay does not fit there${deg ? ' at that angle' : ''}: a wall, another bay or the edge is in the way`); return false; }
   keepBayName();
   const its = taking ? bayThings(bay.id) : [], fixed = taking ? bayThings(bay.id, true).length : 0, places = its.map(it => [it, goneWith(it, b, q, deg)]);
   pushUndo();
@@ -21350,6 +21369,7 @@ function baysGo(dx, dy) {
 // corners to take hold of, drawn last
 function drawBayGrips() {
   const h = bay.grip, q = bay.to;
+  if (g === mainG) drawBayGaps(h, q);
   if (h && !h.x && !h.y && q && g === mainG && (q.x !== h.b.x || q.y !== h.b.y || h.turning)) { const its = bayThings(bay.id); if (its.length) drawPlaces({ places: its.map(it => [it, goneWith(it, h.b, q, (q.turn || 0) - (h.b.turn || 0))]), ok: true }); }
   const b = bay.id && !h && g === mainG && bayLoose() && bayShape(bay.id);
   if (!b) return;
@@ -21366,12 +21386,14 @@ function openBayCard(id, fresh = false, typing = true) {
   const input = bay.el.querySelector('input');
   input.value = state.zones[zoneIndex(id) - 1].name;
   bay.el.classList.remove('hidden');
+  fillBayBoxes(true);
   placeBayCard();
   if (typing) { input.focus({ preventScroll: true }); input.select(); }
   render();
 }
 function closeBayCard() {
   if (!bay.id) return;
+  keepBayTyped();
   keepBayName();
   bay.id = null;
   if (bay.el.contains(document.activeElement)) document.activeElement.blur();   // or it takes the next key, such as Ctrl+Z
@@ -21391,7 +21413,9 @@ function placeBayCard() {
   if (!bay.id) return;
   const box = zoneOf(bay.id)?.box, b = ui.mode === 'arrange' && !ui.preview && (box ? areaRound(box) : bayBoxOf({ kind: 'zone', id: bay.id }));
   if (!b) { bay.id = null; bay.el.classList.add('hidden'); return; }   // taken back with Undo, or another view
-  bay.el.querySelector('span').textContent = boxWords(box || b);
+  const s = bayShape(bay.id);
+  bay.el.querySelector('.muted').textContent = !s ? boxWords(b) : s.turn ? tiltWords(s.turn) : '';
+  fillBayBoxes();
   bay.el.querySelector('[data-b="bare"]').classList.toggle('hidden', !bayThings(bay.id).length && !bayThings(bay.id, true).length);
   bay.el.querySelector('[data-b="edit"]').classList.toggle('hidden', bayLoose());
   const v = $('#canvasWrap').getBoundingClientRect(), r = cv.getBoundingClientRect(), w = bay.el.offsetWidth, h = bay.el.offsetHeight;
@@ -21414,12 +21438,13 @@ function wireBay() {
   const el = bay.el = document.createElement('div');
   el.id = 'bayCard'; el.className = 'plate hidden'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'This bay'); keepLabelsIn(el);
   const tool = (k, i, words, tip) => `<button class="b" type="button" data-b="${k}" aria-description="${tip}">${icon(i)}<span>${words}</span><i class="tip" aria-hidden="true">${tip}</i></button>`;
-  el.innerHTML = `<div class="bayhead"><input type="text" maxlength="40" aria-label="Name of the bay"><span class="muted"></span><button class="btn sm primary" type="button" data-b="done">Done</button></div><div class="baytools">`
+  el.innerHTML = `<div class="bayhead"><input type="text" maxlength="40" aria-label="Name of the bay"><span class="baysize"><input type="text" inputmode="decimal" maxlength="7" data-n="w" aria-label="Width of the bay in metres" title="Width: type another"> × <input type="text" inputmode="decimal" maxlength="7" data-n="h" aria-label="Depth of the bay in metres" title="Depth: type another"> m</span><span class="muted"></span><span class="baygap">Gap to <b></b> <input type="text" inputmode="decimal" maxlength="7" data-n="gap" aria-label="Gap to the bay it was copied from, in metres" title="This copy and what is in it move. The next copy gets the same gap"> m</span><button class="btn sm primary" type="button" data-b="done">Done</button></div><div class="baytools">`
     + tool('edit', 'move', 'Move', 'Move or resize it: unlocks buildings, zones and bays, with this one chosen') + tool('right', 'rotate', 'Turn', 'Turn the bay and what is in it 15 degrees. Or drag its round handle') + tool('angle', 'angle', 'Angle', 'Type the angle of the bay')
     + tool('more', 'copy', 'Copy', 'Another the same: the same size, right beside this one, with the same things in it') + tool('bare', 'plus', 'Empty copy', 'The same size beside this one, with nothing in it')
     + tool('fav', 'star', 'Favourite', 'Save to favourites: this bay and what is in it, for any project') + tool('send', 'export', 'Send', 'Send this bay and what is in it to someone') + tool('compare', 'ruler', 'Compare', 'Put its figures beside another bay’s: what fits, the way in, the walks') + tool('del', 'trash', 'Take away', 'Take the bay away. What is in it stays') + '</div>';
   document.body.appendChild(el);
-  el.addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) ({ right: () => turnBay((bayShape(bay.id)?.turn || 0) + 15), angle: askBayAngle, edit: () => { const id = bay.id; setEditing(true); openBayCard(id, false, false); }, more: () => anotherBay(), bare: () => anotherBay(true), compare: () => { const id = bay.id; closeBayCard(); openCompare(id); }, send: () => { const id = bay.id; closeBayCard(); openShare({ bay: id }); }, fav: () => { const id = bay.id; closeBayCard(); saveFav([...bayThings(id), ...bayThings(id, true)], [id]); }, del: removeBay, done: () => { closeBayCard(); if (es.on) setEditing(false); }})[b](); });
+  wireBayBoxes(el);
+  el.addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) keepBayTyped(); if (b) ({ right: () => turnBay((bayShape(bay.id)?.turn || 0) + 15), angle: askBayAngle, edit: () => { const id = bay.id; setEditing(true); openBayCard(id, false, false); }, more: () => anotherBay(), bare: () => anotherBay(true), compare: () => { const id = bay.id; closeBayCard(); openCompare(id); }, send: () => { const id = bay.id; closeBayCard(); openShare({ bay: id }); }, fav: () => { const id = bay.id; closeBayCard(); saveFav([...bayThings(id), ...bayThings(id, true)], [id]); }, del: removeBay, done: () => { closeBayCard(); if (es.on) setEditing(false); }})[b](); });
   el.addEventListener('keydown', e => {
     e.stopPropagation();
     if (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName === 'INPUT')) { e.preventDefault(); closeBayCard(); bay.named = e.key === 'Enter'; }
@@ -21428,7 +21453,7 @@ function wireBay() {
   $('#roomBay').addEventListener('click', () => { startBay(); });
 
   // the box: taken before anything else on the floor sees the mouse
-  const at = e => { const f = cellAtF(e); return squareAt([f.x, f.y]); };
+  const at = e => { const f = cellAtF(e); return [between(f.x, 0, state.grid.cols), between(f.y, 0, state.grid.rows)]; };
   const band = q => { ui.band = { on: true, a: { x: q.x, y: q.y }, b: { x: q.x + q.w, y: q.y + q.h }, turn: q.turn, words: boxWords(q) }; render(); };
   // with Snap off or Alt held the box is exactly the one drawn
   const show = (b, e) => {
@@ -21437,11 +21462,12 @@ function wireBay() {
     if (!bay.exactFrom) bay.exactFrom = on;
     const a = bay.exactFrom, w = Math.abs(on[0] - a[0]), h = Math.abs(on[1] - a[1]);
     bay.exact = freely(e.altKey) && Math.min(w, h) * m >= BAY_LEAST ? tidyBox({ x: Math.min(a[0], on[0]), y: Math.min(a[1], on[1]), w, h }) : null;
-    band(bay.exact || boxOf(bay.from, b));
+    band(bay.exact || bayLines(bay.from, b));
   };
   const showGrip = q => { bay.to = q; band(q); };
   window.addEventListener('pointerdown', e => {
     bay.had = !!(bay.id || selection.size || ui.selected || ui.wall || ui.guide || ui.building);
+    if (bay.id && !el.contains(e.target)) keepBayTyped();   // before the bay is taken hold of as it was
     if (bay.id && e.target === cv && e.button === 0 && !ns.hand) {
       const h = bayGrip(cellAtF(e));
       if (h) {
@@ -21480,7 +21506,7 @@ function wireBay() {
     if (!bay.from) return;
     e.stopImmediatePropagation();
     const a = bay.from, b = bay.to;
-    if (a[0] === b[0] && a[1] === b[1] && !bay.exact) { bay.from = ui.band = null; render(); return toast('Hold the button down and drag across the floor'); }
+    if (Math.hypot(a[0] - b[0], a[1] - b[1]) * ui.px < 5 && !bay.exact) { bay.from = ui.band = null; render(); return toast('Hold the button down and drag across the floor'); }
     bayDrawn(a, b, bay.exact);
   }, true);
   window.addEventListener('pointercancel', () => { if (bay.from || bay.grip) { bay.grip = null; bay.from = ui.band = null; render(); } }, true);
@@ -23551,6 +23577,195 @@ function composeCompare() {
   said.forEach((t, k) => text(t, M + 16, end + 74 + k * 22, font(400, 16), '#111827'));
   text(`${CMP_JOB} ${CMP_FOOT} “Straight way in” tries straight lines only.`, M, H - 12, font(400, 13), '#4b5563', W - 2 * M);
   return c;
+}
+/* ===================== A BAY BY ITS NUMBERS =====================
+   The gaps shown while a bay is dragged or pulled, its size typed on its card, and how far a copy stands from the bay it was made from.
+   All of it goes by true outlines, so a bay may stand at any angle and off the grid. Lengths typed and shown are in metres, the rest in squares */
+
+/* ---------- the gap on each side, while it is dragged or pulled ---------- */
+// What a bay can be near, as outlines: [{ id, what, polys }]. Only the part of the floor round box q is looked at for painted walls
+function nearBays(q, id) {
+  const { cols, rows, cellSize: cs } = state.grid, far = GAP_MAX_M / cs + 1, r = areaRound(q), shut = [], out = [];
+  for (const z of state.zones) if (z.id !== id) { const s = bayShape(z.id); out.push({ what: z.name, polys: s ? [areaOutline(s)] : boxesOf(baySquares(z.id)).map(b => boxPoly(b)) }); }
+  for (const l of wallLines()) out.push({ what: 'wall', polys: [lineOutline(l)] });
+  for (const a of solidAreas()) out.push({ what: 'wall', polys: areaPolys(a) });
+  for (let y = Math.max(0, Math.floor(r.y - far)); y < Math.min(rows, r.y + r.h + far); y++) for (let x = Math.max(0, Math.floor(r.x - far)); x < Math.min(cols, r.x + r.w + far); x++) if (!FLOORISH(floorUnder(y * cols + x))) shut.push([x, y]);
+  // the edge of the drawing stops the floor, as it does for a thing
+  out.push({ what: 'wall', polys: boxesOf(shut).concat([[-9, -9, 0, rows + 9], [cols, -9, cols + 9, rows + 9], [-9, -9, cols + 9, 0], [-9, rows, cols + 9, rows + 9]]).map(b => boxPoly(b)) });
+  for (const o of itemsFor(null, false)) if (o.t.placement !== 'wall' && !o.t.door) out.push({ id: o.it.id, what: nameOf(o.it), polys: outlinesOf(o) || bodyBoxes(o).map(b => boxPoly(b)) });
+  return out;
+}
+/* The clear gap straight out from each side of box q, where bay `id` is or would be, where something is within GAP_MAX_M: [{ side, what, m, a, b }], from a to b in squares.
+   `goes`: things that go along with it. `own`: things in it, which may hang over its line and are no gap */
+function gapsRoundBay(q, id, goes = new Set(), own = new Set()) {
+  const cs = state.grid.cellSize, near = 1e-3 / cs, list = nearBays(q, id).filter(o => !goes.has(o.id)).map(o => ({ ...o, polys: o.polys.map(P => P.map(p => unturned(q, p))) })), out = [];
+  for (const [side, u, way] of [['left', 0, -1], ['right', 0, 1], ['top', 1, -1], ['bottom', 1, 1]]) {
+    const v = 1 - u, from = [q.x, q.y], size = [q.w, q.h], at = from[u] + (way > 0 ? size[u] : 0);
+    let best = null;
+    for (const o of list) for (const P of o.polys) {
+      // out from this side is up from 0, and only what is straight out from it counts
+      const part = polyInBox(P.map(c => [(c[u] - at) * way, c[v]]), -1e6, from[v] + near, 1e6, from[v] + size[v] - near);
+      if (!part.length) continue;
+      const us = part.map(c => c[0]), lo = Math.min(...us);
+      if (Math.max(...us) <= near || (lo < -near && own.has(o.id))) continue;
+      const n = Math.max(0, lo), face = part.filter(c => c[0] < lo + near).map(c => c[1]);
+      if (!best || n < best.n - 1e-9) best = { n, what: o.what, mid: (Math.min(...face) + Math.max(...face)) / 2 };
+    }
+    if (!best || best.n * cs < 0.005 || best.n * cs >= GAP_MAX_M) continue;
+    const end = n => { const p = []; p[u] = at + n * way; p[v] = best.mid; return turnedWith(q, p); };
+    out.push({ side, what: best.what, m: Math.round(best.n * cs * 1e6) / 1e6, a: end(0), b: end(best.n) });
+  }
+  return out;
+}
+// drawn as they are for a thing (drawDragGaps), and gone with the same View switch
+function drawBayGaps(h, q) {
+  bay.gaps = [];
+  bay.el.classList.toggle('faded', !!h && !!q && q !== h.b);   // its card would lie over the floor it is going to. Not hidden: that would take the typing out of its name
+  if (!h || !q || h.turning || !ui.showDragGaps) return;
+  const loose = bayThings(bay.id).map(i => i.id), own = new Set(loose.concat(bayThings(bay.id, true).map(i => i.id)));
+  bay.gaps = gapsRoundBay(q, bay.id, new Set(h.x || h.y ? [] : loose), own);
+  const px = PX, t = Math.min(4, markPx(px) / 3);
+  g.save();
+  g.setLineDash([]);
+  g.font = '600 11px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const { a, b, m } of bay.gaps) {
+    const [x0, y0, x1, y1] = [...a, ...b].map(v => v * px), n = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / n * t, ny = (x1 - x0) / n * t;
+    g.beginPath();
+    g.moveTo(x0, y0); g.lineTo(x1, y1);
+    for (const [x, y] of [[x0, y0], [x1, y1]]) { g.moveTo(x - nx, y - ny); g.lineTo(x + nx, y + ny); }
+    g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.8)'; g.stroke();
+    g.lineWidth = 1; g.strokeStyle = '#374151'; g.stroke();
+    const text = `${fmtSize(Math.round(m * 100) / 100)} m`, w = g.measureText(text).width + 7, x = (x0 + x1) / 2, y = (y0 + y1) / 2;
+    g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x - w / 2, y - 7.5, w, 15, 4); g.fill();
+    g.fillStyle = '#22252b'; g.fillText(text, x, y + .5);
+  }
+  g.restore();
+}
+
+/* ---------- what is in the way of a bay ---------- */
+// in words, or null when it can be exactly there. `id` is the bay itself, which is never in its own way
+function bayStop(q, id = null) {
+  const { cols, rows, cellSize: cs } = state.grid, P = areaOutline(q), r = areaRound(q), e = 1e-4, squares = boxSquares(q);
+  if (r.x < -e || r.y < -e || r.x + r.w > cols + e || r.y + r.h > rows + e) return 'it would go over the edge of the drawing';
+  const other = state.zones.find((z, i) => { if (z.id === id) return false; const s = bayShape(z.id); return s ? polysMeet(P, areaOutline(s), 5e-3 / cs) : squares.some(([x, y]) => state.grid.zones[y * cols + x] === i + 1); });
+  if (other) return `${other.name} is in the way`;
+  if (!squares.length) return 'that is too small for the squares of this floor';
+  if (boxFits(q, new Set(state.zones.map((z, i) => i + 1)))) return null;
+  return squares.some(([x, y]) => !floorUnder(y * cols + x)) ? 'there is no floor there' : 'a wall is in the way';
+}
+
+/* ---------- how far a copy stands from the first ---------- */
+const bayCopies = new Map();   // a copy: the bay it was made from
+const bayApart = new Map();    // a bay: the gap in metres last typed for a copy of it. Its copies have it too
+/* Between two boxes the same way round and side by side: { gap, u, way }, the gap in squares, which of box a's own ways b lies, and to which
+   side. Null when they are not beside each other */
+function besideBay(a, b) {
+  if (Math.abs(cleanTurn((a.turn || 0) - (b.turn || 0))) > 0.01) return null;
+  const p = midOf(a), d = turnPoint(midOf(b), p, -(a.turn || 0)).map((v, k) => v - p[k]), gaps = [Math.abs(d[0]) - (a.w + b.w) / 2, Math.abs(d[1]) - (a.h + b.h) / 2], e = 1e-3;
+  const u = gaps[0] > -e && gaps[1] < -e ? 0 : gaps[1] > -e && gaps[0] < -e ? 1 : -1;
+  return u < 0 ? null : { gap: Math.max(0, gaps[u]), u, way: Math.sign(d[u]) };
+}
+const boxOfBay = id => bayShape(id) || bayBoxOf({ kind: 'zone', id });
+// the open bay's gap to the one it was copied from, or null
+function copyGap() {
+  const of = bayCopies.get(bay.id), a = of && zoneOf(of) && boxOfBay(of), b = a && boxOfBay(bay.id), at = b && besideBay(a, b);
+  return at ? { of, a, b, ...at } : null;
+}
+function setCopyGap(m) {
+  const at = copyGap(), cs = state.grid.cellSize;
+  if (!at) return false;
+  const whole = !bayShape(bay.id), n = whole ? Math.round(m / cs) : m / cs, by = [0, 0];   // one painted in another shape stays on its squares
+  by[at.u] = (n - at.gap) * at.way;
+  const [dx, dy] = turnPoint(by, [0, 0], at.a.turn || 0), to = { ...at.b, x: at.b.x + dx, y: at.b.y + dy };
+  if (Math.abs(n - at.gap) * cs >= 5e-4 && !bayTo(at.b, bayShape(bay.id), to, true, true, why => `There is no room for a gap of ${fmtSize(m)} m: ${why}`)) return false;
+  bayApart.set(at.of, n * cs); bayApart.set(bay.id, n * cs);
+  if (whole && Math.abs(n * cs - m) > 1e-6) toast(`This bay is painted in squares, so the gap is ${fmtSize(n * cs)} m`);
+  return true;
+}
+
+/* ---------- typed on the card ---------- */
+const bayBoxes = () => [...bay.el.querySelectorAll('[data-n]')];
+// the numbers as they are now. One that is being typed is left alone, unless `all`
+function fillBayBoxes(all = false) {
+  const cs = state.grid.cellSize, s = bayShape(bay.id), at = copyGap();
+  bay.el.querySelector('.baysize').classList.toggle('hidden', !s);
+  bay.el.querySelector('.baygap').classList.toggle('hidden', !at);
+  if (at) bay.el.querySelector('.baygap b').textContent = bay.el.querySelector('.baygap b').title = zoneOf(at.of).name;
+  const now = { w: s ? round2(s.w * cs) : '', h: s ? round2(s.h * cs) : '', gap: at ? round2(at.gap * cs) : '' };
+  for (const i of bayBoxes()) if (all || i.value === i.dataset.was) i.value = i.dataset.was = now[i.dataset.n];
+}
+// what has been typed is done: the size as one step, the gap as another. What can't be is said, and the box shows what it was
+function keepBayTyped() {
+  if (!bay.id || !state || !zoneOf(bay.id)) return;
+  const typed = bayBoxes().filter(i => i.value !== i.dataset.was);
+  if (!typed.length) return;
+  const cs = state.grid.cellSize, num = i => { const v = i.value.trim().replace(',', '.'); return /^\d*\.?\d+$|^\d+\.$/.test(v) ? Math.round(parseFloat(v) * 100) / 100 : NaN; }, of = k => typed.find(i => i.dataset.n === k);
+  const w = of('w'), h = of('h'), gap = of('gap'), s = bayShape(bay.id);
+  const ask = [w && num(w), h && num(h)], apart = gap && num(gap);
+  bayBoxes().forEach(i => (i.dataset.was = i.value));   // taken: nothing below may take it twice
+  if ((w || h) && s) {
+    if (ask.some(v => v !== undefined && !(v >= BAY_LEAST && v <= 1000))) toast(`Type the size in metres, such as 4.5. The least is ${BAY_LEAST} m`);
+    else {
+      const W = w ? ask[0] / cs : s.w, H = h ? ask[1] / cs : s.h, [mx, my] = turnedWith(s, [s.x + W / 2, s.y + H / 2]);   // its left and top sides stay, the way it is turned
+      bayTo(s, s, { x: mx - W / 2, y: my - H / 2, w: W, h: H, turn: s.turn }, false, true, why => `The bay can’t be ${sizeText(+round2(W * cs), +round2(H * cs))}: ${why}. Its left and top sides stay where they are`);
+    }
+  }
+  if (gap) { if (apart >= 0 && apart <= 1000) setCopyGap(apart); else toast('Type the gap in metres, such as 1.2'); }
+  fillBayBoxes(true);
+  placeBayCard(); render();
+}
+function wireBayBoxes(el) {
+  el.addEventListener('focusin', e => { if (e.target.dataset.n) e.target.select(); });
+  // Width and depth are one step, so nothing is done between the two. A button in the card does it itself, before its own work: the card moves
+  el.addEventListener('focusout', e => {
+    const to = e.relatedTarget, n = e.target.dataset.n;
+    if ((to && el.contains(to) && to.tagName === 'BUTTON') || (to && n && n !== 'gap' && ['w', 'h'].includes(to.dataset?.n))) return;
+    keepBayTyped();
+  });
+  el.addEventListener('keydown', e => {
+    const n = e.target.dataset.n;
+    if (!n || !['Enter', 'Escape'].includes(e.key)) return;
+    if (e.key === 'Escape') { if (e.target.value === e.target.dataset.was) return; fillBayBoxes(true); } else keepBayTyped();
+    e.preventDefault(); e.stopImmediatePropagation();
+    e.target.select();
+  });
+}
+
+/* ---------- a thing and the bay it is in ---------- */
+// Things that belong to a bay (their middle is in it) and hang over its line by more than 2 cm: [{ it, zone }]. It is said with the
+// figures as a note, and is not in checkLayout: nothing is wrong, and nobody has to do anything about it
+function overBayLine(map = null) {
+  if (!state.zones.length) return [];
+  const { cols, rows, zones, cellSize: cs } = state.grid, near = 0.02 / cs, shapes = new Map(state.zones.map(z => [z.id, bayShape(z.id)])), out = [];
+  for (const o of itemsFor(map, false)) {
+    if (o.t.placement === 'wall') continue;
+    const p = map ? map[o.it.id] : o.it, zone = bayOf({ ...o.it, x: p.x, y: p.y, r: p.r, m: p.m, placed: true });
+    if (!zone || (o.t.zoneStrict && o.t.zoneId === zone.id)) continue;   // one that must be in it is an error already
+    const s = shapes.get(zone.id), polys = outlinesOf(o) || bodyBoxes(o).map(b => boxPoly(b)), k = zoneIndex(zone.id);
+    const over = s ? polys.flat().some(c => { const [x, y] = unturned(s, c); return x < s.x - near || y < s.y - near || x > s.x + s.w + near || y > s.y + s.h + near; })
+      : squaresUnderPolys(polys, near).some(([x, y]) => x < 0 || y < 0 || x >= cols || y >= rows || zones[y * cols + x] !== k);
+    if (over) out.push({ it: o.it, zone });
+  }
+  return out;
+}
+const overLineWords = list => (list.length > 1 ? `${list.length} things hang over the line of the bay they are in: ${andList([...new Set(list.map(o => nameOf(o.it)))].slice(0, 4))}.` : `${nameOf(list[0].it)} hangs over the line of ${list[0].zone.name}.`);
+/* A row and the bay its things are in. `places` as rowPlaces gives them, `n` how many of them were there before.
+   { name, places } moved so that all of it is inside, { name, over: true } when it is too long for that, or null when they are in no one bay */
+function rowInBay(places, n) {
+  const zone = bayOf(places[0][0]), s = zone && bayShape(zone.id), cs = state.grid.cellSize;
+  if (!zone || places.slice(1, n).some(([i]) => bayOf(i) !== zone)) return null;
+  const stood = places.map(([i, p]) => putAt({ ...i, placed: true, m: undefined }, p.x, p.y, p.r, p.m || null));
+  if (!s) return { name: zone.name, places, over: stood.some(i => bayOf(i) !== zone) };   // painted in another shape: by its squares
+  const all = stood.map(i => polyRound(outlineNow(i).map(p => unturned(s, p)))), by = [0, 0];
+  for (const u of [0, 1]) {
+    const lo = Math.min(...all.map(b => b[u])), hi = Math.max(...all.map(b => b[u + 2])), from = u ? s.y : s.x, size = u ? s.h : s.w, e = 1e-3 / cs;
+    if (hi - lo <= size + e) by[u] = lo < from - e ? from - lo : hi > from + size + e ? from + size - hi : 0;
+    else if (all.some(b => b[u + 2] - b[u] > size + e) && all.every(b => Math.abs((b[u] + b[u + 2]) - (lo + hi)) < 2 * e)) by[u] = from + size / 2 - (lo + hi) / 2;   // each is longer than the bay by itself
+    else return { name: zone.name, places, over: true };
+  }
+  if (!by[0] && !by[1]) return { name: zone.name, places };
+  const [dx, dy] = turnPoint(by, [0, 0], s.turn || 0);
+  return { name: zone.name, moved: true, places: places.map(([i], k) => { const [x, y] = middleOf(stood[k]); return [i, placeAtAngle(i, x + dx * cs, y + dy * cs, angleOf(stood[k]))]; }) };
 }
 /* ---------- start ---------- */
 function boot() {

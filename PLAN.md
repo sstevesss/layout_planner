@@ -64,6 +64,7 @@ Each topic has to answer questions this plan has open, give its sources, say how
 - [ ] R4. **How a repair workshop runs from day to day.** Jobs through bays, parts, tools, waiting, wash and dirty work, what goes wrong with a layout after a year. Feeds: jobs and walking, sets for whole bays, what a standard bay holds.
 - [ ] R5. **How a case is put to a boss, and what makes it believed.** Feeds: both sheets.
 - [ ] R6. **The methods under the bonnet.** Swept paths, smooth paths, comparing layouts by search, reading a wall plan from a picture. Feeds: the way in, walkways, the optimiser, floor plan import (e9).
+- Each researcher keeps a wishlist of works behind a paywall or login; the owner has offered to source them. They come together as one list, most useful first, and what arrives is read before R7.
 - [ ] R7. **Bring it together.** One list of findings here, the plan put in a new order by it, and a short list of questions only the people at work can answer.
 
 ### Phase 1: Make it safe to change (built)
