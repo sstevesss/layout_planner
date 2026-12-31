@@ -72,6 +72,8 @@ function resizeGrid(nc, nr) {
   for (let y = 0; y < Math.min(nr, gr.rows); y++) for (let x = 0; x < Math.min(nc, gr.cols); x++) { cells[y * nc + x] = gr.cells[y * gr.cols + x]; zones[y * nc + x] = gr.zones[y * gr.cols + x]; }
   state.grid = { cols: nc, rows: nr, cellSize: gr.cellSize, cells, zones };
   if (lines) { state.grid.lines = lines; layWalls(); }
+  // a bay that is partly off the smaller drawing is the squares that are left
+  for (const z of state.zones) if (z.box) { const r = areaRound(z.box); if (r.x + r.w > nc || r.y + r.h > nr) delete z.box; }
   const lost = fitTraffic();
   const n = validateLayout(); fitZoom(); refreshAll();
   if (lost) toast(`${lost} traffic route${lost > 1 ? 's, barriers or areas were' : ', barrier or area was'} outside the smaller drawing and ${lost > 1 ? 'have' : 'has'} been removed. Ctrl+Z brings ${lost > 1 ? 'them' : 'it'} back.`);

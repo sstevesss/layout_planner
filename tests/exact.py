@@ -233,6 +233,7 @@ NOT_THINGS = {
     ("04-save-and-load.js", "o.grid"): "the floor of a file being written", ("28d-wall-tool.js", "wt"): "the wall tool",
     ("28f-move-building.js", "mv"): "the move under way", ("28f-move-building.js", "{ ...a }"): "the building as it would be", ("24d-turned.js", "{ ...a }"): "a building's box on the site",
     ("20b-whole-site.js", "f"): "where a floor is on the site", ("20b-whole-site.js", "{ ...f }"): "the same", ("28f-move-building.js", "area"): "a building's box on the site",
+    ("28c-bay-tool.js", "{ ...box }"): "a bay's box", ("28c-bay-tool.js", "{ ...b }"): "a bay's box", ("28c-bay-tool.js", "{ ...to }"): "a bay's box", ("28c-bay-tool.js", "{ ...q }"): "a bay's box", ("28c-bay-tool.js", "{ ...s }"): "a bay's box",
     ("28e-guides.js", "wt"): "the same, drawing guide lines", ("28e-guides.js", "{ ...it }"): "a copy to try a place beside a line with",
     ("04-save-and-load.js", "o"): "the file being written: its guide lines",
     ("20c-wall-lines.js", "{ ...it }"): "a copy to try a place in a wall with", ("22c-free-place.js", "{ ...it }"): "the same",

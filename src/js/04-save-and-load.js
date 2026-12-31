@@ -13,7 +13,7 @@ function serializeBase(forUndo) {
     app: APP_ID, version: FILE_VERSION, savedAt: new Date().toISOString(), name: state.name,
     grid: { cols: g.cols, rows: g.rows, cellSize: g.cellSize, legend: '0 outside, 1 floor, 2 wall/blocked, 3 keep clear, 4 green walkway', data: rowsOf(g.cells, g.cols, g.rows, v => v),
       zoneLegend: '0 no zone, 1-9/a-z = zone number in the zones list (base 36)', zoneData: rowsOf(g.zones, g.cols, g.rows, v => v.toString(36)) },
-    zones: state.zones.map(z => ({ id: z.id, name: z.name, color: z.color })),
+    zones: state.zones.map(z => ({ id: z.id, name: z.name, color: z.color, ...(z.box ? { box: { ...z.box } } : {}) })),
     types: state.types.map(t => ({ id: t.id, name: t.name, color: t.color, qty: t.qty, libraryKey: t.libraryKey || null, rotate: t.rotate !== false, cells: t.cells, access: t.access, wall: t.wall || [], danger: t.danger || [], fill: !!t.fill, zoneId: t.zoneId || null, zoneStrict: !!t.zoneStrict })),
     instances: state.instances.map(i => ({ id: i.id, typeId: i.typeId, x: i.x, y: i.y, r: i.r, placed: !!i.placed, pinned: !!i.pinned })),
     jobs: state.jobs.map(j => ({ id: j.id, name: j.name, color: j.color, freq: j.freq, loop: !!j.loop, visible: j.visible !== false, steps: j.steps.slice() })),
@@ -62,7 +62,7 @@ function deserializeBase(o) {
   if (!(cols > 0 && rows > 0) || o.grid.data.length !== rows) throw new Error('The floor in this file is damaged, so it can’t be opened.');
   const cells = new Uint8Array(cols * rows), zl = new Uint8Array(cols * rows);
   o.grid.data.forEach((s, y) => { for (let x = 0; x < cols; x++) { const v = +s[x]; cells[y * cols + x] = v >= 0 && v <= 4 ? v : 0; } });
-  const zones = (Array.isArray(o.zones) ? o.zones : []).slice(0, MAX_ZONES).map((z, k) => ({ id: String(z.id || uid()), name: String(z.name || 'Zone ' + (k + 1)), color: z.color || ZONE_COLOURS[k % ZONE_COLOURS.length] }));
+  const zones = (Array.isArray(o.zones) ? o.zones : []).slice(0, MAX_ZONES).map((z, k) => ({ id: String(z.id || uid()), name: String(z.name || 'Zone ' + (k + 1)), color: z.color || ZONE_COLOURS[k % ZONE_COLOURS.length], ...readBox(z.box) }));
   if (Array.isArray(o.grid.zoneData) && o.grid.zoneData.length === rows)
     o.grid.zoneData.forEach((s, y) => { for (let x = 0; x < cols; x++) { const v = parseInt(s[x] || '0', 36); zl[y * cols + x] = v > 0 && v <= zones.length ? v : 0; } });
   const s = { name: o.name || 'Untitled work area', grid: { cols, rows, cellSize: +o.grid.cellSize || 0.5, cells, zones: zl }, zones, types: [], instances: [], jobs: [] };

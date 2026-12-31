@@ -39,12 +39,12 @@ function bayThings(id, pinned = false) {
 }
 // where a thing is after so many squares across and down
 const shiftedBy = (it, dx, dy) => { const [x, y] = middleOf(it), cs = state.grid.cellSize; return placeAtAngle(it, x + dx * cs, y + dy * cs, angleOf(it)); };
-function addBay(squares, name, things = [], by = null) {
+function addBay(squares, name, things = [], by = null, box = null) {
   if (state.zones.length >= MAX_ZONES) return toast('That’s the maximum number of named areas');
   pushUndo();
   const k = state.zones.length, z = { id: uid(), name, color: ZONE_COLOURS[k % ZONE_COLOURS.length] };
   state.zones.push(z);
-  for (const [x, y] of squares) state.grid.zones[y * state.grid.cols + x] = k + 1;
+  layBay(z.id, box, squares);
   const groups = new Map();
   for (const it of things) {
     if (it.group && !groups.has(it.group)) groups.set(it.group, uid());
@@ -58,10 +58,11 @@ function addBay(squares, name, things = [], by = null) {
   refreshAll();
   openBayCard(z.id, true);
 }
-function bayDrawn(a, b) {
+function bayDrawn(a, b, exact = null) {
   const box = boxOf(a, b), squares = [];
   for (let y = box.y; y < box.y + box.h; y++) for (let x = box.x; x < box.x + box.w; x++) if (bayFree(x, y)) squares.push([x, y]);
   stopBay();
+  if (exact && !plainBox(exact) && boxFits(exact)) return addBay(boxSquares(exact), bayName(), [], null, exact);
   if (!squares.length) return toast('There is no free floor in that box. Walls and other bays are left as they are.');
   addBay(squares, bayName());
 }
@@ -69,75 +70,141 @@ function bayDrawn(a, b) {
 function anotherBay(empty = false) {
   const ref = { kind: 'zone', id: bay.id }, b = bayBoxOf(ref), k = zoneIndex(bay.id), { cols, zones } = state.grid, own = [];
   if (!b) return closeBayCard();
+  const box = zoneOf(bay.id).box, had = () => (empty ? [] : [...bayThings(bay.id), ...bayThings(bay.id, true)]);
+  if (box) {   // beside it the way it is turned
+    const ways = [[box.w, 0], [-box.w, 0], [0, box.h], [0, -box.h]].map(p => turnPoint(p, [0, 0], box.turn || 0)), by = ways.find(([dx, dy]) => boxFits({ ...box, x: box.x + dx, y: box.y + dy }));
+    if (!by) return toast('There is no room beside this bay for another the same. Drag one out where it goes.');
+    keepBayName();
+    const to = tidyBox({ ...box, x: box.x + by[0], y: box.y + by[1] });
+    return addBay(boxSquares(to), bayName(zoneOf(bay.id).name), had(), by, to);
+  }
   for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) if (zones[y * cols + x] === k) own.push([x, y]);
   const side = [[b.w, 0], [-b.w, 0], [0, b.h], [0, -b.h]].find(([dx, dy]) => own.every(([x, y]) => bayFree(x + dx, y + dy)));
   if (!side) return toast('There is no room beside this bay for another the same. Drag one out where it goes.');
   keepBayName();
-  addBay(own.map(([x, y]) => [x + side[0], y + side[1]]), bayName(state.zones[k - 1].name), empty ? [] : [...bayThings(bay.id), ...bayThings(bay.id, true)], side);
+  addBay(own.map(([x, y]) => [x + side[0], y + side[1]]), bayName(state.zones[k - 1].name), had(), side);
 }
 
 /* ---------- moved or stretched while its card is open ---------- */
 const bayCorners = b => [[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h]];
 const baySquares = id => { const k = zoneIndex(id), { cols, zones } = state.grid, out = []; zones.forEach((z, i) => { if (z === k) out.push([i % cols, Math.floor(i / cols)]); }); return out; };
-// what a press at this point of the floor takes hold of: a corner, a side, or the bay itself
+// the round handle it is turned by: beyond a side, on the drawing
+function bayKnob(b) {
+  const off = 26 / ui.px, { cols, rows } = state.grid;
+  return [[b.x + b.w / 2, b.y - off], [b.x + b.w + off, b.y + b.h / 2], [b.x - off, b.y + b.h / 2], [b.x + b.w / 2, b.y + b.h + off]].map(p => turnedWith(b, p)).find(([x, y]) => x > 0 && y > 0 && x < cols && y < rows) || null;
+}
+// what a press at this point of the floor takes hold of: the round handle, a corner, a side, or the bay itself. `s` is its box, if it is one
 function bayGrip(f) {
-  const b = bayBoxOf({ kind: 'zone', id: bay.id }), r = 9 / ui.px;
+  const s = bayShape(bay.id), b = s || bayBoxOf({ kind: 'zone', id: bay.id }), r = 9 / ui.px;
   if (!b) return null;
-  const inX = f.x > b.x - r && f.x < b.x + b.w + r, inY = f.y > b.y - r && f.y < b.y + b.h + r;
-  if (!inX || !inY) return null;
-  if (baySquares(bay.id).length === b.w * b.h) {   // one painted in another shape is moved, not stretched
-    const x = Math.abs(f.x - b.x) <= r ? -1 : Math.abs(f.x - b.x - b.w) <= r ? 1 : 0, y = Math.abs(f.y - b.y) <= r ? -1 : Math.abs(f.y - b.y - b.h) <= r ? 1 : 0;
-    if (x || y) return { b, x, y, f };
+  const knob = s && bayKnob(s);
+  if (knob && Math.hypot(f.x - knob[0], f.y - knob[1]) < 12 / ui.px) return { b, s, x: 0, y: 0, f, turning: true };
+  const [px, py] = unturned(b, [f.x, f.y]);
+  if (px <= b.x - r || px >= b.x + b.w + r || py <= b.y - r || py >= b.y + b.h + r) return null;
+  if (s) {   // one painted in another shape is moved, not stretched
+    const x = Math.abs(px - b.x) <= r ? -1 : Math.abs(px - b.x - b.w) <= r ? 1 : 0, y = Math.abs(py - b.y) <= r ? -1 : Math.abs(py - b.y - b.h) <= r ? 1 : 0;
+    if (x || y) return { b, s, x, y, f };
   }
   const c = { x: Math.floor(f.x), y: Math.floor(f.y) };
-  return inBounds(c) && state.grid.zones[c.y * state.grid.cols + c.x] === zoneIndex(bay.id) && !instanceAt(c) ? { b, x: 0, y: 0, f } : null;
+  return inBounds(c) && state.grid.zones[c.y * state.grid.cols + c.x] === zoneIndex(bay.id) && !instanceAt(c) ? { b, s, x: 0, y: 0, f } : null;
 }
-function bayGripTo(h, f) {
-  const { b } = h, { cols, rows } = state.grid, dx = Math.round(f.x - h.f.x), dy = Math.round(f.y - h.f.y);
-  if (!h.x && !h.y) return { x: between(b.x + dx, 0, cols - b.w), y: between(b.y + dy, 0, rows - b.h), w: b.w, h: b.h };
-  const x0 = h.x < 0 ? between(b.x + dx, 0, b.x + b.w - 1) : b.x, x1 = h.x > 0 ? between(b.x + b.w + dx, b.x + 1, cols) : b.x + b.w;
-  const y0 = h.y < 0 ? between(b.y + dy, 0, b.y + b.h - 1) : b.y, y1 = h.y > 0 ? between(b.y + b.h + dy, b.y + 1, rows) : b.y + b.h;
-  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+// Where it would be with the mouse at f. On the grid with Snap on, and exactly there with it off or Alt held
+function bayGripTo(h, f, alt = false) {
+  const { b } = h, { cols, rows, cellSize: cs } = state.grid, free = freely(alt) && !!h.s;
+  const fine = v => (free ? Math.round(v * cs * 100) / 100 / cs : Math.round(v));
+  if (h.turning) {
+    const [mx, my] = midOf(b), at = p => Math.atan2(p.y - my, p.x - mx) * 180 / Math.PI;
+    return { ...b, turn: bayAngle((b.turn || 0) + at(f) - at(h.f), b, free) };
+  }
+  if (!h.x && !h.y) {
+    const to = free || b.turn ? { ...b, x: b.x + fine(f.x - h.f.x), y: b.y + fine(f.y - h.f.y) } : { ...b, x: Math.round(b.x + f.x - h.f.x), y: Math.round(b.y + f.y - h.f.y) }, r = areaRound(to);
+    return { ...to, x: to.x + between(r.x, 0, Math.max(0, cols - r.w)) - r.x, y: to.y + between(r.y, 0, Math.max(0, rows - r.h)) - r.y };
+  }
+  const p = unturned(b, [f.x, f.y]), q = unturned(b, [h.f.x, h.f.y]), least = free ? BAY_LEAST / cs : 1;
+  // one side goes, the other stays. A turned one is in whole squares by its size, any other by where its side is
+  const side = (way, from, size, by, most) => {
+    if (!way) return [from, size];
+    const end = from + size;
+    if (b.turn) { const n = Math.max(least, fine(size + way * by)); return [way < 0 ? end - n : from, n]; }
+    if (way < 0) { const v = between(fine(from + by), 0, end - least); return [v, end - v]; }
+    return [from, between(fine(end + by), from + least, most) - from];
+  };
+  const [x, w] = side(h.x, b.x, b.w, p[0] - q[0], cols), [y, hh] = side(h.y, b.y, b.h, p[1] - q[1], rows);
+  if (!b.turn) return { x, y, w, h: hh };
+  const [mx, my] = turnPoint([x + w / 2, y + hh / 2], midOf(b), b.turn);
+  return { x: mx - w / 2, y: my - hh / 2, w, h: hh, turn: b.turn };
 }
-function bayGripEnd(h, q) {
-  const { b } = h, { cols, zones } = state.grid, k = zoneIndex(bay.id), own = baySquares(bay.id), moved = !h.x && !h.y;
-  if (q.x === b.x && q.y === b.y && q.w === b.w && q.h === b.h) return;
-  const free = (x, y) => bayFree(x, y) || (state.grid.cells[y * cols + x] !== 2 && zones[y * cols + x] === k);
-  const all = moved ? own.map(([x, y]) => [x + q.x - b.x, y + q.y - b.y]) : Array.from({ length: q.w * q.h }, (_, i) => [q.x + i % q.w, q.y + Math.floor(i / q.w)]);
-  const to = all.filter(([x, y]) => free(x, y));
-  if (!to.length || (moved && to.length < all.length)) return toast('The bay does not fit there: a wall or another bay is in the way');
+// the same way as a wall or guide line close by, or every 15 degrees. With Snap off, to half a degree
+function bayAngle(deg, b, free) {
+  if (free) return cleanTurn(Math.round(deg * 2) / 2);
+  const cs = state.grid.cellSize, off = a => ((a - deg) % 90 + 135) % 90 - 45;
+  const like = linesNear(midOf(b).map(v => v * cs), Math.hypot(b.w, b.h) / 2 * cs + 3).map(l => off(lineAngle(l))).sort((p, q) => Math.abs(p) - Math.abs(q))[0];
+  return cleanTurn(like !== undefined && Math.abs(like) <= TURN_NEAR ? deg + like : Math.round(deg / TURN_STEP) * TURN_STEP);
+}
+// the bay goes to box q, with what stands in it when it is moved or turned
+function bayTo(b, s, q, taking, free) {
+  const { cols, cells, zones } = state.grid, k = zoneIndex(bay.id), deg = (q.turn || 0) - (b.turn || 0);
+  q = tidyBox(q);
+  if (!q.turn && !free) q = { ...q, x: Math.round(q.x), y: Math.round(q.y) };   // a quarter turn about the middle can end between squares
+  if (!deg && ['x', 'y', 'w', 'h'].every(v => Math.abs(q[v] - b[v]) < 1e-6)) return false;
+  let to;
+  if (plainBox(q)) {
+    const isFree = ([x, y]) => bayFree(x, y) || (inBounds({ x, y }) && cells[y * cols + x] !== 2 && zones[y * cols + x] === k);
+    const all = s ? boxSquares(q) : baySquares(bay.id).map(([x, y]) => [x + q.x - b.x, y + q.y - b.y]);
+    to = all.filter(isFree);
+    if (!to.length || ((taking || b.turn) && to.length < all.length)) to = null;
+  } else if (boxFits(q, new Set([k]))) to = boxSquares(q);
+  if (!to) { toast(`The bay does not fit there${deg ? ' at that angle' : ''}: a wall, another bay or the edge is in the way`); return false; }
   keepBayName();
-  const its = moved ? bayThings(bay.id) : [], fixed = moved ? bayThings(bay.id, true).length : 0, places = its.map(it => [it, shiftedBy(it, q.x - b.x, q.y - b.y)]);
+  const its = taking ? bayThings(bay.id) : [], fixed = taking ? bayThings(bay.id, true).length : 0, places = its.map(it => [it, goneWith(it, b, q, deg)]);
   pushUndo();
   places.forEach(([it, p]) => putPlace(it, p));
-  for (const [x, y] of own) zones[y * cols + x] = 0;
-  for (const [x, y] of to) zones[y * cols + x] = k;
+  layBay(bay.id, q, to);
   bay.fresh = false;
   markBase(); renderZones(); refreshAll();
   if (fixed) toast(`${fixed} pinned ${fixed > 1 ? 'things' : 'thing'} stayed where ${fixed > 1 ? 'they were' : 'it was'}. Unpin to take ${fixed > 1 ? 'them' : 'it'} along`);
+  return true;
+}
+const bayGripEnd = (h, q, alt = false) => bayTo(h.b, h.s, q, !h.x && !h.y, freely(alt));
+function turnBay(deg) {
+  const s = bayShape(bay.id);
+  if (!s) return toast('This bay is painted in another shape than a box, so it can’t be turned');
+  bayTo(s, s, { ...s, turn: cleanTurn(deg) }, true, freely(false));
+  placeBayCard(); render();
+}
+async function askBayAngle() {
+  const id = bay.id, s = bayShape(id);
+  if (!s) return turnBay(0);
+  const v = await dialog({ title: 'Angle of the bay', msg: 'Degrees clockwise from square with the drawing:', input: true, value: String(s.turn || 0), okText: 'Set angle' }), deg = parseFloat(String(v ?? '').replace(',', '.').replace('\u2212', '-'));
+  if (bay.id === id && Number.isFinite(deg)) turnBay(deg);
 }
 // Whole bays that were in the box drawn round several things go with them. `dx`, `dy` in squares
 const baysBoxed = () => (ns.on && ui.bandBays && ui.bandBays.key === [...selection].sort().join() ? ui.bandBays.ids.filter(id => zoneIndex(id)) : []);
 function baysGo(dx, dy) {
-  const ids = baysBoxed(), { cols, zones, cells } = state.grid;
-  dx = Math.round(dx); dy = Math.round(dy);
+  const ids = baysBoxed();
   if (!ids.length || (!dx && !dy)) return;
-  const ks = new Set(ids.map(zoneIndex)), rows = state.grid.rows, own = [];
-  zones.forEach((z, i) => { if (ks.has(z)) own.push([i % cols, Math.floor(i / cols), z]); });
-  const fits = own.every(([x, y]) => { const X = x + dx, Y = y + dy, c = Y * cols + X; return X >= 0 && Y >= 0 && X < cols && Y < rows && cells[c] && cells[c] !== 2 && (!zones[c] || ks.has(zones[c])); });
-  if (!fits) return toast(`The ${ids.length > 1 ? 'bays' : 'bay'} stayed: a wall or another bay is in the way there`);
-  for (const [x, y] of own) zones[y * cols + x] = 0;
-  for (const [x, y, z] of own) zones[(y + dy) * cols + x + dx] = z;
+  const { cols, rows, cells } = state.grid, ks = new Set(ids.map(zoneIndex));
+  const to = ids.map(id => {
+    const s = bayShape(id), q = s && tidyBox({ ...s, x: s.x + dx, y: s.y + dy });
+    if (q && !plainBox(q)) return boxFits(q, ks) && [id, q, boxSquares(q)];
+    const squares = baySquares(id).map(([x, y]) => [x + Math.round(dx), y + Math.round(dy)]);
+    return squares.every(([x, y]) => { const c = y * cols + x; return x >= 0 && y >= 0 && x < cols && y < rows && cells[c] && cells[c] !== 2 && (!state.grid.zones[c] || ks.has(state.grid.zones[c])); }) && [id, q, squares];
+  });
+  if (!to.every(Boolean)) return toast(`The ${ids.length > 1 ? 'bays' : 'bay'} stayed: a wall or another bay is in the way there`);
+  for (const [id] of to) layBay(id, null, []);   // all off first: one may go where another was
+  for (const p of to) layBay(...p);
   markBase(); renderZones();
 }
 // corners to take hold of, drawn last
 function drawBayGrips() {
   const h = bay.grip, q = bay.to;
-  if (h && !h.x && !h.y && q && g === mainG && (q.x !== h.b.x || q.y !== h.b.y)) { const its = bayThings(bay.id); if (its.length) drawPlaces({ places: its.map(it => [it, shiftedBy(it, q.x - h.b.x, q.y - h.b.y)]), ok: true }); }
-  const b = bay.id && !bay.grip && g === mainG && bayBoxOf({ kind: 'zone', id: bay.id });
-  if (!b || baySquares(bay.id).length !== b.w * b.h) return;
+  if (h && !h.x && !h.y && q && g === mainG && (q.x !== h.b.x || q.y !== h.b.y || h.turning)) { const its = bayThings(bay.id); if (its.length) drawPlaces({ places: its.map(it => [it, goneWith(it, h.b, q, (q.turn || 0) - (h.b.turn || 0))]), ok: true }); }
+  const b = bay.id && !h && g === mainG && bayShape(bay.id);
+  if (!b) return;
   g.save(); g.fillStyle = '#fff'; g.strokeStyle = '#2e5eaa'; g.lineWidth = 2;
-  for (const [x, y] of bayCorners(b)) { g.beginPath(); g.rect(x * PX - 5, y * PX - 5, 10, 10); g.fill(); g.stroke(); }
+  for (const [x, y] of areaOutline(b)) { g.beginPath(); g.rect(x * PX - 5, y * PX - 5, 10, 10); g.fill(); g.stroke(); }
+  const k = bayKnob(b);
+  if (k) { g.beginPath(); g.arc(k[0] * PX, k[1] * PX, 7, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.arc(k[0] * PX, k[1] * PX, 2, 0, 7); g.fillStyle = '#2e5eaa'; g.fill(); }
   g.restore();
 }
 
@@ -170,9 +237,9 @@ function keepBayName() {
 // below the bay, or above it, or inside its lower edge when it fills the view
 function placeBayCard() {
   if (!bay.id) return;
-  const b = ns.on && ui.mode === 'arrange' && !ui.preview && bayBoxOf({ kind: 'zone', id: bay.id });
+  const box = zoneOf(bay.id)?.box, b = ns.on && ui.mode === 'arrange' && !ui.preview && (box ? areaRound(box) : bayBoxOf({ kind: 'zone', id: bay.id }));
   if (!b) { bay.id = null; bay.el.classList.add('hidden'); return; }   // taken back with Undo, or another view
-  bay.el.querySelector('span').textContent = `${fmtM(b.w * state.grid.cellSize)} × ${fmtM(b.h * state.grid.cellSize)} m`;
+  bay.el.querySelector('span').textContent = boxWords(box || b);
   bay.el.querySelector('[data-b="bare"]').classList.toggle('hidden', !bayThings(bay.id).length && !bayThings(bay.id, true).length);
   const v = $('#canvasWrap').getBoundingClientRect(), r = cv.getBoundingClientRect(), w = bay.el.offsetWidth, h = bay.el.offsetHeight;
   const top = r.top + b.y * ui.px, end = top + b.h * ui.px, y = end + 8 + h <= v.bottom - 6 ? end + 8 : top - 8 - h >= v.top + 6 ? top - 8 - h : v.bottom - h - 8;
@@ -188,9 +255,9 @@ async function removeBay() {
 function wireBay() {
   const el = bay.el = document.createElement('div');
   el.id = 'bayCard'; el.className = 'plate hidden'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'This bay');
-  el.innerHTML = `<input type="text" maxlength="40" aria-label="Name of the bay"><span class="muted"></span><button class="btn sm" type="button" data-b="more" title="The same size, right beside this one, with the same things in it">Another the same</button><button class="btn sm" type="button" data-b="bare" title="The same size beside this one, with nothing in it">An empty one</button><button class="iconbtn" type="button" data-b="del" title="Take the bay away" aria-label="Take the bay away">${icon('trash')}</button><button class="btn sm primary" type="button" data-b="done">Done</button>`;
+  el.innerHTML = `<input type="text" maxlength="40" aria-label="Name of the bay"><span class="muted"></span><button class="btn sm" type="button" data-b="right" title="Turn the bay and what is in it 15 degrees. Or drag its round handle">Turn</button><button class="btn sm" type="button" data-b="angle" title="Type the angle of the bay">Angle…</button><button class="btn sm" type="button" data-b="more" title="The same size, right beside this one, with the same things in it">Another the same</button><button class="btn sm" type="button" data-b="bare" title="The same size beside this one, with nothing in it">An empty one</button><button class="iconbtn" type="button" data-b="del" title="Take the bay away" aria-label="Take the bay away">${icon('trash')}</button><button class="btn sm primary" type="button" data-b="done">Done</button>`;
   document.body.appendChild(el);
-  el.addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) ({ more: () => anotherBay(), bare: () => anotherBay(true), del: removeBay, done: closeBayCard })[b](); });
+  el.addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) ({ right: () => turnBay((bayShape(bay.id)?.turn || 0) + 15), angle: askBayAngle, more: () => anotherBay(), bare: () => anotherBay(true), del: removeBay, done: closeBayCard })[b](); });
   el.addEventListener('keydown', e => {
     e.stopPropagation();
     if (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName === 'INPUT')) { e.preventDefault(); closeBayCard(); }
@@ -199,8 +266,17 @@ function wireBay() {
 
   // the box: taken before anything else on the floor sees the mouse
   const at = e => { const f = cellAtF(e); return squareAt([f.x, f.y]); };
-  const show = b => { bay.to = b; const q = boxOf(bay.from, b), m = state.grid.cellSize; ui.band = { on: true, a: { x: q.x, y: q.y }, b: { x: q.x + q.w, y: q.y + q.h }, words: `${fmtM(q.w * m)} × ${fmtM(q.h * m)} m` }; render(); };
-  const showGrip = q => { const m = state.grid.cellSize; bay.to = q; ui.band = { on: true, a: { x: q.x, y: q.y }, b: { x: q.x + q.w, y: q.y + q.h }, words: `${fmtM(q.w * m)} × ${fmtM(q.h * m)} m` }; render(); };
+  const band = q => { ui.band = { on: true, a: { x: q.x, y: q.y }, b: { x: q.x + q.w, y: q.y + q.h }, turn: q.turn, words: boxWords(q) }; render(); };
+  // with Snap off or Alt held the box is exactly the one drawn
+  const show = (b, e) => {
+    const f = cellAtF(e), { cols, rows, cellSize: m } = state.grid, on = [between(f.x, 0, cols), between(f.y, 0, rows)].map(v => Math.round(v * m * 100) / 100 / m);
+    bay.to = b;
+    if (!bay.exactFrom) bay.exactFrom = on;
+    const a = bay.exactFrom, w = Math.abs(on[0] - a[0]), h = Math.abs(on[1] - a[1]);
+    bay.exact = freely(e.altKey) && Math.min(w, h) * m >= BAY_LEAST ? tidyBox({ x: Math.min(a[0], on[0]), y: Math.min(a[1], on[1]), w, h }) : null;
+    band(bay.exact || boxOf(bay.from, b));
+  };
+  const showGrip = q => { bay.to = q; band(q); };
   window.addEventListener('pointerdown', e => {
     bay.had = !!(bay.id || selection.size || ui.selected || ui.wall || ui.guide || ui.building);
     if (bay.id && e.target === cv && e.button === 0 && !ns.hand) {
@@ -218,30 +294,30 @@ function wireBay() {
     if (ui.mode !== 'arrange' || ui.placing || ui.preview) return stopBay();
     e.preventDefault(); e.stopImmediatePropagation();
     cv.setPointerCapture?.(e.pointerId);
-    bay.from = at(e); show(bay.from);
+    bay.from = at(e); bay.exactFrom = null; show(bay.from, e);
   }, true);
   window.addEventListener('pointermove', e => {
-    if (bay.grip) { e.stopImmediatePropagation(); return showGrip(bayGripTo(bay.grip, cellAtF(e))); }
+    if (bay.grip) { e.stopImmediatePropagation(); return showGrip(bayGripTo(bay.grip, cellAtF(e), e.altKey)); }
     if (!bay.id || e.target !== cv || e.buttons) return;
     const h = bayGrip(cellAtF(e));
     e.stopImmediatePropagation();
-    cv.style.cursor = !h ? 'default' : h.x && h.y ? (h.x === h.y ? 'nwse-resize' : 'nesw-resize') : h.x ? 'ew-resize' : h.y ? 'ns-resize' : 'move';
+    cv.style.cursor = !h ? 'default' : h.turning ? 'grab' : h.s && h.s.turn && (h.x || h.y) ? 'crosshair' : h.x && h.y ? (h.x === h.y ? 'nwse-resize' : 'nesw-resize') : h.x ? 'ew-resize' : h.y ? 'ns-resize' : 'move';
   }, true);
-  window.addEventListener('pointermove', e => { if (bay.from) { e.stopImmediatePropagation(); show(at(e)); } }, true);
+  window.addEventListener('pointermove', e => { if (bay.from) { e.stopImmediatePropagation(); show(at(e), e); } }, true);
   window.addEventListener('pointerup', e => {
     if (bay.grip) {
       const h = bay.grip;
       e.stopImmediatePropagation();
       bay.grip = null; ui.band = null;
-      bayGripEnd(h, bay.to);
+      bayGripEnd(h, bay.to, e.altKey);
       render();
       return placeBayCard();
     }
     if (!bay.from) return;
     e.stopImmediatePropagation();
     const a = bay.from, b = bay.to;
-    if (a[0] === b[0] && a[1] === b[1]) { bay.from = ui.band = null; render(); return toast('Hold the button down and drag across the floor'); }
-    bayDrawn(a, b);
+    if (a[0] === b[0] && a[1] === b[1] && !bay.exact) { bay.from = ui.band = null; render(); return toast('Hold the button down and drag across the floor'); }
+    bayDrawn(a, b, bay.exact);
   }, true);
   window.addEventListener('pointercancel', () => { if (bay.from || bay.grip) { bay.grip = null; bay.from = ui.band = null; render(); } }, true);
   window.addEventListener('keydown', e => { if (bay.on && e.key === 'Escape') { e.stopImmediatePropagation(); stopBay(); } }, true);

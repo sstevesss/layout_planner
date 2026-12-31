@@ -26,13 +26,16 @@ function bayBoxOf(ref) {
   return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, name: state.zones[k - 1].name };
 }
 const bayBox = () => bayBoxOf(ui.focus);
+// the outline of the open bay when it has one of its own, and whether a square is in it
+const bayTurned = () => (ui.focus && ui.focus.kind === 'zone' && zoneOf(ui.focus.id)?.box) || null;
+const inFocus = (b, x, y) => { const q = bayTurned(); return q ? inBox(q, [x + 0.5, y + 0.5]) : inArea(b, x, y); };
 const isBay = a => canOpen(a) && !goesIn(a);
 const baysHere = () => [...trafficNow().areas.filter(isBay).map(a => ({ kind: 'area', id: a.id })), ...state.zones.map(z => ({ kind: 'zone', id: z.id }))]
   .map(ref => ({ ref, box: bayBoxOf(ref) })).filter(b => b.box);
 // is any of a thing in the open bay? With none open everything is
 function inBay(it) {
   const b = bayBox();
-  return !b || cellsOf(it).some(([x, y]) => inArea(b, x, y));
+  return !b || cellsOf(it).some(([x, y]) => inFocus(b, x, y));
 }
 // the smallest bay at a spot
 const bayAt = (x, y) => baysHere().filter(({ ref, box }) => inArea(box, x, y) && (ref.kind === 'area' || state.grid.zones[y * state.grid.cols + x] === zoneIndex(ref.id)))
@@ -72,17 +75,18 @@ function drawVeil() {
   for (const it of state.instances) {
     if (!it.placed) continue;
     const body = cellsOf(it), reach = [...cellsOf(it, 'danger'), ...cellsOf(it, 'room')], all = body.concat(reach);
-    if (all.some(([x, y]) => inArea(b, x, y))) for (const [x, y] of all) if (!inArea(b, x, y) && x >= 0 && y >= 0 && x < cols && y < rows) clear.add(y * cols + x);
+    if (all.some(([x, y]) => inFocus(b, x, y))) for (const [x, y] of all) if (!inFocus(b, x, y) && x >= 0 && y >= 0 && x < cols && y < rows) clear.add(y * cols + x);
   }
   g.save();
   g.beginPath();
   g.rect(0, 0, cols * px, rows * px);
-  g.rect(b.x * px, b.y * px, b.w * px, b.h * px);
+  const P = bayTurned() ? areaOutline(bayTurned()) : bayCorners(b), trace = () => { P.forEach(([x, y], i) => (i ? g.lineTo(x * px, y * px) : g.moveTo(x * px, y * px))); g.closePath(); };
+  trace();
   for (const k of clear) g.rect((k % cols) * px, Math.floor(k / cols) * px, px, px);
   g.fillStyle = VEIL;
   g.fill('evenodd');
   g.strokeStyle = '#2e5eaa'; g.lineWidth = 2;
-  g.strokeRect(b.x * px, b.y * px, b.w * px, b.h * px);
+  g.beginPath(); trace(); g.stroke();
   g.restore();
 }
 

@@ -348,15 +348,17 @@ function floorBoxes(at) {
 function drawAreaZones(pass) {
   const { cols, rows, zones } = state.grid, px = PX;
   if (!state.zones.length) return;
+  const boxed = state.zones.map(z => z.box && areaOutline(z.box).map(p => p.map(v => v * px))), trace = P => { g.beginPath(); P.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
   if (pass === 'fill') {
     g.globalAlpha = 0.16;
-    for (const [z, boxes] of floorBoxes((x, y) => zones[y * cols + x])) if (z && state.zones[z - 1]) { g.fillStyle = state.zones[z - 1].color; fillBoxes(g, boxes, px); }
+    for (const [z, boxes] of floorBoxes((x, y) => zones[y * cols + x])) if (z && state.zones[z - 1] && !boxed[z - 1]) { g.fillStyle = state.zones[z - 1].color; fillBoxes(g, boxes, px); }
+    boxed.forEach((P, i) => { if (P) { g.fillStyle = state.zones[i].color; trace(P); g.fill(); } });
     g.globalAlpha = 1;
     return;
   }
   // borders, one point inside the area. Whole runs, so that they stay unbroken however small the squares
   g.lineWidth = 2; g.lineCap = 'square';
-  const at = (x, y) => (x < 0 || y < 0 || x >= cols || y >= rows ? 0 : zones[y * cols + x]), paths = new Map();
+  const at = (x, y) => (x < 0 || y < 0 || x >= cols || y >= rows || boxed[zones[y * cols + x] - 1] ? 0 : zones[y * cols + x]), paths = new Map();
   const run = (z, a, b, c, d) => { if (!paths.has(z)) paths.set(z, []); paths.get(z).push([a, b, c, d]); };
   for (const way of [-1, 1]) {
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols;) {
@@ -375,6 +377,7 @@ function drawAreaZones(pass) {
     }
   }
   for (const [z, lines] of paths) if (state.zones[z - 1]) { g.strokeStyle = state.zones[z - 1].color; g.beginPath(); linesTo(g, lines, 1, 0, 0); g.stroke(); }
+  boxed.forEach((P, i) => { if (P) { g.strokeStyle = state.zones[i].color; trace(P); g.stroke(); } });
 }
 // Zone names go on top of objects, in the first free run of zone cells so they stay readable
 function drawZoneLabels(items) {
@@ -391,7 +394,7 @@ function drawZoneLabels(items) {
     for (let y = 0; y < rows && !spot; y += n) for (let x = 0; x < cols; x += n) {
       if (zones[y * cols + x] !== i + 1) continue;
       if (!first) first = [x, y];
-      let ok = x + need <= cols;
+      let ok = x + need <= cols && (!z.box || [[x, y], [x + need, y], [x + need, y + n], [x, y + n]].every(p => inBox(z.box, p)));
       for (let k = 0; ok && k < need * n; k++) { const c = (y + k % n) * cols + x + Math.floor(k / n); if (zones[c] !== i + 1 || occ[c]) ok = false; }
       if (ok) { spot = [x, y]; break; }
     }

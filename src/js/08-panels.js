@@ -23,6 +23,7 @@ function renderZones() {
   if (!state.zones.length) { el.innerHTML = '<div class="empty">No named areas yet.</div>'; return; }
   const cnt = new Array(state.zones.length + 1).fill(0);
   for (let k = 0; k < gr.zones.length; k++) if (gr.cells[k] === 1 || gr.cells[k] === 3) cnt[gr.zones[k]]++;
+  state.zones.forEach((z, i) => { if (z.box) cnt[i + 1] = z.box.w * z.box.h; });
   el.innerHTML = '';
   state.zones.forEach((z, i) => {
     const users = state.types.filter(t => t.zoneId === z.id).length;

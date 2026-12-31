@@ -97,6 +97,8 @@ function checkLayout(posMap = null, bySquares = false) {
       list.push(it.id);
       body.set(k, list);
     }
+    // in a bay that is turned or off the grid: by its outline, not by squares
+    if (zone && !bySquares && zoneOf(t.zoneId)?.box && bodyInBox(mine.body, zoneOf(t.zoneId).box)) zone = false;
     if (bounds) add('bounds', [it.id], `${name} is partly outside the drawing. Move it or put it aside.`, 'error', inside);
     if (wall) add('wall-opening', [it.id], `${name} needs a wall behind its full opening. Snap it onto a wall.`, 'error', wallAt);
     if (floor.size) add('floor', [it.id], floorWords(name, floor), 'error', [...floor.values()].flat());

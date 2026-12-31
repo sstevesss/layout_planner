@@ -230,6 +230,7 @@ window.addEventListener('pointerup', () => {
     if (ui.rect) { applyRect(); ui.rect = null; }
     const was = ui.painting;
     ui.painting = null;
+    baysPainted(was.zones);
     afterPaint();
     const covered = coveredWords(was);
     if (covered) toast(covered);

@@ -201,10 +201,10 @@ function bandEnd(cancel) {
 }
 function drawBand() {
   if (!ui.band?.on) return;
-  const { a, b } = ui.band, x = Math.min(a.x, b.x) * PX, y = Math.min(a.y, b.y) * PX, w = Math.abs(a.x - b.x) * PX, h = Math.abs(a.y - b.y) * PX;
+  const { a, b, turn } = ui.band, x = Math.min(a.x, b.x) * PX, y = Math.min(a.y, b.y) * PX, w = Math.abs(a.x - b.x) * PX, h = Math.abs(a.y - b.y) * PX;
   g.save();
   g.fillStyle = 'rgba(46,94,170,.12)'; g.strokeStyle = '#2e5eaa'; g.lineWidth = 1.5;
-  g.fillRect(x, y, w, h); g.strokeRect(x, y, w, h);
+  withTurn(g, 1, { x, y, w, h, turn }, () => { g.fillRect(x, y, w, h); g.strokeRect(x, y, w, h); });
   if (ui.band.words) {
     g.font = '600 13px Segoe UI, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     const t = g.measureText(ui.band.words).width + 12;

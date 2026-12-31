@@ -406,6 +406,7 @@ function boxDone() {
   const zone = { id: uid(), name: 'Work area ' + n, color: ZONE_COLOURS[state.zones.length % ZONE_COLOURS.length] };
   state.zones.push(zone);
   for (const k of squares) g0.zones[k] = state.zones.length;
+  baysPainted(was.zones);
   p.box = null;
   // a new area nobody can see would look like nothing happened
   ui.showZones = true;
