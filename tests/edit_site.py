@@ -107,7 +107,7 @@ def edit_site_bays_and_the_way_in(t):
     # from a building that is chosen
     p.mouse.click(*pixel(p, 20, 18))
     p.wait_for_timeout(300)
-    p.click('#selTools [data-b="move"]')
+    p.click('#nearBar [data-b="move"]')
     t.same(p.evaluate("[es.on,ui.building]"), [True, "shed"], "Move or turn opens the mode, with it chosen")
     p.click('#selTools [data-ed="turn"]')
     t.same(p.evaluate(BOX, "shed")[4], 15, "Turn on the bar")

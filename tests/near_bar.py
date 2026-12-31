@@ -166,7 +166,7 @@ def near_bar_traffic(t):
         for n in range(p.evaluate(f"trafficNow().{many}.length")):
             p.evaluate(f"n=>selectThing('{kind}',trafficNow().{many}[n].id)", n)
             settle(p, 40)
-            t.same([p.evaluate(WORDS), p.evaluate(WRONG)], [["Move or turn", "Take away"] if p.evaluate("ui.traffic.sel.kind === 'area'") else ["Take away"], []], f"{kind} {n + 1}")
+            t.same([p.evaluate(WORDS), p.evaluate(WRONG)], [(["Go in"] if p.evaluate("ui.traffic.sel.kind === 'area' && goesIn(selThing())") else []) + (["Move or turn", "Take away"] if p.evaluate("ui.traffic.sel.kind === 'area'") else ["Take away"]), []], f"{kind} {n + 1}")
             t.ok("Delete" not in p.evaluate(BELOW), f"{kind} {n + 1}: not at the bottom as well")
     p.evaluate("()=>{trafficEdit().signs[4].type='oneway';selectThing('sign',trafficNow().signs[4].id);}")
     settle(p)

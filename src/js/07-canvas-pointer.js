@@ -408,20 +408,20 @@ function selActs(its) {
   ].filter(Boolean);
 }
 function updateSelTools() {
-  const el = $('#selTools'), hint = t => { el.innerHTML = `<span class="hint">${t}</span>`; };
+  const el = $('#selTools'), hint = t => { el.innerHTML = `<span class="hint">${t}</span>`; }, idle = t => { el.innerHTML = `<span class="hint idle">${t}</span>`; };
   if (!state || ui.bgTool || ui.mode === 'paint') return void (el.innerHTML = '');
   if (moving() && buildingBar(el)) return;
   if (ui.mode === 'traffic') return trafficBar(el);
   el.classList.toggle('measuring', ui.mode === 'measure');
   if (ui.mode === 'measure') return measureBar(el);
   if (ui.preview) return hint('You’re looking at another layout. Go back to yours to move things.');
-  if (ui.placing?.set) return hint(`Click the floor to put down <b>${esc(ui.placing.set.name)}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
-  if (ui.placing) return hint(`Click ${typeById(ui.placing.typeId)?.placement === 'wall' ? wallWord(typeById(ui.placing.typeId)) : 'the floor'} to place <b>${esc(typeById(ui.placing.typeId)?.name || 'it')}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
+  if (ui.placing) return placingBar(el);
+  if (bay.on) return hint('Drag a box on the floor where the bay goes. Esc stops.');
   const its = (selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean)).filter(i => i.placed);
   if (!its.length && (wt.on || ui.wall || ui.guide) && wallBar(el) !== false) return;
   if (!its.length && editBar(el)) return;
   if (!its.length && ui.building && buildingBar(el)) return;
-  if (!its.length) return hint(state.instances.length ? 'Click an object to see what you can do with it. Drag a box round several.' : 'Drag something from the list onto the floor.');
+  if (!its.length) return idle(state.instances.length ? 'Click an object to see what you can do with it. Drag a box round several.' : 'Drag something from the list onto the floor.');
   if (ui.wall || ui.guide || ui.building) { ui.wall = ui.guide = ui.building = null; render(); }
   const one = its.length === 1, ids = new Set(its.map(i => i.id)), n = checkLayout().filter(x => !onlyNote(x) && x.ids.some(id => ids.has(id))).length;
   const held = el.contains(document.activeElement) && document.activeElement.dataset.a;

@@ -140,12 +140,12 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 #selTools.measuring{flex-wrap:wrap;gap:4px 8px}.mpick{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--soft)}.mpick select{max-width:136px;color:var(--ink);padding:4px 6px}
 #mSay{flex:1 1 170px;min-width:0;font-size:13px;line-height:1.3;color:var(--soft)}#mSay.got{color:var(--ink);font-weight:650;font-size:14px}
 /* words under the pictures where there is no room beside them */
-@container (max-width:1150px) and (min-width:781px){#selTools:not(.measuring) .b{flex-direction:column;gap:0;padding:3px 6px;font-size:11.5px;line-height:1.25;white-space:nowrap}#selTools .name{max-width:110px}}@container (max-width:780px){#selTools .b span{display:none}#selTools:not(.measuring) .b{padding:0 5px;min-width:31px}}
-@container (max-width:640px){footer .b span{display:none}#scoreStrip,#trafficStrip{gap:8px 18px}.metric b{font-size:15px}}
+@container (max-width:1150px){#selTools:not(.measuring) .b{flex-direction:column;gap:0;padding:3px 6px;font-size:11.5px;line-height:1.25;white-space:nowrap}#selTools .name{max-width:110px}}
+@container (max-width:640px){footer>.b span,footer>.menu .b span{display:none}#scoreStrip,#trafficStrip{gap:8px 18px}.metric b{font-size:15px}}
 /* narrow floor: the selected object's buttons get a row of their own. The bar keeps one height, so the floor never jumps */
 @container (max-width:640px){#pickBar{flex-wrap:wrap}#pickText{flex:1 0 100%}#pickBar .spacer{display:block;flex:1}}
 /* measuring: room for the answer from the start, so that the floor does not move under the pointer */
-@container (max-width:520px){#pickBar{min-height:100px}#toolbar{flex-wrap:wrap;align-content:center;gap:4px 10px;min-height:100px}#selTools{flex:1 1 100%;min-height:40px}#selTools .b{padding:0 6px;min-width:32px}#selTools .name{max-width:90px}#selTools .name:has(+.size){display:none}#selTools:not(.measuring){gap:0}#selTools .size~.b{flex:1 1 27px;min-width:27px;padding:0}#paintBadge{flex:1}#paintBadge:not(.hidden)+#selTools{flex-basis:100%}}
+@container (max-width:520px){#pickBar{min-height:100px}#toolbar{flex-wrap:wrap;align-content:center;gap:4px 10px;min-height:100px}#selTools{flex:1 1 100%;min-height:40px}#selTools .b{padding:0 6px;min-width:32px}#selTools .name{max-width:90px}#selTools .name:has(+.size){display:none}#selTools:not(.measuring){gap:0}#paintBadge{flex:1}#paintBadge:not(.hidden)+#selTools{flex-basis:100%}}
 #paintBadge{font-size:13px;line-height:1.3}#paintBadge:not(.hidden)+#selTools{flex:0}
 #canvasWrap.panning,#canvasWrap.panning canvas{cursor:grabbing!important}#floorRow{flex:1;display:flex;gap:8px;min-height:0;min-width:0}#floorRow>#canvasWrap{min-width:0}#canvasWrap.roomy{scrollbar-width:none}
 #shelf{flex:none;width:106px;display:flex;flex-direction:column;gap:6px;min-height:0;padding:8px 6px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}#shelf input{width:100%;min-width:0;padding:5px 7px;font-size:13px}
@@ -351,7 +351,7 @@ body.new-screen{display:grid;overflow:hidden;height:100vh;height:100dvh;grid-tem
 .new-screen #scorePop{max-width:calc(100cqw - 20px);right:auto;left:0;top:auto;bottom:calc(100% + 14px)}.new-screen .stripacts{margin:0;gap:4px}.new-screen .stripacts .btn{border-color:transparent}.new-screen .stripacts .warnOn{border-color:var(--warnline)}
 .new-screen footer>:is(#toolbar,#pickBar,#previewBanner){flex:1 1 0;min-width:0;min-height:0;height:46px;flex-wrap:nowrap;overflow:auto hidden;scrollbar-width:none}
 .new-screen footer>#toolbar{border-left:1px solid var(--line);padding-left:12px;scroll-padding-right:44px}.new-screen footer>:is(#pickBar,#previewBanner){padding:0 6px 0 12px;border-radius:10px}.new-screen #previewBanner .btn{flex:none}.new-screen #previewBanner .spacer{display:none}.new-screen #previewText{flex:1;min-width:90px;line-height:1.25;max-height:2.5em;overflow:hidden}
-.new-screen #selTools{flex-wrap:nowrap;min-height:0}.new-screen #selTools>*{flex:none}.new-screen #selTools [data-a=deselect]{position:sticky;right:0;background:var(--plate)}.new-screen #selTools [data-a=deselect] span{display:none}.new-screen #selTools .hint{flex:1 1 0;min-width:0;max-height:2.6em;overflow:hidden}.new-screen #selTools.measuring{flex-wrap:nowrap}.new-screen #selTools .name{display:block;max-width:130px}.new-screen #paintBadge:not(.hidden)+#selTools{display:none}
+.new-screen #selTools{flex-wrap:nowrap;min-height:0}.new-screen #selTools>*{flex:none}.new-screen #selTools [data-a=deselect]{position:sticky;right:0;background:var(--panel)}.new-screen #selTools [data-a=deselect] span{display:none}.new-screen #selTools .hint{flex:1 1 0;min-width:0;max-height:46px;overflow:hidden}.new-screen #selTools.measuring{flex-wrap:nowrap}.new-screen #selTools .name{display:block;max-width:130px}.new-screen #paintBadge:not(.hidden)+#selTools{display:none}
 /* the thing chosen needs the room more than these */
 .new-screen:has(#selTools :is(.b,select),#pickBar:not(.hidden),#previewBanner:not(.hidden)) :is(#btnScore,#btnView span,#zoomFit span,#mPlacedBtn){display:none}
 .new-screen #pickDone{position:sticky;right:0}.new-screen #pickText{flex:1 1 0;min-width:84px;max-height:2.6em;overflow:hidden}
@@ -360,7 +360,7 @@ body.new-screen{display:grid;overflow:hidden;height:100vh;height:100dvh;grid-tem
 @container (max-width:800px){.new-screen:has(#selTools :is(.b,select),#pickBar:not(.hidden),#previewBanner:not(.hidden)) :is(#scoreStrip,#trafficStrip){display:none}}
 @container (max-width:520px){.new-screen :is(#pickArea,#pickUndo){font-size:0;gap:0}.new-screen #btnScore{display:none}
 .new-screen:has(#selTools :is(.b,select),#pickBar:not(.hidden),#previewBanner:not(.hidden)) :is(#btnView,#btnSnapTo,#zoomIn,#zoomOut){display:none}}
-@container (max-width:440px){.new-screen footer .b{min-width:30px;padding:0 3px}.new-screen footer>:is(.menu,.b){margin-inline:-2px}.new-screen .stripacts .btn{padding:0 6px;font-size:12.5px;line-height:1.15;max-width:104px;white-space:normal;text-align:left}.new-screen #selTools .hint{display:none}}
+@container (max-width:440px){.new-screen footer .b{min-width:30px;padding:0 3px}.new-screen footer>:is(.menu,.b){margin-inline:-2px}.new-screen .stripacts .btn{padding:0 6px;font-size:12.5px;line-height:1.15;max-width:104px;white-space:normal;text-align:left}.new-screen #selTools .hint:is(.idle,.dims){display:none}}
 /* not enough room for the trail beside the rest: a row of its own */
 @media screen and (max-width:1180px) and (min-width:761px){.new-screen header:has(#placeBar:not(.hidden)){flex-wrap:wrap;padding-block:7px 6px}.new-screen header #placeBar{order:3;flex:1 0 100%}body.new-screen:has(#placeBar:not(.hidden)){grid-template-rows:auto auto minmax(0,1fr) 60px}}
 /* three steps, the last one a bay, sooner */
@@ -404,8 +404,10 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 #ruler{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;margin:0 10px;font-size:11.5px;line-height:1;color:var(--ink)}#ruler b{font-weight:600}#ruler i{display:block;height:7px;border-bottom:2px solid currentColor;background:linear-gradient(90deg,currentColor 1px,transparent 1px) 0 0/10px 100%}
 @media (max-width:600px){#ruler{margin:0 2px}}
 #bayCard{position:fixed;max-width:calc(100vw - 12px);flex-wrap:wrap;z-index:25;display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;box-shadow:var(--lift);white-space:nowrap}#bayCard input{width:120px}#bayCard .muted{font-size:12.5px}
-/* measuring: the words take two lines before a button is cut off */
-.new-screen #selTools.measuring #mSay.got{flex:1 1 120px;max-width:170px;line-height:1.2}.new-screen #selTools.measuring .mpick{flex:0 1 auto;min-width:0}.new-screen #selTools.measuring .mpick select{min-width:64px;flex:0 1 auto}.new-screen #selTools.measuring{flex:1 1 auto;min-width:0;flex-wrap:nowrap}
+/* measuring: From above To, then the answer, then the buttons, each in a column of its own so that none can lie over another */
+.new-screen #selTools.measuring{display:grid;grid-template:auto auto/max-content minmax(76px,1fr);grid-auto-columns:max-content;align-content:center;gap:2px 8px;flex:1 1 auto;min-width:0;height:100%;align-items:center}.new-screen footer>#toolbar:has(.measuring){height:58px}
+.new-screen #selTools.measuring .mpick{grid-column:1;grid-row:1;justify-content:space-between;min-width:0}.new-screen #selTools.measuring .mpick+.mpick{grid-row:2}.new-screen #selTools.measuring .mpick select{width:136px;height:27px;padding:1px 6px;font-size:12.5px}.new-screen #selTools.measuring #mSay{grid-area:1/2/3/3;max-height:58px;overflow:hidden;line-height:1.2;font-size:13px}.new-screen #selTools.measuring .b{grid-row:1/3}
+@container (max-width:700px){.new-screen #selTools.measuring .mpick select{width:104px}}
 /* Edit site is on: buildings and zones can be moved */
 .new-screen.ns-edit #canvasWrap{box-shadow:inset 0 0 0 3px var(--on)}
 /* favourites, first in the list of things */
@@ -413,7 +415,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 /* a bay's card: its name and size, and under them a row of symbols with a word each. What they do is said on hover */
 #bayCard{flex-direction:column;align-items:stretch;gap:4px;padding:6px}#bayCard .bayhead,#bayCard .baytools{display:flex;align-items:center;gap:8px}#bayCard .baytools{gap:2px;justify-content:center;flex-wrap:wrap}#bayCard .baytools .b{position:relative;flex-direction:column;gap:2px;height:auto;min-width:46px;padding:5px 5px 4px;justify-content:center;font-size:11.5px;line-height:1.2}#bayCard .b.hidden{display:none}#bayCard .baytools .b .tip{font-style:normal;font-weight:400;width:max-content;max-width:200px;white-space:normal;text-align:center}@media (hover:none){#bayCard .baytools .b .tip{display:none}}
 /* the bottom bar where it is short of room: words on two lines, so that every button and the size can be read */
-.new-screen #selTools .hint.dims{flex:none;white-space:nowrap}@container (max-width:1100px) and (min-width:781px){.new-screen #selTools:not(.measuring) .b{padding:2px 4px;line-height:1.1}.new-screen #selTools:not(.measuring) .b span{white-space:normal;width:max-content;max-width:46px;min-width:min-content;text-align:center}}
+.new-screen #selTools .hint.dims{flex:none;white-space:nowrap}@container (max-width:1100px){.new-screen #selTools:not(.measuring) .b{height:46px;padding:2px 4px;line-height:1.1}.new-screen #selTools:not(.measuring) .b span{white-space:normal;width:max-content;max-width:46px;min-width:min-content;text-align:center}}
 @container (max-width:960px){.new-screen:has(#selTools .b) #btnSnapTo span{display:none}.new-screen:has(#selTools .b) #btnDetails span{display:none}}
 /* sharing one thing (28j-sharing.js) */
 .favfoot{display:flex;flex-wrap:wrap;gap:6px;flex:none}.sharebtns{display:grid;gap:8px;margin:12px 0}.sharebtns .btn{justify-content:flex-start}#adText{width:100%;box-sizing:border-box;resize:vertical;margin-top:4px;font-size:12px}#shSays,#adSays{min-height:2.6em;margin:8px 0 0}#adSays{color:var(--warn-ink,var(--warn))}
@@ -426,6 +428,36 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 #cmpWhy{width:100%;margin:6px 0 12px;resize:vertical;font:inherit}#cmpPrev{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px}#cmpSheet{margin-top:10px}
 #bayCard.faded{opacity:0;pointer-events:none}#bayCard .baysize,#bayCard .baygap{display:inline-flex;align-items:center;gap:6px;font-size:12.5px}#bayCard .baysize.hidden,#bayCard .baygap.hidden,#bayCard .muted:empty{display:none}#bayCard .baysize input,#bayCard .baygap input{width:50px;padding-left:4px;padding-right:4px;text-align:center}#bayCard .baygap b{max-width:120px;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 #exSay{width:100%;resize:vertical;font:inherit}label.label{display:block}#cmpWhy{width:100%;margin:6px 0 12px;resize:vertical;font:inherit}#cmpPrev{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px}#cmpSheet{margin-top:10px}
+/* The bar along the bottom, short of room: fitBars() in 28m-small-screens.js adds these one after another until nothing is cut */
+@media screen{
+.bar-lean :is(#ruler,#btnScore,#btnView span,#btnSnapTo span,#zoomFit span,#btnDetails span){display:none!important}.bar-quiet footer>:is(#scoreStrip,#trafficStrip){display:none!important}.bar-lean #selTools :is(.hint,#mSay){font-size:12px;line-height:1.25}
+.bar-slim footer>:is(#zoomIn,#zoomOut,#btnSnapTo){display:none}.bar-slim #selTools .name{max-width:84px}
+.bar-bare #selTools .b:not([data-hold],[data-ed=done]) span{display:none}
+.bar-least footer>:is(#zoomFit,.menu){display:none}.bar-least #selTools:has(.b) .name,.bar-least #selTools:has(.b) .dims{display:none}.new-screen.bar-least #selTools:not(.measuring) .b{flex:1 1 24px;min-width:24px;padding:0;overflow:hidden}
+.new-screen.bar-least #selTools.measuring{gap:2px 4px;grid-template-columns:max-content minmax(60px,1fr)}.new-screen.bar-least #selTools.measuring .mpick select{width:88px}
+}
+/* a phone */
+@media screen and (max-width:760px){
+/* a tool in use says what to do: that comes before the figures and the zoom */
+.new-screen:has(#selTools .hint:not(.idle,.dims)) :is(#scoreStrip,#trafficStrip,#ruler,#btnView,#zoomIn,#zoomOut){display:none}
+/* measuring with a finger: room for both names, from the moment the tool is taken up */
+body.new-screen:has(#selTools.measuring){grid-template-rows:auto auto minmax(120px,1fr) auto 92px 66px}.new-screen:has(#selTools.measuring) footer{height:92px}.new-screen:has(#selTools.measuring) :is(#ruler,#scoreStrip){display:none}.new-screen footer>#toolbar:has(.measuring){height:90px}
+.new-screen #selTools.measuring .mpick select{width:112px;height:40px}.new-screen #selTools.measuring #mSay{max-height:88px}
+/* the list of things: finding on one line, and under it two rows of pictures to slide along and pull up onto the floor */
+.new-screen #shelf{display:flex;flex-wrap:wrap;gap:6px;padding:6px}.new-screen:not(.ns-list) #shelf{display:none}.new-screen #shelf #shelfFind{flex:1 1 70px;width:70px;min-width:0;height:40px}.new-screen #shelf #shelfOwn{margin:0}.new-screen #shelf .phead{order:3}.new-screen #shelf :is(#shelfList,#shelfNone){order:4;flex:1 0 100%;margin:0}
+.new-screen #shelfList{display:grid;grid-template-rows:auto auto;grid-auto-flow:column;grid-auto-columns:max-content;gap:6px;align-items:stretch;padding-bottom:2px}.new-screen #shelfList .shelfitem{width:calc((100vw - 12px)/4.5 - 6px);min-width:74px;max-width:96px;min-height:78px}.new-screen #shelfList .favnone{display:none}
+.new-screen .favrow .shelfitem{display:flex}.new-screen .favrow small{text-align:center}.new-screen #shelfList .favfoot{order:2;grid-row:1/3;flex-direction:column;justify-content:center}
+/* the tools: the ones for drawing a floor first, and always half of one at the edge, so that it is plain there are more */
+.new-screen #strip :is(.tool,#trafficTools button){width:calc((100vw - 12px)/5.5 - 3px);min-width:58px}
+.new-screen #strip [data-tool3=door]{order:1}.new-screen #strip #roomMenu{order:2}.new-screen #strip [data-tool3=paint]{order:3}.new-screen #strip [data-tool3=measure]{order:4}.new-screen #strip [data-tool3=hand]{order:5}.new-screen #strip [data-tool3=edit]{order:6}.new-screen #strip [data-tool3=route]{order:7}.new-screen #strip [data-tool3=guide]{order:8}.new-screen #strip #trafficTools{order:4}.new-screen #strip [data-tool3=safe]{order:9}
+#strip.more-right{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}#strip.more-left{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(270deg,#000 calc(100% - 44px),transparent)}
+#strip.more-left.more-right{-webkit-mask-image:linear-gradient(90deg,transparent,#000 44px,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,transparent,#000 44px,#000 calc(100% - 44px),transparent)}
+}
+@media screen and (min-width:480px) and (max-width:760px){.new-screen #strip :is(.tool,#trafficTools button){width:calc((100vw - 12px)/8.5 - 3px)}}
+/* what the small bar beside a building has is not along the bottom as well */
+.new-screen.ns-near #selTools :is([data-b=open],[data-b=move],[data-t=editThis],[data-t=goIn]){display:none}
+/* a narrow tablet: Menu and Share were off the side of the top bar */
+@media screen and (max-width:960px) and (min-width:761px){.new-screen header{flex-wrap:wrap;padding-block:7px 6px}body.new-screen{grid-template-rows:auto auto minmax(0,1fr) 60px}}
 </style>
 </head>
 <body class="new-screen simple">
@@ -4970,6 +5002,7 @@ function drawRuler() {
 function rulerRoom() {
   const el = $('#ruler'), tight = b => b.offsetWidth && b.scrollWidth > b.clientWidth + 1;
   el.classList.remove('hidden');
+  fitBars();
   el.classList.toggle('hidden', [el.parentElement, $('#toolbar'), $('#selTools'), $('#pickBar'), $('#previewBanner')].some(tight));
 }
 function sizeCanvas() {
@@ -6160,20 +6193,20 @@ function selActs(its) {
   ].filter(Boolean);
 }
 function updateSelTools() {
-  const el = $('#selTools'), hint = t => { el.innerHTML = `<span class="hint">${t}</span>`; };
+  const el = $('#selTools'), hint = t => { el.innerHTML = `<span class="hint">${t}</span>`; }, idle = t => { el.innerHTML = `<span class="hint idle">${t}</span>`; };
   if (!state || ui.bgTool || ui.mode === 'paint') return void (el.innerHTML = '');
   if (moving() && buildingBar(el)) return;
   if (ui.mode === 'traffic') return trafficBar(el);
   el.classList.toggle('measuring', ui.mode === 'measure');
   if (ui.mode === 'measure') return measureBar(el);
   if (ui.preview) return hint('You’re looking at another layout. Go back to yours to move things.');
-  if (ui.placing?.set) return hint(`Click the floor to put down <b>${esc(ui.placing.set.name)}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
-  if (ui.placing) return hint(`Click ${typeById(ui.placing.typeId)?.placement === 'wall' ? wallWord(typeById(ui.placing.typeId)) : 'the floor'} to place <b>${esc(typeById(ui.placing.typeId)?.name || 'it')}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
+  if (ui.placing) return placingBar(el);
+  if (bay.on) return hint('Drag a box on the floor where the bay goes. Esc stops.');
   const its = (selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean)).filter(i => i.placed);
   if (!its.length && (wt.on || ui.wall || ui.guide) && wallBar(el) !== false) return;
   if (!its.length && editBar(el)) return;
   if (!its.length && ui.building && buildingBar(el)) return;
-  if (!its.length) return hint(state.instances.length ? 'Click an object to see what you can do with it. Drag a box round several.' : 'Drag something from the list onto the floor.');
+  if (!its.length) return idle(state.instances.length ? 'Click an object to see what you can do with it. Drag a box round several.' : 'Drag something from the list onto the floor.');
   if (ui.wall || ui.guide || ui.building) { ui.wall = ui.guide = ui.building = null; render(); }
   const one = its.length === 1, ids = new Set(its.map(i => i.id)), n = checkLayout().filter(x => !onlyNote(x) && x.ids.some(id => ids.has(id))).length;
   const held = el.contains(document.activeElement) && document.activeElement.dataset.a;
@@ -9778,7 +9811,7 @@ function toast(msg, act) {
   const t = $('#toast');
   toastBy = act?.by || null;
   t.classList.toggle('by', !!toastBy);
-  t.textContent = msg;
+  t.textContent = touchWords(msg);
   t.classList.toggle('acts', !!act);
   if (act) {
     const b = document.createElement('button');
@@ -10001,9 +10034,8 @@ function wire() {
     if (k === 'escape') { if (ui.turning) turnCancel(); else if (ui.resize) resizeCancel(); else if (ui.drag) { ui.drag = null; cv.style.cursor = 'default'; render(); } else if (ui.bgTool) setBgTool(null); else if (ui.placing) stopPlacing(); else if (ui.preview) exitPreview(); else if (ui.selected || selection.size || ui.mode !== 'arrange') deselect(); else goUp(); }
     else if (k === 'r') {
       if (ui.drag && ui.drag.moved && ui.drag.places) turnHeld();
-      else if (ui.placing && (ui.placing.place || ui.placing.set)) turnHeld();
       else if (ui.drag && ui.drag.moved) { const n = getRots(typeById(instById(ui.drag.id).typeId)).length; ui.drag.r = (ui.drag.r + 1) % n; Object.assign(ui.drag, dragTarget(ui.drag, ui.drag.x, ui.drag.y)); ui.drag.ok = dragFits(ui.drag, ui.drag.x, ui.drag.y); render(); }
-      else if (ui.placing) { const p = ui.placing, n = getRots(typeById(p.typeId)).length; p.r = (p.r + 1) % n; if (p.cell) { const gp = typeById(p.typeId).placement === 'wall' ? snapDraft(p.id, ghostFor(p.id, p.cell, p.r).x, ghostFor(p.id, p.cell, p.r).y, p.r) : ghostFor(p.id, p.cell, p.r, p.at); if (gp.r !== undefined) p.r = gp.r; Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r)); p.ok = fitsHere(p.id, p.x, p.y, p.r); } render(); }
+      else if (ui.placing) turnPlacing();
       else if (ui.selected) rotateSelected();
     }
     else if (k === 'p' && ui.selected) togglePin();
@@ -18036,13 +18068,14 @@ function trafficBar(el) {
   } else if (o) {
     el.innerHTML = `<span class="name">${esc(thingName(u.sel.kind, o))}</span>` +
       (u.sel.pt !== undefined && o.pts && o.pts.length > 2 ? button('removePoint', 'minus', 'Remove point', 'Or right-click the point') : '') +
-      (u.sel.kind === 'area' && !areaLoose(o) ? button('editThis', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen') : '') + (u.sel.kind === 'area' && o.kind === 'building' && !site.at ? button('nameBuilding', 'edit', 'Name') : '') +
+      (u.sel.kind === 'area' && goesIn(o) && !site.at ? button('goIn', 'open', 'Go in', 'See and plan the inside. Or double-click it') : '') + (u.sel.kind === 'area' && !areaLoose(o) ? button('editThis', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen') : '') + (u.sel.kind === 'area' && o.kind === 'building' && !site.at ? button('nameBuilding', 'edit', 'Name') : '') +
       (areaTurns(o) ? button('turnArea', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter') + button('areaAngle', 'edit', o.turn ? tiltWords(o.turn) : 'Angle', 'Type the angle it is at') : '') +
       button('delete', 'trash', 'Delete') + (editShown() ? editDone() : button('deselect', 'x', 'Deselect'));
   } else if (editShown()) editBar(el); else el.innerHTML = `<span class="hint">${u.tool === 'walkway' && u.rub ? 'Drag over a walkway to rub it out.' : TRAFFIC_TOOLS[u.tool]}</span>`;
+  el.querySelector('.hint')?.classList.toggle('idle', u.tool === 'select' && !u.draft && !editShown());
   if (held) el.querySelector(`[data-t="${held}"]`)?.focus();
 }
-const TRAFFIC_ACTS = { turnArea: () => turnArea((selThing().turn || 0) + 15), areaAngle: askAreaAngle, finish: finishDraft, back: undoDraftPoint, cancel: cancelDraft, removePoint, addPoint, delete: deleteSelected, editThis: () => editThis(selThing().id), nameBuilding: () => nameBuilding(selThing()), deselect: () => selectThing(null) };
+const TRAFFIC_ACTS = { turnArea: () => turnArea((selThing().turn || 0) + 15), areaAngle: askAreaAngle, finish: finishDraft, back: undoDraftPoint, cancel: cancelDraft, removePoint, addPoint, delete: deleteSelected, editThis: () => editThis(selThing().id), goIn: () => openPlace(selThing().id), nameBuilding: () => nameBuilding(selThing()), deselect: () => selectThing(null) };
 
 /* ---------- the panel ---------- */
 function renderTraffic() {
@@ -20430,7 +20463,7 @@ function backOnShelf() {
 let carryWait = 0;
 function carryHint(p) {
   clearTimeout(carryWait);
-  const say = words => { const h = $('#selTools .hint'); if (h && ui.placing === p) { h.textContent = words; h.title = words; } };
+  const say = words => { const h = $('#selTools .hint'); if (h && ui.placing === p) { h.textContent = words = touchWords(words); h.title = words; } };
   if (!p.ok && p.set) return say('Something is in the way here, or near it. It can still go down. R turns it.');
   if (p.set && p.noWall) return say('Let go to put it here. Something in it should have its back to a wall. R turns it.');
   if (p.ok) return say('Let go to put it here. R turns it, Esc puts it back.');
@@ -21561,16 +21594,17 @@ function nearActs() {
   if (ui.mode === 'traffic') {
     const o = selThing();
     if (!o || ui.traffic.draft) return [];
-    return [...(ui.traffic.sel.kind === 'area' && !areaLoose(o) ? [['t', 'editThis', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen']] : []), ...(areaTurns(o) ? [['t', 'turnArea', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter']] : []), ...(ui.traffic.sel.kind === 'sign' && o.type === 'oneway' ? [['n', 'arrow', 'rotate', 'Turn', 'Turn the arrow']] : []),
+    return [...(ui.traffic.sel.kind === 'area' && goesIn(o) && !site.at ? [['t', 'goIn', 'open', 'Go in', 'See and plan the inside. Or double-click it']] : []), ...(ui.traffic.sel.kind === 'area' && !areaLoose(o) ? [['t', 'editThis', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen']] : []), ...(areaTurns(o) ? [['t', 'turnArea', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter']] : []), ...(ui.traffic.sel.kind === 'sign' && o.type === 'oneway' ? [['n', 'arrow', 'rotate', 'Turn', 'Turn the arrow']] : []),
       ['t', 'delete', 'trash', 'Take away', 'Remove it from the plan. Undo brings it back']];
   }
   const its = ui.mode === 'arrange' ? chosen() : [];
+  if (!its.length && buildingPicked() && !editing() && !moving()) return [...(goesIn(buildingPicked()) && !site.at ? [['b', 'open', 'open', 'Go in', 'See and plan the inside. Or double-click it']] : []), ['b', 'move', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen']];
   if (!its.length) return ui.mode === 'arrange' ? nearWallActs() : [];
   const turns = its.some(i => getRots(typeOf(i)).length > 1);   // a square one looks the same whichever way it is turned
   return selActs(its).filter(([a]) => (a === 'rotate' && turns) || (a === 'row' && its.length > 1) || a === 'duplicate' || a === 'delete')
     .map(([a, i, words, tip]) => ['a', a, i, a === 'delete' ? 'Take away' : words, tip]);
 }
-const nearKey = () => ui.mode + ':' + (ui.mode === 'traffic' ? ui.traffic.sel?.id : chosen().map(i => i.id).join() || ui.wall);
+const nearKey = () => ui.mode + ':' + (ui.mode === 'traffic' ? ui.traffic.sel?.id : chosen().map(i => i.id).join() || ui.wall || ui.building);
 
 /* ---------- where it goes. Everything here is in points on the drawing ---------- */
 const boxRound = (x0, y0, x1, y1, by = 0) => ({ x0: x0 - by, y0: y0 - by, x1: x1 + by, y1: y1 + by });
@@ -21609,6 +21643,7 @@ function nearShapes() {
     if (b && (typeOf(last).access.length || (ro.room || []).length)) round.push([boxRound(b.x0, b.y1, b.x0 + 170, b.y1 + 36), 2]);
     // clear of how it will stand once turned, so that Turn can be pressed again without moving the mouse
     if (all.length === 1) round.push([boxOf(picked[0], (picked[0].r + 1) % getRots(typeOf(picked[0])).length), 0.8]);
+  } else if (ui.mode !== 'traffic' && buildingPicked()) { const q = areaRound(buildingPicked()), b = boxRound(q.x * px, q.y * px, (q.x + q.w) * px, (q.y + q.h) * px, 6); own.push(b); by.push(b);
   } else if (ui.mode !== 'traffic') { const w = nearWallShapes(px); own.push(...w.own); by.push(...w.by);
   } else {
     const t = trafficNow(), sel = ui.traffic.sel, spots = signSpots(t.signs, px), size = signSize(px) / 2 + 6;
@@ -21736,7 +21771,7 @@ function wireNearBar() {
     if (!b) return;
     const r = el.getBoundingClientRect();
     nb.hold = e.detail && (d.a === 'rotate' || d.n || d.t === 'turnArea') ? { x: r.left, y: r.top } : null;
-    if (d.w) { if (wallPicked()) WALL_ACTS[d.w](); } else if (d.k) PATH_ACTS[d.k](); else if (d.a) SEL_ACTIONS[d.a](); else if (d.t) TRAFFIC_ACTS[d.t](); else $('#tpTurnBtn').click();
+    if (d.w) { if (wallPicked()) WALL_ACTS[d.w](); } else if (d.k) PATH_ACTS[d.k](); else if (d.a) SEL_ACTIONS[d.a](); else if (d.b) { if (buildingPicked()) BUILDING_ACTS[d.b](); } else if (d.t) TRAFFIC_ACTS[d.t](); else $('#tpTurnBtn').click();
     nearBar();
   });
   // it stays put after a turn until the mouse has left all of it: the gaps between the symbols count as part of it
@@ -21771,14 +21806,15 @@ function startBay() {
   setMode('arrange');
   bay.on = true;
   cv.style.cursor = 'crosshair';
-  drawStrip();
+  drawStrip(); updateSelTools();
   toast('Drag a box on the floor where the bay goes. Esc stops');
 }
 function stopBay() {
   if (!bay.on) return;
   bay.on = false; bay.from = null; ui.band = null;
   if (ui.mode === 'arrange') cv.style.cursor = 'default';
-  drawStrip(); render();
+  $('#toast').classList.remove('show');   // what to do is done, or given up
+  drawStrip(); updateSelTools(); render();
 }
 // floor that is not a wall and not in another bay
 const bayFree = (x, y) => { const { cols, rows, cells, zones } = state.grid, c = y * cols + x; return x >= 0 && y >= 0 && x < cols && y < rows && cells[c] && cells[c] !== 2 && !zones[c]; };
@@ -21832,6 +21868,7 @@ function bayDrawn(a, b, exact = null) {
   const box = bayLines(a, b), squares = [];
   for (let y = box.y; y < box.y + box.h; y++) for (let x = box.x; x < box.x + box.w; x++) if (bayFree(x, y)) squares.push([x, y]);
   stopBay();
+  if (es.on) setEditing(false);   // an empty site begins in Edit site, and the first bay was then left in it, unlike the next
   if (exact && !plainBox(exact) && boxFits(exact)) return addBay(boxSquares(exact), bayName(), [], null, exact);
   if (!squares.length) return toast('There is no free floor in that box. Walls and other bays are left as they are.');
   addBay(squares, bayName());
@@ -22384,7 +22421,7 @@ const WALL_ACTS = {
 const wallDegrees = l => { const d = ((lineAngle(l) % 180) + 180) % 180; return Math.round((d > 179.99 ? 0 : d) * 10) / 10; };
 function wallBar(el) {
   if (guideBar(el) || pathBar(el)) return true;
-  if (wt.on && !ui.wall) return void (el.innerHTML = `<span class="hint">${wt.box === 'room' ? 'Drag a box on the floor. Its edge becomes the walls. Esc stops.' : wt.box ? 'Drag a box the size of the block or pillar. Esc stops.' : `Click each corner, and the first one again to close it. Or drag a single ${wt.fence ? 'fence' : 'wall'}. Type a number for an exact length. Esc stops.`}</span>`);
+  if (wt.on && !wallPicked()) return void (el.innerHTML = `<span class="hint">${wt.box === 'room' ? 'Drag a box on the floor. Its edge becomes the walls. Esc stops.' : wt.box ? 'Drag a box the size of the block or pillar. Esc stops.' : `Click each corner, then the first to close it, or drag one ${wt.fence ? 'fence' : 'wall'}. Type a number for an exact length. Esc stops.`}</span>${noKeys() ? `<button class="b" type="button" data-w="deselect">${icon('x')}<span>Finish</span></button>` : ''}`);
   const l = wallPicked();
   if (!l) return false;
   const b = (a, i, words, tip) => `<button class="b" type="button" data-w="${a}" title="${tip}">${icon(i)}<span>${words}</span></button>`;
@@ -22769,7 +22806,7 @@ function startGuide() {
 }
 function guideBar(el) {
   const l = guidePicked();
-  if (!l) { if (!wt.on || !wt.guide) return false; el.innerHTML = '<span class="hint">Drag out a line, or click where it starts and ends. Start on a corner or side of something to count the angle from it. Esc stops.</span>'; return true; }
+  if (!l) { if (!wt.on || !wt.guide) return false; el.innerHTML = '<span class="hint">Drag out a line, or click its two ends. Start on a corner or side to count the angle from it. Esc stops.</span>' + (noKeys() ? `<button class="b" type="button" data-g="deselect">${icon('x')}<span>Finish</span></button>` : ''); return true; }
   const b = (a, i, words, tip) => `<button class="b" type="button" data-g="${a}" title="${tip}">${icon(i)}<span>${words}</span></button>`;
   el.innerHTML = '<span class="name">Guide line</span>' + b('length', 'ruler', `${fmtM(lineLong(l))} m long`, 'Type its length') + b('angle', 'rotate', `${guideTurn(l)}°`, `Type its angle, counted from ${l.from ? 'what it starts on' : 'straight across the page'}`) +
     (wt.on ? '' : b('next', 'plus', 'Next line', 'Draw another from its far end')) + b('delete', 'trash', 'Take away', 'Remove this guide line (Delete)') + (guides().length > 1 ? b('clear', 'erase', 'Clear all', 'Remove every guide line. Undo brings them back') : '') + b('deselect', 'x', wt.on ? 'Finish' : 'Deselect', wt.on ? 'Stop drawing (Esc)' : 'Select nothing (Esc)');
@@ -22889,7 +22926,7 @@ function buildingBar(el) {
   if (!a) return false;
   if (going) {
     const over = buildingOver(movedAs());   // said, never stopped
-    el.innerHTML = `<span class="name">${esc(placeName(a))}</span><span class="hint">${movedWords()}${over.length ? `. On ${esc(listed(over))}` : ''}</span>` + `<span class="hint"><kbd>Esc</kbd> ${mv.fresh ? 'leaves it out' : 'leaves it where it was'}</span>`;
+    el.innerHTML = `<span class="name">${esc(placeName(a))}</span><span class="hint">${movedWords()}${over.length ? `. On ${esc(listed(over))}` : ''}</span>` + (noKeys() ? `<button class="b" type="button" data-hold="turn">${icon('rotate')}<span>Turn</span></button><button class="b" type="button" data-hold="stop">${icon('x')}<span>Put back</span></button>` : `<span class="hint"><kbd>Esc</kbd> ${mv.fresh ? 'leaves it out' : 'leaves it where it was'}</span>`);
   } else el.innerHTML = `<span class="name">${esc(placeName(a))}</span><span class="hint">${fmtM(a.w * cs)} × ${fmtM(a.h * cs)} m${a.turn ? ' · ' + tiltWords(a.turn) : ''}</span>` + b('open', 'open', 'Go in', 'See and plan the inside. Or double-click it') + b('move', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen') + b('name', 'edit', 'Name', 'Change its name') + b('file', 'export', 'Keep or share', 'This building and everything inside it: keep it in Favourites, or send it to someone') + b('deselect', 'x', 'Deselect', 'Select nothing (Esc)');
   return true;
 }
@@ -24807,6 +24844,86 @@ function wirePaths() {
   $('#drawPath').addEventListener('click', startPath);
 }
 wirePaths();
+/* ===================== SMALL AND NARROW SCREENS =====================
+   What the bars do when they are short of room, and what is said to someone with no keyboard. Nothing in a bar may be cut off
+   or lie over something else. fitBars() measures the bar along the bottom and gives up what matters least, one step at a time.
+   It measures instead of going by the width of the screen, as names differ in length and lettering is wider on some computers. */
+const BAR_STEPS = ['lean', 'quiet', 'slim', 'bare', 'least'];   // style.css has what each one leaves out, under .bar-lean and so on
+// no keyboard to speak of: a phone, or a screen that is only touched
+const noKeys = () => onPhone() || matchMedia('(hover:none)').matches;
+
+// words that name a key, as they are said to someone who has none
+function touchWords(words) {
+  if (!noKeys()) return words;
+  return String(words).replace(/ ?\bR turns it(, Esc (puts it back|stops))?\.?/g, '').replace(/ ?\bEsc (stops|puts it back|leaves it out|leaves it where it was)\.?/g, '').replace(/ ?Type a number for an exact length\./g, '')
+    .replace(/\bEnter or double-click\b/g, 'A double tap').replace(/\b([Dd]ouble-)?([Cc])lick\b/g, (all, two, c) => (two || '') + (c === 'C' && !two ? 'Tap' : 'tap')).trim();
+}
+function touchHints() {
+  if (!noKeys()) return;
+  for (const h of $$('#selTools .hint, #mSay:not(.got)')) {
+    const walk = document.createTreeWalker(h, NodeFilter.SHOW_TEXT), all = [];
+    while (walk.nextNode()) if (!walk.currentNode.parentElement.closest('b')) all.push(walk.currentNode);   // not the names of things
+    for (const n of all) { const to = touchWords(n.data); if (to !== n.data.trim()) n.data = to; }
+  }
+}
+
+/* ---------- a thing in the hand ---------- */
+function turnPlacing() {
+  const p = ui.placing;
+  if (!p) return;
+  if (p.place || p.set) turnHeld();
+  else {
+    const t = typeById(p.typeId);
+    p.r = (p.r + 1) % getRots(t).length;
+    if (p.cell) {
+      const by = ghostFor(p.id, p.cell, p.r), gp = t.placement === 'wall' ? snapDraft(p.id, by.x, by.y, p.r) : ghostFor(p.id, p.cell, p.r, p.at);
+      if (gp.r !== undefined) p.r = gp.r;
+      Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r));
+      p.ok = fitsHere(p.id, p.x, p.y, p.r);
+    }
+    render();
+  }
+}
+// the bar while something waits to be put down. With no keyboard, turning it and putting it back are buttons
+function placingBar(el) {
+  const p = ui.placing, t = typeById(p.typeId), wall = !p.set && t?.placement === 'wall', name = `<b>${esc(p.set ? p.set.name : t?.name || 'it')}</b>`;
+  if (!noKeys()) { el.innerHTML = `<span class="hint">Click ${wall ? wallWord(t) : 'the floor'} to ${p.set ? 'put down' : 'place'} ${name}. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.</span>`; return; }
+  const deg = p.set ? p.deg : p.r * 90, turns = !wall && (p.set || getRots(t).length > 1);
+  const button = (k, i, words) => `<button class="b" type="button" data-hold="${k}">${icon(i)}<span>${words}</span></button>`;
+  el.innerHTML = `<span class="hint">Tap ${wall ? wallWord(t) : 'the floor'} to place ${name}${deg ? `, turned ${deg}°` : ''}</span>` + (turns ? button('turn', 'rotate', 'Turn') : '') + button('stop', 'x', 'Put back');
+}
+
+/* ---------- the bar along the bottom ---------- */
+function fitBars() {
+  const b = document.body.classList, bar = $('#toolbar'), tools = $('#selTools'), say = $('#mSay');
+  if (!state) return;
+  touchHints();
+  b.remove(...BAR_STEPS.map(s => 'bar-' + s));
+  const cut = e => e && e.clientHeight > 0 && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1);
+  const full = () => bar.offsetWidth && (bar.scrollWidth > bar.clientWidth + 1 || tools.scrollWidth > tools.clientWidth + 1 || [...tools.querySelectorAll('.hint, #mSay')].some(cut));
+  for (const s of BAR_STEPS) { if (!full()) return; b.add('bar-' + s); }
+  // the two names are beside it already: the distance alone
+  if (say?.classList.contains('got') && cut(say)) { const at = say.textContent.lastIndexOf(': '); if (at > 0) { say.title = say.textContent; say.textContent = say.textContent.slice(at + 2); } }
+}
+
+/* ---------- the tools along the bottom of a phone: a soft edge where there are more ---------- */
+function stripEdges() {
+  const s = $('#strip'), more = s.scrollWidth - s.clientWidth;
+  s.classList.toggle('more-left', more > 2 && s.scrollLeft > 2);
+  s.classList.toggle('more-right', more > 2 && s.scrollLeft < more - 2);
+}
+function wireSmallScreens() {
+  const s = $('#strip'), soon = onceDrawn(stripEdges);
+  s.addEventListener('scroll', soon, { passive: true });
+  new ResizeObserver(soon).observe(s);
+  new MutationObserver(soon).observe($('#trafficTools'), { attributes: true, attributeFilter: ['class'] });
+  $('#selTools').addEventListener('click', e => {
+    const k = e.target.closest('[data-hold]')?.dataset.hold;
+    if (k === 'turn' && ui.placing) { turnPlacing(); updateSelTools(); } else if (k === 'turn' && moving()) turnBuilding(mv.turn + 90);
+    else if (k === 'stop') { if (moving()) stopMoving(); else if (ui.placing) stopPlacing(); }
+  });
+}
+wireSmallScreens();
 /* ---------- start ---------- */
 function boot() {
   wire();
