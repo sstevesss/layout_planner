@@ -581,6 +581,9 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
       <div class="btnrow" style="margin-top:9px"><button class="btn" id="btnAddDoor" type="button">Add a door</button><button class="btn" id="btnAddWindow" type="button">Add a window</button></div>
       <div class="btnrow" style="margin-top:7px"><button class="btn" id="btnAddBuilding" type="button">Add a building</button><button class="btn hidden" id="btnOutside" type="button" title="Put this floor on a bigger site, as a building">Draw what’s outside</button></div>
       <button class="btn big hidden" id="btnDrawBuilding" type="button" style="margin-top:7px"><svg class="ic"><use href="#i-plus"/></svg>Draw a building</button>
+      <div class="label">Walkway</div>
+      <button class="btn" id="drawPath" type="button" style="width:100%"><svg class="ic"><use href="#i-walkway"/></svg>Draw a walkway</button>
+      <div class="sub">Click where it starts, then each turn. Click it later to change its width or pull its points.</div>
       <div class="label">Walls are drawn, not painted</div>
       <div class="btnrow" id="wallBtns"><button class="btn" id="paintWall" type="button" title="Click corner after corner, or drag a single wall">Wall</button><button class="btn" id="paintRoom" type="button" title="Drag a box: its edge becomes the walls">Room</button><button class="btn" id="paintBlock" type="button" title="A pillar, or anything else solid: drag a box its size">Solid block</button></div>
       <div class="sub">Click a wall to see its length and angles, pull its corners or add one. Doors and windows go into a wall.</div>
@@ -3144,10 +3147,10 @@ const $$ = s => [...document.querySelectorAll(s)];
 const icon = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
 const APP_ID = '5S Layout Planner', FILE_VERSION = 4, LS_KEY = '5s-layout-planner-autosave-v1';
 // A project may carry a whole number `needs`: what a version has to understand to open it and lose nothing. No `needs` is 0.
-// 1: true positions beside the squares (02d-true-place.js). 2: things at any angle (02e-angles.js). 3: turned buildings (24d-turned.js). 4: any area turned. 6: fences (20c-wall-lines.js). 5: buildings of other shapes (24f-shapes.js). Raise UNDERSTANDS with whatever starts to write a higher number
+// 1: true positions beside the squares (02d-true-place.js). 2: things at any angle (02e-angles.js). 3: turned buildings (24d-turned.js). 4: any area turned. 6: fences (20c-wall-lines.js). 7: walkways as lines (20e-paths.js). 5: buildings of other shapes (24f-shapes.js). Raise UNDERSTANDS with whatever starts to write a higher number
 // for whatever watches sizes: once the page has settled, not in the middle of it, or the browser complains of a loop
 const onceDrawn = fn => { let due = 0; return () => { due = due || requestAnimationFrame(() => { due = 0; fn(); }); }; };
-const UNDERSTANDS = 6, NEWER_SAYS = 'Made with a newer version. Update to open it.';
+const UNDERSTANDS = 7, NEWER_SAYS = 'Made with a newer version. Update to open it.';
 const tooNew = n => n !== undefined && n !== null && !(+n <= UNDERSTANDS);
 const newerThanThis = o => !!o && (tooNew(o.needs) || (Array.isArray(o.places) ? o.places : []).some(p => (Array.isArray(p?.storeys) ? p.storeys : []).some(f => tooNew(f?.floor?.needs))));
 const EFFORT = {
@@ -4018,7 +4021,7 @@ function tiltedOn(on, x, y, draw) {
    The first time a project is saved with something at an angle in it, it is also kept as it was, for going back to an earlier version */
 const OLDER_PREFIX = '5s-layout-older-';
 const outlined = o => { const all = (o.traffic && o.traffic.areas) || [], turned = all.filter(a => a.turn); return all.some(a => a.cut) ? 5 : turned.some(a => !SOLID_KINDS.includes(a.kind)) ? 4 : turned.length || (o.zones || []).some(z => z.box) ? 3 : 0; };
-const fenced = g => ((g && g.lines) || []).some(l => l.fence) ? 6 : 0;
+const fenced = g => (g && g.paths && g.paths.length ? 7 : ((g && g.lines) || []).some(l => l.fence) ? 6 : 0);
 const needsOf = o => Math.max(fenced(o.grid), outlined(o), ...(o.snapshots || []).map(s => (s.kept ? Math.max(fenced(s.kept), outlined(s.kept)) : 0)), ...(o.instances || []).map(i => (i.m ? (i.m.a ? 2 : 1) : 0)), ...(o.snapshots || []).flatMap(s => Object.values(s.pos || {}).map(p => (p.m ? (p.m.a ? 2 : 1) : 0))), ...(o.places || []).flatMap(p => p.storeys.map(f => needsOf(f.floor))));
 function keepOlder(id, before, data) {
   if (!(data.needs >= 2) || !before || before.bad || before.newer || (before.data.needs || 0) >= data.needs || !objectsIn(before.data) || readKey(OLDER_PREFIX + id) !== null) return;
@@ -4132,7 +4135,7 @@ function renderStarterNote() {
 }
 
 // Walkway rule actually in force (no walkway cells means level 0)
-const hasWalkCells = () => state.grid.cells.includes(4);
+const hasWalkCells = () => state.grid.cells.includes(4) || walkPaths().length > 0;
 const walkLevel = () => hasWalkCells() ? Math.max(0, Math.min(5, state.settings.walkwayLevel | 0)) : 0;
 // Instances to use for a position map: the real ones, plus any temporary "fit as many" units in an optimiser result
 function instList(posMap) {
@@ -4484,7 +4487,7 @@ function serialize(...a) {
   });
   o.jobs = state.jobs.map(j => ({ ...j, steps: j.steps.slice() }));
   o.snapshots = state.snapshots.map(({ came, kept, ...s }) => ({ ...s, v8meta: s.v8meta || null, ...(kept ? { kept } : {}) }));
-  Object.assign(o.grid, linesSaved());
+  Object.assign(o.grid, linesSaved(), pathsSaved());
   Object.assign(o, guidesSaved());
   const traffic = trafficSaved();
   if (traffic) o.traffic = traffic;
@@ -4557,7 +4560,9 @@ function deserialize(o) {
       j => (j.steps = j.steps.map(st => (specificId(st) ? source.instances?.find(i => i.id === specificId(st))?.typeId : st)).filter(Boolean)),
     );
   const s = deserializeBase(source);
+  readPaths(s.grid, o.grid);
   readLines(s.grid, o.grid);
+  if (s.grid.paths) layWalls(s.grid);
   const set = readGuides(o.guides);
   if (set.length) s.guides = set;
   const traffic = cleanTraffic(o.traffic, s.grid.cols, s.grid.rows);
@@ -5270,14 +5275,15 @@ function drawBase(o) {
   const kinds = floorBoxes((x, y) => { const v = floorUnder(y * cols + x); return (v === 4 && o.walk === false) || (v === 3 && o.keep === false) ? 1 : v; });
   g.fillStyle = o.outside || '#e9ebef'; g.fillRect(0, 0, W, H);
   for (const [v, boxes] of kinds) if (v) { g.fillStyle = v === 1 ? '#ffffff' : v === 2 ? '#4b5563' : v === 4 ? '#bbf7d0' : patternFor(g, 'clear'); fillBoxes(g, boxes, px); }
+  if (o.walk !== false) drawPathEdges(px, kinds);
   drawWallLines(px);
   if (kinds.has(4)) {
     // Thin darker green edge where a walkway meets anything else
     g.strokeStyle = '#16a34a'; g.lineWidth = Math.max(1, markPx(px) / 10); g.beginPath();
-    const W = k => k < 0 || k >= cols * rows ? false : cells[k] === 4;
+    const W = k => k < 0 || k >= cols * rows ? false : cells[k] === 4 && pathlessFloor(k, 4) === 4;
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
       const k = y * cols + x;
-      if (cells[k] !== 4) continue;
+      if (!W(k)) continue;
       const X0 = x * px, Y0 = y * px, h = g.lineWidth / 2;
       if (y === 0 || !W(k - cols)) { g.moveTo(X0, Y0 + h); g.lineTo(X0 + px, Y0 + h); }
       if (y === rows - 1 || !W(k + cols)) { g.moveTo(X0, Y0 + px - h); g.lineTo(X0 + px, Y0 + px - h); }
@@ -5286,6 +5292,7 @@ function drawBase(o) {
     }
     g.stroke();
   }
+  if (o.walk !== false) drawPathInsides(px, kinds);
   const bg = state.bg;
   if (o.plan && bg && bg.show !== false && ui.bgImg && ui.bgImg.complete && ui.bgImg.naturalWidth) {
     g.globalAlpha = bg.opacity;
@@ -5420,7 +5427,7 @@ function drawScene(G, px, o = {}) {
   drawObjects(G, px, o);
   drawOpenings(G, px, o);
   if (o.interactive ? ui.showGuides : o.guides) drawGuides(G, px, o.interactive ? guidePicked() : null);
-  if (o.interactive) { drawWallMarks(px); drawEditMarks(G, px); drawBuildingMarks(G, px); drawPadlock(G, px); }
+  if (o.interactive) { drawWallMarks(px); drawPathMarks(px); drawEditMarks(G, px); drawBuildingMarks(G, px); drawPadlock(G, px); }
   const map = o.items ? Object.fromEntries(o.items.map(x => [x.it.id, { x: x.x, y: x.y, r: Math.max(0, getRots(x.t).indexOf(x.ro.base || x.ro)), ...(x.m ? { m: x.m } : {}) }])) : null;
   drawConflicts(G, px, map);
 }
@@ -5738,7 +5745,7 @@ function setCell(x, y) {
   const { cols, rows, cells, zones } = state.grid;
   if (x < 0 || y < 0 || x >= cols || y >= rows) return;
   if (ui.paintLayer === 'zone') zones[y * cols + x] = ui.zonePaint;
-  else cells[y * cols + x] = ui.paintVal;
+  else { cells[y * cols + x] = ui.paintVal; paintedOver(y * cols + x); }
 }
 function paintAt(c) { const b = ui.brush, o = Math.floor((b - 1) / 2); for (let dy = 0; dy < b; dy++) for (let dx = 0; dx < b; dx++) setCell(c.x - o + dx, c.y - o + dy); }
 function paintLine(a, b) {
@@ -5752,7 +5759,7 @@ function applyRect() {
     if (ui.paintShape === 'fill' || x === x0 || x === x1 || y === y0 || y === y1) setCell(x, y);
 }
 function afterPaint() {
-  layWalls();
+  rubPaths(); layWalls();
   const n = validateLayout();
   if (n) toast(`${n} object${n > 1 ? 's' : ''} went back to your objects list because the floor or area under ${n > 1 ? 'them' : 'it'} changed`);
   markBase(); renderBank(); renderZones(); renderAreaInfo(); scheduleEval(); render(); autosave();
@@ -8263,12 +8270,15 @@ function fitCanvasToPlan() {
   toast(nc === 220 || nr === 220 ? 'The drawing area is now as big as it goes. Use a bigger cell size for a plan this large.' : `Drawing area grown to ${fmtM(nc * cs)} × ${fmtM(nr * cs)} m to cover the plan`);
 }
 function resizeGrid(nc, nr) {
-  const gr = state.grid, lines = gr.lines;
-  if (lines) { gr.lines = []; layWalls(gr); }   // off the squares, and on again at the new size
+  const gr = state.grid, { lines, paths } = gr;
+  if (lines || paths) { gr.lines = []; gr.paths = []; layWalls(gr); }   // off the squares, and on again at the new size
   const cells = new Uint8Array(nc * nr), zones = new Uint8Array(nc * nr);
   for (let y = 0; y < Math.min(nr, gr.rows); y++) for (let x = 0; x < Math.min(nc, gr.cols); x++) { cells[y * nc + x] = gr.cells[y * gr.cols + x]; zones[y * nc + x] = gr.zones[y * gr.cols + x]; }
   state.grid = { cols: nc, rows: nr, cellSize: gr.cellSize, cells, zones };
-  if (lines) { state.grid.lines = lines; layWalls(); }
+  // a walkway with no part on the smaller drawing goes
+  if (paths) state.grid.paths = paths.filter(p => pathSquares(p, state.grid).length);
+  if (lines) state.grid.lines = lines;
+  if (lines || paths) layWalls();
   // a bay that is partly off the smaller drawing is the squares that are left
   for (const z of state.zones) if (z.box) { const r = areaRound(z.box); if (r.x + r.w > nc || r.y + r.h > nr) delete z.box; }
   const lost = fitTraffic();
@@ -8577,7 +8587,7 @@ const SHAPES = ['cells', 'access', 'wall', 'danger'];
 function packNow() {
   const o = serialize(true), g = o.grid;
   return {
-    g: [g.cols, g.rows, g.cellSize], f: rle(g.data.join('')), z: rle(g.zoneData.join('')), ...(g.lines ? { lines: g.lines, under: g.under } : {}), zones: o.zones,
+    g: [g.cols, g.rows, g.cellSize], f: rle(g.data.join('')), z: rle(g.zoneData.join('')), ...(g.lines ? { lines: g.lines, under: g.under } : {}), ...(g.paths ? { paths: g.paths, pathUnder: g.pathUnder } : {}), zones: o.zones,
     types: o.types.map(t => { const c = { ...t }; SHAPES.forEach(k => (c[k] = packCells(t[k] || []))); return c; }),
     // where they stood is in pos
     instances: o.instances.map(i => ({ id: i.id, typeId: i.typeId, ...(i.pinned ? { pinned: true } : {}), ...(i.label ? { label: i.label } : {}), ...(i.note ? { note: i.note } : {}), ...(i.group ? { group: i.group } : {}) })),
@@ -8598,7 +8608,7 @@ function openKept(kept, pos) {
     return { ...i, x: p ? p.x : 0, y: p ? p.y : 0, r: p ? p.r : 0, placed: !!p, pinned: !!i.pinned, ...(p && p.m ? { m: p.m } : {}) };
   });
   return deserialize({
-    app: APP_ID, version: 8, name: '', grid: { cols, rows, cellSize, data: cut(kept.f), zoneData: cut(kept.z), ...(kept.lines ? { lines: kept.lines, under: kept.under } : {}) }, zones: kept.zones,
+    app: APP_ID, version: 8, name: '', grid: { cols, rows, cellSize, data: cut(kept.f), zoneData: cut(kept.z), ...(kept.lines ? { lines: kept.lines, under: kept.under } : {}), ...(kept.paths ? { paths: kept.paths, pathUnder: kept.pathUnder } : {}) }, zones: kept.zones,
     types: kept.types.map(t => { const c = { ...t }; SHAPES.forEach(k => (c[k] = unpackCells(t[k]))); return c; }),
     instances, jobs: kept.jobs, rules: kept.rules, settings: kept.settings, traffic: kept.traffic
   });
@@ -8660,7 +8670,7 @@ const posIn = sn => inLayout(sn, () => snapMap(sn));
 function contentParts(p) {
   const byId = list => [...list].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   return {
-    floor: [{ one: p.g }, { one: p.f }, { one: p.z }, { one: p.zones }, { one: [p.settings.aisle, p.settings.diagonal, p.settings.walkwayLevel] }],
+    floor: [{ one: p.g }, { one: p.f }, { one: p.z }, { one: p.zones }, { one: [p.settings.aisle, p.settings.diagonal, p.settings.walkwayLevel] }, ...(p.paths ? [{ one: p.paths }] : [])],
     types: byId(p.types).map(({ qty, ...t }) => t),
     instances: byId(p.instances).map(({ pinned, ...i }) => i),
     jobs: byId(p.jobs).map(j => ({ id: j.id, name: j.name, steps: j.steps, freq: j.freq, loop: !!j.loop, ...(j.spread ? { spread: j.spread } : {}) })),
@@ -11996,15 +12006,16 @@ function lineOutline(l, g = state.grid) {
 function outlineSquares(P, { cols, rows, cellSize }) { return squaresUnderPolys([P], 1e-3 / cellSize).filter(([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows).map(([x, y]) => y * cols + x); }
 function layWalls(g = state.grid) {
   const under = g.under || {};
-  if (!wallLines(g).length && !g.under) return;
+  if (!wallLines(g).length && !g.under && !g.paths) return;
   for (const k in under) if (g.cells[k] === 2) g.cells[k] = under[k];   // otherwise it has been painted since, and that is what is under it now
   g.under = {};
+  relayPaths(g);   // the walkways, which lie under the walls (20e-paths.js)
   for (const l of wallLines(g)) for (const k of outlineSquares(lineOutline(l, g), g)) { if (!(k in g.under)) g.under[k] = g.cells[k]; g.cells[k] = 2; }
   if (!wallLines(g).length) { delete g.lines; delete g.under; }
   wallAreasKept = null;
 }
-// what a square is apart from the wall lines over it
-const floorUnder = k => { const u = state.grid.under; return u && k in u ? u[k] : state.grid.cells[k]; };
+// what a square is apart from the wall lines and walkways over it
+const floorUnder = k => { const u = state.grid.under; return pathlessFloor(k, u && k in u ? u[k] : state.grid.cells[k]); };
 /* The squares that are wall only because a line goes over them: Map of square to { polys, X, Y }, as takenUp's parts are, for meetIn */
 let wallAreasKept = null;
 function wallAreas() {
@@ -12362,6 +12373,127 @@ function clearLump(list) {
     if (!now.length) { left.forEach(k => (g.cells[k] = 1)); break; }   // walls all round it
     now.forEach(([k, v]) => { g.cells[k] = v; left.delete(k); });
   }
+}
+/* ===================== WALKWAYS AS LINES WITH A WIDTH =====================
+   state.grid.paths is a list of { id, pts: [[x, y], ...], w }: a walkway w wide along the line through pts, all in metres. A loop ends on
+   the point it starts from. Like the wall lines (20c-wall-lines.js) it is kept beside the squares: those with their middle in it are
+   walkway in grid.cells, where they were plain floor, and grid.pathUnder keeps what each was before. layWalls() lifts the walls and then
+   the walkways, and lays the walkways and then the walls. What is drawn goes by the outline, pathPieces().
+   Walkways painted square by square are still painted squares, and both can be on one floor. 28m-path-tool.js draws and changes them */
+const PATH_WIDE = 1, PATH_THIN = 0.3, PATH_BROAD = 20, PATH_SHORT = 0.3;
+const PATH_INK = '#bbf7d0', PATH_EDGE = '#16a34a';   // on the drawing, as painted ones are
+const walkPaths = (g = state.grid) => g.paths || [];
+const pathById = id => walkPaths().find(p => p.id === id);
+const farApart = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+const pathLoops = p => p.pts.length > 3 && sameEnd(p.pts[0], p.pts[p.pts.length - 1]);
+
+/* ---------- its shape ---------- */
+/* The corner at each point that has one, by the point's number: { c, u, v, turn, side, cut }. u and v are the ways in and out, turn how far it
+   turns (radians), side 1 when it turns clockwise on the page, cut how much of each run it takes */
+function pathCorners(p) {
+  const { pts } = p, n = pts.length - 1, loop = pathLoops(p), out = new Map();
+  for (let i = loop ? 0 : 1; i < n; i++) {
+    const c = pts[i], a = pts[i ? i - 1 : n - 1], b = pts[i + 1], la = farApart(a, c), lb = farApart(c, b);
+    if (la < 1e-6 || lb < 1e-6) continue;
+    const u = [(c[0] - a[0]) / la, (c[1] - a[1]) / la], v = [(b[0] - c[0]) / lb, (b[1] - c[1]) / lb], cross = u[0] * v[1] - u[1] * v[0], turn = Math.abs(Math.atan2(cross, u[0] * v[0] + u[1] * v[1]));
+    if (turn > 1e-4) out.set(i, { c, u, v, turn, side: cross < 0 ? -1 : 1, cut: 0 });
+  }
+  if (out.has(0)) out.set(n, out.get(0));
+  return out;
+}
+// the straight part of each run, from the end of one corner to the start of the next
+function pathRuns(p, corners = pathCorners(p)) {
+  return p.pts.slice(1).map((b, i) => {
+    const a = p.pts[i], n = farApart(a, b) || 1, u = [(b[0] - a[0]) / n, (b[1] - a[1]) / n], from = corners.get(i)?.cut || 0, to = n - (corners.get(i + 1)?.cut || 0);
+    return { a: [a[0] + u[0] * from, a[1] + u[1] * from], b: [a[0] + u[0] * to, a[1] + u[1] * to], u, long: to - from };
+  });
+}
+// is a point in one of the other walkways, where nothing closes the end
+const inPaths = (at, not, g) => walkPaths(g).some(o => o !== not && o.id !== not.id && pathRuns(o).some(r => { const s = alongLine(r, at); return s.s > -1e-6 && s.s < s.n + 1e-6 && Math.abs(s.side) <= o.w / 2; }));
+const turnedRight = P => (P.reduce((s, [x, y], i) => { const q = P[(i + 1) % P.length]; return s + x * q[1] - y * q[0]; }, 0) < 0 ? P.slice().reverse() : P);
+const roundPiece = ([x, y], h) => Array.from({ length: 24 }, (_, k) => [x + h * Math.cos(k * Math.PI / 12), y + h * Math.sin(k * Math.PI / 12)]);
+/* All of its surface as shapes with no inward corner, in squares: a rectangle for each straight run, and what fills each corner.
+   `inset`: that much narrower on every side, but not where its end lies on another one */
+function pathPieces(p, g = state.grid, inset = 0) {
+  const h = p.w / 2 - inset, corners = pathCorners(p), loop = pathLoops(p), out = [], last = p.pts.length - 2;
+  if (h <= 0) return out;
+  pathRuns(p, corners).forEach((r, i) => {
+    const from = inset && !i && !loop && !inPaths(p.pts[0], p, g) ? inset : 0, to = r.long - (inset && i === last && !loop && !inPaths(p.pts[last + 1], p, g) ? inset : 0);
+    if (to - from < 1e-6) return;
+    const [ux, uy] = r.u, at = (s, k) => [r.a[0] + ux * s - uy * h * k, r.a[1] + uy * s + ux * h * k];
+    out.push([at(from, -1), at(to, -1), at(to, 1), at(from, 1)]);
+  });
+  for (const [i, q] of corners) if (!(loop && i === last + 1)) out.push(...cornerPieces(q, h));
+  // two that end on one point: round there, so that nothing is left open
+  if (!loop) for (const e of [p.pts[0], p.pts[last + 1]]) if (walkPaths(g).some(o => o !== p && o.id !== p.id && !pathLoops(o) && [o.pts[0], o.pts[o.pts.length - 1]].some(q => sameEnd(q, e)))) out.push(roundPiece(e, h));
+  return out.map(P => turnedRight(P.map(c => c.map(v => v / g.cellSize))));
+}
+// the outer side of a corner: square up to a good right angle, and round past that, where a point would stick out far
+function cornerPieces({ c, u, v, turn, side }, h) {
+  if (turn > 1.75) return [roundPiece(c, h)];
+  const k = -side * h, a = [c[0] - u[1] * k, c[1] + u[0] * k], b = [c[0] - v[1] * k, c[1] + v[0] * k], far = Math.abs(k) * Math.tan(turn / 2);
+  return [[c, a, [a[0] + u[0] * far, a[1] + u[1] * far], b]];
+}
+
+/* ---------- its squares ---------- */
+// fineIn counts a middle right on an edge on one side only, so that a metre is two half-metre squares wherever it lies
+const pathSquares = (p, g) => fineIn({ polys: pathPieces(p, g) }, 1).filter(([x, y]) => x >= 0 && y >= 0 && x < g.cols && y < g.rows).map(([x, y]) => y * g.cols + x);
+// called by layWalls with the walls off the squares. It may use nothing but g: `state` is null while a project is being opened
+function relayPaths(g) {
+  if (!g.paths && !g.pathUnder) return;
+  for (const [k, v] of Object.entries(g.pathUnder || {})) if (g.cells[k] === 4) g.cells[k] = v;   // otherwise it has been painted since
+  g.pathUnder = {};
+  for (const p of walkPaths(g)) for (const k of pathSquares(p, g)) if (g.cells[k] === 1) { g.pathUnder[k] = 1; g.cells[k] = 4; }
+  if (!walkPaths(g).length) { delete g.paths; delete g.pathUnder; }
+}
+// what a square is apart from a walkway over it, v being what is there now
+const pathlessFloor = (k, v) => { const u = state.grid.pathUnder; return v === 4 && u && k in u ? u[k] : v; };
+// painted green where one lies: the square is walkway by itself now, whatever becomes of the line
+const paintedOver = k => { const g = state.grid; if (g.cells[k] === 4 && g.pathUnder) delete g.pathUnder[k]; };
+// Something else has been painted on one: all of it goes, as its squares alone would only come back. How many went
+function rubPaths() {
+  const g = state.grid, rubbed = k => k in (g.pathUnder || {}) && (g.cells[k] === 0 || g.cells[k] === 1), all = walkPaths(), left = all.filter(p => !pathSquares(p, g).some(rubbed));
+  if (left.length === all.length) return 0;
+  g.paths = left; layWalls();
+  return all.length - left.length;
+}
+// the walkways with every point put through `on`
+const pathsPut = (paths, on) => paths.map(p => ({ ...p, pts: p.pts.map(on) }));
+
+/* ---------- saved ---------- */
+const pathsSaved = (g = state.grid) => (walkPaths(g).length ? { paths: g.paths.map(p => ({ id: p.id, pts: p.pts.map(q => q.slice()), w: p.w })), pathUnder: { ...g.pathUnder } } : {});
+// before readLines, which lays the walls over them
+function readPaths(g, from) {
+  const num = v => Number.isFinite(v) && Math.abs(v) < 1e5, point = q => Array.isArray(q) && q.length === 2 && q.every(num);
+  const paths = (Array.isArray(from?.paths) ? from.paths : []).slice(0, 1000).filter(p => p && Array.isArray(p.pts) && p.pts.length < 1000 && p.pts.every(point) && num(p.w) && p.w > 0).map(p => {
+    const pts = p.pts.filter((q, i) => !i || !sameEnd(q, p.pts[i - 1])).map(q => q.slice());
+    return { id: String(p.id || uid()), pts, w: Math.min(PATH_BROAD, p.w) };
+  }).filter(p => p.pts.length > 1);
+  if (!paths.length) return;
+  g.paths = paths; g.pathUnder = {};
+  for (const [k, v] of Object.entries(from.pathUnder || {})) if (+k >= 0 && +k < g.cells.length && v === 1) g.pathUnder[+k] = 1;
+}
+
+/* ---------- drawing ---------- */
+/* On the floor, under all that stands. All edges first and then all the insides, with the painted walkways in between, so that those
+   that cross or touch are one surface. `kinds` are the squares by what they are, from drawBase */
+function fillPieces(list, px, ink) {
+  g.fillStyle = ink; g.beginPath();
+  for (const P of list) { P.forEach(([x, y], i) => (i ? g.lineTo(x * px, y * px) : g.moveTo(x * px, y * px))); g.closePath(); }
+  g.fill('nonzero');
+}
+function drawPathEdges(px, kinds) {
+  if (!walkPaths().length) return;
+  fillPieces(walkPaths().flatMap(p => pathPieces(p)), px, PATH_EDGE);
+  if (kinds.has(4)) { g.fillStyle = PATH_INK; fillBoxes(g, kinds.get(4), px); }
+}
+function drawPathInsides(px, kinds) {
+  if (!walkPaths().length) return;
+  const edge = Math.max(1, markPx(px) / 10) / px * state.grid.cellSize;
+  fillPieces(walkPaths().flatMap(p => pathPieces(p, state.grid, edge)), px, PATH_INK);
+  // keep-clear floor and walls that were there before it still show
+  for (const [v, ink] of [[3, patternFor(g, 'clear')], [2, '#4b5563']]) if (kinds.has(v)) { g.fillStyle = ink; fillBoxes(g, kinds.get(v), px); }
+  drawWallLines(px);
 }
 let selection = new Set(),
   lastPlaced = null,
@@ -13888,7 +14020,7 @@ function blankProject() {
 function projectEmpty() {
   const g = state.grid, d = blankProject().grid;
   return !state.types.length && !state.instances.length && !state.jobs.length && !state.snapshots.length && !state.rules.length && !state.zones.length && !state.bg && !hasTraffic() && !site.at && !state.places?.length &&
-    g.cols === d.cols && g.rows === d.rows && g.cellSize === d.cellSize && g.cells.every((v, i) => v === d.cells[i]);
+    g.cols === d.cols && g.rows === d.rows && g.cellSize === d.cellSize && !g.paths && g.cells.every((v, i) => v === d.cells[i]);
 }
 async function okToLeave() {
   if (!ownChanges()) return true;
@@ -15979,8 +16111,8 @@ function movedTraffic(t, dx, dy) {
 }
 // The open floor put on a drawing of cols by rows, everything dx, dy squares further on, with the squares `now` says it has
 function floorMoved(dx, dy, cols, rows, now) {
-  const g = state.grid, lines = g.lines, cs = g.cellSize, on = ([x, y]) => [x + dx * cs, y + dy * cs];
-  if (lines) { g.lines = []; layWalls(g); }
+  const g = state.grid, { lines, paths } = g, cs = g.cellSize, on = ([x, y]) => [x + dx * cs, y + dy * cs];
+  if (lines || paths) { g.lines = []; g.paths = []; layWalls(g); }
   const cells = new Uint8Array(cols * rows), zones = new Uint8Array(cols * rows);
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
     const X = x - dx, Y = y - dy, was = X >= 0 && Y >= 0 && X < g.cols && Y < g.rows, k = Y * g.cols + X;
@@ -15988,7 +16120,9 @@ function floorMoved(dx, dy, cols, rows, now) {
     zones[y * cols + x] = was && cells[y * cols + x] ? g.zones[k] : 0;
   }
   state.grid = { cols, rows, cellSize: cs, cells, zones };
-  if (lines) { state.grid.lines = lines.map(l => ({ ...l, a: on(l.a), b: on(l.b) })); layWalls(); }
+  if (paths) state.grid.paths = pathsPut(paths, on);
+  if (lines) state.grid.lines = lines.map(l => ({ ...l, a: on(l.a), b: on(l.b) }));
+  if (lines || paths) layWalls();
   for (const z of state.zones) if (z.box) z.box = { ...z.box, x: z.box.x + dx, y: z.box.y + dy };
   for (const i of state.instances) if (i.placed) putAt(i, i.x + dx, i.y + dy, i.r);
   if (state.guides) state.guides = state.guides.map(l => ({ ...l, a: on(l.a), b: on(l.b) }));
@@ -16919,19 +17053,21 @@ function walkStroke(a, b) {
       if (x + dx < 0 || y + dy < 0 || x + dx >= cols || y + dy >= rows) continue;
       const at = (y + dy) * cols + x + dx;
       if (!u.rub && under.has(at)) s.skipped = true;
-      else if (cells[at] === (u.rub ? 4 : 1)) found.add(at);
+      else if (cells[at] === (u.rub ? 4 : 1) || (!u.rub && pathlessFloor(at, cells[at]) === 1)) found.add(at);
     }
   }
   if (!found.size) return;
   if (!s.changed) { pushUndo(); s.changed = true; }
-  for (const at of found) state.grid.cells[at] = u.rub ? 1 : 4;
+  for (const at of found) { state.grid.cells[at] = u.rub ? 1 : 4; paintedOver(at); }
   markBase(); render();
 }
 function walkDone() {
   const u = ui.traffic, s = u.stroke || {};
   u.stroke = null;
+  const gone = s.changed && u.rub ? rubPaths() : 0;   // one that is a line goes as a whole
   if (s.changed) refreshAll();
   else trafficChanged();
+  if (gone) toast(`${gone > 1 ? `${gone} walkways` : 'Walkway'} taken away. Undo brings ${gone > 1 ? 'them' : 'it'} back`);
   if (s.skipped) toast('No walkway is painted under objects. Move them first if people walk there.');
 }
 function addCrossings(list) {
@@ -20800,8 +20936,8 @@ function drawStrip() {
   if (ns.hand && ns.tool !== tool) { ns.tool = tool; return setHand(false); }
   ns.tool = tool;
   $('#roomMenu > button').classList.toggle('on', bay.on);
-  $('#wallMenu > button').classList.toggle('on', wt.on && !wt.guide);
-  const on = { hand: ns.hand, door: !ns.hand && door, choose: !ns.hand && !editShown() && !door && !bay.on && !wt.on && (tool === 'select' || tool === 'arrange'), paint: !ns.hand && tool === 'paint', measure: !ns.hand && tool === 'measure', guide: !ns.hand && wt.on && wt.guide };
+  $('#wallMenu > button').classList.toggle('on', wt.on && !wt.guide && !wt.path);
+  const on = { hand: ns.hand, door: !ns.hand && door, choose: !ns.hand && !editShown() && !door && !bay.on && !wt.on && (tool === 'select' || tool === 'arrange'), paint: !ns.hand && (tool === 'paint' || wt.on && !!wt.path), measure: !ns.hand && tool === 'measure', guide: !ns.hand && wt.on && wt.guide };
   for (const [k, is] of Object.entries(on)) { const b = $(`#strip [data-tool3=${k}]`); b.classList.toggle('on', is); b.setAttribute('aria-pressed', is); }
   editMarks();
   const things = $('#strip [data-tool3=things]'), open = document.body.classList.contains('ns-list') && m !== 'traffic';
@@ -21125,7 +21261,7 @@ function wireNearBar() {
     if (!b) return;
     const r = el.getBoundingClientRect();
     nb.hold = e.detail && (d.a === 'rotate' || d.n || d.t === 'turnArea') ? { x: r.left, y: r.top } : null;
-    if (d.w) { if (wallPicked()) WALL_ACTS[d.w](); } else if (d.a) SEL_ACTIONS[d.a](); else if (d.t) TRAFFIC_ACTS[d.t](); else $('#tpTurnBtn').click();
+    if (d.w) { if (wallPicked()) WALL_ACTS[d.w](); } else if (d.k) PATH_ACTS[d.k](); else if (d.a) SEL_ACTIONS[d.a](); else if (d.t) TRAFFIC_ACTS[d.t](); else $('#tpTurnBtn').click();
     nearBar();
   });
   // it stays put after a turn until the mouse has left all of it: the gaps between the symbols count as part of it
@@ -21548,13 +21684,13 @@ function startWall(fence = false) {
   if (ui.preview) exitPreview();
   if (ui.placing) stopPlacing();
   setMode('arrange'); deselect();
-  Object.assign(wt, { on: true, from: null, to: null, guide: false, ref: 0, box: null, first: null, n: 0, corner: null, fence, typed: '' }); ui.guide = null;
+  Object.assign(wt, { on: true, from: null, to: null, guide: false, ref: 0, box: null, first: null, n: 0, corner: null, fence, typed: '', path: false }); ui.guide = null;
   paintedToLines();   // so that a new wall can join one painted in an earlier version
   cv.style.cursor = 'crosshair'; updateSelTools(); drawStrip(); render();
 }
 function stopWall() {
   if (!wt.on) return;
-  Object.assign(wt, { on: false, from: null, to: null, down: null, guide: false, ref: 0, box: null, first: null, n: 0 });
+  Object.assign(wt, { on: false, from: null, to: null, down: null, guide: false, ref: 0, box: null, first: null, n: 0, path: false });
   cv.style.cursor = 'default'; updateSelTools(); drawStrip(); render();
 }
 function addWallLine(a, b, t = wallThick()) {
@@ -21746,7 +21882,7 @@ const WALL_ACTS = {
 // a wall has no front, so its angle is from 0 up to 180
 const wallDegrees = l => { const d = ((lineAngle(l) % 180) + 180) % 180; return Math.round((d > 179.99 ? 0 : d) * 10) / 10; };
 function wallBar(el) {
-  if (guideBar(el)) return true;
+  if (guideBar(el) || pathBar(el)) return true;
   if (wt.on && !ui.wall) return void (el.innerHTML = `<span class="hint">${wt.box === 'room' ? 'Drag a box on the floor. Its edge becomes the walls. Esc stops.' : wt.box ? 'Drag a box the size of the block or pillar. Esc stops.' : `Click each corner, and the first one again to close it. Or drag a single ${wt.fence ? 'fence' : 'wall'}. Type a number for an exact length. Esc stops.`}</span>`);
   const l = wallPicked();
   if (!l) return false;
@@ -21816,6 +21952,7 @@ function wireWalls() {
     if (wt.on) {
       if (!free()) return stopWall();
       stop(e); cv.setPointerCapture?.(e.pointerId);
+      if (wt.path) return pathDown(e);
       if (wt.guide) return guideDown(e);
       const p = typedPoint(wallPoint(onFloorOf(metresAt(e)), e.altKey, [], wt.from || [0, 0])).at;
       ui.wall = null;
@@ -21827,7 +21964,7 @@ function wireWalls() {
       updateSelTools(); return render();
     }
     if (!free()) return;
-    if (guideHeld(e)) return stop(e);
+    if (guideHeld(e) || pathHeld(e)) return stop(e);
     const at = metresAt(e), f0 = cellAtF(e), label = labelAt(f0);
     wt.pick = null;
     if (label) { stop(e); return label.act(); }
@@ -21852,10 +21989,11 @@ function wireWalls() {
     if (wt.on && (e.target === cv || wt.down)) {
       if (!free()) return;
       e.stopImmediatePropagation();
+      if (wt.path) return pathNext(e);
       wt.to = wt.guide ? guideNext(e) : typedPoint(wallPoint(onFloorOf(metresAt(e)), e.altKey, [], wt.from || [0, 0])); cv.style.cursor = 'crosshair';
       return render();
     }
-    if (guideMoved(e)) return e.stopImmediatePropagation();
+    if (guideMoved(e) || pathMoved(e)) return e.stopImmediatePropagation();
     const d = wt.drag;
     if (!d) {
       const l = !e.buttons && e.target === cv && free() && wallLines().length && !instanceAt(cellAt(e)) && wallAtPoint(metresAt(e));
@@ -21897,7 +22035,7 @@ function wireWalls() {
       else if (far && wt.from) { const p = wallPoint(onFloorOf(metresAt(e)), e.altKey, [], wt.from).at; drawnTo(p); wt.from = null; }
       return render();
     }
-    if (guideLetGo()) return e.stopImmediatePropagation();
+    if (guideLetGo() || pathLetGo(e)) return e.stopImmediatePropagation();
     if (!wt.drag) return;
     e.stopImmediatePropagation();
     const d = wt.drag; wt.drag = null;
@@ -21917,6 +22055,7 @@ function wireWalls() {
     if (line) { deselect(); ui.wall = null; ui.guide = line.id; updateSelTools(); return render(); }
     const l = wallUnder(p.at);
     if (l) { deselect(); ui.wall = l.id; wt.corner = null; updateSelTools(); return render(); }
+    if (pathClicked(p.at)) return;
     const b = buildingAt(p.at.map(v => v / state.grid.cellSize));
     if (b) { deselect(); ui.building = b.id; updateSelTools(); return render(); }
     lumpClicked(p.at);
@@ -21924,7 +22063,7 @@ function wireWalls() {
   window.addEventListener('pointercancel', () => { if (wt.drag) { wallDragBack(); render(); } guideBack(); wt.down = null; }, true);
   window.addEventListener('keydown', e => {
     if (modalOpen() || dlgOpen() || $('.menu.open') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
-    if (typedLength(e)) return stop(e);
+    if (typedLength(e) || pathKey(e)) return stop(e);
     if (e.key === 'Escape') {
       if (guideBack()) return stop(e);
       if (wt.drag) { stop(e); wallDragBack(); return render(); }
@@ -22632,6 +22771,7 @@ WALL_ACTS.copy = (l = wallPicked()) => {
 const wallIsBlock = l => !l.fence && (l.t > 1 || (l.t >= 0.4 && l.t * 3 > lineLong(l)));
 // the few that go beside it (28b-near-bar.js)
 function nearWallActs() {
+  if (pathPicked()) return nearPathActs();
   const l = !wt.on && !wt.drag && wallPicked();
   if (!l) return [];
   return [...(wallIsBlock(l) ? [['w', 'copy', 'copy', 'Copy', 'Another the same, beside it']] : [['w', 'length', 'ruler', `${fmtM(wallLong(l))} m long`, 'Type its length'],
@@ -22640,6 +22780,7 @@ function nearWallActs() {
     ['w', 'delete', 'trash', 'Take away', 'Remove it. Undo brings it back']];
 }
 function nearWallShapes(px) {
+  if (pathPicked()) return nearPathShapes(px);
   const l = wallPicked(), cs = state.grid.cellSize, k = px / cs, dot = p => boxRound(p[0] * k, p[1] * k, p[0] * k, p[1] * k, 9), p = plusAt(l);
   const own = [{ a: l.a.map(v => v * k), b: l.b.map(v => v * k), r: l.t / 2 * k + 4 }, ...joinedWalls(l).flatMap(o => [dot(o.a), dot(o.b)]), ...wallLabels.map(b => boxRound(b.x, b.y, b.x + b.w, b.y + b.h, 3)), ...(p ? [boxRound(p[0] * px, p[1] * px, p[0] * px, p[1] * px, 11)] : [])];
   const x = (l.a[0] + l.b[0]) / 2 * k, y = (l.a[1] + l.b[1]) / 2 * k;
@@ -23532,6 +23673,348 @@ function composeCompare() {
   text(CMP_FOOT + ' “Straight way in” tries straight lines only.', M, H - 12, font(400, 13), '#4b5563', W - 2 * M);
   return c;
 }
+/* ===================== DRAWING AND CHANGING WALKWAYS =====================
+   Paint floor > Draw a walkway: click where it starts, click each turn, and finish with a double click, Enter or Done. What is drawn is a
+   line with a true width in metres (20e-paths.js). A click on one chooses it: its round points can be dragged, the faint one midway along
+   each run puts in another, and a right click on a point takes it away. Pulled anywhere else, all of it moves.
+   While drawing, wt.on and wt.path are set, so that everything that keeps out of the way of the wall tool does so here as well. The chosen
+   one is ui.wall, as a wall is. The pointer and keys come by way of wireWalls() in 28d-wall-tool.js */
+// pts: the points clicked so far. to: where the pointer has the next. at: the point chosen, by its number. wide: how wide the next one is
+const pathTool = { pts: [], to: null, typed: '', way: null, down: null, drag: null, at: null, wide: PATH_WIDE, ended: false, labels: [] };
+const pathPicked = () => (ui.mode === 'arrange' && !ui.preview && !ui.placing && ui.wall && pathById(ui.wall)) || null;
+const pathDrawing = () => wt.on && !!wt.path;
+const pathFree = () => !ns.hand && ui.mode === 'arrange' && !ui.preview && !ui.placing && !ui.picking && !ui.bgTool && !bay.on && !mv.id && !editing();
+
+/* ---------- where a point goes ---------- */
+/* Onto a point of another walkway or along its middle, with the side against a wall that is near, or by whole squares from `from`, so that
+   what was in line stays in line. w: how wide it is. not: the one being changed */
+function pathPoint(p, alt, w, from = [0, 0], not = null) {
+  const mm = q => q.map(v => Math.round(v * 1000) / 1000);
+  if (freely(alt)) return { at: mm(p) };
+  const cs = state.grid.cellSize, near = 12 / ui.px * cs, rest = walkPaths().filter(o => o !== not);
+  const end = rest.flatMap(o => o.pts).filter(q => farApart(q, p) <= near).sort((q, r) => farApart(q, p) - farApart(r, p))[0];
+  if (end) return { at: end.slice(), on: 'end' };
+  const step = (v, k) => Math.round((from[k] + Math.round((v - from[k]) / cs) * cs) * 1e6) / 1e6, at = p.map(step);
+  for (const o of rest) for (const r of pathRuns(o)) {
+    const { s, side, n } = alongLine(r, p);
+    if (s < 0 || s > n || Math.abs(side) > near) continue;
+    const flat = [0, 1].find(k => Math.abs(r.u[k]) > 1 - 1e-9);   // square to the page: in line with where it came from
+    return { at: mm(flat === undefined ? pointAlong(r, s) : [0, 1].map(k => (k === flat ? at[k] : r.a[k]))), on: 'path' };
+  }
+  // up against a wall, or into the corner of two
+  const by = wallLines().map(l => ({ l, ...alongLine(l, p) })).filter(q => q.s > -w && q.s < q.n + w).map(q => ({ ...q, off: Math.abs(q.side) - q.l.t / 2 - w / 2 })).filter(q => Math.abs(q.off) <= near).sort((q, r) => Math.abs(q.off) - Math.abs(r.off));
+  if (!by.length) return { at };
+  const normal = q => { const d = Math.sign(q.side) || 1; return [-(q.l.b[1] - q.l.a[1]) / q.n * d, (q.l.b[0] - q.l.a[0]) / q.n * d]; }, n = normal(by[0]), u = [n[1], -n[0]];
+  const flush = [p[0] - n[0] * by[0].off, p[1] - n[1] * by[0].off], other = by.find(q => Math.abs(normal(q)[0] * n[0] + normal(q)[1] * n[1]) < 1e-3);
+  if (other) { const m = normal(other); return { at: mm([flush[0] - m[0] * other.off, flush[1] - m[1] * other.off]), on: 'wall' }; }
+  const flat = [0, 1].find(k => Math.abs(u[k]) > 1 - 1e-9);
+  return { at: mm(flat === undefined ? flush : [0, 1].map(k => (k === flat ? at[k] : flush[k]))), on: 'wall' };
+}
+const pathClose = (a, b, e, most = 9) => farApart(a, b) <= (e?.pointerType === 'touch' ? 16 : most) / ui.px * state.grid.cellSize;
+
+/* ---------- the tool ---------- */
+function startPath() {
+  if (ui.preview) exitPreview();
+  if (ui.placing) stopPlacing();
+  closeBayCard(); deselect(); setMode('arrange');
+  closeSide();   // the floor needs the room
+  if (wt.on) stopWall();
+  showSwitch('#optWalk');
+  wt.on = wt.path = true; wt.guide = false; wt.from = wt.to = wt.down = wt.box = null; ui.wall = ui.guide = ui.building = null;
+  pathTool.pts = []; pathTool.to = pathTool.way = pathTool.down = pathTool.at = null; pathTool.typed = '';
+  cv.style.cursor = 'crosshair'; updateSelTools(); drawStrip(); render();
+}
+// where the pointer has the next point: that far from the last when a length has been typed
+function pathTo(e) {
+  const { pts, typed } = pathTool, last = pts[pts.length - 1], raw = onFloorOf(metresAt(e));
+  if (pts.length > 2 && !freely(e.altKey) && pathClose(raw, pts[0], e, 12)) return { at: pts[0].slice(), on: 'end' };
+  const p = pathPoint(raw, e.altKey, pathTool.wide, last), n = last ? farApart(p.at, last) : 0;
+  if (n > 1e-6) pathTool.way = [0, 1].map(k => (p.at[k] - last[k]) / n);
+  return pathTyped(typed) || p;
+}
+function pathTyped(typed) {
+  const { pts, way } = pathTool, last = pts[pts.length - 1], m = metresTyped(typed);
+  return m && last && way ? { at: onFloorOf(last.map((v, k) => Math.round((v + way[k] * m) * 1e6) / 1e6)) } : null;
+}
+function addPathPoint(at) {
+  const { pts } = pathTool, last = pts[pts.length - 1];
+  if (last && farApart(at, last) < PATH_SHORT) return false;
+  pts.push(at.slice());
+  pathTool.typed = ''; pathTool.way = null;
+  if (pts.length > 3 && sameEnd(at, pts[0])) finishPath(); else updateSelTools();
+  return true;
+}
+function pathDown(e) {
+  const { pts } = pathTool, last = pts[pts.length - 1], p = pathTo(e);
+  // the last point again, as a double click is: that is all of it
+  if (pts.length > 1 && !pathTool.typed && (sameEnd(p.at, last) || pathClose(metresAt(e), last, e, 5))) return finishPath();
+  pathTool.to = p;
+  pathTool.down = { x: e.clientX, y: e.clientY, first: !pts.length };
+  addPathPoint(p.at);
+  render();
+}
+function pathNext(e) { pathTool.to = pathTo(e); cv.style.cursor = 'crosshair'; render(); }
+function finishPath(pts = pathTool.pts) {
+  if (pts.length < 2) return stopWall();
+  pushUndo();
+  const p = { id: uid(), pts, w: pathTool.wide }, g = state.grid;
+  g.paths = [...walkPaths(), p];
+  pathTool.pts = []; pathTool.to = pathTool.down = null; pathTool.ended = true;
+  stopWall();
+  ui.wall = p.id;
+  wallsChanged();
+  const off = pathSquares(p, g).filter(k => floorUnder(k) === 0).length;
+  if (off) toast('Part of this walkway is where there is no floor, so nobody is counted as walking there');
+}
+// Esc: nothing is kept, unless it is asked for
+function leavePath() {
+  const { pts } = pathTool, was = state;
+  pathTool.pts = []; pathTool.to = pathTool.down = null; stopWall();
+  if (pts.length > 1) toastAct('The walkway was not finished, so it is not there.', 'Keep it', () => { if (state === was) finishPath(pts); });
+}
+
+/* ---------- changing one ---------- */
+const pathMids = p => p.pts.slice(1).map((b, i) => [(p.pts[i][0] + b[0]) / 2, (p.pts[i][1] + b[1]) / 2]);
+// the point of the chosen one near here: { i }, or { mid } for the one midway along run `mid`
+function pathGrip(p, at, e) {
+  const n = pathLoops(p) ? p.pts.length - 1 : p.pts.length, i = p.pts.slice(0, n).findIndex(q => pathClose(q, at, e));
+  if (i >= 0) return { i };
+  const mid = pathMids(p).findIndex((q, k) => farApart(p.pts[k], p.pts[k + 1]) / state.grid.cellSize * ui.px > 50 && pathClose(q, at, e));
+  return mid >= 0 ? { mid } : null;
+}
+const onPath = (p, at) => { const e = 3 / ui.px * state.grid.cellSize; return pathPieces(p, state.grid, Math.min(0, p.w / 2 - Math.max(p.w / 2, e))).some(P => inShape(P, ...at.map(v => v / state.grid.cellSize))); };
+const pathAtPoint = at => (ui.showWalk ? walkPaths().findLast(p => onPath(p, at)) || null : null);
+// a loop has its first point twice
+function setPathPoint(p, i, at) { const n = p.pts.length - 1, loop = pathLoops(p); p.pts[i] = at.slice(); if (loop && !i) p.pts[n] = at.slice(); if (loop && i === n) p.pts[0] = at.slice(); }
+const putPathPoint = (p, i, at) => p.pts.splice(i, 0, at.slice());
+function takePathPoint(p, i) {
+  if (p.pts.length < 3) return toast('A walkway needs two points. Remove takes all of it away');
+  pushUndo();
+  if (pathLoops(p)) { const n = p.pts.length - 1; p.pts = [...p.pts.slice(i % n + 1, n), ...p.pts.slice(0, i % n)]; if (p.pts.length > 2) p.pts.push(p.pts[0].slice()); }
+  else p.pts.splice(i, 1);
+  pathTool.at = null;
+  wallsChanged();
+}
+function newPathPoint(p, i, at) { pushUndo(); putPathPoint(p, i, at); pathTool.at = i; wallsChanged(); }
+const pathAsIt = p => ({ ...p, pts: p.pts.map(q => q.slice()) });
+
+function pathHeld(e) {
+  const p = pathPicked(), at = metresAt(e);
+  if (!p) return false;
+  const grip = pathGrip(p, at, e);
+  if (!grip && (instanceAt(cellAt(e)) || wallAtPoint(at) || !onPath(p, at))) { pathTool.at = null; return false; }
+  cv.setPointerCapture?.(e.pointerId); document.activeElement?.blur?.();
+  pathTool.drag = { p, ...grip, all: !grip, at, from: [e.clientX, e.clientY], was: pathAsIt(p), moved: false };
+  return true;
+}
+function pathMoved(e) {
+  const d = pathTool.drag;
+  if (!d) {   // which way the pointer looks over one
+    if (e.buttons || e.target !== cv || !pathFree() || !walkPaths().length) return false;
+    const p = pathPicked(), at = metresAt(e), grip = p && pathGrip(p, at, e), hit = grip ? p : !instanceAt(cellAt(e)) && !wallAtPoint(at) && (p && onPath(p, at) ? p : pathAtPoint(at));
+    if (!hit) return false;
+    cv.style.cursor = grip ? 'crosshair' : hit === p ? 'move' : 'pointer';
+    return true;
+  }
+  if (!d.moved && Math.hypot(e.clientX - d.from[0], e.clientY - d.from[1]) < 4) return true;
+  const { p } = d, at = metresAt(e);
+  if (!d.moved) {
+    d.moved = true; d.entry = undoEntry();
+    if (d.mid !== undefined) { d.i = d.mid + 1; putPathPoint(p, d.i, d.at); }
+    pathTool.at = d.all ? null : d.i;
+  }
+  if (d.all) {
+    const g = state.grid, cs = g.cellSize, size = [g.cols * cs, g.rows * cs], by = [0, 1].map(k => {
+      const v = at[k] - d.at[k], on = d.was.pts.map(q => q[k]);
+      return between(freely(e.altKey) ? v : Math.round(v / cs) * cs, Math.min(0, -Math.min(...on)), Math.max(0, size[k] - Math.max(...on)));
+    });
+    p.pts = d.was.pts.map(q => q.map((v, k) => Math.round((v + by[k]) * 1e6) / 1e6));
+  } else {
+    const n = p.pts.length - 1, loop = pathLoops(p), next = [d.i ? p.pts[d.i - 1] : loop && p.pts[n - 1], p.pts[d.i + 1]].filter(Boolean);
+    const to = pathPoint(onFloorOf(at), e.altKey, p.w, next[0], p).at;
+    if (next.every(q => farApart(q, to) >= PATH_SHORT)) setPathPoint(p, d.i, to);
+  }
+  layWalls(); markBase(); updateSelTools(); render();
+  return true;
+}
+function pathLetGo(e) {
+  const d = pathTool.drag;
+  if (pathDrawing()) {
+    const down = pathTool.down;
+    pathTool.down = null;
+    if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) >= 5) { addPathPoint(pathTo(e).at); if (down.first) finishPath(); }   // dragged out: one run
+    render();
+    return true;
+  }
+  if (!d) return false;
+  pathTool.drag = null;
+  if (d.moved) { pushUndoEntry(d.entry); wallsChanged(); }
+  else if (d.mid !== undefined) newPathPoint(d.p, d.mid + 1, pathMids(d.p)[d.mid]);
+  else { pathTool.at = d.all ? null : d.i; updateSelTools(); render(); }
+  return true;
+}
+function pathDragBack() {
+  const d = pathTool.drag;
+  if (!d) return false;
+  pathTool.drag = null; pathTool.at = null;
+  Object.keys(d.was).forEach(k => { d.p[k] = d.was[k]; });
+  layWalls(); markBase(); updateSelTools(); render();
+  return true;
+}
+function pathClicked(at) {
+  const p = pathAtPoint(at);
+  if (!p) return false;
+  deselect(); ui.wall = p.id; pathTool.at = null; updateSelTools(); render();
+  return true;
+}
+function pathKey(e) {
+  const t = pathTool, k = e.key;
+  if (pathDrawing()) {
+    if (k === 'Escape') { if (t.typed) t.typed = ''; else leavePath(); }
+    else if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z' && t.pts.length) t.pts.pop();
+    else if (e.ctrlKey || e.metaKey || e.altKey) return false;
+    else if (k === 'Enter') { const p = pathTyped(t.typed); if (p) { addPathPoint(p.at); t.to = null; } else finishPath(); }
+    else if (k === 'Backspace') { if (t.typed) t.typed = t.typed.slice(0, -1); else t.pts.pop(); }
+    else if (/^[0-9.,]$/.test(k) && t.pts.length) t.typed += k;
+    else return false;
+    if (pathDrawing()) { t.to = pathTyped(t.typed) || t.to; updateSelTools(); render(); }
+    return true;
+  }
+  const p = pathPicked();
+  if (!p) return false;
+  if (k === 'Escape') { if (!pathDragBack()) { if (t.at !== null) { t.at = null; updateSelTools(); render(); } else PATH_ACTS.deselect(); } return true; }
+  if ((k !== 'Delete' && k !== 'Backspace') || t.drag) return false;
+  if (pathPointAt(p) !== null && p.pts.length > 2) takePathPoint(p, t.at); else PATH_ACTS.delete();
+  return true;
+}
+// the chosen point, if it is still there
+const pathPointAt = p => (pathTool.at !== null && pathTool.at < p.pts.length ? pathTool.at : null);
+
+/* ---------- the bars ---------- */
+const PATH_ACTS = {
+  done() { finishPath(); },
+  stop() { leavePath(); },
+  async width() {
+    const { id, w } = pathPicked(), m = metresTyped(await dialog({ title: 'Width of the walkway', msg: 'Width in metres:', input: true, value: fmtM(w), okText: 'Set width' })), p = pathById(id);
+    if (!m || !p || m === w) return;
+    if (m < PATH_THIN || m > PATH_BROAD) return toast(`A walkway is from ${PATH_THIN} to ${PATH_BROAD} m wide`);
+    pushUndo(); p.w = pathTool.wide = m; wallsChanged();
+  },
+  unpoint() { const p = pathPicked(), i = pathPointAt(p); if (i !== null) takePathPoint(p, i); },
+  delete() {
+    const p = pathPicked();
+    pushUndo();
+    state.grid.paths = walkPaths().filter(o => o !== p); ui.wall = null; pathTool.at = null;
+    wallsChanged(); toast('Walkway taken away. Undo brings it back');
+  },
+  deselect() { ui.wall = null; pathTool.at = null; updateSelTools(); render(); },
+};
+// [action, icon, words, tooltip], four at most
+function pathActs(p) {
+  const i = pathPointAt(p);
+  return [['width', 'ruler', `${fmtM(p.w)} m wide`, 'Type how wide it is'],
+    ...(i !== null && p.pts.length > 2 ? [['unpoint', 'minus', 'Remove point', 'Take this point away (Delete, or right-click a point)']] : []),
+    ['delete', 'trash', 'Remove', 'Take this walkway away. Undo brings it back']];
+}
+const nearPathActs = () => (pathTool.drag ? [] : pathActs(pathPicked()).map(a => ['k', ...a]));
+function nearPathShapes(px) {
+  const p = pathPicked(), k = px / state.grid.cellSize, runs = pathRuns(p), on = q => q.map(v => v * k), dot = (q, r = 10) => boxRound(q[0] * k, q[1] * k, q[0] * k, q[1] * k, r), i = pathPointAt(p);
+  const beside = runs.map(r => dot([(r.a[0] + r.b[0]) / 2, (r.a[1] + r.b[1]) / 2], p.w / 2 * k + 14));
+  return { own: [...runs.map(r => ({ a: on(r.a), b: on(r.b), r: p.w / 2 * k + 3 })), ...p.pts.map(q => dot(q)), ...pathTool.labels.map(b => boxRound(b.x, b.y, b.x + b.w, b.y + b.h, 3))], by: [...(i !== null ? [dot(p.pts[i], p.w / 2 * k + 8)] : []), ...beside, ...p.pts.map(q => dot(q, p.w / 2 * k + 14))] };
+}
+function pathBar(el) {
+  const b = ([a, i, words, tip]) => `<button class="b" type="button" data-k="${a}" title="${tip}">${icon(i)}<span>${words}</span></button>`;
+  if (pathDrawing()) {
+    const n = pathTool.pts.length;
+    el.innerHTML = `<span class="name">Walkway</span><span class="hint">${n ? `Click each turn. ${n > 1 ? 'Double-click or Done to finish.' : 'Type a number for an exact length.'}` : 'Click where it starts, then each turn.'} Esc leaves.</span>` + (n > 1 ? b(['done', 'check', 'Done', 'Finish the walkway here (Enter)']) : '');
+    return true;
+  }
+  const p = pathPicked();
+  if (!p) return false;
+  el.innerHTML = '<span class="name">Walkway</span>' + pathActs(p).map(b).join('') + b(['deselect', 'x', 'Deselect', 'Select nothing (Esc)']);
+  return true;
+}
+
+/* ---------- drawn over the floor ---------- */
+// the two sides of it, as lines to draw round what is chosen, in metres
+function pathSides(p) {
+  const h = p.w / 2, corners = pathCorners(p), runs = pathRuns(p, corners), loop = pathLoops(p), n = p.pts.length - 1;
+  return [-1, 1].map(k => {
+    const line = [], in_ = q => (q && q.side === k && q.turn < 2.4 ? h * Math.tan(q.turn / 2) : 0);   // on the inner side two runs are cut where they cross
+    runs.forEach((r, i) => {
+      const q = corners.get(i + 1), at = s => [r.a[0] + r.u[0] * s - r.u[1] * h * k, r.a[1] + r.u[1] * s + r.u[0] * h * k];
+      line.push(at(Math.min(r.long, in_(corners.get(i)))), at(Math.max(0, r.long - in_(q))));
+      if (q && (i + 1 < n || loop)) line.push(...cornerSide(q, k, h));
+    });
+    return line;
+  });
+}
+function cornerSide(q, k, h) {
+  const { c, u, turn, side } = q;
+  if (k === side) return [];
+  if (turn <= 1.75) return [cornerPieces(q, h)[0][2]];
+  const from = Math.atan2(u[0] * k, -u[1] * k);
+  return Array.from({ length: 13 }, (_, i) => [c[0] + h * Math.cos(from + side * turn * i / 12), c[1] + h * Math.sin(from + side * turn * i / 12)]);
+}
+function pathSays(px, a, b, w, words) {
+  const k = px / state.grid.cellSize, n = farApart(a, b) || 1, long = n * k;
+  g.font = '600 12px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const wide = g.measureText(words).width + 12;
+  if (long < 46) return;
+  let u = [(b[1] - a[1]) / n, -(b[0] - a[0]) / n];   // above it, or right of it
+  if (u[1] > 1e-6 || (Math.abs(u[1]) <= 1e-6 && u[0] < 0)) u = u.map(v => -v);
+  const mid = [(a[0] + b[0]) / 2 * k, (a[1] + b[1]) / 2 * k], far = w / 2 * k + 6 + Math.abs(u[0]) * wide / 2 + Math.abs(u[1]) * 10, W = state.grid.cols * px, H = state.grid.rows * px;
+  let x = mid[0] + u[0] * far, y = mid[1] + u[1] * far;
+  if (x + wide / 2 > W || y - 10 < 0) { x = mid[0] - u[0] * far; y = mid[1] - u[1] * far; }
+  g.fillStyle = '#1e3a8a'; g.beginPath(); g.roundRect(x - wide / 2, y - 10, wide, 20, 5); g.fill(); g.fillStyle = '#fff'; g.fillText(words, x, y);
+  pathTool.labels.push({ x: x - wide / 2, y: y - 10, w: wide, h: 20 });
+}
+function drawPathMarks(px) {
+  const k = px / state.grid.cellSize, on = q => q.map(v => v * k), p = pathPicked(), blue = '#2563eb', t = pathTool;
+  const line = L => { g.beginPath(); L.forEach((q, i) => (i ? g.lineTo(...on(q)) : g.moveTo(...on(q)))); g.stroke(); };
+  const dot = (q, r, full) => { g.beginPath(); g.arc(...on(q), r, 0, Math.PI * 2); g.fillStyle = full ? blue : '#fff'; g.fill(); g.strokeStyle = full ? '#fff' : blue; g.lineWidth = 2; g.stroke(); };
+  t.labels = [];
+  g.save();
+  g.lineJoin = 'round';
+  if (pathDrawing()) {
+    const pts = [...t.pts, ...(t.to && !(t.pts.length && farApart(t.to.at, t.pts[t.pts.length - 1]) < 1e-6) ? [t.to.at] : [])], ghost = { id: '', pts, w: t.wide };
+    if (pts.length > 1) {
+      g.globalAlpha = 0.45; fillPieces(pathPieces(ghost), px, PATH_EDGE); g.globalAlpha = 1;
+      g.strokeStyle = blue; g.lineWidth = 1.5; pathSides(ghost).forEach(line);
+      pts.slice(1).forEach((b, i) => pathSays(px, pts[i], b, t.wide, t.typed && i === pts.length - 2 && t.to ? `${t.typed} m, then Enter` : `${fmtM(farApart(pts[i], b))} m`));
+    } else if (t.to) { g.globalAlpha = 0.45; g.fillStyle = PATH_EDGE; g.beginPath(); g.arc(...on(t.to.at), t.wide / 2 * k, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }   // how wide it is going to be
+    t.pts.forEach(q => dot(q, 4, true));
+    if (t.to) dot(t.to.at, 5, !!t.to.on);
+  } else if (p) {
+    g.strokeStyle = blue; g.lineWidth = 2; pathSides(p).forEach(line);
+    g.globalAlpha = 0.6; g.lineWidth = 1; g.setLineDash([4, 4]); line(p.pts); g.setLineDash([]); g.globalAlpha = 1;
+    p.pts.slice(1).forEach((b, i) => pathSays(px, p.pts[i], b, p.w, `${fmtM(farApart(p.pts[i], b))} m`));
+    if (!t.drag?.moved) { g.globalAlpha = 0.55; pathMids(p).forEach((q, i) => { if (farApart(p.pts[i], p.pts[i + 1]) * k > 50) dot(q, 4.5); }); g.globalAlpha = 1; }
+    p.pts.forEach((q, i) => dot(q, i === pathPointAt(p) ? 7 : 6, i === pathPointAt(p)));
+  }
+  g.restore();
+}
+
+/* ---------- the rest of the pointer ---------- */
+function wirePaths() {
+  // the second click of the one that finished it is not a way into a bay or a building
+  const swallow = e => { if (e.target === cv && (pathDrawing() || pathTool.ended)) { e.preventDefault(); e.stopImmediatePropagation(); } };
+  window.addEventListener('pointerdown', () => { pathTool.ended = false; }, true);
+  window.addEventListener('dblclick', swallow, true);
+  window.addEventListener('click', swallow, true);
+  window.addEventListener('pointercancel', () => { pathDragBack(); pathTool.down = null; }, true);
+  $('#canvasWrap').addEventListener('contextmenu', e => {
+    const p = e.target === cv && !wt.on && pathPicked(), at = p && metresAt(e), grip = p && pathGrip(p, at, e);
+    if (!p || (!grip && !onPath(p, at))) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (grip && grip.i !== undefined) return takePathPoint(p, grip.i);
+    const run = pathRuns(p).map((r, i) => ({ i, d: Math.abs(alongLine(r, at).side), ...alongLine(r, at) })).filter(r => r.s > 0 && r.s < r.n).sort((q, r) => q.d - r.d)[0];
+    if (run) newPathPoint(p, run.i + 1, pointAlong(pathRuns(p)[run.i], run.s));
+  }, true);
+  $('#selTools').addEventListener('click', e => { const k = e.target.closest('[data-k]')?.dataset.k; if (k && (pathDrawing() || pathPicked())) PATH_ACTS[k](); });
+  $('#drawPath').addEventListener('click', startPath);
+}
+wirePaths();
 /* ---------- start ---------- */
 function boot() {
   wire();

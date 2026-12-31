@@ -815,19 +815,21 @@ function walkStroke(a, b) {
       if (x + dx < 0 || y + dy < 0 || x + dx >= cols || y + dy >= rows) continue;
       const at = (y + dy) * cols + x + dx;
       if (!u.rub && under.has(at)) s.skipped = true;
-      else if (cells[at] === (u.rub ? 4 : 1)) found.add(at);
+      else if (cells[at] === (u.rub ? 4 : 1) || (!u.rub && pathlessFloor(at, cells[at]) === 1)) found.add(at);
     }
   }
   if (!found.size) return;
   if (!s.changed) { pushUndo(); s.changed = true; }
-  for (const at of found) state.grid.cells[at] = u.rub ? 1 : 4;
+  for (const at of found) { state.grid.cells[at] = u.rub ? 1 : 4; paintedOver(at); }
   markBase(); render();
 }
 function walkDone() {
   const u = ui.traffic, s = u.stroke || {};
   u.stroke = null;
+  const gone = s.changed && u.rub ? rubPaths() : 0;   // one that is a line goes as a whole
   if (s.changed) refreshAll();
   else trafficChanged();
+  if (gone) toast(`${gone > 1 ? `${gone} walkways` : 'Walkway'} taken away. Undo brings ${gone > 1 ? 'them' : 'it'} back`);
   if (s.skipped) toast('No walkway is painted under objects. Move them first if people walk there.');
 }
 function addCrossings(list) {

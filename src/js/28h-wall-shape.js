@@ -72,6 +72,7 @@ WALL_ACTS.copy = (l = wallPicked()) => {
 const wallIsBlock = l => !l.fence && (l.t > 1 || (l.t >= 0.4 && l.t * 3 > lineLong(l)));
 // the few that go beside it (28b-near-bar.js)
 function nearWallActs() {
+  if (pathPicked()) return nearPathActs();
   const l = !wt.on && !wt.drag && wallPicked();
   if (!l) return [];
   return [...(wallIsBlock(l) ? [['w', 'copy', 'copy', 'Copy', 'Another the same, beside it']] : [['w', 'length', 'ruler', `${fmtM(wallLong(l))} m long`, 'Type its length'],
@@ -80,6 +81,7 @@ function nearWallActs() {
     ['w', 'delete', 'trash', 'Take away', 'Remove it. Undo brings it back']];
 }
 function nearWallShapes(px) {
+  if (pathPicked()) return nearPathShapes(px);
   const l = wallPicked(), cs = state.grid.cellSize, k = px / cs, dot = p => boxRound(p[0] * k, p[1] * k, p[0] * k, p[1] * k, 9), p = plusAt(l);
   const own = [{ a: l.a.map(v => v * k), b: l.b.map(v => v * k), r: l.t / 2 * k + 4 }, ...joinedWalls(l).flatMap(o => [dot(o.a), dot(o.b)]), ...wallLabels.map(b => boxRound(b.x, b.y, b.x + b.w, b.y + b.h, 3)), ...(p ? [boxRound(p[0] * px, p[1] * px, p[0] * px, p[1] * px, 11)] : [])];
   const x = (l.a[0] + l.b[0]) / 2 * k, y = (l.a[1] + l.b[1]) / 2 * k;

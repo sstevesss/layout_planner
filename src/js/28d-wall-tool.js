@@ -42,13 +42,13 @@ function startWall(fence = false) {
   if (ui.preview) exitPreview();
   if (ui.placing) stopPlacing();
   setMode('arrange'); deselect();
-  Object.assign(wt, { on: true, from: null, to: null, guide: false, ref: 0, box: null, first: null, n: 0, corner: null, fence, typed: '' }); ui.guide = null;
+  Object.assign(wt, { on: true, from: null, to: null, guide: false, ref: 0, box: null, first: null, n: 0, corner: null, fence, typed: '', path: false }); ui.guide = null;
   paintedToLines();   // so that a new wall can join one painted in an earlier version
   cv.style.cursor = 'crosshair'; updateSelTools(); drawStrip(); render();
 }
 function stopWall() {
   if (!wt.on) return;
-  Object.assign(wt, { on: false, from: null, to: null, down: null, guide: false, ref: 0, box: null, first: null, n: 0 });
+  Object.assign(wt, { on: false, from: null, to: null, down: null, guide: false, ref: 0, box: null, first: null, n: 0, path: false });
   cv.style.cursor = 'default'; updateSelTools(); drawStrip(); render();
 }
 function addWallLine(a, b, t = wallThick()) {
@@ -240,7 +240,7 @@ const WALL_ACTS = {
 // a wall has no front, so its angle is from 0 up to 180
 const wallDegrees = l => { const d = ((lineAngle(l) % 180) + 180) % 180; return Math.round((d > 179.99 ? 0 : d) * 10) / 10; };
 function wallBar(el) {
-  if (guideBar(el)) return true;
+  if (guideBar(el) || pathBar(el)) return true;
   if (wt.on && !ui.wall) return void (el.innerHTML = `<span class="hint">${wt.box === 'room' ? 'Drag a box on the floor. Its edge becomes the walls. Esc stops.' : wt.box ? 'Drag a box the size of the block or pillar. Esc stops.' : `Click each corner, and the first one again to close it. Or drag a single ${wt.fence ? 'fence' : 'wall'}. Type a number for an exact length. Esc stops.`}</span>`);
   const l = wallPicked();
   if (!l) return false;
@@ -310,6 +310,7 @@ function wireWalls() {
     if (wt.on) {
       if (!free()) return stopWall();
       stop(e); cv.setPointerCapture?.(e.pointerId);
+      if (wt.path) return pathDown(e);
       if (wt.guide) return guideDown(e);
       const p = typedPoint(wallPoint(onFloorOf(metresAt(e)), e.altKey, [], wt.from || [0, 0])).at;
       ui.wall = null;
@@ -321,7 +322,7 @@ function wireWalls() {
       updateSelTools(); return render();
     }
     if (!free()) return;
-    if (guideHeld(e)) return stop(e);
+    if (guideHeld(e) || pathHeld(e)) return stop(e);
     const at = metresAt(e), f0 = cellAtF(e), label = labelAt(f0);
     wt.pick = null;
     if (label) { stop(e); return label.act(); }
@@ -346,10 +347,11 @@ function wireWalls() {
     if (wt.on && (e.target === cv || wt.down)) {
       if (!free()) return;
       e.stopImmediatePropagation();
+      if (wt.path) return pathNext(e);
       wt.to = wt.guide ? guideNext(e) : typedPoint(wallPoint(onFloorOf(metresAt(e)), e.altKey, [], wt.from || [0, 0])); cv.style.cursor = 'crosshair';
       return render();
     }
-    if (guideMoved(e)) return e.stopImmediatePropagation();
+    if (guideMoved(e) || pathMoved(e)) return e.stopImmediatePropagation();
     const d = wt.drag;
     if (!d) {
       const l = !e.buttons && e.target === cv && free() && wallLines().length && !instanceAt(cellAt(e)) && wallAtPoint(metresAt(e));
@@ -391,7 +393,7 @@ function wireWalls() {
       else if (far && wt.from) { const p = wallPoint(onFloorOf(metresAt(e)), e.altKey, [], wt.from).at; drawnTo(p); wt.from = null; }
       return render();
     }
-    if (guideLetGo()) return e.stopImmediatePropagation();
+    if (guideLetGo() || pathLetGo(e)) return e.stopImmediatePropagation();
     if (!wt.drag) return;
     e.stopImmediatePropagation();
     const d = wt.drag; wt.drag = null;
@@ -411,6 +413,7 @@ function wireWalls() {
     if (line) { deselect(); ui.wall = null; ui.guide = line.id; updateSelTools(); return render(); }
     const l = wallUnder(p.at);
     if (l) { deselect(); ui.wall = l.id; wt.corner = null; updateSelTools(); return render(); }
+    if (pathClicked(p.at)) return;
     const b = buildingAt(p.at.map(v => v / state.grid.cellSize));
     if (b) { deselect(); ui.building = b.id; updateSelTools(); return render(); }
     lumpClicked(p.at);
@@ -418,7 +421,7 @@ function wireWalls() {
   window.addEventListener('pointercancel', () => { if (wt.drag) { wallDragBack(); render(); } guideBack(); wt.down = null; }, true);
   window.addEventListener('keydown', e => {
     if (modalOpen() || dlgOpen() || $('.menu.open') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
-    if (typedLength(e)) return stop(e);
+    if (typedLength(e) || pathKey(e)) return stop(e);
     if (e.key === 'Escape') {
       if (guideBack()) return stop(e);
       if (wt.drag) { stop(e); wallDragBack(); return render(); }

@@ -1,0 +1,283 @@
+"""Walkways as lines with a width (20e-paths.js) and the tool that draws them (28m-path-tool.js). Outlines and squares are worked out by hand."""
+import json
+import math
+from angles import floor, put
+from tryout4 import settle
+from wall_lines import drag, new_screen
+
+CHECKS = []
+
+
+def check(fn):
+    CHECKS.append(fn)
+    return fn
+
+
+# walkways put straight in: [[points, width, more], ...]
+LAY = """ps=>{state.grid.paths=ps.map(([pts,w,o],i)=>({id:'p'+i,pts,w:w||1,...(o||{})}));wallsChanged();}"""
+PATHS = "walkPaths().map(p=>[p.pts,p.w])"
+CELLS = "[...state.grid.cells].join('')"
+WALKED = "state.grid.cells.filter(v=>v===4).length"
+# is a point, in metres, in the outline of any walkway
+IN = "([x,y])=>walkPaths().some(p=>pathPieces(p).some(P=>inShape(P,x/state.grid.cellSize,y/state.grid.cellSize)))"
+# what colour the floor is drawn at a point, on a drawing of its own at 40 points to the metre
+COLOUR = """([x,y,o])=>{const c=document.createElement('canvas'),s=40*state.grid.cellSize;c.width=state.grid.cols*s;c.height=state.grid.rows*s;const G=c.getContext('2d');
+  drawScene(G,s,{items:[],grid:false,zones:false,W:c.width,H:c.height,...(o||{})});return [...G.getImageData(Math.round(x*40),Math.round(y*40),1,1).data].slice(0,3).join();}"""
+GREEN, WHITE, WALL = "187,247,208", "255,255,255", "75,85,99"
+NEAR = "#nearBar [data-k=%s]"
+
+
+def draw_path(p, at, *points, end="double"):
+    p.click("#strip [data-tool3=paint]")
+    settle(p, 250)
+    p.click("#drawPath")
+    settle(p, 250)
+    for q in points[:-1]:
+        p.mouse.move(*at(*q))
+        p.mouse.click(*at(*q))
+        settle(p, 40)
+    p.mouse.move(*at(*points[-1]))
+    if end == "double":
+        p.mouse.dblclick(*at(*points[-1]))
+    else:
+        p.mouse.click(*at(*points[-1]))
+        if end:
+            p.keyboard.press(end)
+    settle(p, 250)
+
+
+@check
+def paths_lie_on_the_squares_with_their_middle_inside(t):
+    p = floor(t, 16, 10)
+    was = p.evaluate(CELLS)
+    p.evaluate(LAY, [[[[2, 3], [10, 3]], 1]])
+    t.same(p.evaluate("state.grid.cells.reduce((l,v,k)=>v===4?[...l,k%state.grid.cols+','+Math.floor(k/state.grid.cols)]:l,[]).length"), 32, "8 m by 1 m is 32 half-metre squares")
+    t.same(p.evaluate("[5,6].map(y=>[3,4,19,20].map(x=>state.grid.cells[y*state.grid.cols+x]))"), [[1, 4, 4, 1]] * 2, "from 2 to 10 m, and from 2.5 to 3.5 m down")
+    p.evaluate(LAY, [[[[2, 3.25], [10, 3.25]], 1]])
+    t.same(p.evaluate(WALKED), 32, "a metre is two squares wherever it lies")
+    # keep-clear floor under it stays keep clear, and all of it comes back
+    p.evaluate("()=>{state.grid.paths=[];wallsChanged();const g=state.grid;g.cells[6*g.cols+8]=3;}")
+    had = p.evaluate(CELLS)
+    p.evaluate(LAY, [[[[2, 3], [10, 3]], 1], [[[5, 1], [5, 8]], 2]])
+    t.same(p.evaluate("state.grid.cells[6*state.grid.cols+8]"), 3, "only plain floor is laid")
+    p.evaluate("()=>{state.grid.lines=[{id:'w',a:[4,0],b:[4,9],t:.2}];layWalls();state.grid.paths=[];layWalls();state.grid.lines=[];wallsChanged();}")
+    t.same(p.evaluate(CELLS), had, "walkways and a wall over them taken away, in any order: the floor as it was")
+    t.same(p.evaluate("['paths','pathUnder','lines','under'].filter(k=>k in state.grid)"), [], "and nothing left behind")
+    t.ok(was != had, "one square was painted")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def paths_are_drawn_to_their_outline(t):
+    p = floor(t, 16, 10)
+    a, b = [3, 2], [9, 8]   # at 45 degrees, 1 m wide: 0.5 m to each side is 0.354 m across and down
+    p.evaluate(LAY, [[[a, b], 1]])
+    for off, what in ((0, GREEN), (0.3, GREEN), (0.4, WHITE)):
+        for s in (-1, 1):
+            t.same(p.evaluate(COLOUR, [6 + s * off, 5 - s * off]), what, f"{off * math.sqrt(2):.2f} m from the middle")
+    t.same([p.evaluate(COLOUR, [6, 5, {"walk": False}]), p.evaluate(COLOUR, [6, 5, {}])], [WHITE, GREEN], "the View switch hides it")
+    p.evaluate(LAY, [[[a, b], 1], [[[2, 5], [12, 5]], 1]])
+    t.same([p.evaluate(COLOUR, [x, y]) for x, y in ((5.5, 4.5), (6.5, 5.5), (6, 5))], [GREEN] * 3, "where two cross there is no line between")
+    p.evaluate("()=>{const g=state.grid;for(let y=8;y<12;y++)for(let x=4;x<8;x++)g.cells[y*g.cols+x]===1||paintedOver(y*g.cols+x);for(let y=8;y<12;y++)for(let x=4;x<8;x++){g.cells[y*g.cols+x]=4;paintedOver(y*g.cols+x);}wallsChanged();}")
+    t.same([p.evaluate(COLOUR, [x, y]) for x, y in ((3, 4.5), (3, 5.5), (3, 4.2))], [GREEN] * 3, "nor between one and a painted walkway")
+    p.evaluate("()=>{state.grid.lines=[{id:'w',a:[8,1],b:[8,9],t:.2}];wallsChanged();}")
+    t.same(p.evaluate(COLOUR, [8, 5]), WALL, "a wall stands on it")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def paths_are_drawn_point_by_point(t):
+    p, at = new_screen(t)
+    draw_path(p, at, (3, 3), (9, 3), (9, 7))
+    t.same(p.evaluate(PATHS), [[[[3, 3], [9, 3], [9, 7]], 1]], "a click for each turn and two at the end")
+    t.same(p.evaluate("[wt.on,!!pathPicked(),undoStack.length]"), [False, True, 1], "it is chosen, the tool is away, and it is one step")
+    t.ok(p.locator("#nearBar button").count() <= 4, "four buttons at most")
+    p.keyboard.press("Control+z")
+    settle(p)
+    t.same(p.evaluate(PATHS), [], "Undo takes it away")
+    p.keyboard.press("Control+y")
+    settle(p)
+    t.same(p.evaluate(PATHS), [[[[3, 3], [9, 3], [9, 7]], 1]], "Redo brings it back")
+    draw_path(p, at, (3, 9), (8, 9), end="Enter")
+    t.same(p.evaluate("walkPaths().length"), 2, "Enter finishes")
+    draw_path(p, at, (12, 2), (12, 5), end=None)
+    p.click("#selTools [data-k=done]")
+    settle(p)
+    t.same(p.evaluate("walkPaths().length"), 3, "so does Done")
+    draw_path(p, at, (14, 2), (14, 5), end="Escape")
+    t.same(p.evaluate("[walkPaths().length,wt.on]"), [3, False], "Esc leaves it out")
+    p.click("#toast button")
+    settle(p)
+    t.same(p.evaluate("walkPaths()[3].pts"), [[14, 2], [14, 5]], "and it can still be kept")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def paths_take_a_typed_length_and_a_drag(t):
+    p, at = new_screen(t)
+    p.click("#strip [data-tool3=paint]")
+    settle(p, 250)
+    p.click("#drawPath")
+    settle(p, 250)
+    p.mouse.click(*at(2, 2))
+    p.mouse.move(*at(5, 2))
+    p.keyboard.type("6.3")
+    p.keyboard.press("Enter")
+    p.mouse.move(*at(8.3, 5))
+    p.keyboard.press("Enter")
+    settle(p)
+    t.same(p.evaluate(PATHS), [[[[2, 2], [8.3, 2]], 1]], "6.3 m, the way the pointer was")
+    p.click("#strip [data-tool3=paint]")
+    settle(p, 250)
+    p.click("#drawPath")
+    settle(p, 250)
+    drag(p, at(2, 6), at(9, 6))
+    t.same(p.evaluate("[walkPaths()[1].pts,wt.on]"), [[[2, 6], [9, 6]], False], "dragged out it is one run")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def paths_points_are_pulled_added_and_taken_away(t):
+    p, at = new_screen(t)
+    draw_path(p, at, (3, 3), (9, 3), (9, 7))
+    drag(p, at(9, 3), at(11, 2))
+    t.same(p.evaluate("walkPaths()[0].pts"), [[3, 3], [11, 2], [9, 7]], "a point goes where it is dragged")
+    p.keyboard.press("Control+z")
+    settle(p)
+    t.same(p.evaluate("[walkPaths()[0].pts,!!pathPicked()]"), [[[3, 3], [9, 3], [9, 7]], True], "one step, and it is still chosen")
+    drag(p, at(6, 3), at(6, 5))
+    t.same(p.evaluate("walkPaths()[0].pts"), [[3, 3], [6, 5], [9, 3], [9, 7]], "the faint point midway puts in another")
+    p.mouse.click(*at(6, 5), button="right")
+    settle(p)
+    t.same(p.evaluate("walkPaths()[0].pts"), [[3, 3], [9, 3], [9, 7]], "a right click takes it away")
+    p.mouse.click(*at(9, 3))
+    settle(p)
+    p.click(NEAR % "unpoint")
+    settle(p)
+    t.same(p.evaluate("walkPaths()[0].pts"), [[3, 3], [9, 7]], "so does Remove point")
+    p.mouse.click(*at(3, 3), button="right")
+    settle(p)
+    t.same(p.evaluate("walkPaths()[0].pts.length"), 2, "the last two stay")
+    drag(p, at(4.5, 4), at(6.5, 4))
+    t.same(p.evaluate("walkPaths()[0].pts"), [[5, 3], [11, 7]], "pulled anywhere else, all of it goes")
+    p.keyboard.down("Alt")
+    drag(p, at(11, 7), at(11.13, 7.21))
+    p.keyboard.up("Alt")
+    got = p.evaluate("walkPaths()[0].pts[1]")
+    t.ok(abs(got[0] - 11.13) < 0.03 and abs(got[1] - 7.21) < 0.03, f"Alt puts it anywhere: {got}")
+    p.keyboard.press("Escape")
+    p.keyboard.press("Escape")
+    p.keyboard.press("Escape")
+    p.mouse.click(*at(8, 5.05))
+    settle(p)
+    t.same(p.evaluate("!!pathPicked()"), True, "a click on it chooses it")
+    p.keyboard.press("Delete")
+    settle(p)
+    t.same([p.evaluate(PATHS), p.evaluate(WALKED)], [[], 0], "Delete takes it away, and the floor is back")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def paths_have_a_typed_width(t):
+    p, at = new_screen(t)
+    draw_path(p, at, (3, 5), (11, 5))
+    p.click(NEAR % "width")
+    p.fill("#dlgInput", "1.4")
+    p.keyboard.press("Enter")
+    settle(p)
+    t.same(p.evaluate("walkPaths()[0].w"), 1.4, "typed")
+    t.same([p.evaluate(IN, [7, 5 + d]) for d in (-0.72, -0.68, 0.68, 0.72)], [False, True, True, False], "0.7 m to each side")
+    t.ok("1.4 m wide" in p.inner_text("#selTools"), p.inner_text("#selTools"))
+    p.keyboard.press("Control+z")
+    settle(p)
+    t.same(p.evaluate("walkPaths()[0].w"), 1, "one step")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def paths_catch_on_walls_and_each_other(t):
+    p, at = new_screen(t)
+    p.evaluate("()=>{state.grid.lines=[{id:'a',a:[2,2],b:[12,2],t:.2},{id:'b',a:[2,2],b:[2,9],t:.2}];wallsChanged();}")
+    draw_path(p, at, (2.55, 2.65), (9, 2.65))
+    t.same(p.evaluate("walkPaths()[0].pts"), [[2.6, 2.6], [9.1, 2.6]], "its side along the face of the wall, 0.1 and 0.5 m from the middle of it")
+    draw_path(p, at, (6, 7), (6, 2.7))
+    t.same(p.evaluate("walkPaths()[1].pts[1]"), [6, 2.6], "and an end on the middle of another walkway")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def paths_are_saved_and_opened_again(t):
+    p = floor(t, 16, 10)
+    p.evaluate("()=>{state.grid.lines=[{id:'w',a:[6,0.5],b:[6,9],t:.2}];}")
+    p.evaluate(LAY, [[[[2, 3], [10, 3], [12, 7]], 1.2]])
+    r = p.evaluate("""()=>{const o=JSON.parse(JSON.stringify(serializeProject())),s=deserialize(o);
+      return [o.needs,JSON.stringify(s.grid.paths)===JSON.stringify(state.grid.paths),[...s.grid.cells].join('')===[...state.grid.cells].join(''),JSON.stringify(s.grid.pathUnder)===JSON.stringify(state.grid.pathUnder)];}""")
+    t.same(r, [7, True, True, True], "a file says what it needs, and opens with the walkway and the same squares")
+    p.evaluate("()=>{state.name='Mine';refreshAll();}")
+    settle(p, 1200)
+    p.reload()
+    settle(p, 900)
+    t.same(p.evaluate("[state.name,walkPaths().length,walkPaths()[0].w]"), ["Mine", 1, 1.2], "and it is there after a reload")
+    got = p.evaluate("""()=>{const o=JSON.parse(JSON.stringify(serializeProject()));o.grid.paths.push({id:'x',pts:[[1,1]],w:1},{id:'y',pts:[[1,1],[1,'a']],w:1},{id:'z',pts:[[1,1],[4,1]],w:-1},null,7);o.grid.pathUnder.zz=9;return deserialize(o).grid.paths.length;}""")
+    t.same(got, 1, "damaged ones are left out")
+    p.evaluate("()=>{state.grid.paths=[];state.grid.lines=[];wallsChanged();}")
+    t.same(p.evaluate("()=>{const o=serializeProject();return [o.needs||0,'paths' in o.grid,'pathUnder' in o.grid];}"), [0, False, False], "without one the file is as it was")
+
+
+@check
+def paths_leave_an_ordinary_file_alone(t):
+    p = t.page()
+    for kind in ("workshop", "yard"):
+        p.evaluate("k=>loadExample(k)", kind)
+        settle(p, 300)
+        r = p.evaluate("""()=>{const a=JSON.stringify(contentOf(serializeProject()));const s=deserialize(JSON.parse(JSON.stringify(serializeProject())));const c=[...state.grid.cells].join('');layWalls();
+          return [/paths|pathUnder|"needs"/.test(a),[...s.grid.cells].join('')===c,[...state.grid.cells].join('')===c,Object.keys(state.grid).sort().join()];}""")
+        t.same(r, [False, True, True, "cellSize,cells,cols,rows,zones"], f"{kind}: as it was, painted walkways and all")
+
+
+@check
+def paths_are_in_saved_layouts(t):
+    p = floor(t, 16, 10)
+    put(p, ["bench", 4, 8, 0])
+    p.evaluate(LAY, [[[[2, 3], [10, 3]], 1]])
+    p.evaluate("()=>{saveSnapshot('First',true);state.grid.paths[0].pts[1]=[10,3.1];wallsChanged();}")
+    r = p.evaluate("()=>{const sn=state.snapshots[0];return [inLayout(sn,()=>JSON.stringify(walkPaths()[0].pts)),sameAsNow(sn),needsOf(serializeProject())]}")
+    t.same(r, ["[[2,3],[10,3]]", False, 7], "it keeps the walkway it was saved with, and knows that this one has moved")
+    p.evaluate("()=>{state.grid.paths[0].pts[1]=[10,3];wallsChanged();}")
+    t.same(p.evaluate("sameAsNow(state.snapshots[0])"), True, "put back, it is the same")
+    p.evaluate("()=>{state.grid.paths=[];wallsChanged();}")
+    t.same(p.evaluate("serializeProject().needs"), 7, "a project with one only in a saved layout still says so")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def paths_go_with_the_drawing_when_it_changes_size(t):
+    p = floor(t, 16, 10)
+    p.evaluate(LAY, [[[[2, 3], [10, 3]], 1], [[[13, 8], [15, 8]], 1]])
+    p.evaluate("resizeGrid(24,20)")
+    t.same([p.evaluate(PATHS), p.evaluate(WALKED)], [[[[[2, 3], [10, 3]], 1]], 32], "one that is off a smaller drawing goes, the other stays")
+    p.evaluate("floorMoved(4,2,40,30,(x,y,v)=>v)")
+    t.same([p.evaluate(PATHS), p.evaluate(WALKED)], [[[[[4, 4], [12, 4]], 1]], 32], "all of the floor moved 2 m across and 1 m down")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def paths_are_taken_whole_by_the_rubber(t):
+    p, at = new_screen(t)
+    p.evaluate(LAY, [[[[2, 3], [10, 3]], 1], [[[2, 7], [10, 7]], 1]])
+    p.evaluate("()=>{setMode('paint');ui.paintVal=1;ui.paintShape='brush';ui.brush=1;}")
+    drag(p, at(5.25, 2.75), at(6.25, 2.75))
+    t.same([p.evaluate(PATHS), p.evaluate(WALKED)], [[[[[2, 7], [10, 7]], 1]], 32], "floor painted on one takes it, not the other")
+    p.keyboard.press("Control+z")
+    settle(p)
+    t.same(p.evaluate("walkPaths().length"), 2, "one step")
+    p.evaluate("()=>{goTraffic(2);setTool('walkway');ui.traffic.rub=true;fitZoom();}")
+    settle(p, 300)
+    x, y, m = p.evaluate("()=>{const r=cv.getBoundingClientRect();return [r.left,r.top,ui.px/state.grid.cellSize]}")
+    drag(p, (x + 5.25 * m, y + 7 * m), (x + 6.25 * m, y + 7 * m))
+    t.same(p.evaluate(PATHS), [[[[2, 3], [10, 3]], 1]], "and so does the rubber in the traffic plan")
+    p.evaluate("()=>{goLayout();setMode('paint');ui.paintVal=4;}")
+    settle(p, 300)
+    p.evaluate("()=>{const g=state.grid;for(let x=6;x<14;x++)setCell(x,5);afterPaint();state.grid.paths=[];wallsChanged();}")
+    t.same(p.evaluate(WALKED), 8, "painted green on top, those squares stay when the line goes")
+    t.same(p.errors, [], "no errors")

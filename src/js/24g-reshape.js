@@ -29,8 +29,8 @@ function movedTraffic(t, dx, dy) {
 }
 // The open floor put on a drawing of cols by rows, everything dx, dy squares further on, with the squares `now` says it has
 function floorMoved(dx, dy, cols, rows, now) {
-  const g = state.grid, lines = g.lines, cs = g.cellSize, on = ([x, y]) => [x + dx * cs, y + dy * cs];
-  if (lines) { g.lines = []; layWalls(g); }
+  const g = state.grid, { lines, paths } = g, cs = g.cellSize, on = ([x, y]) => [x + dx * cs, y + dy * cs];
+  if (lines || paths) { g.lines = []; g.paths = []; layWalls(g); }
   const cells = new Uint8Array(cols * rows), zones = new Uint8Array(cols * rows);
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
     const X = x - dx, Y = y - dy, was = X >= 0 && Y >= 0 && X < g.cols && Y < g.rows, k = Y * g.cols + X;
@@ -38,7 +38,9 @@ function floorMoved(dx, dy, cols, rows, now) {
     zones[y * cols + x] = was && cells[y * cols + x] ? g.zones[k] : 0;
   }
   state.grid = { cols, rows, cellSize: cs, cells, zones };
-  if (lines) { state.grid.lines = lines.map(l => ({ ...l, a: on(l.a), b: on(l.b) })); layWalls(); }
+  if (paths) state.grid.paths = pathsPut(paths, on);
+  if (lines) state.grid.lines = lines.map(l => ({ ...l, a: on(l.a), b: on(l.b) }));
+  if (lines || paths) layWalls();
   for (const z of state.zones) if (z.box) z.box = { ...z.box, x: z.box.x + dx, y: z.box.y + dy };
   for (const i of state.instances) if (i.placed) putAt(i, i.x + dx, i.y + dy, i.r);
   if (state.guides) state.guides = state.guides.map(l => ({ ...l, a: on(l.a), b: on(l.b) }));

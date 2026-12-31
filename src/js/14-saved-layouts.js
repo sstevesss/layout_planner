@@ -44,7 +44,7 @@ const SHAPES = ['cells', 'access', 'wall', 'danger'];
 function packNow() {
   const o = serialize(true), g = o.grid;
   return {
-    g: [g.cols, g.rows, g.cellSize], f: rle(g.data.join('')), z: rle(g.zoneData.join('')), ...(g.lines ? { lines: g.lines, under: g.under } : {}), zones: o.zones,
+    g: [g.cols, g.rows, g.cellSize], f: rle(g.data.join('')), z: rle(g.zoneData.join('')), ...(g.lines ? { lines: g.lines, under: g.under } : {}), ...(g.paths ? { paths: g.paths, pathUnder: g.pathUnder } : {}), zones: o.zones,
     types: o.types.map(t => { const c = { ...t }; SHAPES.forEach(k => (c[k] = packCells(t[k] || []))); return c; }),
     // where they stood is in pos
     instances: o.instances.map(i => ({ id: i.id, typeId: i.typeId, ...(i.pinned ? { pinned: true } : {}), ...(i.label ? { label: i.label } : {}), ...(i.note ? { note: i.note } : {}), ...(i.group ? { group: i.group } : {}) })),
@@ -65,7 +65,7 @@ function openKept(kept, pos) {
     return { ...i, x: p ? p.x : 0, y: p ? p.y : 0, r: p ? p.r : 0, placed: !!p, pinned: !!i.pinned, ...(p && p.m ? { m: p.m } : {}) };
   });
   return deserialize({
-    app: APP_ID, version: 8, name: '', grid: { cols, rows, cellSize, data: cut(kept.f), zoneData: cut(kept.z), ...(kept.lines ? { lines: kept.lines, under: kept.under } : {}) }, zones: kept.zones,
+    app: APP_ID, version: 8, name: '', grid: { cols, rows, cellSize, data: cut(kept.f), zoneData: cut(kept.z), ...(kept.lines ? { lines: kept.lines, under: kept.under } : {}), ...(kept.paths ? { paths: kept.paths, pathUnder: kept.pathUnder } : {}) }, zones: kept.zones,
     types: kept.types.map(t => { const c = { ...t }; SHAPES.forEach(k => (c[k] = unpackCells(t[k]))); return c; }),
     instances, jobs: kept.jobs, rules: kept.rules, settings: kept.settings, traffic: kept.traffic
   });
@@ -127,7 +127,7 @@ const posIn = sn => inLayout(sn, () => snapMap(sn));
 function contentParts(p) {
   const byId = list => [...list].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   return {
-    floor: [{ one: p.g }, { one: p.f }, { one: p.z }, { one: p.zones }, { one: [p.settings.aisle, p.settings.diagonal, p.settings.walkwayLevel] }],
+    floor: [{ one: p.g }, { one: p.f }, { one: p.z }, { one: p.zones }, { one: [p.settings.aisle, p.settings.diagonal, p.settings.walkwayLevel] }, ...(p.paths ? [{ one: p.paths }] : [])],
     types: byId(p.types).map(({ qty, ...t }) => t),
     instances: byId(p.instances).map(({ pinned, ...i }) => i),
     jobs: byId(p.jobs).map(j => ({ id: j.id, name: j.name, steps: j.steps, freq: j.freq, loop: !!j.loop, ...(j.spread ? { spread: j.spread } : {}) })),

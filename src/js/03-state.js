@@ -97,7 +97,7 @@ function renderStarterNote() {
 }
 
 // Walkway rule actually in force (no walkway cells means level 0)
-const hasWalkCells = () => state.grid.cells.includes(4);
+const hasWalkCells = () => state.grid.cells.includes(4) || walkPaths().length > 0;
 const walkLevel = () => hasWalkCells() ? Math.max(0, Math.min(5, state.settings.walkwayLevel | 0)) : 0;
 // Instances to use for a position map: the real ones, plus any temporary "fit as many" units in an optimiser result
 function instList(posMap) {
