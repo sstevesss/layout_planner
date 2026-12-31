@@ -164,7 +164,7 @@ function wireZoom() {
   $('#canvasWrap').addEventListener('dblclick', e => {
     if (e.defaultPrevented || !(site.at || bayBox()) || ui.preview || ui.picking || ui.placing || ui.bgTool || !['arrange', 'traffic'].includes(ui.mode) || (ui.mode === 'traffic' && ui.traffic.tool !== 'select')) return;
     const p = cellAt(e);
-    if (bayBox() ? inArea(bayBox(), p.x, p.y) : inBounds(p) && state.grid.cells[p.y * state.grid.cols + p.x]) return;
+    if (bayBox() ? inFocus(bayBox(), p.x, p.y) : inBounds(p) && state.grid.cells[p.y * state.grid.cols + p.x]) return;
     if (state.instances.some(i => i.placed && cellsOf(i).some(([x, y]) => x === p.x && y === p.y))) return;
     goUp();
   });

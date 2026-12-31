@@ -12,7 +12,7 @@ function nearActs() {
   if (ui.mode === 'traffic') {
     const o = selThing();
     if (!o || ui.traffic.draft) return [];
-    return [...(ui.traffic.sel.kind === 'sign' && o.type === 'oneway' ? [['n', 'arrow', 'rotate', 'Turn', 'Turn the arrow']] : []),
+    return [...(areaTurns(o) ? [['t', 'turnArea', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter']] : []), ...(ui.traffic.sel.kind === 'sign' && o.type === 'oneway' ? [['n', 'arrow', 'rotate', 'Turn', 'Turn the arrow']] : []),
       ['t', 'delete', 'trash', 'Take away', 'Remove it from the plan. Undo brings it back']];
   }
   const its = ui.mode === 'arrange' ? chosen() : [];
@@ -69,6 +69,8 @@ function nearShapes() {
       add('crossing', c, [b], [b], 3);
     }
     for (const a of t.areas) { const q = areaRound(a), b = boxRound(q.x * px, q.y * px, (q.x + q.w) * px, (q.y + q.h) * px, 9); add('area', a, [b], [b], 0);
+      const k = a.id === sel.id && areaTurns(a) && bayKnob(a);
+      if (k) own.push(boxRound(k[0] * px, k[1] * px, k[0] * px, k[1] * px, 12));
       const half = thingName('area', a).length * 3.5 + 6, mid = (b.x0 + b.x1) / 2;   // only its name matters: the rest is floor
       if (sel.kind !== 'area' || a.id !== sel.id) round.push([boxRound(mid - half, b.y0, mid + half, b.y0 + 34), 2]);
     }
@@ -145,7 +147,7 @@ function wireNearBar() {
     const b = e.target.closest('button'), d = b?.dataset;
     if (!b) return;
     const r = el.getBoundingClientRect();
-    nb.hold = e.detail && (d.a === 'rotate' || d.n) ? { x: r.left, y: r.top } : null;
+    nb.hold = e.detail && (d.a === 'rotate' || d.n || d.t === 'turnArea') ? { x: r.left, y: r.top } : null;
     if (d.a) SEL_ACTIONS[d.a](); else if (d.t) TRAFFIC_ACTS[d.t](); else $('#tpTurnBtn').click();
     nearBar();
   });

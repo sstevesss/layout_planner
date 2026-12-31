@@ -21,7 +21,6 @@ const NO_WAITING = ['loading', 'dock', 'plantwork', 'plantonly', 'reversing', 'c
 const AREA_REACH = { nogo: 'line', crane: 'above', lift: 'above', danger: 'door', hotwork: 'door', testing: 'door', charging: 'door', service: 'door',
   loading: 'door', dock: 'door', plantwork: 'door', plantonly: 'door', reversing: 'door' };
 const isPlant = r => !!VEHICLES[r.vehicle].plant, isBig = r => isPlant(r) || !!VEHICLES[r.vehicle].heavy;
-const boxesMeet = (a, b) => a.x <= b.x + b.w && b.x <= a.x + a.w && a.y <= b.y + b.h && b.y <= a.y + a.h;
 const boxInside = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
 
 // a loading area with no room for its truck either way round. Docks are left out: the truck may stand outside
@@ -33,7 +32,7 @@ function tooSmallFor(a) {
 // does the middle line of a route go through an area without either end stopping there?
 function passesThrough(r, a) {
   const reach = halfWidth(r) + 1, ends = [r.pts[0], r.pts[r.pts.length - 1]];
-  if (ends.some(([x, y]) => x >= a.x - reach && x <= a.x + a.w + reach && y >= a.y - reach && y <= a.y + a.h + reach)) return false;
+  if (ends.some(p => byArea(a, p, reach))) return false;
   return segsOf(r.pts).some(({ a: p, b: q }) => {
     const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) * 2));
     for (let i = 0; i <= n; i++) if (inArea(a, p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n)) return true;
@@ -155,7 +154,7 @@ function zoneIssues(t, add, on, draw) {
       draw('area', 'driver', 'Draw a nearer driver safety zone'));
   }
   for (const a of ofKind('hotwork')) {
-    const by = ofKind(...SPARK_ZONES).filter(b => boxesMeet(a, b));
+    const by = ofKind(...SPARK_ZONES).filter(b => areasTouch(a, b));
     if (by.length) add(1, 'spark:' + a.id, `${called(a)} touches ${someOf(by.map(called))}. Keep sparks and flames away from fuel, gas and batteries.`, areaSquares(a));
   }
   // painted keep clear means exits, switchboards and extinguishers

@@ -20,7 +20,7 @@ const isLoading = a => a.kind === 'loading' || a.kind === 'dock';
 // the truck a loading area is for: the one chosen, or the longest on a route that reaches it, or a rigid truck
 function truckFor(a, t = trafficNow()) {
   if (a.truck) return a.truck;
-  const reach = t.routes.filter(r => TRUCK_LONG[r.vehicle] && routeSquares(r).some(([x, y]) => x >= a.x - 1 && y >= a.y - 1 && x <= a.x + a.w && y <= a.y + a.h));
+  const reach = t.routes.filter(r => TRUCK_LONG[r.vehicle] && routeSquares(r).some(([x, y]) => besideArea(a, x, y)));
   return reach.map(r => r.vehicle).sort((p, q) => TRUCK_LONG[q] - TRUCK_LONG[p])[0] || 'rigid';
 }
 // squares nobody can see through: walls, buildings, obstacles and anything marked too tall. A window can be seen through
@@ -32,13 +32,15 @@ function sightBlocks(t) {
   return out;
 }
 // Can someone standing in `zone` see a truck's space in `a`? Looks from up to 25 places in the zone and keeps the best.
-// The space seen has to be all in one piece, along the way the area gives a truck the most room
+// The space seen has to be all in one piece, along the way the area gives a truck the most room. Either may be turned: `seen` and `patch`
+// go by the loading area as it was before its turn, and x, y is where the driver stands on the floor
 function lookFrom(zone, a, blocks, truck) {
   const { cols, cellSize } = state.grid, step = Math.max(1, Math.round(0.5 / cellSize)), nx = Math.ceil(a.w / step), ny = Math.ceil(a.h / step);
   const clear = (x0, y0, x1, y1) => {
     const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2);
     for (let i = 0; i <= n; i++) {
       const x = Math.floor(x0 + (x1 - x0) * i / n), y = Math.floor(y0 + (y1 - y0) * i / n);
+      if (!onDrawingSquare(x, y)) continue;   // past the edge of the drawing nothing is known to be in the way
       if (blocks[y * cols + x]) return false;
     }
     return true;
@@ -49,10 +51,10 @@ function lookFrom(zone, a, blocks, truck) {
   const places = n => { const k = Math.min(5, n); return Array.from({ length: k }, (_, i) => (i + 0.5) * n / k); };
   let best = null;
   for (const dy of places(zone.h)) for (const dx of places(zone.w)) {
-    const x0 = zone.x + dx, y0 = zone.y + dy, seen = [], sum = new Int32Array((nx + 1) * (ny + 1));
+    const [x0, y0] = turnedWith(zone, [zone.x + dx, zone.y + dy]), seen = [], sum = new Int32Array((nx + 1) * (ny + 1));
     let count = 0;
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-      const v = clear(x0, y0, Math.min(a.x + a.w - 0.01, a.x + (i + 0.5) * step), Math.min(a.y + a.h - 0.01, a.y + (j + 0.5) * step)) ? 1 : 0;
+      const v = clear(x0, y0, ...turnedWith(a, [Math.min(a.x + a.w - 0.01, a.x + (i + 0.5) * step), Math.min(a.y + a.h - 0.01, a.y + (j + 0.5) * step)])) ? 1 : 0;
       seen.push(v); count += v;
       sum[(j + 1) * (nx + 1) + i + 1] = v + sum[j * (nx + 1) + i + 1] + sum[(j + 1) * (nx + 1) + i] - sum[j * (nx + 1) + i];
     }
@@ -76,7 +78,7 @@ function sightLines(t = trafficNow()) {
   let mark = 7;
   for (let k = 0; k < blocks.length; k++) if (blocks[k]) mark = (Math.imul(mark, 31) + k) | 0;
   const trucks = loads.map(a => truckFor(a, t));
-  const key = JSON.stringify([mark, state.grid.cols, state.grid.rows, state.grid.cellSize, trucks, [...loads, ...zones].map(a => [a.id, a.x, a.y, a.w, a.h])]);
+  const key = JSON.stringify([mark, state.grid.cols, state.grid.rows, state.grid.cellSize, trucks, [...loads, ...zones].map(a => [a.id, a.x, a.y, a.w, a.h, a.turn || 0])]);
   if (key !== sightMemo.key) sightMemo = { key, list: loads.map((a, i) => {
     const views = zones.map(z => ({ zone: z.id, ...lookFrom(z, a, blocks, trucks[i]) }));
     return { id: a.id, truck: trucks[i], views, ok: views.some(v => v.ok) };
@@ -86,7 +88,10 @@ function sightLines(t = trafficNow()) {
 const bestView = s => s.views.slice().sort((a, b) => b.ok - a.ok || b.count - a.count)[0];
 // the squares of a loading area hidden in a view
 function hiddenSquares(a, v) {
-  return areaSquares(a).filter(([x, y]) => !v.seen[Math.floor((y - a.y) / v.step) * v.nx + Math.floor((x - a.x) / v.step)]);
+  return areaSquares(a).filter(([x, y]) => {
+    const [p, q] = a.turn ? unturned(a, [x + 0.5, y + 0.5]) : [x, y];
+    return !v.seen[between(Math.floor((q - a.y) / v.step), 0, v.ny - 1) * v.nx + between(Math.floor((p - a.x) / v.step), 0, v.nx - 1)];
+  });
 }
 const truckSpace = k => `${VEHICLES[k].name.toLowerCase()}, ${TRUCK_LONG[k]} × ${TRUCK_WIDE} m`;
 // what can be seen from a driver safety zone, one being placed included
@@ -118,13 +123,13 @@ function drawSight(G, px, o) {
   for (const [a, v] of pairs) {
     const hidden = new Set(hiddenSquares(a, v).map(String));
     for (const [x, y] of areaSquares(a)) { G.fillStyle = hidden.has(x + ',' + y) ? 'rgba(185,28,28,.4)' : 'rgba(22,163,74,.3)'; G.fillRect(x * px, y * px, px, px); }
-    if (v.patch) { G.strokeStyle = '#166534'; G.lineWidth = 2.5; G.setLineDash([]); G.strokeRect(v.patch.x * px, v.patch.y * px, v.patch.w * px, v.patch.h * px); }   // the room for a truck that was seen
+    if (v.patch) { G.strokeStyle = '#166534'; G.lineWidth = 2.5; G.setLineDash([]); withTurn(G, px, a, () => G.strokeRect(v.patch.x * px, v.patch.y * px, v.patch.w * px, v.patch.h * px)); }   // the room for a truck that was seen
     G.strokeStyle = v.ok ? '#15803d' : '#b91c1c'; G.lineWidth = 2; G.setLineDash([5, 4]);
     G.beginPath();
     for (const [x, y] of cornersOf(a)) { G.moveTo(v.x * px, v.y * px); G.lineTo(x * px, y * px); }
     G.stroke(); G.setLineDash([]);
     G.beginPath(); G.arc(v.x * px, v.y * px, 5, 0, Math.PI * 2); G.fillStyle = G.strokeStyle; G.fill();
   }
-  if (o.kind === 'driver') pairs.forEach(([a, v], n) => textPlate(G, `${v.ok ? 'View open' : 'View blocked'}: ${thingName('area', a)}`, (o.x + o.w / 2) * px, (o.y + o.h) * px + 14 + n * 18, 11));
+  if (o.kind === 'driver') pairs.forEach(([a, v], n) => textPlate(G, `${v.ok ? 'View open' : 'View blocked'}: ${thingName('area', a)}`, (o.x + o.w / 2) * px, (areaRound(o).y + areaRound(o).h) * px + 14 + n * 18, 11));
   G.restore();
 }

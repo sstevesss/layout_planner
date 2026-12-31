@@ -10,7 +10,7 @@ const canGoOutside = () => !site.at && !hasBuilding() && !(state.places || []).l
 function buildingSpot(w, h) {
   const { cols, rows, cells } = state.grid, taken = new Uint8Array(cols * rows);
   for (let i = 0; i < taken.length; i++) if (cells[i] !== 1) taken[i] = 1;
-  for (const a of trafficNow().areas) for (let y = Math.floor(a.y); y < a.y + a.h; y++) for (let x = Math.floor(a.x); x < a.x + a.w; x++) if (onDrawingSquare(x, y)) taken[y * cols + x] = 1;
+  for (const a of trafficNow().areas) for (const [x, y] of areaSquares(a)) if (onDrawingSquare(x, y)) taken[y * cols + x] = 1;
   for (const i of state.instances) if (i.placed) for (const [x, y] of cellsOf(i)) if (onDrawingSquare(x, y)) taken[y * cols + x] = 1;
   const sum = new Int32Array((cols + 1) * (rows + 1));
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) sum[(y + 1) * (cols + 1) + x + 1] = taken[y * cols + x] + sum[y * (cols + 1) + x + 1] + sum[(y + 1) * (cols + 1) + x] - sum[y * (cols + 1) + x];

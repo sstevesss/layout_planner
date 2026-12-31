@@ -1,6 +1,6 @@
 /* ===================== AREAS THAT ARE TURNED =====================
-   A building or solid obstacle on the site may have `turn`: degrees clockwise about the middle of its box x, y, w, h. Without one it is
-   the box. Its inside keeps its own square grid, which turns with it. Points here are in the squares of the site. */
+   An area on the traffic plan, a building too, may have `turn`: degrees clockwise about the middle of its box x, y, w, h. Without one it is
+   the box. The inside of a building keeps its own square grid, which turns with it. Points here are in the squares of the site. */
 const midOf = a => [a.x + a.w / 2, a.y + a.h / 2];
 const cleanTurn = v => { const d = Math.round((((+v || 0) % 360) + 540) % 360 * 100) / 100 - 180; return d === -180 ? 180 : d || 0; };
 // a point as it would be if the area were not turned, and back
@@ -16,6 +16,12 @@ function areaRound(a) {
 const areasMeet = (a, b) => (a.turn || b.turn ? polysMeet(areaOutline(a), areaOutline(b), 1e-3) : a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h);
 // all of a inside b
 const areaWithin = (a, b) => (a.turn || b.turn ? areaOutline(a).every(p => { const [x, y] = unturned(b, p); return x >= b.x - 1e-6 && y >= b.y - 1e-6 && x <= b.x + b.w + 1e-6 && y <= b.y + b.h + 1e-6; }) : boxInside(a, b));
+// do they overlap or touch?
+const areasTouch = (a, b) => (a.turn || b.turn ? polyDepth(areaOutline(a), areaOutline(b)) >= -0.01 : a.x <= b.x + b.w && b.x <= a.x + a.w && a.y <= b.y + b.h && b.y <= a.y + a.h);
+// is a point in an area, or no more than m squares past one of its sides?
+function byArea(a, [px, py], m) { const [x, y] = unturned(a, [px, py]); return x >= a.x - m && x <= a.x + a.w + m && y >= a.y - m && y <= a.y + a.h + m; }
+// is a square in an area, or beside it?
+const besideArea = (a, x, y) => (a.turn ? byArea(a, [x + 0.5, y + 0.5], 0.75) : x >= a.x - 1 && y >= a.y - 1 && x <= a.x + a.w && y <= a.y + a.h);
 // moved so that what is turned a quarter lies on the grid like anything else
 function onGridTurned(a) {
   if (!a.turn || a.turn % 90) return a;

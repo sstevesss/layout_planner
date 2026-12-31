@@ -13,6 +13,7 @@ function bayBoxOf(ref) {
   if (!ref) return null;
   if (ref.kind === 'area') {
     const a = trafficNow().areas.find(b => b.id === ref.id);
+    if (a && a.turn) { const r = areaRound(a), x = Math.floor(r.x), y = Math.floor(r.y); return { x, y, w: Math.ceil(r.x + r.w) - x, h: Math.ceil(r.y + r.h) - y, name: placeName(a), own: a }; }
     return a ? { x: a.x, y: a.y, w: a.w, h: a.h, name: placeName(a) } : null;
   }
   const k = zoneIndex(ref.id), { cols, zones } = state.grid;
@@ -27,7 +28,7 @@ function bayBoxOf(ref) {
 }
 const bayBox = () => bayBoxOf(ui.focus);
 // the outline of the open bay when it has one of its own, and whether a square is in it
-const bayTurned = () => (ui.focus && ui.focus.kind === 'zone' && zoneOf(ui.focus.id)?.box) || null;
+const bayTurned = () => (ui.focus && (ui.focus.kind === 'zone' ? zoneOf(ui.focus.id)?.box : bayBox()?.own)) || null;
 const inFocus = (b, x, y) => { const q = bayTurned(); return q ? inBox(q, [x + 0.5, y + 0.5]) : inArea(b, x, y); };
 const isBay = a => canOpen(a) && !goesIn(a);
 const baysHere = () => [...trafficNow().areas.filter(isBay).map(a => ({ kind: 'area', id: a.id })), ...state.zones.map(z => ({ kind: 'zone', id: z.id }))]
@@ -38,7 +39,7 @@ function inBay(it) {
   return !b || cellsOf(it).some(([x, y]) => inFocus(b, x, y));
 }
 // the smallest bay at a spot
-const bayAt = (x, y) => baysHere().filter(({ ref, box }) => inArea(box, x, y) && (ref.kind === 'area' || state.grid.zones[y * state.grid.cols + x] === zoneIndex(ref.id)))
+const bayAt = (x, y) => baysHere().filter(({ ref, box }) => inArea(box, x, y) && (ref.kind === 'area' ? !box.own || inArea(box.own, x, y) : state.grid.zones[y * state.grid.cols + x] === zoneIndex(ref.id)))
   .sort((a, b) => a.box.w * a.box.h - b.box.w * b.box.h)[0];
 
 /* ---------- going in and out ---------- */

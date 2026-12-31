@@ -137,7 +137,7 @@ function cleanTraffic(raw, cols, rows) {
   // a box on whole squares, inside the drawing: x, y, w, h
   const areas = list(raw.areas, TRAFFIC_MAX.areas).filter(a => has(AREA_KINDS, a.kind) && ['x', 'y', 'w', 'h'].every(k => num(a[k]) !== null)).map(a => {
     // a turned one keeps its size, and its middle has to be on the drawing (24d-turned.js)
-    const turn = SOLID_KINDS.includes(a.kind) ? cleanTurn(a.turn) : 0;
+    const turn = cleanTurn(a.turn);
     const x = turn ? Math.round(a.x * 100) / 100 : Math.max(0, Math.round(a.x)), y = turn ? Math.round(a.y * 100) / 100 : Math.max(0, Math.round(a.y));
     const w = turn ? Math.round(a.w) : Math.min(cols, Math.round(a.x + a.w)) - x, h = turn ? Math.round(a.h) : Math.min(rows, Math.round(a.y + a.h)) - y;
     if (w < 1 || h < 1 || x + w / 2 < 0 || y + h / 2 < 0 || x + w / 2 > cols || y + h / 2 > rows) return null;

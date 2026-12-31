@@ -308,7 +308,6 @@ const CHECKLIST = [
 const CHECK_ITEMS = CHECKLIST.flatMap(([, list]) => list.map(([key, text, source]) => ({ key, text, source })));
 const ANSWERS = { yes: 'Yes', no: 'No', na: 'Does not apply' };
 const many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
-const boxesTouch = (a, b) => a.x <= b.x + b.w && b.x <= a.x + a.w && a.y <= b.y + b.h && b.y <= a.y + a.h;
 // What the drawing and the written plan can say about each question: key -> [answer, words].
 // An answer is given only where they settle the whole question, or prove a gap. Where they show part of it,
 // the answer is null and the words are a hint for the person who has to look
@@ -364,7 +363,7 @@ function checkAuto(t = trafficNow()) {
   onDrawing('overheads', areas('overhead').length, 'Check inside and outside for others.', 'overhead hazard');
   said('bayclear', 'bayrules', 'Check it is done.');
   const cars = areas('parkcar'), big = areas('parkheavy', 'parkplant');
-  if (cars.some(c => big.some(b => boxesTouch(c, b)))) no('parking', 'car parking touches heavy vehicle or plant parking');
+  if (cars.some(c => big.some(b => areasTouch(c, b)))) no('parking', 'car parking touches heavy vehicle or plant parking');
   else onDrawing('parking', cars.length + big.length, 'Check where people really park.', 'parking area');
   onDrawing('speed', points('speed'), 'Check drivers see it on every way in.', 'speed limit sign');
   marked('assembly', areas('muster').length, 'emergency assembly area');

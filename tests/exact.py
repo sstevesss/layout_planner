@@ -148,7 +148,7 @@ def true_place_what_this_version_understands_opens(t):
     kept = entry(newer_data(t, "This year", needs=1))
     p = tab(t, profile(t, {NEWER_KEY: kept}))
     t.same([p.evaluate("state.name"), p.evaluate("state.instances.length>0")], ["This year", True], "a number this version knows opens as usual")
-    t.same(p.evaluate("[0,1,2,null,undefined,3,4,3.5,'4','x',NaN].map(tooNew)"), [False] * 6 + [True] * 5, "anything else in its place is not guessed at")
+    t.same(p.evaluate("[0,1,2,null,undefined,3,4,5,4.5,'5','x',NaN].map(tooNew)"), [False] * 7 + [True] * 5, "anything else in its place is not guessed at")
     t.same(p.evaluate("()=>'needs' in serializeProject()"), False, "and it is not written yet")
 
 
@@ -226,7 +226,7 @@ NOT_THINGS = {
     ("16-interface.js", "ui.drag"): "a drag under way", ("16-interface.js", "p"): "a thing in the hand", ("27d-shelf.js", "p"): "a thing in the hand",
     ("22b-resize.js", "h"): "a handle, in pixels", ("22c-free-place.js", "d"): "a drag under way", ("22c-free-place.js", "p"): "a thing in the hand",
     ("10-object-editor.js", "span"): "the left and right edge of a shape", ("19-lessons.js", "p"): "confetti",
-    ("25-traffic.js", "o"): TRAFFIC, ("25-traffic.js", "live"): TRAFFIC, ("24b-traffic-data.js", "o"): TRAFFIC,
+    ("25-traffic.js", "o"): TRAFFIC, ("25-traffic.js", "live"): TRAFFIC, ("25-traffic.js", "q"): TRAFFIC, ("24b-traffic-data.js", "o"): TRAFFIC,
     ("24b-traffic-data.js", "a"): TRAFFIC,
     ("07-canvas-pointer.js", "{ ...at }"): "a spot to turn to, given to putAt after", ("14-saved-layouts.js", "{ ...i }"): "a saved layout, read as a project is",
     ("13b-fine-walking.js", "q"): "a place in the problem being measured, never on the floor",

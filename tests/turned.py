@@ -256,3 +256,106 @@ def turned_bay_along_a_crooked_wall(t):
     p.wait_for_timeout(900)
     t.ok(p.evaluate("ui.focus && inBay(state.instances[1])"), "going into it works")
     t.same(p.errors, [], "no errors")
+
+
+# ---------- the other areas ----------
+
+YARD = """()=>{const s=blankState();s.name='Yard';s.grid=makeRectArea(80,60,1,2,false);
+  s.traffic=fullTraffic({areas:[{id:'load',kind:'loading',name:'Loading',x:30,y:24,w:14,h:6,truck:'rigid'},{id:'see',kind:'driver',name:'Drivers',x:34,y:36,w:3,h:3}]});
+  showState(s,true);chooseScreen(true);goTraffic(3);fitZoom();}"""
+AREA_OF = "id=>{const a=trafficNow().areas.find(a=>a.id===id);return a&&{...a}}"
+
+
+def yard(t):
+    p = t.page(width=1366, height=768)
+    p.evaluate(YARD)
+    p.wait_for_timeout(300)
+    return p
+
+
+@check
+def turned_areas_see_the_same(t):
+    """The loading area, the drivers and what stands between them, all turned together about one point: the view is the same"""
+    p = yard(t)
+    ok = "()=>sightLines().map(s=>[s.ok,s.views[0].count/s.views[0].seen.length])[0]"
+    whole = """([deg,wall])=>{const c=[37,30],put=(id,kind,x,y,w,h,more)=>{const [mx,my]=turnPoint([x+w/2,y+h/2],c,deg);return {id,kind,x:mx-w/2,y:my-h/2,w,h,...(deg?{turn:deg}:{}),...more};};
+      trafficEdit().areas=[put('load','loading',30,24,14,6,{truck:'rigid'}),put('see','driver',34,36,3,3),...(wall?[put('rack','racking',wall[0],32,wall[1],2,{tall:true})]:[])];refreshAll();}"""
+    for name, wall, sees in (("nothing between", None, True), ("tall racking all along", [26, 22], False), ("tall racking past one end", [43, 8], True)):
+        for deg in (0, 15, 45, -30, 90):
+            p.evaluate(whole, [deg, wall])
+            got = p.evaluate(ok)
+            t.same(got[0], sees, f"{name}, at {deg} degrees: {got}")
+            if wall is None:
+                t.same(got[1], 1, f"{deg}: all of it is seen")
+    # half hidden is about as much hidden at any angle
+    part = []
+    for deg in (0, 30, 45):
+        p.evaluate(whole, [deg, [37, 12]])
+        part.append(p.evaluate(ok)[1])
+        t.ok(p.evaluate("()=>{const a=trafficNow().areas[0],v=sightLines()[0].views[0],h=hiddenSquares(a,v).length/areaSquares(a).length;return Math.abs(h-(1-v.count/v.seen.length))<.12}"), f"{deg}: what is drawn as hidden is what is hidden")
+    t.ok(max(part) - min(part) < 0.2, f"part of it hidden, by 1 m squares: {part}")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def turned_areas_by_hand(t):
+    p = yard(t)
+    p.mouse.click(*pixel(p, 32, 25.5))
+    p.wait_for_timeout(150)
+    t.ok(p.is_visible('#nearBar [data-t="turnArea"]') and not p.is_visible('#selTools [data-t="turnArea"]'), "Turn is beside it, and once")
+    for _ in range(2):
+        p.click('#nearBar [data-t="turnArea"]')
+    a = p.evaluate(AREA_OF, "load")
+    t.same([a["turn"], a["w"], a["h"], a["x"], a["y"]], [30, 14, 6, 30, 24], "two clicks are 30 degrees, about its middle")
+    q = p.evaluate("()=>{const o=JSON.parse(JSON.stringify(serializeProject()));return [o.needs,deserialize(o).traffic.areas[0].turn]}")
+    t.same(q, [4, 30], "it is saved, and says an older version can't show it")
+    pull(p, p.evaluate("bayKnob(selThing())"), (37 + 9, 27 - 9))   # the handle, to 45 degrees up on the right
+    t.same(p.evaluate(AREA_OF, "load")["turn"], 45, "the round handle turns it, by 15 degrees at a time")
+    # beside a turned building it goes the way the building does
+    p.evaluate("()=>{trafficEdit().areas.push({id:'b',kind:'building',x:48,y:22,w:10,h:8,turn:22});refreshAll();}")
+    t.same(p.evaluate("bayAngle(24,selThing(),false)"), 22, "lined up with a turned building beside it")
+    p.evaluate("undo()")
+    t.same(p.evaluate(AREA_OF, "load")["turn"], 30, "Undo goes back")
+    p.mouse.click(*pixel(p, 37, 27))
+    p.keyboard.press("r")
+    t.same(p.evaluate(AREA_OF, "load")["turn"], -60, "R turns it a quarter")
+    p.click('#selTools [data-t="areaAngle"]')
+    p.fill("#dlgInput", "90")
+    p.click("#dlgOk")
+    p.wait_for_timeout(150)
+    a = p.evaluate(AREA_OF, "load")
+    t.same([a.get("turn"), a["w"], a["h"]], [None, 6, 14], "at 90 degrees it is the box the other way round")
+    p.evaluate("()=>{trafficEdit().areas.push({id:'b',kind:'building',x:48,y:22,w:10,h:8});refreshAll();selectThing('area','b');}")
+    p.wait_for_timeout(150)
+    t.ok(not p.is_visible('#nearBar [data-t="turnArea"]'), "a building is still picked up first")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def turned_areas_count_the_same(t):
+    """Routes into them, over them and past them, and areas that reach through a wall or a door"""
+    p = yard(t)
+    said = "()=>trafficIssues(ui.lastEval).map(i=>i.key.split(':')[0]).filter(k=>['workthrough','unreached','parked','spark','small'].includes(k)).sort()"
+    go = """([deg,kind,pts,more])=>{const c=[37,27],on=pts.map(q=>turnPoint(q,c,deg));const t=trafficEdit();
+      t.areas=[{id:'load',kind,x:30,y:24,w:14,h:6,...(deg?{turn:deg}:{})},...(more||[]).map(([k,x,y,w,h],n)=>{const [mx,my]=turnPoint([x+w/2,y+h/2],c,deg);return {id:'m'+n,kind:k,x:mx-w/2,y:my-h/2,w,h,...(deg?{turn:deg}:{})};})];
+      t.routes=[{id:'r',name:'Run',vehicle:'rigid',width:3,twoWay:true,pts:on}];refreshAll();}"""
+    for name, kind, pts, more, want in (
+            ("into it", "loading", [[15, 27], [32, 27]], None, []),
+            ("through it", "loading", [[15, 27], [60, 27]], None, ["workthrough"]),
+            ("past it", "loading", [[15, 38], [60, 38]], None, ["unreached"]),
+            ("through parking", "parkcar", [[15, 27], [60, 27]], None, ["parked"]),
+            ("hot work beside fuel", "hotwork", [[15, 38], [60, 38]], [["danger", 44, 24, 5, 6]], ["spark"]),
+            ("hot work clear of fuel", "hotwork", [[15, 38], [60, 38]], [["danger", 46, 24, 5, 6]], [])):
+        for deg in (0, 45, 20):
+            p.evaluate(go, [deg, kind, pts, more])
+            t.same(p.evaluate(said), want, f"{name}, at {deg} degrees")
+    # an area that is turned, and a building
+    p = start(t)
+    p.evaluate(OUT)
+    p.evaluate("()=>withFloor(placeOf('shed').storeys[0].s,()=>{for(let y=4;y<44;y++)for(let x=6;x<60;x++)state.grid.cells[y*state.grid.cols+x]=4;})")
+    for name, area, n in (("no go over a corner", {"kind": "nogo", "x": 17, "y": 14, "w": 14, "h": 10, "turn": 45}, 1), ("no go only near it", {"kind": "nogo", "x": 10, "y": 8, "w": 14, "h": 6, "turn": -40}, 0),
+                          ("plant working at the door", {"kind": "plantwork", "x": 16, "y": 25, "w": 12, "h": 8, "turn": 30}, 1), ("plant working at a wall", {"kind": "plantwork", "x": 36, "y": 12, "w": 12, "h": 9, "turn": 30}, 0)):
+        p.evaluate("a=>{const t=trafficEdit();t.areas=t.areas.filter(a=>a.id==='shed').concat({id:'ng',name:'Dig',...a});refreshAll();}", area)
+        a, b = p.evaluate(ACROSS), (p.evaluate(IN), p.evaluate(ACROSS), p.evaluate(OUT))[1]
+        t.same([len(a), a], [n, b], f"{name}: the same from both sides")
+    t.same(p.errors, [], "no errors")

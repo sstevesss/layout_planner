@@ -134,11 +134,12 @@ function bayGripTo(h, f, alt = false) {
   const [mx, my] = turnPoint([x + w / 2, y + hh / 2], midOf(b), b.turn);
   return { x: mx - w / 2, y: my - hh / 2, w, h: hh, turn: b.turn };
 }
-// the same way as a wall or guide line close by, or every 15 degrees. With Snap off, to half a degree
+// the same way as a wall, guide line or turned area close by, or every 15 degrees. With Snap off, to half a degree
 function bayAngle(deg, b, free) {
   if (free) return cleanTurn(Math.round(deg * 2) / 2);
   const cs = state.grid.cellSize, off = a => ((a - deg) % 90 + 135) % 90 - 45;
-  const like = linesNear(midOf(b).map(v => v * cs), Math.hypot(b.w, b.h) / 2 * cs + 3).map(l => off(lineAngle(l))).sort((p, q) => Math.abs(p) - Math.abs(q))[0];
+  const round = { ...areaRound(b) }, beside = trafficNow().areas.filter(a => a.turn && a.id !== b.id && (q => q.x <= round.x + round.w + 3 / cs && round.x <= q.x + q.w + 3 / cs && q.y <= round.y + round.h + 3 / cs && round.y <= q.y + q.h + 3 / cs)(areaRound(a)));
+  const like = linesNear(midOf(b).map(v => v * cs), Math.hypot(b.w, b.h) / 2 * cs + 3).map(l => off(lineAngle(l))).concat(beside.map(a => off(a.turn))).sort((p, q) => Math.abs(p) - Math.abs(q))[0];
   return cleanTurn(like !== undefined && Math.abs(like) <= TURN_NEAR ? deg + like : Math.round(deg / TURN_STEP) * TURN_STEP);
 }
 // the bay goes to box q, with what stands in it when it is moved or turned
