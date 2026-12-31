@@ -190,6 +190,11 @@ class Tester:
         self.ok(got == want, what)
 
 
+# Opening one at the start is not the same as with another open: there is no `state` yet. Walls did not come back for that reason
+OPENS_AGAIN = """()=>{if(typeof serializeProject!=='function'||typeof state==='undefined'||!state)return '';const was=state;
+  try{const d=JSON.parse(JSON.stringify(serializeProject()));state=null;deserialize(d);return '';}catch(e){return String(e.stack||e).slice(0,600);}finally{state=was;}}"""
+
+
 def run_one(name):
     """One check in its own process, with its own browser. Returns what to print."""
     fn = next(f for f in CHECKS if f.__name__ == name)
@@ -203,6 +208,10 @@ def run_one(name):
             t.ok(False, "stopped: " + str(e)[:600])
         for p in t.pages:
             t.ok(not p.errors, f"no errors in the page: {p.errors[:2]}")
+            if not p.is_closed():
+                why = p.evaluate(OPENS_AGAIN)
+                if why:
+                    t.ok(False, f"the project on the screen opens again after a reload: {why}")
         browser.close()
     return name, t.good, t.bad, time.time() - t0
 

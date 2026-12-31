@@ -216,7 +216,7 @@ def paint_and_undo(t):
     cells = "()=>Array.from(state.grid.cells)"
     cols = p.evaluate("state.grid.cols")
     at = lambda grid, x, y: grid[y * cols + x]
-    for value, name, start in ((1, "floor", 0), (2, "wall", 2), (4, "walkway", 4)):
+    for value, name, start in ((1, "floor", 0), (3, "keep clear", 2), (4, "walkway", 4)):
         p.click(f'#paintTypes button[data-v="{value}"]')
         for shape in ("brush", "fill"):
             p.click(f"#paintShapes button[data-s={shape}]")
@@ -236,12 +236,12 @@ def paint_and_undo(t):
             t.same(after, want, f"{name} {shape}: exactly those squares are painted")
             undo(p)
             t.same(p.evaluate(cells), before, f"{name} {shape}: one Undo takes it off")
-    p.click('#paintTypes button[data-v="2"]')
+    p.click('#paintTypes button[data-v="3"]')
     p.click("#paintShapes button[data-s=outline]")
     before = p.evaluate(cells)
     drag_cells(p, (8, 8), (12, 12))
     after = p.evaluate(cells)
-    t.same([at(after, 8, 10), at(after, 10, 8), at(after, 10, 10)], [2, 2, at(before, 10, 10)], "outline paints the edge only")
+    t.same([at(after, 8, 10), at(after, 10, 8), at(after, 10, 10)], [3, 3, at(before, 10, 10)], "outline paints the edge only")
 
 
 # ---------- the selected-object toolbar and the keyboard ----------

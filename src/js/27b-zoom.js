@@ -52,7 +52,7 @@ function drawSurroundings(px) {
   const { cols, rows, cells, cellSize } = state.grid, cs0 = siteState().grid.cellSize, k = px / cellSize * cs0;   // points for each site square
   g.save();
   g.beginPath();
-  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (cells[y * cols + x] === 0) g.rect(x * px, y * px, px, px);
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (floorUnder(y * cols + x) === 0) g.rect(x * px, y * px, px, px);
   g.clip();
   g.globalAlpha = 0.45;
   if (a.turn) { const X = (f.ox / cellSize) * px + a.w * k / 2, Y = (f.oy / cellSize) * px + a.h * k / 2; g.translate(X, Y); g.rotate(-a.turn * Math.PI / 180); g.translate(-X, -Y); }

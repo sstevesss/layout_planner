@@ -42,7 +42,8 @@ function lineOutline(l, g = state.grid) {
   return P;
 }
 // the squares of an outline that are on the drawing
-function outlineSquares(P, { cols, rows }) { return squaresUnderPolys([P]).filter(([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows).map(([x, y]) => y * cols + x); }
+// cellSize is passed on: while a project is being opened there is no `state` yet
+function outlineSquares(P, { cols, rows, cellSize }) { return squaresUnderPolys([P], 1e-3 / cellSize).filter(([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows).map(([x, y]) => y * cols + x); }
 function layWalls(g = state.grid) {
   const under = g.under || {};
   if (!wallLines(g).length && !g.under) return;
@@ -98,12 +99,16 @@ function lineOf(it, p = it) {
 // What goes with a wall when it moves: each door in it, how far it is from the end that stays, and the way it faces
 const doorsIn = l => state.instances.filter(i => i.placed && lineOf(i)?.l === l).map(i => { const { s } = lineOf(i); return { it: i, s, back: lineLong(l) - s, turn: angleOf(i) - lineAngle(l) }; });
 const doorsWith = (l, doors, fromB = false) => doors.forEach(d => { const [x, y] = pointAlong(l, fromB ? lineLong(l) - d.back : d.s); putAtAngle(d.it, x, y, lineAngle(l) + d.turn, true); });
-// which side of a wall is floor when only one is: 1 or -1 as in alongLine, else 0
-function roomSide(l, s) {
+// is there floor on each side of a wall, s metres along it: the side alongLine counts up on, then the other
+function floorSides(l, s) {
   const { cols, rows, cellSize: cs } = state.grid, p = pointAlong(l, between(s, 0, lineLong(l))), n = lineLong(l) || 1, nx = -(l.b[1] - l.a[1]) / n, ny = (l.b[0] - l.a[0]) / n;
   const floor = k => { const far = (l.t / 2 + Math.max(cs, 0.3)) * k, x = Math.floor((p[0] + nx * far) / cs), y = Math.floor((p[1] + ny * far) / cs); return x >= 0 && y >= 0 && x < cols && y < rows && floorUnder(y * cols + x) !== 0; };
-  return floor(1) - floor(-1);
+  return [floor(1), floor(-1)];
 }
+// which side of a wall is floor when only one is: 1 or -1 as in alongLine, else 0
+const roomSide = (l, s) => { const [p, q] = floorSides(l, s); return p - q; };
+// a wall out on its own, with no floor beside it anywhere
+const nowhereFloor = l => [0.05, 0.25, 0.5, 0.75, 0.95].every(k => { const [p, q] = floorSides(l, lineLong(l) * k); return !p && !q; });
 // Where a door or window held at f (squares) would go in the nearest wall line, as a place, or null when none is near
 function placeInLine(it, f, alt) {
   const cs = state.grid.cellSize, near = Math.max(0.6, 24 / ui.px * cs), at = [f.x * cs, f.y * cs];
@@ -145,7 +150,7 @@ function againstLine(it, p) {
    same squares (readWalls in 02b-walls.js finds them), so nothing looks or measures differently. If a single square would, they stay painted */
 function paintedToLines() {
   const g = state.grid, cs = g.cellSize, was = { cells: g.cells.slice(), lines: g.lines, under: g.under }, bare = g.cells.map((v, k) => floorUnder(k));
-  const plan = readWalls({ cols: g.cols, rows: g.rows, cellSize: cs, cells: bare });
+  const plan = noLumps(readWalls({ cols: g.cols, rows: g.rows, cellSize: cs, cells: bare }));   // 20d-wall-corners.js
   if (!plan.walls.length) return 0;
   // joined ends run to the middle of the wall they meet, on both sides of a corner, so that the two share a point
   const mid = new Map(plan.walls.map(w => [w.id, w.ends.map(e => (e.wall === undefined ? e.at : wallById(plan, e.wall).at))]));
@@ -165,6 +170,11 @@ function paintedToLines() {
   g.under = {}; g.lines = [...wallLines(g), ...lines];
   layWalls(g);
   if (g.cells.some((v, k) => v !== was.cells[k])) { g.cells = was.cells; g.lines = was.lines; g.under = was.under; if (!was.lines) { delete g.lines; delete g.under; } layWalls(g); return 0; }
+  // floor under a wall only where there is some beside it: one painted out in the yard stands on nothing
+  const by = new Set(), sq = new Map(lines.map(l => [l, outlineSquares(lineOutline(l, g), g)]));
+  for (const [l, list] of sq) l.floor = list.some(k => { const x = k % g.cols, y = (k - x) / g.cols; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const X = x + i, Y = y + j; if (X >= 0 && Y >= 0 && X < g.cols && Y < g.rows && bare[Y * g.cols + X] !== 0 && bare[Y * g.cols + X] !== 2) return true; } return false; });
+  for (const [l, list] of sq) if (l.floor) list.forEach(k => by.add(k));
+  for (const [l, list] of sq) { if (!l.floor) list.forEach(k => { if (!by.has(k) && g.under[k] === 1) g.under[k] = 0; }); delete l.floor; }
   markBase();
   return lines.length;
 }

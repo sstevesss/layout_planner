@@ -138,7 +138,7 @@ function wire() {
     goStep(1);
     const next = trafficView();   // a traffic plan goes on to its own tools
     if (next) { toTrafficTools(); fitZoom(); }
-    toast(`Floor created: ${sizeText(across * cs, down * cs)}. Now ${next ? 'draw the areas and routes, with the tools on the left' : 'paint in pillars and walkways'}.`);
+    toast(`Floor created: ${sizeText(across * cs, down * cs)}. Now ${next ? 'draw the areas and routes, with the tools on the left' : 'draw in pillars and walkways'}.`);
   };
   $('#btnResize').onclick = () => {
     const nc = Math.max(5, Math.min(220, +$('#rsCols').value | 0)), nr = Math.max(5, Math.min(220, +$('#rsRows').value | 0));

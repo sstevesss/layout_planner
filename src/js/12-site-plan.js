@@ -52,7 +52,7 @@ function calClick(p) {
     setBgTool(null); refreshAll();
     const wm = bg.w * bg.mpp, hm = bg.h * bg.mpp;
     const fits = bg.x + wm / cs <= state.grid.cols + 0.5 && bg.y + hm / cs <= state.grid.rows + 0.5;
-    toast(`Scale set: the plan is ${fmtM(wm)} × ${fmtM(hm)} m.` + (fits ? ' Trace walls with the paint tools.' : ' It’s bigger than the drawing area, so click “Fit canvas”.'));
+    toast(`Scale set: the plan is ${fmtM(wm)} × ${fmtM(hm)} m.` + (fits ? ' Paint the floor and draw the walls over it.' : ' It’s bigger than the drawing area, so click “Fit canvas”.'));
   }, 30);
 }
 function fitCanvasToPlan() {

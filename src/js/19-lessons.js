@@ -479,7 +479,7 @@ function advancedLesson(course) {
   return [
     intro(
       'Lesson 6 · Trace a site plan',
-      'Use a PNG or JPG picture of your own plan. The picture is only a guide: the planner uses the floor and walls you paint over it.',
+      'Use a PNG or JPG picture of your own plan. The picture is only a guide: the planner uses the floor you paint and the walls you draw over it.',
     ),
     {
       title: 'Load your plan',
@@ -503,8 +503,8 @@ function advancedLesson(course) {
       part: 1,
       enter: () => { if (ui.bgTool) setBgTool(null); },
       text: () =>
-        'Use <b>Fade</b> to lighten the picture, then paint with <b>Floor</b> and <b>Wall / blocked</b>. The picture alone blocks nothing. Add doors from the library instead of leaving gaps in walls.',
-      target: () => $('#paintTypes'),
+        'Use <b>Fade</b> to lighten the picture, then paint with <b>Floor</b> and draw each <b>Wall</b> corner by corner. The picture alone blocks nothing. Add doors from the library instead of leaving gaps in walls.',
+      target: () => $('#wallBtns'),
     },
     {
       title: 'Check before you rely on it',

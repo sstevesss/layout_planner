@@ -270,14 +270,14 @@ def stale_by_hand_and_back_again(t):
 
     # painting: real brush strokes, and the options are redrawn once, not on every mouse move
     p.evaluate("n=>toStep(n)", 1)
-    p.click('#paintTypes button[data-v="2"]')
+    p.click('#paintTypes button[data-v="3"]')
     p.click("#paintShapes button[data-s=brush]")
     p.evaluate("()=>{window.redraws=0;new MutationObserver(()=>window.redraws++).observe(document.querySelector('#results'),{childList:true});}")
     drag_cells(p, (24, 13), (24, 18))
-    out_of_date(t, p, "painting a wall")
+    out_of_date(t, p, "painting keep clear")
     t.same(p.evaluate("window.redraws"), 1, "redraws of the options during one stroke")
     undo(p)
-    current(t, p, "wall undone")
+    current(t, p, "painting undone")
 
     p.evaluate("n=>toStep(n)", 3)
     bench = inst(p, "Workbench")

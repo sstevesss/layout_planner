@@ -1,6 +1,6 @@
 /* ===================== v5: steps, simple mode, library, dialogs, score strip ===================== */
 const STEPS = [
-  { name: 'Floor', intro: 'Type in the size of your area, or trace a site plan. Then paint in pillars, keep-clear spots and walkways.' },
+  { name: 'Floor', intro: 'Type in the size of your area, or trace a site plan. Then add pillars, keep-clear spots and walkways.' },
   { name: 'Objects', intro: 'Add everything that lives in this space: benches, racking, bins, doors.' },
   { name: 'Current layout', intro: 'Drag things to where they are <b>today</b> and save that as your ‘Before’. It keeps the floor, objects and jobs as they are then. Starting from scratch? Skip this.' },
   { name: 'Jobs', intro: 'Optional. Say what people walk between, and how often, to cut the walking. Skip it if you just want open floor.' },

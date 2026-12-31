@@ -220,3 +220,136 @@ def walls_painted_become_lines_when_clicked(t):
     settle(p)
     t.same(p.evaluate(floor_), was, "Undo puts it all back")
     t.same(p.errors, [], "no errors")
+
+
+ENDS = "wallLines().map(l=>[l.a,l.b])"
+PLUS = "()=>{const q=plusAt(wallPicked()),r=cv.getBoundingClientRect();return [r.left+q[0]*ui.px,r.top+q[1]*ui.px]}"
+
+
+def pick_tool(p, which):
+    p.click("#roomMenu > button")
+    p.click(which)
+
+
+@check
+def walls_have_corners_and_angles(t):
+    p, at = new_screen(t)
+    pick_tool(p, "#roomWalls")
+    drag(p, at(3, 2), at(11, 8))
+    room = [[[3, 2], [11, 2]], [[11, 2], [11, 8]], [[11, 8], [3, 8]], [[3, 8], [3, 2]]]
+    t.same([p.evaluate(ENDS), p.evaluate("wt.on")], [room, False], "a room dragged out is four walls joined at the corners")
+    p.mouse.click(*at(5, 2))
+    settle(p)
+    angles = "wallAngles(wallPicked()).map(a=>+a.deg.toFixed(1)).sort((a,b)=>a-b)"
+    t.same(p.evaluate(angles), [90, 90], "a wall says the angle to each it meets")
+    # the + pulled out: a corner, with doors staying in their own part
+    p.evaluate("()=>{takeFromShelf('pedestrian');freePlacing(ui.placing,{x:18,y:4},false);dropPlacing();stopPlacing();deselect();}")
+    p.mouse.click(*at(5, 2))
+    settle(p)
+    drag(p, p.evaluate(PLUS), at(7, 0.5))
+    t.same(p.evaluate(ENDS)[:2], [[[3, 2], [7, 0.5]], [[7, 0.5], [11, 2]]], "the + pulled puts a corner there")
+    t.same(p.evaluate("[state.instances.length,state.instances.every(i=>i.placed&&!!lineOf(i))]"), [1, True], "the door is still in its wall")
+    p.keyboard.press("Control+z")
+    settle(p)
+    t.same(p.evaluate(ENDS), room, "one Undo takes it back")
+    p.mouse.click(*at(5, 2))
+    settle(p)
+    p.click("#selTools [data-w=corner]")
+    settle(p)
+    t.same([p.evaluate("wallLines().length"), p.evaluate("!!cornerPicked()")], [5, True], "Add corner does the same, and it is chosen")
+    p.click("#selTools [data-w=uncorner]")
+    settle(p)
+    t.same([p.evaluate("wallLines().length"), p.evaluate("state.instances.every(i=>i.placed&&!!lineOf(i))")], [4, True], "Remove corner makes one wall again, door and all")
+    # right click: on the wall puts one in, on a corner takes it out
+    p.mouse.click(*at(4.5, 2), button="right")
+    settle(p)
+    t.ok([4.5, 2] in [w[1] for w in p.evaluate(ENDS)], f"a right click on the wall puts one in: {p.evaluate(ENDS)}")
+    p.mouse.click(*at(4.5, 2), button="right")
+    settle(p)
+    t.same(p.evaluate("wallLines().length"), 4, "and one on the corner takes it out")
+    # a corner of a wall that is only joined to the chosen one
+    drag(p, at(11, 8), at(13, 9))
+    t.same(p.evaluate("wallLines().filter(l=>[l.a,l.b].some(q=>q[0]===13&&q[1]===9)).length"), 2, "any corner of the room can be pulled, and both its walls go")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def wall_angle_typed_at_a_corner_and_at_a_t(t):
+    p, at = new_screen(t)
+    p.evaluate(WALLS, [[[3, 3], [9, 3]], [[9, 3], [9, 8]], [[6, 3], [5, 7]]])
+    p.mouse.click(*at(4, 3))
+    settle(p)
+    t.same(p.evaluate("wallAngles(wallPicked()).map(a=>[+a.deg.toFixed(1),a.at])"), [[90, [9, 3]], [76, [6, 3]]], "the corner, and the wall that ends part way along it")
+
+    def type_angle(k, v):
+        x, y = p.evaluate("k=>{const a=wallAngles(wallPicked())[k],n=wallLabels.length-wallAngles(wallPicked()).length+k,b=wallLabels[n],r=cv.getBoundingClientRect(),z=ui.px/PX;return [r.left+(b.x+b.w/2)*z,r.top+(b.y+b.h/2)*z]}", k)
+        p.mouse.click(x, y)
+        p.wait_for_selector("#dlgModal:not(.hidden)")
+        p.fill("#dlgInput", v)
+        p.keyboard.press("Enter")
+        settle(p)
+
+    type_angle(1, "60")
+    a = p.evaluate("wallLines().map(l=>[l.a,l.b])")
+    t.same(a[0], [[3, 3], [9, 3]], "at a T the wall clicked stays")
+    t.ok(abs(p.evaluate("wallAngles(wallLines()[0])[1].deg") - 60) < 0.01 and a[2][0] == [6, 3], f"and the one that ends at it turns: {a[2]}")
+    p.mouse.click(*at(4, 3))
+    settle(p)
+    type_angle(0, "120")
+    t.ok(abs(p.evaluate("wallAngles(wallLines()[0])[0].deg") - 120) < 0.01 and p.evaluate("wallLines()[0].b") == [9, 3], "at a corner the chosen wall turns about it")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def walls_drawn_corner_by_corner_close(t):
+    p, at = new_screen(t)
+    pick_tool(p, "#roomLine")
+    for c in ((3, 2), (9, 2), (11, 6), (3, 8), (3, 2)):
+        p.mouse.click(*at(*c))
+        settle(p, 80)
+    t.same([p.evaluate("wallLines().length"), p.evaluate("wt.from")], [4, None], "a click on the first corner closes it")
+    p.keyboard.press("Escape")
+    pick_tool(p, "#roomBlock")
+    drag(p, at(13, 4), at(14, 6))
+    t.same(p.evaluate("(l=>[l.t,lineLong(l)])(wallLines().at(-1))"), [1, 2], "a solid block is as big as it was dragged")
+    t.ok("Block" in p.inner_text("#selTools"), p.inner_text("#selTools"))
+    t.same(p.evaluate("[...document.querySelectorAll('#paintTypes button')].map(b=>b.dataset.v).includes('2')"), False, "walls are not painted any more")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def a_painted_lump_is_not_made_into_strips(t):
+    """The owner's video of 31 December: a lump painted under a shed came apart into strips, and pulling them left holes."""
+    p = t.page(width=1366, height=768)
+    p.evaluate("""()=>{const s=blankState();s.grid=makeRectArea(8,8,.5,12,true);const g=s.grid,R=window.R=Math.floor([...g.cells].lastIndexOf(2)/g.cols);
+      for(const [y,a,b] of [[1,14,20],[2,12,18],[3,13,17]])for(let x=a;x<b;x++)g.cells[(R+y)*g.cols+x]=2;showState(s,true);goLayout();closeSide();fitZoom();}""")
+    settle(p, 300)
+    R, at = p.evaluate("R"), lambda x, y: p.evaluate("([x,y])=>{const r=cv.getBoundingClientRect();return [r.left+x*ui.px,r.top+y*ui.px]}", [x, y])
+    cells = "[...state.grid.cells].join('')"
+    was = p.evaluate(cells)
+    p.mouse.click(*at(15.5, R + 2.5))
+    settle(p)
+    t.same([p.evaluate("wallLines().length"), p.evaluate(cells) == was, p.evaluate("ui.wall")], [4, True, None], "only the shed's own walls are lines, and no square changed")
+    p.click("#toast button")
+    settle(p)
+    t.same(p.evaluate("R=>[...state.grid.cells.slice((R+1)*state.grid.cols)].filter(v=>v).length", R), 0, "taken away, the ground outside is as it was")
+    p.keyboard.press("Control+z")
+    settle(p)
+    t.same(p.evaluate(cells), was, "Undo brings it back")
+    p.mouse.click(*at(25, R + 0.5))
+    settle(p)
+    drag(p, at(25, R + 0.5), at(25, R + 4.5))
+    drag(p, at(25, R + 4.5), at(25, R + 0.5))
+    t.same(p.evaluate("R=>[...state.grid.cells.slice((R+1)*state.grid.cols)].filter(v=>v===1).length", R), 0, "a wall pulled out and pushed back leaves no floor outside")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def walls_are_there_after_a_reload(t):
+    p = t.page()
+    p.evaluate("()=>{const s=blankState();s.grid=makeRectArea(10,8,.5,2,false);s.name='Mine';showState(s,true);}")
+    p.evaluate(WALLS, [[[3, 3], [6, 3]], [[6, 3], [7, 6]]])
+    settle(p, 1200)
+    p.reload()
+    settle(p, 900)
+    t.same(p.evaluate("[state.name,wallLines().length]"), ["Mine", 2], "the project opens again with its walls")

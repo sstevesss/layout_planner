@@ -214,8 +214,6 @@ function startNewScreen() {
     const r = e.currentTarget.getBoundingClientRect(), s = $('#roomMenu .dd').style;
     s.left = (onPhone() ? 8 : r.right + 8) + 'px'; s.top = onPhone() ? 'auto' : r.top + 'px'; s.bottom = onPhone() ? innerHeight - r.top + 8 + 'px' : 'auto';
   });
-  const shape = k => $(`#paintShapes [data-s=${k}]`).click();
-  $('#roomWalls').addEventListener('click', () => { openSide(1, false); usePaint('cells', 2); shape('outline'); toast('Drag a box on the floor. Its edge becomes the walls'); });
   $('#roomBuilding').addEventListener('click', () => askBuilding('add'));
   $('#roomOutside').addEventListener('click', () => askBuilding('outside'));
   $$('#trafficTools button').forEach(b => b.addEventListener('click', () => { setHand(false); trafficPanelFor(b.dataset.tool); }));

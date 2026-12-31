@@ -25,14 +25,15 @@
   <div class="menu notraffic" id="roomMenu"><button class="tool" type="button" data-tool3="room" title="A room, a bay or area, or a building" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-floor"/></svg><span>Room or bay</span></button>
     <div class="dd">
       <button type="button" id="roomWalls"><svg class="ic"><use href="#i-floor"/></svg>Room: drag out its walls</button>
-      <button type="button" id="roomLine"><svg class="ic"><use href="#i-edit"/></svg>Wall: a line at any angle</button>
+      <button type="button" id="roomLine"><svg class="ic"><use href="#i-edit"/></svg>Wall: corner by corner, at any angle</button>
+      <button type="button" id="roomBlock"><svg class="ic"><use href="#i-body"/></svg>Solid block or pillar</button>
       <button type="button" id="roomBay"><svg class="ic"><use href="#i-zone"/></svg>A bay: drag it out, then name it</button>
       <button type="button" id="roomBuilding"><svg class="ic"><use href="#i-new"/></svg>Building, with its own inside…</button>
       <button type="button" id="roomOutside"><svg class="ic"><use href="#i-area"/></svg>Draw what’s outside…</button>
     </div></div>
   <button class="tool" type="button" data-tool3="door" title="Put a door in a wall" data-lay><svg class="ic"><use href="#i-door"/></svg><span>Door</span></button>
   <button class="tool" type="button" data-tool3="route" title="Draw the way a vehicle goes. This opens the traffic plan" data-lay><svg class="ic"><use href="#i-route"/></svg><span>Route or arrow</span></button>
-  <button class="tool" type="button" data-tool3="paint" title="Paint floor, walls and walkways" data-lay><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button>
+  <button class="tool" type="button" data-tool3="paint" title="Paint floor, keep-clear spots and walkways" data-lay><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button>
   <button class="tool" type="button" data-tool3="measure" title="Measure a distance" data-lay><svg class="ic"><use href="#i-ruler"/></svg><span>Measure</span></button>
   <button class="tool" type="button" data-tool3="guide" title="A line to set things out from, like a chalk line: at any length and angle off a corner or side" data-lay><svg class="ic"><use href="#i-row"/></svg><span>Guide line</span></button>
   <div class="seg hidden" id="trafficTools" role="group" aria-label="Traffic tools"><button data-tool="select" type="button" title="Select and move what is drawn"><svg class="ic"><use href="#i-select"/></svg><span>Select</span></button><button data-tool="route" type="button" title="Draw a vehicle route"><svg class="ic"><use href="#i-route"/></svg><span>Route</span></button><button data-tool="area" type="button" title="Draw an area: loading, parking, no go and more"><svg class="ic"><use href="#i-zone"/></svg><span>Area</span></button><button data-tool="walkway" type="button" title="Paint green walkways for people"><svg class="ic"><use href="#i-walkway"/></svg><span>Walkway</span></button><button data-tool="crossing" type="button" title="Add a crossing"><svg class="ic"><use href="#i-person"/></svg><span>Crossing</span></button><button data-tool="sign" type="button" title="Place a sign or a point on the site"><svg class="ic"><use href="#i-pin"/></svg><span>Sign</span></button><button data-tool="barrier" type="button" title="Draw a barrier"><svg class="ic"><use href="#i-wallside"/></svg><span>Barrier</span></button></div>
@@ -100,11 +101,12 @@
       <div class="btnrow" style="margin-top:9px"><button class="btn" id="btnAddDoor" type="button">Add a door</button><button class="btn" id="btnAddWindow" type="button">Add a window</button></div>
       <div class="btnrow" style="margin-top:7px"><button class="btn" id="btnAddBuilding" type="button">Add a building</button><button class="btn hidden" id="btnOutside" type="button" title="Put this floor on a bigger site, as a building">Draw what’s outside</button></div>
       <button class="btn big hidden" id="btnDrawBuilding" type="button" style="margin-top:7px"><svg class="ic"><use href="#i-plus"/></svg>Draw a building</button>
-      <div class="sub">Doors and windows are objects set into the wall, so don’t paint them.</div>
+      <div class="label">Walls are drawn, not painted</div>
+      <div class="btnrow" id="wallBtns"><button class="btn" id="paintWall" type="button" title="Click corner after corner, or drag a single wall">Wall</button><button class="btn" id="paintRoom" type="button" title="Drag a box: its edge becomes the walls">Room</button><button class="btn" id="paintBlock" type="button" title="A pillar, or anything else solid: drag a box its size">Solid block</button></div>
+      <div class="sub">Click a wall to see its length and angles, pull its corners or add one. Doors and windows go into a wall.</div>
       <div class="label">Paint with</div>
       <div class="paints" id="paintTypes">
         <button data-v="1"><span class="sw floor"></span>Floor</button>
-        <button data-v="2"><span class="sw wall"></span>Wall / blocked</button>
         <button data-v="3"><span class="sw clear"></span>Keep clear</button>
         <button data-v="4"><span class="sw walk"></span>Green walkway</button>
         <button data-v="0"><span class="sw void"></span>Erase (outside)</button>
@@ -139,7 +141,7 @@
     </section>
     <section data-steps="1">
       <h2>Site plan <span class="muted" style="text-transform:none;letter-spacing:0">(optional)</span> <button class="btn sm" id="btnPlanLoad">Load image…</button></h2>
-      <div id="planNone" class="small muted">Load a floor plan, photo or screenshot (PNG/JPG), set its scale, then trace walls over it with the paint tools.</div>
+      <div id="planNone" class="small muted">Load a floor plan, photo or screenshot (PNG/JPG), set its scale, then paint the floor and draw the walls over it.</div>
       <div id="planCtl" class="hidden">
         <div class="row"><span class="muted">Fade</span><input type="range" id="planOp" aria-label="Fade the site plan" min="0.1" max="1" step="0.05"><label class="row small muted" style="cursor:pointer"><input type="checkbox" id="planShow">Show</label></div>
         <div class="row" style="margin-top:6px"><button class="btn sm" id="btnPlanCal" title="Click two points a known distance apart"><svg class="ic"><use href="#i-ruler"/></svg>Set scale</button><button class="btn sm" id="btnPlanMove" title="Drag the plan into position"><svg class="ic"><use href="#i-move"/></svg>Move</button><button class="btn sm" id="btnPlanFit" title="Grow the drawing to cover the whole plan">Fit drawing to plan</button><button class="iconbtn" id="btnPlanDel" title="Remove plan" aria-label="Remove plan"><svg class="ic"><use href="#i-trash"/></svg></button></div>
@@ -406,7 +408,7 @@
       <button type="button" class="wcard rec" id="wcTut"><svg class="ic"><use href="#i-learn"/></svg><b>Learn the planner</b><span class="wtag" id="wcTutTag">Six short lessons</span><p>Start with more usable floor space. Then try a separate lesson on jobs and walking distance.</p></button>
       <div class="wcard"><svg class="ic"><use href="#i-floor"/></svg><b>Try an example</b><p>Open a finished project with a messy “before” layout, then click Find better layouts.</p>
         <div class="wbtns"><button class="btn sm" type="button" data-example="workshop">Workshop bay</button><button class="btn sm" type="button" data-example="yard">Forklift yard</button><button class="btn sm" type="button" data-example="storage">Storage area</button></div></div>
-      <button type="button" class="wcard" id="wcMeasure"><svg class="ic"><use href="#i-ruler"/></svg><b>Start from measurements</b><p>Type the length and width of the area, then paint in doors, pillars and walkways.</p></button>
+      <button type="button" class="wcard" id="wcMeasure"><svg class="ic"><use href="#i-ruler"/></svg><b>Start from measurements</b><p>Type the length and width of the area, then add doors, pillars and walkways.</p></button>
       <button type="button" class="wcard" id="wcPlan"><svg class="ic"><use href="#i-image"/></svg><b>Trace a floor plan</b><p>Load a plan, photo or screenshot, set its scale and trace over it.</p></button>
     </div>
     <p class="small muted" style="margin:0">The usual order is the floor, then your objects, then dragging them to where they go. Jobs, better layouts and sharing come after that, if you want them. You’re in <b>Simple</b> mode, which hides the fine-tuning settings. Switch to <b>Advanced</b> in the Menu at any time.</p>
@@ -414,7 +416,7 @@
    <div id="startTraffic" class="hidden">
     <p style="margin:0 0 12px;line-height:1.5">Draw the site, add the routes, loading areas and signs, then fill in the rules that go with them. The planner points out things to look at and prints the plan. It is a planning aid, so check it on site and with the people who work there.</p>
     <div class="wgrid">
-      <button type="button" class="wcard rec" id="wtMeasure"><svg class="ic"><use href="#i-ruler"/></svg><b>Start from measurements</b><p>Type the length and width of the site, then paint in buildings, fences and walkways.</p></button>
+      <button type="button" class="wcard rec" id="wtMeasure"><svg class="ic"><use href="#i-ruler"/></svg><b>Start from measurements</b><p>Type the length and width of the site, then draw in buildings, fences and walkways.</p></button>
       <button type="button" class="wcard" id="wtPlan"><svg class="ic"><use href="#i-image"/></svg><b>Trace a site plan or photo</b><p>Load a site plan or a photo from above, set its scale and draw over it.</p></button>
       <button type="button" class="wcard" id="wtLayout"><svg class="ic"><use href="#i-library"/></svg><b>Use a layout you have</b><p>Open a project from this browser and add the traffic plan to it.</p></button>
       <button type="button" class="wcard" id="wtExample"><svg class="ic"><use href="#i-route"/></svg><b>Example: workshop</b><p>A workshop and yard with trucks, a forklift, a crane and service bays. A few things are left to sort out.</p></button>
@@ -578,7 +580,7 @@
     </ul>
     <h3>Floor</h3>
     <ul>
-      <li><b>From measurements…</b> makes a walled rectangle. Paint over it to add doorways, pillars, alcoves or extensions. <b>Fill rect</b> and <b>Outline rect</b> are the fastest tools.</li>
+      <li><b>From measurements…</b> makes a walled rectangle. Click a wall to pull it or its corners about. Pillars are drawn with Solid block, and floor is painted. <b>Fill rect</b> and <b>Outline rect</b> are the fastest tools.</li>
       <li><b>Add a door</b> and <b>Add a window</b> put an object into the wall: add it, then click a wall. Don’t paint doors.</li>
       <li>For sizes such as 6.2 × 4.1 m, <b>From measurements…</b> offers the square size that draws them exactly. Very small squares make finding layouts slower.</li>
       <li><b>Green walkway</b> marks pedestrian routes. The walkway setting decides how hard paths stick to them: Off (shown only), Prefer, or Must (forklift yards). Advanced has six levels, a minimum walkway width and diagonal walking.</li>

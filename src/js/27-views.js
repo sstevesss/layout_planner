@@ -2,7 +2,7 @@
    One drawing, two ways of working on it. ui.view says which. The project keeps the last one
    chosen in settings.view, so it opens the same way next time. */
 const TRAFFIC_STEPS = [
-  { name: 'Site', intro: 'Type in the size of the site, or trace a site plan or a photo from above. Then paint in walls, fences and buildings.' },
+  { name: 'Site', intro: 'Type in the size of the site, or trace a site plan or a photo from above. Then draw in walls, fences and buildings.' },
   { name: 'Routes', intro: 'Draw each way that vehicles go, the walkways people use, and where they cross.' },
   { name: 'Areas', intro: 'Mark where loading, parking, reversing and mobile plant happen, and where drivers and other people wait safely.' },
   { name: 'Signs', intro: 'Add ways in and out, signs, barriers and other points on the site.' },
