@@ -223,7 +223,7 @@ NOT_THINGS = {
     ("02d-true-place.js", "it"): "putAt itself",
     ("07-canvas-pointer.js", "state.bg"): "the site plan picture", ("14-saved-layouts.js", "{ ...bg }"): "the site plan picture", ("12-site-plan.js", "bg"): "the site plan picture",
     ("07-canvas-pointer.js", "d"): "a drag under way: where it would go", ("07-canvas-pointer.js", "p"): "a thing in the hand: where it would go",
-    ("16-interface.js", "ui.drag"): "a drag under way", ("16-interface.js", "p"): "a thing in the hand", ("27d-shelf.js", "p"): "a thing in the hand",
+    ("16-interface.js", "ui.drag"): "a drag under way", ("28m-small-screens.js", "p"): "a thing in the hand", ("15-export.js", "{ ...box }"): "a bay's box", ("27d-shelf.js", "p"): "a thing in the hand",
     ("22b-resize.js", "h"): "a handle, in pixels", ("22c-free-place.js", "d"): "a drag under way", ("22c-free-place.js", "p"): "a thing in the hand",
     ("10-object-editor.js", "span"): "the left and right edge of a shape", ("19-lessons.js", "p"): "confetti",
     ("25-traffic.js", "o"): TRAFFIC, ("25-traffic.js", "live"): TRAFFIC, ("25-traffic.js", "q"): TRAFFIC, ("24b-traffic-data.js", "o"): TRAFFIC,
