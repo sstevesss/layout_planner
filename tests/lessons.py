@@ -556,11 +556,6 @@ def new_lesson_way_back(t):
     L.spot("#btnLayout")
     p.click("#btnLayout")
     p.wait_for_timeout(300)
-    p.click("header .menu > button")
-    p.click("#btnScreen")
-    p.wait_for_timeout(300)   # the message fades in
-    t.ok(p.evaluate("ns.on&&!!tut") and "Finish or leave the lesson" in p.inner_text("#toast"), "the screen is not changed in the middle of a lesson")
-    p.keyboard.press("Escape")
     p.evaluate("tutGo(3)")
     p.wait_for_timeout(300)
     L.names("More…")
@@ -573,7 +568,7 @@ def new_lesson_way_back(t):
     p.click("#tutCoach [data-t=home]")
     p.wait_for_timeout(500)
     t.same(p.evaluate(PROJECT), L.before, "your own project comes back the same")
-    t.same(p.evaluate("[ns.on,ns.side,ns.list,localStorage.getItem('layout-planner-screen-v1')]"), [True, None, True, "new"], "on the new screen, as it was left")
+    t.same(p.evaluate("[ns.on,ns.side,ns.list]"), [True, None, True], "on the new screen, as it was left")
 
 
 def new_lesson_on_a_phone(t):

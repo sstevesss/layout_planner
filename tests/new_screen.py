@@ -51,34 +51,16 @@ def menu(p, item):
 
 
 @check
-def new_screen_switch(t):
-    p = workshop(t, 1366, 768)
-    p.evaluate("()=>{goStep(2);flushSave();$('#toast').classList.remove('show');}")
-    p.wait_for_timeout(100)
-    look = [p.evaluate(x) for x in (TREE, PLACES, PROJECT, SAVED)]
-    t.same(p.evaluate("[document.body.classList.contains('new-screen'),localStorage.getItem('layout-planner-screen-v1')]"), [False, None], "today's screen unless asked")
-    t.ok(not p.is_visible("#strip"), "and nothing of the new one in it")
-    menu(p, "text=Try the new screen")
-    t.ok(p.evaluate("document.body.classList.contains('new-screen')") and p.is_visible("#strip"), "the Menu turns it on")
-    p.wait_for_timeout(500)
-    t.same([p.evaluate(x) for x in (PROJECT, SAVED)], look[2:], "the project and its saved copy are not touched")
-    p.evaluate("evalNow()")
-    t.ok(p.is_visible("#placeBar"), "the site has a trail here")
-    menu(p, "text=Back to the old screen")
-    t.ok(not p.is_visible("#placeBar"), "and it is gone at once on the way back")
-    p.evaluate("()=>{flushSave();$('#toast').classList.remove('show');}")
-    p.wait_for_timeout(500)
-    for what, was, x in zip(("every part back where it was", "at the same size", "the project the same", "and its saved copy"), look, (TREE, PLACES, PROJECT, SAVED)):
-        t.same(p.evaluate(x), was, what)
-    t.same(p.evaluate("$('#warnBtn').textContent"), "1 to fix", "with its own words")
-    p.evaluate(ON)
+def new_screen_for_everyone(t):
+    p = t.page(width=1366, height=768, old=False)
+    t.ok(p.is_visible("#strip") and not p.is_visible("#steps"), "it is there from the start")
+    # someone who had gone back to the old one, or never tried the new
+    p.evaluate("()=>localStorage.setItem('layout-planner-screen-v1','old')")
     p.reload()
-    p.wait_for_function("state&&document.body.classList.contains('new-screen')")
-    t.ok(p.is_visible("#strip") and not p.is_visible("#steps"), "it is remembered")
-    p.evaluate("()=>chooseScreen(false)")
-    p.reload()
-    p.wait_for_function("!!state")
-    t.ok(p.is_visible("#steps") and not p.is_visible("#strip"), "and so is going back")
+    p.wait_for_function("typeof state!=='undefined'&&!!state")
+    t.ok(p.is_visible("#strip") and not p.is_visible("#steps"), "whatever was chosen before")
+    t.same(p.evaluate("!!document.querySelector('#btnScreen')"), False, "and the Menu has no switch")
+    t.same(p.errors, [], "no errors")
 
 
 @check

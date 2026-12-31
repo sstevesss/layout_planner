@@ -1,9 +1,9 @@
 /* ===================== THE NEW SCREEN =====================
-   The frame of screen 3, behind a switch in the Menu: a tool strip on the left, a list that closes, a bar along the bottom,
+   The frame of screen 3, the only screen people see since 31 December 2026: a tool strip on the left, a list that closes, a bar along the bottom,
    and the floor in all the rest. It has no parts of its own that do anything new. The parts of today's screen are moved to
-   other places in the page (body.new-screen in style.css says how they look there) and put back exactly where they were on the way
-   out. Nothing here changes the project; only the choice of screen is kept, in this browser. */
-const SCREEN_KEY = 'layout-planner-screen-v1';
+   other places in the page (body.new-screen in style.css says how they look there). Nothing here changes the project.
+   The screen before it can only be opened by the checks that have not been moved over yet (window.OLD_SCREEN, tests/common.py). It
+   goes in pieces with them: PLAN.md, "The old screen goes" */
 const ns = { on: false, list: true, side: null, hand: false, homes: [], from: null, tool: '' };   // side: null, 'step' or 'safe'
 const SIDE_TITLES = { 1: 'Floor and site plan', 2: 'Things on the plan', 3: 'Things on the plan', 4: 'Jobs and walking', 5: 'Better layouts (experimental)', 6: 'Saved layouts' };
 const SIDE_TRAFFIC = { 1: 'Floor and site plan', 2: 'Routes and walkways', 3: 'Areas', 4: 'Signs', 5: 'Written plan', 6: 'Print or share' };
@@ -46,7 +46,6 @@ function showScreen(on) {
   updatePaintBadge(); scheduleEval();   // these word a thing or two by which screen it is
 }
 function chooseScreen(on) {
-  try { localStorage.setItem(SCREEN_KEY, on ? 'new' : 'old'); } catch (e) {}
   showScreen(on);
   $('header .menu > button').focus({ preventScroll: true });
 }
@@ -119,7 +118,6 @@ function drawFrame() {
   b.toggle('ns-list', list);
   b.toggle('ns-side', ns.on && !!ns.side);
   b.toggle('ns-safe', ns.on && ns.side === 'safe');
-  $('#btnScreen span').textContent = ns.on ? 'Back to the old screen' : 'Try the new screen';
   $('#sideTitle').textContent = ns.side === 'safe' ? 'Safety' : (trafficView() ? SIDE_TRAFFIC : SIDE_TITLES)[viewStep()];
   drawStrip();
 }
@@ -268,7 +266,6 @@ function startNewScreen() {
   $$('#trafficTools button').forEach(b => b.addEventListener('click', () => { if (ns.on) { setHand(false); trafficPanelFor(b.dataset.tool); } }));
   // the Menu, the bar and the panels
   $$('header [data-side]').forEach(b => b.addEventListener('click', () => openSide(b.dataset.side)));
-  $('#btnScreen').addEventListener('click', () => chooseScreen(!ns.on));
   $('#storeyAdd').title = 'Add a storey';   // its words do not fit here
   $('#menuHelp').addEventListener('click', () => openModal('#helpModal'));
   $('#menuFigures').addEventListener('click', e => { e.stopPropagation(); $('#scorePop').classList.remove('hidden'); });
@@ -304,7 +301,5 @@ function startNewScreen() {
   window.addEventListener('resize', strip);
 
   ns.list = !onPhone();
-  let wanted = false;
-  try { wanted = localStorage.getItem(SCREEN_KEY) === 'new'; } catch (e) {}
-  if (wanted) showScreen(true);
+  if (!window.OLD_SCREEN) showScreen(true);
 }

@@ -6,16 +6,19 @@ Arrange a workshop or warehouse floor, or plan the traffic around a whole site, 
 
 Download `index.html` and open it in a web browser. There is nothing to install, it works without a network, and nothing you type or load is uploaded.
 
-## The six steps
+## How it goes
 
-1. **Floor**: type the size of the area, or trace a picture of a plan. Paint walls, keep-clear spots and walkways.
-2. **Objects**: add what lives there, from the library, as a simple box, or draw your own shape.
-3. **Current layout**: put things where they are today and save that as your "Before". Skip this if you are starting from scratch.
-4. **Jobs**: optional. List what people walk between, and how often.
-5. **Improve**: look at the suggested layouts and apply the one you like.
-6. **Share**: download or print a picture, with before and after if you like, and save a project file.
+The floor fills the screen. The tools are down the left side, and everything can be undone.
 
-The **Help** button explains each step, and **Menu > Lessons** walks you through them on a practice project. **Menu** also has example projects.
+- **Things** opens the list of benches, racking, bins, doors and more. Drag one onto the floor, or make your own.
+- **Room or bay** draws rooms, walls, named bays and whole buildings. Trace a picture of a plan from **Menu > Floor and site plan**.
+- **Edit site** unlocks buildings, zones and bays so they can be moved, turned and resized. They are locked the rest of the time. A new site starts unlocked.
+- The faint tint on the floor is the space your objects need. Floor without it is free.
+- **Layout** and **Traffic**, at the top, are two views of the same plan. Traffic has routes, walkways, crossings, areas and signs.
+- Double-click a building to go inside. The trail at the top, or Esc, takes you back out.
+- **Share** downloads or prints a picture, or saves a project file.
+
+**Menu** also has example projects, jobs and walking distances, suggested layouts (experimental), **Lessons** on a practice project, and **How everything works**.
 
 ## Where your work is kept
 
@@ -36,7 +39,7 @@ Plain JavaScript with no dependencies. `index.html` is built from `src/`; do not
 
 ```
 python build.py          # writes index.html
-python tests/check.py    # runs every check (about a minute)
+python tests/check.py    # runs every check (several minutes)
 
 ```
 

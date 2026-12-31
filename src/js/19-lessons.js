@@ -320,7 +320,6 @@ function wireTutorial() {
   document.addEventListener('click',e=>{
     if(!tut)return;const b=e.target.closest('#btnImport,#btnProjects,#btnNewProject,[data-example],#btnWelcome,#wcMeasure,#wcPlan,#wcTut,#btnTutHelp,#btnTutMenu');
     if(b){e.preventDefault();e.stopPropagation();return toast('Finish or leave the lesson before changing projects.');}
-    if(e.target.closest('#btnScreen')){e.preventDefault();e.stopPropagation();toast('Finish or leave the lesson before changing screens.');}
   },true);
   window.addEventListener('resize',()=>{if(tut){tut.pos=null;tutTick();}});
 }

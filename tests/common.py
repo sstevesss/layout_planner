@@ -45,7 +45,7 @@ def server():
         s.shutdown()
 
 
-def open_page(browser, base, path="index.html", width=1440, height=850, **kw):
+def open_page(browser, base, path="index.html", width=1440, height=850, old=True, **kw):
     """A fresh page with its own empty storage. `page.errors` collects anything that goes wrong in it."""
     ctx = browser.new_context(viewport={"width": width, "height": height}, **kw)
     page = ctx.new_page()
@@ -54,6 +54,9 @@ def open_page(browser, base, path="index.html", width=1440, height=850, **kw):
     page.errors = []
     page.on("pageerror", lambda e: page.errors.append(str(e)))
     page.add_init_script(SEED)
+    # most checks were written on the screen before this one, and still start there. They move over as it is taken out (PLAN.md)
+    if old:
+        ctx.add_init_script("window.OLD_SCREEN=true")
     # WIDE_FONT=Verdana: other computers' lettering is wider than Windows' (GitHub's own run has such a one). Run the checks so before a push
     wide = os.environ.get("WIDE_FONT")
     if wide:
