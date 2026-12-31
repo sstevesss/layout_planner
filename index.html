@@ -402,6 +402,8 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 .new-screen #selTools.measuring #mSay.got{flex:1 1 120px;max-width:170px;line-height:1.2}.new-screen #selTools.measuring .mpick{flex:0 1 auto;min-width:0}.new-screen #selTools.measuring .mpick select{min-width:64px;flex:0 1 auto}.new-screen #selTools.measuring{flex:1 1 auto;min-width:0;flex-wrap:nowrap}
 /* Edit site is on: buildings and zones can be moved */
 .new-screen.ns-edit #canvasWrap{box-shadow:inset 0 0 0 3px var(--on)}
+/* favourites, first in the list of things */
+#favList{display:contents}.favrow{display:flex;align-items:center;gap:2px;flex:none}.favrow .shelfitem{flex:1;min-width:0}.new-screen .favrow .shelfitem{display:grid;grid-template-columns:32px 1fr;column-gap:9px;row-gap:0}.new-screen .favrow canvas{grid-row:1/3}.new-screen .favrow small{margin:0;text-align:left}.favrow .shelfitem span{overflow-wrap:anywhere}.favrow .iconbtn{flex:none;opacity:.65}.favrow .iconbtn:hover,.favrow .iconbtn:focus-visible{opacity:1}.favnone{margin:0 6px 4px;line-height:1.35}#favFile{align-self:flex-start;margin:2px 6px 4px;flex:none}
 </style>
 </head>
 <body class="new-screen simple">
@@ -429,6 +431,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 <symbol id="i-move" viewBox="0 0 48 48"><path d="M24 12V36M12 24H36" fill="none" stroke="var(--i-b)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 4L29 10H19Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M24 44L29 38H19Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M4 24L10 19V29Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M44 24L38 19V29Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-rotate" viewBox="0 0 48 48"><path d="M35 13A16 16 0 1 0 40 26" fill="none" stroke="var(--i-b)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M41 5V18H28Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-pin" viewBox="0 0 48 48"><path d="M17 6H31L29 19L36 27H12L19 19Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><path d="M23 32H25L24 43Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/></symbol>
+<symbol id="i-star" viewBox="0 0 48 48"><path d="M24 4L30 18L45 19L33 29L37 44L24 36L11 44L15 29L3 19L18 18Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-copy" viewBox="0 0 48 48"><path d="M6 6H30V12H12V30H6Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/><path d="M18 18H42V42H18Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-trash" viewBox="0 0 48 48"><path d="M8 8H18V5H30V8H40V11H8Z" fill="var(--i-d)" stroke="var(--i-d)" stroke-width="3" stroke-linejoin="round"/><path d="M12 17H36L33 43H15Z" fill="var(--i-d)" stroke="var(--i-d)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-edit" viewBox="0 0 48 48"><path d="M32 6L42 16L37 21L27 11Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><path d="M23 15L33 25L17 41L6 42L7 31Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/></symbol>
@@ -5355,6 +5358,7 @@ function drawOverlays() {
   drawBand();
   drawBayGrips();
   const gh = ui.drag && ui.drag.moved ? ui.drag : ui.placing && ui.placing.hasPos ? ui.placing : null;
+  if (gh && gh.set) drawFavBays(gh);
   if (gh && (gh.places || gh.place)) drawPlaces(gh);
   else if (gh && gh === ui.drag) {
     // where each will land, then the things themselves, right under the pointer
@@ -5767,7 +5771,8 @@ cv.addEventListener('pointerdown', e => {
   if (ui.picking) { ui.picking.box ? boxDown(e, c) : pickStop(c); return; }
   if (ui.placing) {
     // Touch has no hover, so put the ghost where the finger lands first
-    if (e.pointerType && e.pointerType !== 'mouse') { const p = ui.placing, gp = snapDraft(p.id, ghostFor(p.id, c, p.r).x, ghostFor(p.id, c, p.r).y, p.r); if (gp.r !== undefined) p.r = gp.r; Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r), { hasPos: true, cell: c }); p.ok = fitsHere(p.id, p.x, p.y, p.r); }
+    if (ui.placing.set) favTo(ui.placing, cellAtF(e), e.altKey);
+    else if (e.pointerType && e.pointerType !== 'mouse') { const p = ui.placing, gp = snapDraft(p.id, ghostFor(p.id, c, p.r).x, ghostFor(p.id, c, p.r).y, p.r); if (gp.r !== undefined) p.r = gp.r; Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r), { hasPos: true, cell: c }); p.ok = fitsHere(p.id, p.x, p.y, p.r); }
     dropPlacing(); return;
   }
   if (ui.mode === 'paint') {
@@ -5891,6 +5896,7 @@ function startPlacing(typeId) {
 function dropPlacing() {
   const p = ui.placing;
   if (!p.hasPos) return;
+  if (p.set) return dropFav(p);
   if (p.place) return dropExact(p);
   if (!fitsDrawing(instById(p.id), p.r)) return toast('That is bigger than the drawing. Turn it, or make the drawing bigger.');
   Object.assign(p, onDrawing(instById(p.id), p.x, p.y, p.r));
@@ -5969,6 +5975,7 @@ const SEL_ACTIONS = {
   row: () => openRow(), distance: () => setDistance(),
   measure: () => distanceTo(ui.selected), keep: () => keepApart(), unmeasure: () => measureEsc(),
   rotate: rotateSelected, pin: togglePin, duplicate: duplicateSelected, group: groupSelected, ungroup: ungroupSelected, aside: removeSelected,
+  favourite: () => saveFav(chosen(), baysBoxed()),
   size: () => openSize(), edit: () => editScope(ui.selected), details: () => openDetails(ui.selected), delete: () => askDelete(),
 };
 // every object on the floor. A search result or saved layout being looked at can't be changed, so not then
@@ -5994,6 +6001,7 @@ function selActs(its) {
     one && ['measure', 'ruler', 'Distance to…', 'Measure from this object to another'],
     !one && !grouped && ['group', 'group', 'Group', 'Keep these together when you drag one of them'],
     grouped && ['ungroup', 'ungroup', 'Ungroup', 'Let these move separately again'],
+    ['favourite', 'star', 'Save to favourites', one ? 'Keep it in the list of things, with its size and name, for any project' : 'Keep these as a set in the list of things, for any project'],
     ['aside', 'aside', 'Put aside', 'Take it off the floor but keep it in your project (B)'],
     ['delete', 'trash', 'Delete', 'Remove from the project (Delete). Undo brings it back'],
     ['deselect', 'x', 'Deselect', 'Select nothing (Esc, or click empty floor)'],
@@ -6007,6 +6015,7 @@ function updateSelTools() {
   el.classList.toggle('measuring', ui.mode === 'measure');
   if (ui.mode === 'measure') return measureBar(el);
   if (ui.preview) return hint('You’re looking at another layout. Go back to yours to move things.');
+  if (ui.placing?.set) return hint(`Click the floor to put down <b>${esc(ui.placing.set.name)}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
   if (ui.placing) return hint(`Click ${typeById(ui.placing.typeId)?.placement === 'wall' ? 'a wall' : 'the floor'} to place <b>${esc(typeById(ui.placing.typeId)?.name || 'it')}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
   const its = (selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean)).filter(i => i.placed);
   if (!its.length && (wt.on || ui.wall || ui.guide) && wallBar(el) !== false) return;
@@ -9570,6 +9579,7 @@ function wire() {
     const rd = new FileReader();
     rd.onload = () => { try {
       let data; try { data = JSON.parse(rd.result); } catch (e) { throw new Error('It’s damaged, or it isn’t a Layout Planner project file. Your current project is unchanged.'); }
+      if (isFavFile(data)) return favsFromFile(data);
       const s = deserialize(data); makeRoom().then(ok => { if (!ok) return; showState(s, true); toast('Opened ' + f.name + ' as its own project'); }); } catch (err) { dialog({ title: 'Couldn’t open that file', msg: err.message, cancelText: null }); } };
     rd.readAsText(f); e.target.value = '';
   };
@@ -9680,7 +9690,7 @@ function wire() {
     if (k === 'escape') { if (ui.turning) turnCancel(); else if (ui.resize) resizeCancel(); else if (ui.drag) { ui.drag = null; cv.style.cursor = 'default'; render(); } else if (ui.bgTool) setBgTool(null); else if (ui.placing) stopPlacing(); else if (ui.preview) exitPreview(); else if (ui.selected || selection.size || ui.mode !== 'arrange') deselect(); else goUp(); }
     else if (k === 'r') {
       if (ui.drag && ui.drag.moved && ui.drag.places) turnHeld();
-      else if (ui.placing && ui.placing.place) turnHeld();
+      else if (ui.placing && (ui.placing.place || ui.placing.set)) turnHeld();
       else if (ui.drag && ui.drag.moved) { const n = getRots(typeById(instById(ui.drag.id).typeId)).length; ui.drag.r = (ui.drag.r + 1) % n; Object.assign(ui.drag, dragTarget(ui.drag, ui.drag.x, ui.drag.y)); ui.drag.ok = dragFits(ui.drag, ui.drag.x, ui.drag.y); render(); }
       else if (ui.placing) { const p = ui.placing, n = getRots(typeById(p.typeId)).length; p.r = (p.r + 1) % n; if (p.cell) { const gp = typeById(p.typeId).placement === 'wall' ? snapDraft(p.id, ghostFor(p.id, p.cell, p.r).x, ghostFor(p.id, p.cell, p.r).y, p.r) : ghostFor(p.id, p.cell, p.r); if (gp.r !== undefined) p.r = gp.r; Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r)); p.ok = fitsHere(p.id, p.x, p.y, p.r); } render(); }
       else if (ui.selected) rotateSelected();
@@ -13230,6 +13240,7 @@ function inLine(it, its, held, r) {
 }
 // R while something is held
 function turnHeld() {
+  if (!ui.drag && ui.placing?.set) { const p = ui.placing; p.deg = (p.deg + 90) % 360; if (p.f) favTo(p, p.f, p.alt); return render(); }
   const d = ui.drag || ui.placing, t = typeOf(instById(d.id));
   d.r = (d.r + 1) % getRots(t).length;
   if (ui.drag) freeDrag(d, d.f, d.alt); else freePlacing(d, d.f, !d.lined);
@@ -13253,6 +13264,7 @@ function commitPlaces(d) {
 }
 // putting down something new, held by its middle. False when it goes by squares as ever
 function freePlacing(p, f, alt) {
+  if (p.set) return favTo(p, f, alt);
   p.f = f; p.lined = false;
   const inLine = typeById(p.typeId).placement === 'wall' && placeInLine(instById(p.id), f, alt);
   if (inLine) { Object.assign(p, { place: inLine, x: inLine.x, y: inLine.y, r: inLine.r, hasPos: true, cell: { x: Math.floor(f.x), y: Math.floor(f.y) }, ok: placesFit([[instById(p.id), inLine]]) }); return true; }
@@ -19631,11 +19643,19 @@ function buildShelf() {
 function filterShelf() {
   const words = $('#shelfFind').value.toLowerCase().split(/\s+/).filter(Boolean), seen = new Set();
   $$('#shelfList .shelfitem').forEach(b => {
+    if (b.dataset.k.startsWith('fav:')) {
+      const hit = words.every(w => ('favourites ' + b.textContent).toLowerCase().includes(w));
+      b.parentElement.classList.toggle('hidden', !hit); b.classList.toggle('hidden', !hit);
+      if (hit) seen.add('Favourites');
+      return;
+    }
     const p = LIBRARY.find(q => q.key === b.dataset.k), text = `${p.name} ${p.also || ''} ${libGroup(p)}`.toLowerCase(), hit = words.every(w => text.includes(w));
     b.classList.toggle('hidden', !hit);
     if (hit) seen.add(libGroup(p));
   });
   $$('#shelfList h3').forEach(h => h.classList.toggle('hidden', !seen.has(h.dataset.g)));
+  if (!words.length) $('#favList h3')?.classList.remove('hidden');
+  $$('#favList .favnone, #favFile').forEach(x => x.classList.toggle('hidden', words.length > 0));
   $('#shelfNone').classList.toggle('hidden', !!seen.size);
 }
 
@@ -19644,6 +19664,7 @@ function filterShelf() {
 function takeFromShelf(key) {
   if (ui.preview) exitPreview();
   if (ui.placing) stopPlacing();
+  if (key.startsWith('fav:')) return takeFav(key);
   const p = LIBRARY.find(q => q.key === key), entry = undoEntry(), made = libType(p, p.w, p.d, 1, p.name);
   const look = t => JSON.stringify([t.cells, t.access || [], t.wall || [], t.danger || [], t.clear || null, t.placement || '', t.color]);
   let t = state.types.find(q => q.libraryKey === key && !q.fill && !q.zoneId && q.name.replace(/ \d+$/, '') === p.name && look(q) === look(made));
@@ -19663,6 +19684,7 @@ function takeFromShelf(key) {
 function backOnShelf() {
   const c = carried;
   carried = null;
+  if (c && c.set) return favBack(c);
   if (!c || !state.instances.some(i => i.id === c.id && !i.placed)) return;
   state.instances = state.instances.filter(i => i.id !== c.id);
   const t = typeById(c.typeId);
@@ -19674,6 +19696,8 @@ let carryWait = 0;
 function carryHint(p) {
   clearTimeout(carryWait);
   const say = words => { const h = $('#selTools .hint'); if (h && ui.placing === p) { h.textContent = words; h.title = words; } };
+  if (!p.ok && p.set) return say('Something is in the way here, or near it. It can still go down. R turns it.');
+  if (p.set && p.noWall) return say('Let go to put it here. Something in it should have its back to a wall. R turns it.');
   if (p.ok) return say('Let go to put it here. R turns it, Esc puts it back.');
   carryWait = setTimeout(() => { if (ui.placing === p && p.hasPos) say(p.wallOnly && !inWallAt(p.id, p.x, p.y, p.r) ? 'This goes in a wall.' : whyHere(p.id, p.x, p.y, p.r)); }, 150);
 }
@@ -19733,8 +19757,9 @@ function wireShelf() {
     if (!s.on || !ui.placing) return;
     if (e.type === 'pointercancel' || !overFloor(e)) return stopPlacing();
     carryTo(e);
-    const t = typeById(ui.placing.typeId);
+    const t = typeById(ui.placing.typeId), set = ui.placing.set;
     dropPlacing();
+    if (set) return updateSelTools();
     // a door let go away from any wall is still in hand: the next click on a wall puts it in
     if (!ui.placing) offerStorey(t); else updateSelTools();
   };
@@ -19745,8 +19770,10 @@ function wireShelf() {
     const b = e.target.closest('.shelfitem');
     if (!b) return;
     const t = takeFromShelf(b.dataset.k);
+    if (!t) return;
     if (e.detail) { toast(t.placement === 'wall' ? 'Now click a wall. Esc puts it back.' : 'Now click where it goes. Esc puts it back.'); return; }
     // from the keyboard
+    if (ui.placing.set) return dropFavAnywhere(ui.placing);
     if (t.placement === 'wall') { stopPlacing(); return toast('Doors and windows go where you click on a wall. With the keyboard, use More, then Place all for me.'); }
     const c = carried, it = instById(c.id);
     ui.placing = null; cv.style.cursor = 'default';
@@ -20188,6 +20215,255 @@ function wireBays() {
     $('#bayGo').focus();
   };
 }
+/* ===================== FAVOURITES: SETS OF THINGS AND WHOLE BAYS =====================
+   Things chosen together, or a bay with what is in it, saved under a name. They are first in the list beside the floor and are dragged
+   out like any single thing. Once down, each is a thing of its own: changing the favourite later does not touch what was put down.
+   They belong to this browser and not to a project, so a file carries them to another computer.
+   One is kept in metres from its middle, with the grid it was made on: { id, name, cs, from: [x, y], types, things: [{ t, m, deg, label, note, group }],
+   bays: [{ name, color, box } or { name, color, at, squares }] }. FAVS_KEY and these names must stay: people have saved work in them. */
+const FAVS_KEY = '5s-layout-favourites', FAVS_MOST = 60;
+let favs = [];
+const favById = k => favs.find(f => 'fav:' + f.id === k);
+
+/* ---------- kept in the browser ---------- */
+const favNumber = v => Number.isFinite(v) && Math.abs(v) < 1e4;
+const favColour = (c, or) => (/^#[0-9a-f]{3,8}$/i.test(c) ? c : or);
+// one as it was saved, or null when it can't be read. The kinds are read the way a project's are
+function readFav(o) {
+  try {
+    if (!o || !(o.cs > 0 && o.cs <= 10) || !Array.isArray(o.things) || !Array.isArray(o.types) || !Array.isArray(o.from) || !o.from.every(favNumber)) return null;
+    const types = deserialize({ app: APP_ID, grid: { cols: 1, rows: 1, cellSize: o.cs, data: ['1'] }, types: o.types.map((t, k) => ({ ...t, id: 'k' + k, qty: 0, zoneId: null })) }).types;
+    if (types.length !== o.types.length) return null;
+    types.forEach((t, k) => { t.color = favColour(t.color, '#4f86c6'); t.id = String(o.types[k].id || uid()); });
+    const things = o.things.filter(q => q && types[q.t] && Array.isArray(q.m) && q.m.length === 2 && q.m.every(favNumber) && favNumber(q.deg)).map(q => ({ t: q.t, m: q.m, deg: q.deg, label: String(q.label || ''), note: String(q.note || ''), group: q.group ? String(q.group) : null }));
+    const bays = (Array.isArray(o.bays) ? o.bays : []).filter(b => b && (b.box ? ['x', 'y', 'w', 'h'].every(k => favNumber(b.box[k])) && b.box.w > 0 && b.box.h > 0 : Array.isArray(b.at) && b.at.every(favNumber) && Array.isArray(b.squares) && b.squares.length < 5e4 && b.squares.every(q => Array.isArray(q) && q.every(Number.isInteger))))
+      .map(b => ({ name: String(b.name || 'Bay').slice(0, 40), color: favColour(b.color, ZONE_COLOURS[0]), ...(b.box ? { box: { x: b.box.x, y: b.box.y, w: b.box.w, h: b.box.h, turn: cleanTurn(+b.box.turn || 0) } } : { at: b.at, squares: b.squares }) }));
+    if (!things.length && !bays.length) return null;
+    return { id: String(o.id || uid()), name: String(o.name || 'Favourite').slice(0, 60), cs: o.cs, from: o.from, types, things, bays };
+  } catch (e) { return null; }
+}
+let favsRaw = [];   // as they are kept: one that can't be read here is put back as it was, never lost
+function readFavs() {
+  try { const o = JSON.parse(readKey(FAVS_KEY)); favsRaw = o && Array.isArray(o.list) ? o.list : []; } catch (e) { favsRaw = []; }
+  favs = favsRaw.map(readFav).filter(Boolean);
+}
+// change the list as it is now: another tab may have added to it
+function changeFavs(fn) {
+  readFavs();
+  const list = fn(favsRaw.slice());
+  try { localStorage.setItem(FAVS_KEY, JSON.stringify({ v: 1, list })); } catch (e) { toast('This browser has no room left to keep it. Save a project file, then delete an old project.'); return false; }
+  readFavs(); renderFavs();
+  return true;
+}
+
+/* ---------- making one ---------- */
+function favOf(name, items, bayIds) {
+  const cs = state.grid.cellSize, m = v => Math.round(v * 1e5) / 1e5, shapes = bayIds.map(id => ({ z: zoneOf(id), box: bayShape(id), round: bayBoxOf({ kind: 'zone', id }) }));
+  const round = items.map(roundOfItem).concat(shapes.map(({ box, round: r }) => { const q = box ? areaRound(box) : r; return [q.x, q.y, q.x + q.w, q.y + q.h]; }));
+  const mid = [0, 1].map(k => (Math.min(...round.map(b => b[k])) + Math.max(...round.map(b => b[k + 2]))) / 2 * cs), types = [...new Set(items.map(typeOf))];
+  return { id: newId(), name, cs, from: mid.map(m), types: types.map(({ rev, zoneId, zoneStrict, ...t }) => ({ ...clone(t), qty: 0 })),
+    things: items.map(i => ({ t: types.indexOf(typeOf(i)), m: middleOf(i).map((v, k) => m(v - mid[k])), deg: angleOf(i), label: i.label || '', note: i.note || '', group: i.group || null })),
+    bays: shapes.map(({ z, box, round: r }) => ({ name: z.name, color: z.color, ...(box ? { box: { x: m(box.x * cs - mid[0]), y: m(box.y * cs - mid[1]), w: m(box.w * cs), h: m(box.h * cs), turn: box.turn || 0 } }
+      : { at: [m(r.x * cs - mid[0]), m(r.y * cs - mid[1])], squares: baySquares(z.id).map(([x, y]) => [x - r.x, y - r.y]) }) })) };
+}
+async function saveFav(items, bayIds) {
+  if (!items.length && !bayIds.length) return;
+  if (favs.length >= FAVS_MOST) return toast('The list of favourites is full. Take one off it first.');
+  const made = favOf('', items, bayIds), one = bayIds.length === 1 ? zoneOf(bayIds[0]).name : items.length === 1 ? nameOf(items[0]) : `Set of ${items.length}`;
+  const name = await dialog({ title: 'Save to favourites', msg: `Name for ${favWords(made)}:`, input: true, value: one, okText: 'Save' });
+  if (typeof name !== 'string') return;
+  made.name = name.trim().slice(0, 60) || one;
+  if (changeFavs(list => [...list, made])) toast(`${made.name} is under Favourites, first in the list of things. Drag it out in any project.`);
+}
+const favWords = f => andList([f.things.length && `${f.things.length} thing${f.things.length > 1 ? 's' : ''}`, f.bays.length && (f.bays.length > 1 ? `${f.bays.length} bays` : 'a bay')].filter(Boolean));
+
+/* ---------- in the list ---------- */
+function favPicture(canvas, f) {
+  const c = canvas.getContext('2d'), S = 56, dpr = window.devicePixelRatio || 1;
+  canvas.width = canvas.height = S * dpr; c.setTransform(dpr, 0, 0, dpr, S / 2 * dpr, S / 2 * dpr);
+  const size = t => { if (t.size) return [t.size.w, t.size.d]; const xs = t.cells.map(q => q[0]), ys = t.cells.map(q => q[1]); return [(Math.max(...xs) - Math.min(...xs) + 1) * f.cs, (Math.max(...ys) - Math.min(...ys) + 1) * f.cs]; };
+  const boxes = f.bays.map(b => (b.box ? { ...b.box, color: b.color } : { x: b.at[0], y: b.at[1], w: (Math.max(...b.squares.map(q => q[0])) + 1) * f.cs, h: (Math.max(...b.squares.map(q => q[1])) + 1) * f.cs, color: b.color, turn: 0 }));
+  const things = f.things.map(q => { const [w, h] = size(f.types[q.t]); return { x: q.m[0] - w / 2, y: q.m[1] - h / 2, w, h, turn: q.deg, color: f.types[q.t].color, solid: true }; });
+  const all = [...boxes, ...things], far = Math.max(0.1, ...all.flatMap(b => areaOutline(b).flat().map(Math.abs))), s = (S / 2 - 3) / far;
+  for (const b of all) {
+    c.beginPath();
+    areaOutline(b).forEach(([x, y], k) => c[k ? 'lineTo' : 'moveTo'](x * s, y * s));
+    c.closePath(); c.fillStyle = b.color; c.strokeStyle = b.solid ? 'rgba(15,23,42,.55)' : b.color; c.lineWidth = b.solid ? 1 : 1.5;
+    c.globalAlpha = b.solid ? 1 : 0.18; c.fill(); c.globalAlpha = 1; c.stroke();
+  }
+}
+function renderFavs() {
+  let box = $('#favList');
+  if (!box) { box = document.createElement('div'); box.id = 'favList'; $('#shelfList').prepend(box); }
+  box.replaceChildren();
+  const h = document.createElement('h3');
+  h.textContent = h.dataset.g = 'Favourites'; box.appendChild(h);
+  if (!favs.length) { const p = document.createElement('p'); p.className = 'small muted favnone'; p.textContent = 'Choose some things or a bay, then Save to favourites, to use them again.'; box.appendChild(p); }
+  for (const f of favs) {
+    const row = document.createElement('div');
+    row.className = 'favrow';
+    row.innerHTML = `<button type="button" class="shelfitem" data-k="fav:${esc(f.id)}" title="${esc(f.name)}: ${favWords(f)}. Drag it onto the floor"><canvas aria-hidden="true"></canvas><span>${esc(f.name)}</span><small>${favWords(f)}</small></button><button type="button" class="iconbtn" data-fav="${esc(f.id)}" title="Rename or take off the list" aria-label="Rename ${esc(f.name)} or take it off the list">${icon('edit')}</button>`;
+    favPicture(row.querySelector('canvas'), f);
+    box.appendChild(row);
+  }
+  if (favs.length) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.id = 'favFile'; b.textContent = 'Favourites to a file'; b.title = 'To use them on another computer. There, choose Menu, Open a project file'; b.onclick = favsToFile; box.appendChild(b); }
+  if ($('#shelfFind').value) filterShelf();
+}
+async function editFav(id) {
+  const f = favs.find(q => q.id === id);
+  if (!f) return;
+  const v = await dialog({ title: 'Favourite', msg: 'Name:', input: true, value: f.name, okText: 'Set name', otherText: 'Take off the list' });
+  if (v === 'other') { changeFavs(list => list.filter(q => q.id !== id)); return toast(`${f.name} is off the list. What was put down from it stays.`); }
+  if (typeof v === 'string' && v.trim()) changeFavs(list => list.map(q => (q.id === id ? { ...q, name: v.trim().slice(0, 60) } : q)));
+}
+
+/* ---------- to a file and back ---------- */
+function downloadJSON(data, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
+  a.download = name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('Saved ' + a.download);
+}
+// `needs` is past anything a version without favourites knows, so that it says so and does not call the file damaged
+const favsToFile = () => { readFavs(); downloadJSON({ app: APP_ID, kind: 'favourites', needs: 99, list: favsRaw }, 'Favourites'); };
+const isFavFile = o => !!o && o.app === APP_ID && o.kind === 'favourites';
+function favsFromFile(o) {
+  const had = new Set(favs.map(f => f.id)), all = Array.isArray(o.list) ? o.list : [], good = all.filter(q => readFav(q)), room = Math.max(0, FAVS_MOST - favs.length), add = good.filter(q => !had.has(String(q.id))).slice(0, room);
+  if (!good.length) return toast('There are no favourites in that file that can be read');
+  if (!add.length) return toast(room ? 'Those favourites are in the list already' : 'The list of favourites is full. Take some off it first.');
+  if (changeFavs(list => [...list, ...add])) toast(`${add.length} favourite${add.length > 1 ? 's' : ''} added to the list of things`);
+}
+
+/* ---------- on a floor with squares of another size ---------- */
+// the same kind on squares of size `cs`, or null when it can't be made
+function kindOnSquares(t, was, cs) {
+  if (Math.abs(was - cs) < 1e-9) return clone(t);
+  const p = LIBRARY.find(q => q.key === t.libraryKey), same = q => JSON.stringify([q.cells, q.access || [], q.wall || [], q.danger || []]);
+  if (p && t.size && same(libType(p, t.size.w, t.size.d, 0, t.name, was)) === same(t)) return { ...libType(p, t.size.w, t.size.d, 0, t.name, cs), ...extraProps(t), color: t.color };
+  const n = Math.round(was / cs);
+  if (n < 2 || Math.abs(was / cs - n) > 1e-6) return null;
+  const finer = list => (list || []).flatMap(([x, y]) => Array.from({ length: n * n }, (_, k) => [x * n + k % n, y * n + Math.floor(k / n)])), cells = finer(t.cells), body = new Set(cells.map(String));
+  // only the squares right behind it need a wall
+  return { ...clone(t), cells, access: finer(t.access), danger: finer(t.danger), wall: finer(t.wall).filter(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => body.has([x + a, y + b].join()))) };
+}
+
+/* ---------- held, and put down ---------- */
+// Its things are in the project from here on, as with a single one: undo and saving hear of them once it is down
+function takeFav(key) {
+  const f = favById(key), cs = state.grid.cellSize;
+  if (!f) return null;
+  const kinds = f.types.map(t => kindOnSquares(t, f.cs, cs));
+  if (kinds.some(t => !t)) { toast(`${f.name} was made on a floor with smaller squares, so it can’t go on this one`); return null; }
+  const entry = undoEntry(), had = new Set(state.types.map(t => t.id)), groups = new Map(), here = kinds.map(kindHere);
+  const its = f.things.map(q => {
+    const t = here[q.t];
+    if (q.group && !groups.has(q.group)) groups.set(q.group, uid());
+    t.qty++;
+    const it = { id: uid(), typeId: t.id, x: 0, y: 0, r: 0, placed: false, pinned: false, label: q.label, note: q.note, group: q.group ? groups.get(q.group) : null };
+    state.instances.push(it);
+    return it;
+  });
+  carried = { id: its[0]?.id, set: f, its, fresh: here.filter(t => !had.has(t.id)), entry };
+  setMode('arrange');
+  ui.selected = null; selection.clear(); ui.hoverId = null;
+  ui.placing = { id: its[0]?.id, typeId: its[0]?.typeId, set: f, its, deg: 0, r: 0, hasPos: false, ok: false, key: '' };
+  cv.style.cursor = 'copy';
+  updateSelTools();
+  return { placement: '', name: f.name };
+}
+function favBack(c) {
+  const ids = new Set(c.its.map(i => i.id));
+  for (const i of c.its) { const t = typeById(i.typeId); if (t && instById(i.id)) t.qty--; }
+  state.instances = state.instances.filter(i => !ids.has(i.id));
+  state.types = state.types.filter(t => !c.fresh.includes(t));
+  autosave();
+}
+// a bay of the set with the set's middle at `at` (metres): { box, squares }
+function favBay(b, set, at, deg) {
+  const cs = state.grid.cellSize, turn = p => turnPoint(p, [0, 0], deg).map((v, k) => (v + at[k]) / cs);
+  if (b.box) {
+    const c = turn([b.box.x + b.box.w / 2, b.box.y + b.box.h / 2]), w = b.box.w / cs, h = b.box.h / cs, box = tidyBox({ x: c[0] - w / 2, y: c[1] - h / 2, w, h, turn: cleanTurn((b.box.turn || 0) + deg) });
+    return { box, squares: boxSquares(box) };
+  }
+  const own = new Set(b.squares.map(String)), n = set.cs, wide = Math.max(...b.squares.map(q => q[0])) + 1, high = Math.max(...b.squares.map(q => q[1])) + 1, squares = [];
+  const ends = [[0, 0], [wide, 0], [wide, high], [0, high]].map(([x, y]) => turn([b.at[0] + x * n, b.at[1] + y * n])), xs = ends.map(p => p[0]), ys = ends.map(p => p[1]);
+  for (let y = Math.floor(Math.min(...ys)); y < Math.max(...ys); y++) for (let x = Math.floor(Math.min(...xs)); x < Math.max(...xs); x++) {
+    const p = turnPoint([(x + 0.5) * cs - at[0], (y + 0.5) * cs - at[1]], [0, 0], -deg);
+    if (own.has([Math.floor((p[0] - b.at[0]) / n), Math.floor((p[1] - b.at[1]) / n)].join())) squares.push([x, y]);
+  }
+  return { box: null, squares };
+}
+const favBayFits = b => (b.box ? boxFits(b.box) : b.squares.length > 0 && b.squares.every(([x, y]) => bayFree(x, y)));
+// Under the pointer, held by its middle. With Snap on it moves by whole squares from where it was saved, so what lined up with the grid still does
+function favTo(p, f, alt) {
+  const cs = state.grid.cellSize, { cols, rows } = state.grid, set = p.set, base = turnPoint(set.from, [0, 0], p.deg);
+  p.f = f; p.alt = alt;
+  let at = [f.x * cs, f.y * cs].map((v, k) => (freely(alt) ? v : base[k] + Math.round((v - base[k]) / cs) * cs));
+  const lay = () => ({ places: p.its.map((it, k) => { const q = set.things[k], [x, y] = turnPoint(q.m, [0, 0], p.deg); return [it, placeAtAngle({ ...it, placed: true }, at[0] + x, at[1] + y, (q.deg + p.deg) % 360)]; }), bays: set.bays.map(b => favBay(b, set, at, p.deg)) });
+  let to = lay();
+  const round = to.places.map(([it, q]) => roundAt({ ...it, placed: true }, q)).concat(to.bays.filter(b => b.squares.length).map(b => { const q = b.box ? areaRound(b.box) : null; return q ? [q.x, q.y, q.x + q.w, q.y + q.h] : [Math.min(...b.squares.map(s => s[0])), Math.min(...b.squares.map(s => s[1])), Math.max(...b.squares.map(s => s[0])) + 1, Math.max(...b.squares.map(s => s[1])) + 1]; }));
+  const by = [cols, rows].map((far, k) => { const lo = Math.min(...round.map(b => b[k])), hi = Math.max(...round.map(b => b[k + 2])); return lo < 0 ? Math.ceil(-lo - 1e-6) : hi > far ? -Math.ceil(hi - far - 1e-6) : 0; });
+  if (by[0] || by[1]) { at = at.map((v, k) => v + by[k] * cs); to = lay(); }
+  const key = JSON.stringify([at, p.deg]);
+  Object.assign(p, to, { at, x: 0, y: 0, hasPos: true, cell: { x: Math.floor(f.x), y: Math.floor(f.y) } });
+  if (key !== p.key) {
+    const was = p.its.map(whereIs), ids = new Set(p.its.map(i => i.id));
+    p.key = key;
+    to.places.forEach(([i, q]) => putPlace(i, q));
+    let wrong;
+    try { wrong = errorsOf(checkLayout()).filter(e => e.ids.some(id => ids.has(id))); } finally { p.its.forEach((i, k) => putBack(i, was[k])); }
+    // away from a wall is said, but is no reason for red: it may have been saved like that
+    p.noWall = wrong.some(e => e.code === 'wall-side'); p.ok = to.bays.every(favBayFits) && !wrong.some(e => e.code !== 'wall-side');
+  }
+  return true;
+}
+function drawFavBays(p) {
+  g.save();
+  p.bays.forEach((b, k) => {
+    g.fillStyle = p.set.bays[k].color; g.strokeStyle = favBayFits(b) ? p.set.bays[k].color : '#dc2626'; g.lineWidth = 2;
+    g.beginPath();
+    if (b.box) { areaOutline(b.box).forEach(([x, y], n) => g[n ? 'lineTo' : 'moveTo'](x * PX, y * PX)); g.closePath(); } else for (const [x, y] of b.squares) g.rect(x * PX, y * PX, PX, PX);
+    g.globalAlpha = 0.2; g.fill(); g.globalAlpha = 1; if (b.box) { g.setLineDash([6, 4]); g.stroke(); g.setLineDash([]); }
+  });
+  g.restore();
+}
+function dropFav(p) {
+  if (!p.ok && state.settings.strictDrops) return toast('It doesn’t fit there, and View is set to only allow drops that fit');
+  pushUndoEntry(carried.entry); carried = null;
+  p.places.forEach(([i, q]) => putPlace(i, q));
+  let part = 0, none = 0;
+  p.bays.forEach((b, k) => {
+    const src = p.set.bays[k], fits = favBayFits(b), squares = fits ? b.squares : b.squares.filter(([x, y]) => bayFree(x, y));
+    if (!squares.length || state.zones.length >= MAX_ZONES) return void none++;
+    if (!fits) part++;
+    const z = { id: uid(), name: state.zones.some(q => q.name.toLowerCase() === src.name.toLowerCase()) ? bayName(src.name) : src.name, color: src.color };
+    state.zones.push(z);
+    layBay(z.id, fits ? b.box : null, squares);
+  });
+  selection = new Set(p.its.map(i => i.id)); ui.selected = p.its.at(-1)?.id || null;
+  ui.placing = null; cv.style.cursor = 'default';
+  markBase(); renderZones(); refreshAll();
+  const n = p.its.length;
+  toast(`${p.set.name} is down.${none ? ' A bay in it was left out: there is no free floor for it there.' : part ? ' Its bay covers only the free floor there.' : ''}${n > 1 ? ' Drag any of them to move them all.' : ''} Undo takes it back`);
+}
+// from the keyboard: the free place nearest the middle of what is in view, or the middle itself
+function dropFavAnywhere(p) {
+  const v = $('#canvasWrap').getBoundingClientRect(), r = cv.getBoundingClientRect(), { cols, rows } = state.grid, until = performance.now() + 600;
+  const mid = [between(((v.left + v.right) / 2 - r.left) / ui.px, 0, cols), between(((v.top + v.bottom) / 2 - r.top) / ui.px, 0, rows)], tries = [];
+  for (let y = 0; y < rows; y += 2) for (let x = 0; x < cols; x += 2) tries.push([x, y]);
+  tries.sort((a, b) => Math.hypot(a[0] - mid[0], a[1] - mid[1]) - Math.hypot(b[0] - mid[0], b[1] - mid[1]));
+  for (const [x, y] of tries) { favTo(p, { x, y }, false); if (p.ok || performance.now() > until) break; }
+  if (!p.ok) favTo(p, { x: mid[0], y: mid[1] }, false);
+  dropFav(p);
+}
+function wireFavs() {
+  readFavs(); renderFavs();
+  $('#shelfList').addEventListener('click', e => { const b = e.target.closest('[data-fav]'); if (b) editFav(b.dataset.fav); });
+  window.addEventListener('storage', e => { if (e.key === FAVS_KEY) { readFavs(); renderFavs(); } });
+}
+wireFavs();
 /* ===================== THE SCREEN =====================
    A tool strip on the left, a list that closes or a side panel in its place, a bar along the bottom, and the floor in all the
    rest. How it looks is under body.new-screen in style.css. Nothing here changes the project. */
@@ -20873,9 +21149,9 @@ function bayNameAt(e) {
 function wireBay() {
   const el = bay.el = document.createElement('div');
   el.id = 'bayCard'; el.className = 'plate hidden'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'This bay');
-  el.innerHTML = `<input type="text" maxlength="40" aria-label="Name of the bay"><span class="muted"></span><button class="btn sm" type="button" data-b="edit" title="Unlock buildings, zones and bays, with this one chosen">Move or resize</button><button class="btn sm" type="button" data-b="right" title="Turn the bay and what is in it 15 degrees. Or drag its round handle">Turn</button><button class="btn sm" type="button" data-b="angle" title="Type the angle of the bay">Angle…</button><button class="btn sm" type="button" data-b="more" title="The same size, right beside this one, with the same things in it">Another the same</button><button class="btn sm" type="button" data-b="bare" title="The same size beside this one, with nothing in it">An empty one</button><button class="iconbtn" type="button" data-b="del" title="Take the bay away" aria-label="Take the bay away">${icon('trash')}</button><button class="btn sm primary" type="button" data-b="done">Done</button>`;
+  el.innerHTML = `<input type="text" maxlength="40" aria-label="Name of the bay"><span class="muted"></span><button class="btn sm" type="button" data-b="edit" title="Unlock buildings, zones and bays, with this one chosen">Move or resize</button><button class="btn sm" type="button" data-b="right" title="Turn the bay and what is in it 15 degrees. Or drag its round handle">Turn</button><button class="btn sm" type="button" data-b="angle" title="Type the angle of the bay">Angle…</button><button class="btn sm" type="button" data-b="more" title="The same size, right beside this one, with the same things in it">Another the same</button><button class="btn sm" type="button" data-b="bare" title="The same size beside this one, with nothing in it">An empty one</button><button class="iconbtn" type="button" data-b="fav" title="Save to favourites: this bay and what is in it, for any project" aria-label="Save to favourites">${icon('star')}</button><button class="iconbtn" type="button" data-b="del" title="Take the bay away" aria-label="Take the bay away">${icon('trash')}</button><button class="btn sm primary" type="button" data-b="done">Done</button>`;
   document.body.appendChild(el);
-  el.addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) ({ right: () => turnBay((bayShape(bay.id)?.turn || 0) + 15), angle: askBayAngle, edit: () => { const id = bay.id; setEditing(true); openBayCard(id, false, false); }, more: () => anotherBay(), bare: () => anotherBay(true), del: removeBay, done: closeBayCard })[b](); });
+  el.addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) ({ right: () => turnBay((bayShape(bay.id)?.turn || 0) + 15), angle: askBayAngle, edit: () => { const id = bay.id; setEditing(true); openBayCard(id, false, false); }, more: () => anotherBay(), bare: () => anotherBay(true), fav: () => { const id = bay.id; closeBayCard(); saveFav([...bayThings(id), ...bayThings(id, true)], [id]); }, del: removeBay, done: closeBayCard })[b](); });
   el.addEventListener('keydown', e => {
     e.stopPropagation();
     if (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName === 'INPUT')) { e.preventDefault(); closeBayCard(); bay.named = e.key === 'Enter'; }

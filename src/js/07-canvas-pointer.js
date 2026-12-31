@@ -153,7 +153,8 @@ cv.addEventListener('pointerdown', e => {
   if (ui.picking) { ui.picking.box ? boxDown(e, c) : pickStop(c); return; }
   if (ui.placing) {
     // Touch has no hover, so put the ghost where the finger lands first
-    if (e.pointerType && e.pointerType !== 'mouse') { const p = ui.placing, gp = snapDraft(p.id, ghostFor(p.id, c, p.r).x, ghostFor(p.id, c, p.r).y, p.r); if (gp.r !== undefined) p.r = gp.r; Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r), { hasPos: true, cell: c }); p.ok = fitsHere(p.id, p.x, p.y, p.r); }
+    if (ui.placing.set) favTo(ui.placing, cellAtF(e), e.altKey);
+    else if (e.pointerType && e.pointerType !== 'mouse') { const p = ui.placing, gp = snapDraft(p.id, ghostFor(p.id, c, p.r).x, ghostFor(p.id, c, p.r).y, p.r); if (gp.r !== undefined) p.r = gp.r; Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r), { hasPos: true, cell: c }); p.ok = fitsHere(p.id, p.x, p.y, p.r); }
     dropPlacing(); return;
   }
   if (ui.mode === 'paint') {
@@ -277,6 +278,7 @@ function startPlacing(typeId) {
 function dropPlacing() {
   const p = ui.placing;
   if (!p.hasPos) return;
+  if (p.set) return dropFav(p);
   if (p.place) return dropExact(p);
   if (!fitsDrawing(instById(p.id), p.r)) return toast('That is bigger than the drawing. Turn it, or make the drawing bigger.');
   Object.assign(p, onDrawing(instById(p.id), p.x, p.y, p.r));
@@ -355,6 +357,7 @@ const SEL_ACTIONS = {
   row: () => openRow(), distance: () => setDistance(),
   measure: () => distanceTo(ui.selected), keep: () => keepApart(), unmeasure: () => measureEsc(),
   rotate: rotateSelected, pin: togglePin, duplicate: duplicateSelected, group: groupSelected, ungroup: ungroupSelected, aside: removeSelected,
+  favourite: () => saveFav(chosen(), baysBoxed()),
   size: () => openSize(), edit: () => editScope(ui.selected), details: () => openDetails(ui.selected), delete: () => askDelete(),
 };
 // every object on the floor. A search result or saved layout being looked at can't be changed, so not then
@@ -380,6 +383,7 @@ function selActs(its) {
     one && ['measure', 'ruler', 'Distance to…', 'Measure from this object to another'],
     !one && !grouped && ['group', 'group', 'Group', 'Keep these together when you drag one of them'],
     grouped && ['ungroup', 'ungroup', 'Ungroup', 'Let these move separately again'],
+    ['favourite', 'star', 'Save to favourites', one ? 'Keep it in the list of things, with its size and name, for any project' : 'Keep these as a set in the list of things, for any project'],
     ['aside', 'aside', 'Put aside', 'Take it off the floor but keep it in your project (B)'],
     ['delete', 'trash', 'Delete', 'Remove from the project (Delete). Undo brings it back'],
     ['deselect', 'x', 'Deselect', 'Select nothing (Esc, or click empty floor)'],
@@ -393,6 +397,7 @@ function updateSelTools() {
   el.classList.toggle('measuring', ui.mode === 'measure');
   if (ui.mode === 'measure') return measureBar(el);
   if (ui.preview) return hint('You’re looking at another layout. Go back to yours to move things.');
+  if (ui.placing?.set) return hint(`Click the floor to put down <b>${esc(ui.placing.set.name)}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
   if (ui.placing) return hint(`Click ${typeById(ui.placing.typeId)?.placement === 'wall' ? 'a wall' : 'the floor'} to place <b>${esc(typeById(ui.placing.typeId)?.name || 'it')}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
   const its = (selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean)).filter(i => i.placed);
   if (!its.length && (wt.on || ui.wall || ui.guide) && wallBar(el) !== false) return;

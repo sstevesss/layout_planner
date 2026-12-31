@@ -93,6 +93,7 @@ function inLine(it, its, held, r) {
 }
 // R while something is held
 function turnHeld() {
+  if (!ui.drag && ui.placing?.set) { const p = ui.placing; p.deg = (p.deg + 90) % 360; if (p.f) favTo(p, p.f, p.alt); return render(); }
   const d = ui.drag || ui.placing, t = typeOf(instById(d.id));
   d.r = (d.r + 1) % getRots(t).length;
   if (ui.drag) freeDrag(d, d.f, d.alt); else freePlacing(d, d.f, !d.lined);
@@ -116,6 +117,7 @@ function commitPlaces(d) {
 }
 // putting down something new, held by its middle. False when it goes by squares as ever
 function freePlacing(p, f, alt) {
+  if (p.set) return favTo(p, f, alt);
   p.f = f; p.lined = false;
   const inLine = typeById(p.typeId).placement === 'wall' && placeInLine(instById(p.id), f, alt);
   if (inLine) { Object.assign(p, { place: inLine, x: inLine.x, y: inLine.y, r: inLine.r, hasPos: true, cell: { x: Math.floor(f.x), y: Math.floor(f.y) }, ok: placesFit([[instById(p.id), inLine]]) }); return true; }

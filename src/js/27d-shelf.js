@@ -34,11 +34,19 @@ function buildShelf() {
 function filterShelf() {
   const words = $('#shelfFind').value.toLowerCase().split(/\s+/).filter(Boolean), seen = new Set();
   $$('#shelfList .shelfitem').forEach(b => {
+    if (b.dataset.k.startsWith('fav:')) {
+      const hit = words.every(w => ('favourites ' + b.textContent).toLowerCase().includes(w));
+      b.parentElement.classList.toggle('hidden', !hit); b.classList.toggle('hidden', !hit);
+      if (hit) seen.add('Favourites');
+      return;
+    }
     const p = LIBRARY.find(q => q.key === b.dataset.k), text = `${p.name} ${p.also || ''} ${libGroup(p)}`.toLowerCase(), hit = words.every(w => text.includes(w));
     b.classList.toggle('hidden', !hit);
     if (hit) seen.add(libGroup(p));
   });
   $$('#shelfList h3').forEach(h => h.classList.toggle('hidden', !seen.has(h.dataset.g)));
+  if (!words.length) $('#favList h3')?.classList.remove('hidden');
+  $$('#favList .favnone, #favFile').forEach(x => x.classList.toggle('hidden', words.length > 0));
   $('#shelfNone').classList.toggle('hidden', !!seen.size);
 }
 
@@ -47,6 +55,7 @@ function filterShelf() {
 function takeFromShelf(key) {
   if (ui.preview) exitPreview();
   if (ui.placing) stopPlacing();
+  if (key.startsWith('fav:')) return takeFav(key);
   const p = LIBRARY.find(q => q.key === key), entry = undoEntry(), made = libType(p, p.w, p.d, 1, p.name);
   const look = t => JSON.stringify([t.cells, t.access || [], t.wall || [], t.danger || [], t.clear || null, t.placement || '', t.color]);
   let t = state.types.find(q => q.libraryKey === key && !q.fill && !q.zoneId && q.name.replace(/ \d+$/, '') === p.name && look(q) === look(made));
@@ -66,6 +75,7 @@ function takeFromShelf(key) {
 function backOnShelf() {
   const c = carried;
   carried = null;
+  if (c && c.set) return favBack(c);
   if (!c || !state.instances.some(i => i.id === c.id && !i.placed)) return;
   state.instances = state.instances.filter(i => i.id !== c.id);
   const t = typeById(c.typeId);
@@ -77,6 +87,8 @@ let carryWait = 0;
 function carryHint(p) {
   clearTimeout(carryWait);
   const say = words => { const h = $('#selTools .hint'); if (h && ui.placing === p) { h.textContent = words; h.title = words; } };
+  if (!p.ok && p.set) return say('Something is in the way here, or near it. It can still go down. R turns it.');
+  if (p.set && p.noWall) return say('Let go to put it here. Something in it should have its back to a wall. R turns it.');
   if (p.ok) return say('Let go to put it here. R turns it, Esc puts it back.');
   carryWait = setTimeout(() => { if (ui.placing === p && p.hasPos) say(p.wallOnly && !inWallAt(p.id, p.x, p.y, p.r) ? 'This goes in a wall.' : whyHere(p.id, p.x, p.y, p.r)); }, 150);
 }
@@ -136,8 +148,9 @@ function wireShelf() {
     if (!s.on || !ui.placing) return;
     if (e.type === 'pointercancel' || !overFloor(e)) return stopPlacing();
     carryTo(e);
-    const t = typeById(ui.placing.typeId);
+    const t = typeById(ui.placing.typeId), set = ui.placing.set;
     dropPlacing();
+    if (set) return updateSelTools();
     // a door let go away from any wall is still in hand: the next click on a wall puts it in
     if (!ui.placing) offerStorey(t); else updateSelTools();
   };
@@ -148,8 +161,10 @@ function wireShelf() {
     const b = e.target.closest('.shelfitem');
     if (!b) return;
     const t = takeFromShelf(b.dataset.k);
+    if (!t) return;
     if (e.detail) { toast(t.placement === 'wall' ? 'Now click a wall. Esc puts it back.' : 'Now click where it goes. Esc puts it back.'); return; }
     // from the keyboard
+    if (ui.placing.set) return dropFavAnywhere(ui.placing);
     if (t.placement === 'wall') { stopPlacing(); return toast('Doors and windows go where you click on a wall. With the keyboard, use More, then Place all for me.'); }
     const c = carried, it = instById(c.id);
     ui.placing = null; cv.style.cursor = 'default';
