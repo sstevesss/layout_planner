@@ -78,6 +78,7 @@ def round9_share_sends_a_building(t):
     t.same([a["name"] for a in got["traffic"]["areas"]], ["Workshop"], "it goes by itself, with its inside")
     t.ok(got["places"][0]["storeys"][0]["floor"]["instances"], "which has things in it")
     # the sheet has its own say about insides
+    p.wait_for_selector("#exWithin")   # the choices are filled in a moment after the window opens
     t.ok(p.is_visible("#exWithin") and p.is_checked("#exWithin"), "what is inside is on the sheet to begin with")
     pic = "()=>composeExport({...exportOpts(),sheet:'layout'}).toDataURL()"
     full = p.evaluate(pic)
