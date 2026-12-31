@@ -902,7 +902,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
       </div>
       <p class="small" id="libDesc" style="line-height:1.45"></p>
       <details class="roombox" id="libRoom"><summary>Space to keep clear</summary><div data-room="lib"></div></details>
-      <p class="small muted" style="line-height:1.45">Width runs along the front, depth is front to back. Sizes are rounded up to whole squares (1 square = <span id="libCs"></span> m); doors and windows go to the nearest width. Use <b>Customise</b> to change the shape, working space, wall side or exclusion zone.</p>
+      <p class="small muted" style="line-height:1.45">Width runs along the front, depth is front to back. Things are drawn and checked at the size you type. A search for better layouts gives each one whole squares (1 square = <span id="libCs"></span> m); doors and windows go to the nearest width. Use <b>Customise</b> to change the shape, working space, wall side or exclusion zone.</p>
     </div>
   </div>
   <div class="mf"><span class="libadded small good" id="libAdded" role="status"></span><button class="btn" id="libClose" data-close>Cancel</button><button class="btn" id="libCustom">Customise…</button><button class="btn primary" id="libAdd">Add to my objects</button></div>
@@ -1149,7 +1149,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
     <label for="qnear" class="qnear">Keep near</label><select id="qnear" class="qnear"></select>
     <label for="qndist" class="qndist">Within (m)</label><input id="qndist" class="qndist" type="number" min="0" step="0.5"></div>
     <details class="roombox" id="qRoom"><summary>Needs extra space around it?</summary><div data-room="q"></div></details>
-    <p class="small muted">Sizes are rounded up to whole squares.</p></div>
+    <p class="small muted">It is drawn and checked at the size you type.</p></div>
   <div class="mf"><button class="btn" type="button" id="qcustom">Change the shape…</button><button class="btn primary" type="button" id="qadd">Add</button></div>
 </div></div>
 <div class="mback hidden" id="stackModal"><div class="modal" style="width:380px">
@@ -4704,8 +4704,8 @@ function evalFor(map) {
   ev.issues = checkLayout(map);
   const wrong = errorsOf(ev.issues);
   if (wrong.length && !onlyOffWall(wrong)) {
-    ev.paths = [];
-    ev.isDraft = true;
+    if (!ev.P.asStands) ev.paths = [];
+    ev.isDraft = true;   // the lines and figures show on the screen as rough ones. Not on a sheet, and nothing is compared with them
   }
   return ev;
 }
@@ -5259,7 +5259,7 @@ function drawObjects(G, px, o) {
     if (o.zones) drawZoneLabels(items);
     const follow = o.interactive && followedJob();
     if (follow) drawFollow(follow, ev);
-    else if (o.paths && ev && ev.paths) drawPaths(ev.paths, ev);
+    else if (o.paths && ev && ev.paths && (o.interactive || !ev.isDraft)) drawPaths(ev.paths, ev);
     if (o.clear && ev && ev.space) drawClearArea(ev.space);
     if (o.traffic === 'full') drawTraffic(g, px, o.interactive ? { small: mp < 4, routes: ui.showRoutes, signs: ui.showSigns } : {});
     if (o.interactive) drawOverlays();
@@ -6210,6 +6210,8 @@ function renderStatsBase() {
   const measurable = ev.jobs.filter(j => j.total !== undefined).length;
   const row = (l, v, cls) => `<div class="stat small"><span class="muted">${l}</span><span${cls ? ` class="${cls}"` : ''}>${v}</span></div>`;
   let h = `<div class="stat"><span>Walking per shift${ui.preview ? ' (preview)' : ''}</span><b>${measurable ? fmtM(ev.total * cs) + ' m' : '–'}</b></div>`;
+  if (measurable && ev.isDraft) h += '<div class="small amber" style="margin:-2px 0 4px">Rough, until what needs attention is fixed. It is left off printed sheets.</div>';
+  if (!state.jobs.length && !ui.preview) h += '<button class="btn sm" type="button" data-addjob style="margin:2px 0 6px">Add a job to measure walking</button>';
   if (measurable) h += '<div class="small muted" style="margin:-2px 0 6px">Counts the whole trip of each job, walking round things between stops too.</div>';
   if (measurable && ev.hasWalk) {
     h += row('On walkways', ev.total > 0 ? Math.round((1 - ev.offTotal / ev.total) * 100) + '%' : '–');
@@ -9541,7 +9543,12 @@ function wire() {
   $('#btnPlanDel').onclick = async () => { if (!await ask('Remove the site plan image? Your painted area stays.')) return; pushUndo(); state.bg = null; setBgImage(); setBgTool(null); refreshAll(); };
   // rules and saved layouts
   $('#btnNewRule').onclick = addRule;
-  $('#btnSnap').onclick = () => saveSnapshot(null, false);
+  $('#btnSnap').onclick = async () => {
+    if (!Object.keys(currentMap()).length && !hasTraffic()) return toast('Place some objects first');
+    const name = await dialog({ title: 'Save this layout', msg: 'Name, such as Before or Agreed:', input: true, value: 'Layout ' + (state.snapshots.length + 1), okText: 'Save' });
+    if (name !== null && name !== undefined && name !== false) saveSnapshot(String(name).trim().slice(0, 60) || null, false);
+  };
+  $('#stats').addEventListener('click', e => { if (e.target.closest('[data-addjob]')) { closePopups(); openSide(4); $('#btnNewJob').click(); } });
   // export / print
   $('#btnExportImg').onclick = openExport;
   ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exGuides', '#exPlan', '#exLegend', '#exClear', '#exSizes', '#exGaps', '#exNarrow', '#exChanges', '#exSheet', '#exRoutes', '#exPgDraw', '#exPgPlan', '#exPgCheck', '#exPgDriver', '#exInside', '#exA3'].forEach(id => $(id).onchange = updateExportPreview);
@@ -10130,7 +10137,7 @@ function setCheckButton(fix, notes) {
   fix += inside.length;
   b.innerHTML = fix ? `${icon('warn')}${fix} to look at` : notes ? `${icon('info')}Fits · ${notes} note${notes > 1 ? 's' : ''}` : `${icon('check')}Everything fits`;
   // things fit, but a route cannot be driven: a green tick would say too much
-  const shut = !fix && !ui.preview && !trafficView() ? shutRoutes().length : 0;
+  const shut = !fix && !ui.preview ? shutRoutes().length : 0;
   if (shut) { b.innerHTML = `${icon('warn')}Fits, but ${shut > 1 ? `${shut} routes are` : 'a route is'} blocked`; b.title = 'Go to Traffic and see what is in the way'; }
   b.classList.toggle('warnOn', !!fix || !!shut);
   b.dataset.opens = shut ? 'traffic' : fix || !notes ? 'review' : 'figures';
@@ -11259,9 +11266,12 @@ const notWhole = () => wallLines().length > 0 || state.types.some(t => t.size &&
 // the layout as the figures are worked out from it. When there is nothing wrong but by whole squares, nothing is left out of them
 // `loose`: for the figures shown. Something that is only not against its wall still has a place, and people still walk to it
 const onlyOffWall = list => list.length > 0 && list.every(i => i.code === 'wall-side');
+// Wrong, but still somewhere on the floor: people walk to it and round it, so one thing a few centimetres into a wall does not take every figure away
+const STILL_STANDS = ['wall-side', 'floor', 'overlap', 'zone', 'room', 'room-wall', 'room-outside', 'access', 'access-wall', 'access-outside', 'danger', 'danger-access'];
+const stillStands = list => list.length > 0 && list.every(i => STILL_STANDS.includes(i.code));
 function standingP(map, loose = false) {
   const P = buildP(map);
-  if (loose && onlyOffWall(errorsOf(checkLayout(map)))) P.asStands = true;
+  if (loose && stillStands(errorsOf(checkLayout(map)))) P.asStands = true;
   else if (notWhole() && !errorsOf(checkLayout(map)).length && errorsOf(checkLayout(map, true)).length) P.asStands = true;
   return P;
 }
@@ -14700,7 +14710,7 @@ const pathCells = pts => pts.long ?? pts.reduce((s, p, i) => {
 // The legs of job k in the order walked, or null while they can't be measured
 function jobLegs(ev, k) {
   const r = ev.jobs[k], j = state.jobs[k];
-  if (ev.isDraft || !r || r.total === undefined || r.seq.length !== j.steps.length) return null;
+  if (!r || r.total === undefined || r.seq.length !== j.steps.length) return null;
   const n = r.seq.length, out = [];
   if (r.parts) {   // shared stops: each leg is the average over all of them
     const many = i => (new Set(r.parts.map(s => s[i])).size > 1 ? stopInfo(j.steps[i], j).label : nodeName(ev, r.seq[i]));
@@ -14733,7 +14743,7 @@ function updateJobDistances() {
       const t = ev.P.types[r.missing];
       if (t && state.instances.some(i => i.placed && typeOf(i).name === t.name)) h = `Sort out what needs attention at <b>${esc(t.name)}</b> to see the distance.`;
       else if (t) h = r.missing < state.types.length ? `Place a <b>${esc(t.name)}</b> to measure this job.` : `Put <b>${esc(t.name)}</b> back on the floor to measure this job.`;
-    } else if (ev.isDraft) h = 'Fix what needs attention to see the distance.';
+    } else if (ev.isDraft && !ev.P.asStands) h = 'Fix what needs attention to see the distance.';
     else if (r.unreach) {
       const nm = i => nodeName(ev, i), ends = new Set((r.bad || []).flat());
       h = `<span class="bad">No walkable path: ${esc([...new Set((r.bad || []).map(([a, b]) => nm(a) + ' → ' + nm(b)))].join(', '))}</span>` +
@@ -14742,6 +14752,7 @@ function updateJobDistances() {
       h = `<b>${fmtM(r.cost * cs)} m</b> per job · <b>${fmtM(r.total * cs)} m</b> per shift`;
       if (ev.hasWalk) h += ` · ${fmtM(r.off * cs)} m off walkway`;
       if (r.dang > 1e-9) h += ` · <span class="bad">${fmtM(r.dang * cs)} m in exclusion zones</span>`;
+      if (ev.isDraft) h += ' · rough, until what needs attention is fixed';
     }
     if (el.innerHTML !== h) el.innerHTML = h;
     const legs = jobLegs(ev, k);
@@ -14766,7 +14777,7 @@ function followedJob() {
 // Called from drawObjects: this job's line with arrows, where the person stands, and the stop numbers
 function drawFollow(j, ev) {
   const px = PX, mp = markPx(px), k = state.jobs.indexOf(j), r = ev?.jobs[k], marks = [];
-  const seq = r && r.seq && !ev.isDraft && r.seq.length === j.steps.length ? r.seq : null;
+  const seq = r && r.seq && (!ev.isDraft || ev.P.asStands) && r.seq.length === j.steps.length ? r.seq : null;
   const legs = [];
   if (seq) for (let i = 0; i < (j.loop ? seq.length : seq.length - 1); i++) {
     const had = new Set();
@@ -16157,6 +16168,37 @@ function goesOn(r, p, t) {
   if (!site.at && allSiteDoors().some(d => { const [along, off] = byDoor(d, px, py); return Math.hypot(Math.max(0, Math.abs(along) - d.wide / 2), off) * cellSize <= 2; })) return true;
   return itemsFor(null, false).some(o => isDoor(o.t) && o.ro.cells.some(([dx, dy]) => near(o.x + dx, o.y + dy, 1, 1, 1)));
 }
+// where along a route the first of these squares is, in words
+function alongWords(r, squares) {
+  const long = r.pts.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - r.pts[i - 1][0], p[1] - r.pts[i - 1][1]) : 0), 0), cs = state.grid.cellSize;
+  const at = Math.min(...squares.map(([x, y]) => {
+    const o = nearestRoute(x + 0.5, y + 0.5, [r]);
+    return r.pts.slice(1, o.i + 1).reduce((s, p, i) => s + Math.hypot(p[0] - r.pts[i][0], p[1] - r.pts[i][1]), 0) + Math.hypot(o.x - r.pts[o.i][0], o.y - r.pts[o.i][1]);
+  })) * cs;
+  return at < 1.5 ? 'at its start' : long * cs - at < 1.5 ? 'at its end' : `${Math.round(at)} m from its start`;
+}
+// a door the route goes through and is too wide for, when that is all that is wrong
+function tightDoor(r, wall, items) {
+  const cs = state.grid.cellSize, band = new Set(routeSquares(r).map(String));
+  const wide = o => realSize(o.t)?.w ?? Math.max(o.ro.w, o.ro.h) * cs;
+  return items.find(o => { const at = o.ro.cells.map(([x, y]) => [o.x + x, o.y + y]);
+    return isDoor(o.t) && r.width > wide(o) + 0.01 && at.some(q => band.has(String(q))) && wall.every(([x, y]) => at.some(q => Math.hypot(q[0] - x, q[1] - y) * cs <= r.width - wide(o) + 1)); });
+}
+// Off the floor at an end that has a vehicle entry or exit: that is where it comes from. Its squares from that end on, near the sign
+function offByGate(r, off, t) {
+  const cs = state.grid.cellSize, gates = t.signs.filter(s => ['gatein', 'gateout', 'gateboth'].includes(s.type)), fine = new Set(), left = new Map(off.map(q => [String(q), q]));
+  for (const [px, py] of [r.pts[0], r.pts.at(-1)]) {
+    const gate = gates.find(s => Math.hypot(s.x - px, s.y - py) * cs <= 15);
+    if (!gate) continue;
+    const near = ([x, y]) => Math.hypot(x + 0.5 - gate.x, y + 0.5 - gate.y) * cs <= 15 + r.width, next = [...left.values()].filter(q => near(q) && Math.hypot(q[0] + 0.5 - px, q[1] + 0.5 - py) * cs <= r.width / 2 + cs);
+    while (next.length) {
+      const [x, y] = next.pop();
+      if (!left.delete(x + ',' + y)) continue;
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const q = left.get((x + i) + ',' + (y + j)); if (q && near(q)) next.push(q); }
+    }
+  }
+  return [...left.values()];
+}
 // Things worth a look, for the panel and the printed plan, the most serious first. `ev` carries the jobs' walking paths
 function allTrafficIssues(ev = ui.lastEval, map = null) {
   const t = trafficNow(), out = [], { cols, cells, cellSize } = state.grid;
@@ -16180,7 +16222,7 @@ function allTrafficIssues(ev = ui.lastEval, map = null) {
   const on = (r, a) => bands.get(r).filter(([x, y]) => inArea(a, x, y));
 
   for (const r of t.routes) {
-    const q = quoted(r.name), off = [], wall = [], into = new Map(), near = new Map();
+    const q = quoted(r.name), offAll = [], wall = [], into = new Map(), near = new Map();
     for (const [x, y] of routeSquares(r)) {
       const k = x + ',' + y;
       if (doorway.has(k)) continue;
@@ -16188,11 +16230,13 @@ function allTrafficIssues(ev = ui.lastEval, map = null) {
       for (const it of body.get(k) || []) (into.get(it) || into.set(it, []).get(it)).push([x, y]);
       for (const it of space.get(k) || []) (near.get(it) || near.set(it, []).get(it)).push([x, y]);
       if (body.has(k)) continue;
-      if (v === 0) off.push([x, y]);
+      if (v === 0) offAll.push([x, y]);
       else if (v === 2) wall.push([x, y]);
     }
-    if (off.length) add(4, 'off:' + r.id, `${q} runs off the floor.`, off);
-    if (wall.length) add(4, 'wall:' + r.id, `${q} runs into a wall.`, wall);
+    const off = offAll.length ? offByGate(r, offAll, t) : offAll, door = wall.length && tightDoor(r, wall, items);
+    if (off.length) add(4, 'off:' + r.id, `${q} runs off the floor ${alongWords(r, off)}.`, off);
+    if (door) add(4, 'wall:' + r.id, `${q} is ${fmtM(r.width)} m wide and does not fit through ${nameOf(door.it)} (${fmtM(realSize(door.t)?.w ?? Math.max(door.ro.w, door.ro.h) * cellSize)} m). Make the route narrower or the door wider.`, wall);
+    else if (wall.length) add(4, 'wall:' + r.id, `${q} runs into a wall ${alongWords(r, wall)}.`, wall);
     if (into.size) add(4, 'into:' + r.id, `${q} runs into ${someOf([...into.keys()].map(nameOf))}.`, [...into.values()].flat());
     const beside = [...near.keys()].filter(it => !into.has(it));
     if (beside.length) {
@@ -16234,7 +16278,7 @@ function allTrafficIssues(ev = ui.lastEval, map = null) {
     add(4, `cross:${a.id}:${b.id}`, `${quoted(a.name)} and ${quoted(b.name)} cross${bare.length > 1 ? ` in ${bare.length} places` : ''} with no Stop or Give way sign near.`,
       routeSquares(a).filter(c => theirs.has(String(c)) && bare.some(([x, y]) => Math.hypot(c[0] + 0.5 - x, c[1] + 0.5 - y) <= hw)));
   }));
-  for (const [p, path] of ((ev && ev.paths) || []).entries()) for (const r of t.routes) {
+  for (const [p, path] of ((ev && !ev.isDraft && ev.paths) || []).entries()) for (const r of t.routes) {
     const hit = new Map();
     let found = false;
     for (const leg of path.legs) {

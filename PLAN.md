@@ -604,10 +604,10 @@ Going into a building or a bay changes what is on the screen, **never what is tr
         - [x] Tools and panel change when going between Layout and Traffic, and adding a building goes to Traffic (supervisor and operations manager). Adding a building stays in Layout, and the Things list comes back. Going into a building from Traffic still has the traffic tools
         - [x] A double click on a building with Walkway in hand paints its roof (operations manager)
       - Warnings and figures:
-        - [ ] A route that starts at a marked way in "runs off the floor"; "runs into a wall" does not say where; what is said differs after a reload
-        - [ ] One thing clipped by a wall takes away the whole walking figure and every line (lean specialist)
-        - [ ] Save current: ask for a name; Enter saves a second copy. No way from "Jobs measured 0/0" to adding a job
-        - [ ] Sizes are said to be rounded up, but are drawn and kept true
+        - [x] A route that starts at a marked way in "runs off the floor"; "runs into a wall" does not say where; what is said differs after a reload. It says how far along, or which door is too narrow. The note in the bar is now the same in Layout and Traffic
+        - [x] One thing clipped by a wall takes away the whole walking figure and every line (lean specialist). Walks stay on the screen, said to be rough; sheets and comparisons still leave them out
+        - [x] Save current: ask for a name; Enter saves a second copy. No way from "Jobs measured 0/0" to adding a job
+        - [x] Sizes are said to be rounded up, but are drawn and kept true
       - Wished for: two buildings that touch made one; an overhead crane with its travel; a place where work waits; walking and trolley moves told apart; a short pack for owners; a turning circle
       - **Quick menus.** Expected while working: Copy on a column (supervisor), Join on two buildings that touch (operations manager). Nothing else. Asked: all four find Turn, Copy, Take away right for a thing. All four would use or like one on walls, with length, a corner or a door, and Take away; a route wants width or direction and one-way or two-way. Four buttons at most, and never over the corners: two testers saw it cover floor they were using
     - [ ] e7i. **A building as a file (owner, 31 December).** Save one building with everything inside it, then bring that file into any site and drag it into place, contents and all. For working on a building by itself, handing it to someone else to edit, or trying a build that does not exist yet on the real site

@@ -120,8 +120,8 @@ function evalFor(map) {
   ev.issues = checkLayout(map);
   const wrong = errorsOf(ev.issues);
   if (wrong.length && !onlyOffWall(wrong)) {
-    ev.paths = [];
-    ev.isDraft = true;
+    if (!ev.P.asStands) ev.paths = [];
+    ev.isDraft = true;   // the lines and figures show on the screen as rough ones. Not on a sheet, and nothing is compared with them
   }
   return ev;
 }

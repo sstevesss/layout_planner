@@ -175,7 +175,7 @@ const pathCells = pts => pts.long ?? pts.reduce((s, p, i) => {
 // The legs of job k in the order walked, or null while they can't be measured
 function jobLegs(ev, k) {
   const r = ev.jobs[k], j = state.jobs[k];
-  if (ev.isDraft || !r || r.total === undefined || r.seq.length !== j.steps.length) return null;
+  if (!r || r.total === undefined || r.seq.length !== j.steps.length) return null;
   const n = r.seq.length, out = [];
   if (r.parts) {   // shared stops: each leg is the average over all of them
     const many = i => (new Set(r.parts.map(s => s[i])).size > 1 ? stopInfo(j.steps[i], j).label : nodeName(ev, r.seq[i]));
@@ -208,7 +208,7 @@ function updateJobDistances() {
       const t = ev.P.types[r.missing];
       if (t && state.instances.some(i => i.placed && typeOf(i).name === t.name)) h = `Sort out what needs attention at <b>${esc(t.name)}</b> to see the distance.`;
       else if (t) h = r.missing < state.types.length ? `Place a <b>${esc(t.name)}</b> to measure this job.` : `Put <b>${esc(t.name)}</b> back on the floor to measure this job.`;
-    } else if (ev.isDraft) h = 'Fix what needs attention to see the distance.';
+    } else if (ev.isDraft && !ev.P.asStands) h = 'Fix what needs attention to see the distance.';
     else if (r.unreach) {
       const nm = i => nodeName(ev, i), ends = new Set((r.bad || []).flat());
       h = `<span class="bad">No walkable path: ${esc([...new Set((r.bad || []).map(([a, b]) => nm(a) + ' → ' + nm(b)))].join(', '))}</span>` +
@@ -217,6 +217,7 @@ function updateJobDistances() {
       h = `<b>${fmtM(r.cost * cs)} m</b> per job · <b>${fmtM(r.total * cs)} m</b> per shift`;
       if (ev.hasWalk) h += ` · ${fmtM(r.off * cs)} m off walkway`;
       if (r.dang > 1e-9) h += ` · <span class="bad">${fmtM(r.dang * cs)} m in exclusion zones</span>`;
+      if (ev.isDraft) h += ' · rough, until what needs attention is fixed';
     }
     if (el.innerHTML !== h) el.innerHTML = h;
     const legs = jobLegs(ev, k);
@@ -241,7 +242,7 @@ function followedJob() {
 // Called from drawObjects: this job's line with arrows, where the person stands, and the stop numbers
 function drawFollow(j, ev) {
   const px = PX, mp = markPx(px), k = state.jobs.indexOf(j), r = ev?.jobs[k], marks = [];
-  const seq = r && r.seq && !ev.isDraft && r.seq.length === j.steps.length ? r.seq : null;
+  const seq = r && r.seq && (!ev.isDraft || ev.P.asStands) && r.seq.length === j.steps.length ? r.seq : null;
   const legs = [];
   if (seq) for (let i = 0; i < (j.loop ? seq.length : seq.length - 1); i++) {
     const had = new Set();

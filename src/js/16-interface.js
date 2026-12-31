@@ -82,7 +82,12 @@ function wire() {
   $('#btnPlanDel').onclick = async () => { if (!await ask('Remove the site plan image? Your painted area stays.')) return; pushUndo(); state.bg = null; setBgImage(); setBgTool(null); refreshAll(); };
   // rules and saved layouts
   $('#btnNewRule').onclick = addRule;
-  $('#btnSnap').onclick = () => saveSnapshot(null, false);
+  $('#btnSnap').onclick = async () => {
+    if (!Object.keys(currentMap()).length && !hasTraffic()) return toast('Place some objects first');
+    const name = await dialog({ title: 'Save this layout', msg: 'Name, such as Before or Agreed:', input: true, value: 'Layout ' + (state.snapshots.length + 1), okText: 'Save' });
+    if (name !== null && name !== undefined && name !== false) saveSnapshot(String(name).trim().slice(0, 60) || null, false);
+  };
+  $('#stats').addEventListener('click', e => { if (e.target.closest('[data-addjob]')) { closePopups(); openSide(4); $('#btnNewJob').click(); } });
   // export / print
   $('#btnExportImg').onclick = openExport;
   ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exGuides', '#exPlan', '#exLegend', '#exClear', '#exSizes', '#exGaps', '#exNarrow', '#exChanges', '#exSheet', '#exRoutes', '#exPgDraw', '#exPgPlan', '#exPgCheck', '#exPgDriver', '#exInside', '#exA3'].forEach(id => $(id).onchange = updateExportPreview);

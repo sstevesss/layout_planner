@@ -260,3 +260,33 @@ def round6_a_site_can_be_saved(t):
     settle(p, 300)
     t.ok(p.evaluate("siteState().traffic.areas.some(a=>a.name==='Cold store')"), "and named")
     t.same(p.errors, [], "no errors")
+
+
+@check
+def round7_walking_is_rough_not_gone(t):
+    p = floor(t, 20, 14)
+    p.evaluate("()=>{mk('bench',4,4,0);mk('shelf',12,8,0);mk('bench',6,10,0);state.jobs=[0,1].map(k=>({id:'j'+k,name:'Job '+k,color:'#e11d48',freq:10,loop:false,visible:true,steps:[state.instances[k].typeId,state.instances[k+1].typeId]}));putAtAngle(state.instances[1],4.4,4.6,0);refreshAll();evalNow();}")
+    got = p.evaluate("()=>[!!ui.lastEval.isDraft,measurable(ui.lastEval),ui.lastEval.jobs.every(j=>j.total>=0),ui.lastEval.paths.length,$('#stats').innerText.includes('Rough')]")
+    t.same(got, [True, False, True, 2, True], "one thing in another: the walks still show, said to be rough, and are not compared with")
+    drawn = p.evaluate("()=>{let drawn=0;const f=drawPaths;drawPaths=(...a)=>{drawn+=a[0].length;return f(...a);};composeExport({...exportOpts(),paths:true});drawPaths=f;return drawn;}")   # in one go, or a redraw of the screen is counted too
+    t.same(drawn, 0, "and are left off the sheet")
+    p.evaluate("()=>{state.jobs=[];refreshAll();evalNow();$('#scorePop').classList.remove('hidden');}")
+    p.click("#stats [data-addjob]")
+    settle(p)
+    t.same(p.evaluate("state.jobs.length"), 1, "no jobs yet: one can be added from the figures")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def round7_routes_say_where(t):
+    p = floor(t, 40, 20)
+    says = "()=>trafficIssues().filter(i=>/^(off|wall):/.test(i.key)).map(i=>i.text)"
+    p.evaluate("""()=>{const g=state.grid;window.R=(pts,width=3)=>{state.traffic=fullTraffic({...state.traffic,routes:[{id:'r',name:'Truck',vehicle:'other',width,twoWay:false,pts:pts.map(q=>q.map(v=>v/g.cellSize))}]});refreshAll();};
+      window.X0=g.cells.indexOf(1)%g.cols*g.cellSize;}""")
+    p.evaluate("()=>{const g=state.grid,y=Math.floor(10/g.cellSize);for(let x=0;x<g.cols;x++)if(Math.abs(x*g.cellSize-20)<.01)for(let k=0;k<g.rows;k++)if(g.cells[k*g.cols+x]===1)g.cells[k*g.cols+x]=2;R([[X0+3,10],[X0+30,10]]);}")
+    t.ok(p.evaluate(says) and "m from its start." in p.evaluate(says)[0], f"where along it: {p.evaluate(says)}")
+    p.evaluate("()=>{const g=state.grid;g.cells.forEach((v,k)=>{if(v===2)g.cells[k]=1;});R([[X0-1.5,10],[X0+20,10]]);}")
+    off = p.evaluate(says)
+    p.evaluate("()=>{const g=state.grid;trafficEdit().signs.push({id:'g',type:'gatein',x:(X0+1)/g.cellSize,y:10/g.cellSize});refreshAll();}")
+    t.same([len(off), p.evaluate(says)], [1, []], f"off the floor at its start is said, but not where the way in is marked: {off}")
+    t.same(p.errors, [], "no errors")

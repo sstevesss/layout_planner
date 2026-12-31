@@ -201,9 +201,12 @@ const notWhole = () => wallLines().length > 0 || state.types.some(t => t.size &&
 // the layout as the figures are worked out from it. When there is nothing wrong but by whole squares, nothing is left out of them
 // `loose`: for the figures shown. Something that is only not against its wall still has a place, and people still walk to it
 const onlyOffWall = list => list.length > 0 && list.every(i => i.code === 'wall-side');
+// Wrong, but still somewhere on the floor: people walk to it and round it, so one thing a few centimetres into a wall does not take every figure away
+const STILL_STANDS = ['wall-side', 'floor', 'overlap', 'zone', 'room', 'room-wall', 'room-outside', 'access', 'access-wall', 'access-outside', 'danger', 'danger-access'];
+const stillStands = list => list.length > 0 && list.every(i => STILL_STANDS.includes(i.code));
 function standingP(map, loose = false) {
   const P = buildP(map);
-  if (loose && onlyOffWall(errorsOf(checkLayout(map)))) P.asStands = true;
+  if (loose && stillStands(errorsOf(checkLayout(map)))) P.asStands = true;
   else if (notWhole() && !errorsOf(checkLayout(map)).length && errorsOf(checkLayout(map, true)).length) P.asStands = true;
   return P;
 }

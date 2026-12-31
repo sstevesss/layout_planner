@@ -130,9 +130,9 @@ def traffic_things_to_look_at_come_and_go(t):
         p.evaluate("pts=>{state.traffic.routes[0].pts=pts;refreshAll();}", pts)
 
     move([[4, 20], [43, 20]])
-    t.same(texts(p), ["‘Goods in’ runs into a wall."], "into the wall")
+    t.same(texts(p), ["‘Goods in’ runs into a wall at its end."], "into the wall")
     move([[4, 20], [44, 20]])
-    t.same(sorted(texts(p)), ["‘Goods in’ runs into a wall.", "‘Goods in’ runs off the floor."], "and off the floor")
+    t.same(sorted(texts(p)), ["‘Goods in’ runs into a wall at its end.", "‘Goods in’ runs off the floor at its end."], "and off the floor")
     move([[4, 5], [38, 5]])
     t.same(texts(p), ["‘Goods in’ runs into Bench."], "into an object, named")
     move([[4, 8], [38, 8]])

@@ -197,6 +197,37 @@ function goesOn(r, p, t) {
   if (!site.at && allSiteDoors().some(d => { const [along, off] = byDoor(d, px, py); return Math.hypot(Math.max(0, Math.abs(along) - d.wide / 2), off) * cellSize <= 2; })) return true;
   return itemsFor(null, false).some(o => isDoor(o.t) && o.ro.cells.some(([dx, dy]) => near(o.x + dx, o.y + dy, 1, 1, 1)));
 }
+// where along a route the first of these squares is, in words
+function alongWords(r, squares) {
+  const long = r.pts.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - r.pts[i - 1][0], p[1] - r.pts[i - 1][1]) : 0), 0), cs = state.grid.cellSize;
+  const at = Math.min(...squares.map(([x, y]) => {
+    const o = nearestRoute(x + 0.5, y + 0.5, [r]);
+    return r.pts.slice(1, o.i + 1).reduce((s, p, i) => s + Math.hypot(p[0] - r.pts[i][0], p[1] - r.pts[i][1]), 0) + Math.hypot(o.x - r.pts[o.i][0], o.y - r.pts[o.i][1]);
+  })) * cs;
+  return at < 1.5 ? 'at its start' : long * cs - at < 1.5 ? 'at its end' : `${Math.round(at)} m from its start`;
+}
+// a door the route goes through and is too wide for, when that is all that is wrong
+function tightDoor(r, wall, items) {
+  const cs = state.grid.cellSize, band = new Set(routeSquares(r).map(String));
+  const wide = o => realSize(o.t)?.w ?? Math.max(o.ro.w, o.ro.h) * cs;
+  return items.find(o => { const at = o.ro.cells.map(([x, y]) => [o.x + x, o.y + y]);
+    return isDoor(o.t) && r.width > wide(o) + 0.01 && at.some(q => band.has(String(q))) && wall.every(([x, y]) => at.some(q => Math.hypot(q[0] - x, q[1] - y) * cs <= r.width - wide(o) + 1)); });
+}
+// Off the floor at an end that has a vehicle entry or exit: that is where it comes from. Its squares from that end on, near the sign
+function offByGate(r, off, t) {
+  const cs = state.grid.cellSize, gates = t.signs.filter(s => ['gatein', 'gateout', 'gateboth'].includes(s.type)), fine = new Set(), left = new Map(off.map(q => [String(q), q]));
+  for (const [px, py] of [r.pts[0], r.pts.at(-1)]) {
+    const gate = gates.find(s => Math.hypot(s.x - px, s.y - py) * cs <= 15);
+    if (!gate) continue;
+    const near = ([x, y]) => Math.hypot(x + 0.5 - gate.x, y + 0.5 - gate.y) * cs <= 15 + r.width, next = [...left.values()].filter(q => near(q) && Math.hypot(q[0] + 0.5 - px, q[1] + 0.5 - py) * cs <= r.width / 2 + cs);
+    while (next.length) {
+      const [x, y] = next.pop();
+      if (!left.delete(x + ',' + y)) continue;
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const q = left.get((x + i) + ',' + (y + j)); if (q && near(q)) next.push(q); }
+    }
+  }
+  return [...left.values()];
+}
 // Things worth a look, for the panel and the printed plan, the most serious first. `ev` carries the jobs' walking paths
 function allTrafficIssues(ev = ui.lastEval, map = null) {
   const t = trafficNow(), out = [], { cols, cells, cellSize } = state.grid;
@@ -220,7 +251,7 @@ function allTrafficIssues(ev = ui.lastEval, map = null) {
   const on = (r, a) => bands.get(r).filter(([x, y]) => inArea(a, x, y));
 
   for (const r of t.routes) {
-    const q = quoted(r.name), off = [], wall = [], into = new Map(), near = new Map();
+    const q = quoted(r.name), offAll = [], wall = [], into = new Map(), near = new Map();
     for (const [x, y] of routeSquares(r)) {
       const k = x + ',' + y;
       if (doorway.has(k)) continue;
@@ -228,11 +259,13 @@ function allTrafficIssues(ev = ui.lastEval, map = null) {
       for (const it of body.get(k) || []) (into.get(it) || into.set(it, []).get(it)).push([x, y]);
       for (const it of space.get(k) || []) (near.get(it) || near.set(it, []).get(it)).push([x, y]);
       if (body.has(k)) continue;
-      if (v === 0) off.push([x, y]);
+      if (v === 0) offAll.push([x, y]);
       else if (v === 2) wall.push([x, y]);
     }
-    if (off.length) add(4, 'off:' + r.id, `${q} runs off the floor.`, off);
-    if (wall.length) add(4, 'wall:' + r.id, `${q} runs into a wall.`, wall);
+    const off = offAll.length ? offByGate(r, offAll, t) : offAll, door = wall.length && tightDoor(r, wall, items);
+    if (off.length) add(4, 'off:' + r.id, `${q} runs off the floor ${alongWords(r, off)}.`, off);
+    if (door) add(4, 'wall:' + r.id, `${q} is ${fmtM(r.width)} m wide and does not fit through ${nameOf(door.it)} (${fmtM(realSize(door.t)?.w ?? Math.max(door.ro.w, door.ro.h) * cellSize)} m). Make the route narrower or the door wider.`, wall);
+    else if (wall.length) add(4, 'wall:' + r.id, `${q} runs into a wall ${alongWords(r, wall)}.`, wall);
     if (into.size) add(4, 'into:' + r.id, `${q} runs into ${someOf([...into.keys()].map(nameOf))}.`, [...into.values()].flat());
     const beside = [...near.keys()].filter(it => !into.has(it));
     if (beside.length) {
@@ -274,7 +307,7 @@ function allTrafficIssues(ev = ui.lastEval, map = null) {
     add(4, `cross:${a.id}:${b.id}`, `${quoted(a.name)} and ${quoted(b.name)} cross${bare.length > 1 ? ` in ${bare.length} places` : ''} with no Stop or Give way sign near.`,
       routeSquares(a).filter(c => theirs.has(String(c)) && bare.some(([x, y]) => Math.hypot(c[0] + 0.5 - x, c[1] + 0.5 - y) <= hw)));
   }));
-  for (const [p, path] of ((ev && ev.paths) || []).entries()) for (const r of t.routes) {
+  for (const [p, path] of ((ev && !ev.isDraft && ev.paths) || []).entries()) for (const r of t.routes) {
     const hit = new Map();
     let found = false;
     for (const leg of path.legs) {

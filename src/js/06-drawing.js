@@ -511,7 +511,7 @@ function drawObjects(G, px, o) {
     if (o.zones) drawZoneLabels(items);
     const follow = o.interactive && followedJob();
     if (follow) drawFollow(follow, ev);
-    else if (o.paths && ev && ev.paths) drawPaths(ev.paths, ev);
+    else if (o.paths && ev && ev.paths && (o.interactive || !ev.isDraft)) drawPaths(ev.paths, ev);
     if (o.clear && ev && ev.space) drawClearArea(ev.space);
     if (o.traffic === 'full') drawTraffic(g, px, o.interactive ? { small: mp < 4, routes: ui.showRoutes, signs: ui.showSigns } : {});
     if (o.interactive) drawOverlays();
