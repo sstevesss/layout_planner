@@ -790,7 +790,12 @@ What went wrong there, to design against:
 
 No try-outs or panel rounds until the redesign has something to try (owner, 24 December 2026): findings on today's screen would lead down paths that will not matter in a cycle or two. The next round is step 4's.
 
-**For the panel's next round (owner, 31 December): the quick menus.** The small bar beside whatever is chosen has a few of the things that can be done to it; the rest are in the bar along the bottom. Now: an object has Turn, Copy, Row… (when it applies) and Take away. In Traffic a zone has Move or turn (Turn once it is unlocked) and Take away, and most other things only Take away. Asked blind first, then again with each other's answers:
+**For the panel's next round (owner, 31 December): the quick menus.** The small bar beside whatever is chosen has a few of the things that can be done to it; the rest are in the bar along the bottom. Now: an object has Turn, Copy, Row… (when it applies) and Take away. In Traffic a zone has Move or turn (Turn once it is unlocked) and Take away, and most other things only Take away. What they expected and what they came up with when asked are kept apart (owner), because being asked for ideas produces ideas:
+1. **Expected.** They do ordinary jobs in the app, in Layout and in Traffic, and are not told that quick menus are the subject. They note each time they went for something and it was not there, was somewhere else, or did something other than they thought: what they were doing, what they expected, what happened
+2. **Asked.** Only then the questions below. Each answer is marked as one of: "I expected this while working" (it must match a note from 1), "I would use this", or "nice to have"
+3. The second round, with each other's answers, may change how much an idea matters, but nothing moves into "expected" after the fact
+
+The report has the two lists apart, expected first and weighted most. The questions:
 - Are these the right few for each kind of thing? What is missing, and what should go?
 - What else should have a quick menu: bays, walls, guide lines, buildings, several things chosen at once?
 - Traffic on its own: what would each of routes, zones, crossings, signs, barriers and walkways want within reach?
