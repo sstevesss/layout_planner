@@ -157,6 +157,7 @@ function renderPlaceBar() {
 }
 // the View switches for roofs and insides, once there is something on the site they would change
 function renderPlaceSwitches() {
+  renderStoreyDrop();
   renderBuildingButtons();
   $('#btnDrawBuilding').classList.toggle('hidden', !!site.at || ui.view !== 'traffic');
   const some = !site.at && fullTraffic(state.traffic).areas.some(b => b.kind === 'building' || placeOf(b.id));

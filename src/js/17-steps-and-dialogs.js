@@ -94,6 +94,7 @@ function restoreFrom(json) {
 function redo() {
   if (!redoStack.length) return toast('Nothing to redo');
   const step = redoStack.pop();
+  if (storeyStepOf(step)) return swapStoreys(step, undoStack, 'Redone');
   if (!goToStep(step)) return updateUndoBtns();
   undoStack.push(reverseEntry(step));
   restoreFrom(step);

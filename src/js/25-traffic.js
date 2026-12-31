@@ -511,7 +511,8 @@ function drawAreaPatch(G, x, y, w, h, kind, alpha = G.globalAlpha, path = null) 
 const PICTURED = ['driver', 'muster', 'turning', 'reversing', 'loading', 'dock', 'crane', 'lift'];
 const drawArea = (G, px, a) => withTurn(G, px, a, () => drawAreaPatch(G, a.x * px, a.y * px, a.w * px, a.h * px, a.kind, G.globalAlpha, a.cut && shapePath(px, a)));
 // drawn very small on screen, a name much wider than its area is left out: it would cover its neighbours
-function drawAreaName(G, px, a, small) {
+// On a sheet it is given the things there: the name goes where it covers none of them, if there is such a spot in the area
+function drawAreaName(G, px, a, small, items = []) {
   G.font = '700 11px Segoe UI, Arial, sans-serif';
   const w = G.measureText(planAreaName(a)).width + 8;
   if (small && w > a.w * px * 1.3) return;
@@ -519,7 +520,14 @@ function drawAreaName(G, px, a, small) {
   const s = PICTURED.includes(a.kind) ? Math.min(a.w * px - 8, a.h * px - 26, 40) / 2 : 0, low = s >= 7 ? s + 11 : 0;
   // in an L or a T it is on the biggest piece
   const [l, t, W, H] = a.cut ? partsOf(a).sort((p, q) => q[2] * q[3] - p[2] * p[3])[0] : [0, 0, a.w, a.h], [mx, my] = turnedWith(a, [a.x + l + W / 2, a.y + t + H / 2]);
-  textPlate(G, planAreaName(a), Math.max(w / 2 + 1, mx * px), a.turn ? my * px + low : (a.y + t) * px + 12, 11, AREA_LOOK[AREA_KINDS[a.kind].fill][1]);
+  let at = [Math.max(w / 2 + 1, mx * px), a.turn ? my * px + low : (a.y + t) * px + 12];
+  const over = items.map(i => bodyRound(i).map(v => v * px)), free = ([x, y]) => !over.some(b => x + w / 2 > b[0] && x - w / 2 < b[2] && y + 9 > b[1] && y - 9 < b[3]);
+  if (!free(at)) {
+    const r = areaRound(a), fits = ([x, y]) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].every(([i, j]) => inArea(a, (x + i * w / 2) / px + 1e-6, (y + j * 9) / px + 1e-6)), spots = [];
+    for (let y = r.y * px + 12; y <= (r.y + r.h) * px - 10; y += 6) for (let x = r.x * px + w / 2 + 3; x <= (r.x + r.w) * px - w / 2 - 3; x += 6) if (free([x, y]) && fits([x, y])) spots.push([x, y]);
+    if (spots.length) at = spots.reduce((p, q) => (Math.hypot(q[0] - at[0], (q[1] - at[1]) * 2) < Math.hypot(p[0] - at[0], (p[1] - at[1]) * 2) ? q : p));
+  }
+  textPlate(G, planAreaName(a), ...at, 11, AREA_LOOK[AREA_KINDS[a.kind].fill][1]);
 }
 function drawRouteName(G, px, r) {
   const s = segsOf(r.pts).sort((p, q) => Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) - Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]))[0];
@@ -658,7 +666,7 @@ function drawTraffic(G, px, o = {}) {
   if (signs) t.barriers.forEach(b => drawBarrier(G, px, b));
   if (routes && !o.faint) t.routes.forEach(r => drawRouteName(G, px, r));
   if (signs && o.faint) { G.globalAlpha = 1; t.areas.filter(a => a.kind === 'building').forEach(a => drawAreaName(G, px, a, o.small)); G.globalAlpha = 0.45; }
-  if (signs && !o.faint) t.areas.forEach(a => drawAreaName(G, px, a, o.small));
+  if (signs && !o.faint) t.areas.forEach(a => drawAreaName(G, px, a, o.small, o.items));
   const size = o.faint ? signSize(px) * 0.8 : signSize(px) * (o.small ? 0.75 : 1), spots = signSpots(t.signs, px, size);
   // words that would lie on an earlier sign's go above their sign instead
   const words = [];

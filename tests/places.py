@@ -235,8 +235,7 @@ def places_storeys(t):
     # taken away on one, gone from the other, with any job step that went there
     p.evaluate("()=>{const f=placeOf('shed').storeys[1].s;f.jobs.push({id:'j',name:'Up',color:'#123456',freq:1,steps:['st']});pushUndo();dropType(state,'st');refreshAll();stepStorey(1);}")
     t.same(p.evaluate("()=>[state.types.length,state.jobs[0].steps.length]"), [0, 0], "stairs taken away go from every storey")
-    p.click("#storeyDrop")
-    p.click("#dlgOk")
+    p.click("#storeyDrop")   # nothing on it, so nothing is asked
     p.wait_for_function("placeOf('shed').storeys.length===1")
     t.same(p.evaluate(has), [["bench", 8, 8, True]], "removing a storey goes down to the one below")
     t.same(p.errors, [], "no errors")
