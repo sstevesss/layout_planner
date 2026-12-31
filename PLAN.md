@@ -790,6 +790,13 @@ What went wrong there, to design against:
 
 No try-outs or panel rounds until the redesign has something to try (owner, 24 December 2026): findings on today's screen would lead down paths that will not matter in a cycle or two. The next round is step 4's.
 
+**For the panel's next round (owner, 31 December): the quick menus.** The small bar beside whatever is chosen has a few of the things that can be done to it; the rest are in the bar along the bottom. Now: an object has Turn, Copy, Row… (when it applies) and Take away. In Traffic a zone has Move or turn (Turn once it is unlocked) and Take away, and most other things only Take away. Asked blind first, then again with each other's answers:
+- Are these the right few for each kind of thing? What is missing, and what should go?
+- What else should have a quick menu: bays, walls, guide lines, buildings, several things chosen at once?
+- Traffic on its own: what would each of routes, zones, crossings, signs, barriers and walkways want within reach?
+
+Seen on GitHub only, 31 December: `dragging_doors_and_far_out` failed once ("a door slides along its wall"). 16 tries here passed, some with the browser slowed 8 times. Look into it if it comes back.
+
 ### Round 3 of the try-outs (23 December 2026): what to do about it
 Four people who came back with last time's notes and four new ones, same tasks. The supervisor's points lead.
 
