@@ -77,15 +77,15 @@ function drawFrame() {
   if (ns.side === 'safe' && $('#safeDock').classList.contains('hidden')) ns.side = null;
   b.toggle('ns-list', list);
   b.toggle('ns-side', !!ns.side);
-  b.toggle('ns-safe', ns.side === 'safe');
-  $('#sideTitle').textContent = ns.side === 'safe' ? 'Safety' : (trafficView() ? SIDE_TRAFFIC : SIDE_TITLES)[viewStep()];
+  b.toggle('ns-safe', ns.side === 'safe'); b.toggle('ns-cmp', ns.side === 'compare');
+  $('#sideTitle').textContent = ns.side === 'safe' ? 'Safety' : ns.side === 'compare' ? 'Compare bays' : (trafficView() ? SIDE_TRAFFIC : SIDE_TITLES)[viewStep()];
   drawStrip();
 }
 
 // a part of the work was opened from somewhere else: the panel follows, once whatever opened it is done
 function sideFollows() {
   if (!ns.ready) return;
-  if (ns.side === 'safe') ns.side = 'step';
+  if (ns.side === 'safe' || ns.side === 'compare') ns.side = 'step';
   if (!ns.side && trafficView() && ui.tstep === 1 && !site.at && !tut) return openSide('t1', false);   // a traffic plan with no floor yet
   settle(); drawFrame();
 }

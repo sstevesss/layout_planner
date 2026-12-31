@@ -220,7 +220,7 @@ def bay_card_has_words(t):
     p.evaluate(SET)
     p.evaluate("()=>{setEditing(false);openBayCard('z1',false,false);}")
     settle(p)
-    t.same(p.evaluate("[...document.querySelectorAll('#bayCard .baytools .b')].map(b=>b.querySelector('span').innerText)"), ["Move", "Turn", "Angle", "Copy", "Empty copy", "Favourite", "Send", "Take away"], "a word under each symbol")
+    t.same(p.evaluate("[...document.querySelectorAll('#bayCard .baytools .b')].map(b=>b.querySelector('span').innerText)"), ["Move", "Turn", "Angle", "Copy", "Empty copy", "Favourite", "Send", "Compare", "Take away"], "a word under each symbol")
     p.hover('#bayCard [data-b="bare"]')
     settle(p)
     t.same(p.evaluate("(e=>{const r=e.getBoundingClientRect();return [getComputedStyle(e).opacity,r.top>=0&&r.left>=0&&r.bottom<=innerHeight&&r.right<=innerWidth,e.scrollWidth<=e.clientWidth+1]})($('#bayCard [data-b=bare] .tip'))"), ["1", True, True], "and what it does on hover")

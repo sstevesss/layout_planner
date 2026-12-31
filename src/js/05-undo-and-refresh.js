@@ -132,7 +132,7 @@ const modelKey = () => ui.baseVer + JSON.stringify([state.types.map(t => [t.id, 
   state.jobs.map(j => [j.freq, j.loop, j.steps]), state.rules, state.settings, state.zones.length]);
 const snapCache = new Map();
 function evalNow() {
-  lookInsideSoon();
+  lookInsideSoon(); compareSoon();
   renderGoal();   // what Auto picks follows the jobs
   const seen = looking();
   ui.lastEval = inLayout(seen, () => evalFor(ui.preview ? ui.preview.map : null));

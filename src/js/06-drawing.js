@@ -605,6 +605,7 @@ function drawOverlays() {
   drawPulled();
   drawTurning();
   drawBand();
+  drawCompare();
   drawBayGrips();
   const gh = ui.drag && ui.drag.moved ? ui.drag : ui.placing && ui.placing.hasPos ? ui.placing : null;
   if (gh && gh.set) drawFavBays(gh);
