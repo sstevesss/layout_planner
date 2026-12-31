@@ -40,7 +40,7 @@ function addBuilding(L, W, storeys, name) {
 }
 function showBuilding(id) {
   // moved about in Traffic, then back to the layout it was added from once it is let go
-  ui.backTo = ns.on && !trafficView() ? id : null;
+  ui.backTo = !trafficView() ? id : null;
   goTraffic(3);
   Object.assign(ui.traffic, { tool: 'select', draft: null, sel: { kind: 'area', id } });
   refreshAll();

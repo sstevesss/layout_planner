@@ -170,7 +170,7 @@ def new_things_keep_off_vehicle_routes(t):
 def zones_space_objects_need(t):
     """The space each object needs lies faintly on the floor, so that free floor can be seen"""
     p = t.page(width=1366, height=768)
-    p.evaluate("""()=>{closeModals();chooseScreen(true);const s=blankState();s.grid=makeRectArea(20,12,1,0,false);
+    p.evaluate("""()=>{closeModals();const s=blankState();s.grid=makeRectArea(20,12,1,0,false);
       const ty={id:'b',name:'Bench',color:'#d97706',qty:2,rotate:true,cells:[[0,0],[1,0]],access:[[0,1],[1,1]],wall:[],danger:[],rev:0,placement:'floor'};
       s.types.push(ty);showState(s,true);syncInstances(state.types[0],false);
       Object.assign(state.instances[0],{x:4,y:3,placed:true});ui.showGrid=false;refreshAll();goLayout();fitZoom();}""")

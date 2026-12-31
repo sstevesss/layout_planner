@@ -85,7 +85,7 @@ function goFloor(at) {
   ui.wantView = view;
   goSaved();
   if ($('#shelfFind').value) { $('#shelfFind').value = ''; filterShelf(); }   // a word looked for on the last floor hid everything on this one
-  if (ns.on && ns.side === 'step') closeSide();   // the floor just gone to is what matters, not the panel of the one before
+  if (ns.side === 'step') closeSide();   // the floor just gone to is what matters, not the panel of the one before
   return true;
 }
 // The first time a place is opened it gets an empty floor the size it is on the site. A building has walls all round
@@ -150,7 +150,6 @@ function renderPlaceBar() {
   }
   renderBayBar();
   renderStoreys(a);
-  fitHeader();
 }
 // the View switches for roofs and insides, once there is something on the site they would change
 function renderPlaceSwitches() {

@@ -1,5 +1,5 @@
 /* ===================== A BAY: DRAG IT OUT, NAME IT, ANOTHER THE SAME =====================
-   Room or bay, then A bay, on the new screen: a box dragged on the floor becomes a named area, the same kind that is painted
+   Room or bay, then A bay: a box dragged on the floor becomes a named area, the same kind that is painted
    in the Floor panel. A small card below it has its name, and makes another the same size beside it. Clicking a bay's name
    on the drawing opens the card again. While it is open the bay itself can be dragged, and its corners and sides pulled.
    What stands in it goes with it when it is moved, and is copied with it. Doors, windows and pinned things stay. */
@@ -180,7 +180,7 @@ async function askBayAngle() {
   if (bay.id === id && Number.isFinite(deg)) turnBay(deg);
 }
 // Whole bays that were in the box drawn round several things go with them. `dx`, `dy` in squares
-const baysBoxed = () => (ns.on && ui.bandBays && ui.bandBays.key === [...selection].sort().join() ? ui.bandBays.ids.filter(id => zoneIndex(id)) : []);
+const baysBoxed = () => (ui.bandBays && ui.bandBays.key === [...selection].sort().join() ? ui.bandBays.ids.filter(id => zoneIndex(id)) : []);
 function baysGo(dx, dy) {
   const ids = baysBoxed();
   if (!ids.length || (!dx && !dy)) return;
@@ -238,7 +238,7 @@ function keepBayName() {
 // below the bay, or above it, or inside its lower edge when it fills the view
 function placeBayCard() {
   if (!bay.id) return;
-  const box = zoneOf(bay.id)?.box, b = ns.on && ui.mode === 'arrange' && !ui.preview && (box ? areaRound(box) : bayBoxOf({ kind: 'zone', id: bay.id }));
+  const box = zoneOf(bay.id)?.box, b = ui.mode === 'arrange' && !ui.preview && (box ? areaRound(box) : bayBoxOf({ kind: 'zone', id: bay.id }));
   if (!b) { bay.id = null; bay.el.classList.add('hidden'); return; }   // taken back with Undo, or another view
   bay.el.querySelector('span').textContent = boxWords(box || b);
   bay.el.querySelector('[data-b="bare"]').classList.toggle('hidden', !bayThings(bay.id).length && !bayThings(bay.id, true).length);
@@ -269,7 +269,7 @@ function wireBay() {
     e.stopPropagation();
     if (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName === 'INPUT')) { e.preventDefault(); closeBayCard(); }
   });
-  $('#roomBay').addEventListener('click', () => { if (ns.on) startBay(); });
+  $('#roomBay').addEventListener('click', () => { startBay(); });
 
   // the box: taken before anything else on the floor sees the mouse
   const at = e => { const f = cellAtF(e); return squareAt([f.x, f.y]); };
@@ -335,7 +335,7 @@ function wireBay() {
   let down = null;
   cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
   cv.addEventListener('click', e => {
-    if (!ns.on || ns.hand || ui.mode !== 'arrange' || ui.preview || ui.placing || ui.picking || ui.bgTool || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
+    if (ns.hand || ui.mode !== 'arrange' || ui.preview || ui.placing || ui.picking || ui.bgTool || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
     const hit = bayNameAt(e);
     if (instanceAt(cellAt(e))) return;
     if (hit && zoneIndex(hit.id)) return openBayCard(hit.id);

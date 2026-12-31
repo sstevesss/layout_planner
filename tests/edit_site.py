@@ -11,7 +11,7 @@ def check(fn):
 
 SITE = """()=>{const s=blankState();s.name='Works';s.grid=makeRectArea(80,60,1,2,false);
   s.traffic=fullTraffic({areas:[{id:'shed',kind:'building',name:'Shed',x:12,y:12,w:16,h:12},{id:'park',kind:'parkcar',name:'Cars',x:40,y:12,w:14,h:8},{id:'rock',kind:'solid',name:'Tank',x:40,y:36,w:6,h:6}]});
-  showState(s,true);chooseScreen(true);goLayout();closeSide();fitZoom();document.querySelector('#toast').classList.remove('show');}"""
+  showState(s,true);goLayout();closeSide();fitZoom();document.querySelector('#toast').classList.remove('show');}"""
 BOX = "id=>{const a=siteState().traffic.areas.find(a=>a.id===id);return a&&[a.x,a.y,a.w,a.h,a.turn||0]}"
 STATE = "[es.on,es.auto,editShown(),document.body.classList.contains('ns-edit')]"
 

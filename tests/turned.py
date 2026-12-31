@@ -94,7 +94,7 @@ def turned_areas_and_routes_agree_from_both_sides(t):
 def turned_by_hand_and_kept(t):
     p = start(t)
     p.evaluate(OUT)
-    p.evaluate("()=>{chooseScreen(true);goLayout();fitZoom();}")
+    p.evaluate("()=>{goLayout();fitZoom();}")
     p.wait_for_timeout(400)
     x, y, m = p.evaluate("()=>{const r=cv.getBoundingClientRect();return [r.left,r.top,ui.px]}")
     p.mouse.click(x + 40 * m, y + 30 * m)
@@ -135,7 +135,7 @@ def turned_by_hand_and_kept(t):
 
 # ---------- bays ----------
 
-BAY = """()=>{const s=blankState();s.name='Bays';s.grid=makeRectArea(60,40,.5,2,true);showState(s,true);chooseScreen(true);goLayout();closeSide();
+BAY = """()=>{const s=blankState();s.name='Bays';s.grid=makeRectArea(60,40,.5,2,true);showState(s,true);goLayout();closeSide();
   const p=LIBRARY.find(l=>l.key==='bench')||LIBRARY[0],t=libType(p,1,1,2,'Bench');state.types.push(t);
   [['b1',7,6],['b2',9,8]].forEach(([id,x,y],n)=>{const it={id,typeId:t.id,x:0,y:0,r:0,placed:true,pinned:false};state.instances.push(it);putAtAngle(it,x,y,0);});
   const sq=[];for(let y=8;y<20;y++)for(let x=10;x<22;x++)sq.push([x,y]);addBay(sq,'Bay 1');fitZoom();}"""
@@ -260,7 +260,7 @@ def turned_bay_along_a_crooked_wall(t):
 
 YARD = """()=>{const s=blankState();s.name='Yard';s.grid=makeRectArea(80,60,1,2,false);
   s.traffic=fullTraffic({areas:[{id:'load',kind:'loading',name:'Loading',x:30,y:24,w:14,h:6,truck:'rigid'},{id:'see',kind:'driver',name:'Drivers',x:34,y:36,w:3,h:3}]});
-  showState(s,true);chooseScreen(true);goTraffic(3);fitZoom();}"""
+  showState(s,true);goTraffic(3);fitZoom();}"""
 AREA_OF = "id=>{const a=trafficNow().areas.find(a=>a.id===id);return a&&{...a}}"
 
 

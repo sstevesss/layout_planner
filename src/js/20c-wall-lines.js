@@ -141,7 +141,7 @@ function againstLine(it, p) {
 }
 
 /* ---------- painted walls, when one is chosen ----------
-   Painted walls stay painted until someone clicks one on the new screen. Then the straight ones on this floor become lines over the very
+   Painted walls stay painted until someone clicks one. Then the straight ones on this floor become lines over the very
    same squares (readWalls in 02b-walls.js finds them), so nothing looks or measures differently. If a single square would, they stay painted */
 function paintedToLines() {
   const g = state.grid, cs = g.cellSize, was = { cells: g.cells.slice(), lines: g.lines, under: g.under }, bare = g.cells.map((v, k) => floorUnder(k));

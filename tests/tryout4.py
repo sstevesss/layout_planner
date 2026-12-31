@@ -11,7 +11,7 @@ def check(fn):
 
 def start(t):
     p = t.page(width=1366, height=768)
-    p.evaluate("()=>{closeModals();chooseScreen(true);const s=blankState();s.grid=makeRectArea(40,30,1,0,false);showState(s,true);goTraffic(2);fitZoom();}")
+    p.evaluate("()=>{closeModals();const s=blankState();s.grid=makeRectArea(40,30,1,0,false);showState(s,true);goTraffic(2);fitZoom();}")
     settle(p)
     return p
 

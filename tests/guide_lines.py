@@ -18,7 +18,7 @@ SAYS = "()=>checkLayout().map(i=>i.code)"
 
 def new_screen(t, w=16, d=10):
     p = floor(t, w, d)
-    p.evaluate("()=>{chooseScreen(true);fitZoom();}")
+    p.evaluate("()=>{fitZoom();}")
     settle(p, 300)
     x, y, m = p.evaluate("()=>{const r=cv.getBoundingClientRect();return [r.left,r.top,ui.px/state.grid.cellSize]}")
     return p, lambda a, b: (x + a * m, y + b * m)
@@ -37,7 +37,7 @@ def drag(p, a, b, key=None):
     settle(p, 150)
 
 
-ROOM = """()=>{closeModals();chooseScreen(true);const s=blankState();s.grid=makeRectArea(20,12,.5,4,true);showState(s,true);}"""
+ROOM = """()=>{closeModals();const s=blankState();s.grid=makeRectArea(20,12,.5,4,true);showState(s,true);}"""
 THINGS = "()=>{mk('bench',8,6,0);mk('table',8,9,0).placed=false;mk('rack',8,11,0);refreshAll();fitZoom();}"
 
 

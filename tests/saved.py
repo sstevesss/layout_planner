@@ -45,18 +45,18 @@ def row(p, k=0):
 
 
 def look(p, k=0):
-    p.evaluate("(ns.on?openSide:goStep)(5)")
+    p.evaluate("openSide(5)")
     row(p, k).locator("[data-a=view]").click()
     settle(p, 200)
 
 
 # what the newcomer did after saving: widen a lane, patch a corner, lose a rack, add a machine and a job
 def mess_about(p):
-    p.evaluate("(ns.on?openSide:goStep)(1)")
+    p.evaluate("openSide(1)")
     p.evaluate("()=>{setMode('paint');ui.paintLayer='cells';ui.paintVal=3;ui.paintShape='rect';}")
     drag_cells(p, (3, 13), (20, 14))
     drag_cells(p, (26, 3), (29, 6))
-    p.evaluate("(ns.on?openSide:goStep)(3)")
+    p.evaluate("openSide(3)")
     p.evaluate("""()=>{setMode('arrange');const i=state.instances.filter(i=>i.placed&&typeOf(i).placement!=='wall')[0];pick([i.id]);deleteItem(i.id);}""")
     settle(p)
     if p.is_visible("#dlgOk"):

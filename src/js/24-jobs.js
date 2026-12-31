@@ -22,7 +22,7 @@ function setOften(j, n, per, shifts) {
 }
 // Only what a job change can affect, so nothing else is redrawn under the mouse
 function refreshJobs() {
-  markBase(); renderJobs(); renderSteps(); updateUndoBtns(); renderOptSummary(); scheduleEval(); render(); autosave();
+  markBase(); renderJobs(); updateUndoBtns(); renderOptSummary(); scheduleEval(); render(); autosave();
 }
 
 /* ----- names of stops ----- */

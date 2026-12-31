@@ -78,7 +78,6 @@ function refreshAll() {
   renderSnapshots();
   updateSelTools();
   updatePaintBadge();
-  renderSteps();
   updateUndoBtns();
   scheduleEval();
   render();

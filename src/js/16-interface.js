@@ -17,7 +17,7 @@ function toast(msg, act) {
 }
 // the message sits on the row under the floor, left of its buttons; where there's no room for that, at the very bottom
 function placeToast(t) {
-  if (ns.on) return placeMessage();
+  return placeMessage();
   const f = $('footer').getBoundingClientRect(), v = $('footer .menu').getBoundingClientRect(), room = v.left - f.left - 8;
   const onRow = innerWidth > 760 && room >= 200 && f.bottom <= innerHeight;
   t.style.left = (onRow ? f.left : 8) + 'px';
@@ -62,7 +62,7 @@ function wire() {
   $$('#paintShapes button').forEach(b => b.onclick = () => { ui.paintShape = b.dataset.s; $$('#paintShapes button').forEach(x => x.classList.toggle('on', x === b)); setMode('paint'); });
   $('#paintTypes button[data-v="1"]').classList.add('on'); $('#paintShapes button[data-s="brush"]').classList.add('on');
   $('#brushSize').onchange = e => ui.brush = +e.target.value;
-  $$('#modeSeg button').forEach(b => b.onclick = () => { if (ui.placing) stopPlacing(); setMode(b.dataset.mode); renderZones(); });
+
   $('#optPaths').onchange = e => { ui.showPaths = e.target.checked; render(); };
   $('#optZones').onchange = e => { ui.showZones = e.target.checked; render(); };
   $('#optPlan').onchange = e => { ui.showPlan = e.target.checked; renderPlan(); render(); };
@@ -108,7 +108,6 @@ function wire() {
     rd.readAsText(f); e.target.value = '';
   };
   $('#btnUndo').onclick = undo;
-  $('#btnHelp').onclick = () => openModal('#helpModal');
   $('#walkLevel').onchange = e => { pushUndo(); state.settings.walkwayLevel = +e.target.value; refreshAll(); };
   $('#goal').onchange = e => { pushUndo(); state.settings.goal = e.target.value; refreshAll(); };
   // which kinds of zone are drawn. The checks, the figures and the sheet do not change
@@ -137,7 +136,7 @@ function wire() {
     if (ui.preview) exitPreview(true);
     closeModals(); fitZoom(); refreshAll();
     goStep(1);
-    const next = ns.on && trafficView();   // a traffic plan goes on to its own tools
+    const next = trafficView();   // a traffic plan goes on to its own tools
     if (next) { toTrafficTools(); fitZoom(); }
     toast(`Floor created: ${sizeText(across * cs, down * cs)}. Now ${next ? 'draw the areas and routes, with the tools on the left' : 'paint in pillars and walkways'}.`);
   };
@@ -224,7 +223,7 @@ function wire() {
     else if ((k === 'delete' || k === 'backspace') && ui.selected) { e.preventDefault(); askDelete(); }
     else if (k === 'b' && ui.selected) { e.preventDefault(); removeSelected(); }
   });
-  window.addEventListener('resize', () => { fitHeader(); render(); });
+  window.addEventListener('resize', () => { render(); });
   // say whether the figures pop-up is open, and remember which button opened it
   new MutationObserver(() => {
     const open = !$('#scorePop').classList.contains('hidden');

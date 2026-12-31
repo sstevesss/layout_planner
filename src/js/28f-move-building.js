@@ -1,5 +1,5 @@
 /* ===================== PICKING UP A WHOLE BUILDING =====================
-   On the new screen a click on a building, out on the site, chooses it. It never moves by an ordinary drag, so that nobody shifts one by
+   A click on a building, out on the site, chooses it. It never moves by an ordinary drag, so that nobody shifts one by
    accident: Edit site (28g-edit-site.js) unlocks it, and every other area. A see-through copy goes with the pointer and Esc leaves it where it was.
    All that is inside is kept from the building's own corner (23b-places.js), so storeys, doors, walls and bays go with it.
    What is outside stays: routes that went to its doors are named, not dragged along. Whole squares of the site only.
@@ -7,7 +7,7 @@
 const mv = { id: null, x: 0, y: 0, by: null, down: null };
 const buildingAt = ([x, y]) => (site.at || bayBox() ? null : trafficNow().areas.filter(a => a.kind === 'building' && inArea(a, x, y)).sort((a, b) => a.w * a.h - b.w * b.h)[0] || null);
 const areaHere = id => trafficNow().areas.find(a => a.id === id);
-const buildingPicked = () => (ns.on && ui.mode === 'arrange' && !ui.preview && !ui.placing && ui.building ? areaHere(ui.building) || null : null);
+const buildingPicked = () => (ui.mode === 'arrange' && !ui.preview && !ui.placing && ui.building ? areaHere(ui.building) || null : null);
 const moving = () => (mv.id ? areaHere(mv.id) || null : null);
 const movedAs = () => { const { turn, ...a } = moving(); return { ...a, x: mv.x, y: mv.y, w: mv.w, h: mv.h, ...(mv.turn ? { turn: mv.turn } : {}) }; };
 

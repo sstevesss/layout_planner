@@ -57,8 +57,6 @@ def ready(p, shut=True):
 def profile(t, storage=None):
     """A new browser profile, with these things already in its storage."""
     ctx = t.browser.new_context(viewport={"width": 1440, "height": 850})
-    if os.environ.get("OLD_SCREEN"):   # as in common.py
-        ctx.add_init_script("window.OLD_SCREEN=true")
     if storage:
         p = ctx.new_page()
         p.goto(f"{t.base}/{BLANK_PAGE}")

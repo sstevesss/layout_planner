@@ -1,5 +1,5 @@
 /* ===================== LAYOUT OR TRAFFIC =====================
-   One drawing, two ways of working on it. ui.view says which steps are along the top. The project keeps the last one
+   One drawing, two ways of working on it. ui.view says which. The project keeps the last one
    chosen in settings.view, so it opens the same way next time. */
 const TRAFFIC_STEPS = [
   { name: 'Site', intro: 'Type in the size of the site, or trace a site plan or a photo from above. Then paint in walls, fences and buildings.' },
@@ -10,12 +10,6 @@ const TRAFFIC_STEPS = [
   { name: 'Share', intro: 'Go through the things to look at, then print the plan or save it as a file.' }
 ];
 const trafficView = () => ui.view === 'traffic';
-// which steps are done, for the ticks along the top
-function trafficDone() {
-  const t = trafficNow();
-  return { 1: state.grid.cells.includes(1), 2: t.routes.length > 0, 3: t.areas.length > 0, 4: t.signs.length + t.barriers.length > 0,
-    5: Object.values(t.info).filter(v => v.trim()).length > 4, 6: false };
-}
 function keepView(v) {
   if ((state.settings.view || 'layout') === v) return;
   if (v === 'traffic') state.settings.view = v; else delete state.settings.view;
@@ -33,7 +27,6 @@ function goTraffic(n) {
     renderTraffic();
   }
   const s = TRAFFIC_STEPS[n - 1];
-  $(n === 1 ? '#stepTitle' : '#tpTitle').textContent = s.name;
   $(n === 1 ? '#stepIntro' : '#tpIntro').textContent = s.intro;
   keepView('traffic');
   viewChanged();
@@ -43,22 +36,16 @@ function goLayout() {
   keepView('layout');
   goStep(ui.step);
 }
-// the step buttons, Back and Next follow whichever view is open
+// the part of the work that is open, in whichever view
 const viewStep = () => (trafficView() ? ui.tstep : ui.step);
-const goViewStep = n => (trafficView() ? goTraffic(n) : goStep(n));
 function viewChanged() {
   document.body.classList.toggle('tview', trafficView());
   trafficStrip();
   renderSafety();
-  const on = trafficView(), n = viewStep(), names = on ? TRAFFIC_STEPS : STEPS;
-  $$('#steps .step').forEach((b, k) => (b.querySelector('.sl').textContent = names[k].name));
+  const on = trafficView();
   for (const [id, is] of [['#btnLayout', !on], ['#btnTraffic', on]]) { $(id).classList.toggle('on', is); $(id).setAttribute('aria-pressed', is); }
   $('#menuTrafficWords').textContent = on ? 'Back to the layout' : 'Traffic plan';
-  $('#navBack').disabled = n === 1;
-  $('#navNext').classList.toggle('hidden', n === 6);
-  if (n < 6) $('#navNext').innerHTML = `Next: ${names[n].name}${icon('right')}`;
-  renderSteps();
-  fitHeader();
+  queueMicrotask(sideFollows);
 }
 // a project opens in the view it was last used in
 function goSaved() {
@@ -222,7 +209,7 @@ async function loadExampleSite(make = exampleSite) {
 function openLook() {
   const n = ui.tstep === 1 || ui.tstep === 5 ? 6 : ui.tstep;
   goTraffic(n);
-  if (ns.on) openSide('t' + n, false);
+  openSide('t' + n, false);
   $('#tpLook').closest('section,.card,div:has(> h2)').scrollIntoView({ block: 'start' });
 }
 function wireViews() {
@@ -243,7 +230,7 @@ function wireViews() {
   $('#wtPlan').onclick = () => { closeModals(); goTraffic(1); $('#planFile').click(); };
   $('#wtLayout').onclick = () => { closeModals(); ui.wantView = 'traffic'; openProjects(); };
   $('#btnLayout').onclick = goLayout;
-  $('#btnTraffic').onclick = () => { if (!trafficView()) goTraffic(projectEmpty() ? 1 : 2); else if (ns.on && ui.tstep === 1) toTrafficTools(); };
+  $('#btnTraffic').onclick = () => { if (!trafficView()) goTraffic(projectEmpty() ? 1 : 2); else if (ui.tstep === 1) toTrafficTools(); };
   $('#menuTraffic').onclick = () => { closeMenus(); if (trafficView()) goLayout(); else $('#btnTraffic').click(); };
   $$('#trafficPanel [data-pick]').forEach(b => (b.onclick = () => setTool(b.dataset.pick)));
 }

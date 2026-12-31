@@ -48,21 +48,15 @@ hr{border:0;border-top:1px solid var(--line);margin:6px 0}
 
 /* ---------- top bar ---------- */
 header{display:flex;align-items:center;gap:8px 14px;padding:10px 14px;flex:none;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:10px;width:326px;min-width:0}.logo{width:36px;height:36px;flex:none}
+.brand{display:flex;align-items:center;gap:10px;width:326px;min-width:0}
 .who{display:flex;flex-direction:column;min-width:0;flex:1}
 #projName{font-size:15.5px;font-weight:650;border-color:transparent;background:none;padding:1px 6px;margin-left:-6px;text-overflow:ellipsis}#projName:hover{background:var(--chip)}#projName:focus{background:var(--field)}
 #stSave{font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#stSave.failed{color:var(--bad);font-weight:600}
-#steps{display:flex;gap:2px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;padding:4px;margin:-4px}
-.step{display:flex;align-items:center;gap:7px;border:0;background:none;padding:6px 11px 6px 7px;border-radius:99px;color:var(--soft);white-space:nowrap;flex:none}
-.step:hover{background:var(--chip);color:var(--ink)}
-.step .num{width:22px;height:22px;border-radius:50%;background:color-mix(in srgb,var(--soft) 16%,transparent);display:inline-flex;align-items:center;justify-content:center;color:var(--ink);font-size:12px;font-weight:650}
-.step.done .num{background:var(--goodbg)}.step .num .ic{width:13px;height:13px}.step .nn{display:none}
-.step.on{background:var(--panel);color:var(--ink);font-weight:650;box-shadow:var(--shadow)}.step.on .num{background:var(--on);color:var(--onink)}
 .tools{display:flex;align-items:center;gap:3px;margin-left:auto}.tools .btn{margin-left:6px}
-@media (max-width:1320px){#steps{order:3;flex:1 1 calc(100% - 170px)}#viewSeg{order:3}.brand{flex:1;width:auto}}
+@media (max-width:1320px){#viewSeg{order:3}.brand{flex:1;width:auto}}
 /* set by fitHeader() when the lettering is too wide for the rule above */
-.measured .step{font-weight:650}header.tight #steps{order:3;flex:1 1 calc(100% - 170px)}header.tight #viewSeg{order:3}header.tight .brand{flex:1;width:auto}header.tighter #steps{flex-basis:calc(100% - 60px)}header.tighter #viewSeg button{padding-inline:7px}
-@media (max-width:760px){#steps,header.tight #steps{flex-basis:100%}#viewSeg{display:none}}
+
+@media (max-width:760px){#viewSeg{display:none}}
 
 /* ---------- pop-up menus ---------- */
 .menu{position:relative;display:inline-block}
@@ -75,7 +69,7 @@ header .dd{max-height:calc(100vh - 66px);overflow:auto}.dd.right{left:auto;right
 /* ---------- layout: a panel for the step, and the floor. Nothing sits on top of the floor ---------- */
 main{flex:1;min-height:0;display:grid;grid-template-columns:340px minmax(0,1fr);gap:12px;padding:0 14px 12px}
 aside.left{display:flex;flex-direction:column;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
-.pintro{padding:16px 18px 12px}.ptitle{font-size:20px;font-weight:680;letter-spacing:-.01em;margin-bottom:3px}#stepIntro{color:var(--soft)}
+.pintro{padding:16px 18px 12px}#stepIntro{color:var(--soft)}
 .pbody{flex:1;min-height:0;overflow:auto;padding:0 18px 6px;scrollbar-width:thin}
 .tpadds{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 /* one safety suggestion, always in the same place */
@@ -84,9 +78,9 @@ aside.left{display:flex;flex-direction:column;min-height:0;background:var(--pane
 .btn.quiet{border-color:transparent;background:none;color:var(--soft)}.btn.quiet:hover:not(:disabled){background:var(--panel);color:var(--ink)}
 .snote{margin-top:5px;font-size:13.5px}.snote p{margin:0}.snote .where{display:block;width:100%;text-align:left;border:0;background:none;padding:0}.snote .where:hover{text-decoration:underline}.snote.on .where{font-weight:600}
 .sacts{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}.sacts .btn{padding-inline:9px;font-size:12.5px}.sacts .quiet{margin-left:auto}
-@media(max-height:860px){#safeDock{padding:6px 14px 7px}#safeDock>.snote{margin-top:2px}#safeDock>.snote p.muted{display:none}#safeDock>.snote .sacts{margin-top:4px}.pintro{padding:12px 18px 8px}.pnav{padding:8px 14px}}
+@media(max-height:860px){#safeDock{padding:6px 14px 7px}#safeDock>.snote{margin-top:2px}#safeDock>.snote p.muted{display:none}#safeDock>.snote .sacts{margin-top:4px}.pintro{padding:12px 18px 8px}}
 .sall{max-height:min(44vh,380px);overflow:auto;scrollbar-width:thin;margin-right:-8px;padding-right:8px}.sall .snote{padding:8px 0;margin:0;border-bottom:1px solid var(--line)}.sall h3{font-size:13px;margin:12px 0 4px}.sall ul{margin:4px 0;padding-left:18px}
-.pnav{display:flex;justify-content:space-between;gap:8px;padding:11px 14px;border-top:1px solid var(--line)}
+
 section{padding:14px 0;border-top:1px solid var(--line)}
 section h2,h3{font-size:14.5px;font-weight:650;margin:0 0 8px}section h2{display:flex;align-items:center;justify-content:space-between;gap:8px}section h2 .muted{font-weight:400;font-size:12.5px;margin-right:auto}
 .label{font-size:13px;font-weight:600;color:var(--soft);margin:12px 0 5px}
@@ -137,12 +131,10 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 #mSay{flex:1 1 170px;min-width:0;font-size:13px;line-height:1.3;color:var(--soft)}#mSay.got{color:var(--ink);font-weight:650;font-size:14px}
 /* words under the pictures where there is no room beside them */
 @container (max-width:1150px) and (min-width:781px){#selTools:not(.measuring) .b{flex-direction:column;gap:0;padding:3px 6px;font-size:11.5px;line-height:1.25;white-space:nowrap}#selTools .name{max-width:110px}}@container (max-width:780px){#selTools .b span{display:none}}
-@container (max-width:780px){#modeSeg span{display:none}}
-@container (max-width:640px){#modeSeg span,footer .b span{display:none}#scoreStrip,#trafficStrip{gap:8px 18px}.metric b{font-size:15px}}
+@container (max-width:640px){footer .b span{display:none}#scoreStrip,#trafficStrip{gap:8px 18px}.metric b{font-size:15px}}
 /* narrow floor: the selected object's buttons get a row of their own. The bar keeps one height, so the floor never jumps */
 @container (max-width:640px){#pickBar{flex-wrap:wrap}#pickText{flex:1 0 100%}#pickBar .spacer{display:block;flex:1}}
 /* measuring: room for the answer from the start, so that the floor does not move under the pointer */
-@container (min-width:521px) and (max-width:1150px){body:not(.new-screen) #selTools.measuring{min-height:76px;align-content:center}}
 @container (max-width:520px){#pickBar{min-height:100px}#toolbar{flex-wrap:wrap;align-content:center;gap:4px 10px;min-height:100px}#selTools{flex:1 1 100%;min-height:40px}#selTools .b{padding:0 6px;min-width:32px}#selTools .name{max-width:90px}#selTools .name:has(+.size){display:none}#selTools:not(.measuring){gap:0}#selTools .size~.b{flex:1 1 27px;min-width:27px;padding:0}#paintBadge{flex:1}#paintBadge:not(.hidden)+#selTools{flex-basis:100%}}
 #paintBadge{font-size:13px;line-height:1.3}#paintBadge:not(.hidden)+#selTools{flex:0}
 #canvasWrap.panning,#canvasWrap.panning canvas{cursor:grabbing!important}#floorRow{flex:1;display:flex;gap:8px;min-height:0;min-width:0}#floorRow>#canvasWrap{min-width:0}#canvasWrap.roomy{scrollbar-width:none}
@@ -154,7 +146,7 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 #canvasWrap{flex:1;min-height:180px;overflow:auto;display:flex;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--canvas,#ebe7df);scrollbar-width:thin}
 #grid{display:block;margin:auto;flex:none;cursor:crosshair}#grid,#edCanvas{touch-action:none}
 :root{--canvas:#ebe7df}:root[data-look=dark]{--canvas:#1d2025}@media (prefers-color-scheme:dark){:root:not([data-look=light]){--canvas:#1d2025}}
-footer{display:flex;position:relative;align-items:center;gap:2px;font-size:12.5px;color:var(--soft);min-height:36px}footer .b{color:var(--ink);font-size:13.5px}#btnView.some,#btnView.some .ic{color:var(--warn-ink,var(--warn))}#stHover{margin:0 12px 0 4px;font-variant-numeric:tabular-nums}
+footer{display:flex;position:relative;align-items:center;gap:2px;font-size:12.5px;color:var(--soft);min-height:36px}footer .b{color:var(--ink);font-size:13.5px}#btnView.some,#btnView.some .ic{color:var(--warn-ink,var(--warn))}
 
 /* ---------- things in the panel ---------- */
 .paints{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -257,7 +249,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
 /* ---------- traffic plan: its panel takes the step panel's place ---------- */
 body.traffic aside.left>.pintro,body.traffic aside.left>.pbody{display:none}.offstep{display:none!important}
 #trafficPanel{display:flex;flex-direction:column;flex:1;min-height:0}#trafficPanel.hidden{display:none}
-#trafficPanel .pintro>div{color:var(--soft)}#trafficPanel .pintro>.ptitle{color:var(--ink)}
+#trafficPanel .pintro>div{color:var(--soft)}
 #trafficPanel section:first-child{border-top:0}
 #trafficPanel .form input,#trafficPanel .form textarea,#trafficPanel .form select{min-width:0;width:100%}#trafficPanel .form .row{flex-wrap:nowrap}#trafficPanel .form .takes{grid-column:1/-1}
 #tpThing>*+*{margin-top:8px}
@@ -300,19 +292,19 @@ body.traffic #selTools .b span{display:inline}
 /* ---------- smaller screens ---------- */
 @media (max-width:900px){.edgrid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:1000px){.btnrow{gap:5px}.btnrow>.btn{padding-inline:6px;gap:5px;font-size:13px}.paints button{gap:7px;padding:8px;font-size:13px}.job .top input[type=text]{flex-basis:calc(100% - 44px)}main{grid-template-columns:300px minmax(0,1fr)}.wgrid,.shots{grid-template-columns:1fr 1fr}}
-@media (max-width:760px),(max-height:520px) and (max-width:900px){body{overflow:auto}main{display:flex;flex-direction:column;flex:none}.centre{order:-1}#floorRow{flex-direction:column;flex:none}#shelf{width:auto;flex-direction:row;align-items:center;padding:6px}#shelf input{width:72px;flex:none}#shelfList{flex-direction:row;overflow:auto hidden}#shelfList h3{display:none}.shelfitem{width:84px;touch-action:pan-x}#shelfMore{flex:none}#canvasWrap{flex:none;height:46vh;min-height:280px}aside.left{overflow:visible}.pnav{position:sticky;bottom:0;background:var(--panel);border-radius:0 0 16px 16px}
-  #menuTraffic{display:flex}.edgrid,#expModal .mb,#libModal .mb{grid-template-columns:minmax(0,1fr)!important}.wgrid,.shots{grid-template-columns:1fr}footer #stArea{display:none}.btn,.b{min-height:40px}.lib{max-height:36vh}#libModal .mf{flex-wrap:wrap}.libadded:not(:empty){flex-basis:100%}.menu.up{position:static}footer .menu.up .dd{right:0}}
+@media (max-width:760px),(max-height:520px) and (max-width:900px){body{overflow:auto}main{display:flex;flex-direction:column;flex:none}.centre{order:-1}#floorRow{flex-direction:column;flex:none}#shelf{width:auto;flex-direction:row;align-items:center;padding:6px}#shelf input{width:72px;flex:none}#shelfList{flex-direction:row;overflow:auto hidden}#shelfList h3{display:none}.shelfitem{width:84px;touch-action:pan-x}#shelfMore{flex:none}#canvasWrap{flex:none;height:46vh;min-height:280px}aside.left{overflow:visible}
+  #menuTraffic{display:flex}.edgrid,#expModal .mb,#libModal .mb{grid-template-columns:minmax(0,1fr)!important}.wgrid,.shots{grid-template-columns:1fr}.btn,.b{min-height:40px}.lib{max-height:36vh}#libModal .mf{flex-wrap:wrap}.libadded:not(:empty){flex-basis:100%}.menu.up{position:static}footer .menu.up .dd{right:0}}
 /* phone: the name has its own line, and only the current step is spelled out */
-@media (max-width:600px){.brand{flex-basis:100%}.tools{flex:1;gap:2px}.tools .btn.primary{margin-left:auto}#steps{justify-content:space-between}.step{padding:6px}.step.on{padding-right:11px}.tools{position:relative}header .menu{position:static}.step.done .nn{display:inline}.step.done .num .ic{display:none}.step:not(.on) .sl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (max-width:600px){.brand{flex-basis:100%}.tools{flex:1;gap:2px}.tools .btn.primary{margin-left:auto}.tools{position:relative}header .menu{position:static}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-/* ---------- the new screen (28-new-screen.js), only while body has new-screen ----------
+/* ---------- the screen's frame (28-new-screen.js). body always has new-screen ----------
    A strip of tools, a list or a panel beside it, a bar at the top and one at the bottom. The floor is all the rest */
-body:not(.new-screen) .nsonly{display:none!important}
+
 #strip .tool{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;padding:8px 2px;border:0;border-radius:10px;background:none;color:var(--ink);font-size:12.5px;line-height:1.15;text-align:center}
 @media screen{
 body.new-screen{display:grid;overflow:hidden;height:100vh;height:100dvh;grid-template-columns:84px auto minmax(0,1fr);grid-template-rows:52px auto minmax(0,1fr) 60px}
 .new-screen main,.new-screen .centre,.new-screen #floorRow{display:contents}
-.new-screen :is(#steps,.logo,#btnHelp,.pnav,.ptitle,#modeSeg,#stHover,#stArea,footer>.spacer,#scoreStrip>.metric:not(.waits),#trafficStrip>.metric){display:none}
+.new-screen :is(#scoreStrip>.metric:not(.waits),#trafficStrip>.metric){display:none}
 .new-screen.tview .inlayout,.new-screen:not(.tview) .intraffic,.new-screen:not(.tview) #btnDetails,.new-screen.traffic :is(.notraffic,[data-lay]){display:none!important}
 /* the strip */
 .new-screen #strip{grid-column:1;grid-row:1/-1;display:flex;flex-direction:column;gap:3px;min-height:0;padding:8px 6px;overflow:hidden auto;scrollbar-width:none;background:var(--panel);border-right:1px solid var(--line)}
@@ -333,8 +325,8 @@ body.new-screen{display:grid;overflow:hidden;height:100vh;height:100dvh;grid-tem
 .new-screen #canvasWrap{grid-column:3;grid-row:3;height:auto;min-height:0;border:0;border-radius:0}.new-screen #zoomOver{border-radius:0}.ns-hand #grid,.ns-hand #canvasWrap{cursor:grab!important;touch-action:none}
 /* the bar at the top */
 .new-screen header{grid-column:3;grid-row:1;flex-wrap:nowrap;gap:6px 10px;min-width:0;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line)}
-.new-screen .brand,.new-screen header.tight .brand{flex:0 1000 auto;width:auto;min-width:130px}.new-screen .tools{flex:none;margin-left:0}.new-screen #viewSeg{order:0;margin-left:auto}
-.new-screen header .dd{max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px)}.new-screen footer .menu.up .dd{max-height:calc(100vh - 140px);max-height:calc(100dvh - 140px)}
+.new-screen .brand{flex:0 1000 auto;width:auto;min-width:130px}.new-screen .tools{flex:none;margin-left:0}.new-screen #viewSeg{order:0;margin-left:auto}
+.new-screen header .dd{max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px)}
 /* room for three steps: Site, a building, a bay */
 .new-screen #placeBar{flex:1 1 auto;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0;border:0;background:none}.new-screen #storeyBits{flex:none;margin-left:0}.new-screen #trail{flex:none}.new-screen #placeBar select{max-width:150px}.new-screen #placeBar #bayGo{max-width:230px}.new-screen #bayNote{flex:none;white-space:nowrap}.new-screen #storeyBits .btn{padding-inline:7px}
 /* the project's name is as wide as its words, where there is the room. The trail beside it comes first */
@@ -375,7 +367,7 @@ body.new-screen{display:grid;overflow:hidden;height:100vh;height:100dvh;grid-tem
 @media screen and (max-width:760px){
 body.new-screen{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(120px,1fr) auto 60px 66px}
 .new-screen :is(header,#nsNotes,#canvasWrap,footer,#strip,#shelf,aside.left){grid-column:1}
-.new-screen header{min-height:52px;flex-wrap:wrap;padding:4px 8px}.new-screen .brand,.new-screen header.tight .brand,.new-screen header:has(#placeBar:not(.hidden)) .brand{flex:1 1 0}.new-screen .brand{min-width:96px!important}.new-screen .tools{flex:none}.new-screen #placeBar{order:3;flex:1 0 100%;flex-wrap:wrap}.new-screen #placeBar select{max-width:108px}.new-screen .tools .btn.primary{margin-left:2px}
+.new-screen header{min-height:52px;flex-wrap:wrap;padding:4px 8px}.new-screen .brand,.new-screen header:has(#placeBar:not(.hidden)) .brand{flex:1 1 0}.new-screen .brand{min-width:96px!important}.new-screen .tools{flex:none}.new-screen #placeBar{order:3;flex:1 0 100%;flex-wrap:wrap}.new-screen #placeBar select{max-width:108px}.new-screen .tools .btn.primary{margin-left:2px}
 .new-screen :is(#shelf,aside.left){grid-row:4;border:0;border-top:1px solid var(--line)}.new-screen aside.left{width:auto;max-height:44vh;overflow:hidden}.new-screen #shelf{width:auto;padding:5px 6px}.new-screen #shelf .phead b{display:none}.new-screen #shelf .phead{order:3}
 .new-screen footer{grid-row:5}.new-screen #btnSnapTo{display:none}.new-screen #strip{grid-row:6;flex-direction:row;padding:4px 6px;overflow:auto hidden;border:0;border-top:1px solid var(--line)}.new-screen #strip hr{display:none}
 .new-screen #strip .tool,.new-screen #trafficTools button{width:68px;min-width:68px;height:56px;padding:4px 2px;font-size:11.5px;justify-content:flex-start}.new-screen #trafficTools{flex-direction:row;width:auto}.new-screen #strip [data-tool3=safe]{margin:0 0 0 auto}
@@ -384,10 +376,10 @@ body.new-screen{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto
 }
 #printArea{display:none}
 @media print{@page{size:landscape;margin:8mm}body>*:not(#printArea){display:none!important}html,body{height:auto;background:#fff;display:block}#printArea{display:block!important}#printImg{display:block;margin:0 auto;max-width:100%;max-height:190mm}}
-/* ---------- Turn, Copy and Take away beside what is chosen (28b-near-bar.js), new screen only ----------
+/* ---------- Turn, Copy and Take away beside what is chosen (28b-near-bar.js) ----------
    The one thing allowed over the floor. The bar at the bottom leaves out what is here */
 #nearBar{position:fixed;z-index:25;display:flex;gap:2px;padding:4px;border-radius:12px;box-shadow:var(--lift)}#nearBar .b{height:34px;padding:0 9px;white-space:nowrap}
-body:not(.new-screen) #nearBar{display:none}
+
 .new-screen.ns-near #selTools :is([data-a=rotate],[data-a=duplicate],[data-a=delete],[data-t=delete],[data-t=turnArea]){display:none}
 
 /* dragging across the bars marks no words: marked words were then dragged instead of the thing */

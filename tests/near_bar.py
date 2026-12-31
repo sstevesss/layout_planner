@@ -37,7 +37,6 @@ def settle(p, ms=120):
 def benches(t, size="30,20"):
     """Two benches, 4 x 2 squares, at 10,10 and 24,14, on the new screen."""
     p = floor(t, size)
-    p.evaluate("()=>chooseScreen(true)")
     settle(p, 250)
     return p
 
@@ -81,12 +80,6 @@ def near_bar_beside_the_thing(t):
             p.evaluate("i=>{pick([state.instances[i].id]);updateSelTools();render();}", i)
             settle(p, 40)
             t.same([p.evaluate(WRONG), p.evaluate(NEIGHBOURS)], [[], []], f"clear of {p.evaluate('i=>nameOf(state.instances[i])', i)} and its neighbours")
-    # and today's screen has none of it
-    p.evaluate("()=>chooseScreen(false)")
-    settle(p)
-    p.evaluate("()=>{goStep(3);pick([state.instances[3].id]);updateSelTools();render();}")
-    settle(p)
-    t.ok(not p.is_visible("#nearBar") and {"Turn", "Copy", "Delete"} <= set(p.evaluate(BELOW)), "the old screen is as it was")
 
 
 @check
@@ -167,7 +160,7 @@ def near_bar_away_while_dragging(t):
 @check
 def near_bar_traffic(t):
     p = t.page(width=1366, height=768)
-    p.evaluate("async()=>{await loadExampleSite();closeModals();chooseScreen(true);}")
+    p.evaluate("async()=>{await loadExampleSite();closeModals();}")
     settle(p, 300)
     for kind, many in (("route", "routes"), ("area", "areas"), ("sign", "signs"), ("barrier", "barriers")):
         for n in range(p.evaluate(f"trafficNow().{many}.length")):

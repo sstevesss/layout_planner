@@ -1,5 +1,5 @@
 /* ===================== TURN, COPY AND TAKE AWAY, BESIDE THE THING =====================
-   On the new screen what is chosen has a small bar right beside it. It is the one thing allowed over the floor, so it keeps
+   What is chosen has a small bar right beside it. It is the one thing allowed over the floor, so it keeps
    off what is chosen, its handles and, where there is room, whatever stands round it. It goes with the thing as the view moves
    and is away while anything is dragged. The buttons run the same actions as the bar along the bottom, which leaves these three
    out only while they are here (body.ns-near). With no place for it, they are along the bottom again. */
@@ -8,11 +8,11 @@ const NB_GAP = 18, NB_EDGE = 6;
 
 // what goes with the things chosen: [data name, action, icon, words, tooltip]
 function nearActs() {
-  if (!ns.on || !state || ui.preview || ui.placing || ui.picking || ui.bgTool) return [];
+  if (!state || ui.preview || ui.placing || ui.picking || ui.bgTool) return [];
   if (ui.mode === 'traffic') {
     const o = selThing();
     if (!o || ui.traffic.draft) return [];
-    return [...(ns.on && ui.traffic.sel.kind === 'area' && !areaLoose(o) ? [['t', 'editThis', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen']] : []), ...(areaTurns(o) ? [['t', 'turnArea', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter']] : []), ...(ui.traffic.sel.kind === 'sign' && o.type === 'oneway' ? [['n', 'arrow', 'rotate', 'Turn', 'Turn the arrow']] : []),
+    return [...(ui.traffic.sel.kind === 'area' && !areaLoose(o) ? [['t', 'editThis', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen']] : []), ...(areaTurns(o) ? [['t', 'turnArea', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter']] : []), ...(ui.traffic.sel.kind === 'sign' && o.type === 'oneway' ? [['n', 'arrow', 'rotate', 'Turn', 'Turn the arrow']] : []),
       ['t', 'delete', 'trash', 'Take away', 'Remove it from the plan. Undo brings it back']];
   }
   const its = ui.mode === 'arrange' ? chosen() : [];

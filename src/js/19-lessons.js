@@ -16,14 +16,14 @@ function lessonAdd(key, qty = 1) {
   pushUndo(); const t = libType(p, p.w, p.d, qty, p.name);
   state.types.push(t); syncInstances(t); closeModals(); refreshAll(); toast(lastStarterMessage); return t;
 }
-/* The lessons run on either screen. `part` is the step of the old screen a lesson's step needs: on the new one that is a panel,
+/* `part` is the part of the work a lesson's step needs (the numbers in SIDE_TITLES). It is a panel,
    opened for the person and named, since they will look for it in the Menu afterwards. `floor`: the work is on the floor, so no panel */
-const openPart = n => { if (ns.on) openSide(n, false); else goStep(n); };
-const clearFloor = n => { if (ns.on) { closeSide(); goStep(2); } else goStep(n); };
+const openPart = n => openSide(n, false);
+const clearFloor = () => { closeSide(); goStep(2); };
 const partOpen = n => ns.side === 'step' && !trafficView() && SIDE_TITLES[ui.step] === SIDE_TITLES[n];
-// On the new screen a panel or the list can be shut, or the traffic plan opened, in the middle of a step: first the way back
+// A panel or the list can be shut, or the traffic plan opened, in the middle of a step: first the way back
 function wayBack(s) {
-  if (!ns.on || tut.complete || tut.quit || s.final || modalOpen()) return null;
+  if (tut.complete || tut.quit || s.final || modalOpen()) return null;
   if (trafficView()) return { text: 'Click <b>Layout</b> to go back to the lesson.', target: $('#btnLayout') };
   if (s.list && !$('#shelf').getClientRects().length) return { text: 'Click <b>Things</b> to open the list.', target: $('#strip [data-tool3=things]') };
   // on a narrow screen the buttons for a chosen thing take the check button's place
@@ -33,16 +33,16 @@ function wayBack(s) {
   return { text: `Open the <b>Menu</b> and choose <b>${name}</b>.`, target: item.getClientRects().length ? item : $('header .menu > button') };
 }
 // said once, on the first of the steps that use a panel
-const whereItIs = s => ns.on && s.part && !tut.complete && partOpen(s.part) && !modalOpen() && TUT[tut.i - 1]?.part !== s.part ? `<br><br>This panel is in the <b>Menu</b>, under <b>${SIDE_TITLES[s.part]}</b>.` : '';
+const whereItIs = s => s.part && !tut.complete && partOpen(s.part) && !modalOpen() && TUT[tut.i - 1]?.part !== s.part ? `<br><br>This panel is in the <b>Menu</b>, under <b>${SIDE_TITLES[s.part]}</b>.` : '';
 const LIB_WORDS = { bench: ['a workbench', '2 workbenches'], rack: ['racking'], bin: ['a waste bin'], pedestrian: ['a pedestrian door'] };
 function libLesson(key, qty = 1) {
   const p = LIBRARY.find(p => p.key === key), what = LIB_WORDS[key][qty > 1 ? 1 : 0];
   const have = () => state.types.filter(t => t.libraryKey === key).reduce((n, t) => n + t.qty, 0);
   const done = () => 'Added. The library stays open for adding more. Click <b>Done</b> to close it.';
-  const add = () => ns.on ? `Click <b>More…</b> in the list of things to add ${what}. Later you can also drag things from the list straight onto the floor.` : `Click <b>From library</b> to add ${what}.`;
-  return { title: `Add ${what}`, list: true, enter: () => { clearFloor(2); if (ns.on) { ns.list = true; keepFit(() => {}); } },
+  const add = () => `Click <b>More…</b> in the list of things to add ${what}. Later you can also drag things from the list straight onto the floor.`;
+  return { title: `Add ${what}`, list: true, enter: () => { clearFloor(); ns.list = true; keepFit(() => {}); },
     text: () => isOpen('#libModal') && have() >= qty ? done() : !isOpen('#libModal') ? (have() >= qty ? `Added. Look at the floor, then click Next.` : `${add()} New things go on the floor if there is room. Doors, and anything that does not fit, wait in <b>Put aside</b>.`) : libSel.key !== key ? `Choose <b>${p.name}</b> in the library.` : +$('#libQty').value < qty ? `Set <b>Quantity</b> to <b>${qty}</b>.` : `Click <b>Add to my objects</b>.`,
-    target: () => isOpen('#libModal') && have() >= qty ? $('#libClose') : !isOpen('#libModal') ? $(ns.on ? '#shelfMore' : '#btnLib') : libSel.key !== key ? tq(`.libitem[data-k="${key}"]`) : +$('#libQty').value < qty ? $('#libQty') : $('#libAdd'),
+    target: () => isOpen('#libModal') && have() >= qty ? $('#libClose') : !isOpen('#libModal') ? $('#shelfMore') : libSel.key !== key ? tq(`.libitem[data-k="${key}"]`) : +$('#libQty').value < qty ? $('#libQty') : $('#libAdd'),
     check: () => !isOpen('#libModal') && !ui.placing && have() >= qty,
     doit: () => { if (have() < qty) lessonAdd(key, qty - have()); }
   };
@@ -76,9 +76,9 @@ function applyLesson() {
   };
 }
 function exportLesson() {
-  return { title: 'Make a before-and-after picture', enter: () => clearFloor(6),
-    text: () => isOpen('#expModal') ? 'Check that <b>Compare with</b> shows your Before layout. You can use <b>Download picture</b> or <b>Print</b> if you like.<br><br>When you have finished looking, click Next.' : `Click <b>${ns.on ? 'Share' : 'Picture or print…'}</b>. It can show your Before and After layouts side by side.`,
-    target: () => isOpen('#expModal') ? $('#exBefore') : $(ns.on ? '#btnExportImg' : '#btnExportImg2'), check: () => isOpen('#expModal'), doit: openExport
+  return { title: 'Make a before-and-after picture', enter: () => clearFloor(),
+    text: () => isOpen('#expModal') ? 'Check that <b>Compare with</b> shows your Before layout. You can use <b>Download picture</b> or <b>Print</b> if you like.<br><br>When you have finished looking, click Next.' : `Click <b>Share</b>. It can show your Before and After layouts side by side.`,
+    target: () => isOpen('#expModal') ? $('#exBefore') : $('#btnExportImg'), check: () => isOpen('#expModal'), doit: openExport
   };
 }
 function finishLesson() {
@@ -121,9 +121,9 @@ function makeLessonsBase(course) {
       doit: () => { pushUndo();state.grid=makeRectArea(10,7,0.5,2,true);closeModals();fitZoom();refreshAll(); }
     },
     libLesson('bench',2), libLesson('rack'), libLesson('bin'),
-    { title: 'Notice the working space', info: true, enter: () => { clearFloor(2);ui.showAccess=true;$('#optAccess').checked=true;render(); },
+    { title: 'Notice the working space', info: true, enter: () => { clearFloor();ui.showAccess=true;$('#optAccess').checked=true;render(); },
       text: () => 'The shaded strip is <b>working space</b>: floor kept free for someone using the object.<br><br>The dark edge on the racking is its <b>wall side</b>, which goes against a wall. Better layouts keep both rules.', target: () => $('#canvasWrap') },
-    { title: 'Move an object', optional: true, enter: () => { clearFloor(3);setMode('arrange');tut.moveBaseline=ui.lastMoved; },
+    { title: 'Move an object', optional: true, enter: () => { clearFloor();setMode('arrange');tut.moveBaseline=ui.lastMoved; },
       text: () => 'Drag a workbench to another spot. Its working space moves with it. Press <b>R</b> while dragging to turn it.<br><br>An orange outline means it needs attention. This step is optional.',
       target: () => rectOfItem(placedOf(/workbench/i)),
       check: () => ui.lastMoved > tut.moveBaseline },
@@ -140,7 +140,7 @@ function makeLessons(course) {
       {
         title: 'Put something aside',
         floor: true,
-        enter: () => clearFloor(3),
+        enter: () => clearFloor(),
         text: () =>
           'Click a bench on the floor, then <b>Put aside</b> in the bar of buttons for it. It comes off the floor but stays in your project.',
         target: () => selItem() ? $('#selTools [data-a=aside]') : rectOfItem(placedOf(/workbench/i)),
@@ -215,7 +215,7 @@ function tutStartBase(course='space') {
   const saved=JSON.stringify(serializeProject());
   tut={i:0,wasEmpty:projectEmpty(),course:course==='walk'?'walk':'space',saved,step:ui.step,frame:{side:ns.side,list:ns.list},undo:undoStack.slice(),redo:redoStack.slice(),prefs:{showAccess:ui.showAccess,showClear:ui.showClear},html:'',pos:null,quit:false,complete:false};
   try{sessionStorage.setItem(LESSON_RECOVERY,saved);}catch(e){}
-  if(ns.on){setHand(false);ns.side=null;goStep(2);drawFrame();}
+  setHand(false);ns.side=null;goStep(2);drawFrame();
   TUT.splice(0,TUT.length,...makeLessons(tut.course));undoStack.length=0;redoStack.length=0;
   const s=blankState();s.name=tut.course==='space'?'Space practice (tutorial)':'Walking practice (tutorial)';s.settings.starterCreated=0;
   s.grid=tut.course==='space'?{cols:26,rows:20,cellSize:0.5,cells:new Uint8Array(520),zones:new Uint8Array(520)}:makeRectArea(10,7,0.5,2,true);
@@ -242,7 +242,7 @@ function tutStart(course = 'space') {
 function tutGo(i) {
   if(!tut)return;closeModals();if(ui.placing)stopPlacing();
   tut.i=Math.max(0,Math.min(TUT.length-1,i));tut.seen=null;tut.complete=false;tut.quit=false;tut.html='';tut.pos=null;
-  const s=TUT[tut.i];if(s.part&&!(ns.on?partOpen(s.part):ui.step===s.part&&!trafficView()))openPart(s.part);if(s.enter)s.enter();if(s.usesCheck&&ns.on){ui.selected=null;selection.clear();updateSelTools();render();}if(s.final)confetti();tutTick();
+  const s=TUT[tut.i];if(s.part&&!partOpen(s.part))openPart(s.part);if(s.enter)s.enter();if(s.usesCheck){ui.selected=null;selection.clear();updateSelTools();render();}if(s.final)confetti();tutTick();
 }
 function tutCheck(s) { try{return !!(s.check&&s.check());}catch(e){return false;} }
 function tutTick() { if(!tut)return;const s=TUT[tut.i];if(tutCheck(s))tut.complete=true;renderCoach(s,tut.complete);placeSpot(s); }
@@ -265,8 +265,8 @@ function placeSpot(s) {
   const r=rectOf(t),spot=$('#tutSpot');
   if(r){Object.assign(spot.style,{left:r.left-5+'px',top:r.top-5+'px',width:r.width+10+'px',height:r.height+10+'px'});spot.classList.remove('hidden');}else spot.classList.add('hidden');
   // for work on the floor, the guide sits beside the whole floor and not beside one thing on it
-  // On the new screen's phone layout there is no beside: there it keeps off the thing itself, and off the bars
-  const small=ns.on&&onPhone();
+  // On a phone there is no beside: there it keeps off the thing itself, and off the bars
+  const small=onPhone();
   dockCoach(r && (r.cell || s.floor) && !small && !modalOpen() ? rectOf($('#canvasWrap')) : r, s.keepFloor);
 }
 // keepFloor: what is pointed at is in the panel, and the floor is needed as well
@@ -280,7 +280,7 @@ function dockCoach(r, keepFloor = false) {
     const cand=[[r.right+gap,r.top],[r.left-W-gap,r.top],[r.left,r.bottom+gap],[r.left,r.top-H-gap],[pad,pad],[vw-W-pad,pad],[pad,vh-H-pad],[vw-W-pad,vh-H-pad]].map(clamp);
     // keep off the thing itself, and off the Save and Cancel buttons of an open window
     const keep=[r,...$$('.mback:not(.hidden) .mf').map(f=>f.getBoundingClientRect())];
-    if(ns.on&&onPhone()){if(!modalOpen())keep.push($('footer').getBoundingClientRect(),$('#strip').getBoundingClientRect());}
+    if(onPhone()){if(!modalOpen())keep.push($('footer').getBoundingClientRect(),$('#strip').getBoundingClientRect());}
     else if(keepFloor)keep.push($('#canvasWrap').getBoundingClientRect());
     const overlap=([x,y])=>keep.reduce((n,k)=>n+Math.max(0,Math.min(x+W,k.right+8)-Math.max(x,k.left-8))*Math.max(0,Math.min(y+H,k.bottom+8)-Math.max(y,k.top-8)),0);
     const distance=([x,y])=>Math.hypot(Math.max(r.left-x-W,x-r.right,0),Math.max(r.top-y-H,y-r.bottom,0));
@@ -291,9 +291,9 @@ function dockCoach(r, keepFloor = false) {
 function tutEndBase(restore) {
   if(!tut)return;const old=tut;clearInterval(tutTimer);tutTimer=null;if(ui.worker)stopWorker();if(ui.placing)stopPlacing();closeModals();tut=null;
   $('#tutCoach').classList.add('hidden');$('#tutSpot').classList.add('hidden');
-  if(ns.on){ns.side=null;ns.list=old.frame.list;goStep(2);drawFrame();}
+  ns.side=null;ns.list=old.frame.list;goStep(2);drawFrame();
   if(restore){loadState(deserialize(JSON.parse(old.saved)),{fit:true});ui.showAccess=old.prefs.showAccess;ui.showClear=old.prefs.showClear;$('#optAccess').checked=ui.showAccess;$('#optClear').checked=ui.showClear;undoStack.splice(0,undoStack.length,...old.undo);redoStack.splice(0,redoStack.length,...old.redo);goStep(old.step);if(ns.on&&old.frame.side==='step'&&!trafficView())openSide(old.step,false);checkOtherTab();toast('Your original project has been restored.');}
-  else{state.name=state.name.replace(' (tutorial)','');$('#projName').value=state.name;undoStack.length=0;redoStack.length=0;if(!old.wasEmpty)freshProject();if(!ns.on)goStep(3);toast(old.wasEmpty?'Practice project kept.':'Practice project kept as a new project. Yours is under Menu, My projects.');}
+  else{state.name=state.name.replace(' (tutorial)','');$('#projName').value=state.name;undoStack.length=0;redoStack.length=0;if(!old.wasEmpty)freshProject();toast(old.wasEmpty?'Practice project kept.':'Practice project kept as a new project. Yours is under Menu, My projects.');}
   try{sessionStorage.removeItem(LESSON_RECOVERY);}catch(e){}lastStarterMessage='';ui.askedBefore=false;updateUndoBtns();prunePictures();refreshAll();flushSave();
 }
 function tutEnd(...a) {
@@ -358,11 +358,10 @@ function advancedLesson(course) {
         'Lesson 3 · Doors and windows',
         'Put a door into a wall, then look at its settings. The wall stays underneath, so moving the door leaves no gap.',
       ),
-      ...(ns.on ? [{
-        // the strip has a tool for this, so it is one step there and not two
+      {
         title: 'Put a door in a wall',
         floor: true,
-        enter: () => clearFloor(2),
+        enter: () => clearFloor(),
         text: () => ui.placing ? 'Now click the top wall. The door turns to fit the wall, with its shaded space inside. If you miss, drag it onto a wall.'
           : door() ? 'Drag the door onto a wall. It turns to fit, with its shaded space inside.' : 'Click the <b>Door</b> tool. It puts a pedestrian door in your hand.',
         target: () => ui.placing ? $('#canvasWrap') : door() ? rectOfItem(door()) : $('#strip [data-tool3=door]'),
@@ -373,25 +372,7 @@ function advancedLesson(course) {
           Object.assign(putAt(door(), 12, 2, 0), { placed: true, pinned: true });
           refreshAll();
         },
-      }] : [
-      {
-        ...libLesson('pedestrian'),
-        text: () => isOpen('#libModal') && door() ? 'Added. Click <b>Done</b> to close the library.' : !isOpen('#libModal') ? (door() ? 'Added. It waits in <b>Put aside</b>, because the planner doesn’t guess where doors go. Click Next.' : 'Click <b>From library</b> to add a pedestrian door.') : libSel.key !== 'pedestrian' ? 'Choose <b>Pedestrian door</b> in the library.' : 'Click <b>Add to my objects</b>.',
       },
-      {
-        title: 'Put the door in a wall',
-        part: 3,
-        text: () =>
-          'Click <b>Place</b> beside the door in the <b>Put aside</b> list, then click the top wall. The door turns to fit the wall, with its shaded space inside. If you miss, drag it onto a wall.',
-        target: () => ui.placing ? $('#canvasWrap') : door()?.placed ? rectOfItem(door()) : $('#stage'),
-        check: doorIn,
-        doit: () => {
-          pushUndo();
-          const it = door();
-          if (it) Object.assign(putAt(it, 12, 2, 0), { placed: true, pinned: true });
-          refreshAll();
-        },
-      }]),
       {
         title: 'Look at the door’s settings',
         floor: true,
@@ -422,7 +403,7 @@ function advancedLesson(course) {
         floor: true,
         optional: true,
         enter: () => {
-          clearFloor(3);
+          clearFloor();
           setMode('arrange');
           tut.moveBaseline = ui.lastMoved;
         },
@@ -443,10 +424,10 @@ function advancedLesson(course) {
         title: 'Copy and group',
         floor: true,
         info: true,
-        enter: () => clearFloor(3),
+        enter: () => clearFloor(),
         text: () =>
           'Click a bench and choose <b>Copy</b> (or press Ctrl+D). Then Shift-click another bench and choose <b>Group</b>. Dragging one now moves both. Grouping is for moving things by hand; better layouts may still separate them.',
-        // on the new screen Copy is beside the thing, and Group is in the bar below
+        // Copy is beside the thing, and Group is in the bar below
         target: () => !selItem() ? rectOfItem(placedOf(/workbench/i)) : selection.size < 2 && $('#nearBar')?.getClientRects().length ? $('#nearBar') : $('#selTools'),
       },
       done,

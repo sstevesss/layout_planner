@@ -1,4 +1,4 @@
-"""The new screen, behind its switch in the Menu: a tool strip, a list, a bar along the bottom, and the floor in all the rest.
+"""The screen's frame: a tool strip, a list, a bar along the bottom, and the floor in all the rest.
 
     python tests/check.py new_screen
 """
@@ -8,12 +8,8 @@ from dragging import AT
 from screens import CONTRAST, LOAD as LOAD_AGAIN, NAMES, SELECT, SIDEWAYS, workshop
 
 CHECKS = []
-ON = "()=>chooseScreen(true)"
 PROJECT = "JSON.stringify([(o=>{delete o.savedAt;return o})(serializeProject()),undoStack.length,redoStack.length])"
 SAVED = "JSON.stringify(Object.keys(localStorage).filter(k=>k.startsWith('5s-layout-project')).sort().map(k=>[k,localStorage[k]]))"
-# every element of the page in order, with what it is inside
-TREE = "[...document.querySelectorAll('body *')].filter(e=>!e.closest('svg,script')).map(e=>e.tagName+'#'+e.id+'<'+e.parentElement.tagName+'#'+e.parentElement.id).join()"
-PLACES = "JSON.stringify(['header','#steps','aside.left','#scoreStrip','#toolbar','#shelf','#canvasWrap','footer','#btnView'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [s,r.x,r.y,r.width,r.height]}))"
 FLOOR = "()=>{const r=$('#canvasWrap').getBoundingClientRect();return r.width*r.height/innerWidth/innerHeight}"
 # parts of the floor under something else (the small bar beside what is chosen is allowed: near_bar.py), and parts of the frame that lie over each other or off the screen
 OVER = """()=>{const bad=[],box=s=>[s,$(s).getBoundingClientRect()],w=$('#canvasWrap'),r=w.getBoundingClientRect();
@@ -34,7 +30,6 @@ def check(fn):
 
 def new(t, width=1366, height=768, look="light"):
     p = workshop(t, width, height, look)
-    p.evaluate(ON)
     p.wait_for_timeout(80)
     return p
 
@@ -52,13 +47,13 @@ def menu(p, item):
 
 @check
 def new_screen_for_everyone(t):
-    p = t.page(width=1366, height=768, old=False)
-    t.ok(p.is_visible("#strip") and not p.is_visible("#steps"), "it is there from the start")
+    p = t.page(width=1366, height=768)
+    t.ok(p.is_visible("#strip"), "it is there from the start")
     # someone who had gone back to the old one, or never tried the new
     p.evaluate("()=>localStorage.setItem('layout-planner-screen-v1','old')")
     p.reload()
     p.wait_for_function("typeof state!=='undefined'&&!!state")
-    t.ok(p.is_visible("#strip") and not p.is_visible("#steps"), "whatever was chosen before")
+    t.ok(p.is_visible("#strip"), "whatever was chosen before")
     t.same(p.evaluate("!!document.querySelector('#btnScreen')"), False, "and the Menu has no switch")
     t.same(p.errors, [], "no errors")
 
@@ -68,7 +63,6 @@ def new_screen_frame(t):
     for w, h, look in ((1366, 768, "light"), (1920, 960, "dark"), (1024, 700, "light"), (390, 844, "light")):
         p = workshop(t, w, h, look)
         p.evaluate("goStep(2)")
-        p.evaluate(ON)
         if w > 760:
             sizes = p.evaluate("['#strip','#shelf','header','footer'].map(s=>$(s).getBoundingClientRect()).map((r,i)=>i<2?r.width:r.height)")
             want = [84, 248, 99 if w == 1024 else 52, 60]
@@ -348,9 +342,6 @@ def new_screen_messages(t):
     p.evaluate(f"()=>{{toast('Selected: the first of several things on this floor');({SELECT})(2);}}")
     p.wait_for_timeout(100)
     t.same(p.evaluate(UNDER_MESSAGE), [], "it moves when the bar under it changes")
-    p.evaluate("()=>{chooseScreen(false);toast('Undone');}")
-    p.wait_for_timeout(100)
-    t.ok(p.evaluate("$('#toast').getBoundingClientRect().top>=$('#canvasWrap').getBoundingClientRect().bottom"), "the old screen has it under the floor, as before")
 
 
 @check
@@ -416,8 +407,9 @@ def new_screen_prints_the_same(t):
         p.evaluate(load)
         p.wait_for_timeout(300)
         got = []
-        for on in (False, True):
-            p.evaluate("on=>{closeModals();chooseScreen(on);}", on)
+        for way in ("()=>closeSide()", "()=>{openSide(trafficView()?'t2':5);$('#zoomIn').click();}"):   # what is open beside the floor, and how close, make no difference
+            p.evaluate("closeModals()")
+            p.evaluate(way)
             p.wait_for_timeout(200)
             p.click("#btnExportImg")
             p.evaluate("s=>{$('#exSheet').value=s==='traffic'?'traffic':'layout';$('#exSheet').dispatchEvent(new Event('change',{bubbles:true}));if(s==='before'){const b=$('#exBefore');b.value=b.options[b.options.length-1].value;b.dispatchEvent(new Event('change',{bubbles:true}));}}", sheet)
@@ -425,7 +417,6 @@ def new_screen_prints_the_same(t):
             p.click("#exPrint")
             images = p.evaluate("()=>window.done")
             got.append((images, *pages(p)))
-            t.ok(p.evaluate("ns.on") == on, f"{what}: from the {'new' if on else 'old'} screen")
         old, now = got
         t.ok(old[0] and all(len(i) > 5000 for i in old[0]), f"{what}: {len(old[0])} pictures, {old[1]} pages")
         t.ok(old[0] == now[0], f"{what}: the same pictures")
@@ -452,7 +443,7 @@ def new_screen_names_and_contrast(t):
 def new_screen_trail_on_the_site(t):
     """From the site the trail goes to any building or area, and follows what is drawn"""
     p = new(t)
-    p.evaluate("()=>{chooseScreen(true);loadState(exampleSite(),{fit:true});goTraffic(2);}")
+    p.evaluate("()=>{loadState(exampleSite(),{fit:true});goTraffic(2);}")
     names = "[...document.querySelector('#bayGo').options].map(o=>o.text)"
     got = p.evaluate(names)
     t.ok(p.is_visible("#bayGo") and got[0] == "Go to a building or area" and "Workshop" in got and "Goods in and out" in got, "the buildings and areas are in the trail")
@@ -469,6 +460,4 @@ def new_screen_trail_on_the_site(t):
     t.same(p.evaluate("ui.focus"), None, "and Site comes back out")
     p.evaluate("()=>{endZoom();trafficEdit().areas.find(a=>a.name==='Store shed').name='Paint shed';trafficChanged();}")
     p.wait_for_function("[...document.querySelector('#bayGo').options].some(o=>o.text==='Paint shed')")
-    p.evaluate("()=>{endZoom();chooseScreen(false);renderPlaceBar();}")
-    t.ok(not p.is_visible("#placeBar"), "the old screen's site has no trail, as before")
     t.same(p.errors, [], "no errors")

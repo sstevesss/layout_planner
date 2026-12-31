@@ -58,21 +58,15 @@ hr{border:0;border-top:1px solid var(--line);margin:6px 0}
 
 /* ---------- top bar ---------- */
 header{display:flex;align-items:center;gap:8px 14px;padding:10px 14px;flex:none;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:10px;width:326px;min-width:0}.logo{width:36px;height:36px;flex:none}
+.brand{display:flex;align-items:center;gap:10px;width:326px;min-width:0}
 .who{display:flex;flex-direction:column;min-width:0;flex:1}
 #projName{font-size:15.5px;font-weight:650;border-color:transparent;background:none;padding:1px 6px;margin-left:-6px;text-overflow:ellipsis}#projName:hover{background:var(--chip)}#projName:focus{background:var(--field)}
 #stSave{font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#stSave.failed{color:var(--bad);font-weight:600}
-#steps{display:flex;gap:2px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;padding:4px;margin:-4px}
-.step{display:flex;align-items:center;gap:7px;border:0;background:none;padding:6px 11px 6px 7px;border-radius:99px;color:var(--soft);white-space:nowrap;flex:none}
-.step:hover{background:var(--chip);color:var(--ink)}
-.step .num{width:22px;height:22px;border-radius:50%;background:color-mix(in srgb,var(--soft) 16%,transparent);display:inline-flex;align-items:center;justify-content:center;color:var(--ink);font-size:12px;font-weight:650}
-.step.done .num{background:var(--goodbg)}.step .num .ic{width:13px;height:13px}.step .nn{display:none}
-.step.on{background:var(--panel);color:var(--ink);font-weight:650;box-shadow:var(--shadow)}.step.on .num{background:var(--on);color:var(--onink)}
 .tools{display:flex;align-items:center;gap:3px;margin-left:auto}.tools .btn{margin-left:6px}
-@media (max-width:1320px){#steps{order:3;flex:1 1 calc(100% - 170px)}#viewSeg{order:3}.brand{flex:1;width:auto}}
+@media (max-width:1320px){#viewSeg{order:3}.brand{flex:1;width:auto}}
 /* set by fitHeader() when the lettering is too wide for the rule above */
-.measured .step{font-weight:650}header.tight #steps{order:3;flex:1 1 calc(100% - 170px)}header.tight #viewSeg{order:3}header.tight .brand{flex:1;width:auto}header.tighter #steps{flex-basis:calc(100% - 60px)}header.tighter #viewSeg button{padding-inline:7px}
-@media (max-width:760px){#steps,header.tight #steps{flex-basis:100%}#viewSeg{display:none}}
+
+@media (max-width:760px){#viewSeg{display:none}}
 
 /* ---------- pop-up menus ---------- */
 .menu{position:relative;display:inline-block}
@@ -85,7 +79,7 @@ header .dd{max-height:calc(100vh - 66px);overflow:auto}.dd.right{left:auto;right
 /* ---------- layout: a panel for the step, and the floor. Nothing sits on top of the floor ---------- */
 main{flex:1;min-height:0;display:grid;grid-template-columns:340px minmax(0,1fr);gap:12px;padding:0 14px 12px}
 aside.left{display:flex;flex-direction:column;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
-.pintro{padding:16px 18px 12px}.ptitle{font-size:20px;font-weight:680;letter-spacing:-.01em;margin-bottom:3px}#stepIntro{color:var(--soft)}
+.pintro{padding:16px 18px 12px}#stepIntro{color:var(--soft)}
 .pbody{flex:1;min-height:0;overflow:auto;padding:0 18px 6px;scrollbar-width:thin}
 .tpadds{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 /* one safety suggestion, always in the same place */
@@ -94,9 +88,9 @@ aside.left{display:flex;flex-direction:column;min-height:0;background:var(--pane
 .btn.quiet{border-color:transparent;background:none;color:var(--soft)}.btn.quiet:hover:not(:disabled){background:var(--panel);color:var(--ink)}
 .snote{margin-top:5px;font-size:13.5px}.snote p{margin:0}.snote .where{display:block;width:100%;text-align:left;border:0;background:none;padding:0}.snote .where:hover{text-decoration:underline}.snote.on .where{font-weight:600}
 .sacts{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}.sacts .btn{padding-inline:9px;font-size:12.5px}.sacts .quiet{margin-left:auto}
-@media(max-height:860px){#safeDock{padding:6px 14px 7px}#safeDock>.snote{margin-top:2px}#safeDock>.snote p.muted{display:none}#safeDock>.snote .sacts{margin-top:4px}.pintro{padding:12px 18px 8px}.pnav{padding:8px 14px}}
+@media(max-height:860px){#safeDock{padding:6px 14px 7px}#safeDock>.snote{margin-top:2px}#safeDock>.snote p.muted{display:none}#safeDock>.snote .sacts{margin-top:4px}.pintro{padding:12px 18px 8px}}
 .sall{max-height:min(44vh,380px);overflow:auto;scrollbar-width:thin;margin-right:-8px;padding-right:8px}.sall .snote{padding:8px 0;margin:0;border-bottom:1px solid var(--line)}.sall h3{font-size:13px;margin:12px 0 4px}.sall ul{margin:4px 0;padding-left:18px}
-.pnav{display:flex;justify-content:space-between;gap:8px;padding:11px 14px;border-top:1px solid var(--line)}
+
 section{padding:14px 0;border-top:1px solid var(--line)}
 section h2,h3{font-size:14.5px;font-weight:650;margin:0 0 8px}section h2{display:flex;align-items:center;justify-content:space-between;gap:8px}section h2 .muted{font-weight:400;font-size:12.5px;margin-right:auto}
 .label{font-size:13px;font-weight:600;color:var(--soft);margin:12px 0 5px}
@@ -147,12 +141,10 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 #mSay{flex:1 1 170px;min-width:0;font-size:13px;line-height:1.3;color:var(--soft)}#mSay.got{color:var(--ink);font-weight:650;font-size:14px}
 /* words under the pictures where there is no room beside them */
 @container (max-width:1150px) and (min-width:781px){#selTools:not(.measuring) .b{flex-direction:column;gap:0;padding:3px 6px;font-size:11.5px;line-height:1.25;white-space:nowrap}#selTools .name{max-width:110px}}@container (max-width:780px){#selTools .b span{display:none}}
-@container (max-width:780px){#modeSeg span{display:none}}
-@container (max-width:640px){#modeSeg span,footer .b span{display:none}#scoreStrip,#trafficStrip{gap:8px 18px}.metric b{font-size:15px}}
+@container (max-width:640px){footer .b span{display:none}#scoreStrip,#trafficStrip{gap:8px 18px}.metric b{font-size:15px}}
 /* narrow floor: the selected object's buttons get a row of their own. The bar keeps one height, so the floor never jumps */
 @container (max-width:640px){#pickBar{flex-wrap:wrap}#pickText{flex:1 0 100%}#pickBar .spacer{display:block;flex:1}}
 /* measuring: room for the answer from the start, so that the floor does not move under the pointer */
-@container (min-width:521px) and (max-width:1150px){body:not(.new-screen) #selTools.measuring{min-height:76px;align-content:center}}
 @container (max-width:520px){#pickBar{min-height:100px}#toolbar{flex-wrap:wrap;align-content:center;gap:4px 10px;min-height:100px}#selTools{flex:1 1 100%;min-height:40px}#selTools .b{padding:0 6px;min-width:32px}#selTools .name{max-width:90px}#selTools .name:has(+.size){display:none}#selTools:not(.measuring){gap:0}#selTools .size~.b{flex:1 1 27px;min-width:27px;padding:0}#paintBadge{flex:1}#paintBadge:not(.hidden)+#selTools{flex-basis:100%}}
 #paintBadge{font-size:13px;line-height:1.3}#paintBadge:not(.hidden)+#selTools{flex:0}
 #canvasWrap.panning,#canvasWrap.panning canvas{cursor:grabbing!important}#floorRow{flex:1;display:flex;gap:8px;min-height:0;min-width:0}#floorRow>#canvasWrap{min-width:0}#canvasWrap.roomy{scrollbar-width:none}
@@ -164,7 +156,7 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 #canvasWrap{flex:1;min-height:180px;overflow:auto;display:flex;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--canvas,#ebe7df);scrollbar-width:thin}
 #grid{display:block;margin:auto;flex:none;cursor:crosshair}#grid,#edCanvas{touch-action:none}
 :root{--canvas:#ebe7df}:root[data-look=dark]{--canvas:#1d2025}@media (prefers-color-scheme:dark){:root:not([data-look=light]){--canvas:#1d2025}}
-footer{display:flex;position:relative;align-items:center;gap:2px;font-size:12.5px;color:var(--soft);min-height:36px}footer .b{color:var(--ink);font-size:13.5px}#btnView.some,#btnView.some .ic{color:var(--warn-ink,var(--warn))}#stHover{margin:0 12px 0 4px;font-variant-numeric:tabular-nums}
+footer{display:flex;position:relative;align-items:center;gap:2px;font-size:12.5px;color:var(--soft);min-height:36px}footer .b{color:var(--ink);font-size:13.5px}#btnView.some,#btnView.some .ic{color:var(--warn-ink,var(--warn))}
 
 /* ---------- things in the panel ---------- */
 .paints{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -267,7 +259,7 @@ button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wca
 /* ---------- traffic plan: its panel takes the step panel's place ---------- */
 body.traffic aside.left>.pintro,body.traffic aside.left>.pbody{display:none}.offstep{display:none!important}
 #trafficPanel{display:flex;flex-direction:column;flex:1;min-height:0}#trafficPanel.hidden{display:none}
-#trafficPanel .pintro>div{color:var(--soft)}#trafficPanel .pintro>.ptitle{color:var(--ink)}
+#trafficPanel .pintro>div{color:var(--soft)}
 #trafficPanel section:first-child{border-top:0}
 #trafficPanel .form input,#trafficPanel .form textarea,#trafficPanel .form select{min-width:0;width:100%}#trafficPanel .form .row{flex-wrap:nowrap}#trafficPanel .form .takes{grid-column:1/-1}
 #tpThing>*+*{margin-top:8px}
@@ -310,19 +302,19 @@ body.traffic #selTools .b span{display:inline}
 /* ---------- smaller screens ---------- */
 @media (max-width:900px){.edgrid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:1000px){.btnrow{gap:5px}.btnrow>.btn{padding-inline:6px;gap:5px;font-size:13px}.paints button{gap:7px;padding:8px;font-size:13px}.job .top input[type=text]{flex-basis:calc(100% - 44px)}main{grid-template-columns:300px minmax(0,1fr)}.wgrid,.shots{grid-template-columns:1fr 1fr}}
-@media (max-width:760px),(max-height:520px) and (max-width:900px){body{overflow:auto}main{display:flex;flex-direction:column;flex:none}.centre{order:-1}#floorRow{flex-direction:column;flex:none}#shelf{width:auto;flex-direction:row;align-items:center;padding:6px}#shelf input{width:72px;flex:none}#shelfList{flex-direction:row;overflow:auto hidden}#shelfList h3{display:none}.shelfitem{width:84px;touch-action:pan-x}#shelfMore{flex:none}#canvasWrap{flex:none;height:46vh;min-height:280px}aside.left{overflow:visible}.pnav{position:sticky;bottom:0;background:var(--panel);border-radius:0 0 16px 16px}
-  #menuTraffic{display:flex}.edgrid,#expModal .mb,#libModal .mb{grid-template-columns:minmax(0,1fr)!important}.wgrid,.shots{grid-template-columns:1fr}footer #stArea{display:none}.btn,.b{min-height:40px}.lib{max-height:36vh}#libModal .mf{flex-wrap:wrap}.libadded:not(:empty){flex-basis:100%}.menu.up{position:static}footer .menu.up .dd{right:0}}
+@media (max-width:760px),(max-height:520px) and (max-width:900px){body{overflow:auto}main{display:flex;flex-direction:column;flex:none}.centre{order:-1}#floorRow{flex-direction:column;flex:none}#shelf{width:auto;flex-direction:row;align-items:center;padding:6px}#shelf input{width:72px;flex:none}#shelfList{flex-direction:row;overflow:auto hidden}#shelfList h3{display:none}.shelfitem{width:84px;touch-action:pan-x}#shelfMore{flex:none}#canvasWrap{flex:none;height:46vh;min-height:280px}aside.left{overflow:visible}
+  #menuTraffic{display:flex}.edgrid,#expModal .mb,#libModal .mb{grid-template-columns:minmax(0,1fr)!important}.wgrid,.shots{grid-template-columns:1fr}.btn,.b{min-height:40px}.lib{max-height:36vh}#libModal .mf{flex-wrap:wrap}.libadded:not(:empty){flex-basis:100%}.menu.up{position:static}footer .menu.up .dd{right:0}}
 /* phone: the name has its own line, and only the current step is spelled out */
-@media (max-width:600px){.brand{flex-basis:100%}.tools{flex:1;gap:2px}.tools .btn.primary{margin-left:auto}#steps{justify-content:space-between}.step{padding:6px}.step.on{padding-right:11px}.tools{position:relative}header .menu{position:static}.step.done .nn{display:inline}.step.done .num .ic{display:none}.step:not(.on) .sl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (max-width:600px){.brand{flex-basis:100%}.tools{flex:1;gap:2px}.tools .btn.primary{margin-left:auto}.tools{position:relative}header .menu{position:static}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-/* ---------- the new screen (28-new-screen.js), only while body has new-screen ----------
+/* ---------- the screen's frame (28-new-screen.js). body always has new-screen ----------
    A strip of tools, a list or a panel beside it, a bar at the top and one at the bottom. The floor is all the rest */
-body:not(.new-screen) .nsonly{display:none!important}
+
 #strip .tool{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;padding:8px 2px;border:0;border-radius:10px;background:none;color:var(--ink);font-size:12.5px;line-height:1.15;text-align:center}
 @media screen{
 body.new-screen{display:grid;overflow:hidden;height:100vh;height:100dvh;grid-template-columns:84px auto minmax(0,1fr);grid-template-rows:52px auto minmax(0,1fr) 60px}
 .new-screen main,.new-screen .centre,.new-screen #floorRow{display:contents}
-.new-screen :is(#steps,.logo,#btnHelp,.pnav,.ptitle,#modeSeg,#stHover,#stArea,footer>.spacer,#scoreStrip>.metric:not(.waits),#trafficStrip>.metric){display:none}
+.new-screen :is(#scoreStrip>.metric:not(.waits),#trafficStrip>.metric){display:none}
 .new-screen.tview .inlayout,.new-screen:not(.tview) .intraffic,.new-screen:not(.tview) #btnDetails,.new-screen.traffic :is(.notraffic,[data-lay]){display:none!important}
 /* the strip */
 .new-screen #strip{grid-column:1;grid-row:1/-1;display:flex;flex-direction:column;gap:3px;min-height:0;padding:8px 6px;overflow:hidden auto;scrollbar-width:none;background:var(--panel);border-right:1px solid var(--line)}
@@ -343,8 +335,8 @@ body.new-screen{display:grid;overflow:hidden;height:100vh;height:100dvh;grid-tem
 .new-screen #canvasWrap{grid-column:3;grid-row:3;height:auto;min-height:0;border:0;border-radius:0}.new-screen #zoomOver{border-radius:0}.ns-hand #grid,.ns-hand #canvasWrap{cursor:grab!important;touch-action:none}
 /* the bar at the top */
 .new-screen header{grid-column:3;grid-row:1;flex-wrap:nowrap;gap:6px 10px;min-width:0;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line)}
-.new-screen .brand,.new-screen header.tight .brand{flex:0 1000 auto;width:auto;min-width:130px}.new-screen .tools{flex:none;margin-left:0}.new-screen #viewSeg{order:0;margin-left:auto}
-.new-screen header .dd{max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px)}.new-screen footer .menu.up .dd{max-height:calc(100vh - 140px);max-height:calc(100dvh - 140px)}
+.new-screen .brand{flex:0 1000 auto;width:auto;min-width:130px}.new-screen .tools{flex:none;margin-left:0}.new-screen #viewSeg{order:0;margin-left:auto}
+.new-screen header .dd{max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px)}
 /* room for three steps: Site, a building, a bay */
 .new-screen #placeBar{flex:1 1 auto;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0;border:0;background:none}.new-screen #storeyBits{flex:none;margin-left:0}.new-screen #trail{flex:none}.new-screen #placeBar select{max-width:150px}.new-screen #placeBar #bayGo{max-width:230px}.new-screen #bayNote{flex:none;white-space:nowrap}.new-screen #storeyBits .btn{padding-inline:7px}
 /* the project's name is as wide as its words, where there is the room. The trail beside it comes first */
@@ -385,7 +377,7 @@ body.new-screen{display:grid;overflow:hidden;height:100vh;height:100dvh;grid-tem
 @media screen and (max-width:760px){
 body.new-screen{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(120px,1fr) auto 60px 66px}
 .new-screen :is(header,#nsNotes,#canvasWrap,footer,#strip,#shelf,aside.left){grid-column:1}
-.new-screen header{min-height:52px;flex-wrap:wrap;padding:4px 8px}.new-screen .brand,.new-screen header.tight .brand,.new-screen header:has(#placeBar:not(.hidden)) .brand{flex:1 1 0}.new-screen .brand{min-width:96px!important}.new-screen .tools{flex:none}.new-screen #placeBar{order:3;flex:1 0 100%;flex-wrap:wrap}.new-screen #placeBar select{max-width:108px}.new-screen .tools .btn.primary{margin-left:2px}
+.new-screen header{min-height:52px;flex-wrap:wrap;padding:4px 8px}.new-screen .brand,.new-screen header:has(#placeBar:not(.hidden)) .brand{flex:1 1 0}.new-screen .brand{min-width:96px!important}.new-screen .tools{flex:none}.new-screen #placeBar{order:3;flex:1 0 100%;flex-wrap:wrap}.new-screen #placeBar select{max-width:108px}.new-screen .tools .btn.primary{margin-left:2px}
 .new-screen :is(#shelf,aside.left){grid-row:4;border:0;border-top:1px solid var(--line)}.new-screen aside.left{width:auto;max-height:44vh;overflow:hidden}.new-screen #shelf{width:auto;padding:5px 6px}.new-screen #shelf .phead b{display:none}.new-screen #shelf .phead{order:3}
 .new-screen footer{grid-row:5}.new-screen #btnSnapTo{display:none}.new-screen #strip{grid-row:6;flex-direction:row;padding:4px 6px;overflow:auto hidden;border:0;border-top:1px solid var(--line)}.new-screen #strip hr{display:none}
 .new-screen #strip .tool,.new-screen #trafficTools button{width:68px;min-width:68px;height:56px;padding:4px 2px;font-size:11.5px;justify-content:flex-start}.new-screen #trafficTools{flex-direction:row;width:auto}.new-screen #strip [data-tool3=safe]{margin:0 0 0 auto}
@@ -394,10 +386,10 @@ body.new-screen{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto
 }
 #printArea{display:none}
 @media print{@page{size:landscape;margin:8mm}body>*:not(#printArea){display:none!important}html,body{height:auto;background:#fff;display:block}#printArea{display:block!important}#printImg{display:block;margin:0 auto;max-width:100%;max-height:190mm}}
-/* ---------- Turn, Copy and Take away beside what is chosen (28b-near-bar.js), new screen only ----------
+/* ---------- Turn, Copy and Take away beside what is chosen (28b-near-bar.js) ----------
    The one thing allowed over the floor. The bar at the bottom leaves out what is here */
 #nearBar{position:fixed;z-index:25;display:flex;gap:2px;padding:4px;border-radius:12px;box-shadow:var(--lift)}#nearBar .b{height:34px;padding:0 9px;white-space:nowrap}
-body:not(.new-screen) #nearBar{display:none}
+
 .new-screen.ns-near #selTools :is([data-a=rotate],[data-a=duplicate],[data-a=delete],[data-t=delete],[data-t=turnArea]){display:none}
 
 /* dragging across the bars marks no words: marked words were then dragged instead of the thing */
@@ -412,7 +404,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 .new-screen.ns-edit #canvasWrap{box-shadow:inset 0 0 0 3px var(--on)}
 </style>
 </head>
-<body class="simple">
+<body class="new-screen simple">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-undo" viewBox="0 0 48 48"><path d="M20 35H28A10 10 0 0 0 28 15H16" fill="none" stroke="var(--i-b)" stroke-width="6"/><path d="M18 33.5H20V36.5H18Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M17.5 5L5.5 15L17.5 25Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-redo" viewBox="0 0 48 48"><g transform="translate(48 0) scale(-1 1)"><path d="M20 35H28A10 10 0 0 0 28 15H16" fill="none" stroke="var(--i-b)" stroke-width="6"/><path d="M18 33.5H20V36.5H18Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M17.5 5L5.5 15L17.5 25Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/></g></symbol>
@@ -472,8 +464,8 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 <symbol id="i-safety" viewBox="0 0 48 48"><path d="M24 5L41 11V23C41 33 34 40 24 44C14 40 7 33 7 23V11Z" fill="var(--i-c)" stroke="var(--i-c)" stroke-width="3" stroke-linejoin="round"/><path d="M24 15V26M24 34V34.2" fill="none" stroke="var(--i-w)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-loop" viewBox="0 0 48 48"><path d="M38 14V20A8 8 0 0 1 30 28H14" fill="none" stroke="var(--i-k)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 20V36L6 28Z" fill="var(--i-k)" stroke="var(--i-k)" stroke-width="3" stroke-linejoin="round"/></symbol>
 </defs></svg>
-<!-- The new screen's tool strip. 28-new-screen.js shows it, and moves parts of today's screen round it -->
-<nav id="strip" class="nsonly" aria-label="Tools">
+<!-- The tool strip (28-new-screen.js) -->
+<nav id="strip" aria-label="Tools">
   <button class="tool" type="button" data-tool3="things" title="Open or close the list of things to add"><svg class="ic"><use href="#i-library"/></svg><span>Things</span></button>
   <hr>
   <button class="tool" type="button" data-tool3="choose" title="Pick things on the floor, move them and turn them"><svg class="ic"><use href="#i-select"/></svg><span>Choose</span></button>
@@ -492,38 +484,31 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
   <button class="tool" type="button" data-tool3="paint" title="Paint floor, walls and walkways" data-lay><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button>
   <button class="tool" type="button" data-tool3="measure" title="Measure a distance" data-lay><svg class="ic"><use href="#i-ruler"/></svg><span>Measure</span></button>
   <button class="tool" type="button" data-tool3="guide" title="A line to set things out from, like a chalk line: at any length and angle off a corner or side" data-lay><svg class="ic"><use href="#i-row"/></svg><span>Guide line</span></button>
+  <div class="seg hidden" id="trafficTools" role="group" aria-label="Traffic tools"><button data-tool="select" type="button" title="Select and move what is drawn"><svg class="ic"><use href="#i-select"/></svg><span>Select</span></button><button data-tool="route" type="button" title="Draw a vehicle route"><svg class="ic"><use href="#i-route"/></svg><span>Route</span></button><button data-tool="area" type="button" title="Draw an area: loading, parking, no go and more"><svg class="ic"><use href="#i-zone"/></svg><span>Area</span></button><button data-tool="walkway" type="button" title="Paint green walkways for people"><svg class="ic"><use href="#i-walkway"/></svg><span>Walkway</span></button><button data-tool="crossing" type="button" title="Add a crossing"><svg class="ic"><use href="#i-person"/></svg><span>Crossing</span></button><button data-tool="sign" type="button" title="Place a sign or a point on the site"><svg class="ic"><use href="#i-pin"/></svg><span>Sign</span></button><button data-tool="barrier" type="button" title="Draw a barrier"><svg class="ic"><use href="#i-wallside"/></svg><span>Barrier</span></button></div>
   <button class="tool" type="button" data-tool3="safe" title="See the safety suggestion"><svg class="ic"><use href="#i-safety"/></svg><span>Safety</span></button>
 </nav>
 <header>
-  <div class="brand"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#2e5eaa"/><path d="M26 38H10V10H38V38H35" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="16" y="16" width="11" height="8" rx="1.5" fill="#f0a640"/><rect x="28" y="27" width="6" height="6" rx="1.5" fill="#7cc476"/></svg>
+  <div class="brand">
     <div class="who"><input id="projName" type="text" value="Untitled work area" aria-label="Project name" title="Click to rename. Also used for the file name"><span id="stSave" role="status"></span></div></div>
-  <nav id="steps" aria-label="Steps">
-    <button class="step" data-step="1" type="button"><span class="num">1</span><span class="sl">Floor</span></button>
-    <button class="step" data-step="2" type="button"><span class="num">2</span><span class="sl">Objects</span></button>
-    <button class="step" data-step="3" type="button"><span class="num">3</span><span class="sl">Current layout</span></button>
-    <button class="step" data-step="4" type="button"><span class="num">4</span><span class="sl">Jobs</span></button>
-    <button class="step" data-step="5" type="button"><span class="num">5</span><span class="sl">Improve</span></button>
-    <button class="step" data-step="6" type="button"><span class="num">6</span><span class="sl">Share</span></button>
-  </nav>
+  <div id="placeBar" class="hidden"><nav id="trail" aria-label="Where you are"><button class="btn" id="placeBack" type="button" title="Up to the site (Esc, a click of the mouse wheel, or a double-click outside)"><svg class="ic"><use href="#i-up"/></svg>Site</button><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg><b id="placeWhere" aria-current="true"></b><select id="placeGo" aria-label="Go to another building or place" title="Go to another building or place"></select><span id="bayStep"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg><select id="bayGo" aria-label="Look closer at a bay or area" title="Look closer at a bay or area. The rest of the floor stays, faded"></select></span></nav><span id="bayNote" role="status"></span><div id="storeyBits"><div class="seg" id="storeySeg" role="group" aria-label="Storeys, lowest first" title="Page Up and Page Down go up and down"></div><button class="btn icon" id="storeyName" type="button" title="Rename this storey" aria-label="Rename this storey"><svg class="ic"><use href="#i-edit"/></svg></button><button class="btn icon" id="storeyDrop" type="button" title="Remove this storey" aria-label="Remove this storey"><svg class="ic"><use href="#i-trash"/></svg></button><button class="btn" id="storeyAdd" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add a storey</button></div></div>
   <div class="seg" id="viewSeg" role="group" aria-label="What to work on"><button id="btnLayout" type="button" title="Arrange objects, jobs and better layouts">Layout</button><button id="btnTraffic" type="button" title="Plan how vehicles and people move, and print a traffic management plan">Traffic</button></div>
   <div class="tools">
     <button class="b" id="btnUndo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="ic"><use href="#i-undo"/></svg></button>
     <button class="b" id="btnRedo" type="button" title="Redo (Ctrl+Y)" aria-label="Redo"><svg class="ic"><use href="#i-redo"/></svg></button>
-    <button class="b" id="btnHelp" type="button" title="How everything works" aria-label="Help"><svg class="ic"><use href="#i-help"/></svg></button>
     <div class="menu">
       <button class="b" type="button" title="New, open, save, examples and settings" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-more"/></svg>Menu</button>
       <div class="dd right">
-        <div class="ddh nsonly">This plan</div>
-        <button type="button" class="nsonly " data-side="1"><svg class="ic"><use href="#i-floor"/></svg>Floor and site plan</button>
-        <button type="button" class="nsonly inlayout" data-side="3"><svg class="ic"><use href="#i-library"/></svg>Things on the plan</button>
-        <button type="button" class="nsonly inlayout" data-side="4"><svg class="ic"><use href="#i-loop"/></svg>Jobs and walking</button>
-        <button type="button" class="nsonly inlayout" data-side="6"><svg class="ic"><use href="#i-camera"/></svg>Saved layouts</button>
-        <button type="button" class="nsonly inlayout" data-side="5"><svg class="ic"><use href="#i-bolt"/></svg>Better layouts (experimental)</button>
-        <button type="button" class="nsonly intraffic" data-side="t2"><svg class="ic"><use href="#i-route"/></svg>Routes, areas and signs</button>
-        <button type="button" class="nsonly intraffic" data-side="t5"><svg class="ic"><use href="#i-edit"/></svg>Written plan and checklist</button>
-        <button type="button" class="nsonly intraffic" data-side="t6"><svg class="ic"><use href="#i-print"/></svg>Print the traffic plan</button>
-        <button type="button" class="nsonly inlayout onphone" id="menuFigures"><svg class="ic"><use href="#i-info"/></svg>Figures for this layout</button>
-        <hr class="nsonly">
+        <div class="ddh">This plan</div>
+        <button type="button" data-side="1"><svg class="ic"><use href="#i-floor"/></svg>Floor and site plan</button>
+        <button type="button" class="inlayout" data-side="3"><svg class="ic"><use href="#i-library"/></svg>Things on the plan</button>
+        <button type="button" class="inlayout" data-side="4"><svg class="ic"><use href="#i-loop"/></svg>Jobs and walking</button>
+        <button type="button" class="inlayout" data-side="6"><svg class="ic"><use href="#i-camera"/></svg>Saved layouts</button>
+        <button type="button" class="inlayout" data-side="5"><svg class="ic"><use href="#i-bolt"/></svg>Better layouts (experimental)</button>
+        <button type="button" class="intraffic" data-side="t2"><svg class="ic"><use href="#i-route"/></svg>Routes, areas and signs</button>
+        <button type="button" class="intraffic" data-side="t5"><svg class="ic"><use href="#i-edit"/></svg>Written plan and checklist</button>
+        <button type="button" class="intraffic" data-side="t6"><svg class="ic"><use href="#i-print"/></svg>Print the traffic plan</button>
+        <button type="button" class="inlayout onphone" id="menuFigures"><svg class="ic"><use href="#i-info"/></svg>Figures for this layout</button>
+        <hr>
         <hr>
         <button type="button" id="btnProjects"><svg class="ic"><use href="#i-library"/></svg>My projects…</button>
         <button type="button" id="btnNewProject"><svg class="ic"><use href="#i-new"/></svg>New project</button>
@@ -541,7 +526,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
         <hr>
         <button type="button" id="btnTutMenu"><svg class="ic"><use href="#i-learn"/></svg>Lessons</button>
         <button type="button" id="btnWelcome"><svg class="ic"><use href="#i-info"/></svg>Welcome screen</button>
-        <button type="button" class="nsonly" id="menuHelp"><svg class="ic"><use href="#i-help"/></svg>How everything works</button>
+        <button type="button" id="menuHelp"><svg class="ic"><use href="#i-help"/></svg>How everything works</button>
         <hr><div class="ddh">Settings shown</div>
         <div class="seg wide" id="uiModeSeg" title="Simple hides the fine-tuning. Anything you already set still counts"><button type="button" data-ui="simple">Simple</button><button type="button" data-ui="advanced">Advanced</button></div>
         <div class="ddh">Look</div>
@@ -553,9 +538,9 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
   <input type="file" id="fileInput" accept=".json,application/json" aria-label="Project file" hidden>
 </header>
 <main>
-  <aside class="left" aria-label="This step">
-    <div class="phead nsonly"><b id="sideTitle"></b><button class="iconbtn" id="sideClose" type="button" title="Close" aria-label="Close this panel"><svg class="ic"><use href="#i-x"/></svg></button></div>
-    <div class="pintro"><div class="ptitle" id="stepTitle"></div><div id="stepIntro"></div></div>
+  <aside class="left" aria-labelledby="sideTitle">
+    <div class="phead"><b id="sideTitle"></b><button class="iconbtn" id="sideClose" type="button" title="Close" aria-label="Close this panel"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="pintro"><div id="stepIntro"></div></div>
     <div class="pbody">
     <!-- ===== Step 1: Floor ===== -->
     <section data-steps="1">
@@ -698,7 +683,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
     </section>
     </div>
     <div id="trafficPanel" class="hidden">
-      <div class="pintro"><div class="ptitle" id="tpTitle">Routes</div><div id="tpIntro"></div></div>
+      <div class="pintro"><div id="tpIntro"></div></div>
       <div class="pbody">
       <section data-tstep="2"><button class="btn primary big" data-pick="route" type="button"><svg class="ic"><use href="#i-plus"/></svg>Draw a vehicle route</button></section>
       <section data-tstep="3"><button class="btn primary big" data-pick="area" type="button"><svg class="ic"><use href="#i-plus"/></svg>Draw an area</button></section>
@@ -770,39 +755,17 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
       </div>
     </div>
     <section id="safeDock" class="hidden" aria-label="Safety"></section>
-    <div class="pnav"><button class="btn" id="navBack" type="button"></button><button class="btn primary" id="navNext" type="button"></button></div>
   </aside>
   <div class="centre">
-    <div id="trafficStrip" class="plate">
-      <div class="metric"><span>Vehicle routes</span><b id="tmRoutes">0</b></div>
-      <div class="metric"><span>Areas marked</span><b id="tmAreas">0</b></div>
-      <div class="metric"><span>Signs and points</span><b id="tmSigns">0</b></div>
-      <div class="stripacts"><button class="btn" id="tmLook" type="button" title="See the list of things to look at"></button></div>
-    </div>
-    <div id="scoreStrip" class="plate">
-      <div class="metric" title="Counts the whole trip of each job, walking round things between stops too"><span id="mWalkL">Walking per shift</span><b id="mWalk">–</b></div>
-      <div class="metric"><span>Largest clear area</span><b id="mClear">–</b></div>
-      <button class="metric" id="mPlacedBtn" type="button" disabled><span>Objects placed</span><b id="mPlaced">–</b></button>
-      <div class="stripacts">
-      <button class="btn" id="warnBtn" type="button" title="See what was checked, and anything to look at"></button>
-      <button class="btn" id="btnScore" type="button" title="All the figures for this layout" aria-haspopup="true">Figures<svg class="ic"><use href="#i-caret"/></svg></button>
-      </div>
-      <div id="scorePop" class="hidden"><h3>Figures for this layout</h3><div id="stats"></div><div class="warns" id="warns"></div></div>
-    </div>
-    <div id="pickBar" class="hidden"><span id="pickText" role="status"></span><div class="spacer"></div><button class="btn" id="pickArea" type="button" aria-pressed="false" title="Drag a box where the work is, and use it as the stop"><svg class="ic"><use href="#i-plus"/></svg>New work area</button><button class="btn" id="pickUndo" type="button">Undo last</button><button class="btn primary" id="pickDone" type="button">Done</button></div>
-    <div id="tabBar" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="tabText"></span><div class="spacer"></div><button class="btn" id="tabUse" type="button">Use that version</button><button class="btn primary" id="tabCopy" type="button">Keep mine as a copy</button></div>
-    <div id="placeNote" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="placeNoteText"></span><div class="spacer"></div><button class="btn sm" id="placeRoom" type="button" title="Move one or two other things so it fits. Undo puts them back">Make room</button><button class="btn sm" id="placeByHand" type="button">Place it by hand</button><button class="iconbtn" id="placeNoteClose" type="button" aria-label="Close this note" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-    <div id="placeBar" class="hidden"><nav id="trail" aria-label="Where you are"><button class="btn" id="placeBack" type="button" title="Up to the site (Esc, a click of the mouse wheel, or a double-click outside)"><svg class="ic"><use href="#i-up"/></svg>Site</button><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg><b id="placeWhere" aria-current="true"></b><select id="placeGo" aria-label="Go to another building or place" title="Go to another building or place"></select><span id="bayStep"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg><select id="bayGo" aria-label="Look closer at a bay or area" title="Look closer at a bay or area. The rest of the floor stays, faded"></select></span></nav><span id="bayNote" role="status"></span><div id="storeyBits"><div class="seg" id="storeySeg" role="group" aria-label="Storeys, lowest first" title="Page Up and Page Down go up and down"></div><button class="btn icon" id="storeyName" type="button" title="Rename this storey" aria-label="Rename this storey"><svg class="ic"><use href="#i-edit"/></svg></button><button class="btn icon" id="storeyDrop" type="button" title="Remove this storey" aria-label="Remove this storey"><svg class="ic"><use href="#i-trash"/></svg></button><button class="btn" id="storeyAdd" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add a storey</button></div></div>
-    <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button><div id="pvChanges" tabindex="0" role="region" aria-label="Changed since this layout was saved"></div></div>
-    <div id="toolbar" class="plate">
-      <div class="seg" id="modeSeg"><button data-mode="arrange" type="button" title="Select, drag and turn objects"><svg class="ic"><use href="#i-move"/></svg><span>Move objects</span></button><button data-mode="paint" type="button" title="Paint floor, walls and walkways"><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button><button data-mode="measure" type="button" title="Measure a distance"><svg class="ic"><use href="#i-ruler"/></svg><span>Measure</span></button></div>
-      <div class="seg hidden" id="trafficTools" role="group" aria-label="Traffic tools"><button data-tool="select" type="button" title="Select and move what is drawn"><svg class="ic"><use href="#i-select"/></svg><span>Select</span></button><button data-tool="route" type="button" title="Draw a vehicle route"><svg class="ic"><use href="#i-route"/></svg><span>Route</span></button><button data-tool="area" type="button" title="Draw an area: loading, parking, no go and more"><svg class="ic"><use href="#i-zone"/></svg><span>Area</span></button><button data-tool="walkway" type="button" title="Paint green walkways for people"><svg class="ic"><use href="#i-walkway"/></svg><span>Walkway</span></button><button data-tool="crossing" type="button" title="Add a crossing"><svg class="ic"><use href="#i-person"/></svg><span>Crossing</span></button><button data-tool="sign" type="button" title="Place a sign or a point on the site"><svg class="ic"><use href="#i-pin"/></svg><span>Sign</span></button><button data-tool="barrier" type="button" title="Draw a barrier"><svg class="ic"><use href="#i-wallside"/></svg><span>Barrier</span></button></div>
-      <span id="paintBadge"></span>
-      <div id="selTools" role="toolbar" aria-label="Selected object"></div>
+    <!-- what speaks up only now and then -->
+    <div id="nsNotes">
+      <div id="tabBar" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="tabText"></span><div class="spacer"></div><button class="btn" id="tabUse" type="button">Use that version</button><button class="btn primary" id="tabCopy" type="button">Keep mine as a copy</button></div>
+      <div id="placeNote" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="placeNoteText"></span><div class="spacer"></div><button class="btn sm" id="placeRoom" type="button" title="Move one or two other things so it fits. Undo puts them back">Make room</button><button class="btn sm" id="placeByHand" type="button">Place it by hand</button><button class="iconbtn" id="placeNoteClose" type="button" aria-label="Close this note" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+      <div id="pvChanges" tabindex="0" role="region" aria-label="Changed since this layout was saved"></div>
     </div>
     <div id="floorRow">
       <section id="shelf" aria-label="Things to drag onto the floor">
-        <div class="phead nsonly"><b>Things to add</b><button class="iconbtn" id="shelfClose" type="button" title="Close" aria-label="Close the list"><svg class="ic"><use href="#i-x"/></svg></button></div>
+        <div class="phead"><b>Things to add</b><button class="iconbtn" id="shelfClose" type="button" title="Close" aria-label="Close the list"><svg class="ic"><use href="#i-x"/></svg></button></div>
         <input type="search" id="shelfFind" placeholder="Find" aria-label="Find something to add">
         <div id="shelfList"></div>
         <p id="shelfNone" class="small muted hidden">Nothing by that name. Make your own below: a box with a name and a size.</p>
@@ -812,8 +775,29 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
       <div id="canvasWrap"><canvas id="grid"></canvas></div>
     </div>
     <footer>
-      <button class="btn nsonly" id="btnDetails" type="button" title="Name, kind, sizes and everything drawn"><svg class="ic"><use href="#i-edit"/></svg><span>Details</span></button>
-      <span id="stHover"></span><span id="stArea"></span><div class="spacer"></div>
+      <div id="scoreStrip" class="plate">
+      <div class="metric" title="Counts the whole trip of each job, walking round things between stops too"><span id="mWalkL">Walking per shift</span><b id="mWalk">–</b></div>
+      <div class="metric"><span>Largest clear area</span><b id="mClear">–</b></div>
+      <button class="metric" id="mPlacedBtn" type="button" disabled><span>Objects placed</span><b id="mPlaced">–</b></button>
+      <div class="stripacts">
+      <button class="btn" id="warnBtn" type="button" title="See what was checked, and anything to look at"></button>
+      <button class="btn" id="btnScore" type="button" title="All the figures for this layout" aria-haspopup="true">Figures<svg class="ic"><use href="#i-caret"/></svg></button>
+      </div>
+      <div id="scorePop" class="hidden"><h3>Figures for this layout</h3><div id="stats"></div><div class="warns" id="warns"></div></div>
+    </div>
+      <div id="trafficStrip" class="plate">
+      <div class="metric"><span>Vehicle routes</span><b id="tmRoutes">0</b></div>
+      <div class="metric"><span>Areas marked</span><b id="tmAreas">0</b></div>
+      <div class="metric"><span>Signs and points</span><b id="tmSigns">0</b></div>
+      <div class="stripacts"><button class="btn" id="tmLook" type="button" title="See the list of things to look at"></button></div>
+    </div>
+      <div id="pickBar" class="hidden"><span id="pickText" role="status"></span><div class="spacer"></div><button class="btn" id="pickArea" type="button" aria-pressed="false" title="Drag a box where the work is, and use it as the stop"><svg class="ic"><use href="#i-plus"/></svg>New work area</button><button class="btn" id="pickUndo" type="button">Undo last</button><button class="btn primary" id="pickDone" type="button">Done</button></div>
+      <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button></div>
+      <div id="toolbar" class="plate">
+      <span id="paintBadge"></span>
+      <div id="selTools" role="toolbar" aria-label="Selected object"></div>
+    </div>
+      <button class="btn" id="btnDetails" type="button" title="Name, kind, sizes and everything drawn"><svg class="ic"><use href="#i-edit"/></svg><span>Details</span></button>
       <div id="ruler" role="img"><b></b><i></i></div>
       <button class="b" id="btnSnapTo" type="button" aria-pressed="true"><svg class="ic"><use href="#i-snap"/></svg><span>Snap</span></button>
       <div class="menu up">
@@ -4665,7 +4649,6 @@ function refreshAll() {
   renderSnapshots();
   updateSelTools();
   updatePaintBadge();
-  renderSteps();
   updateUndoBtns();
   scheduleEval();
   render();
@@ -5865,13 +5848,8 @@ function updateHover(c) {
   if (seen) return inLayout(seen, () => updateHover(c));
   const g0 = state.grid, says = inBounds(c) ? hatchWords(c) : '';
   if (cv.title !== says) cv.title = says;
-  if (!inBounds(c)) { $('#stHover').textContent = ''; return; }
-  const k = c.y * g0.cols + c.x, v = g0.cells[k], z = g0.zones[k];
-  const id = instanceAt(c), nm = id ? ' · ' + nameOf(instById(id)) : '';
-  const zn = z && state.zones[z - 1] ? ' · area: ' + state.zones[z - 1].name : '';
-  $('#stHover').textContent = `${fmtM(c.x * g0.cellSize)} m across, ${fmtM(c.y * g0.cellSize)} m down · ${CELL_NAMES[v]}${zn}${nm}`;
 }
-cv.addEventListener('pointerleave', e => { $('#stHover').textContent = ''; if (ui.placing && (!e.pointerType || e.pointerType === 'mouse')) { ui.placing.hasPos = false; render(); } });
+cv.addEventListener('pointerleave', e => { if (ui.placing && (!e.pointerType || e.pointerType === 'mouse')) { ui.placing.hasPos = false; render(); } });
 function startPlacing(typeId) {
   if (ui.preview) exitPreview();
   ui.measure = null;
@@ -6033,7 +6011,6 @@ $('#canvasWrap').addEventListener('pointerdown', e => {
 function setMode(m) {
   ui.mode = m;
   if (ui.bgTool) setBgTool(null);
-  $$('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
   cv.style.cursor = m === 'paint' || m === 'measure' ? 'crosshair' : 'default';
   if (m === 'paint') { ui.selected = null; if (ui.placing) ui.placing = null; }
   // the last measurement stays until it is cleared or the tool is left
@@ -6042,6 +6019,7 @@ function setMode(m) {
   if (m === 'traffic') { ui.measure = null; ui.selected = null; ui.placing = null; ui.hoverId = null; selection.clear(); }
   trafficShown(m === 'traffic');
   updateSelTools(); updatePaintBadge(); render();
+  if (ns.ready) queueMicrotask(drawStrip);
 }
 function usePaint(layer, val) {
   ui.paintLayer = layer;
@@ -6061,7 +6039,7 @@ function updatePaintBadge() {
   if (ui.paintLayer === 'zone') {
     const z = state.zones[ui.zonePaint - 1];
     b.innerHTML = z ? `Painting area: <b>${esc(z.name)}</b>` : 'Erasing named areas';
-  } else b.innerHTML = `Painting <b>${PAINT_NAMES[ui.paintVal]}</b>. Pick another in step 1`;
+  } else b.innerHTML = `Painting <b>${PAINT_NAMES[ui.paintVal]}</b>. Pick another in the panel`;
 }
 /* ---------- side panels ---------- */
 function renderAreaInfo() {
@@ -6069,7 +6047,6 @@ function renderAreaInfo() {
   for (const v of gr.cells) { if (v === 1) floor++; else if (v === 3) clear++; else if (v === 4) walk++; }
   const a = gr.cellSize * gr.cellSize;
   $('#areaInfo').innerHTML = `1 square = <b>${gr.cellSize} m</b> · drawing ${gr.cols} × ${gr.rows} squares (${fmtM(gr.cols * gr.cellSize)} × ${fmtM(gr.rows * gr.cellSize)} m)<br>Floor ${fmtM(floor * a)} m² · keep clear ${fmtM(clear * a)} m²${walk ? ` · walkway ${fmtM(walk * a)} m²` : ''}`;
-  $('#stArea').textContent = `One square is ${gr.cellSize} m`;
   brushSizes(gr.cellSize);
   $('#rsCols').value = gr.cols; $('#rsRows').value = gr.rows;
 }
@@ -9437,7 +9414,7 @@ function toast(msg, act) {
 }
 // the message sits on the row under the floor, left of its buttons; where there's no room for that, at the very bottom
 function placeToast(t) {
-  if (ns.on) return placeMessage();
+  return placeMessage();
   const f = $('footer').getBoundingClientRect(), v = $('footer .menu').getBoundingClientRect(), room = v.left - f.left - 8;
   const onRow = innerWidth > 760 && room >= 200 && f.bottom <= innerHeight;
   t.style.left = (onRow ? f.left : 8) + 'px';
@@ -9482,7 +9459,7 @@ function wire() {
   $$('#paintShapes button').forEach(b => b.onclick = () => { ui.paintShape = b.dataset.s; $$('#paintShapes button').forEach(x => x.classList.toggle('on', x === b)); setMode('paint'); });
   $('#paintTypes button[data-v="1"]').classList.add('on'); $('#paintShapes button[data-s="brush"]').classList.add('on');
   $('#brushSize').onchange = e => ui.brush = +e.target.value;
-  $$('#modeSeg button').forEach(b => b.onclick = () => { if (ui.placing) stopPlacing(); setMode(b.dataset.mode); renderZones(); });
+
   $('#optPaths').onchange = e => { ui.showPaths = e.target.checked; render(); };
   $('#optZones').onchange = e => { ui.showZones = e.target.checked; render(); };
   $('#optPlan').onchange = e => { ui.showPlan = e.target.checked; renderPlan(); render(); };
@@ -9528,7 +9505,6 @@ function wire() {
     rd.readAsText(f); e.target.value = '';
   };
   $('#btnUndo').onclick = undo;
-  $('#btnHelp').onclick = () => openModal('#helpModal');
   $('#walkLevel').onchange = e => { pushUndo(); state.settings.walkwayLevel = +e.target.value; refreshAll(); };
   $('#goal').onchange = e => { pushUndo(); state.settings.goal = e.target.value; refreshAll(); };
   // which kinds of zone are drawn. The checks, the figures and the sheet do not change
@@ -9557,7 +9533,7 @@ function wire() {
     if (ui.preview) exitPreview(true);
     closeModals(); fitZoom(); refreshAll();
     goStep(1);
-    const next = ns.on && trafficView();   // a traffic plan goes on to its own tools
+    const next = trafficView();   // a traffic plan goes on to its own tools
     if (next) { toTrafficTools(); fitZoom(); }
     toast(`Floor created: ${sizeText(across * cs, down * cs)}. Now ${next ? 'draw the areas and routes, with the tools on the left' : 'paint in pillars and walkways'}.`);
   };
@@ -9644,7 +9620,7 @@ function wire() {
     else if ((k === 'delete' || k === 'backspace') && ui.selected) { e.preventDefault(); askDelete(); }
     else if (k === 'b' && ui.selected) { e.preventDefault(); removeSelected(); }
   });
-  window.addEventListener('resize', () => { fitHeader(); render(); });
+  window.addEventListener('resize', () => { render(); });
   // say whether the figures pop-up is open, and remember which button opened it
   new MutationObserver(() => {
     const open = !$('#scorePop').classList.contains('hidden');
@@ -9965,30 +9941,6 @@ const STEPS = [
   { name: 'Improve', intro: 'Get suggestions for better layouts. Look at each one, then apply the one you like. Your old layout is kept.' },
   { name: 'Share', intro: 'Make a before-and-after sheet, and save a file you can come back to.' }
 ];
-function renderSteps() {
-  if (!state) return;
-  const done = trafficView() ? trafficDone() : {
-    1: state.grid.cells.includes(1), 2: state.types.length > 0,
-    3: state.instances.length > 0 && state.instances.every(i => i.placed),
-    4: usableJobs().length > 0, 5: state.snapshots.some(s => /^Before optimise/.test(s.name)) || (ui.lastApplied || 0) > 0, 6: false
-  };
-  $$('#steps .step').forEach(b => {
-    const n = +b.dataset.step, on = n === viewStep(), d = !!done[n] && !on;
-    b.classList.toggle('on', on); b.classList.toggle('done', d);
-    b.querySelector('.num').innerHTML = d ? `${icon('check')}<span class="nn">${n}</span>` : n;
-    b.title = (trafficView() ? TRAFFIC_STEPS : STEPS)[n - 1].name + (d ? ': done' : '');
-    if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
-  });
-}
-// Lettering is wider on some computers. When the steps do not fit beside the rest they get a row of their own,
-// and then the Layout and Traffic switch gets smaller
-function fitHeader() {
-  const h = document.querySelector('header'), steps = $('#steps');
-  h.classList.remove('tight', 'tighter');
-  steps.classList.add('measured');   // every step at its widest, so the top bar stays the same from step to step
-  for (const c of ['tight', 'tighter']) if (steps.scrollWidth > steps.clientWidth + 1) h.classList.add(c);
-  steps.classList.remove('measured');
-}
 function goStep(n) {
   n = Math.max(1, Math.min(6, n | 0));
   if (ui.step === 3 && n > 3 && !ui.askedBefore && !state.snapshots.length && state.instances.some(i => i.placed)) {
@@ -10001,11 +9953,9 @@ function goStep(n) {
   if (ui.mode === 'traffic') leaveTraffic();
   ui.step = n;
   const s = STEPS[n - 1];
-  $('#stepTitle').textContent = s.name;
   $('#stepIntro').innerHTML = s.intro;
   $$('aside.left [data-steps]').forEach(el => el.classList.toggle('hidden', !el.dataset.steps.split(',').includes(String(n))));
   renderPlaceSwitches();   // Draw a building belongs to the site's first step
-  $('#navBack').innerHTML = icon('left') + 'Back';
   if (n !== 1) { if (ui.bgTool) setBgTool(null); if (ui.mode === 'paint') setMode('arrange'); }
   $('.pbody').scrollTop = 0;
   viewChanged(); renderZones(); jobsStepChanged(n);
@@ -10115,7 +10065,7 @@ function setCheckButton(fix, notes) {
   const b = $('#warnBtn'), inside = ui.preview ? [] : fitsInside();
   b.title = inside.length ? `See the list: ${insideWords(inside)}${fix ? `, ${fix} out on the site` : ''}` : 'See what was checked, and anything to fix';
   fix += inside.length;
-  b.innerHTML = fix ? `${icon('warn')}${fix} ${ns.on ? 'to look at' : 'to fix'}` : notes ? `${icon('info')}Fits · ${notes} note${notes > 1 ? 's' : ''}` : `${icon('check')}Everything fits`;
+  b.innerHTML = fix ? `${icon('warn')}${fix} to look at` : notes ? `${icon('info')}Fits · ${notes} note${notes > 1 ? 's' : ''}` : `${icon('check')}Everything fits`;
   // things fit, but a route cannot be driven: a green tick would say too much
   const shut = !fix && !ui.preview && !trafficView() ? shutRoutes().length : 0;
   if (shut) { b.innerHTML = `${icon('warn')}Fits, but ${shut > 1 ? `${shut} routes are` : 'a route is'} blocked`; b.title = 'Go to Traffic and see what is in the way'; }
@@ -10339,9 +10289,10 @@ function wireV5() {
     closeMenus();
     $('#scorePop').classList.add('hidden');
     if (open) {
-      // one that opens upwards is never taller than the room above its button
-      if (m.classList.contains('up')) m.lastElementChild.style.maxHeight = Math.max(200, b.getBoundingClientRect().top - 14) + 'px';
       m.classList.add('open'); b.setAttribute('aria-expanded', 'true');
+      // one that opens upwards is never taller than the room above what it hangs from: its button, or on a phone the whole bar
+      const list = m.lastElementChild;
+      if (m.classList.contains('up')) list.style.maxHeight = Math.max(200, list.offsetParent.getBoundingClientRect().top - 14) + 'px';
     }
   }));
   document.addEventListener('click', e => {
@@ -10356,9 +10307,6 @@ function wireV5() {
   $('#btnExport2').onclick = exportJSON;
   $('#btnExportImg2').onclick = openExport;
   $('#btnRedo').onclick = redo;
-  $$('#steps .step').forEach(b => b.onclick = () => goViewStep(+b.dataset.step));
-  $('#navBack').onclick = () => goViewStep(viewStep() - 1);
-  $('#navNext').onclick = () => goViewStep(viewStep() + 1);
   $$('#uiModeSeg button').forEach(b => b.onclick = () => setUiMode(b.dataset.ui));
   $('#walkSimple').onchange = e => { pushUndo(); state.settings.walkwayLevel = +e.target.value; refreshAll(); };
   const figures = e => { e.stopPropagation(); closeMenus(); $('#scorePop').classList.toggle('hidden'); };
@@ -10543,14 +10491,14 @@ function lessonAdd(key, qty = 1) {
   pushUndo(); const t = libType(p, p.w, p.d, qty, p.name);
   state.types.push(t); syncInstances(t); closeModals(); refreshAll(); toast(lastStarterMessage); return t;
 }
-/* The lessons run on either screen. `part` is the step of the old screen a lesson's step needs: on the new one that is a panel,
+/* `part` is the part of the work a lesson's step needs (the numbers in SIDE_TITLES). It is a panel,
    opened for the person and named, since they will look for it in the Menu afterwards. `floor`: the work is on the floor, so no panel */
-const openPart = n => { if (ns.on) openSide(n, false); else goStep(n); };
-const clearFloor = n => { if (ns.on) { closeSide(); goStep(2); } else goStep(n); };
+const openPart = n => openSide(n, false);
+const clearFloor = () => { closeSide(); goStep(2); };
 const partOpen = n => ns.side === 'step' && !trafficView() && SIDE_TITLES[ui.step] === SIDE_TITLES[n];
-// On the new screen a panel or the list can be shut, or the traffic plan opened, in the middle of a step: first the way back
+// A panel or the list can be shut, or the traffic plan opened, in the middle of a step: first the way back
 function wayBack(s) {
-  if (!ns.on || tut.complete || tut.quit || s.final || modalOpen()) return null;
+  if (tut.complete || tut.quit || s.final || modalOpen()) return null;
   if (trafficView()) return { text: 'Click <b>Layout</b> to go back to the lesson.', target: $('#btnLayout') };
   if (s.list && !$('#shelf').getClientRects().length) return { text: 'Click <b>Things</b> to open the list.', target: $('#strip [data-tool3=things]') };
   // on a narrow screen the buttons for a chosen thing take the check button's place
@@ -10560,16 +10508,16 @@ function wayBack(s) {
   return { text: `Open the <b>Menu</b> and choose <b>${name}</b>.`, target: item.getClientRects().length ? item : $('header .menu > button') };
 }
 // said once, on the first of the steps that use a panel
-const whereItIs = s => ns.on && s.part && !tut.complete && partOpen(s.part) && !modalOpen() && TUT[tut.i - 1]?.part !== s.part ? `<br><br>This panel is in the <b>Menu</b>, under <b>${SIDE_TITLES[s.part]}</b>.` : '';
+const whereItIs = s => s.part && !tut.complete && partOpen(s.part) && !modalOpen() && TUT[tut.i - 1]?.part !== s.part ? `<br><br>This panel is in the <b>Menu</b>, under <b>${SIDE_TITLES[s.part]}</b>.` : '';
 const LIB_WORDS = { bench: ['a workbench', '2 workbenches'], rack: ['racking'], bin: ['a waste bin'], pedestrian: ['a pedestrian door'] };
 function libLesson(key, qty = 1) {
   const p = LIBRARY.find(p => p.key === key), what = LIB_WORDS[key][qty > 1 ? 1 : 0];
   const have = () => state.types.filter(t => t.libraryKey === key).reduce((n, t) => n + t.qty, 0);
   const done = () => 'Added. The library stays open for adding more. Click <b>Done</b> to close it.';
-  const add = () => ns.on ? `Click <b>More…</b> in the list of things to add ${what}. Later you can also drag things from the list straight onto the floor.` : `Click <b>From library</b> to add ${what}.`;
-  return { title: `Add ${what}`, list: true, enter: () => { clearFloor(2); if (ns.on) { ns.list = true; keepFit(() => {}); } },
+  const add = () => `Click <b>More…</b> in the list of things to add ${what}. Later you can also drag things from the list straight onto the floor.`;
+  return { title: `Add ${what}`, list: true, enter: () => { clearFloor(); ns.list = true; keepFit(() => {}); },
     text: () => isOpen('#libModal') && have() >= qty ? done() : !isOpen('#libModal') ? (have() >= qty ? `Added. Look at the floor, then click Next.` : `${add()} New things go on the floor if there is room. Doors, and anything that does not fit, wait in <b>Put aside</b>.`) : libSel.key !== key ? `Choose <b>${p.name}</b> in the library.` : +$('#libQty').value < qty ? `Set <b>Quantity</b> to <b>${qty}</b>.` : `Click <b>Add to my objects</b>.`,
-    target: () => isOpen('#libModal') && have() >= qty ? $('#libClose') : !isOpen('#libModal') ? $(ns.on ? '#shelfMore' : '#btnLib') : libSel.key !== key ? tq(`.libitem[data-k="${key}"]`) : +$('#libQty').value < qty ? $('#libQty') : $('#libAdd'),
+    target: () => isOpen('#libModal') && have() >= qty ? $('#libClose') : !isOpen('#libModal') ? $('#shelfMore') : libSel.key !== key ? tq(`.libitem[data-k="${key}"]`) : +$('#libQty').value < qty ? $('#libQty') : $('#libAdd'),
     check: () => !isOpen('#libModal') && !ui.placing && have() >= qty,
     doit: () => { if (have() < qty) lessonAdd(key, qty - have()); }
   };
@@ -10603,9 +10551,9 @@ function applyLesson() {
   };
 }
 function exportLesson() {
-  return { title: 'Make a before-and-after picture', enter: () => clearFloor(6),
-    text: () => isOpen('#expModal') ? 'Check that <b>Compare with</b> shows your Before layout. You can use <b>Download picture</b> or <b>Print</b> if you like.<br><br>When you have finished looking, click Next.' : `Click <b>${ns.on ? 'Share' : 'Picture or print…'}</b>. It can show your Before and After layouts side by side.`,
-    target: () => isOpen('#expModal') ? $('#exBefore') : $(ns.on ? '#btnExportImg' : '#btnExportImg2'), check: () => isOpen('#expModal'), doit: openExport
+  return { title: 'Make a before-and-after picture', enter: () => clearFloor(),
+    text: () => isOpen('#expModal') ? 'Check that <b>Compare with</b> shows your Before layout. You can use <b>Download picture</b> or <b>Print</b> if you like.<br><br>When you have finished looking, click Next.' : `Click <b>Share</b>. It can show your Before and After layouts side by side.`,
+    target: () => isOpen('#expModal') ? $('#exBefore') : $('#btnExportImg'), check: () => isOpen('#expModal'), doit: openExport
   };
 }
 function finishLesson() {
@@ -10648,9 +10596,9 @@ function makeLessonsBase(course) {
       doit: () => { pushUndo();state.grid=makeRectArea(10,7,0.5,2,true);closeModals();fitZoom();refreshAll(); }
     },
     libLesson('bench',2), libLesson('rack'), libLesson('bin'),
-    { title: 'Notice the working space', info: true, enter: () => { clearFloor(2);ui.showAccess=true;$('#optAccess').checked=true;render(); },
+    { title: 'Notice the working space', info: true, enter: () => { clearFloor();ui.showAccess=true;$('#optAccess').checked=true;render(); },
       text: () => 'The shaded strip is <b>working space</b>: floor kept free for someone using the object.<br><br>The dark edge on the racking is its <b>wall side</b>, which goes against a wall. Better layouts keep both rules.', target: () => $('#canvasWrap') },
-    { title: 'Move an object', optional: true, enter: () => { clearFloor(3);setMode('arrange');tut.moveBaseline=ui.lastMoved; },
+    { title: 'Move an object', optional: true, enter: () => { clearFloor();setMode('arrange');tut.moveBaseline=ui.lastMoved; },
       text: () => 'Drag a workbench to another spot. Its working space moves with it. Press <b>R</b> while dragging to turn it.<br><br>An orange outline means it needs attention. This step is optional.',
       target: () => rectOfItem(placedOf(/workbench/i)),
       check: () => ui.lastMoved > tut.moveBaseline },
@@ -10667,7 +10615,7 @@ function makeLessons(course) {
       {
         title: 'Put something aside',
         floor: true,
-        enter: () => clearFloor(3),
+        enter: () => clearFloor(),
         text: () =>
           'Click a bench on the floor, then <b>Put aside</b> in the bar of buttons for it. It comes off the floor but stays in your project.',
         target: () => selItem() ? $('#selTools [data-a=aside]') : rectOfItem(placedOf(/workbench/i)),
@@ -10742,7 +10690,7 @@ function tutStartBase(course='space') {
   const saved=JSON.stringify(serializeProject());
   tut={i:0,wasEmpty:projectEmpty(),course:course==='walk'?'walk':'space',saved,step:ui.step,frame:{side:ns.side,list:ns.list},undo:undoStack.slice(),redo:redoStack.slice(),prefs:{showAccess:ui.showAccess,showClear:ui.showClear},html:'',pos:null,quit:false,complete:false};
   try{sessionStorage.setItem(LESSON_RECOVERY,saved);}catch(e){}
-  if(ns.on){setHand(false);ns.side=null;goStep(2);drawFrame();}
+  setHand(false);ns.side=null;goStep(2);drawFrame();
   TUT.splice(0,TUT.length,...makeLessons(tut.course));undoStack.length=0;redoStack.length=0;
   const s=blankState();s.name=tut.course==='space'?'Space practice (tutorial)':'Walking practice (tutorial)';s.settings.starterCreated=0;
   s.grid=tut.course==='space'?{cols:26,rows:20,cellSize:0.5,cells:new Uint8Array(520),zones:new Uint8Array(520)}:makeRectArea(10,7,0.5,2,true);
@@ -10769,7 +10717,7 @@ function tutStart(course = 'space') {
 function tutGo(i) {
   if(!tut)return;closeModals();if(ui.placing)stopPlacing();
   tut.i=Math.max(0,Math.min(TUT.length-1,i));tut.seen=null;tut.complete=false;tut.quit=false;tut.html='';tut.pos=null;
-  const s=TUT[tut.i];if(s.part&&!(ns.on?partOpen(s.part):ui.step===s.part&&!trafficView()))openPart(s.part);if(s.enter)s.enter();if(s.usesCheck&&ns.on){ui.selected=null;selection.clear();updateSelTools();render();}if(s.final)confetti();tutTick();
+  const s=TUT[tut.i];if(s.part&&!partOpen(s.part))openPart(s.part);if(s.enter)s.enter();if(s.usesCheck){ui.selected=null;selection.clear();updateSelTools();render();}if(s.final)confetti();tutTick();
 }
 function tutCheck(s) { try{return !!(s.check&&s.check());}catch(e){return false;} }
 function tutTick() { if(!tut)return;const s=TUT[tut.i];if(tutCheck(s))tut.complete=true;renderCoach(s,tut.complete);placeSpot(s); }
@@ -10792,8 +10740,8 @@ function placeSpot(s) {
   const r=rectOf(t),spot=$('#tutSpot');
   if(r){Object.assign(spot.style,{left:r.left-5+'px',top:r.top-5+'px',width:r.width+10+'px',height:r.height+10+'px'});spot.classList.remove('hidden');}else spot.classList.add('hidden');
   // for work on the floor, the guide sits beside the whole floor and not beside one thing on it
-  // On the new screen's phone layout there is no beside: there it keeps off the thing itself, and off the bars
-  const small=ns.on&&onPhone();
+  // On a phone there is no beside: there it keeps off the thing itself, and off the bars
+  const small=onPhone();
   dockCoach(r && (r.cell || s.floor) && !small && !modalOpen() ? rectOf($('#canvasWrap')) : r, s.keepFloor);
 }
 // keepFloor: what is pointed at is in the panel, and the floor is needed as well
@@ -10807,7 +10755,7 @@ function dockCoach(r, keepFloor = false) {
     const cand=[[r.right+gap,r.top],[r.left-W-gap,r.top],[r.left,r.bottom+gap],[r.left,r.top-H-gap],[pad,pad],[vw-W-pad,pad],[pad,vh-H-pad],[vw-W-pad,vh-H-pad]].map(clamp);
     // keep off the thing itself, and off the Save and Cancel buttons of an open window
     const keep=[r,...$$('.mback:not(.hidden) .mf').map(f=>f.getBoundingClientRect())];
-    if(ns.on&&onPhone()){if(!modalOpen())keep.push($('footer').getBoundingClientRect(),$('#strip').getBoundingClientRect());}
+    if(onPhone()){if(!modalOpen())keep.push($('footer').getBoundingClientRect(),$('#strip').getBoundingClientRect());}
     else if(keepFloor)keep.push($('#canvasWrap').getBoundingClientRect());
     const overlap=([x,y])=>keep.reduce((n,k)=>n+Math.max(0,Math.min(x+W,k.right+8)-Math.max(x,k.left-8))*Math.max(0,Math.min(y+H,k.bottom+8)-Math.max(y,k.top-8)),0);
     const distance=([x,y])=>Math.hypot(Math.max(r.left-x-W,x-r.right,0),Math.max(r.top-y-H,y-r.bottom,0));
@@ -10818,9 +10766,9 @@ function dockCoach(r, keepFloor = false) {
 function tutEndBase(restore) {
   if(!tut)return;const old=tut;clearInterval(tutTimer);tutTimer=null;if(ui.worker)stopWorker();if(ui.placing)stopPlacing();closeModals();tut=null;
   $('#tutCoach').classList.add('hidden');$('#tutSpot').classList.add('hidden');
-  if(ns.on){ns.side=null;ns.list=old.frame.list;goStep(2);drawFrame();}
+  ns.side=null;ns.list=old.frame.list;goStep(2);drawFrame();
   if(restore){loadState(deserialize(JSON.parse(old.saved)),{fit:true});ui.showAccess=old.prefs.showAccess;ui.showClear=old.prefs.showClear;$('#optAccess').checked=ui.showAccess;$('#optClear').checked=ui.showClear;undoStack.splice(0,undoStack.length,...old.undo);redoStack.splice(0,redoStack.length,...old.redo);goStep(old.step);if(ns.on&&old.frame.side==='step'&&!trafficView())openSide(old.step,false);checkOtherTab();toast('Your original project has been restored.');}
-  else{state.name=state.name.replace(' (tutorial)','');$('#projName').value=state.name;undoStack.length=0;redoStack.length=0;if(!old.wasEmpty)freshProject();if(!ns.on)goStep(3);toast(old.wasEmpty?'Practice project kept.':'Practice project kept as a new project. Yours is under Menu, My projects.');}
+  else{state.name=state.name.replace(' (tutorial)','');$('#projName').value=state.name;undoStack.length=0;redoStack.length=0;if(!old.wasEmpty)freshProject();toast(old.wasEmpty?'Practice project kept.':'Practice project kept as a new project. Yours is under Menu, My projects.');}
   try{sessionStorage.removeItem(LESSON_RECOVERY);}catch(e){}lastStarterMessage='';ui.askedBefore=false;updateUndoBtns();prunePictures();refreshAll();flushSave();
 }
 function tutEnd(...a) {
@@ -10885,11 +10833,10 @@ function advancedLesson(course) {
         'Lesson 3 · Doors and windows',
         'Put a door into a wall, then look at its settings. The wall stays underneath, so moving the door leaves no gap.',
       ),
-      ...(ns.on ? [{
-        // the strip has a tool for this, so it is one step there and not two
+      {
         title: 'Put a door in a wall',
         floor: true,
-        enter: () => clearFloor(2),
+        enter: () => clearFloor(),
         text: () => ui.placing ? 'Now click the top wall. The door turns to fit the wall, with its shaded space inside. If you miss, drag it onto a wall.'
           : door() ? 'Drag the door onto a wall. It turns to fit, with its shaded space inside.' : 'Click the <b>Door</b> tool. It puts a pedestrian door in your hand.',
         target: () => ui.placing ? $('#canvasWrap') : door() ? rectOfItem(door()) : $('#strip [data-tool3=door]'),
@@ -10900,25 +10847,7 @@ function advancedLesson(course) {
           Object.assign(putAt(door(), 12, 2, 0), { placed: true, pinned: true });
           refreshAll();
         },
-      }] : [
-      {
-        ...libLesson('pedestrian'),
-        text: () => isOpen('#libModal') && door() ? 'Added. Click <b>Done</b> to close the library.' : !isOpen('#libModal') ? (door() ? 'Added. It waits in <b>Put aside</b>, because the planner doesn’t guess where doors go. Click Next.' : 'Click <b>From library</b> to add a pedestrian door.') : libSel.key !== 'pedestrian' ? 'Choose <b>Pedestrian door</b> in the library.' : 'Click <b>Add to my objects</b>.',
       },
-      {
-        title: 'Put the door in a wall',
-        part: 3,
-        text: () =>
-          'Click <b>Place</b> beside the door in the <b>Put aside</b> list, then click the top wall. The door turns to fit the wall, with its shaded space inside. If you miss, drag it onto a wall.',
-        target: () => ui.placing ? $('#canvasWrap') : door()?.placed ? rectOfItem(door()) : $('#stage'),
-        check: doorIn,
-        doit: () => {
-          pushUndo();
-          const it = door();
-          if (it) Object.assign(putAt(it, 12, 2, 0), { placed: true, pinned: true });
-          refreshAll();
-        },
-      }]),
       {
         title: 'Look at the door’s settings',
         floor: true,
@@ -10949,7 +10878,7 @@ function advancedLesson(course) {
         floor: true,
         optional: true,
         enter: () => {
-          clearFloor(3);
+          clearFloor();
           setMode('arrange');
           tut.moveBaseline = ui.lastMoved;
         },
@@ -10970,10 +10899,10 @@ function advancedLesson(course) {
         title: 'Copy and group',
         floor: true,
         info: true,
-        enter: () => clearFloor(3),
+        enter: () => clearFloor(),
         text: () =>
           'Click a bench and choose <b>Copy</b> (or press Ctrl+D). Then Shift-click another bench and choose <b>Group</b>. Dragging one now moves both. Grouping is for moving things by hand; better layouts may still separate them.',
-        // on the new screen Copy is beside the thing, and Group is in the bar below
+        // Copy is beside the thing, and Group is in the bar below
         target: () => !selItem() ? rectOfItem(placedOf(/workbench/i)) : selection.size < 2 && $('#nearBar')?.getClientRects().length ? $('#nearBar') : $('#selTools'),
       },
       done,
@@ -11948,7 +11877,7 @@ function againstLine(it, p) {
 }
 
 /* ---------- painted walls, when one is chosen ----------
-   Painted walls stay painted until someone clicks one on the new screen. Then the straight ones on this floor become lines over the very
+   Painted walls stay painted until someone clicks one. Then the straight ones on this floor become lines over the very
    same squares (readWalls in 02b-walls.js finds them), so nothing looks or measures differently. If a single square would, they stay painted */
 function paintedToLines() {
   const g = state.grid, cs = g.cellSize, was = { cells: g.cells.slice(), lines: g.lines, under: g.under }, bare = g.cells.map((v, k) => floorUnder(k));
@@ -12045,7 +11974,7 @@ function focusItem(id) {
   renderZones();
   if (!it.placed) {
     if ($('#stage').offsetParent) $('#stage').scrollIntoView({ block: 'nearest' });
-    else toast(`${nameOf(it)} is under Put aside, on step 3 (Current layout).`);
+    else toast(`${nameOf(it)} is under Put aside, in the Menu, Things on the plan.`);
   } else {
     const r = getRots(typeOf(it))[it.r];
     showSpot((it.x + r.w / 2) * ui.px, (it.y + r.h / 2) * ui.px);
@@ -12303,7 +12232,7 @@ function renderStage() {
 // Why something can't be reached, with the width actually in use (chosen or not) and where it is set
 function noWayWords(name) {
   const w = walkK() > 1 ? ` at least ${fmtM(walkK() * state.grid.cellSize)} m wide` : '';
-  return `${name} can’t be reached: there is no way to it${w}.` + (w ? ' The walkway width is set on step 1 (Floor), under Walking, once Advanced is chosen in the Menu.' : '') +
+  return `${name} can’t be reached: there is no way to it${w}.` + (w ? ' The walkway width is set with the floor, under Walking, once Advanced is chosen in the Menu.' : '') +
     (state.instances.some(i => i.placed && isDoor(typeOf(i)) && !typeOf(i).passage) ? ' A roller door is not counted as a way in on foot: add a pedestrian door, or tick “people can walk through” when you edit it.' : '');
 }
 // the objects and work areas nobody can get to
@@ -12377,7 +12306,7 @@ function openReview() {
             focusItem(id);
             const name = nameOf(instById(id));
             removeSelected();
-            toast(`${name} is put aside, listed on step 3 (Current layout). Undo brings it back.`);
+            toast(`${name} is put aside, listed in the Menu, Things on the plan. Undo brings it back.`);
           },
         ],
       ]) {
@@ -13780,7 +13709,7 @@ function goFloor(at) {
   ui.wantView = view;
   goSaved();
   if ($('#shelfFind').value) { $('#shelfFind').value = ''; filterShelf(); }   // a word looked for on the last floor hid everything on this one
-  if (ns.on && ns.side === 'step') closeSide();   // the floor just gone to is what matters, not the panel of the one before
+  if (ns.side === 'step') closeSide();   // the floor just gone to is what matters, not the panel of the one before
   return true;
 }
 // The first time a place is opened it gets an empty floor the size it is on the site. A building has walls all round
@@ -13845,7 +13774,6 @@ function renderPlaceBar() {
   }
   renderBayBar();
   renderStoreys(a);
-  fitHeader();
 }
 // the View switches for roofs and insides, once there is something on the site they would change
 function renderPlaceSwitches() {
@@ -14153,7 +14081,7 @@ function addBuilding(L, W, storeys, name) {
 }
 function showBuilding(id) {
   // moved about in Traffic, then back to the layout it was added from once it is let go
-  ui.backTo = ns.on && !trafficView() ? id : null;
+  ui.backTo = !trafficView() ? id : null;
   goTraffic(3);
   Object.assign(ui.traffic, { tool: 'select', draft: null, sel: { kind: 'area', id } });
   refreshAll();
@@ -14312,7 +14240,7 @@ function setOften(j, n, per, shifts) {
 }
 // Only what a job change can affect, so nothing else is redrawn under the mouse
 function refreshJobs() {
-  markBase(); renderJobs(); renderSteps(); updateUndoBtns(); renderOptSummary(); scheduleEval(); render(); autosave();
+  markBase(); renderJobs(); updateUndoBtns(); renderOptSummary(); scheduleEval(); render(); autosave();
 }
 
 /* ----- names of stops ----- */
@@ -16084,7 +16012,7 @@ function drawTraffic(G, px, o = {}) {
   if (routes) { t.routes.forEach(r => drawRoute(G, px, r)); t.crossings.forEach(c => drawCrossing(G, px, c)); }
   if (signs) t.barriers.forEach(b => drawBarrier(G, px, b));
   if (routes && !o.faint) t.routes.forEach(r => drawRouteName(G, px, r));
-  if (signs && o.faint && ns.on) { G.globalAlpha = 1; t.areas.filter(a => a.kind === 'building').forEach(a => drawAreaName(G, px, a, o.small)); G.globalAlpha = 0.45; }
+  if (signs && o.faint) { G.globalAlpha = 1; t.areas.filter(a => a.kind === 'building').forEach(a => drawAreaName(G, px, a, o.small)); G.globalAlpha = 0.45; }
   if (signs && !o.faint) t.areas.forEach(a => drawAreaName(G, px, a, o.small));
   const size = o.faint ? signSize(px) * 0.8 : signSize(px) * (o.small ? 0.75 : 1), spots = signSpots(t.signs, px, size);
   // words that would lie on an earlier sign's go above their sign instead
@@ -16142,7 +16070,6 @@ function trafficShown(on) {
   document.body.classList.toggle('traffic', on);
   $('#trafficPanel').classList.toggle('hidden', !on);
   $('#trafficTools').classList.toggle('hidden', !on);
-  $('#modeSeg').classList.toggle('hidden', on);
   if (on || ui.view === 'traffic' && ui.tstep !== 1) ui.view = on ? 'traffic' : 'layout';
   if (on) renderTraffic();
 }
@@ -16365,7 +16292,7 @@ function thingAt(p, touch) {
   const t = trafficNow(), px = ui.px, near = (x, y, r) => Math.hypot(p.x - x, p.y - y) * px <= r, grab = touch ? 18 : 9;
   const o = selThing();
   if (o && ui.traffic.sel.kind === 'area') {
-    const i = areaLoose(o) && !(ns.on && !areaCorners(o)) ? cornersOf(o).findIndex(([x, y]) => near(x, y, grab + 2)) : -1;
+    const i = areaLoose(o) && !(!areaCorners(o)) ? cornersOf(o).findIndex(([x, y]) => near(x, y, grab + 2)) : -1;
     if (i >= 0) return { kind: 'area', id: o.id, part: 'corner', i };
     const k = areaTurns(o) && bayKnob(o);
     if (k && near(...k, grab + 3)) return { kind: 'area', id: o.id, part: 'turn' };
@@ -16398,7 +16325,7 @@ function thingAt(p, touch) {
   return area ? { kind: 'area', id: area.id, part: 'move' } : null;
 }
 /* ---------- turning an area: by its round handle, by Turn, R, or typing the angle ---------- */
-// a building only in Edit site (28g-edit-site.js), and on the new screen anything else too, unless it was drawn just now
+// a building only in Edit site (28g-edit-site.js), and anything else too, unless it was drawn just now
 const areaTurns = o => !!o && ui.traffic.sel?.kind === 'area' && areaLoose(o) && (o.kind !== 'building' || editing());
 // Area o as `was`, but at this angle, moved no more than it takes to stay on the drawing. False if it is too big for it that way.
 // When it is let go (`done`) a quarter turn is the box the other way round, and half a turn is none
@@ -16478,7 +16405,7 @@ function trafficDown(e) {
   }
   const o = trafficNow()[KIND_LISTS[hit.kind]].find(x => x.id === hit.id);
   u.drag = { ...hit, from: p, sx: e.clientX, sy: e.clientY, far: touch ? 10 : 4, was: JSON.parse(JSON.stringify(o)), moved: false };
-  if (hit.kind === 'area' && hit.part === 'move' && ns.on && (!areaLoose(o) || (o.kind === 'building' && !editing()))) u.drag = null;   // locked outside Edit site (28g-edit-site.js)
+  if (hit.kind === 'area' && hit.part === 'move' && (!areaLoose(o) || (o.kind === 'building' && !editing()))) u.drag = null;   // locked outside Edit site (28g-edit-site.js)
   selectThing(hit.kind, hit.id, hit.part === 'pt' ? hit.i : undefined);
 }
 // Area w with its corner i pulled by dx, dy: { x, y, w, h }, in whole squares along its own sides. The opposite corner stays
@@ -16673,7 +16600,7 @@ function drawTrafficMarks() {
     o.pts.forEach(([x, y], i) => dot(x, y, 6, u.sel.pt === i ? '#2e5eaa' : '#fff'));
   } else if (o && u.sel.kind === 'area') {
     g.strokeStyle = '#2e5eaa'; g.lineWidth = 2.5; g.setLineDash([6, 4]); withTurn(g, px, o, () => g.strokeRect(o.x * px - 3, o.y * px - 3, o.w * px + 6, o.h * px + 6)); g.setLineDash([]);
-    if (areaLoose(o) && !(ns.on && !areaCorners(o))) cornersOf(o).forEach(([x, y]) => dot(x, y, 6));
+    if (areaLoose(o) && !(!areaCorners(o))) cornersOf(o).forEach(([x, y]) => dot(x, y, 6));
     const k = areaTurns(o) && bayKnob(o);
     if (k) { dot(...k, 7); dot(...k, 1); }
     if (k && u.drag?.part === 'turn' && u.drag.moved) textPlate(g, tiltWords(o.turn || 0), k[0] * px, k[1] * px - 18, 12);
@@ -16749,7 +16676,7 @@ function trafficBar(el) {
   } else if (o) {
     el.innerHTML = `<span class="name">${esc(thingName(u.sel.kind, o))}</span>` +
       (u.sel.pt !== undefined && o.pts && o.pts.length > 2 ? button('removePoint', 'minus', 'Remove point', 'Or right-click the point') : '') +
-      (ns.on && u.sel.kind === 'area' && !areaLoose(o) ? button('editThis', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen') : '') + (ns.on && u.sel.kind === 'area' && o.kind === 'building' && !site.at ? button('nameBuilding', 'edit', 'Name') : '') +
+      (u.sel.kind === 'area' && !areaLoose(o) ? button('editThis', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen') : '') + (u.sel.kind === 'area' && o.kind === 'building' && !site.at ? button('nameBuilding', 'edit', 'Name') : '') +
       (areaTurns(o) ? button('turnArea', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter') + button('areaAngle', 'edit', o.turn ? tiltWords(o.turn) : 'Angle', 'Type the angle it is at') : '') +
       button('delete', 'trash', 'Delete') + (editShown() ? editDone() : button('deselect', 'x', 'Deselect'));
   } else if (editShown()) editBar(el); else el.innerHTML = `<span class="hint">${u.tool === 'walkway' && u.rub ? 'Drag over a walkway to rub it out.' : TRAFFIC_TOOLS[u.tool]}</span>`;
@@ -18571,7 +18498,7 @@ function printPlan() {
     .then(() => setTimeout(() => window.print(), 50));
 }
 /* ===================== LAYOUT OR TRAFFIC =====================
-   One drawing, two ways of working on it. ui.view says which steps are along the top. The project keeps the last one
+   One drawing, two ways of working on it. ui.view says which. The project keeps the last one
    chosen in settings.view, so it opens the same way next time. */
 const TRAFFIC_STEPS = [
   { name: 'Site', intro: 'Type in the size of the site, or trace a site plan or a photo from above. Then paint in walls, fences and buildings.' },
@@ -18582,12 +18509,6 @@ const TRAFFIC_STEPS = [
   { name: 'Share', intro: 'Go through the things to look at, then print the plan or save it as a file.' }
 ];
 const trafficView = () => ui.view === 'traffic';
-// which steps are done, for the ticks along the top
-function trafficDone() {
-  const t = trafficNow();
-  return { 1: state.grid.cells.includes(1), 2: t.routes.length > 0, 3: t.areas.length > 0, 4: t.signs.length + t.barriers.length > 0,
-    5: Object.values(t.info).filter(v => v.trim()).length > 4, 6: false };
-}
 function keepView(v) {
   if ((state.settings.view || 'layout') === v) return;
   if (v === 'traffic') state.settings.view = v; else delete state.settings.view;
@@ -18605,7 +18526,6 @@ function goTraffic(n) {
     renderTraffic();
   }
   const s = TRAFFIC_STEPS[n - 1];
-  $(n === 1 ? '#stepTitle' : '#tpTitle').textContent = s.name;
   $(n === 1 ? '#stepIntro' : '#tpIntro').textContent = s.intro;
   keepView('traffic');
   viewChanged();
@@ -18615,22 +18535,16 @@ function goLayout() {
   keepView('layout');
   goStep(ui.step);
 }
-// the step buttons, Back and Next follow whichever view is open
+// the part of the work that is open, in whichever view
 const viewStep = () => (trafficView() ? ui.tstep : ui.step);
-const goViewStep = n => (trafficView() ? goTraffic(n) : goStep(n));
 function viewChanged() {
   document.body.classList.toggle('tview', trafficView());
   trafficStrip();
   renderSafety();
-  const on = trafficView(), n = viewStep(), names = on ? TRAFFIC_STEPS : STEPS;
-  $$('#steps .step').forEach((b, k) => (b.querySelector('.sl').textContent = names[k].name));
+  const on = trafficView();
   for (const [id, is] of [['#btnLayout', !on], ['#btnTraffic', on]]) { $(id).classList.toggle('on', is); $(id).setAttribute('aria-pressed', is); }
   $('#menuTrafficWords').textContent = on ? 'Back to the layout' : 'Traffic plan';
-  $('#navBack').disabled = n === 1;
-  $('#navNext').classList.toggle('hidden', n === 6);
-  if (n < 6) $('#navNext').innerHTML = `Next: ${names[n].name}${icon('right')}`;
-  renderSteps();
-  fitHeader();
+  queueMicrotask(sideFollows);
 }
 // a project opens in the view it was last used in
 function goSaved() {
@@ -18794,7 +18708,7 @@ async function loadExampleSite(make = exampleSite) {
 function openLook() {
   const n = ui.tstep === 1 || ui.tstep === 5 ? 6 : ui.tstep;
   goTraffic(n);
-  if (ns.on) openSide('t' + n, false);
+  openSide('t' + n, false);
   $('#tpLook').closest('section,.card,div:has(> h2)').scrollIntoView({ block: 'start' });
 }
 function wireViews() {
@@ -18815,7 +18729,7 @@ function wireViews() {
   $('#wtPlan').onclick = () => { closeModals(); goTraffic(1); $('#planFile').click(); };
   $('#wtLayout').onclick = () => { closeModals(); ui.wantView = 'traffic'; openProjects(); };
   $('#btnLayout').onclick = goLayout;
-  $('#btnTraffic').onclick = () => { if (!trafficView()) goTraffic(projectEmpty() ? 1 : 2); else if (ns.on && ui.tstep === 1) toTrafficTools(); };
+  $('#btnTraffic').onclick = () => { if (!trafficView()) goTraffic(projectEmpty() ? 1 : 2); else if (ui.tstep === 1) toTrafficTools(); };
   $('#menuTraffic').onclick = () => { closeMenus(); if (trafficView()) goLayout(); else $('#btnTraffic').click(); };
   $$('#trafficPanel [data-pick]').forEach(b => (b.onclick = () => setTool(b.dataset.pick)));
 }
@@ -19601,8 +19515,8 @@ function drawVeil() {
 }
 
 /* ---------- the trail's last step, and what it says ---------- */
-// on the new screen the site has a trail too, once there is somewhere to go
-const siteTrail = () => ns.on && !site.at && (baysHere().length > 0 || trafficNow().areas.some(goesIn));
+// the site has a trail too, once there is somewhere to go
+const siteTrail = () => !site.at && (baysHere().length > 0 || trafficNow().areas.some(goesIn));
 const trailKey = () => JSON.stringify([siteTrail(), ui.focus, baysHere().map(b => [b.ref.id, b.box.name]), fullTraffic(siteState().traffic).areas.filter(goesIn).map(a => [a.id, placeName(a)])]);
 let trailWas = '';
 // an area drawn, named or taken away changes what the trail offers
@@ -19619,7 +19533,7 @@ function renderBayBar() {
 }
 // "2 to look at here, 1 elsewhere": the button above counts the whole floor, and from the site what is inside buildings
 function bayStatus() {
-  if (ns.on) trailAgain();
+  trailAgain();
   const el = $('#bayNote'), b = !ui.preview && bayBox();
   if (!b) { el.textContent = ''; return; }
   const on = cells => (cells || []).some(([x, y]) => inArea(b, x, y));
@@ -19640,57 +19554,13 @@ function wireBays() {
     $('#bayGo').focus();
   };
 }
-/* ===================== THE NEW SCREEN =====================
-   The frame of screen 3, the only screen people see since 31 December 2026: a tool strip on the left, a list that closes, a bar along the bottom,
-   and the floor in all the rest. It has no parts of its own that do anything new. The parts of today's screen are moved to
-   other places in the page (body.new-screen in style.css says how they look there). Nothing here changes the project.
-   The screen before it can only be opened by the checks that have not been moved over yet (window.OLD_SCREEN, tests/common.py). It
-   goes in pieces with them: PLAN.md, "The old screen goes" */
-const ns = { on: false, list: true, side: null, hand: false, homes: [], from: null, tool: '' };   // side: null, 'step' or 'safe'
+/* ===================== THE SCREEN =====================
+   A tool strip on the left, a list that closes or a side panel in its place, a bar along the bottom, and the floor in all the
+   rest. How it looks is under body.new-screen in style.css. Nothing here changes the project. */
+const ns = { list: true, side: null, hand: false, from: null, tool: '', ready: false };   // side: null, 'step' or 'safe'
 const SIDE_TITLES = { 1: 'Floor and site plan', 2: 'Things on the plan', 3: 'Things on the plan', 4: 'Jobs and walking', 5: 'Better layouts (experimental)', 6: 'Saved layouts' };
 const SIDE_TRAFFIC = { 1: 'Floor and site plan', 2: 'Routes and walkways', 3: 'Areas', 4: 'Signs', 5: 'Written plan', 6: 'Print or share' };
 const onPhone = () => innerWidth <= 760;
-
-/* ---------- moving the parts, and putting them back ---------- */
-function rehome(el, into, before = null) {
-  const mark = document.createComment('');
-  el.before(mark);
-  ns.homes.push([el, mark]);
-  into.insertBefore(el, before);
-}
-function movePartsIn() {
-  const foot = $('footer'), first = foot.firstElementChild, notes = document.createElement('div');
-  notes.id = 'nsNotes';
-  $('.centre').prepend(notes);
-  // whatever stood above the floor and speaks up only now and then
-  for (const el of [...$('.centre').children]) if (el !== notes && (el.matches('#tabBar,#placeNote') || el.matches('button'))) rehome(el, notes);
-  rehome($('#pvChanges'), notes);
-  for (const id of ['#scoreStrip', '#trafficStrip', '#pickBar', '#previewBanner', '#toolbar']) rehome($(id), foot, first);
-  rehome($('#placeBar'), $('header'), $('#viewSeg'));
-  rehome($('#trafficTools'), $('#strip'), $('#strip [data-tool3=safe]'));
-}
-function movePartsBack() {
-  for (const [el, mark] of ns.homes.reverse()) mark.replaceWith(el);
-  ns.homes = [];
-  $('#nsNotes')?.remove();
-}
-function showScreen(on) {
-  if (on === ns.on) return;
-  ns.on = on;
-  ns.side = null;
-  setHand(false);
-  document.body.classList.toggle('new-screen', on);
-  if (on) movePartsIn(); else movePartsBack();
-  drawFrame();
-  renderPlaceBar();   // the site has a trail on the new screen only
-  settle();
-  fitZoom();
-  updatePaintBadge(); scheduleEval();   // these word a thing or two by which screen it is
-}
-function chooseScreen(on) {
-  showScreen(on);
-  $('header .menu > button').focus({ preventScroll: true });
-}
 
 /* ---------- the list and the side panel: one place, one at a time ---------- */
 // The floor stays where it is on the screen when something opens or shuts beside it. If all of it (or of the bay) could be
@@ -19731,7 +19601,6 @@ function keepFit(change) {
 }
 // `step`: a step of the layout, 't' and a step of the traffic plan, or 'safe'
 function openSide(step, focus = true) {
-  if (!ns.on) return;
   if (!ns.side) ns.from = opener();
   keepFit(() => {
     ns.side = step === 'safe' ? 'safe' : 'step';
@@ -19756,15 +19625,23 @@ function closeSide() {
   ns.from = null;
 }
 // the Jobs step draws its own marks on the floor: not while its panel is shut
-function settle() { if (ns.on && !ns.side && !trafficView() && ui.step === 4 && !ui.picking) goStep(2); }
+function settle() { if (!ns.side && !trafficView() && ui.step === 4 && !ui.picking) goStep(2); }
 function drawFrame() {
-  const b = document.body.classList, list = ns.on && ns.list && !ns.side;
+  const b = document.body.classList, list = ns.list && !ns.side;
   if (ns.side === 'safe' && $('#safeDock').classList.contains('hidden')) ns.side = null;
   b.toggle('ns-list', list);
-  b.toggle('ns-side', ns.on && !!ns.side);
-  b.toggle('ns-safe', ns.on && ns.side === 'safe');
+  b.toggle('ns-side', !!ns.side);
+  b.toggle('ns-safe', ns.side === 'safe');
   $('#sideTitle').textContent = ns.side === 'safe' ? 'Safety' : (trafficView() ? SIDE_TRAFFIC : SIDE_TITLES)[viewStep()];
   drawStrip();
+}
+
+// a part of the work was opened from somewhere else: the panel follows, once whatever opened it is done
+function sideFollows() {
+  if (!ns.ready) return;
+  if (ns.side === 'safe') ns.side = 'step';
+  if (!ns.side && trafficView() && ui.tstep === 1 && !site.at && !tut) return openSide('t1', false);   // a traffic plan with no floor yet
+  settle(); drawFrame();
 }
 
 /* ---------- the strip ---------- */
@@ -19796,7 +19673,7 @@ const LAY_TOOLS = {
 const TRAFFIC_PANELS = { route: 't2', crossing: 't2', walkway: 't2', area: 't3', sign: 't4', barrier: 't4' };
 function trafficPanelFor(tool) { if (TRAFFIC_PANELS[tool] && !onPhone()) openSide(TRAFFIC_PANELS[tool], false); }
 function drawStrip() {
-  if (!ns.on || !state) return;
+  if (!state) return;
   if ($('#toast').classList.contains('show')) placeMessage();
   const m = ui.mode, tool = m === 'traffic' ? ui.traffic.tool : m, door = !!(ui.siteDoor || ui.placing?.wallOnly);
   // choosing any tool puts the hand away
@@ -19876,17 +19753,6 @@ function placeMessage() {
   }
 }
 
-/* ---------- the few messages left that name a step of the old screen ---------- */
-const OLD_WORDS = [[/on step 3 \(Current layout\)/, 'in the Menu, Things on the plan'], [/on step 1 \(Floor\), under Walking,/, 'with the floor, under Walking,'], [/Pick another in step 1/, 'Pick another in the panel']];
-function oldWords(el) {
-  if (!ns.on || !el) return;
-  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  while (walk.nextNode()) {
-    const n = walk.currentNode, to = OLD_WORDS.reduce((s, [a, b]) => s.replace(a, b), n.data);
-    if (to !== n.data) n.data = to;
-  }
-}
-
 /* ---------- start ---------- */
 function startNewScreen() {
   for (const b of $$('#strip [data-tool3]')) if (LAY_TOOLS[b.dataset.tool3]) b.addEventListener('click', e => {
@@ -19908,7 +19774,7 @@ function startNewScreen() {
   $('#roomWalls').addEventListener('click', () => { openSide(1, false); usePaint('cells', 2); shape('outline'); toast('Drag a box on the floor. Its edge becomes the walls'); });
   $('#roomBuilding').addEventListener('click', () => askBuilding('add'));
   $('#roomOutside').addEventListener('click', () => askBuilding('outside'));
-  $$('#trafficTools button').forEach(b => b.addEventListener('click', () => { if (ns.on) { setHand(false); trafficPanelFor(b.dataset.tool); } }));
+  $$('#trafficTools button').forEach(b => b.addEventListener('click', () => { setHand(false); trafficPanelFor(b.dataset.tool); }));
   // the Menu, the bar and the panels
   $$('header [data-side]').forEach(b => b.addEventListener('click', () => openSide(b.dataset.side)));
   $('#storeyAdd').title = 'Add a storey';   // its words do not fit here
@@ -19921,7 +19787,7 @@ function startNewScreen() {
   $('#wcPlan').addEventListener('click', () => openSide(1, false));
   $('#wtPlan').addEventListener('click', () => openSide('t1', false));
   for (const [el, shut] of [['aside.left', closeSide], ['#shelf', () => $('#strip [data-tool3=things]').focus()]]) $(el).addEventListener('keydown', e => {
-    if (!ns.on || e.key !== 'Escape' || e.defaultPrevented || $('.menu.open') || ui.bgTool || ui.placing || ui.picking || ui.drag) return;
+    if (e.key !== 'Escape' || e.defaultPrevented || $('.menu.open') || ui.bgTool || ui.placing || ui.picking || ui.drag) return;
     // just dragged out of the list: Escape lets go of it first
     if (el === '#shelf' && selection.size && e.target.tagName !== 'INPUT') return;
     e.stopPropagation(); shut();
@@ -19930,28 +19796,21 @@ function startNewScreen() {
 
   // which tool is in use is read off the page, so nothing else has to know about the strip
   const watch = (els, opts, fn) => { const o = new MutationObserver(fn); els.forEach(s => o.observe($(s), opts)); };
-  const strip = () => { if (ns.on) drawStrip(); };
-  watch(['body'], { attributes: true, attributeFilter: ['class'] }, strip);
-  watch(['#modeSeg', '#trafficTools'], { attributes: true, subtree: true, attributeFilter: ['class'] }, strip);
-  watch(['#selTools', '#safeDock'], { childList: true, attributes: true, attributeFilter: ['class'] }, () => { if (ns.on) drawFrame(); });
-  // a step was opened from somewhere else: the panel follows
-  watch(['#stepTitle', '#tpTitle'], { childList: true }, () => {
-    if (!ns.on) return;
-    if (ns.side === 'safe') ns.side = 'step';
-    if (!ns.side && trafficView() && ui.tstep === 1 && !site.at && !tut) return openSide('t1', false);   // a traffic plan with no floor yet
-    settle(); drawFrame();
-  });
-  watch(['#toast', '#paintBadge', '#persistent', '#reviewList', '#jobs'], { childList: true }, all => {
-    new Set(all.map(m => m.target)).forEach(oldWords);
-    strip();   // once whatever said it has finished changing the bars, the message is placed again
-  });
-  window.addEventListener('resize', strip);
+  watch(['body'], { attributes: true, attributeFilter: ['class'] }, drawStrip);
+  watch(['#trafficTools'], { attributes: true, subtree: true, attributeFilter: ['class'] }, drawStrip);
+  watch(['#selTools', '#safeDock'], { childList: true, attributes: true, attributeFilter: ['class'] }, drawFrame);
+  // once whatever said it has finished changing the bars, a message is placed again
+  watch(['#toast', '#paintBadge', '#persistent', '#reviewList', '#jobs'], { childList: true }, drawStrip);
+  window.addEventListener('resize', drawStrip);
 
   ns.list = !onPhone();
-  if (!window.OLD_SCREEN) showScreen(true);
+  ns.ready = true;
+  drawFrame();
+  settle();
+  fitZoom();
 }
 /* ===================== TURN, COPY AND TAKE AWAY, BESIDE THE THING =====================
-   On the new screen what is chosen has a small bar right beside it. It is the one thing allowed over the floor, so it keeps
+   What is chosen has a small bar right beside it. It is the one thing allowed over the floor, so it keeps
    off what is chosen, its handles and, where there is room, whatever stands round it. It goes with the thing as the view moves
    and is away while anything is dragged. The buttons run the same actions as the bar along the bottom, which leaves these three
    out only while they are here (body.ns-near). With no place for it, they are along the bottom again. */
@@ -19960,11 +19819,11 @@ const NB_GAP = 18, NB_EDGE = 6;
 
 // what goes with the things chosen: [data name, action, icon, words, tooltip]
 function nearActs() {
-  if (!ns.on || !state || ui.preview || ui.placing || ui.picking || ui.bgTool) return [];
+  if (!state || ui.preview || ui.placing || ui.picking || ui.bgTool) return [];
   if (ui.mode === 'traffic') {
     const o = selThing();
     if (!o || ui.traffic.draft) return [];
-    return [...(ns.on && ui.traffic.sel.kind === 'area' && !areaLoose(o) ? [['t', 'editThis', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen']] : []), ...(areaTurns(o) ? [['t', 'turnArea', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter']] : []), ...(ui.traffic.sel.kind === 'sign' && o.type === 'oneway' ? [['n', 'arrow', 'rotate', 'Turn', 'Turn the arrow']] : []),
+    return [...(ui.traffic.sel.kind === 'area' && !areaLoose(o) ? [['t', 'editThis', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen']] : []), ...(areaTurns(o) ? [['t', 'turnArea', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter']] : []), ...(ui.traffic.sel.kind === 'sign' && o.type === 'oneway' ? [['n', 'arrow', 'rotate', 'Turn', 'Turn the arrow']] : []),
       ['t', 'delete', 'trash', 'Take away', 'Remove it from the plan. Undo brings it back']];
   }
   const its = ui.mode === 'arrange' ? chosen() : [];
@@ -20113,7 +19972,7 @@ function wireNearBar() {
 }
 wireNearBar();
 /* ===================== A BAY: DRAG IT OUT, NAME IT, ANOTHER THE SAME =====================
-   Room or bay, then A bay, on the new screen: a box dragged on the floor becomes a named area, the same kind that is painted
+   Room or bay, then A bay: a box dragged on the floor becomes a named area, the same kind that is painted
    in the Floor panel. A small card below it has its name, and makes another the same size beside it. Clicking a bay's name
    on the drawing opens the card again. While it is open the bay itself can be dragged, and its corners and sides pulled.
    What stands in it goes with it when it is moved, and is copied with it. Doors, windows and pinned things stay. */
@@ -20294,7 +20153,7 @@ async function askBayAngle() {
   if (bay.id === id && Number.isFinite(deg)) turnBay(deg);
 }
 // Whole bays that were in the box drawn round several things go with them. `dx`, `dy` in squares
-const baysBoxed = () => (ns.on && ui.bandBays && ui.bandBays.key === [...selection].sort().join() ? ui.bandBays.ids.filter(id => zoneIndex(id)) : []);
+const baysBoxed = () => (ui.bandBays && ui.bandBays.key === [...selection].sort().join() ? ui.bandBays.ids.filter(id => zoneIndex(id)) : []);
 function baysGo(dx, dy) {
   const ids = baysBoxed();
   if (!ids.length || (!dx && !dy)) return;
@@ -20352,7 +20211,7 @@ function keepBayName() {
 // below the bay, or above it, or inside its lower edge when it fills the view
 function placeBayCard() {
   if (!bay.id) return;
-  const box = zoneOf(bay.id)?.box, b = ns.on && ui.mode === 'arrange' && !ui.preview && (box ? areaRound(box) : bayBoxOf({ kind: 'zone', id: bay.id }));
+  const box = zoneOf(bay.id)?.box, b = ui.mode === 'arrange' && !ui.preview && (box ? areaRound(box) : bayBoxOf({ kind: 'zone', id: bay.id }));
   if (!b) { bay.id = null; bay.el.classList.add('hidden'); return; }   // taken back with Undo, or another view
   bay.el.querySelector('span').textContent = boxWords(box || b);
   bay.el.querySelector('[data-b="bare"]').classList.toggle('hidden', !bayThings(bay.id).length && !bayThings(bay.id, true).length);
@@ -20383,7 +20242,7 @@ function wireBay() {
     e.stopPropagation();
     if (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName === 'INPUT')) { e.preventDefault(); closeBayCard(); }
   });
-  $('#roomBay').addEventListener('click', () => { if (ns.on) startBay(); });
+  $('#roomBay').addEventListener('click', () => { startBay(); });
 
   // the box: taken before anything else on the floor sees the mouse
   const at = e => { const f = cellAtF(e); return squareAt([f.x, f.y]); };
@@ -20449,7 +20308,7 @@ function wireBay() {
   let down = null;
   cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
   cv.addEventListener('click', e => {
-    if (!ns.on || ns.hand || ui.mode !== 'arrange' || ui.preview || ui.placing || ui.picking || ui.bgTool || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
+    if (ns.hand || ui.mode !== 'arrange' || ui.preview || ui.placing || ui.picking || ui.bgTool || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
     const hit = bayNameAt(e);
     if (instanceAt(cellAt(e))) return;
     if (hit && zoneIndex(hit.id)) return openBayCard(hit.id);
@@ -20459,12 +20318,12 @@ function wireBay() {
 }
 wireBay();
 /* ===================== DRAWING AND CHANGING WALLS =====================
-   Room or bay > Wall on the new screen: drag from one end to the other, or click corner after corner. Ends catch on other walls and on the
+   Room or bay > Wall: drag from one end to the other, or click corner after corner. Ends catch on other walls and on the
    grid, or go anywhere with Alt held or Snap off. A wall is chosen with a click. Once chosen it can be dragged, by its middle or by an end,
    so that no wall is shifted by accident on the way to something else. Its doors and windows go with it, and so do walls joined to it. */
 const wt = { on: false, from: null, to: null, drag: null, down: null };
 const WALL_SHORT = 0.3;
-const wallPicked = () => (ns.on && ui.mode === 'arrange' && !ui.preview && !ui.placing && ui.wall ? lineById(ui.wall) : null);
+const wallPicked = () => (ui.mode === 'arrange' && !ui.preview && !ui.placing && ui.wall ? lineById(ui.wall) : null);
 const metresAt = e => { const f = cellAtF(e), cs = state.grid.cellSize; return [f.x * cs, f.y * cs]; };
 // where an end goes: onto the end of another wall, along one, or by whole squares from
 // `from`, so that what was in line stays in line. `not`: walls that are being moved themselves
@@ -20700,7 +20559,7 @@ function drawWallMarks(px) {
 /* ---------- the pointer ---------- */
 function wireWalls() {
   const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); };
-  const free = () => ns.on && !ns.hand && ui.mode === 'arrange' && !ui.preview && !ui.placing && !ui.picking && !ui.bgTool && !bay.on && !mv.id;
+  const free = () => !ns.hand && ui.mode === 'arrange' && !ui.preview && !ui.placing && !ui.picking && !ui.bgTool && !bay.on && !mv.id;
   window.addEventListener('pointerdown', e => {
     if (e.target !== cv || e.button !== 0) return;
     if (wt.on) {
@@ -20801,11 +20660,11 @@ function wireWalls() {
   }, true);
   $('#strip').addEventListener('click', e => { if (e.target.closest('[data-tool3]')) stopWall(); }, true);
   $('#selTools').addEventListener('click', e => { const a = e.target.closest('[data-w]')?.dataset.w; if (!a) return; if (a === 'deselect' && wt.on) { ui.wall = null; return stopWall(); } if (wallPicked()) WALL_ACTS[a](); });
-  $('#roomLine').addEventListener('click', () => { if (ns.on) startWall(); });
+  $('#roomLine').addEventListener('click', () => { startWall(); });
 }
 wireWalls();
 /* ===================== GUIDE LINES =====================
-   Room or bay > Guide line on the new screen. Set out from something: a line starts at a corner, side or middle of a thing (or anywhere), at an
+   Room or bay > Guide line. Set out from something: a line starts at a corner, side or middle of a thing (or anywhere), at an
    angle counted from that thing, and the next starts from its far end at an angle counted from the first. Things dragged near one turn to
    match it and slide along it; so they do at a wall that is at an angle. A guide is only a line to work from: nothing is blocked, measured
    or walked round because of one, it stays where it is when the thing it began at moves, and it is on the sheet only when asked for.
@@ -20815,7 +20674,7 @@ const guides = () => (state && state.guides) || [];
 const guideById = id => guides().find(l => l.id === id);
 const GUIDE_STEP = 0.1, GUIDE_CATCH = 14;
 const guideInk = '#7c3aed';
-const guidePicked = () => (ns.on && ui.mode === 'arrange' && !ui.preview && !ui.placing && ui.guide ? guideById(ui.guide) : null);
+const guidePicked = () => (ui.mode === 'arrange' && !ui.preview && !ui.placing && ui.guide ? guideById(ui.guide) : null);
 // its angle as said: from what it was drawn from, 0 up to 360 clockwise
 const guideTurn = l => { const d = ((lineAngle(l) - (l.from || 0)) % 360 + 360) % 360; return Math.round((d > 359.94 ? 0 : d) * 10) / 10; };
 const guidesSaved = () => (guides().length ? { guides: guides().map(l => ({ id: l.id, a: l.a.slice(), b: l.b.slice(), ...(l.from ? { from: l.from } : {}) })) } : {});
@@ -20936,7 +20795,7 @@ function placeByLine(it, mid, deg, asked = false) {
   let best = null;
   const backed = wall.length > 0 && !asked, crooked = l => Math.abs(((lineAngle(l) % 90) + 135) % 90 - 45) > 0.05;
   const lines = [...(ui.showGuides ? guides().map(l => ({ l, thick: 0 })) : []), ...wallLines().filter(l => backed || crooked(l)).map(l => ({ l, thick: l.t })),
-    ...(ns.on && backed ? facesNear(mid, Math.min(w, d) / 2 + 0.6) : [])];
+    ...(backed ? facesNear(mid, Math.min(w, d) / 2 + 0.6) : [])];
   for (const { l, thick, sgn: room } of lines) {
     const { s, side, n } = alongLine(l, mid), way = lineAngle(l), sgn = room || (thick && roomSide(l, s)) || (side < 0 ? -1 : 1), square = Math.abs((((deg - way) % 90) + 135) % 90 - 45) < 0.1;
     let turn = Math.round((deg - way) / 90) * 90 + way;
@@ -21002,7 +20861,7 @@ function drawGuides(G, px, picked, list = guides()) {
 }
 $('#selTools').addEventListener('click', e => { const a = e.target.closest('[data-g]')?.dataset.g; if (a && (guidePicked() || a === 'deselect')) GUIDE_ACTS[a](); });
 /* ===================== PICKING UP A WHOLE BUILDING =====================
-   On the new screen a click on a building, out on the site, chooses it. It never moves by an ordinary drag, so that nobody shifts one by
+   A click on a building, out on the site, chooses it. It never moves by an ordinary drag, so that nobody shifts one by
    accident: Edit site (28g-edit-site.js) unlocks it, and every other area. A see-through copy goes with the pointer and Esc leaves it where it was.
    All that is inside is kept from the building's own corner (23b-places.js), so storeys, doors, walls and bays go with it.
    What is outside stays: routes that went to its doors are named, not dragged along. Whole squares of the site only.
@@ -21010,7 +20869,7 @@ $('#selTools').addEventListener('click', e => { const a = e.target.closest('[dat
 const mv = { id: null, x: 0, y: 0, by: null, down: null };
 const buildingAt = ([x, y]) => (site.at || bayBox() ? null : trafficNow().areas.filter(a => a.kind === 'building' && inArea(a, x, y)).sort((a, b) => a.w * a.h - b.w * b.h)[0] || null);
 const areaHere = id => trafficNow().areas.find(a => a.id === id);
-const buildingPicked = () => (ns.on && ui.mode === 'arrange' && !ui.preview && !ui.placing && ui.building ? areaHere(ui.building) || null : null);
+const buildingPicked = () => (ui.mode === 'arrange' && !ui.preview && !ui.placing && ui.building ? areaHere(ui.building) || null : null);
 const moving = () => (mv.id ? areaHere(mv.id) || null : null);
 const movedAs = () => { const { turn, ...a } = moving(); return { ...a, x: mv.x, y: mv.y, w: mv.w, h: mv.h, ...(mv.turn ? { turn: mv.turn } : {}) }; };
 
@@ -21160,13 +21019,13 @@ const isObject = (s, i) => i.placed && s.types.find(t => t.id === i.typeId)?.pla
 const siteHasObjects = () => [siteState(), ...(siteState().places || []).flatMap(p => p.storeys.map(f => f.s))].some(s => s.instances.some(i => isObject(s, i)));
 const bigThings = () => trafficNow().areas.length + state.zones.length;
 // another tool, something in the hand or a look at another layout only pauses it
-const editing = () => es.on && ns.on && !!state && !ui.preview && !ui.placing && !ui.picking && !ui.bgTool && !ns.hand && !bay.on && !wt.on && !ui.siteDoor
+const editing = () => es.on && !!state && !ui.preview && !ui.placing && !ui.picking && !ui.bgTool && !ns.hand && !bay.on && !wt.on && !ui.siteDoor
   && (ui.mode === 'arrange' || (ui.mode === 'traffic' && ui.traffic.tool === 'select' && !ui.traffic.draft));
 // said on the screen: always when it was asked for, and on a new site once there is something to edit
 const editShown = () => editing() && (!es.auto || bigThings() > 0);
 // may this area be pulled about now? One just drawn may, until something else is chosen
-const areaLoose = o => !ns.on || editing() || (!!o && ui.traffic.fresh === o.id);
-const bayLoose = () => !ns.on || editing() || bay.fresh || bay.drawn === bay.id;
+const areaLoose = o => editing() || (!!o && ui.traffic.fresh === o.id);
+const bayLoose = () => editing() || bay.fresh || bay.drawn === bay.id;
 
 function setEditing(on, auto = false) {
   if (on && !auto) { if (ui.placing) stopPlacing(); if (ns.hand) setHand(false); if (ui.mode !== 'traffic' && ui.mode !== 'arrange') setMode('arrange'); if (ui.mode === 'traffic' && ui.traffic.tool !== 'select') setTool('select'); }
@@ -21181,7 +21040,7 @@ function startEditing() { es.auto = es.on = !siteHasObjects(); ui.traffic.fresh 
 // after every change: the first thing on the floor of a new site locks it
 function lockWhenUsed() {
   if (es.auto && es.on && siteHasObjects()) {
-    const seen = ns.on && bigThings() > 0;
+    const seen = bigThings() > 0;
     es.on = es.auto = false;
     if (seen) toast('Buildings and zones are locked now, so they stay put. Edit site unlocks them');
   }
@@ -21323,7 +21182,6 @@ function boot() {
   wireViews();
   wirePlaces();
   wireZoom();
-  fitHeader();   // before the floor is sized to the room that is left
   const found = startProjects(), restored = found === 'opened';
   if (newerLeft !== null) setTimeout(() => dialog({ title: NEWER_SAYS, msg: `“${newerLeft}” has been left as it is. ${restored ? `“${state.name}” is open instead.` : 'You are starting with an empty floor.'}`, cancelText: null }), 250);
   else if (found === 'unreadable') setTimeout(() => dialog({ title: 'Your last project could not be read', msg: 'It has been left where it is, untouched. You are starting with an empty floor.', cancelText: null }), 250);
@@ -21352,11 +21210,11 @@ function boot() {
           toast(e.newer ? NEWER_SAYS : 'That copy could not be read. Open your saved project file instead.');
         }
       };
-      $('#scoreStrip').before(b);
+      $('#nsNotes').append(b);
     }
   } catch (e) {}
   refreshAll();
-  startNewScreen();   // moves parts of the page about, so after everything is wired
+  startNewScreen();   // after everything is wired
 }
 boot();
 </script>

@@ -72,12 +72,11 @@ def trips_through_a_hatch(t):
 @check
 def ruler_shows_the_scale(t):
     p = t.page(width=1366, height=768)
-    for new in (False, True):
-        p.evaluate("n=>{closeModals();chooseScreen(n);const s=blankState();s.grid=makeRectArea(40,30,.5,0,false);showState(s,true);fitZoom();}", new)
-        settle(p)
-        for _ in range(4):
-            got = p.evaluate("()=>{const r=$('#ruler i').getBoundingClientRect();return [parseFloat($('#ruler b').textContent),r.width-1,ui.px/state.grid.cellSize,r.height>0&&r.right<=innerWidth]}")
-            t.ok(abs(got[0] * got[2] - got[1]) < .6 and got[1] <= 97 and got[3], f"as long as it says, and on the screen: {got}")
-            p.click("#zoomIn")
-            settle(p, 250)
-        t.ok("One grid square is 0.5 m" in p.get_attribute("#ruler", "title"), "and it says what a square is")
+    p.evaluate("()=>{closeModals();const s=blankState();s.grid=makeRectArea(40,30,.5,0,false);showState(s,true);fitZoom();}")
+    settle(p)
+    for _ in range(4):
+        got = p.evaluate("()=>{const r=$('#ruler i').getBoundingClientRect();return [parseFloat($('#ruler b').textContent),r.width-1,ui.px/state.grid.cellSize,r.height>0&&r.right<=innerWidth]}")
+        t.ok(abs(got[0] * got[2] - got[1]) < .6 and got[1] <= 97 and got[3], f"as long as it says, and on the screen: {got}")
+        p.click("#zoomIn")
+        settle(p, 250)
+    t.ok("One grid square is 0.5 m" in p.get_attribute("#ruler", "title"), "and it says what a square is")

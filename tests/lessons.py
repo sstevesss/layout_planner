@@ -1,4 +1,4 @@
-"""Plays all six lessons with real clicks, doing only what each step says, on the old screen and on the new one.
+"""Plays all six lessons with real clicks, doing only what each step says.
 
     python tests/lessons.py            all of them, two at a time
     python tests/lessons.py walk       only those with that word in their name
@@ -39,11 +39,9 @@ ITEM = """name=>state.instances.filter(i=>i.placed&&typeById(i.typeId).name===na
 
 
 class Lesson:
-    def __init__(self, t, course, project="workshop", new=True):
-        self.t, self.course, self.n, self.new = t, course, 0, new
-        p = self.p = t.page(width=1366, height=768) if new else t.page()
-        if new:
-            p.evaluate("()=>chooseScreen(true)")
+    def __init__(self, t, course, project="workshop"):
+        self.t, self.course, self.n = t, course, 0
+        p = self.p = t.page(width=1366, height=768)
         # a real project of the user's own, to be set aside and brought back
         p.evaluate("async k=>{reseed(7);await loadExample(k);}", project)
         p.evaluate("()=>{goStep(2);}")
@@ -68,7 +66,6 @@ class Lesson:
         p.wait_for_timeout(300)
         count = p.inner_text("#tutCount")
         self.ok(count.startswith(f"{self.n} of "), f"counter reads {count}")
-        self.ok(p.evaluate("document.body.classList.contains('new-screen')") == self.new, "the screen is the one the person was on")
         self.ok(not re.search(r"step \d|above the floor|step bar", self.text()), f"no step or place of one screen is named: {self.text()}")
         self.names(*names)
         if spot:
@@ -136,7 +133,7 @@ class Lesson:
 
     # ---- steps several lessons share
     def library(self, title, key, name, qty=1):
-        words, way = ("More…", "#shelfMore") if self.new else ("From library", "#btnLib")
+        words, way = "More…", "#shelfMore"
         self.step(title, [words], way)
         self.waiting()
         self.p.click(way)
@@ -162,7 +159,7 @@ class Lesson:
 
     def aside(self):
         """A click on nothing in particular, which shuts a menu or ends typing."""
-        self.p.click("#sideTitle" if self.new else "#stepTitle")
+        self.p.click("#sideTitle")
 
     def finish(self, title, restore):
         p = self.p
@@ -202,7 +199,7 @@ class Lesson:
         self.waiting()
         p.click("#pvApply")
         self.next()
-        words, way = ("Share", "#btnExportImg") if self.new else ("Picture or print…", "#btnExportImg2")
+        words, way = "Share", "#btnExportImg"
         self.step("Make a before-and-after picture", [words], way)
         self.waiting()
         p.click(way)
@@ -215,8 +212,8 @@ class Lesson:
         self.next()
 
 
-def lesson_space(t, restore=True, new=True):
-    L = Lesson(t, "space", new=new)
+def lesson_space(t, restore=True):
+    L = Lesson(t, "space")
     p = L.p
     L.step("Lesson 1 · Make more usable space")
     L.next()
@@ -257,7 +254,7 @@ def lesson_space(t, restore=True, new=True):
 
     L.step("See what needs attention", [], "#warnBtn")
     words = p.inner_text("#warnBtn")
-    L.ok(any(w in words for w in ("Everything fits", "to look at" if new else "to fix", "note")), f"check button reads {words}")
+    L.ok(any(w in words for w in ("Everything fits", "to look at", "note")), f"check button reads {words}")
     p.click("#warnBtn")
     p.wait_for_timeout(300)
     if p.is_visible("#reviewModal"):
@@ -286,8 +283,8 @@ def lesson_space(t, restore=True, new=True):
     L.finish("Lesson complete", restore)
 
 
-def lesson_walk(t, restore=False, new=True):
-    L = Lesson(t, "walk", "storage", new=new)
+def lesson_walk(t, restore=False):
+    L = Lesson(t, "walk", "storage")
     p = L.p
     L.step("Lesson 2 · Cut the walking")
     L.next()
@@ -304,13 +301,12 @@ def lesson_walk(t, restore=False, new=True):
         L.click_cell(it["x"], it["y"])
         L.next()
     freq = "#jobs input[data-a=freq]"
-    L.step("Set how often the job happens", ["Done", "times a shift", "Walking per shift"][:2 if new else 3], "#pickDone")
+    L.step("Set how often the job happens", ["Done", "times a shift"], "#pickDone")
     L.waiting()
     p.click("#pickDone")
     L.spot(freq)
     p.click(freq)
-    if new:
-        L.names("Figures")   # there the walking is under that button
+    L.names("Figures")   # there the walking is under that button
     p.fill(freq, "10")
     L.aside()
     L.next()
@@ -321,21 +317,14 @@ def lesson_walk(t, restore=False, new=True):
     L.finish("Lesson complete", restore)
 
 
-def lesson_building(t, restore=True, new=True):
-    L = Lesson(t, "building", new=new)
+def lesson_building(t, restore=True):
+    L = Lesson(t, "building")
     p = L.p
     L.step("Lesson 3 · Doors and windows")
     L.next()
-    if new:
-        L.step("Put a door in a wall", ["Door"], "#strip [data-tool3=door]")
-        L.waiting()
-        p.click("#strip [data-tool3=door]")
-    else:
-        L.library("Add a pedestrian door", "pedestrian", "Pedestrian door")
-        L.next()
-        L.step("Put the door in a wall", ["Place", "Put aside"], "#stage")
-        L.waiting()
-        p.click("#stageList button:has-text('Place')")
+    L.step("Put a door in a wall", ["Door"], "#strip [data-tool3=door]")
+    L.waiting()
+    p.click("#strip [data-tool3=door]")
     L.spot("#canvasWrap", canvas=True)
     c = L.cell(12, 2)  # the top wall
     p.mouse.move(c["x"], c["y"])
@@ -366,8 +355,8 @@ def lesson_building(t, restore=True, new=True):
     L.finish("Practice complete", restore)
 
 
-def lesson_draft(t, restore=False, new=True):
-    L = Lesson(t, "draft", new=new)
+def lesson_draft(t, restore=False):
+    L = Lesson(t, "draft")
     p = L.p
     L.step("Lesson 4 · Rough drafts and groups")
     L.next()
@@ -386,7 +375,7 @@ def lesson_draft(t, restore=False, new=True):
     L.next()
 
     L.step("Check what needs attention", [], "#warnBtn")
-    L.ok(("to look at" if new else "to fix") in p.inner_text("#warnBtn"), "the check button counts things to fix")
+    L.ok("to look at" in p.inner_text("#warnBtn"), "the check button counts things to fix")
     p.click("#warnBtn")
     p.wait_for_timeout(300)
     L.names("Show", "Edit", "Put aside")
@@ -401,7 +390,7 @@ def lesson_draft(t, restore=False, new=True):
     a = L.items("Workbench")[0]
     L.click_cell(a["x"], a["y"])
     L.names("Copy")
-    where = "#nearBar" if p.is_visible("#nearBar") else "#selTools"   # beside the thing on the new screen
+    where = "#nearBar" if p.is_visible("#nearBar") else "#selTools"   # beside the thing
     L.spot(where, canvas=True)
     p.click(where + " [data-a=duplicate]")
     L.ok(len(L.items("Workbench")) == 3, "Copy makes another bench")
@@ -419,8 +408,8 @@ def lesson_draft(t, restore=False, new=True):
     L.finish("Practice complete", restore)
 
 
-def lesson_areas(t, restore=True, new=True):
-    L = Lesson(t, "areas", new=new)
+def lesson_areas(t, restore=True):
+    L = Lesson(t, "areas")
     p = L.p
     L.step("Lesson 5 · Named areas and rules")
     L.next()
@@ -473,8 +462,8 @@ def plan_picture(path):
             "buffer": b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 0, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")}
 
 
-def lesson_plan(t, restore=False, new=True):
-    L = Lesson(t, "plan", new=new)
+def lesson_plan(t, restore=False):
+    L = Lesson(t, "plan")
     p = L.p
     L.step("Lesson 6 · Trace a site plan")
     L.next()
@@ -511,32 +500,32 @@ def lesson_plan(t, restore=False, new=True):
 
 # the same, each ending the other way
 def new_lesson_space(t):
-    lesson_space(t, False, True)
+    lesson_space(t, False)
 
 
 def new_lesson_walk(t):
-    lesson_walk(t, True, True)
+    lesson_walk(t, True)
 
 
 def new_lesson_building(t):
-    lesson_building(t, False, True)
+    lesson_building(t, False)
 
 
 def new_lesson_draft(t):
-    lesson_draft(t, True, True)
+    lesson_draft(t, True)
 
 
 def new_lesson_areas(t):
-    lesson_areas(t, False, True)
+    lesson_areas(t, False)
 
 
 def new_lesson_plan(t):
-    lesson_plan(t, True, True)
+    lesson_plan(t, True)
 
 
 def new_lesson_way_back(t):
     """A panel shut, or another view opened, in the middle of a step"""
-    L = Lesson(t, "areas", new=True)
+    L = Lesson(t, "areas")
     p = L.p
     L.next()
     L.step = None
@@ -568,13 +557,12 @@ def new_lesson_way_back(t):
     p.click("#tutCoach [data-t=home]")
     p.wait_for_timeout(500)
     t.same(p.evaluate(PROJECT), L.before, "your own project comes back the same")
-    t.same(p.evaluate("[ns.on,ns.side,ns.list]"), [True, None, True], "on the new screen, as it was left")
+    t.same(p.evaluate("[ns.side,ns.list]"), [None, True], "as it was left")
 
 
 def new_lesson_on_a_phone(t):
     """Every step of every lesson: what it points at is on the screen, and the guide is not over it"""
     p = t.page(width=390, height=844, has_touch=True)
-    p.evaluate("()=>chooseScreen(true)")
     for course in ("space", "walk", "building", "draft", "areas", "plan"):
         p.evaluate("c=>tutStart(c)", course)
         for i in range(p.evaluate("TUT.length")):

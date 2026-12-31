@@ -7,30 +7,6 @@ const STEPS = [
   { name: 'Improve', intro: 'Get suggestions for better layouts. Look at each one, then apply the one you like. Your old layout is kept.' },
   { name: 'Share', intro: 'Make a before-and-after sheet, and save a file you can come back to.' }
 ];
-function renderSteps() {
-  if (!state) return;
-  const done = trafficView() ? trafficDone() : {
-    1: state.grid.cells.includes(1), 2: state.types.length > 0,
-    3: state.instances.length > 0 && state.instances.every(i => i.placed),
-    4: usableJobs().length > 0, 5: state.snapshots.some(s => /^Before optimise/.test(s.name)) || (ui.lastApplied || 0) > 0, 6: false
-  };
-  $$('#steps .step').forEach(b => {
-    const n = +b.dataset.step, on = n === viewStep(), d = !!done[n] && !on;
-    b.classList.toggle('on', on); b.classList.toggle('done', d);
-    b.querySelector('.num').innerHTML = d ? `${icon('check')}<span class="nn">${n}</span>` : n;
-    b.title = (trafficView() ? TRAFFIC_STEPS : STEPS)[n - 1].name + (d ? ': done' : '');
-    if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
-  });
-}
-// Lettering is wider on some computers. When the steps do not fit beside the rest they get a row of their own,
-// and then the Layout and Traffic switch gets smaller
-function fitHeader() {
-  const h = document.querySelector('header'), steps = $('#steps');
-  h.classList.remove('tight', 'tighter');
-  steps.classList.add('measured');   // every step at its widest, so the top bar stays the same from step to step
-  for (const c of ['tight', 'tighter']) if (steps.scrollWidth > steps.clientWidth + 1) h.classList.add(c);
-  steps.classList.remove('measured');
-}
 function goStep(n) {
   n = Math.max(1, Math.min(6, n | 0));
   if (ui.step === 3 && n > 3 && !ui.askedBefore && !state.snapshots.length && state.instances.some(i => i.placed)) {
@@ -43,11 +19,9 @@ function goStep(n) {
   if (ui.mode === 'traffic') leaveTraffic();
   ui.step = n;
   const s = STEPS[n - 1];
-  $('#stepTitle').textContent = s.name;
   $('#stepIntro').innerHTML = s.intro;
   $$('aside.left [data-steps]').forEach(el => el.classList.toggle('hidden', !el.dataset.steps.split(',').includes(String(n))));
   renderPlaceSwitches();   // Draw a building belongs to the site's first step
-  $('#navBack').innerHTML = icon('left') + 'Back';
   if (n !== 1) { if (ui.bgTool) setBgTool(null); if (ui.mode === 'paint') setMode('arrange'); }
   $('.pbody').scrollTop = 0;
   viewChanged(); renderZones(); jobsStepChanged(n);
@@ -157,7 +131,7 @@ function setCheckButton(fix, notes) {
   const b = $('#warnBtn'), inside = ui.preview ? [] : fitsInside();
   b.title = inside.length ? `See the list: ${insideWords(inside)}${fix ? `, ${fix} out on the site` : ''}` : 'See what was checked, and anything to fix';
   fix += inside.length;
-  b.innerHTML = fix ? `${icon('warn')}${fix} ${ns.on ? 'to look at' : 'to fix'}` : notes ? `${icon('info')}Fits · ${notes} note${notes > 1 ? 's' : ''}` : `${icon('check')}Everything fits`;
+  b.innerHTML = fix ? `${icon('warn')}${fix} to look at` : notes ? `${icon('info')}Fits · ${notes} note${notes > 1 ? 's' : ''}` : `${icon('check')}Everything fits`;
   // things fit, but a route cannot be driven: a green tick would say too much
   const shut = !fix && !ui.preview && !trafficView() ? shutRoutes().length : 0;
   if (shut) { b.innerHTML = `${icon('warn')}Fits, but ${shut > 1 ? `${shut} routes are` : 'a route is'} blocked`; b.title = 'Go to Traffic and see what is in the way'; }

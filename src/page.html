@@ -11,12 +11,12 @@
 /* build.py puts src/style.css here */
 </style>
 </head>
-<body class="simple">
+<body class="new-screen simple">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <!-- build.py puts src/icons.svg here -->
 </defs></svg>
-<!-- The new screen's tool strip. 28-new-screen.js shows it, and moves parts of today's screen round it -->
-<nav id="strip" class="nsonly" aria-label="Tools">
+<!-- The tool strip (28-new-screen.js) -->
+<nav id="strip" aria-label="Tools">
   <button class="tool" type="button" data-tool3="things" title="Open or close the list of things to add"><svg class="ic"><use href="#i-library"/></svg><span>Things</span></button>
   <hr>
   <button class="tool" type="button" data-tool3="choose" title="Pick things on the floor, move them and turn them"><svg class="ic"><use href="#i-select"/></svg><span>Choose</span></button>
@@ -35,38 +35,31 @@
   <button class="tool" type="button" data-tool3="paint" title="Paint floor, walls and walkways" data-lay><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button>
   <button class="tool" type="button" data-tool3="measure" title="Measure a distance" data-lay><svg class="ic"><use href="#i-ruler"/></svg><span>Measure</span></button>
   <button class="tool" type="button" data-tool3="guide" title="A line to set things out from, like a chalk line: at any length and angle off a corner or side" data-lay><svg class="ic"><use href="#i-row"/></svg><span>Guide line</span></button>
+  <div class="seg hidden" id="trafficTools" role="group" aria-label="Traffic tools"><button data-tool="select" type="button" title="Select and move what is drawn"><svg class="ic"><use href="#i-select"/></svg><span>Select</span></button><button data-tool="route" type="button" title="Draw a vehicle route"><svg class="ic"><use href="#i-route"/></svg><span>Route</span></button><button data-tool="area" type="button" title="Draw an area: loading, parking, no go and more"><svg class="ic"><use href="#i-zone"/></svg><span>Area</span></button><button data-tool="walkway" type="button" title="Paint green walkways for people"><svg class="ic"><use href="#i-walkway"/></svg><span>Walkway</span></button><button data-tool="crossing" type="button" title="Add a crossing"><svg class="ic"><use href="#i-person"/></svg><span>Crossing</span></button><button data-tool="sign" type="button" title="Place a sign or a point on the site"><svg class="ic"><use href="#i-pin"/></svg><span>Sign</span></button><button data-tool="barrier" type="button" title="Draw a barrier"><svg class="ic"><use href="#i-wallside"/></svg><span>Barrier</span></button></div>
   <button class="tool" type="button" data-tool3="safe" title="See the safety suggestion"><svg class="ic"><use href="#i-safety"/></svg><span>Safety</span></button>
 </nav>
 <header>
-  <div class="brand"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#2e5eaa"/><path d="M26 38H10V10H38V38H35" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="16" y="16" width="11" height="8" rx="1.5" fill="#f0a640"/><rect x="28" y="27" width="6" height="6" rx="1.5" fill="#7cc476"/></svg>
+  <div class="brand">
     <div class="who"><input id="projName" type="text" value="Untitled work area" aria-label="Project name" title="Click to rename. Also used for the file name"><span id="stSave" role="status"></span></div></div>
-  <nav id="steps" aria-label="Steps">
-    <button class="step" data-step="1" type="button"><span class="num">1</span><span class="sl">Floor</span></button>
-    <button class="step" data-step="2" type="button"><span class="num">2</span><span class="sl">Objects</span></button>
-    <button class="step" data-step="3" type="button"><span class="num">3</span><span class="sl">Current layout</span></button>
-    <button class="step" data-step="4" type="button"><span class="num">4</span><span class="sl">Jobs</span></button>
-    <button class="step" data-step="5" type="button"><span class="num">5</span><span class="sl">Improve</span></button>
-    <button class="step" data-step="6" type="button"><span class="num">6</span><span class="sl">Share</span></button>
-  </nav>
+  <div id="placeBar" class="hidden"><nav id="trail" aria-label="Where you are"><button class="btn" id="placeBack" type="button" title="Up to the site (Esc, a click of the mouse wheel, or a double-click outside)"><svg class="ic"><use href="#i-up"/></svg>Site</button><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg><b id="placeWhere" aria-current="true"></b><select id="placeGo" aria-label="Go to another building or place" title="Go to another building or place"></select><span id="bayStep"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg><select id="bayGo" aria-label="Look closer at a bay or area" title="Look closer at a bay or area. The rest of the floor stays, faded"></select></span></nav><span id="bayNote" role="status"></span><div id="storeyBits"><div class="seg" id="storeySeg" role="group" aria-label="Storeys, lowest first" title="Page Up and Page Down go up and down"></div><button class="btn icon" id="storeyName" type="button" title="Rename this storey" aria-label="Rename this storey"><svg class="ic"><use href="#i-edit"/></svg></button><button class="btn icon" id="storeyDrop" type="button" title="Remove this storey" aria-label="Remove this storey"><svg class="ic"><use href="#i-trash"/></svg></button><button class="btn" id="storeyAdd" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add a storey</button></div></div>
   <div class="seg" id="viewSeg" role="group" aria-label="What to work on"><button id="btnLayout" type="button" title="Arrange objects, jobs and better layouts">Layout</button><button id="btnTraffic" type="button" title="Plan how vehicles and people move, and print a traffic management plan">Traffic</button></div>
   <div class="tools">
     <button class="b" id="btnUndo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="ic"><use href="#i-undo"/></svg></button>
     <button class="b" id="btnRedo" type="button" title="Redo (Ctrl+Y)" aria-label="Redo"><svg class="ic"><use href="#i-redo"/></svg></button>
-    <button class="b" id="btnHelp" type="button" title="How everything works" aria-label="Help"><svg class="ic"><use href="#i-help"/></svg></button>
     <div class="menu">
       <button class="b" type="button" title="New, open, save, examples and settings" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-more"/></svg>Menu</button>
       <div class="dd right">
-        <div class="ddh nsonly">This plan</div>
-        <button type="button" class="nsonly " data-side="1"><svg class="ic"><use href="#i-floor"/></svg>Floor and site plan</button>
-        <button type="button" class="nsonly inlayout" data-side="3"><svg class="ic"><use href="#i-library"/></svg>Things on the plan</button>
-        <button type="button" class="nsonly inlayout" data-side="4"><svg class="ic"><use href="#i-loop"/></svg>Jobs and walking</button>
-        <button type="button" class="nsonly inlayout" data-side="6"><svg class="ic"><use href="#i-camera"/></svg>Saved layouts</button>
-        <button type="button" class="nsonly inlayout" data-side="5"><svg class="ic"><use href="#i-bolt"/></svg>Better layouts (experimental)</button>
-        <button type="button" class="nsonly intraffic" data-side="t2"><svg class="ic"><use href="#i-route"/></svg>Routes, areas and signs</button>
-        <button type="button" class="nsonly intraffic" data-side="t5"><svg class="ic"><use href="#i-edit"/></svg>Written plan and checklist</button>
-        <button type="button" class="nsonly intraffic" data-side="t6"><svg class="ic"><use href="#i-print"/></svg>Print the traffic plan</button>
-        <button type="button" class="nsonly inlayout onphone" id="menuFigures"><svg class="ic"><use href="#i-info"/></svg>Figures for this layout</button>
-        <hr class="nsonly">
+        <div class="ddh">This plan</div>
+        <button type="button" data-side="1"><svg class="ic"><use href="#i-floor"/></svg>Floor and site plan</button>
+        <button type="button" class="inlayout" data-side="3"><svg class="ic"><use href="#i-library"/></svg>Things on the plan</button>
+        <button type="button" class="inlayout" data-side="4"><svg class="ic"><use href="#i-loop"/></svg>Jobs and walking</button>
+        <button type="button" class="inlayout" data-side="6"><svg class="ic"><use href="#i-camera"/></svg>Saved layouts</button>
+        <button type="button" class="inlayout" data-side="5"><svg class="ic"><use href="#i-bolt"/></svg>Better layouts (experimental)</button>
+        <button type="button" class="intraffic" data-side="t2"><svg class="ic"><use href="#i-route"/></svg>Routes, areas and signs</button>
+        <button type="button" class="intraffic" data-side="t5"><svg class="ic"><use href="#i-edit"/></svg>Written plan and checklist</button>
+        <button type="button" class="intraffic" data-side="t6"><svg class="ic"><use href="#i-print"/></svg>Print the traffic plan</button>
+        <button type="button" class="inlayout onphone" id="menuFigures"><svg class="ic"><use href="#i-info"/></svg>Figures for this layout</button>
+        <hr>
         <hr>
         <button type="button" id="btnProjects"><svg class="ic"><use href="#i-library"/></svg>My projects…</button>
         <button type="button" id="btnNewProject"><svg class="ic"><use href="#i-new"/></svg>New project</button>
@@ -84,7 +77,7 @@
         <hr>
         <button type="button" id="btnTutMenu"><svg class="ic"><use href="#i-learn"/></svg>Lessons</button>
         <button type="button" id="btnWelcome"><svg class="ic"><use href="#i-info"/></svg>Welcome screen</button>
-        <button type="button" class="nsonly" id="menuHelp"><svg class="ic"><use href="#i-help"/></svg>How everything works</button>
+        <button type="button" id="menuHelp"><svg class="ic"><use href="#i-help"/></svg>How everything works</button>
         <hr><div class="ddh">Settings shown</div>
         <div class="seg wide" id="uiModeSeg" title="Simple hides the fine-tuning. Anything you already set still counts"><button type="button" data-ui="simple">Simple</button><button type="button" data-ui="advanced">Advanced</button></div>
         <div class="ddh">Look</div>
@@ -96,9 +89,9 @@
   <input type="file" id="fileInput" accept=".json,application/json" aria-label="Project file" hidden>
 </header>
 <main>
-  <aside class="left" aria-label="This step">
-    <div class="phead nsonly"><b id="sideTitle"></b><button class="iconbtn" id="sideClose" type="button" title="Close" aria-label="Close this panel"><svg class="ic"><use href="#i-x"/></svg></button></div>
-    <div class="pintro"><div class="ptitle" id="stepTitle"></div><div id="stepIntro"></div></div>
+  <aside class="left" aria-labelledby="sideTitle">
+    <div class="phead"><b id="sideTitle"></b><button class="iconbtn" id="sideClose" type="button" title="Close" aria-label="Close this panel"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="pintro"><div id="stepIntro"></div></div>
     <div class="pbody">
     <!-- ===== Step 1: Floor ===== -->
     <section data-steps="1">
@@ -241,7 +234,7 @@
     </section>
     </div>
     <div id="trafficPanel" class="hidden">
-      <div class="pintro"><div class="ptitle" id="tpTitle">Routes</div><div id="tpIntro"></div></div>
+      <div class="pintro"><div id="tpIntro"></div></div>
       <div class="pbody">
       <section data-tstep="2"><button class="btn primary big" data-pick="route" type="button"><svg class="ic"><use href="#i-plus"/></svg>Draw a vehicle route</button></section>
       <section data-tstep="3"><button class="btn primary big" data-pick="area" type="button"><svg class="ic"><use href="#i-plus"/></svg>Draw an area</button></section>
@@ -313,39 +306,17 @@
       </div>
     </div>
     <section id="safeDock" class="hidden" aria-label="Safety"></section>
-    <div class="pnav"><button class="btn" id="navBack" type="button"></button><button class="btn primary" id="navNext" type="button"></button></div>
   </aside>
   <div class="centre">
-    <div id="trafficStrip" class="plate">
-      <div class="metric"><span>Vehicle routes</span><b id="tmRoutes">0</b></div>
-      <div class="metric"><span>Areas marked</span><b id="tmAreas">0</b></div>
-      <div class="metric"><span>Signs and points</span><b id="tmSigns">0</b></div>
-      <div class="stripacts"><button class="btn" id="tmLook" type="button" title="See the list of things to look at"></button></div>
-    </div>
-    <div id="scoreStrip" class="plate">
-      <div class="metric" title="Counts the whole trip of each job, walking round things between stops too"><span id="mWalkL">Walking per shift</span><b id="mWalk">–</b></div>
-      <div class="metric"><span>Largest clear area</span><b id="mClear">–</b></div>
-      <button class="metric" id="mPlacedBtn" type="button" disabled><span>Objects placed</span><b id="mPlaced">–</b></button>
-      <div class="stripacts">
-      <button class="btn" id="warnBtn" type="button" title="See what was checked, and anything to look at"></button>
-      <button class="btn" id="btnScore" type="button" title="All the figures for this layout" aria-haspopup="true">Figures<svg class="ic"><use href="#i-caret"/></svg></button>
-      </div>
-      <div id="scorePop" class="hidden"><h3>Figures for this layout</h3><div id="stats"></div><div class="warns" id="warns"></div></div>
-    </div>
-    <div id="pickBar" class="hidden"><span id="pickText" role="status"></span><div class="spacer"></div><button class="btn" id="pickArea" type="button" aria-pressed="false" title="Drag a box where the work is, and use it as the stop"><svg class="ic"><use href="#i-plus"/></svg>New work area</button><button class="btn" id="pickUndo" type="button">Undo last</button><button class="btn primary" id="pickDone" type="button">Done</button></div>
-    <div id="tabBar" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="tabText"></span><div class="spacer"></div><button class="btn" id="tabUse" type="button">Use that version</button><button class="btn primary" id="tabCopy" type="button">Keep mine as a copy</button></div>
-    <div id="placeNote" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="placeNoteText"></span><div class="spacer"></div><button class="btn sm" id="placeRoom" type="button" title="Move one or two other things so it fits. Undo puts them back">Make room</button><button class="btn sm" id="placeByHand" type="button">Place it by hand</button><button class="iconbtn" id="placeNoteClose" type="button" aria-label="Close this note" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-    <div id="placeBar" class="hidden"><nav id="trail" aria-label="Where you are"><button class="btn" id="placeBack" type="button" title="Up to the site (Esc, a click of the mouse wheel, or a double-click outside)"><svg class="ic"><use href="#i-up"/></svg>Site</button><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg><b id="placeWhere" aria-current="true"></b><select id="placeGo" aria-label="Go to another building or place" title="Go to another building or place"></select><span id="bayStep"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg><select id="bayGo" aria-label="Look closer at a bay or area" title="Look closer at a bay or area. The rest of the floor stays, faded"></select></span></nav><span id="bayNote" role="status"></span><div id="storeyBits"><div class="seg" id="storeySeg" role="group" aria-label="Storeys, lowest first" title="Page Up and Page Down go up and down"></div><button class="btn icon" id="storeyName" type="button" title="Rename this storey" aria-label="Rename this storey"><svg class="ic"><use href="#i-edit"/></svg></button><button class="btn icon" id="storeyDrop" type="button" title="Remove this storey" aria-label="Remove this storey"><svg class="ic"><use href="#i-trash"/></svg></button><button class="btn" id="storeyAdd" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add a storey</button></div></div>
-    <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button><div id="pvChanges" tabindex="0" role="region" aria-label="Changed since this layout was saved"></div></div>
-    <div id="toolbar" class="plate">
-      <div class="seg" id="modeSeg"><button data-mode="arrange" type="button" title="Select, drag and turn objects"><svg class="ic"><use href="#i-move"/></svg><span>Move objects</span></button><button data-mode="paint" type="button" title="Paint floor, walls and walkways"><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button><button data-mode="measure" type="button" title="Measure a distance"><svg class="ic"><use href="#i-ruler"/></svg><span>Measure</span></button></div>
-      <div class="seg hidden" id="trafficTools" role="group" aria-label="Traffic tools"><button data-tool="select" type="button" title="Select and move what is drawn"><svg class="ic"><use href="#i-select"/></svg><span>Select</span></button><button data-tool="route" type="button" title="Draw a vehicle route"><svg class="ic"><use href="#i-route"/></svg><span>Route</span></button><button data-tool="area" type="button" title="Draw an area: loading, parking, no go and more"><svg class="ic"><use href="#i-zone"/></svg><span>Area</span></button><button data-tool="walkway" type="button" title="Paint green walkways for people"><svg class="ic"><use href="#i-walkway"/></svg><span>Walkway</span></button><button data-tool="crossing" type="button" title="Add a crossing"><svg class="ic"><use href="#i-person"/></svg><span>Crossing</span></button><button data-tool="sign" type="button" title="Place a sign or a point on the site"><svg class="ic"><use href="#i-pin"/></svg><span>Sign</span></button><button data-tool="barrier" type="button" title="Draw a barrier"><svg class="ic"><use href="#i-wallside"/></svg><span>Barrier</span></button></div>
-      <span id="paintBadge"></span>
-      <div id="selTools" role="toolbar" aria-label="Selected object"></div>
+    <!-- what speaks up only now and then -->
+    <div id="nsNotes">
+      <div id="tabBar" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="tabText"></span><div class="spacer"></div><button class="btn" id="tabUse" type="button">Use that version</button><button class="btn primary" id="tabCopy" type="button">Keep mine as a copy</button></div>
+      <div id="placeNote" class="hidden" role="alert"><svg class="ic"><use href="#i-warn"/></svg><span id="placeNoteText"></span><div class="spacer"></div><button class="btn sm" id="placeRoom" type="button" title="Move one or two other things so it fits. Undo puts them back">Make room</button><button class="btn sm" id="placeByHand" type="button">Place it by hand</button><button class="iconbtn" id="placeNoteClose" type="button" aria-label="Close this note" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+      <div id="pvChanges" tabindex="0" role="region" aria-label="Changed since this layout was saved"></div>
     </div>
     <div id="floorRow">
       <section id="shelf" aria-label="Things to drag onto the floor">
-        <div class="phead nsonly"><b>Things to add</b><button class="iconbtn" id="shelfClose" type="button" title="Close" aria-label="Close the list"><svg class="ic"><use href="#i-x"/></svg></button></div>
+        <div class="phead"><b>Things to add</b><button class="iconbtn" id="shelfClose" type="button" title="Close" aria-label="Close the list"><svg class="ic"><use href="#i-x"/></svg></button></div>
         <input type="search" id="shelfFind" placeholder="Find" aria-label="Find something to add">
         <div id="shelfList"></div>
         <p id="shelfNone" class="small muted hidden">Nothing by that name. Make your own below: a box with a name and a size.</p>
@@ -355,8 +326,29 @@
       <div id="canvasWrap"><canvas id="grid"></canvas></div>
     </div>
     <footer>
-      <button class="btn nsonly" id="btnDetails" type="button" title="Name, kind, sizes and everything drawn"><svg class="ic"><use href="#i-edit"/></svg><span>Details</span></button>
-      <span id="stHover"></span><span id="stArea"></span><div class="spacer"></div>
+      <div id="scoreStrip" class="plate">
+      <div class="metric" title="Counts the whole trip of each job, walking round things between stops too"><span id="mWalkL">Walking per shift</span><b id="mWalk">–</b></div>
+      <div class="metric"><span>Largest clear area</span><b id="mClear">–</b></div>
+      <button class="metric" id="mPlacedBtn" type="button" disabled><span>Objects placed</span><b id="mPlaced">–</b></button>
+      <div class="stripacts">
+      <button class="btn" id="warnBtn" type="button" title="See what was checked, and anything to look at"></button>
+      <button class="btn" id="btnScore" type="button" title="All the figures for this layout" aria-haspopup="true">Figures<svg class="ic"><use href="#i-caret"/></svg></button>
+      </div>
+      <div id="scorePop" class="hidden"><h3>Figures for this layout</h3><div id="stats"></div><div class="warns" id="warns"></div></div>
+    </div>
+      <div id="trafficStrip" class="plate">
+      <div class="metric"><span>Vehicle routes</span><b id="tmRoutes">0</b></div>
+      <div class="metric"><span>Areas marked</span><b id="tmAreas">0</b></div>
+      <div class="metric"><span>Signs and points</span><b id="tmSigns">0</b></div>
+      <div class="stripacts"><button class="btn" id="tmLook" type="button" title="See the list of things to look at"></button></div>
+    </div>
+      <div id="pickBar" class="hidden"><span id="pickText" role="status"></span><div class="spacer"></div><button class="btn" id="pickArea" type="button" aria-pressed="false" title="Drag a box where the work is, and use it as the stop"><svg class="ic"><use href="#i-plus"/></svg>New work area</button><button class="btn" id="pickUndo" type="button">Undo last</button><button class="btn primary" id="pickDone" type="button">Done</button></div>
+      <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button></div>
+      <div id="toolbar" class="plate">
+      <span id="paintBadge"></span>
+      <div id="selTools" role="toolbar" aria-label="Selected object"></div>
+    </div>
+      <button class="btn" id="btnDetails" type="button" title="Name, kind, sizes and everything drawn"><svg class="ic"><use href="#i-edit"/></svg><span>Details</span></button>
       <div id="ruler" role="img"><b></b><i></i></div>
       <button class="b" id="btnSnapTo" type="button" aria-pressed="true"><svg class="ic"><use href="#i-snap"/></svg><span>Snap</span></button>
       <div class="menu up">

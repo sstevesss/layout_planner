@@ -51,7 +51,7 @@ function focusItem(id) {
   renderZones();
   if (!it.placed) {
     if ($('#stage').offsetParent) $('#stage').scrollIntoView({ block: 'nearest' });
-    else toast(`${nameOf(it)} is under Put aside, on step 3 (Current layout).`);
+    else toast(`${nameOf(it)} is under Put aside, in the Menu, Things on the plan.`);
   } else {
     const r = getRots(typeOf(it))[it.r];
     showSpot((it.x + r.w / 2) * ui.px, (it.y + r.h / 2) * ui.px);
@@ -309,7 +309,7 @@ function renderStage() {
 // Why something can't be reached, with the width actually in use (chosen or not) and where it is set
 function noWayWords(name) {
   const w = walkK() > 1 ? ` at least ${fmtM(walkK() * state.grid.cellSize)} m wide` : '';
-  return `${name} can’t be reached: there is no way to it${w}.` + (w ? ' The walkway width is set on step 1 (Floor), under Walking, once Advanced is chosen in the Menu.' : '') +
+  return `${name} can’t be reached: there is no way to it${w}.` + (w ? ' The walkway width is set with the floor, under Walking, once Advanced is chosen in the Menu.' : '') +
     (state.instances.some(i => i.placed && isDoor(typeOf(i)) && !typeOf(i).passage) ? ' A roller door is not counted as a way in on foot: add a pedestrian door, or tick “people can walk through” when you edit it.' : '');
 }
 // the objects and work areas nobody can get to
@@ -383,7 +383,7 @@ function openReview() {
             focusItem(id);
             const name = nameOf(instById(id));
             removeSelected();
-            toast(`${name} is put aside, listed on step 3 (Current layout). Undo brings it back.`);
+            toast(`${name} is put aside, listed in the Menu, Things on the plan. Undo brings it back.`);
           },
         ],
       ]) {

@@ -621,7 +621,7 @@ function drawTraffic(G, px, o = {}) {
   if (routes) { t.routes.forEach(r => drawRoute(G, px, r)); t.crossings.forEach(c => drawCrossing(G, px, c)); }
   if (signs) t.barriers.forEach(b => drawBarrier(G, px, b));
   if (routes && !o.faint) t.routes.forEach(r => drawRouteName(G, px, r));
-  if (signs && o.faint && ns.on) { G.globalAlpha = 1; t.areas.filter(a => a.kind === 'building').forEach(a => drawAreaName(G, px, a, o.small)); G.globalAlpha = 0.45; }
+  if (signs && o.faint) { G.globalAlpha = 1; t.areas.filter(a => a.kind === 'building').forEach(a => drawAreaName(G, px, a, o.small)); G.globalAlpha = 0.45; }
   if (signs && !o.faint) t.areas.forEach(a => drawAreaName(G, px, a, o.small));
   const size = o.faint ? signSize(px) * 0.8 : signSize(px) * (o.small ? 0.75 : 1), spots = signSpots(t.signs, px, size);
   // words that would lie on an earlier sign's go above their sign instead
@@ -679,7 +679,6 @@ function trafficShown(on) {
   document.body.classList.toggle('traffic', on);
   $('#trafficPanel').classList.toggle('hidden', !on);
   $('#trafficTools').classList.toggle('hidden', !on);
-  $('#modeSeg').classList.toggle('hidden', on);
   if (on || ui.view === 'traffic' && ui.tstep !== 1) ui.view = on ? 'traffic' : 'layout';
   if (on) renderTraffic();
 }
@@ -902,7 +901,7 @@ function thingAt(p, touch) {
   const t = trafficNow(), px = ui.px, near = (x, y, r) => Math.hypot(p.x - x, p.y - y) * px <= r, grab = touch ? 18 : 9;
   const o = selThing();
   if (o && ui.traffic.sel.kind === 'area') {
-    const i = areaLoose(o) && !(ns.on && !areaCorners(o)) ? cornersOf(o).findIndex(([x, y]) => near(x, y, grab + 2)) : -1;
+    const i = areaLoose(o) && !(!areaCorners(o)) ? cornersOf(o).findIndex(([x, y]) => near(x, y, grab + 2)) : -1;
     if (i >= 0) return { kind: 'area', id: o.id, part: 'corner', i };
     const k = areaTurns(o) && bayKnob(o);
     if (k && near(...k, grab + 3)) return { kind: 'area', id: o.id, part: 'turn' };
@@ -935,7 +934,7 @@ function thingAt(p, touch) {
   return area ? { kind: 'area', id: area.id, part: 'move' } : null;
 }
 /* ---------- turning an area: by its round handle, by Turn, R, or typing the angle ---------- */
-// a building only in Edit site (28g-edit-site.js), and on the new screen anything else too, unless it was drawn just now
+// a building only in Edit site (28g-edit-site.js), and anything else too, unless it was drawn just now
 const areaTurns = o => !!o && ui.traffic.sel?.kind === 'area' && areaLoose(o) && (o.kind !== 'building' || editing());
 // Area o as `was`, but at this angle, moved no more than it takes to stay on the drawing. False if it is too big for it that way.
 // When it is let go (`done`) a quarter turn is the box the other way round, and half a turn is none
@@ -1015,7 +1014,7 @@ function trafficDown(e) {
   }
   const o = trafficNow()[KIND_LISTS[hit.kind]].find(x => x.id === hit.id);
   u.drag = { ...hit, from: p, sx: e.clientX, sy: e.clientY, far: touch ? 10 : 4, was: JSON.parse(JSON.stringify(o)), moved: false };
-  if (hit.kind === 'area' && hit.part === 'move' && ns.on && (!areaLoose(o) || (o.kind === 'building' && !editing()))) u.drag = null;   // locked outside Edit site (28g-edit-site.js)
+  if (hit.kind === 'area' && hit.part === 'move' && (!areaLoose(o) || (o.kind === 'building' && !editing()))) u.drag = null;   // locked outside Edit site (28g-edit-site.js)
   selectThing(hit.kind, hit.id, hit.part === 'pt' ? hit.i : undefined);
 }
 // Area w with its corner i pulled by dx, dy: { x, y, w, h }, in whole squares along its own sides. The opposite corner stays
@@ -1210,7 +1209,7 @@ function drawTrafficMarks() {
     o.pts.forEach(([x, y], i) => dot(x, y, 6, u.sel.pt === i ? '#2e5eaa' : '#fff'));
   } else if (o && u.sel.kind === 'area') {
     g.strokeStyle = '#2e5eaa'; g.lineWidth = 2.5; g.setLineDash([6, 4]); withTurn(g, px, o, () => g.strokeRect(o.x * px - 3, o.y * px - 3, o.w * px + 6, o.h * px + 6)); g.setLineDash([]);
-    if (areaLoose(o) && !(ns.on && !areaCorners(o))) cornersOf(o).forEach(([x, y]) => dot(x, y, 6));
+    if (areaLoose(o) && !(!areaCorners(o))) cornersOf(o).forEach(([x, y]) => dot(x, y, 6));
     const k = areaTurns(o) && bayKnob(o);
     if (k) { dot(...k, 7); dot(...k, 1); }
     if (k && u.drag?.part === 'turn' && u.drag.moved) textPlate(g, tiltWords(o.turn || 0), k[0] * px, k[1] * px - 18, 12);
@@ -1286,7 +1285,7 @@ function trafficBar(el) {
   } else if (o) {
     el.innerHTML = `<span class="name">${esc(thingName(u.sel.kind, o))}</span>` +
       (u.sel.pt !== undefined && o.pts && o.pts.length > 2 ? button('removePoint', 'minus', 'Remove point', 'Or right-click the point') : '') +
-      (ns.on && u.sel.kind === 'area' && !areaLoose(o) ? button('editThis', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen') : '') + (ns.on && u.sel.kind === 'area' && o.kind === 'building' && !site.at ? button('nameBuilding', 'edit', 'Name') : '') +
+      (u.sel.kind === 'area' && !areaLoose(o) ? button('editThis', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen') : '') + (u.sel.kind === 'area' && o.kind === 'building' && !site.at ? button('nameBuilding', 'edit', 'Name') : '') +
       (areaTurns(o) ? button('turnArea', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter') + button('areaAngle', 'edit', o.turn ? tiltWords(o.turn) : 'Angle', 'Type the angle it is at') : '') +
       button('delete', 'trash', 'Delete') + (editShown() ? editDone() : button('deselect', 'x', 'Deselect'));
   } else if (editShown()) editBar(el); else el.innerHTML = `<span class="hint">${u.tool === 'walkway' && u.rub ? 'Drag over a walkway to rub it out.' : TRAFFIC_TOOLS[u.tool]}</span>`;

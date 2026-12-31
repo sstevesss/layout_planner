@@ -15,7 +15,7 @@ SHED = "()=>{const a=siteState().traffic.areas.find(a=>a.name==='Store shed');re
 
 def on_site(t):
     p = t.page(width=1366, height=768)
-    p.evaluate("async()=>{closeModals();chooseScreen(true);await loadExampleSite();closeModals();goLayout();fitZoom();$('#toast').classList.remove('show');}")
+    p.evaluate("async()=>{closeModals();await loadExampleSite();closeModals();goLayout();fitZoom();$('#toast').classList.remove('show');}")
     settle(p, 700)
     x, y, m = p.evaluate("()=>{const r=cv.getBoundingClientRect();return [r.left,r.top,ui.px]}")
     a = p.evaluate("()=>{const a=trafficNow().areas.find(a=>a.name==='Store shed');return [a.x+a.w/2,a.y+a.h/2]}")
@@ -113,7 +113,7 @@ def move_building_says_what_it_does(t):
 @check
 def move_bay_takes_its_things(t):
     p = t.page(width=1366, height=768)
-    p.evaluate("()=>{closeModals();chooseScreen(true);const s=blankState();s.grid=makeRectArea(24,12,.5,0,false);showState(s,true);fitZoom();}")
+    p.evaluate("()=>{closeModals();const s=blankState();s.grid=makeRectArea(24,12,.5,0,false);showState(s,true);fitZoom();}")
     p.evaluate(MAKE)
     p.evaluate("""()=>{const z=[];for(let y=4;y<12;y++)for(let x=4;x<12;x++)z.push([x,y]);
       mk('bench',4,4,30);const r=mk('bench',3.5,5.5,0);r.pinned=true;mk('table',15,9,0);refreshAll();addBay(z,'Bay 1');}""")

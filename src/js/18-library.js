@@ -195,9 +195,10 @@ function wireV5() {
     closeMenus();
     $('#scorePop').classList.add('hidden');
     if (open) {
-      // one that opens upwards is never taller than the room above its button
-      if (m.classList.contains('up')) m.lastElementChild.style.maxHeight = Math.max(200, b.getBoundingClientRect().top - 14) + 'px';
       m.classList.add('open'); b.setAttribute('aria-expanded', 'true');
+      // one that opens upwards is never taller than the room above what it hangs from: its button, or on a phone the whole bar
+      const list = m.lastElementChild;
+      if (m.classList.contains('up')) list.style.maxHeight = Math.max(200, list.offsetParent.getBoundingClientRect().top - 14) + 'px';
     }
   }));
   document.addEventListener('click', e => {
@@ -212,9 +213,6 @@ function wireV5() {
   $('#btnExport2').onclick = exportJSON;
   $('#btnExportImg2').onclick = openExport;
   $('#btnRedo').onclick = redo;
-  $$('#steps .step').forEach(b => b.onclick = () => goViewStep(+b.dataset.step));
-  $('#navBack').onclick = () => goViewStep(viewStep() - 1);
-  $('#navNext').onclick = () => goViewStep(viewStep() + 1);
   $$('#uiModeSeg button').forEach(b => b.onclick = () => setUiMode(b.dataset.ui));
   $('#walkSimple').onchange = e => { pushUndo(); state.settings.walkwayLevel = +e.target.value; refreshAll(); };
   const figures = e => { e.stopPropagation(); closeMenus(); $('#scorePop').classList.toggle('hidden'); };

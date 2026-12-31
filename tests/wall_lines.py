@@ -17,7 +17,7 @@ SAYS = "()=>checkLayout().map(i=>i.code)"
 
 def new_screen(t, w=16, d=10):
     p = floor(t, w, d)
-    p.evaluate("()=>{chooseScreen(true);fitZoom();}")
+    p.evaluate("()=>{fitZoom();}")
     settle(p, 300)
     x, y, m = p.evaluate("()=>{const r=cv.getBoundingClientRect();return [r.left,r.top,ui.px/state.grid.cellSize]}")
     return p, lambda a, b: (x + a * m, y + b * m)
@@ -188,7 +188,7 @@ def walls_too_short_for_their_door_say_so(t):
 @check
 def walls_painted_become_lines_when_clicked(t):
     p = t.page()
-    p.evaluate("()=>{closeModals();chooseScreen(true);}")
+    p.evaluate("()=>{closeModals();}")
     for kind in ("workshop", "yard", "storage"):
         p.evaluate("async k=>{await loadExample(k);}", kind)
         settle(p, 400)

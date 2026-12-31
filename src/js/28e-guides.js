@@ -1,5 +1,5 @@
 /* ===================== GUIDE LINES =====================
-   Room or bay > Guide line on the new screen. Set out from something: a line starts at a corner, side or middle of a thing (or anywhere), at an
+   Room or bay > Guide line. Set out from something: a line starts at a corner, side or middle of a thing (or anywhere), at an
    angle counted from that thing, and the next starts from its far end at an angle counted from the first. Things dragged near one turn to
    match it and slide along it; so they do at a wall that is at an angle. A guide is only a line to work from: nothing is blocked, measured
    or walked round because of one, it stays where it is when the thing it began at moves, and it is on the sheet only when asked for.
@@ -9,7 +9,7 @@ const guides = () => (state && state.guides) || [];
 const guideById = id => guides().find(l => l.id === id);
 const GUIDE_STEP = 0.1, GUIDE_CATCH = 14;
 const guideInk = '#7c3aed';
-const guidePicked = () => (ns.on && ui.mode === 'arrange' && !ui.preview && !ui.placing && ui.guide ? guideById(ui.guide) : null);
+const guidePicked = () => (ui.mode === 'arrange' && !ui.preview && !ui.placing && ui.guide ? guideById(ui.guide) : null);
 // its angle as said: from what it was drawn from, 0 up to 360 clockwise
 const guideTurn = l => { const d = ((lineAngle(l) - (l.from || 0)) % 360 + 360) % 360; return Math.round((d > 359.94 ? 0 : d) * 10) / 10; };
 const guidesSaved = () => (guides().length ? { guides: guides().map(l => ({ id: l.id, a: l.a.slice(), b: l.b.slice(), ...(l.from ? { from: l.from } : {}) })) } : {});
@@ -130,7 +130,7 @@ function placeByLine(it, mid, deg, asked = false) {
   let best = null;
   const backed = wall.length > 0 && !asked, crooked = l => Math.abs(((lineAngle(l) % 90) + 135) % 90 - 45) > 0.05;
   const lines = [...(ui.showGuides ? guides().map(l => ({ l, thick: 0 })) : []), ...wallLines().filter(l => backed || crooked(l)).map(l => ({ l, thick: l.t })),
-    ...(ns.on && backed ? facesNear(mid, Math.min(w, d) / 2 + 0.6) : [])];
+    ...(backed ? facesNear(mid, Math.min(w, d) / 2 + 0.6) : [])];
   for (const { l, thick, sgn: room } of lines) {
     const { s, side, n } = alongLine(l, mid), way = lineAngle(l), sgn = room || (thick && roomSide(l, s)) || (side < 0 ? -1 : 1), square = Math.abs((((deg - way) % 90) + 135) % 90 - 45) < 0.1;
     let turn = Math.round((deg - way) / 90) * 90 + way;

@@ -20,7 +20,7 @@ TEXTS = "()=>checkLayout().map(i=>i.text)"
 
 def floor(t, w=20, d=14, cs=0.5):
     p = t.page(width=1366, height=768)
-    p.evaluate("([w,d,cs])=>{closeModals();chooseScreen(true);const s=blankState();s.grid=makeRectArea(w,d,cs,0,false);showState(s,true);}", [w, d, cs])
+    p.evaluate("([w,d,cs])=>{closeModals();const s=blankState();s.grid=makeRectArea(w,d,cs,0,false);showState(s,true);}", [w, d, cs])
     p.evaluate(MAKE)
     p.evaluate("fitZoom()")
     settle(p)

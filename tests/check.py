@@ -190,13 +190,9 @@ class Tester:
         self.ok(got == want, what)
 
 
-STILL_OLD = set((pathlib.Path(__file__).parent / "still_old.txt").read_text().split())
-
-
 def run_one(name):
     """One check in its own process, with its own browser. Returns what to print."""
     fn = next(f for f in CHECKS if f.__name__ == name)
-    os.environ["OLD_SCREEN"] = "1" if name in STILL_OLD else ""
     t0 = time.time()
     with server() as base, sync_playwright() as pw:
         browser = pw.chromium.launch()

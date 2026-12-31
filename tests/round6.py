@@ -33,7 +33,7 @@ def drag(p, a, b):
 def crooked(t, js="", width=1440):
     """A 20 x 12 m shell in painted walls whose right-hand wall leans in, with floor outside it on every side"""
     p = t.page(width=width, height=850)
-    p.evaluate("""()=>{closeModals();chooseScreen(true);const s=blankState(),g=s.grid=makeRectArea(24,16,.5,0,false);
+    p.evaluate("""()=>{closeModals();const s=blankState(),g=s.grid=makeRectArea(24,16,.5,0,false);
       for(let y=0;y<g.rows;y++)for(let x=0;x<g.cols;x++){const out=x<4||y<4||x>=44||y>=28,wall=!out&&(x===4||y===4||x===43||y===27);g.cells[y*g.cols+x]=out?0:wall?2:1;}
       showState(s,true);paintedToLines();}""")
     p.evaluate(MAKE)
@@ -161,7 +161,7 @@ def round6_things_line_up_with_walls(t):
 @check
 def round6_bays_by_their_floor_and_together(t):
     p = t.page(width=1440, height=850)
-    p.evaluate("()=>{closeModals();chooseScreen(true);const s=blankState();s.grid=makeRectArea(24,12,.5,0,false);showState(s,true);fitZoom();}")
+    p.evaluate("()=>{closeModals();const s=blankState();s.grid=makeRectArea(24,12,.5,0,false);showState(s,true);fitZoom();}")
     p.evaluate(MAKE)
     p.evaluate("""()=>{const sq=(x0)=>{const z=[];for(let y=4;y<12;y++)for(let x=x0;x<x0+8;x++)z.push([x,y]);return z;};
       mk('bench',4,4,0);mk('bench',9,4,0);refreshAll();addBay(sq(4),'Bay 1');addBay(sq(14),'Bay 2');}""")
@@ -238,7 +238,7 @@ def round6_the_bar_and_the_strip(t):
 @check
 def round6_a_site_can_be_saved(t):
     p = t.page(width=1366, height=768)
-    p.evaluate("async()=>{closeModals();chooseScreen(true);await loadExampleSite();closeModals();goLayout();fitZoom();}")
+    p.evaluate("async()=>{closeModals();await loadExampleSite();closeModals();goLayout();fitZoom();}")
     settle(p, 600)
     shed = "()=>{const a=siteState().traffic.areas.find(a=>a.name==='Store shed');return a&&[a.x,a.y]}"
     was = p.evaluate(shed)

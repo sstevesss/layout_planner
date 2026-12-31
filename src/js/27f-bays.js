@@ -92,8 +92,8 @@ function drawVeil() {
 }
 
 /* ---------- the trail's last step, and what it says ---------- */
-// on the new screen the site has a trail too, once there is somewhere to go
-const siteTrail = () => ns.on && !site.at && (baysHere().length > 0 || trafficNow().areas.some(goesIn));
+// the site has a trail too, once there is somewhere to go
+const siteTrail = () => !site.at && (baysHere().length > 0 || trafficNow().areas.some(goesIn));
 const trailKey = () => JSON.stringify([siteTrail(), ui.focus, baysHere().map(b => [b.ref.id, b.box.name]), fullTraffic(siteState().traffic).areas.filter(goesIn).map(a => [a.id, placeName(a)])]);
 let trailWas = '';
 // an area drawn, named or taken away changes what the trail offers
@@ -110,7 +110,7 @@ function renderBayBar() {
 }
 // "2 to look at here, 1 elsewhere": the button above counts the whole floor, and from the site what is inside buildings
 function bayStatus() {
-  if (ns.on) trailAgain();
+  trailAgain();
   const el = $('#bayNote'), b = !ui.preview && bayBox();
   if (!b) { el.textContent = ''; return; }
   const on = cells => (cells || []).some(([x, y]) => inArea(b, x, y));

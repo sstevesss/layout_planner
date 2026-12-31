@@ -9,13 +9,13 @@ const isObject = (s, i) => i.placed && s.types.find(t => t.id === i.typeId)?.pla
 const siteHasObjects = () => [siteState(), ...(siteState().places || []).flatMap(p => p.storeys.map(f => f.s))].some(s => s.instances.some(i => isObject(s, i)));
 const bigThings = () => trafficNow().areas.length + state.zones.length;
 // another tool, something in the hand or a look at another layout only pauses it
-const editing = () => es.on && ns.on && !!state && !ui.preview && !ui.placing && !ui.picking && !ui.bgTool && !ns.hand && !bay.on && !wt.on && !ui.siteDoor
+const editing = () => es.on && !!state && !ui.preview && !ui.placing && !ui.picking && !ui.bgTool && !ns.hand && !bay.on && !wt.on && !ui.siteDoor
   && (ui.mode === 'arrange' || (ui.mode === 'traffic' && ui.traffic.tool === 'select' && !ui.traffic.draft));
 // said on the screen: always when it was asked for, and on a new site once there is something to edit
 const editShown = () => editing() && (!es.auto || bigThings() > 0);
 // may this area be pulled about now? One just drawn may, until something else is chosen
-const areaLoose = o => !ns.on || editing() || (!!o && ui.traffic.fresh === o.id);
-const bayLoose = () => !ns.on || editing() || bay.fresh || bay.drawn === bay.id;
+const areaLoose = o => editing() || (!!o && ui.traffic.fresh === o.id);
+const bayLoose = () => editing() || bay.fresh || bay.drawn === bay.id;
 
 function setEditing(on, auto = false) {
   if (on && !auto) { if (ui.placing) stopPlacing(); if (ns.hand) setHand(false); if (ui.mode !== 'traffic' && ui.mode !== 'arrange') setMode('arrange'); if (ui.mode === 'traffic' && ui.traffic.tool !== 'select') setTool('select'); }
@@ -30,7 +30,7 @@ function startEditing() { es.auto = es.on = !siteHasObjects(); ui.traffic.fresh 
 // after every change: the first thing on the floor of a new site locks it
 function lockWhenUsed() {
   if (es.auto && es.on && siteHasObjects()) {
-    const seen = ns.on && bigThings() > 0;
+    const seen = bigThings() > 0;
     es.on = es.auto = false;
     if (seen) toast('Buildings and zones are locked now, so they stay put. Edit site unlocks them');
   }

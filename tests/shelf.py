@@ -18,7 +18,7 @@ def check(fn):
 def empty(t, size="30,20", **how):
     p = t.page(**how)
     p.evaluate(FLOOR % size)
-    p.evaluate("()=>{goStep(2);refreshAll();if(ns.on)closeSide();}")   # a panel takes the place of the list
+    p.evaluate("()=>{goStep(2);refreshAll();closeSide();}")   # a panel takes the place of the list
     p.wait_for_timeout(150)
     return p
 

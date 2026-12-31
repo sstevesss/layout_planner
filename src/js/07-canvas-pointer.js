@@ -260,13 +260,8 @@ function updateHover(c) {
   if (seen) return inLayout(seen, () => updateHover(c));
   const g0 = state.grid, says = inBounds(c) ? hatchWords(c) : '';
   if (cv.title !== says) cv.title = says;
-  if (!inBounds(c)) { $('#stHover').textContent = ''; return; }
-  const k = c.y * g0.cols + c.x, v = g0.cells[k], z = g0.zones[k];
-  const id = instanceAt(c), nm = id ? ' · ' + nameOf(instById(id)) : '';
-  const zn = z && state.zones[z - 1] ? ' · area: ' + state.zones[z - 1].name : '';
-  $('#stHover').textContent = `${fmtM(c.x * g0.cellSize)} m across, ${fmtM(c.y * g0.cellSize)} m down · ${CELL_NAMES[v]}${zn}${nm}`;
 }
-cv.addEventListener('pointerleave', e => { $('#stHover').textContent = ''; if (ui.placing && (!e.pointerType || e.pointerType === 'mouse')) { ui.placing.hasPos = false; render(); } });
+cv.addEventListener('pointerleave', e => { if (ui.placing && (!e.pointerType || e.pointerType === 'mouse')) { ui.placing.hasPos = false; render(); } });
 function startPlacing(typeId) {
   if (ui.preview) exitPreview();
   ui.measure = null;
@@ -428,7 +423,6 @@ $('#canvasWrap').addEventListener('pointerdown', e => {
 function setMode(m) {
   ui.mode = m;
   if (ui.bgTool) setBgTool(null);
-  $$('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
   cv.style.cursor = m === 'paint' || m === 'measure' ? 'crosshair' : 'default';
   if (m === 'paint') { ui.selected = null; if (ui.placing) ui.placing = null; }
   // the last measurement stays until it is cleared or the tool is left
@@ -437,6 +431,7 @@ function setMode(m) {
   if (m === 'traffic') { ui.measure = null; ui.selected = null; ui.placing = null; ui.hoverId = null; selection.clear(); }
   trafficShown(m === 'traffic');
   updateSelTools(); updatePaintBadge(); render();
+  if (ns.ready) queueMicrotask(drawStrip);
 }
 function usePaint(layer, val) {
   ui.paintLayer = layer;
@@ -456,5 +451,5 @@ function updatePaintBadge() {
   if (ui.paintLayer === 'zone') {
     const z = state.zones[ui.zonePaint - 1];
     b.innerHTML = z ? `Painting area: <b>${esc(z.name)}</b>` : 'Erasing named areas';
-  } else b.innerHTML = `Painting <b>${PAINT_NAMES[ui.paintVal]}</b>. Pick another in step 1`;
+  } else b.innerHTML = `Painting <b>${PAINT_NAMES[ui.paintVal]}</b>. Pick another in the panel`;
 }

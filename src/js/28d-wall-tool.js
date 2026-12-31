@@ -1,10 +1,10 @@
 /* ===================== DRAWING AND CHANGING WALLS =====================
-   Room or bay > Wall on the new screen: drag from one end to the other, or click corner after corner. Ends catch on other walls and on the
+   Room or bay > Wall: drag from one end to the other, or click corner after corner. Ends catch on other walls and on the
    grid, or go anywhere with Alt held or Snap off. A wall is chosen with a click. Once chosen it can be dragged, by its middle or by an end,
    so that no wall is shifted by accident on the way to something else. Its doors and windows go with it, and so do walls joined to it. */
 const wt = { on: false, from: null, to: null, drag: null, down: null };
 const WALL_SHORT = 0.3;
-const wallPicked = () => (ns.on && ui.mode === 'arrange' && !ui.preview && !ui.placing && ui.wall ? lineById(ui.wall) : null);
+const wallPicked = () => (ui.mode === 'arrange' && !ui.preview && !ui.placing && ui.wall ? lineById(ui.wall) : null);
 const metresAt = e => { const f = cellAtF(e), cs = state.grid.cellSize; return [f.x * cs, f.y * cs]; };
 // where an end goes: onto the end of another wall, along one, or by whole squares from
 // `from`, so that what was in line stays in line. `not`: walls that are being moved themselves
@@ -240,7 +240,7 @@ function drawWallMarks(px) {
 /* ---------- the pointer ---------- */
 function wireWalls() {
   const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); };
-  const free = () => ns.on && !ns.hand && ui.mode === 'arrange' && !ui.preview && !ui.placing && !ui.picking && !ui.bgTool && !bay.on && !mv.id;
+  const free = () => !ns.hand && ui.mode === 'arrange' && !ui.preview && !ui.placing && !ui.picking && !ui.bgTool && !bay.on && !mv.id;
   window.addEventListener('pointerdown', e => {
     if (e.target !== cv || e.button !== 0) return;
     if (wt.on) {
@@ -341,6 +341,6 @@ function wireWalls() {
   }, true);
   $('#strip').addEventListener('click', e => { if (e.target.closest('[data-tool3]')) stopWall(); }, true);
   $('#selTools').addEventListener('click', e => { const a = e.target.closest('[data-w]')?.dataset.w; if (!a) return; if (a === 'deselect' && wt.on) { ui.wall = null; return stopWall(); } if (wallPicked()) WALL_ACTS[a](); });
-  $('#roomLine').addEventListener('click', () => { if (ns.on) startWall(); });
+  $('#roomLine').addEventListener('click', () => { startWall(); });
 }
 wireWalls();
