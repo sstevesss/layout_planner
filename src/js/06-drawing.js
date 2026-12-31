@@ -479,6 +479,7 @@ function drawObjects(G, px, o) {
       fillBoxes(g, exact || boxesOf(list.map(c => [c % cols, Math.floor(c / cols)])), px);
     }
     const items = o.items;
+    if (o.interactive && ui.showSpaces && o.traffic === 'faint') drawSpaces(items);
     // on screen for what is selected, or everything with the View switch; on the sheet always
     for (const it of items) if (o.room || !o.interactive || it.it.id === ui.selected || selection.has(it.it.id)) drawRoom(it.t, it.ro, it.x, it.y, it.off);
     for (const it of items) if (it.ro.danger.length && (o.danger !== false || it.it.id === ui.selected || selection.has(it.it.id))) drawDanger(it.t, it.ro, it.x, it.y, it.off);

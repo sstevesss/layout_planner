@@ -50,7 +50,7 @@ def zone_switches(t):
     saved, sheet = p.evaluate(ALL), "()=>composeExport({main:'current',before:null,title:'x',legend:true,grid:true,zones:true,paths:true}).toDataURL()"
     printed = p.evaluate(sheet)
     p.click("#btnView")
-    for box in ("optZones", "optWalk", "optKeep", "optDanger", "optNarrow", "optAccess", "optRoom"):
+    for box in ("optZones", "optSpaces", "optWalk", "optKeep", "optDanger", "optNarrow", "optAccess", "optRoom"):
         p.click("#" + box)
         t.ok(p.evaluate(PIXELS) != first, f"{box} changes the drawing")
         t.same(p.evaluate(sheet) == printed, True, f"{box} leaves the sheet alone")
@@ -164,3 +164,38 @@ def new_things_keep_off_vehicle_routes(t):
     # when the route takes all the floor there is, things still go down rather than vanish
     p.evaluate("()=>{state.traffic.routes[0].width=20;state.types=[];state.instances=[];refreshAll();}")
     t.same(p.evaluate(add, ["bin", 1])[0], 1, "with nowhere else, it is put on the route")
+
+
+@check
+def zones_space_objects_need(t):
+    """The space each object needs lies faintly on the floor, so that free floor can be seen"""
+    p = t.page(width=1366, height=768)
+    p.evaluate("""()=>{closeModals();chooseScreen(true);const s=blankState();s.grid=makeRectArea(20,12,1,0,false);
+      const ty={id:'b',name:'Bench',color:'#d97706',qty:2,rotate:true,cells:[[0,0],[1,0]],access:[[0,1],[1,1]],wall:[],danger:[],rev:0,placement:'floor'};
+      s.types.push(ty);showState(s,true);syncInstances(state.types[0],false);
+      Object.assign(state.instances[0],{x:4,y:3,placed:true});ui.showGrid=false;refreshAll();goLayout();fitZoom();}""")
+    p.wait_for_timeout(300)
+    # how dark the middle of a square is: 255 is bare floor
+    dark = "([x,y])=>{const k=cv.width/(state.grid.cols*ui.px),d=mainG.getImageData(Math.round((x+.5)*ui.px*k),Math.round((y+.5)*ui.px*k),1,1).data;return d[0]}"
+    bare, one = p.evaluate(dark, [12, 8]), p.evaluate(dark, [4, 4])
+    t.ok(bare == 255 and 215 < one < 245, f"faint where someone stands, bare where it is free: {one}, {bare}")
+    # a second bench across the aisle shares the space: no darker
+    p.evaluate("()=>{Object.assign(state.instances[1],{x:4,y:5,r:2,placed:true});refreshAll();}")
+    t.same(p.evaluate("cellsOf(state.instances[1],'access').some(([x,y])=>x===4&&y===4)"), True, "both need that square")
+    t.same(p.evaluate(dark, [4, 4]), one, "two spaces on one square are no darker")
+    p.evaluate("()=>{state.instances[1].placed=false;refreshAll();}")
+    x, y, m = p.evaluate("()=>{const r=cv.getBoundingClientRect();return [r.left,r.top,ui.px]}")
+    p.evaluate("()=>{Object.assign(state.instances[1],{x:14,y:3,r:0,placed:true});refreshAll();}")
+    p.mouse.move(x + 14.5 * m, y + 3.5 * m)
+    p.mouse.down()
+    p.mouse.move(x + 13 * m, y + 6 * m)
+    p.mouse.move(x + 12.5 * m, y + 7.5 * m)
+    p.wait_for_timeout(150)
+    t.ok(p.evaluate(dark, [4, 4]) < one - 20, "stronger while something is carried")
+    t.same(p.evaluate(dark, [14, 4]), 255, "none where the one being carried came from")
+    p.mouse.up()
+    p.keyboard.press("Escape")
+    p.wait_for_timeout(150)
+    p.evaluate("()=>{document.querySelector('#optSpaces').click();}")
+    t.same(p.evaluate(dark, [4, 4]), 255, "View takes it away")
+    t.same(p.errors, [], "no errors")

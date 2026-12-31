@@ -826,7 +826,8 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
           <label><input type="checkbox" id="optWalk" checked> Green walkways</label>
           <label><input type="checkbox" id="optKeep" checked> Keep clear</label>
           <label><input type="checkbox" id="optDanger" checked> Exclusion zones</label>
-          <label title="Where someone stands to use each object. Always shown for what is selected"><input type="checkbox" id="optAccess"> Working space</label>
+          <label title="A faint tint on the floor other objects must stay off: where someone stands, and what is kept clear. Floor without it is free"><input type="checkbox" id="optSpaces" checked> Space objects need</label>
+          <label title="In colour, where someone stands to use each object. Always shown for what is selected"><input type="checkbox" id="optAccess"> Working space</label>
           <label title="The space some objects need kept clear round them. Always shown for what is selected"><input type="checkbox" id="optRoom"> Space to keep clear</label>
           <label><input type="checkbox" id="optNarrow" checked> Too narrow to walk</label>
           <label><input type="checkbox" id="optRoutes" checked> Vehicle routes</label>
@@ -3126,7 +3127,7 @@ let lastStarterMessage = '', starterFor = '';
 const STARTER_LIMIT = 5;
 const ui = {
   mode: 'paint', paintLayer: 'cells', paintVal: 1, zonePaint: 0, paintShape: 'brush', brush: 1, px: 16,
-  showPaths: true, showZones: true, showAccess: false, showRoom: false, showWalk: true, showKeep: true, showDanger: true, showNarrow: true, showGrid: true, showGuides: true,
+  showPaths: true, showZones: true, showAccess: false, showSpaces: true, showRoom: false, showWalk: true, showKeep: true, showDanger: true, showNarrow: true, showGrid: true, showGuides: true,
   showPlan: true, selected: null, hoverId: null, drag: null, placing: null, painting: null, rect: null,
   preview: null, results: null, worker: null, lastEval: null, baseVer: 0,
   bgTool: null, calPts: [], calMouse: null, bgDrag: null, bgImg: null, bgSrc: null, snapStats: {}, currentTotal: null,
@@ -5228,6 +5229,7 @@ function drawObjects(G, px, o) {
       fillBoxes(g, exact || boxesOf(list.map(c => [c % cols, Math.floor(c / cols)])), px);
     }
     const items = o.items;
+    if (o.interactive && ui.showSpaces && o.traffic === 'faint') drawSpaces(items);
     // on screen for what is selected, or everything with the View switch; on the sheet always
     for (const it of items) if (o.room || !o.interactive || it.it.id === ui.selected || selection.has(it.it.id)) drawRoom(it.t, it.ro, it.x, it.y, it.off);
     for (const it of items) if (it.ro.danger.length && (o.danger !== false || it.it.id === ui.selected || selection.has(it.it.id))) drawDanger(it.t, it.ro, it.x, it.y, it.off);
@@ -5573,6 +5575,32 @@ function drawConflicts(G, px, map) {
     G.fillText('!', x, y + 2);
   }
   G.restore();
+}
+/* ===================== WHERE THERE IS STILL ROOM =====================
+   Asked for by the owner. Every object has space round it that others must stay off: where someone stands to use it, and what it needs
+   kept clear. All of it lies faintly on the floor of the layout, so that what has no tint is free. It is one flat tint: where
+   two spaces meet it is no darker. While something is being carried it is stronger. What is chosen shows its own in full, as before */
+const SPACE_TINT = '#4d6d8f', SPACE_FAINT = 0.13, SPACE_CARRYING = 0.3;
+const carryingThing = () => !!(ui.placing || (ui.drag && ui.drag.moved));
+function drawSpaces(items) {
+  const px = PX, add = (sh, boxes, x, y) => { for (const [a, b, c, d] of boxes) if (c > a && d > b) g.rect((x + a) * px, (y + b) * px, (c - a) * px, (d - b) * px); };
+  // not on walls: nothing goes there anyway
+  const bare = (l, x, y) => (tilting ? l : onFloor(l, x, y).filter(([a, b]) => state.grid.cells[(y + b) * state.grid.cols + x + a] !== 2));
+  const lay = (t, ro, x, y, off) => {
+    const sh = trueShape(t, ro);
+    add(sh, hug(sh, ro, boxesOf(bare(ro.access, x, y))), x + off[0], y + off[1]);
+    if (ro.room.length) add(sh, hugRoom(sh, ro, boxesOf(bare(ro.room, x, y))), x + off[0], y + off[1]);
+  };
+  g.save();
+  g.beginPath();
+  for (const { it, t, ro, x, y, off } of items) {
+    if (it.id === ui.selected || selection.has(it.id)) continue;
+    // one path for all, so that nothing is tinted twice; a turned one is added to it with the paper turned
+    if (ro.tilt) atTilt(t, ro, x + off[0], y + off[1], b => lay(t, b, x, y, off)); else lay(t, ro, x, y, off);
+  }
+  g.globalAlpha = carryingThing() ? SPACE_CARRYING : SPACE_FAINT;
+  g.fillStyle = SPACE_TINT; g.fill();
+  g.restore();
 }
 /* ---------- canvas interaction ---------- */
 // the square under the pointer, and just where in it (fx, fy)
@@ -9480,6 +9508,7 @@ function wire() {
   $('#exTitle').oninput = updateExportPreview; $('#exTitle').onchange = keepSheetTitle;
   $('#exPng').onclick = downloadPNG;
   $('#exPrint').onclick = printExport;
+  $('#optSpaces').onchange = e => { ui.showSpaces = e.target.checked; render(); };
   $('#optAccess').onchange = e => { ui.showAccess = e.target.checked; render(); };
   $('#optGuides').onchange = e => { ui.showGuides = e.target.checked; if (!ui.showGuides) ui.guide = null; updateSelTools(); render(); };
   $('#optGrid').onchange = e => { ui.showGrid = e.target.checked; render(); };
@@ -9626,9 +9655,9 @@ function wire() {
 }
 /* ---------- the View switches, as they were left ---------- */
 const VIEW_KEY = 'layout-planner-view-v1';
-const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optClear: 'showClear', optWalk: 'showWalk', optKeep: 'showKeep', optDanger: 'showDanger', optRoom: 'showRoom', optNarrow: 'showNarrow', optGrid: 'showGrid', optGuides: 'showGuides', optGaps: 'showDragGaps', optRoutes: 'showRoutes', optSigns: 'showSigns', optRoofs: 'showRoofs', optInside: 'showInside' };
+const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optSpaces: 'showSpaces', optClear: 'showClear', optWalk: 'showWalk', optKeep: 'showKeep', optDanger: 'showDanger', optRoom: 'showRoom', optNarrow: 'showNarrow', optGrid: 'showGrid', optGuides: 'showGuides', optGaps: 'showDragGaps', optRoutes: 'showRoutes', optSigns: 'showSigns', optRoofs: 'showRoofs', optInside: 'showInside' };
 // Zones that are switched off, so that View can say so
-const hiddenZones = () => ['optZones', 'optWalk', 'optKeep', 'optDanger', 'optNarrow', 'optRoutes', 'optSigns'].filter(id => !ui[VIEW_BOXES[id]]);
+const hiddenZones = () => ['optZones', 'optSpaces', 'optWalk', 'optKeep', 'optDanger', 'optNarrow', 'optRoutes', 'optSigns'].filter(id => !ui[VIEW_BOXES[id]]);
 function showHidden() {
   const n = hiddenZones().length, words = n ? `View · ${n} hidden` : 'View', b = $('#btnView');
   if (b.lastElementChild.textContent === words) return;

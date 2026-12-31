@@ -307,7 +307,7 @@ def space_drawn_when_it_should_be(t):
     put(p, "Saw", 4, 4, 0)
     p.click(STEP % 3)
     blue = """()=>{render();const x=cv.getContext('2d'),dpr=window.devicePixelRatio||1,d=x.getImageData((4.5)*ui.px*dpr,(9.5)*ui.px*dpr,1,1).data;return d[2]>d[0]+8;}"""
-    p.evaluate("()=>{ui.selected=null;selection.clear();ui.showAccess=false;}")
+    p.evaluate("()=>{ui.selected=null;selection.clear();ui.showAccess=false;ui.showSpaces=false;}")
     t.ok(not p.evaluate(blue), "not drawn when nothing is selected")
     p.evaluate("()=>{ui.selected=state.instances[0].id;}")
     t.ok(p.evaluate(blue), "drawn for the selected object")
