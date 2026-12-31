@@ -212,7 +212,7 @@ function startNewScreen() {
   // Walls, and Bay or building. The strip can scroll, so their choices are placed on the page and not in it
   for (const id of ['#wallMenu', '#roomMenu']) $(id + ' > button').addEventListener('click', e => {
     setHand(false);
-    $('#roomBuilding').classList.toggle('hidden', !!site.at);
+    $('#roomBuilding').classList.toggle('hidden', !!site.at); $('#roomFile').classList.toggle('hidden', !!site.at);
     $('#roomOutside').classList.toggle('hidden', !canGoOutside());
     const r = e.currentTarget.getBoundingClientRect(), s = $(id + ' .dd').style;
     s.left = (onPhone() ? 8 : r.right + 8) + 'px'; s.top = onPhone() ? 'auto' : r.top + 'px'; s.bottom = onPhone() ? innerHeight - r.top + 8 + 'px' : 'auto';

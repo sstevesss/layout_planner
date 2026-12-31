@@ -140,7 +140,7 @@ button.metric.waits b,button.metric.waits span{color:var(--warn)}button.metric.w
 #selTools.measuring{flex-wrap:wrap;gap:4px 8px}.mpick{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--soft)}.mpick select{max-width:136px;color:var(--ink);padding:4px 6px}
 #mSay{flex:1 1 170px;min-width:0;font-size:13px;line-height:1.3;color:var(--soft)}#mSay.got{color:var(--ink);font-weight:650;font-size:14px}
 /* words under the pictures where there is no room beside them */
-@container (max-width:1150px) and (min-width:781px){#selTools:not(.measuring) .b{flex-direction:column;gap:0;padding:3px 6px;font-size:11.5px;line-height:1.25;white-space:nowrap}#selTools .name{max-width:110px}}@container (max-width:780px){#selTools .b span{display:none}}
+@container (max-width:1150px) and (min-width:781px){#selTools:not(.measuring) .b{flex-direction:column;gap:0;padding:3px 6px;font-size:11.5px;line-height:1.25;white-space:nowrap}#selTools .name{max-width:110px}}@container (max-width:780px){#selTools .b span{display:none}#selTools:not(.measuring) .b{padding:0 5px;min-width:31px}}
 @container (max-width:640px){footer .b span{display:none}#scoreStrip,#trafficStrip{gap:8px 18px}.metric b{font-size:15px}}
 /* narrow floor: the selected object's buttons get a row of their own. The bar keeps one height, so the floor never jumps */
 @container (max-width:640px){#pickBar{flex-wrap:wrap}#pickText{flex:1 0 100%}#pickBar .spacer{display:block;flex:1}}
@@ -489,6 +489,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
     <div class="dd">
       <button type="button" id="roomBay"><svg class="ic"><use href="#i-zone"/></svg>A bay: drag it out, then name it</button>
       <button type="button" id="roomBuilding"><svg class="ic"><use href="#i-new"/></svg>Building, with its own inside…</button>
+      <button type="button" id="roomFile" title="A building saved as a file, or the ones in another project"><svg class="ic"><use href="#i-open"/></svg>Building from a file…</button>
       <button type="button" id="roomOutside"><svg class="ic"><use href="#i-area"/></svg>Draw what’s outside…</button>
     </div></div>
   <button class="tool" type="button" data-tool3="door" title="Put a door in a wall" data-lay><svg class="ic"><use href="#i-door"/></svg><span>Door</span></button>
@@ -529,6 +530,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
         <button type="button" id="btnNewArea"><svg class="ic"><use href="#i-new"/></svg>New floor from measurements…</button>
         <button type="button" id="btnImport"><svg class="ic"><use href="#i-open"/></svg>Open a project file…</button>
         <button type="button" id="btnExport"><svg class="ic"><use href="#i-save"/></svg>Save a project file <kbd>Ctrl+S</kbd></button>
+        <button type="button" id="menuBuilding" class="hidden"><svg class="ic"><use href="#i-save"/></svg>Save this building as a file</button>
         <hr><div class="ddh">Examples</div>
         <button type="button" data-example="workshop"><svg class="ic"><use href="#i-floor"/></svg>Workshop bay</button>
         <button type="button" data-example="yard"><svg class="ic"><use href="#i-floor"/></svg>Forklift yard (outdoor)</button>
@@ -547,6 +549,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
     </div>
     <button class="btn primary" id="btnExportImg" type="button" title="Download a picture or print the layout, with before and after if you like"><svg class="ic"><use href="#i-export"/></svg>Share</button>
   </div>
+  <input type="file" id="buildingFile" accept=".json,application/json" aria-label="File with a building" hidden>
   <input type="file" id="fileInput" accept=".json,application/json" aria-label="Project file" hidden>
 </header>
 <main>
@@ -937,6 +940,14 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
     <button type="button" class="link hidden" id="bdOutside">Is this floor the building already? Draw what’s outside</button>
   </div>
   <div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="button" id="bdOk">Add building</button></div>
+</div></div>
+<div class="mback hidden" id="bringModal"><div class="modal" style="width:440px">
+  <div class="mh">Bring in a building<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mb"><div class="form">
+    <label for="brWhich" class="many">Which one</label><select id="brWhich" class="many"></select>
+    <label for="brWhere">Where</label><select id="brWhere"></select></div>
+    <p id="brSays" class="small muted" role="status"></p></div>
+  <div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="button" id="brOk">Bring it in</button></div>
 </div></div>
 <!-- New floor -->
 <div class="mback hidden" id="areaModal"><div class="modal" style="width:420px">
@@ -6001,7 +6012,7 @@ function selActs(its) {
     one && ['measure', 'ruler', 'Distance to…', 'Measure from this object to another'],
     !one && !grouped && ['group', 'group', 'Group', 'Keep these together when you drag one of them'],
     grouped && ['ungroup', 'ungroup', 'Ungroup', 'Let these move separately again'],
-    ['favourite', 'star', 'Save to favourites', one ? 'Keep it in the list of things, with its size and name, for any project' : 'Keep these as a set in the list of things, for any project'],
+    ['favourite', 'star', 'Favourite', one ? 'Save to favourites: keep it in the list of things, with its size and name, for any project' : 'Save to favourites: keep these as a set in the list of things, for any project'],
     ['aside', 'aside', 'Put aside', 'Take it off the floor but keep it in your project (B)'],
     ['delete', 'trash', 'Delete', 'Remove from the project (Delete). Undo brings it back'],
     ['deselect', 'x', 'Deselect', 'Select nothing (Esc, or click empty floor)'],
@@ -14089,6 +14100,7 @@ function renderPlaceBar() {
   const a = site.at && areaOnSite(site.at.area), el = $('#placeBar');
   el.classList.toggle('hidden', !a && !bayBox() && !siteTrail());
   $('#placeBack').disabled = !a && !bayBox();
+  $('#menuBuilding').classList.toggle('hidden', !a || a.kind !== 'building');
   $('#placeWhere').classList.toggle('hidden', !a);
   $('#placeGo').classList.toggle('hidden', !a);
   $('#placeBack + .ic').classList.toggle('hidden', !a);
@@ -20007,7 +20019,7 @@ let menuCell = null;
 function menuItems(its) {
   const paste = ['paste', 'Paste here', 'Ctrl+V', !clip];
   if (!its.length) return [paste, ['all', 'Select everything', 'Ctrl+A', !state.instances.some(i => i.placed)], ['fit', 'Fit the drawing to the window', '']];
-  const more = selActs(its).filter(([a]) => a !== 'deselect').map(([a, , words]) => [a, a === 'duplicate' ? (its.length > 1 ? 'Make another set beside them' : 'Make another beside it') : a === 'pin' && words === 'Pinned' ? 'Unpin' : words, MENU_KEYS[a] || '']);
+  const more = selActs(its).filter(([a]) => a !== 'deselect').map(([a, , words]) => [a, a === 'duplicate' ? (its.length > 1 ? 'Make another set beside them' : 'Make another beside it') : a === 'pin' && words === 'Pinned' ? 'Unpin' : a === 'favourite' ? 'Save to favourites' : words, MENU_KEYS[a] || '']);
   return [['copy', 'Copy', 'Ctrl+C'], ['cut', 'Cut', 'Ctrl+X'], paste, null, ...(its.length === 1 && canResize(its[0]) ? [['size', 'Size…', '']] : []), ...more];
 }
 function openCtxMenu(x, y, cell) {
@@ -20298,7 +20310,7 @@ function renderFavs() {
   box.replaceChildren();
   const h = document.createElement('h3');
   h.textContent = h.dataset.g = 'Favourites'; box.appendChild(h);
-  if (!favs.length) { const p = document.createElement('p'); p.className = 'small muted favnone'; p.textContent = 'Choose some things or a bay, then Save to favourites, to use them again.'; box.appendChild(p); }
+  if (!favs.length) { const p = document.createElement('p'); p.className = 'small muted favnone'; p.textContent = 'Choose some things or a bay, then press the star, to use them again in any project.'; box.appendChild(p); }
   for (const f of favs) {
     const row = document.createElement('div');
     row.className = 'favrow';
@@ -20337,25 +20349,73 @@ function favsFromFile(o) {
 }
 
 /* ---------- on a floor with squares of another size ---------- */
-// the same kind on squares of size `cs`, or null when it can't be made
+const boundsOf = list => { const xs = list.map(q => q[0]), ys = list.map(q => q[1]); return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs) + 1, h: Math.max(...ys) - Math.min(...ys) + 1 }; };
+// The same kind on squares of size `cs`: { t, body, all }. A thing with a true size keeps it. A shape drawn in squares is rounded up to whole
+// ones, and so is the space round it: `body` and `all` say by how many metres [across, down] the shape, and all of it, grew
 function kindOnSquares(t, was, cs) {
-  if (Math.abs(was - cs) < 1e-9) return clone(t);
+  const none = [0, 0];
+  if (Math.abs(was - cs) < 1e-9) return { t: clone(t), body: none, all: none };
   const p = LIBRARY.find(q => q.key === t.libraryKey), same = q => JSON.stringify([q.cells, q.access || [], q.wall || [], q.danger || []]);
-  if (p && t.size && same(libType(p, t.size.w, t.size.d, 0, t.name, was)) === same(t)) return { ...libType(p, t.size.w, t.size.d, 0, t.name, cs), ...extraProps(t), color: t.color };
-  const n = Math.round(was / cs);
-  if (n < 2 || Math.abs(was / cs - n) > 1e-6) return null;
-  const finer = list => (list || []).flatMap(([x, y]) => Array.from({ length: n * n }, (_, k) => [x * n + k % n, y * n + Math.floor(k / n)])), cells = finer(t.cells), body = new Set(cells.map(String));
+  if (p && t.size && same(libType(p, t.size.w, t.size.d, 0, t.name, was)) === same(t)) return { t: { ...libType(p, t.size.w, t.size.d, 0, t.name, cs), ...extraProps(t), color: t.color }, body: none, all: none };
+  const k = was / cs, b = boundsOf(t.cells), W = Math.ceil(b.w * k - 1e-6), H = Math.ceil(b.h * k - 1e-6);
+  // the squares that one square, `v` from the start of a shape `n` long, comes to. Outside the shape it is counted outward from the new edge
+  const span = (v, n, N) => {
+    const [lo, hi] = v < 0 ? [-Math.ceil(-v * k - 1e-6), -Math.floor((-v - 1) * k + 1e-6)] : v >= n ? [N + Math.floor((v - n) * k + 1e-6), N + Math.ceil((v - n + 1) * k - 1e-6)] : [Math.floor(v * k + 1e-6), Math.ceil((v + 1) * k - 1e-6)];
+    return Array.from({ length: hi - lo }, (_, q) => lo + q);
+  };
+  const over = (list, not) => {
+    const seen = new Map();
+    for (const [x, y] of list || []) for (const X of span(x - b.x, b.w, W)) for (const Y of span(y - b.y, b.h, H)) if (!not?.has(X + ',' + Y)) seen.set(X + ',' + Y, [X, Y]);
+    return [...seen.values()];
+  };
+  const cells = over(t.cells), own = new Set(cells.map(String)), access = over(t.access, own), danger = over(t.danger, own);
   // only the squares right behind it need a wall
-  return { ...clone(t), cells, access: finer(t.access), danger: finer(t.danger), wall: finer(t.wall).filter(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => body.has([x + a, y + b].join()))) };
+  const wall = over(t.wall, own).filter(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([c, d]) => own.has([x + c, y + d].join())));
+  const made = { ...clone(t), cells, access, danger, wall }, A = boundsOf([...t.cells, ...(t.access || []), ...(t.danger || [])]), B = boundsOf([...cells, ...access, ...danger]);
+  if (made.size && !realSize(made, cs)) delete made.size;
+  const grew = (q, r) => [q.w * cs - r.w * was, q.h * cs - r.h * was].map(v => Math.max(0, v));
+  return { t: made, body: made.size ? none : grew(boundsOf(cells), b), all: grew(B, A) };
+}
+// The set as it goes on squares of size `cs`: { kinds, things, bays }. What grew keeps its left and top edges, and everything past it is
+// shoved right or down by as much, so nothing that stood clear comes to overlap. Bays stretch with what is in them
+function favOn(f, cs) {
+  const made = f.types.map(t => kindOnSquares(t, f.cs, cs)), kinds = made.map(q => q.t);
+  if (made.every(q => !q.body[0] && !q.body[1] && !q.all[0] && !q.all[1])) return { kinds, things: f.things, bays: f.bays };
+  const things = f.things.map(q => ({ ...q, m: q.m.slice() })), bays = f.bays.map(b => (b.box ? { ...b, box: { ...b.box } } : { ...b, at: b.at.slice() }));
+  const e = 1e-4, turned = ([x, y], deg) => { const s = Math.abs(Math.sin(deg * Math.PI / 180)), c = Math.abs(Math.cos(deg * Math.PI / 180)); return [x * c + y * s, x * s + y * c]; };
+  // each thing's outlines as they were, of its shape and with the space round it, and how much those grow
+  const was = f.things.map(q => {
+    const t = f.types[q.t], b = boundsOf(t.cells), mid = [b.x + b.w / 2, b.y + b.h / 2], size = t.size ? [t.size.w, t.size.d] : [b.w * f.cs, b.h * f.cs], a = boundsOf([...t.cells, ...(t.access || []), ...(t.danger || [])]);
+    const round = P => { const r = polyRound(P.map(c => turnPoint(c, [0, 0], q.deg))); return [0, 1].map(k => [q.m[k] + r[k], q.m[k] + r[k + 2]]); };
+    return { body: round(boxPoly([-size[0] / 2, -size[1] / 2, size[0] / 2, size[1] / 2])), all: round(boxPoly([a.x - mid[0], a.y - mid[1], a.x + a.w - mid[0], a.y + a.h - mid[1]].map(v => v * f.cs))), by: { body: turned(made[q.t].body, q.deg), all: turned(made[q.t].all, q.deg) } };
+  });
+  for (const k of [0, 1]) {
+    const order = was.map((_, i) => i).sort((i, j) => was[i].body[k][0] - was[j].body[k][0]), moved = was.map(() => 0);
+    // how far what starts at `v` is shoved by those before it
+    const shove = (v, which, upto) => Math.max(0, ...upto.filter(j => was[j][which][k][1] <= v + e).map(j => moved[j] + was[j].by[which][k]));
+    order.forEach((i, n) => { const before = order.slice(0, n); moved[i] = Math.max(shove(was[i].body[k][0], 'body', before), shove(was[i].all[k][0], 'all', before)); });
+    things.forEach((q, i) => { q.m[k] += moved[i] + was[i].by.body[k] / 2; });
+    bays.forEach((b, i) => {
+      const src = f.bays[i];
+      if (!b.box) { b.at[k] += shove(b.at[k], 'body', order); return; }
+      const r = areaRound(src.box), lo = [r.x, r.y][k], hi = lo + [r.w, r.h][k], from = shove(lo, 'body', order), more = Math.max(from, shove(hi, 'body', order), shove(hi, 'all', order)) - from, long = src.box.turn ? null : ['w', 'h'][k];
+      b.box[['x', 'y'][k]] += from + (long ? 0 : more / 2);
+      if (long) b.box[long] += more; else { b.box.w += more; b.box.h += more; b.box.x -= more / 2; b.box.y -= more / 2; }   // at an angle: more all round
+    });
+  }
+  // its middle is still the middle
+  const mid = [0, 1].map(k => { const at = things.map(q => q.m[k]); return at.length ? (Math.min(...at) + Math.max(...at) - Math.min(...f.things.map(q => q.m[k])) - Math.max(...f.things.map(q => q.m[k]))) / 2 : 0; });
+  things.forEach(q => { q.m = q.m.map((v, k) => v - mid[k]); });
+  bays.forEach(b => { if (b.box) { b.box.x -= mid[0]; b.box.y -= mid[1]; } else b.at = b.at.map((v, k) => v - mid[k]); });
+  return { kinds, things, bays, grew: true, from: f.from.map((v, k) => v + mid[k]) };
 }
 
 /* ---------- held, and put down ---------- */
 // Its things are in the project from here on, as with a single one: undo and saving hear of them once it is down
 function takeFav(key) {
-  const f = favById(key), cs = state.grid.cellSize;
-  if (!f) return null;
-  const kinds = f.types.map(t => kindOnSquares(t, f.cs, cs));
-  if (kinds.some(t => !t)) { toast(`${f.name} was made on a floor with smaller squares, so it can’t go on this one`); return null; }
+  const kept = favById(key), cs = state.grid.cellSize;
+  if (!kept) return null;
+  const { kinds, ...on } = favOn(kept, cs), f = { ...kept, ...on };
   const entry = undoEntry(), had = new Set(state.types.map(t => t.id)), groups = new Map(), here = kinds.map(kindHere);
   const its = f.things.map(q => {
     const t = here[q.t];
@@ -20446,7 +20506,7 @@ function dropFav(p) {
   ui.placing = null; cv.style.cursor = 'default';
   markBase(); renderZones(); refreshAll();
   const n = p.its.length;
-  toast(`${p.set.name} is down.${none ? ' A bay in it was left out: there is no free floor for it there.' : part ? ' Its bay covers only the free floor there.' : ''}${n > 1 ? ' Drag any of them to move them all.' : ''} Undo takes it back`);
+  toast(`${p.set.name} is down.${none ? ' A bay in it was left out: there is no free floor for it there.' : part ? ' Its bay covers only the free floor there.' : ''}${p.set.grew ? ` Shapes were rounded up to this floor’s ${fmtM(state.grid.cellSize)} m squares, and the rest moved over to make room.` : ''}${n > 1 ? ' Drag any of them to move them all.' : ''} Undo takes it back`);
 }
 // from the keyboard: the free place nearest the middle of what is in view, or the middle itself
 function dropFavAnywhere(p) {
@@ -20678,7 +20738,7 @@ function startNewScreen() {
   // Walls, and Bay or building. The strip can scroll, so their choices are placed on the page and not in it
   for (const id of ['#wallMenu', '#roomMenu']) $(id + ' > button').addEventListener('click', e => {
     setHand(false);
-    $('#roomBuilding').classList.toggle('hidden', !!site.at);
+    $('#roomBuilding').classList.toggle('hidden', !!site.at); $('#roomFile').classList.toggle('hidden', !!site.at);
     $('#roomOutside').classList.toggle('hidden', !canGoOutside());
     const r = e.currentTarget.getBoundingClientRect(), s = $(id + ' .dd').style;
     s.left = (onPhone() ? 8 : r.right + 8) + 'px'; s.top = onPhone() ? 'auto' : r.top + 'px'; s.bottom = onPhone() ? innerHeight - r.top + 8 + 'px' : 'auto';
@@ -21884,7 +21944,7 @@ const mv = { id: null, x: 0, y: 0, by: null, down: null };
 const buildingAt = ([x, y]) => (site.at || bayBox() ? null : trafficNow().areas.filter(a => a.kind === 'building' && inArea(a, x, y)).sort((a, b) => a.w * a.h - b.w * b.h)[0] || null);
 const areaHere = id => trafficNow().areas.find(a => a.id === id);
 const buildingPicked = () => (ui.mode === 'arrange' && !ui.preview && !ui.placing && ui.building ? areaHere(ui.building) || null : null);
-const moving = () => (mv.id ? areaHere(mv.id) || null : null);
+const moving = () => (mv.id ? areaHere(mv.id) || mv.fresh?.a || null : null);
 const movedAs = () => { const { turn, ...a } = moving(); return { ...a, x: mv.x, y: mv.y, w: mv.w, h: mv.h, ...(a.cut ? { cut: mv.cut || a.cut } : {}), ...(mv.turn ? { turn: mv.turn } : {}) }; };
 
 // the routes that come to a building: an end or a point in it, or within 3 m of one of its doors
@@ -21898,17 +21958,18 @@ function buildingOver(a) {
   if (!SOLID_KINDS.includes(a.kind)) return [];   // a zone may lie over anything
   const over = trafficNow().areas.filter(b => b.id !== a.id && areasMeet(a, b)).map(placeName);
   const was = areaHere(a.id), across = (r, b) => routeSquares(r).some(([x, y]) => inArea(b, x + 0.5, y + 0.5));
-  for (const r of trafficNow().routes) if (across(r, a) && !across(r, was)) over.push(r.name || 'a route');
+  for (const r of trafficNow().routes) if (across(r, a) && !(was && across(r, was))) over.push(r.name || 'a route');
   for (const i of state.instances) if (i.placed && cellsOf(i).some(([x, y]) => inArea(a, x + 0.5, y + 0.5))) over.push(nameOf(i));
   return over;
 }
 const listed = l => (l.length > 3 ? `${l.slice(0, 2).join(', ')} and ${l.length - 2} more` : l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l[0]);
 
 /* ---------- the move ---------- */
-function pickUpBuilding(a) {
+function pickUpBuilding(a, fresh = null) {
   if (!a) return;
   if (wt.on) stopWall();
-  Object.assign(mv, { id: a.id, x: a.x, y: a.y, w: a.w, h: a.h, turn: a.turn || 0, cut: a.cut, by: null, down: null, part: null });
+  if (mv.fresh) dropFresh();   // one brought in and never put down
+  Object.assign(mv, { fresh, id: a.id, x: a.x, y: a.y, w: a.w, h: a.h, turn: a.turn || 0, cut: a.cut, by: null, down: null, part: null });
   ui.hoverId = null; cv.style.cursor = 'grabbing';
   updateSelTools(); render();
   document.activeElement?.blur?.();
@@ -21931,8 +21992,9 @@ function turnBuilding(deg) {
   if (mv.turn === (a.turn || 0) && Math.hypot(mv.x - a.x, mv.y - a.y) < 1) { mv.x = a.x; mv.y = a.y; updateSelTools(); return render(); }
   buildingTo(mv.x, mv.y);
 }
-function stopMoving() { mv.id = null; mv.down = mv.part = null; cv.style.cursor = 'default'; updateSelTools(); render(); }
+function stopMoving() { if (mv.fresh) dropFresh(); mv.id = null; mv.down = mv.part = null; cv.style.cursor = 'default'; updateSelTools(); render(); }
 function putDownBuilding() {
+  if (mv.fresh) return putDownFresh();
   const a = moving(), { x, y, turn } = mv, how = a && turn !== (a.turn || 0) ? (a.x === x && a.y === y ? 'turned' : 'moved and turned') : a && (a.w !== mv.w || a.h !== mv.h) ? 'resized' : 'moved';
   if (!a || (a.x === x && a.y === y && how === 'moved')) return stopMoving();
   const came = routesTo(a), over = buildingOver(movedAs()), to = movedAs(), storeys = how === 'resized' ? insideMade(a, to) : [];
@@ -21947,6 +22009,7 @@ function putDownBuilding() {
 }
 // "6 m right, 2 m down"
 function movedWords() {
+  if (mv.fresh) return 'Click where it goes. R turns it';
   if (mv.w !== moving().w || mv.h !== moving().h) return `${fmtM(mv.w * state.grid.cellSize)} × ${fmtM(mv.h * state.grid.cellSize)} m`;
   const a = moving(), cs = state.grid.cellSize, by = cleanTurn(mv.turn - (a.turn || 0)), flat = q => Math.round(q * cs * 10) / 10, x = flat(mv.x - a.x), y = flat(mv.y - a.y);
   return [by && `Turned ${fmtM(Math.abs(by))}° ${by > 0 ? 'right' : 'left'}`, x && `${fmtM(Math.abs(x))} m ${x > 0 ? 'right' : 'left'}`, y && `${fmtM(Math.abs(y))} m ${y > 0 ? 'down' : 'up'}`].filter(Boolean).join(', ') || 'Where it was';
@@ -21962,6 +22025,7 @@ const BUILDING_ACTS = {
   open() { const a = buildingPicked(); ui.building = null; openPlace(a.id); },
   move() { editThis(ui.building); },
   name() { nameBuilding(buildingPicked()); },
+  file() { saveBuilding(ui.building); },
   deselect() { ui.building = null; updateSelTools(); render(); },
 };
 function buildingBar(el) {
@@ -21969,8 +22033,8 @@ function buildingBar(el) {
   if (!a) return false;
   if (going) {
     const over = buildingOver(movedAs());   // said, never stopped
-    el.innerHTML = `<span class="name">${esc(placeName(a))}</span><span class="hint">${movedWords()}${over.length ? `. On ${esc(listed(over))}` : ''}</span>` + '<span class="hint"><kbd>Esc</kbd> leaves it where it was</span>';
-  } else el.innerHTML = `<span class="name">${esc(placeName(a))}</span><span class="hint">${fmtM(a.w * cs)} × ${fmtM(a.h * cs)} m${a.turn ? ' · ' + tiltWords(a.turn) : ''}</span>` + b('open', 'open', 'Go in', 'See and plan the inside. Or double-click it') + b('move', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen') + b('name', 'edit', 'Name', 'Change its name') + b('deselect', 'x', 'Deselect', 'Select nothing (Esc)');
+    el.innerHTML = `<span class="name">${esc(placeName(a))}</span><span class="hint">${movedWords()}${over.length ? `. On ${esc(listed(over))}` : ''}</span>` + `<span class="hint"><kbd>Esc</kbd> ${mv.fresh ? 'leaves it out' : 'leaves it where it was'}</span>`;
+  } else el.innerHTML = `<span class="name">${esc(placeName(a))}</span><span class="hint">${fmtM(a.w * cs)} × ${fmtM(a.h * cs)} m${a.turn ? ' · ' + tiltWords(a.turn) : ''}</span>` + b('open', 'open', 'Go in', 'See and plan the inside. Or double-click it') + b('move', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen') + b('name', 'edit', 'Name', 'Change its name') + b('file', 'save', 'Save as a file', 'This building and everything inside it, to bring into another site') + b('deselect', 'x', 'Deselect', 'Select nothing (Esc)');
   return true;
 }
 function drawBuildingMarks(G, px) {
@@ -21979,7 +22043,7 @@ function drawBuildingMarks(G, px) {
   if (l && !a) { G.strokeStyle = '#2563eb'; G.lineWidth = 2.5; strokeShape(G, px, l); }
   if (a) {
     const to = movedAs(), bad = buildingOver(to).length > 0;
-    G.setLineDash([6, 4]); G.strokeStyle = '#64748b'; G.lineWidth = 1.5; strokeShape(G, px, a); G.setLineDash([]);
+    G.setLineDash([6, 4]); G.strokeStyle = '#64748b'; G.lineWidth = 1.5; if (!mv.fresh) strokeShape(G, px, a); G.setLineDash([]);
     G.globalAlpha = 0.65; drawArea(G, px, to); if (to.w === a.w && to.h === a.h) drawInside(G, px, to); drawAreaName(G, px, to); G.globalAlpha = 1;
     G.strokeStyle = bad ? '#d97706' : '#2563eb'; G.lineWidth = 2.5; strokeShape(G, px, to);
   }
@@ -22124,7 +22188,7 @@ function editBar(el) {
   if (!a) es.piece = null;
   if (a && es.piece) el.innerHTML = `<span class="hint">${es.piece.add ? 'Drag a box for the new piece. It has to touch what is there' : 'Drag a box over the piece to take out'}</span>` + editButton('whole', 'x', 'Cancel', 'Leave it as it is (Esc)');
   else el.innerHTML = a ? `<span class="name">${esc(placeName(a))}</span><span class="hint">${fmtM(a.w * cs)} × ${fmtM(a.h * cs)} m</span>` + (goesIn(a) && !site.at ? editButton('open', 'open', 'Go in', 'See and plan the inside. Or double-click it') : '')
-      + editButton('turn', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter') + editButton('angle', 'edit', a.turn ? tiltWords(a.turn) : 'Angle', 'Type the angle it is at') + (canShape(a) ? editButton('add', 'plus', 'Add a piece', 'Drag a box onto its side, for an L or a T') + editButton('cut', 'minus', 'Cut a piece', 'Drag a box over a corner or side to take it out') : '') + editButton('delete', 'trash', 'Take away', 'Remove it. Undo brings it back') + editDone()
+      + editButton('turn', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter') + editButton('angle', 'edit', a.turn ? tiltWords(a.turn) : 'Angle', 'Type the angle it is at') + (canShape(a) ? editButton('add', 'plus', 'Add a piece', 'Drag a box onto its side, for an L or a T') + editButton('cut', 'minus', 'Cut a piece', 'Drag a box over a corner or side to take it out') : '') + (goesIn(a) && !site.at ? editButton('file', 'save', 'Save as a file', 'This building and everything inside it, to bring into another site') : '') + editButton('delete', 'trash', 'Take away', 'Remove it. Undo brings it back') + editDone()
     : '<span class="hint">Editing the site: drag any building, zone or bay. Click one for its handles.</span>' + editDone();
   return true;
 }
@@ -22133,6 +22197,7 @@ const EDIT_ACTS = {
   cut: () => startPiece(false),
   whole: () => startPiece(null),
   open: () => BUILDING_ACTS.open(),
+  file: () => BUILDING_ACTS.file(),
   turn: () => turnHere((buildingPicked().turn || 0) + 15),
   async angle() {
     const id = buildingPicked().id, v = await dialog({ title: 'Angle', msg: 'Degrees clockwise from square with the drawing:', input: true, value: String(buildingPicked().turn || 0), okText: 'Set angle' }), deg = parseFloat(String(v ?? '').replace(',', '.').replace('\u2212', '-'));
@@ -22430,6 +22495,159 @@ function wireShape() {
   for (const [id, kind] of [['#paintRoom', 'room'], ['#roomWalls', 'room'], ['#paintBlock', 'block'], ['#roomBlock', 'block']]) $(id).addEventListener('click', () => startBox(kind));
 }
 wireShape();
+/* ===================== A BUILDING AS A FILE =====================
+   One building with all that is inside it, saved as a file and brought into any site. The file is an ordinary project: a small site with
+   that one building on it. So it opens by itself, in this version or an older one, is changed with the ordinary tools, and can be saved as
+   a building again. Bringing in takes the buildings out of any project file. One that is a single floor comes in as a building too.
+   It comes in the hand, like picking up a building that is there (28f-move-building.js): mv.fresh is what is held and not on the site yet. */
+
+/* ---------- saving ---------- */
+// routes inside that carry on from one outside have nothing to carry on from any more
+const cutLoose = storeys => storeys.forEach(f => (f.s.traffic?.routes || []).forEach(r => { delete r.from; delete r.fromEnd; }));
+function buildingProject(id) {
+  const from = siteState(), a = areaOnSite(id), cs = from.grid.cellSize, r = areaRound(a), wide = Math.ceil(Math.max(r.w, r.h));
+  const pad = Math.max(1, Math.min(Math.ceil(5 / cs), Math.floor((MAX_SQUARES - wide) / 2) - 2)), s = blankState();
+  s.grid = makeRectArea((Math.ceil(r.w) + 2 * pad) * cs, (Math.ceil(r.h) + 2 * pad) * cs, cs, 2, false);
+  s.name = placeName(a);
+  s.settings.aisle = from.settings.aisle; s.settings.uiMode = from.settings.uiMode;
+  const x = a.x - Math.floor(r.x) + pad + 2, y = a.y - Math.floor(r.y) + pad + 2, p = placeOf(id);
+  s.traffic = fullTraffic({ areas: [{ ...clone(a), x, y }] });
+  if (p) s.places = [{ area: id, storeys: p.storeys }];
+  const was = state, at = site;
+  state = s; site = { root: null, at: null };
+  try {
+    const o = serializeProject();
+    for (const f of (o.places || []).flatMap(q => q.storeys)) for (const q of f.floor.traffic?.routes || []) { delete q.from; delete q.fromEnd; }
+    return o;
+  } finally { state = was; site = at; }
+}
+const saveBuilding = id => { const a = areaOnSite(id); if (a) downloadJSON(buildingProject(id), placeName(a)); };
+
+/* ---------- what a file has in it ---------- */
+// [{ name, W, D, cs, area, storeys }], sizes in metres and `cs` the squares its outline goes by
+function buildingsIn(data) {
+  const s = deserialize(data), cs = s.grid.cellSize, areas = fullTraffic(s.traffic).areas.filter(a => a.kind === 'building');
+  if (areas.length) return areas.map(a => ({ name: a.name || s.name, W: a.w * cs, D: a.h * cs, cs, area: a, storeys: (s.places || []).find(p => p.area === a.id)?.storeys || [] }));
+  // one floor and no site: what is drawn of it is the building
+  const { cols, rows, cells } = s.grid;
+  let x0 = cols, y0 = rows, x1 = 0, y1 = 0;
+  cells.forEach((v, i) => { if (v) { const x = i % cols, y = (i - x) / cols; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1); } });
+  if (x1 <= x0) return [];
+  delete s.places;
+  return [{ name: s.name, W: (x1 - x0) * cs, D: (y1 - y0) * cs, cs, area: { kind: 'building' }, storeys: [{ id: newId(), name: 'Ground', ox: x0 * cs, oy: y0 * cs, s }] }];
+}
+// one of those as an area of this site, with its floors, or the words for why not. Everything that has to be its own gets a new id
+function buildingHere(b, not = null) {
+  const cs = state.grid.cellSize, k = b.cs / cs, up = v => Math.max(1, Math.ceil(v / cs - 1e-6)), w = up(b.W), h = up(b.D);
+  let cut = b.area.cut && b.area.cut.map(c => c.map(v => v * k));
+  if (cut && cut.some(c => c.some(v => Math.abs(v - Math.round(v)) > 1e-6))) return `${b.name} has corners that don’t fit this site’s squares of ${fmtM(cs)} m`;
+  cut = cut && cut.map(c => c.map(Math.round));
+  const names = new Set(trafficNow().areas.filter(a => a.id !== not).map(a => (a.name || '').toLowerCase())), { x, y, name: had, cut: c0, ...rest } = b.area;
+  let name = b.name, n = 2;
+  while (names.has(name.toLowerCase())) name = `${b.name} ${n++}`;
+  const a = { ...rest, id: uid(), name: name.slice(0, 40), x: 0, y: 0, w, h, ...(cut ? { cut } : {}) }, r = areaRound(a);
+  if (r.w > state.grid.cols || r.h > state.grid.rows) return `${b.name} is ${fmtM(b.W)} × ${fmtM(b.D)} m, bigger than this whole drawing. Make the floor here bigger first`;
+  // what is left over from whole squares is shared between the two sides, so doors stay close to the edge
+  const storeys = b.storeys.map(f => ({ ...f, id: newId(), ox: f.ox - (w * cs - b.W) / 2, oy: f.oy - (h * cs - b.D) / 2 }));
+  cutLoose(storeys);
+  return { a, storeys };
+}
+
+/* ---------- bringing one in ---------- */
+let bringing = null;   // the buildings of the file just opened
+function readBuildingFile(file) {
+  const rd = new FileReader();
+  rd.onload = () => {
+    let list;
+    try {
+      let data;
+      try { data = JSON.parse(rd.result); } catch (e) { throw new Error('It’s damaged, or it isn’t a Layout Planner file. Your project is unchanged.'); }
+      if (isFavFile(data)) return favsFromFile(data);
+      list = buildingsIn(data);
+      if (!list.length) throw new Error('There is no building or floor drawn in that file.');
+    } catch (err) { return void dialog({ title: 'Couldn’t bring that in', msg: err.message, cancelText: null }); }
+    askWhere(list);
+  };
+  rd.readAsText(file);
+}
+function askWhere(list) {
+  if (site.at) return toast('Go back to the site first, then bring the building in there');
+  bringing = list;
+  const here = trafficNow().areas.filter(a => a.kind === 'building');
+  if (list.length === 1 && !here.length) return holdBuilding(list[0]);
+  $('#brWhich').replaceChildren(...list.map((b, k) => new Option(`${b.name}, ${fmtM(b.W)} × ${fmtM(b.D)} m`, k)));
+  $$('#bringModal .many').forEach(x => x.classList.toggle('hidden', list.length < 2));
+  $('#brWhere').replaceChildren(new Option('Somewhere new: click where it goes', ''), ...here.map(a => new Option(`In place of ${placeName(a)}`, a.id)));
+  sayBring();
+  openModal('#bringModal');
+}
+const sayBring = () => { $('#brSays').textContent = $('#brWhere').value ? 'The one there now is taken off the site. A copy of the project as it is now is kept under Menu, My projects, so you can compare the two.' : 'It comes with everything inside it.'; };
+function bringAsked() {
+  const b = bringing[+$('#brWhich').value || 0], old = areaHere($('#brWhere').value);
+  closeModals();
+  if (old) swapBuilding(b, old); else holdBuilding(b);
+}
+function readyForBuilding() {
+  if (ui.preview) exitPreview();
+  if (ui.placing) stopPlacing();
+  if (ui.view === 'traffic') goLayout();
+  closeBayCard(); deselect(); setMode('arrange');
+}
+function holdBuilding(b) {
+  if (!room('area')) return;
+  readyForBuilding();
+  const made = buildingHere(b);
+  if (typeof made === 'string') return toast(made);
+  const { a, storeys } = made, spot = buildingSpot(a.w, a.h) || { x: 0, y: 0 }, entry = undoEntry();
+  if (!editing()) setEditing(true);
+  if (storeys.length) (state.places = state.places || []).push({ area: a.id, storeys });   // drawn while it is held. Not saved unless it is put down
+  pickUpBuilding({ ...a, x: spot.x, y: spot.y }, { entry, a: { ...a, x: spot.x, y: spot.y } });
+}
+function putDownFresh() {
+  const { entry } = mv.fresh, a = movedAs(), over = buildingOver(a);
+  mv.fresh = null;
+  pushUndoEntry(entry);
+  trafficEdit().areas.push(a);
+  stopMoving();
+  refreshAll();
+  if (!editing()) setEditing(true);   // the things in it locked the site again
+  ui.building = a.id; updateSelTools(); render();
+  toastAct(`${placeName(a)} is on the site, with everything inside it.${over.length ? ` It stands on ${listed(over)}.` : ''}`, 'Go inside', () => { ui.building = null; openPlace(a.id); });
+}
+// not put down after all
+function dropFresh() {
+  const id = mv.fresh.a.id;
+  mv.fresh = null;
+  if (state.places) { state.places = state.places.filter(p => p.area !== id); if (!state.places.length) delete state.places; }
+}
+function swapBuilding(b, old) {
+  const made = buildingHere(b, old.id);
+  if (typeof made === 'string') return toast(made);
+  copyProject(proj.id);
+  readyForBuilding();
+  const came = routesTo(old), [mx, my] = midOf(old), turn = old.turn || 0, { cols, rows } = state.grid;
+  let a = onGridTurned({ ...made.a, x: Math.round(mx - made.a.w / 2), y: Math.round(my - made.a.h / 2), ...(turn ? { turn } : { turn: undefined }) });
+  if (!turn) delete a.turn;
+  const r = areaRound(a);
+  a = { ...a, x: a.x + between(r.x, 0, Math.max(0, cols - r.w)) - r.x, y: a.y + between(r.y, 0, Math.max(0, rows - r.h)) - r.y };
+  pushUndo();
+  const t = trafficEdit();
+  t.areas = t.areas.map(q => (q.id === old.id ? a : q));   // the old one's inside stays in `places` for Undo, and is not saved
+  if (made.storeys.length) (state.places = state.places || []).push({ area: a.id, storeys: made.storeys });
+  if (!editing()) setEditing(true);
+  ui.building = a.id;
+  refreshAll();
+  const now = routesTo(a), left = came.filter(q => !now.includes(q)).map(q => q.name || 'A route'), over = buildingOver(a).filter(q => q !== placeName(old));
+  toast(`${placeName(a)} is where ${placeName(old)} was.${left.length ? ` ${listed(left)} no longer ${left.length > 1 ? 'reach' : 'reaches'} it.` : ''}${over.length ? ` It stands on ${listed(over)}.` : ''} Undo puts the old one back`);
+}
+function wireBuildingFiles() {
+  $('#roomFile').addEventListener('click', () => $('#buildingFile').click());
+  $('#buildingFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) readBuildingFile(f); };
+  $('#brOk').onclick = bringAsked;
+  $('#brWhere').onchange = sayBring;
+  $('#menuBuilding').addEventListener('click', () => { if (site.at) saveBuilding(site.at.area); });
+}
+wireBuildingFiles();
 /* ---------- start ---------- */
 function boot() {
   wire();

@@ -139,6 +139,7 @@ function renderPlaceBar() {
   const a = site.at && areaOnSite(site.at.area), el = $('#placeBar');
   el.classList.toggle('hidden', !a && !bayBox() && !siteTrail());
   $('#placeBack').disabled = !a && !bayBox();
+  $('#menuBuilding').classList.toggle('hidden', !a || a.kind !== 'building');
   $('#placeWhere').classList.toggle('hidden', !a);
   $('#placeGo').classList.toggle('hidden', !a);
   $('#placeBack + .ic').classList.toggle('hidden', !a);

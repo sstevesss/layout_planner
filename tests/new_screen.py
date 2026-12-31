@@ -144,7 +144,7 @@ def new_screen_tools(t):
     t.same(p.evaluate("ui.mode"), "arrange", "Choose ends it")
 
     p.click(TOOL % "room")
-    t.same(p.evaluate("[...document.querySelectorAll('#roomMenu .dd button')].filter(b=>b.getClientRects().length).length"), 3, "Bay or building asks which")
+    t.same(p.evaluate("[...document.querySelectorAll('#roomMenu .dd button')].filter(b=>b.getClientRects().length).length"), 4, "Bay or building asks which")
     p.keyboard.press("Escape")
     p.click(TOOL % "wall")
     p.click("#roomWalls")

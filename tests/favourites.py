@@ -128,3 +128,35 @@ def favourites_where_there_is_no_room(t):
     t.same(p.evaluate("state.instances.filter(i=>i.placed).length"), 4, "it still goes down")
     t.ok("only the free floor" in p.inner_text("#toast") or "left out" in p.inner_text("#toast"), "and says what became of the bay: " + p.inner_text("#toast"))
     t.same(p.errors, [], "no errors")
+
+
+# shapes drawn in 0.25 m squares that do not come out even on bigger ones: side by side, one under another, and one at an angle
+ODD = """()=>{const cs=state.grid.cellSize,add=(name,cells,x,y,deg,o={})=>{const t={id:uid(),name,color:'#4f86c6',qty:1,cells,access:[],wall:[],danger:[],rotate:true,fill:false,zoneId:null,zoneStrict:false,rev:0,...o};state.types.push(t);
+    const i={id:uid(),typeId:t.id,x:0,y:0,r:0,placed:true,pinned:false};state.instances.push(i);const b=boundsOf(cells);putPlace(i,placeAtAngle(i,x+(b.w*cs)/2,y+(b.h*cs)/2,deg));return i;};
+  const L=[...rectCells(5,2),[0,2],[0,3],[0,4]];
+  add('Ell',L,2,2,0);add('Ell two',L,3.25,2,0);add('Post',rectCells(1,1),4.5,2,0);add('Low',rectCells(3,3),2,3.25,0,{access:[[0,3],[1,3],[2,3]]});add('Under',rectCells(4,1),2,4.25,0);add('Askew',rectCells(5,3),6,3,30);mk('bench',8.75,2,0);
+  const k=v=>v/cs;state.zones.push({id:'z1',name:'Odd bay',color:'#0ea5e9'});layBay('z1',tidyBox({x:k(1.75),y:k(1.75),w:k(9.5),h:k(4.25)}));markBase();renderZones();refreshAll();}"""
+WRONG = "()=>errorsOf(checkLayout()).map(i=>i.code+': '+i.text)"
+
+
+@check
+def favourites_from_finer_to_coarser_squares(t):
+    p = floor(t, 24, 14)
+    p.evaluate("()=>{const s=blankState();s.grid=makeRectArea(24,14,0.25,2,true);showState(s,true);setMode('arrange');}")
+    p.evaluate(ODD)
+    t.same(p.evaluate(WRONG), [], "nothing wrong with it where it was made")
+    p.evaluate("()=>{const f=favOf('Odd set',state.instances.slice(),['z1']);changeFavs(l=>[...l,f]);}")
+    order = "()=>{const at=n=>middleOf(state.instances.find(i=>typeOf(i).name.startsWith(n)));return [at('Ell')[0]<at('Ell two')[0],at('Ell two')[0]<at('Post')[0],at('Post')[0]<at('Askew')[0],at('Low')[1]<at('Under')[1]]}"
+    inside = "()=>{const b=bayShape(state.zones[0].id);return b?state.instances.every(i=>{const [x,y]=middleOf(i).map(v=>v/state.grid.cellSize);return inBox(b,[x,y]);}):'no box'}"
+    for cs in (0.5, 1, 0.1, 0.25):
+        for turns in (0, 1):
+            p.evaluate("cs=>{const s=blankState();s.grid=makeRectArea(20,20,cs,2,true);showState(s,true);setMode('arrange');}", cs)
+            settle(p)
+            drag_out(p, "Odd set", 11, 11, turns)
+            t.same([p.evaluate("state.instances.filter(i=>i.placed).length"), p.evaluate(WRONG)], [7, []], f"onto {cs} m squares, turned {turns}: all of it, and nothing overlaps")
+            t.ok(p.evaluate(inside) is True, f"{cs} m, turned {turns}: everything is still in the bay: {p.evaluate(inside)}")
+            if not turns:
+                t.same(p.evaluate(order), [True] * 4, f"{cs} m: in the same order")
+            size = p.evaluate("()=>{const t=state.types.find(t=>t.libraryKey==='bench');return [t.size.w,t.size.d]}")
+            t.same(size, [2, 1], f"{cs} m: the bench keeps its true size")
+    t.same(p.errors, [], "no errors")

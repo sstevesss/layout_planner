@@ -98,7 +98,7 @@ function editBar(el) {
   if (!a) es.piece = null;
   if (a && es.piece) el.innerHTML = `<span class="hint">${es.piece.add ? 'Drag a box for the new piece. It has to touch what is there' : 'Drag a box over the piece to take out'}</span>` + editButton('whole', 'x', 'Cancel', 'Leave it as it is (Esc)');
   else el.innerHTML = a ? `<span class="name">${esc(placeName(a))}</span><span class="hint">${fmtM(a.w * cs)} × ${fmtM(a.h * cs)} m</span>` + (goesIn(a) && !site.at ? editButton('open', 'open', 'Go in', 'See and plan the inside. Or double-click it') : '')
-      + editButton('turn', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter') + editButton('angle', 'edit', a.turn ? tiltWords(a.turn) : 'Angle', 'Type the angle it is at') + (canShape(a) ? editButton('add', 'plus', 'Add a piece', 'Drag a box onto its side, for an L or a T') + editButton('cut', 'minus', 'Cut a piece', 'Drag a box over a corner or side to take it out') : '') + editButton('delete', 'trash', 'Take away', 'Remove it. Undo brings it back') + editDone()
+      + editButton('turn', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter') + editButton('angle', 'edit', a.turn ? tiltWords(a.turn) : 'Angle', 'Type the angle it is at') + (canShape(a) ? editButton('add', 'plus', 'Add a piece', 'Drag a box onto its side, for an L or a T') + editButton('cut', 'minus', 'Cut a piece', 'Drag a box over a corner or side to take it out') : '') + (goesIn(a) && !site.at ? editButton('file', 'save', 'Save as a file', 'This building and everything inside it, to bring into another site') : '') + editButton('delete', 'trash', 'Take away', 'Remove it. Undo brings it back') + editDone()
     : '<span class="hint">Editing the site: drag any building, zone or bay. Click one for its handles.</span>' + editDone();
   return true;
 }
@@ -107,6 +107,7 @@ const EDIT_ACTS = {
   cut: () => startPiece(false),
   whole: () => startPiece(null),
   open: () => BUILDING_ACTS.open(),
+  file: () => BUILDING_ACTS.file(),
   turn: () => turnHere((buildingPicked().turn || 0) + 15),
   async angle() {
     const id = buildingPicked().id, v = await dialog({ title: 'Angle', msg: 'Degrees clockwise from square with the drawing:', input: true, value: String(buildingPicked().turn || 0), okText: 'Set angle' }), deg = parseFloat(String(v ?? '').replace(',', '.').replace('\u2212', '-'));

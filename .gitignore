@@ -3,3 +3,4 @@ tests/_tmp*
 process-archive/
 .claude/*
 !.claude/launch.json
+!.claude/settings.json

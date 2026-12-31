@@ -220,7 +220,7 @@ let menuCell = null;
 function menuItems(its) {
   const paste = ['paste', 'Paste here', 'Ctrl+V', !clip];
   if (!its.length) return [paste, ['all', 'Select everything', 'Ctrl+A', !state.instances.some(i => i.placed)], ['fit', 'Fit the drawing to the window', '']];
-  const more = selActs(its).filter(([a]) => a !== 'deselect').map(([a, , words]) => [a, a === 'duplicate' ? (its.length > 1 ? 'Make another set beside them' : 'Make another beside it') : a === 'pin' && words === 'Pinned' ? 'Unpin' : words, MENU_KEYS[a] || '']);
+  const more = selActs(its).filter(([a]) => a !== 'deselect').map(([a, , words]) => [a, a === 'duplicate' ? (its.length > 1 ? 'Make another set beside them' : 'Make another beside it') : a === 'pin' && words === 'Pinned' ? 'Unpin' : a === 'favourite' ? 'Save to favourites' : words, MENU_KEYS[a] || '']);
   return [['copy', 'Copy', 'Ctrl+C'], ['cut', 'Cut', 'Ctrl+X'], paste, null, ...(its.length === 1 && canResize(its[0]) ? [['size', 'Size…', '']] : []), ...more];
 }
 function openCtxMenu(x, y, cell) {

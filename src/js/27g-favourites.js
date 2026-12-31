@@ -81,7 +81,7 @@ function renderFavs() {
   box.replaceChildren();
   const h = document.createElement('h3');
   h.textContent = h.dataset.g = 'Favourites'; box.appendChild(h);
-  if (!favs.length) { const p = document.createElement('p'); p.className = 'small muted favnone'; p.textContent = 'Choose some things or a bay, then Save to favourites, to use them again.'; box.appendChild(p); }
+  if (!favs.length) { const p = document.createElement('p'); p.className = 'small muted favnone'; p.textContent = 'Choose some things or a bay, then press the star, to use them again in any project.'; box.appendChild(p); }
   for (const f of favs) {
     const row = document.createElement('div');
     row.className = 'favrow';
@@ -120,25 +120,73 @@ function favsFromFile(o) {
 }
 
 /* ---------- on a floor with squares of another size ---------- */
-// the same kind on squares of size `cs`, or null when it can't be made
+const boundsOf = list => { const xs = list.map(q => q[0]), ys = list.map(q => q[1]); return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs) + 1, h: Math.max(...ys) - Math.min(...ys) + 1 }; };
+// The same kind on squares of size `cs`: { t, body, all }. A thing with a true size keeps it. A shape drawn in squares is rounded up to whole
+// ones, and so is the space round it: `body` and `all` say by how many metres [across, down] the shape, and all of it, grew
 function kindOnSquares(t, was, cs) {
-  if (Math.abs(was - cs) < 1e-9) return clone(t);
+  const none = [0, 0];
+  if (Math.abs(was - cs) < 1e-9) return { t: clone(t), body: none, all: none };
   const p = LIBRARY.find(q => q.key === t.libraryKey), same = q => JSON.stringify([q.cells, q.access || [], q.wall || [], q.danger || []]);
-  if (p && t.size && same(libType(p, t.size.w, t.size.d, 0, t.name, was)) === same(t)) return { ...libType(p, t.size.w, t.size.d, 0, t.name, cs), ...extraProps(t), color: t.color };
-  const n = Math.round(was / cs);
-  if (n < 2 || Math.abs(was / cs - n) > 1e-6) return null;
-  const finer = list => (list || []).flatMap(([x, y]) => Array.from({ length: n * n }, (_, k) => [x * n + k % n, y * n + Math.floor(k / n)])), cells = finer(t.cells), body = new Set(cells.map(String));
+  if (p && t.size && same(libType(p, t.size.w, t.size.d, 0, t.name, was)) === same(t)) return { t: { ...libType(p, t.size.w, t.size.d, 0, t.name, cs), ...extraProps(t), color: t.color }, body: none, all: none };
+  const k = was / cs, b = boundsOf(t.cells), W = Math.ceil(b.w * k - 1e-6), H = Math.ceil(b.h * k - 1e-6);
+  // the squares that one square, `v` from the start of a shape `n` long, comes to. Outside the shape it is counted outward from the new edge
+  const span = (v, n, N) => {
+    const [lo, hi] = v < 0 ? [-Math.ceil(-v * k - 1e-6), -Math.floor((-v - 1) * k + 1e-6)] : v >= n ? [N + Math.floor((v - n) * k + 1e-6), N + Math.ceil((v - n + 1) * k - 1e-6)] : [Math.floor(v * k + 1e-6), Math.ceil((v + 1) * k - 1e-6)];
+    return Array.from({ length: hi - lo }, (_, q) => lo + q);
+  };
+  const over = (list, not) => {
+    const seen = new Map();
+    for (const [x, y] of list || []) for (const X of span(x - b.x, b.w, W)) for (const Y of span(y - b.y, b.h, H)) if (!not?.has(X + ',' + Y)) seen.set(X + ',' + Y, [X, Y]);
+    return [...seen.values()];
+  };
+  const cells = over(t.cells), own = new Set(cells.map(String)), access = over(t.access, own), danger = over(t.danger, own);
   // only the squares right behind it need a wall
-  return { ...clone(t), cells, access: finer(t.access), danger: finer(t.danger), wall: finer(t.wall).filter(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => body.has([x + a, y + b].join()))) };
+  const wall = over(t.wall, own).filter(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([c, d]) => own.has([x + c, y + d].join())));
+  const made = { ...clone(t), cells, access, danger, wall }, A = boundsOf([...t.cells, ...(t.access || []), ...(t.danger || [])]), B = boundsOf([...cells, ...access, ...danger]);
+  if (made.size && !realSize(made, cs)) delete made.size;
+  const grew = (q, r) => [q.w * cs - r.w * was, q.h * cs - r.h * was].map(v => Math.max(0, v));
+  return { t: made, body: made.size ? none : grew(boundsOf(cells), b), all: grew(B, A) };
+}
+// The set as it goes on squares of size `cs`: { kinds, things, bays }. What grew keeps its left and top edges, and everything past it is
+// shoved right or down by as much, so nothing that stood clear comes to overlap. Bays stretch with what is in them
+function favOn(f, cs) {
+  const made = f.types.map(t => kindOnSquares(t, f.cs, cs)), kinds = made.map(q => q.t);
+  if (made.every(q => !q.body[0] && !q.body[1] && !q.all[0] && !q.all[1])) return { kinds, things: f.things, bays: f.bays };
+  const things = f.things.map(q => ({ ...q, m: q.m.slice() })), bays = f.bays.map(b => (b.box ? { ...b, box: { ...b.box } } : { ...b, at: b.at.slice() }));
+  const e = 1e-4, turned = ([x, y], deg) => { const s = Math.abs(Math.sin(deg * Math.PI / 180)), c = Math.abs(Math.cos(deg * Math.PI / 180)); return [x * c + y * s, x * s + y * c]; };
+  // each thing's outlines as they were, of its shape and with the space round it, and how much those grow
+  const was = f.things.map(q => {
+    const t = f.types[q.t], b = boundsOf(t.cells), mid = [b.x + b.w / 2, b.y + b.h / 2], size = t.size ? [t.size.w, t.size.d] : [b.w * f.cs, b.h * f.cs], a = boundsOf([...t.cells, ...(t.access || []), ...(t.danger || [])]);
+    const round = P => { const r = polyRound(P.map(c => turnPoint(c, [0, 0], q.deg))); return [0, 1].map(k => [q.m[k] + r[k], q.m[k] + r[k + 2]]); };
+    return { body: round(boxPoly([-size[0] / 2, -size[1] / 2, size[0] / 2, size[1] / 2])), all: round(boxPoly([a.x - mid[0], a.y - mid[1], a.x + a.w - mid[0], a.y + a.h - mid[1]].map(v => v * f.cs))), by: { body: turned(made[q.t].body, q.deg), all: turned(made[q.t].all, q.deg) } };
+  });
+  for (const k of [0, 1]) {
+    const order = was.map((_, i) => i).sort((i, j) => was[i].body[k][0] - was[j].body[k][0]), moved = was.map(() => 0);
+    // how far what starts at `v` is shoved by those before it
+    const shove = (v, which, upto) => Math.max(0, ...upto.filter(j => was[j][which][k][1] <= v + e).map(j => moved[j] + was[j].by[which][k]));
+    order.forEach((i, n) => { const before = order.slice(0, n); moved[i] = Math.max(shove(was[i].body[k][0], 'body', before), shove(was[i].all[k][0], 'all', before)); });
+    things.forEach((q, i) => { q.m[k] += moved[i] + was[i].by.body[k] / 2; });
+    bays.forEach((b, i) => {
+      const src = f.bays[i];
+      if (!b.box) { b.at[k] += shove(b.at[k], 'body', order); return; }
+      const r = areaRound(src.box), lo = [r.x, r.y][k], hi = lo + [r.w, r.h][k], from = shove(lo, 'body', order), more = Math.max(from, shove(hi, 'body', order), shove(hi, 'all', order)) - from, long = src.box.turn ? null : ['w', 'h'][k];
+      b.box[['x', 'y'][k]] += from + (long ? 0 : more / 2);
+      if (long) b.box[long] += more; else { b.box.w += more; b.box.h += more; b.box.x -= more / 2; b.box.y -= more / 2; }   // at an angle: more all round
+    });
+  }
+  // its middle is still the middle
+  const mid = [0, 1].map(k => { const at = things.map(q => q.m[k]); return at.length ? (Math.min(...at) + Math.max(...at) - Math.min(...f.things.map(q => q.m[k])) - Math.max(...f.things.map(q => q.m[k]))) / 2 : 0; });
+  things.forEach(q => { q.m = q.m.map((v, k) => v - mid[k]); });
+  bays.forEach(b => { if (b.box) { b.box.x -= mid[0]; b.box.y -= mid[1]; } else b.at = b.at.map((v, k) => v - mid[k]); });
+  return { kinds, things, bays, grew: true, from: f.from.map((v, k) => v + mid[k]) };
 }
 
 /* ---------- held, and put down ---------- */
 // Its things are in the project from here on, as with a single one: undo and saving hear of them once it is down
 function takeFav(key) {
-  const f = favById(key), cs = state.grid.cellSize;
-  if (!f) return null;
-  const kinds = f.types.map(t => kindOnSquares(t, f.cs, cs));
-  if (kinds.some(t => !t)) { toast(`${f.name} was made on a floor with smaller squares, so it can’t go on this one`); return null; }
+  const kept = favById(key), cs = state.grid.cellSize;
+  if (!kept) return null;
+  const { kinds, ...on } = favOn(kept, cs), f = { ...kept, ...on };
   const entry = undoEntry(), had = new Set(state.types.map(t => t.id)), groups = new Map(), here = kinds.map(kindHere);
   const its = f.things.map(q => {
     const t = here[q.t];
@@ -229,7 +277,7 @@ function dropFav(p) {
   ui.placing = null; cv.style.cursor = 'default';
   markBase(); renderZones(); refreshAll();
   const n = p.its.length;
-  toast(`${p.set.name} is down.${none ? ' A bay in it was left out: there is no free floor for it there.' : part ? ' Its bay covers only the free floor there.' : ''}${n > 1 ? ' Drag any of them to move them all.' : ''} Undo takes it back`);
+  toast(`${p.set.name} is down.${none ? ' A bay in it was left out: there is no free floor for it there.' : part ? ' Its bay covers only the free floor there.' : ''}${p.set.grew ? ` Shapes were rounded up to this floor’s ${fmtM(state.grid.cellSize)} m squares, and the rest moved over to make room.` : ''}${n > 1 ? ' Drag any of them to move them all.' : ''} Undo takes it back`);
 }
 // from the keyboard: the free place nearest the middle of what is in view, or the middle itself
 function dropFavAnywhere(p) {

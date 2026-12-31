@@ -34,6 +34,7 @@
     <div class="dd">
       <button type="button" id="roomBay"><svg class="ic"><use href="#i-zone"/></svg>A bay: drag it out, then name it</button>
       <button type="button" id="roomBuilding"><svg class="ic"><use href="#i-new"/></svg>Building, with its own inside…</button>
+      <button type="button" id="roomFile" title="A building saved as a file, or the ones in another project"><svg class="ic"><use href="#i-open"/></svg>Building from a file…</button>
       <button type="button" id="roomOutside"><svg class="ic"><use href="#i-area"/></svg>Draw what’s outside…</button>
     </div></div>
   <button class="tool" type="button" data-tool3="door" title="Put a door in a wall" data-lay><svg class="ic"><use href="#i-door"/></svg><span>Door</span></button>
@@ -74,6 +75,7 @@
         <button type="button" id="btnNewArea"><svg class="ic"><use href="#i-new"/></svg>New floor from measurements…</button>
         <button type="button" id="btnImport"><svg class="ic"><use href="#i-open"/></svg>Open a project file…</button>
         <button type="button" id="btnExport"><svg class="ic"><use href="#i-save"/></svg>Save a project file <kbd>Ctrl+S</kbd></button>
+        <button type="button" id="menuBuilding" class="hidden"><svg class="ic"><use href="#i-save"/></svg>Save this building as a file</button>
         <hr><div class="ddh">Examples</div>
         <button type="button" data-example="workshop"><svg class="ic"><use href="#i-floor"/></svg>Workshop bay</button>
         <button type="button" data-example="yard"><svg class="ic"><use href="#i-floor"/></svg>Forklift yard (outdoor)</button>
@@ -92,6 +94,7 @@
     </div>
     <button class="btn primary" id="btnExportImg" type="button" title="Download a picture or print the layout, with before and after if you like"><svg class="ic"><use href="#i-export"/></svg>Share</button>
   </div>
+  <input type="file" id="buildingFile" accept=".json,application/json" aria-label="File with a building" hidden>
   <input type="file" id="fileInput" accept=".json,application/json" aria-label="Project file" hidden>
 </header>
 <main>
@@ -482,6 +485,14 @@
     <button type="button" class="link hidden" id="bdOutside">Is this floor the building already? Draw what’s outside</button>
   </div>
   <div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="button" id="bdOk">Add building</button></div>
+</div></div>
+<div class="mback hidden" id="bringModal"><div class="modal" style="width:440px">
+  <div class="mh">Bring in a building<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mb"><div class="form">
+    <label for="brWhich" class="many">Which one</label><select id="brWhich" class="many"></select>
+    <label for="brWhere">Where</label><select id="brWhere"></select></div>
+    <p id="brSays" class="small muted" role="status"></p></div>
+  <div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="button" id="brOk">Bring it in</button></div>
 </div></div>
 <!-- New floor -->
 <div class="mback hidden" id="areaModal"><div class="modal" style="width:420px">
