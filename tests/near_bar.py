@@ -171,10 +171,10 @@ def near_bar_traffic(t):
     p.evaluate("()=>{trafficEdit().signs[4].type='oneway';selectThing('sign',trafficNow().signs[4].id);}")
     settle(p)
     t.same(p.evaluate(WORDS), ["Turn", "Take away"], "a one-way arrow can be turned")
-    p.click("#nearBar >> text=Turn")
+    p.click('#nearBar button:has-text("Turn")')
     t.same(p.evaluate("trafficNow().signs[4].dir"), 1, "and turns")
     n = p.evaluate("trafficNow().signs.length")
-    p.click("#nearBar >> text=Take away")
+    p.click('#nearBar button:has-text("Take away")')
     settle(p)
     t.same([p.evaluate("trafficNow().signs.length"), p.is_visible("#nearBar")], [n - 1, False], "Take away takes it away")
     p.click("#trafficTools [data-tool=route]")
@@ -288,3 +288,43 @@ def inside_counts_routes_areas_signs(t):
     p.evaluate("()=>{openPlace(trafficNow().areas.find(a=>a.name==='Workshop').id);endZoom();}")
     settle(p, 200)
     t.same(p.evaluate("[+$('#tmSigns').textContent,$('#tmSigns').parentElement.title]"), [p.evaluate("trafficNow().signs.length"), ""], "inside a building, that floor's")
+
+
+LABEL = "(b=>{const s=b.querySelector('span'),r=s.getBoundingClientRect(),q=b.getBoundingClientRect();return {seen:getComputedStyle(s).opacity==='1',inside:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,off:r.right<=q.left||r.left>=q.right||r.bottom<=q.top||r.top>=q.bottom}})"
+
+
+@check
+def near_bar_half_circle_of_symbols(t):
+    p = benches(t)
+    click(p, [11, 11])
+    at = p.evaluate("[...$('#nearBar').children].map(b=>b.getBoundingClientRect()).map(r=>[r.left+r.width/2,r.top+r.height/2,r.width])")
+    (ax, ay, w), (bx, by, _), (cx, cy, _) = at[0], at[1], at[-1]
+    t.ok(w <= 40 and abs((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) > 50, f"small symbols on a curve, not in a line: {at}")
+    t.ok(p.evaluate("[...$('#nearBar').children].every(b=>getComputedStyle(b.querySelector('span')).opacity==='0'&&b.textContent.trim()&&b.getAttribute('aria-description')&&!b.title)"), "no words until they are asked for, but each has a name")
+    p.hover("#nearBar [data-a=delete]"); settle(p)
+    t.same(p.evaluate(LABEL + "($('#nearBar [data-a=delete]'))"), {"seen": True, "inside": True, "off": True}, "the name shows on hover, beside the symbol")
+    # pressed again and again without the mouse moving, and still there on the way to the next one
+    p.click("#nearBar [data-a=rotate]"); settle(p)
+    was = p.evaluate(BAR)
+    a, b = [p.evaluate(f"(r=>[r.left+r.width/2,r.top+r.height/2])($('#nearBar [data-a={k}]').getBoundingClientRect())") for k in ("rotate", "duplicate")]
+    for k in range(1, 9):
+        p.mouse.move(a[0] + (b[0] - a[0]) * k / 8, a[1] + (b[1] - a[1]) * k / 8)
+    settle(p)
+    t.same(p.evaluate(BAR), was, "it does not jump away between two symbols")
+    # against every edge of the view the names can still be read
+    for name, x, y in (("left", "v.left+20", "v.top+v.height/2"), ("right", "v.right-90", "v.top+v.height/2"), ("top", "v.left+v.width/2", "v.top+12"), ("bottom", "v.left+v.width/2", "v.bottom-60")):
+        p.mouse.move(5, 5)
+        p.evaluate("()=>{const w=$('#canvasWrap'),v=w.getBoundingClientRect(),r=cv.getBoundingClientRect();w.scrollBy(r.left+10*ui.px-(%s),r.top+10*ui.px-(%s));}" % (x, y)); settle(p)
+        for k in ("rotate", "duplicate", "delete"):
+            p.hover(f"#nearBar [data-a={k}]"); settle(p, 40)
+            t.same(p.evaluate(LABEL + f"($('#nearBar [data-a={k}]'))"), {"seen": True, "inside": True, "off": True}, f"{k} can be read at the {name} edge")
+
+
+@check
+def near_bar_words_on_a_touch_screen(t):
+    p = floor(t, "30,20", has_touch=True, is_mobile=True)
+    settle(p, 250)
+    t.ok(p.evaluate("matchMedia('(hover:none)').matches"), "nothing to hover with")
+    click(p, [11, 11])
+    t.same(p.evaluate("[$('#nearBar').classList.contains('arc'),...[...$('#nearBar').children].map(b=>getComputedStyle(b.querySelector('span')).opacity)]"), [False, "1", "1", "1"], "a row with its words showing")
+    t.same(p.evaluate(WRONG), [], "and it is in the right place")

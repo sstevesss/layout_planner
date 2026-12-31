@@ -1,5 +1,5 @@
 /* ===================== TURN, COPY AND TAKE AWAY, BESIDE THE THING =====================
-   What is chosen has a small bar right beside it. It is the one thing allowed over the floor, so it keeps
+   What is chosen has a few symbols on part of a circle right beside it, each with its name on hover (a row with words where there is no hovering). It is the one thing allowed over the floor, so it keeps
    off what is chosen, its handles and, where there is room, whatever stands round it. It goes with the thing as the view moves
    and is away while anything is dragged. The buttons run the same actions as the bar along the bottom, which leaves these three
    out only while they are here (body.ns-near). With no place for it, they are along the bottom again. */
@@ -85,22 +85,29 @@ function nearShapes() {
   if (ui.pointed) round.push(...ui.pointed.slice(0, 80).map(([x, y]) => [boxRound(x * px, y * px, (x + 1) * px, (y + 1) * px), 5]));
   return { own, by, round };
 }
-// the best place for a bar w by h with all of it in `view`, or null
-function nearSpot(w, h, view) {
+// the best place for a bar w by h with all of it in `view`, or null. An `arc` lies the other way, h by w, when it is beside and not above or below
+function nearSpot(W, H, view, arc = false) {
+  let w = W, h = H;
+  const lie = side => { w = side ? H : W; h = side ? W : H; };
   const { own, by, round } = nearShapes(), open = (x, y) => { const q = boxRound(x, y, x + w, y + h, 3); return x >= view.x0 - 0.5 && y >= view.y0 - 0.5 && x + w <= view.x1 + 0.5 && y + h <= view.y1 + 0.5 && !own.some(s => nearHits(q, s)) ? q : null; };
-  if (nb.hold && open(nb.hold.x - view.left, nb.hold.y - view.top)) return { x: nb.hold.x - view.left, y: nb.hold.y - view.top, spot: nb.spot };
+  if (arc) lie(nb.side);
+  if (nb.hold && open(nb.hold.x - view.left, nb.hold.y - view.top)) return { x: nb.hold.x - view.left, y: nb.hold.y - view.top, spot: nb.spot, side: nb.side };
   let best = null;
   by.forEach((b, n) => {
     if (!nearHits(view, b)) return;
+    for (const side of arc ? ['', 'side'] : ['']) {
+    lie(side && arc);
     const inX = x => between(x, view.x0, view.x1 - w), inY = y => between(y, view.y0, view.y1 - h), midX = inX((b.x0 + b.x1 - w) / 2), midY = inY((b.y0 + b.y1 - h) / 2), G = NB_GAP;
     [[midX, b.y1 + G], [midX, b.y0 - G - h], [b.x1 + G, midY], [b.x0 - G - w, midY], [inX(b.x0), b.y1 + G], [inX(b.x1 - w), b.y1 + G], [inX(b.x1 + G), inY(b.y1 + G)], [inX(b.x0 - G - w), inY(b.y1 + G)],
       [midX, b.y1 + G + 40], [midX, b.y0 - G - 40 - h]].forEach(([x, y], k) => {
+      if (arc && (k === 2 || k === 3) !== !!side) return;
       const q = open(x, y);
       if (!q) return;
       const spot = n + '/' + k;   // it stays on the side it is on unless another is a good deal better
       const cost = round.reduce((s, [shape, much]) => s + (nearHits(q, shape) ? much : 0), 0) + k * 0.1 + Math.min(n, 20) * 0.02 + nearFar(q, own) / 100 - (spot === nb.spot ? 0.6 : 0);
-      if (!best || cost < best.cost) best = { x, y, spot, cost };
+      if (!best || cost < best.cost) best = { x, y, spot, cost, side: !side ? '' : k === 2 ? 'right' : 'left', up: !side && y + h / 2 < (b.y0 + b.y1) / 2 };
     });
+    }
   });
   return best;
 }
@@ -108,6 +115,21 @@ function nearSpot(w, h, view) {
 /* ---------- showing it ---------- */
 // asked for by every redraw and every scroll; done once before the screen is painted
 function nearBar() { if (nb.el && !nb.due) nb.due = requestAnimationFrame(() => { nb.due = 0; placeNear(); placeBayCard(); }); }
+// The symbols lie on part of a circle round the thing: the ones in the middle furthest out
+const ARC_FAR = 74;   // how far round the circle is, in points
+const arcOut = (k, n) => { const x = (k - (n - 1) / 2) * 38; return ARC_FAR - Math.sqrt(Math.max(0, ARC_FAR * ARC_FAR - x * x)); };   // how far in from the middle one
+const arcDrop = n => Math.round(arcOut(0, n));
+function layArc(el, arc, side, up, wide, high) {
+  el.classList.toggle('arc', arc);
+  el.style.width = arc ? (side ? high : wide) + 'px' : ''; el.style.height = arc ? (side ? wide : high) + 'px' : '';
+  if (!arc) return [...el.children].forEach(b => { b.style.left = b.style.top = ''; });
+  el.dataset.side = side || (up ? 'up' : 'down');
+  const all = [...el.children], n = all.length, drop = arcDrop(n);
+  all.forEach((b, k) => {
+    const along = 4 + k * 38, out = arcOut(k, n), far = side === 'left' || (!side && up) ? out : drop - out;
+    b.style.left = (side ? far + 2 : along) + 'px'; b.style.top = (side ? along : far + 2) + 'px';
+  });
+}
 function hideNear(handled) {
   const held = nb.el.contains(document.activeElement);
   nb.el.classList.add('hidden');
@@ -125,7 +147,7 @@ function placeNear() {
   // away while something is dragged, and while the button is still down on something just chosen
   if (ui.resize || ui.turning || ui.band?.on || held && (held.moved || key !== nb.key)) return hideNear(true);
   if (key !== nb.key) { nb.key = key; nb.spot = ''; nb.hold = null; }
-  const html = acts.map(([d, a, i, words, tip]) => `<button class="b" type="button" data-${d}="${a}" title="${tip}">${icon(i)}<span>${words}</span></button>`).join('');
+  const html = acts.map(([d, a, i, words, tip]) => `<button class="b" type="button" data-${d}="${a}" aria-description="${tip}">${icon(i)}<span data-tip="${tip}">${words}</span></button>`).join('');
   if (nb.html !== html) {
     const was = el.contains(document.activeElement) && document.activeElement.textContent;
     el.innerHTML = nb.html = html;
@@ -133,11 +155,27 @@ function placeNear() {
   }
   el.classList.remove('hidden');
   const w = $('#canvasWrap'), v = w.getBoundingClientRect(), r = cv.getBoundingClientRect(), x0 = v.left + w.clientLeft - r.left, y0 = v.top + w.clientTop - r.top;
-  const at = nearSpot(el.offsetWidth, el.offsetHeight, { left: r.left, top: r.top, x0: x0 + NB_EDGE, y0: y0 + NB_EDGE, x1: x0 + w.clientWidth - NB_EDGE, y1: y0 + w.clientHeight - NB_EDGE });
+  const arc = !matchMedia('(hover:none)').matches, n = acts.length, wide = n * 38 + 6, high = 40 + arcDrop(n);   // with no pointer to hover with, a row with its words
+  const at = nearSpot(arc ? wide : el.offsetWidth, arc ? high : el.offsetHeight, { left: r.left, top: r.top, x0: x0 + NB_EDGE, y0: y0 + NB_EDGE, x1: x0 + w.clientWidth - NB_EDGE, y1: y0 + w.clientHeight - NB_EDGE }, arc);
   if (!at) return hideNear(false);
-  nb.spot = at.spot;
+  nb.spot = at.spot; nb.side = at.side || '';
+  if (nb.hold) at.up = nb.up;
+  nb.up = !!at.up;
+  layArc(el, arc, nb.side, nb.up, wide, high);
   el.style.left = Math.round(r.left + at.x) + 'px'; el.style.top = Math.round(r.top + at.y) + 'px';
   document.body.classList.add('ns-near');
+}
+// the name shown on hover is moved to where all of it can be read
+function keepLabelsIn(el) {
+  const fit = e => {
+    const b = e.target.closest?.('.b'), s = b?.querySelector('span');
+    if (!s || getComputedStyle(s).position !== 'absolute') return;
+    s.style.translate = '';
+    const r = s.getBoundingClientRect(), q = b.getBoundingClientRect(), W = innerWidth - 6, H = innerHeight - 6;
+    const x = r.left < 6 ? 6 - r.left : r.right > W ? W - r.right : 0, y = r.bottom > H ? q.top - 5 - r.bottom : r.top < 6 ? q.bottom + 5 - r.top : 0;
+    if (x || y) s.style.translate = `${x}px ${y}px`;
+  };
+  el.addEventListener('pointerover', fit); el.addEventListener('focusin', fit);
 }
 function wireNearBar() {
   const el = nb.el = document.createElement('div'), w = $('#canvasWrap');
@@ -152,7 +190,13 @@ function wireNearBar() {
     if (d.w) { if (wallPicked()) WALL_ACTS[d.w](); } else if (d.a) SEL_ACTIONS[d.a](); else if (d.t) TRAFFIC_ACTS[d.t](); else $('#tpTurnBtn').click();
     nearBar();
   });
-  el.addEventListener('pointerleave', () => { if (nb.hold) { nb.hold = null; nearBar(); } });
+  // it stays put after a turn until the mouse has left all of it: the gaps between the symbols count as part of it
+  window.addEventListener('pointermove', e => {
+    if (!nb.hold) return;
+    const r = el.getBoundingClientRect();
+    if (e.clientX < r.left - 4 || e.clientX > r.right + 4 || e.clientY < r.top - 4 || e.clientY > r.bottom + 4) { nb.hold = null; nearBar(); }
+  });
+  keepLabelsIn(el);
   // the wheel zooms the floor here as it does beside it
   el.addEventListener('wheel', e => { e.preventDefault(); nb.hold = null; w.dispatchEvent(new WheelEvent('wheel', e)); }, { passive: false });
   w.addEventListener('scroll', nearBar, { passive: true });

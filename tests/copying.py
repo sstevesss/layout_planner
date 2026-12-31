@@ -227,6 +227,7 @@ def copying_says_when_only_a_poor_spot_is_left(t):
     p.evaluate("""()=>{const t=libType(LIBRARY.find(l=>l.key==='bench'),2,1,1,'Bench');state.types.push(t);syncInstances(t);const g=state.grid,f=g.cells.indexOf(1),x=f%g.cols,y=(f/g.cols)|0;
       Object.assign(state.instances[0],{x:x+1,y:y+1,r:0,placed:true});g.cells.forEach((v,k)=>{if(v===1)g.cells[k]=4;});for(const [a,b] of cellsOf(state.instances[0]))g.cells[b*g.cols+a]=1;refreshAll();pick([state.instances[0].id]);updateSelTools();}""")
     p.keyboard.press("Control+d")
+    p.wait_for_selector("#toast.show")   # it fades in: unread until then
     t.ok("has a problem" in p.inner_text("#toast"), p.inner_text("#toast"))
     t.same(p.evaluate("errorsOf(checkLayout()).some(e=>e.code==='overlap')"), False, "still on top of nothing")
     t.same(p.errors, [], "no errors")
