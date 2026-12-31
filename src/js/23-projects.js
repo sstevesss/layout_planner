@@ -219,6 +219,7 @@ function showState(s, write) {
   ui.askedBefore = false; ui.lastApplied = 0; lastPlaced = null;
   if (write) s.snapshots.forEach(sn => (sn.came = true));
   loadState(s, { fit: true });
+  startEditing(); lockWhenUsed(); updateSelTools();
   showTabBar();
   proj.last = write || held.get(proj.id)?.unsaved ? null : contentOf(serializeProject());
   if (proj.last === null) saveNow(); else showSaveNote();

@@ -96,7 +96,7 @@ function bayKnob(b) {
 // what a press at this point of the floor takes hold of: the round handle, a corner, a side, or the bay itself. `s` is its box, if it is one
 function bayGrip(f) {
   const s = bayShape(bay.id), b = s || bayBoxOf({ kind: 'zone', id: bay.id }), r = 9 / ui.px;
-  if (!b) return null;
+  if (!b || !bayLoose()) return null;
   const knob = s && bayKnob(s);
   if (knob && Math.hypot(f.x - knob[0], f.y - knob[1]) < 12 / ui.px) return { b, s, x: 0, y: 0, f, turning: true };
   const [px, py] = unturned(b, [f.x, f.y]);
@@ -200,7 +200,7 @@ function baysGo(dx, dy) {
 function drawBayGrips() {
   const h = bay.grip, q = bay.to;
   if (h && !h.x && !h.y && q && g === mainG && (q.x !== h.b.x || q.y !== h.b.y || h.turning)) { const its = bayThings(bay.id); if (its.length) drawPlaces({ places: its.map(it => [it, goneWith(it, h.b, q, (q.turn || 0) - (h.b.turn || 0))]), ok: true }); }
-  const b = bay.id && !h && g === mainG && bayShape(bay.id);
+  const b = bay.id && !h && g === mainG && bayLoose() && bayShape(bay.id);
   if (!b) return;
   g.save(); g.fillStyle = '#fff'; g.strokeStyle = '#2e5eaa'; g.lineWidth = 2;
   for (const [x, y] of areaOutline(b)) { g.beginPath(); g.rect(x * PX - 5, y * PX - 5, 10, 10); g.fill(); g.stroke(); }
@@ -211,7 +211,7 @@ function drawBayGrips() {
 
 /* ---------- its card ---------- */
 function openBayCard(id, fresh = false, typing = true) {
-  bay.id = id; bay.fresh = fresh;
+  bay.id = id; bay.fresh = fresh; bay.drawn = fresh ? id : null;   // one just drawn can be pulled about until its card is shut
   const input = bay.el.querySelector('input');
   input.value = state.zones[zoneIndex(id) - 1].name;
   bay.el.classList.remove('hidden');
@@ -242,6 +242,7 @@ function placeBayCard() {
   if (!b) { bay.id = null; bay.el.classList.add('hidden'); return; }   // taken back with Undo, or another view
   bay.el.querySelector('span').textContent = boxWords(box || b);
   bay.el.querySelector('[data-b="bare"]').classList.toggle('hidden', !bayThings(bay.id).length && !bayThings(bay.id, true).length);
+  bay.el.querySelector('[data-b="edit"]').classList.toggle('hidden', bayLoose());
   const v = $('#canvasWrap').getBoundingClientRect(), r = cv.getBoundingClientRect(), w = bay.el.offsetWidth, h = bay.el.offsetHeight;
   const top = r.top + b.y * ui.px, end = top + b.h * ui.px, y = end + 8 + h <= v.bottom - 6 ? end + 8 : top - 8 - h >= v.top + 6 ? top - 8 - h : v.bottom - h - 8;
   bay.el.style.left = Math.round(between(r.left + (b.x + b.w / 2) * ui.px - w / 2, v.left + 6, Math.max(v.left + 6, v.right - w - 6))) + 'px';
@@ -253,12 +254,17 @@ async function removeBay() {
   if (k >= 0) await deleteZone(k);
 }
 
+// the bay whose written name is under the pointer
+function bayNameAt(e) {
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  return (ui.bayNames || []).find(n => x >= n.x - 3 && x <= n.x + n.w + 3 && y >= n.y - 3 && y <= n.y + 15);
+}
 function wireBay() {
   const el = bay.el = document.createElement('div');
   el.id = 'bayCard'; el.className = 'plate hidden'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'This bay');
-  el.innerHTML = `<input type="text" maxlength="40" aria-label="Name of the bay"><span class="muted"></span><button class="btn sm" type="button" data-b="right" title="Turn the bay and what is in it 15 degrees. Or drag its round handle">Turn</button><button class="btn sm" type="button" data-b="angle" title="Type the angle of the bay">Angle…</button><button class="btn sm" type="button" data-b="more" title="The same size, right beside this one, with the same things in it">Another the same</button><button class="btn sm" type="button" data-b="bare" title="The same size beside this one, with nothing in it">An empty one</button><button class="iconbtn" type="button" data-b="del" title="Take the bay away" aria-label="Take the bay away">${icon('trash')}</button><button class="btn sm primary" type="button" data-b="done">Done</button>`;
+  el.innerHTML = `<input type="text" maxlength="40" aria-label="Name of the bay"><span class="muted"></span><button class="btn sm" type="button" data-b="edit" title="Unlock buildings, zones and bays, with this one chosen">Move or resize</button><button class="btn sm" type="button" data-b="right" title="Turn the bay and what is in it 15 degrees. Or drag its round handle">Turn</button><button class="btn sm" type="button" data-b="angle" title="Type the angle of the bay">Angle…</button><button class="btn sm" type="button" data-b="more" title="The same size, right beside this one, with the same things in it">Another the same</button><button class="btn sm" type="button" data-b="bare" title="The same size beside this one, with nothing in it">An empty one</button><button class="iconbtn" type="button" data-b="del" title="Take the bay away" aria-label="Take the bay away">${icon('trash')}</button><button class="btn sm primary" type="button" data-b="done">Done</button>`;
   document.body.appendChild(el);
-  el.addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) ({ right: () => turnBay((bayShape(bay.id)?.turn || 0) + 15), angle: askBayAngle, more: () => anotherBay(), bare: () => anotherBay(true), del: removeBay, done: closeBayCard })[b](); });
+  el.addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) ({ right: () => turnBay((bayShape(bay.id)?.turn || 0) + 15), angle: askBayAngle, edit: () => { const id = bay.id; setEditing(true); openBayCard(id, false, false); }, more: () => anotherBay(), bare: () => anotherBay(true), del: removeBay, done: closeBayCard })[b](); });
   el.addEventListener('keydown', e => {
     e.stopPropagation();
     if (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName === 'INPUT')) { e.preventDefault(); closeBayCard(); }
@@ -325,12 +331,12 @@ function wireBay() {
   // a bay chosen by its floor has nothing in it to type in
   window.addEventListener('keydown', e => { if (bay.id && e.key === 'Escape' && !bay.grip && [document.body, cv].includes(document.activeElement)) { e.preventDefault(); e.stopImmediatePropagation(); closeBayCard(); } }, true);
   $('#strip').addEventListener('click', e => { if (e.target.closest('[data-tool3]')) stopBay(); }, true);
-  // a click on a bay's name, or on its floor when nothing was chosen
+  // a click on a bay's name (bayNameAt), or on its floor when nothing was chosen
   let down = null;
   cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
   cv.addEventListener('click', e => {
     if (!ns.on || ns.hand || ui.mode !== 'arrange' || ui.preview || ui.placing || ui.picking || ui.bgTool || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
-    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, hit = (ui.bayNames || []).find(n => x >= n.x - 3 && x <= n.x + n.w + 3 && y >= n.y - 3 && y <= n.y + 15);
+    const hit = bayNameAt(e);
     if (instanceAt(cellAt(e))) return;
     if (hit && zoneIndex(hit.id)) return openBayCard(hit.id);
     const c = cellAt(e), z = !bay.had && !ui.guide && !ui.wall && inBounds(c) && state.zones[state.grid.zones[c.y * state.grid.cols + c.x] - 1];

@@ -1,24 +1,27 @@
 /* ===================== PICKING UP A WHOLE BUILDING =====================
    On the new screen a click on a building, out on the site, chooses it. It never moves by an ordinary drag, so that nobody shifts one by
-   accident: Move building picks it up, a see-through copy follows the pointer, a click puts it down and Esc leaves it where it was.
+   accident: Edit site (28g-edit-site.js) unlocks it, and every other area. A see-through copy goes with the pointer and Esc leaves it where it was.
    All that is inside is kept from the building's own corner (23b-places.js), so storeys, doors, walls and bays go with it.
-   What is outside stays: routes that went to its doors are named, not dragged along. Whole squares of the site only, and not turned yet.
+   What is outside stays: routes that went to its doors are named, not dragged along. Whole squares of the site only.
    ui.building is the chosen one's id; mv is the move under way */
 const mv = { id: null, x: 0, y: 0, by: null, down: null };
 const buildingAt = ([x, y]) => (site.at || bayBox() ? null : trafficNow().areas.filter(a => a.kind === 'building' && inArea(a, x, y)).sort((a, b) => a.w * a.h - b.w * b.h)[0] || null);
-const buildingPicked = () => (ns.on && !site.at && ui.mode === 'arrange' && !ui.preview && !ui.placing && ui.building ? areaOnSite(ui.building) || null : null);
-const moving = () => (mv.id && !site.at ? areaOnSite(mv.id) || null : null);
-const movedAs = () => { const { turn, ...a } = moving(); return { ...a, x: mv.x, y: mv.y, ...(mv.turn ? { turn: mv.turn } : {}) }; };
+const areaHere = id => trafficNow().areas.find(a => a.id === id);
+const buildingPicked = () => (ns.on && ui.mode === 'arrange' && !ui.preview && !ui.placing && ui.building ? areaHere(ui.building) || null : null);
+const moving = () => (mv.id ? areaHere(mv.id) || null : null);
+const movedAs = () => { const { turn, ...a } = moving(); return { ...a, x: mv.x, y: mv.y, w: mv.w, h: mv.h, ...(mv.turn ? { turn: mv.turn } : {}) }; };
 
 // the routes that come to a building: an end or a point in it, or within 3 m of one of its doors
 function routesTo(a) {
+  if (a.kind !== 'building' || site.at) return [];
   const near = 3 / siteState().grid.cellSize, doors = siteDoors(a);
   return trafficNow().routes.filter(r => r.pts.some(([x, y]) => inArea(a, x, y) || doors.some(d => { const [along, off] = byDoor(d, x, y); return Math.hypot(Math.max(0, Math.abs(along) - d.wide / 2), off) <= near; })));
 }
 // what it would stand on there: other areas, things on the site, and routes it is not across now
 function buildingOver(a) {
+  if (!SOLID_KINDS.includes(a.kind)) return [];   // a zone may lie over anything
   const over = trafficNow().areas.filter(b => b.id !== a.id && areasMeet(a, b)).map(placeName);
-  const was = areaOnSite(a.id), across = (r, b) => routeSquares(r).some(([x, y]) => inArea(b, x + 0.5, y + 0.5));
+  const was = areaHere(a.id), across = (r, b) => routeSquares(r).some(([x, y]) => inArea(b, x + 0.5, y + 0.5));
   for (const r of trafficNow().routes) if (across(r, a) && !across(r, was)) over.push(r.name || 'a route');
   for (const i of state.instances) if (i.placed && cellsOf(i).some(([x, y]) => inArea(a, x + 0.5, y + 0.5))) over.push(nameOf(i));
   return over;
@@ -27,9 +30,9 @@ const listed = l => (l.length > 3 ? `${l.slice(0, 2).join(', ')} and ${l.length 
 
 /* ---------- the move ---------- */
 function pickUpBuilding(a) {
-  if (!a || site.at) return;
+  if (!a) return;
   if (wt.on) stopWall();
-  Object.assign(mv, { id: a.id, x: a.x, y: a.y, turn: a.turn || 0, by: null, down: null });
+  Object.assign(mv, { id: a.id, x: a.x, y: a.y, w: a.w, h: a.h, turn: a.turn || 0, by: null, down: null, part: null });
   ui.hoverId = null; cv.style.cursor = 'grabbing';
   updateSelTools(); render();
   document.activeElement?.blur?.();
@@ -52,21 +55,21 @@ function turnBuilding(deg) {
   if (mv.turn === (a.turn || 0) && Math.hypot(mv.x - a.x, mv.y - a.y) < 1) { mv.x = a.x; mv.y = a.y; updateSelTools(); return render(); }
   buildingTo(mv.x, mv.y);
 }
-function stopMoving() { mv.id = null; mv.down = null; cv.style.cursor = 'default'; updateSelTools(); render(); }
+function stopMoving() { mv.id = null; mv.down = mv.part = null; cv.style.cursor = 'default'; updateSelTools(); render(); }
 function putDownBuilding() {
-  const a = moving(), { x, y, turn } = mv, how = a && turn !== (a.turn || 0) ? (a.x === x && a.y === y ? 'turned' : 'moved and turned') : 'moved';
+  const a = moving(), { x, y, turn } = mv, how = a && turn !== (a.turn || 0) ? (a.x === x && a.y === y ? 'turned' : 'moved and turned') : a && (a.w !== mv.w || a.h !== mv.h) ? 'resized' : 'moved';
   if (!a || (a.x === x && a.y === y && how === 'moved')) return stopMoving();
-  const came = routesTo(a), over = buildingOver(movedAs());
+  const came = routesTo(a), over = buildingOver(movedAs()), to = movedAs();
   pushUndo();
-  const area = areaOnSite(a.id);
-  Object.assign(area, { x, y });
-  if (turn) area.turn = turn; else delete area.turn;
-  const left = came.filter(r => !routesTo(areaOnSite(a.id)).includes(r)).map(r => r.name || 'A route');
+  trafficEdit();
+  turnedTo(areaHere(a.id), to, turn, true);
+  const left = came.filter(r => !routesTo(areaHere(a.id)).includes(r)).map(r => r.name || 'A route');
   stopMoving(); refreshAll();
   toast(`${placeName(a)} ${how}.${over.length ? ` It now stands on ${listed(over)}.` : ''}${left.length ? ` ${listed(left)} no longer ${left.length > 1 ? 'reach' : 'reaches'} it.` : ''} Undo puts it back`);
 }
 // "6 m right, 2 m down"
 function movedWords() {
+  if (mv.w !== moving().w || mv.h !== moving().h) return `${fmtM(mv.w * state.grid.cellSize)} × ${fmtM(mv.h * state.grid.cellSize)} m`;
   const a = moving(), cs = state.grid.cellSize, by = cleanTurn(mv.turn - (a.turn || 0)), flat = q => Math.round(q * cs * 10) / 10, x = flat(mv.x - a.x), y = flat(mv.y - a.y);
   return [by && `Turned ${fmtM(Math.abs(by))}° ${by > 0 ? 'right' : 'left'}`, x && `${fmtM(Math.abs(x))} m ${x > 0 ? 'right' : 'left'}`, y && `${fmtM(Math.abs(y))} m ${y > 0 ? 'down' : 'up'}`].filter(Boolean).join(', ') || 'Where it was';
 }
@@ -79,25 +82,17 @@ async function nameBuilding(a) {
 }
 const BUILDING_ACTS = {
   open() { const a = buildingPicked(); ui.building = null; openPlace(a.id); },
-  move() { pickUpBuilding(buildingPicked()); },
+  move() { editThis(ui.building); },
   name() { nameBuilding(buildingPicked()); },
   deselect() { ui.building = null; updateSelTools(); render(); },
-  left() { turnBuilding(mv.turn - 15); },
-  right() { turnBuilding(mv.turn + 15); },
-  async angle() {
-    const v = await dialog({ title: 'Angle of the building', msg: 'Degrees clockwise from the way it was first drawn:', input: true, value: String(mv.turn), okText: 'Set angle' }), deg = parseFloat(String(v ?? '').replace(',', '.').replace('\u2212', '-'));
-    if (moving() && Number.isFinite(deg)) turnBuilding(deg);
-  },
-  put() { putDownBuilding(); },
-  cancel() { stopMoving(); },
 };
 function buildingBar(el) {
   const b = (k, i, words, tip) => `<button class="b" type="button" data-b="${k}" title="${tip}">${icon(i)}<span>${words}</span></button>`, going = moving(), a = going || buildingPicked(), cs = state.grid.cellSize;
   if (!a) return false;
   if (going) {
     const over = buildingOver(movedAs());   // said, never stopped
-    el.innerHTML = `<span class="name">${esc(placeName(a))}</span><span class="hint">${movedWords()}${over.length ? `. On ${esc(listed(over))}` : ''}</span>` + b('left', 'left', 'Turn left', 'Turn it 15 degrees to the left') + b('right', 'right', 'Turn right', 'Turn it 15 degrees to the right. R turns it a quarter') + b('angle', 'rotate', tiltWords(mv.turn), 'Type the angle it is at') + b('put', 'check', 'Put down', 'Put it down here (Enter)') + b('cancel', 'x', 'Cancel', 'Leave it where it was (Esc)');
-  } else el.innerHTML = `<span class="name">${esc(placeName(a))}</span><span class="hint">${fmtM(a.w * cs)} × ${fmtM(a.h * cs)} m${a.turn ? ' · ' + tiltWords(a.turn) : ''}</span>` + b('open', 'open', 'Go in', 'See and plan the inside. Or double-click it') + b('move', 'move', 'Move or turn', 'Pick up the building with everything in it') + b('name', 'edit', 'Name', 'Change its name') + b('deselect', 'x', 'Deselect', 'Select nothing (Esc)');
+    el.innerHTML = `<span class="name">${esc(placeName(a))}</span><span class="hint">${movedWords()}${over.length ? `. On ${esc(listed(over))}` : ''}</span>` + '<span class="hint"><kbd>Esc</kbd> leaves it where it was</span>';
+  } else el.innerHTML = `<span class="name">${esc(placeName(a))}</span><span class="hint">${fmtM(a.w * cs)} × ${fmtM(a.h * cs)} m${a.turn ? ' · ' + tiltWords(a.turn) : ''}</span>` + b('open', 'open', 'Go in', 'See and plan the inside. Or double-click it') + b('move', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen') + b('name', 'edit', 'Name', 'Change its name') + b('deselect', 'x', 'Deselect', 'Select nothing (Esc)');
   return true;
 }
 function drawBuildingMarks(G, px) {
@@ -117,11 +112,20 @@ function drawBuildingMarks(G, px) {
 function wireMoving() {
   const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); };
   // held by its middle until the pointer has been over it, so that it does not jump
-  const follow = e => { const f = cellAtF(e), a = moving(); if (!mv.by) mv.by = inArea(movedAs(), f.x, f.y) ? [f.x - mv.x, f.y - mv.y] : [a.w / 2, a.h / 2]; buildingTo(f.x - mv.by[0], f.y - mv.by[1]); };
+  const follow = e => {
+    const f = cellAtF(e), a = moving();
+    if (mv.part) {   // held by the mouse in Edit site
+      if (!mv.went && Math.hypot(e.clientX - mv.down[0], e.clientY - mv.down[1]) < 4) return;
+      mv.went = true;
+      if (mv.part === 'turn') { const [mx, my] = midOf(a), at = p => Math.atan2(p.y - my, p.x - mx) * 180 / Math.PI; Object.assign(mv, { x: a.x, y: a.y }); return turnBuilding(bayAngle((a.turn || 0) + at(f) - at(mv.from), a, freely(e.altKey))); }
+      if (mv.part === 'corner') { Object.assign(mv, cornerPulled(a, mv.i, f.x - mv.from.x, f.y - mv.from.y) || {}); updateSelTools(); return render(); }
+    }
+    if (!mv.by) mv.by = inArea(movedAs(), f.x, f.y) ? [f.x - mv.x, f.y - mv.y] : [a.w / 2, a.h / 2]; buildingTo(f.x - mv.by[0], f.y - mv.by[1]);
+  };
   window.addEventListener('pointerdown', e => {
     if (e.target !== cv || e.button !== 0) return;
     if (moving()) { stop(e); if (ns.hand) return; cv.setPointerCapture?.(e.pointerId); mv.down = [e.clientX, e.clientY]; return follow(e); }
-    if (ui.building) { ui.building = null; updateSelTools(); render(); }
+    if (ui.building && !editShown()) { ui.building = null; updateSelTools(); render(); }
   }, true);
   window.addEventListener('pointermove', e => { if (moving() && (e.target === cv || mv.down) && !(e.buttons & 4)) { e.stopImmediatePropagation(); follow(e); cv.style.cursor = 'grabbing'; } }, true);
   window.addEventListener('pointerup', e => { if (moving() && mv.down) { e.stopImmediatePropagation(); follow(e); putDownBuilding(); mv.skip = true; } }, true);

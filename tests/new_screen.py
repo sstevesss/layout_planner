@@ -139,7 +139,7 @@ def new_screen_tools(t):
     p = new(t)
     on = "[...document.querySelectorAll('#strip .on')].map(b=>b.textContent.trim())"
     t.same(p.evaluate("[...document.querySelectorAll('#strip .tool')].filter(b=>b.getClientRects().length).map(b=>b.textContent.trim())"),
-           ["Things", "Choose", "Move about", "Room or bay", "Door", "Route or arrow", "Paint floor", "Measure", "Guide line", "Safety"], "the tools, in words")
+           ["Things", "Choose", "Move about", "Edit site", "Room or bay", "Door", "Route or arrow", "Paint floor", "Measure", "Guide line", "Safety"], "the tools, in words")
     t.same(p.evaluate(on), ["Choose"], "Choose to begin with")
     wide = p.evaluate("$('#canvasWrap').clientWidth")
     tool(p, "things")
@@ -284,7 +284,7 @@ def new_screen_traffic(t):
     p = new(t)
     p.evaluate("async()=>{await loadExampleSite();}")
     t.same(p.evaluate("[...document.querySelectorAll('#strip button')].filter(b=>b.getClientRects().length).map(b=>b.textContent.trim())"),
-           ["Things", "Choose", "Move about", "Route", "Area", "Walkway", "Crossing", "Sign", "Barrier", "Safety"], "the traffic tools are in the strip")
+           ["Things", "Choose", "Move about", "Edit site", "Route", "Area", "Walkway", "Crossing", "Sign", "Barrier", "Safety"], "the traffic tools are in the strip")
     p.evaluate("()=>showBuilding(state.traffic.areas.find(a=>a.kind==='building').id)")
     p.wait_for_timeout(60)
     p.click("#btnDetails")

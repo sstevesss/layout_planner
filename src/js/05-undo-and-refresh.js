@@ -65,6 +65,7 @@ function reverseEntry(step) {
 function refreshAll() {
   if (carried && (!ui.placing || ui.placing.id !== carried.id)) backOnShelf();
   ui.pointed = null;
+  lockWhenUsed();
   markBase();
   renderBank();
   renderJobs();

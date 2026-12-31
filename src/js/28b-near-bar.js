@@ -12,7 +12,7 @@ function nearActs() {
   if (ui.mode === 'traffic') {
     const o = selThing();
     if (!o || ui.traffic.draft) return [];
-    return [...(areaTurns(o) ? [['t', 'turnArea', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter']] : []), ...(ui.traffic.sel.kind === 'sign' && o.type === 'oneway' ? [['n', 'arrow', 'rotate', 'Turn', 'Turn the arrow']] : []),
+    return [...(ns.on && ui.traffic.sel.kind === 'area' && !areaLoose(o) ? [['t', 'editThis', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen']] : []), ...(areaTurns(o) ? [['t', 'turnArea', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter']] : []), ...(ui.traffic.sel.kind === 'sign' && o.type === 'oneway' ? [['n', 'arrow', 'rotate', 'Turn', 'Turn the arrow']] : []),
       ['t', 'delete', 'trash', 'Take away', 'Remove it from the plan. Undo brings it back']];
   }
   const its = ui.mode === 'arrange' ? chosen() : [];

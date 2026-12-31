@@ -401,6 +401,7 @@ function updateSelTools() {
   if (ui.placing) return hint(`Click ${typeById(ui.placing.typeId)?.placement === 'wall' ? 'a wall' : 'the floor'} to place <b>${esc(typeById(ui.placing.typeId)?.name || 'it')}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
   const its = (selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean)).filter(i => i.placed);
   if (!its.length && (wt.on || ui.wall || ui.guide) && wallBar(el) !== false) return;
+  if (!its.length && editBar(el)) return;
   if (!its.length && ui.building && buildingBar(el)) return;
   if (!its.length) return hint(state.instances.length ? 'Click an object to see what you can do with it. Drag a box round several.' : 'Drag something from the list onto the floor.');
   if (ui.wall || ui.guide || ui.building) { ui.wall = ui.guide = ui.building = null; render(); }

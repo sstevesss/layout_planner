@@ -131,7 +131,7 @@ const LAY_TOOLS = {
     if (ns.side) { closeSide(); ns.list = true; return keepFit(() => {}); }
     keepFit(() => (ns.list = !ns.list));
   },
-  choose() { if (ui.placing) stopPlacing(); if (ui.mode === 'traffic') setTool('select'); else setMode('arrange'); },
+  choose() { if (editShown() && !es.auto) setEditing(false); if (ui.placing) stopPlacing(); if (ui.mode === 'traffic') setTool('select'); else setMode('arrange'); },
   hand() { setHand(!ns.hand); },
   door() {
     if (ui.preview) exitPreview();
@@ -160,8 +160,9 @@ function drawStrip() {
   if (ns.hand && ns.tool !== tool) { ns.tool = tool; return setHand(false); }
   ns.tool = tool;
   $('#roomMenu > button').classList.toggle('on', bay.on || (wt.on && !wt.guide));
-  const on = { hand: ns.hand, door: !ns.hand && door, choose: !ns.hand && !door && !bay.on && !wt.on && (tool === 'select' || tool === 'arrange'), paint: !ns.hand && tool === 'paint', measure: !ns.hand && tool === 'measure', guide: !ns.hand && wt.on && wt.guide };
+  const on = { hand: ns.hand, door: !ns.hand && door, choose: !ns.hand && !editShown() && !door && !bay.on && !wt.on && (tool === 'select' || tool === 'arrange'), paint: !ns.hand && tool === 'paint', measure: !ns.hand && tool === 'measure', guide: !ns.hand && wt.on && wt.guide };
   for (const [k, is] of Object.entries(on)) { const b = $(`#strip [data-tool3=${k}]`); b.classList.toggle('on', is); b.setAttribute('aria-pressed', is); }
+  editMarks();
   const things = $('#strip [data-tool3=things]'), open = document.body.classList.contains('ns-list') && m !== 'traffic';
   things.classList.toggle('open', open); things.setAttribute('aria-expanded', open);
   // the words of the one safety suggestion are in the panel; here only that there is one

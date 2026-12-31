@@ -242,6 +242,7 @@ def tryout_bays_moved_and_stretched(t):
     p.click("#bayCard [data-b=done]")
     p.keyboard.press("Control+z"); p.keyboard.press("Control+z"); settle(p, 60)
     t.same(p.evaluate(size), [[10, 6, 10, 8]], "undo goes back a step at a time")
+    p.evaluate("setEditing(false)")   # a new site is open for editing (edit_site.py)
     drag(p, (12.5, 9.5), (14.5, 11.5))
     t.same(p.evaluate(size), [[10, 6, 10, 8]], "with its card shut, a drag chooses things and the bay stays")
     t.same(p.errors, [], "no errors")

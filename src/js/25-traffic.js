@@ -723,6 +723,7 @@ function trafficChanged() { updateSelTools(); renderTraffic(); render(); }
 function selectThing(kind, id, pt) {
   ui.traffic.sel = kind ? { kind, id, ...(pt !== undefined ? { pt } : {}) } : null;
   ui.traffic.look = null;
+  if (ui.traffic.fresh !== id) ui.traffic.fresh = null;
   trafficChanged();
 }
 
@@ -760,7 +761,7 @@ function addArea(a, b) {
   pushUndo();
   const id = uid();
   trafficEdit().areas.push({ id, kind: ui.traffic.area, ...boxOf(a, b) });
-  Object.assign(ui.traffic, { draft: null, cursor: null, drag: null, tool: 'select', sel: { kind: 'area', id } });
+  Object.assign(ui.traffic, { draft: null, cursor: null, drag: null, tool: 'select', sel: { kind: 'area', id }, fresh: id });
   cv.style.cursor = 'default';
   refreshAll();
   $('#trafficPanel .pbody').scrollTop = 0;
@@ -901,7 +902,7 @@ function thingAt(p, touch) {
   const t = trafficNow(), px = ui.px, near = (x, y, r) => Math.hypot(p.x - x, p.y - y) * px <= r, grab = touch ? 18 : 9;
   const o = selThing();
   if (o && ui.traffic.sel.kind === 'area') {
-    const i = cornersOf(o).findIndex(([x, y]) => near(x, y, grab + 2));
+    const i = areaLoose(o) && !(ns.on && !areaCorners(o)) ? cornersOf(o).findIndex(([x, y]) => near(x, y, grab + 2)) : -1;
     if (i >= 0) return { kind: 'area', id: o.id, part: 'corner', i };
     const k = areaTurns(o) && bayKnob(o);
     if (k && near(...k, grab + 3)) return { kind: 'area', id: o.id, part: 'turn' };
@@ -913,6 +914,8 @@ function thingAt(p, touch) {
     i = segsOf(o.pts).findIndex(({ a, b }) => Math.hypot(b[0] - a[0], b[1] - a[1]) * px > grab * 4 && near((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, grab));
     if (i >= 0) return { kind, id, part: 'mid', i };
   }
+  const area = ui.showSigns && t.areas.filter(a => inArea(a, p.x, p.y)).sort((a, b) => a.w * a.h - b.w * b.h)[0];
+  if (editing() && !(es.auto && !area)) return area ? { kind: 'area', id: area.id, part: 'move' } : null;   // nothing else can be picked up meanwhile
   const last = (list, test) => [...list].reverse().find(test);
   const spots = signSpots(t.signs, px);
   const sign = ui.showSigns && last(t.signs, s => near(...spots[t.signs.indexOf(s)], signSize(px) / 2 + (touch ? 8 : 2)));
@@ -929,12 +932,11 @@ function thingAt(p, touch) {
     }
   }
   // areas lie underneath; where they overlap, the smallest is taken
-  const area = ui.showSigns && t.areas.filter(a => inArea(a, p.x, p.y)).sort((a, b) => a.w * a.h - b.w * b.h)[0];
   return area ? { kind: 'area', id: area.id, part: 'move' } : null;
 }
 /* ---------- turning an area: by its round handle, by Turn, R, or typing the angle ---------- */
-// a building is picked up first (28f-move-building.js)
-const areaTurns = o => !!o && ui.traffic.sel?.kind === 'area' && o.kind !== 'building';
+// a building only in Edit site (28g-edit-site.js), and on the new screen anything else too, unless it was drawn just now
+const areaTurns = o => !!o && ui.traffic.sel?.kind === 'area' && areaLoose(o) && (o.kind !== 'building' || editing());
 // Area o as `was`, but at this angle, moved no more than it takes to stay on the drawing. False if it is too big for it that way.
 // When it is let go (`done`) a quarter turn is the box the other way round, and half a turn is none
 function turnedTo(o, was, deg, done = false) {
@@ -944,7 +946,7 @@ function turnedTo(o, was, deg, done = false) {
     q = { turn: 0, ...tidyBox(q) };
     if (q.turn) q.turn = cleanTurn(q.turn > 90 ? q.turn - 180 : q.turn < -90 ? q.turn + 180 : q.turn);
     else { q.x = Math.round(q.x); q.y = Math.round(q.y); }
-  }
+  } else if (done) q = onGridTurned(q);
   const r = areaRound(q);
   if (r.w > cols + 0.01 || r.h > rows + 0.01) return false;
   q.x += between(r.x, 0, Math.max(0, cols - r.w)) - r.x; q.y += between(r.y, 0, Math.max(0, rows - r.h)) - r.y;
@@ -1013,8 +1015,20 @@ function trafficDown(e) {
   }
   const o = trafficNow()[KIND_LISTS[hit.kind]].find(x => x.id === hit.id);
   u.drag = { ...hit, from: p, sx: e.clientX, sy: e.clientY, far: touch ? 10 : 4, was: JSON.parse(JSON.stringify(o)), moved: false };
-  if (ns.on && o.kind === 'building' && hit.part === 'move') u.drag = null;   // only by Move building (28f-move-building.js)
+  if (hit.kind === 'area' && hit.part === 'move' && ns.on && (!areaLoose(o) || (o.kind === 'building' && !editing()))) u.drag = null;   // locked outside Edit site (28g-edit-site.js)
   selectThing(hit.kind, hit.id, hit.part === 'pt' ? hit.i : undefined);
+}
+// Area w with its corner i pulled by dx, dy: { x, y, w, h }, in whole squares along its own sides. The opposite corner stays
+function cornerPulled(w, i, dx, dy) {
+  const { cols, rows } = state.grid, still = cornersOf(w)[(i + 2) % 4], [hx, hy] = cornersOf(w)[i];
+  if (w.turn) {
+    const q = turnPoint([hx + dx, hy + dy], still, -w.turn), W = Math.max(1, Math.round(Math.abs(q[0] - still[0]))), H = Math.max(1, Math.round(Math.abs(q[1] - still[1])));
+    const far = turnPoint([still[0] + ([1, 2].includes(i) ? W : -W), still[1] + ([2, 3].includes(i) ? H : -H)], still, w.turn), to = { x: (still[0] + far[0] - W) / 2, y: (still[1] + far[1] - H) / 2, w: W, h: H }, r = areaRound({ ...w, ...to });
+    return r.x >= -0.01 && r.y >= -0.01 && r.x + r.w <= cols + 0.01 && r.y + r.h <= rows + 0.01 ? to : null;
+  }
+  const end = (v, from, max) => { const n = between(Math.round(v), 0, max); return n === from ? (n < max ? n + 1 : n - 1) : n; };
+  const x = end(hx + dx, still[0], cols), y = end(hy + dy, still[1], rows);
+  return { x: Math.min(x, still[0]), y: Math.min(y, still[1]), w: Math.abs(x - still[0]), h: Math.abs(y - still[1]) };
 }
 // moves the thing picked up, always working from where it was, so nothing creeps
 function dragTo(d, p, free) {
@@ -1025,18 +1039,7 @@ function dragTo(d, p, free) {
     const w = d.was;
     if (d.part === 'turn') { const [mx, my] = midOf(w), at = q => Math.atan2(q.y - my, q.x - mx) * 180 / Math.PI; return void turnedTo(o, w, bayAngle((w.turn || 0) + at(p) - at(d.from), w, freely(free))); }
     if (d.part === 'move') { const r = areaRound(w); o.x = w.x - r.x + between(r.x + Math.round(dx), 0, cols - r.w); o.y = w.y - r.y + between(r.y + Math.round(dy), 0, rows - r.h); return; }
-    if (w.turn) {   // whole squares along its own sides, the opposite corner staying
-      const still = cornersOf(w)[(d.i + 2) % 4], [hx, hy] = cornersOf(w)[d.i], q = turnPoint([hx + dx, hy + dy], still, -w.turn);
-      const W = Math.max(1, Math.round(Math.abs(q[0] - still[0]))), H = Math.max(1, Math.round(Math.abs(q[1] - still[1])));
-      const far = turnPoint([still[0] + ([1, 2].includes(d.i) ? W : -W), still[1] + ([2, 3].includes(d.i) ? H : -H)], still, w.turn), to = { x: (still[0] + far[0] - W) / 2, y: (still[1] + far[1] - H) / 2, w: W, h: H }, r = areaRound({ ...w, ...to });
-      if (r.x >= -0.01 && r.y >= -0.01 && r.x + r.w <= cols + 0.01 && r.y + r.h <= rows + 0.01) Object.assign(o, to);
-      return;
-    }
-    // the corner opposite the one held stays where it was
-    const fixed = cornersOf(w)[(d.i + 2) % 4], held = cornersOf(w)[d.i];
-    const end = (v, from, max) => { const n = between(Math.round(v), 0, max); return n === from ? (n < max ? n + 1 : n - 1) : n; };
-    const x = end(held[0] + dx, fixed[0], cols), y = end(held[1] + dy, fixed[1], rows);
-    Object.assign(o, { x: Math.min(x, fixed[0]), y: Math.min(y, fixed[1]), w: Math.abs(x - fixed[0]), h: Math.abs(y - fixed[1]) });
+    Object.assign(o, cornerPulled(w, d.i, dx, dy) || {});
     return;
   }
   if (d.part === 'move') {
@@ -1207,7 +1210,7 @@ function drawTrafficMarks() {
     o.pts.forEach(([x, y], i) => dot(x, y, 6, u.sel.pt === i ? '#2e5eaa' : '#fff'));
   } else if (o && u.sel.kind === 'area') {
     g.strokeStyle = '#2e5eaa'; g.lineWidth = 2.5; g.setLineDash([6, 4]); withTurn(g, px, o, () => g.strokeRect(o.x * px - 3, o.y * px - 3, o.w * px + 6, o.h * px + 6)); g.setLineDash([]);
-    cornersOf(o).forEach(([x, y]) => dot(x, y, 6));
+    if (areaLoose(o) && !(ns.on && !areaCorners(o))) cornersOf(o).forEach(([x, y]) => dot(x, y, 6));
     const k = areaTurns(o) && bayKnob(o);
     if (k) { dot(...k, 7); dot(...k, 1); }
     if (k && u.drag?.part === 'turn' && u.drag.moved) textPlate(g, tiltWords(o.turn || 0), k[0] * px, k[1] * px - 18, 12);
@@ -1283,13 +1286,13 @@ function trafficBar(el) {
   } else if (o) {
     el.innerHTML = `<span class="name">${esc(thingName(u.sel.kind, o))}</span>` +
       (u.sel.pt !== undefined && o.pts && o.pts.length > 2 ? button('removePoint', 'minus', 'Remove point', 'Or right-click the point') : '') +
-      (ns.on && u.sel.kind === 'area' && o.kind === 'building' && !site.at ? button('moveBuilding', 'move', 'Move or turn') + button('nameBuilding', 'edit', 'Name') : '') +
+      (ns.on && u.sel.kind === 'area' && !areaLoose(o) ? button('editThis', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen') : '') + (ns.on && u.sel.kind === 'area' && o.kind === 'building' && !site.at ? button('nameBuilding', 'edit', 'Name') : '') +
       (areaTurns(o) ? button('turnArea', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter') + button('areaAngle', 'edit', o.turn ? tiltWords(o.turn) : 'Angle', 'Type the angle it is at') : '') +
-      button('delete', 'trash', 'Delete') + button('deselect', 'x', 'Deselect');
-  } else el.innerHTML = `<span class="hint">${u.tool === 'walkway' && u.rub ? 'Drag over a walkway to rub it out.' : TRAFFIC_TOOLS[u.tool]}</span>`;
+      button('delete', 'trash', 'Delete') + (editShown() ? editDone() : button('deselect', 'x', 'Deselect'));
+  } else if (editShown()) editBar(el); else el.innerHTML = `<span class="hint">${u.tool === 'walkway' && u.rub ? 'Drag over a walkway to rub it out.' : TRAFFIC_TOOLS[u.tool]}</span>`;
   if (held) el.querySelector(`[data-t="${held}"]`)?.focus();
 }
-const TRAFFIC_ACTS = { turnArea: () => turnArea((selThing().turn || 0) + 15), areaAngle: askAreaAngle, finish: finishDraft, back: undoDraftPoint, cancel: cancelDraft, removePoint, addPoint, delete: deleteSelected, moveBuilding: () => pickUpBuilding(selThing()), nameBuilding: () => nameBuilding(selThing()), deselect: () => selectThing(null) };
+const TRAFFIC_ACTS = { turnArea: () => turnArea((selThing().turn || 0) + 15), areaAngle: askAreaAngle, finish: finishDraft, back: undoDraftPoint, cancel: cancelDraft, removePoint, addPoint, delete: deleteSelected, editThis: () => editThis(selThing().id), nameBuilding: () => nameBuilding(selThing()), deselect: () => selectThing(null) };
 
 /* ---------- the panel ---------- */
 function renderTraffic() {

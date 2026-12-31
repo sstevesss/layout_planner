@@ -101,12 +101,10 @@ def turned_by_hand_and_kept(t):
     p.wait_for_timeout(350)
     was = p.evaluate(SHED)
     inside = p.evaluate("JSON.stringify(withFloor(placeOf('shed').storeys[0].s,()=>serialize().instances))")
-    p.click('#selTools [data-b="move"]')
-    for _ in range(2):
-        p.click('#selTools [data-b="right"]')
+    p.evaluate("()=>{pickUpBuilding(areaOnSite('shed'));turnBuilding(30);}")
     t.ok("Turned 30° right" in p.inner_text("#selTools"), "said as it turns: " + p.inner_text("#selTools"))
     t.same(p.evaluate(SHED), was, "nothing changes until it is put down")
-    p.click('#selTools [data-b="put"]')
+    p.keyboard.press("Enter")
     p.wait_for_timeout(200)
     a = p.evaluate("areaOnSite('shed')")
     t.same([a["turn"], a["x"], a["y"], a["w"], a["h"]], [30, 25, 20, 30, 20], "turned about its middle, the same size")
@@ -327,7 +325,9 @@ def turned_areas_by_hand(t):
     t.same([a.get("turn"), a["w"], a["h"]], [None, 6, 14], "at 90 degrees it is the box the other way round")
     p.evaluate("()=>{trafficEdit().areas.push({id:'b',kind:'building',x:48,y:22,w:10,h:8});refreshAll();selectThing('area','b');}")
     p.wait_for_timeout(150)
-    t.ok(not p.is_visible('#nearBar [data-t="turnArea"]'), "a building is still picked up first")
+    t.ok(p.is_visible('#nearBar [data-t="turnArea"]'), "a building too, while the site is being edited")
+    p.evaluate("setEditing(false)")
+    t.ok(not p.is_visible('#nearBar [data-t="turnArea"]'), "and not once it is locked")
     t.same(p.errors, [], "no errors")
 
 

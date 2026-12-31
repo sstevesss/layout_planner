@@ -396,3 +396,5 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 #bayCard{position:fixed;max-width:calc(100vw - 12px);flex-wrap:wrap;z-index:25;display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;box-shadow:var(--lift);white-space:nowrap}#bayCard input{width:120px}#bayCard .muted{font-size:12.5px}
 /* measuring: the words take two lines before a button is cut off */
 .new-screen #selTools.measuring #mSay.got{flex:1 1 120px;max-width:170px;line-height:1.2}.new-screen #selTools.measuring .mpick{flex:0 1 auto;min-width:0}.new-screen #selTools.measuring .mpick select{min-width:64px;flex:0 1 auto}.new-screen #selTools.measuring{flex:1 1 auto;min-width:0;flex-wrap:nowrap}
+/* Edit site is on: buildings and zones can be moved */
+.new-screen.ns-edit #canvasWrap{box-shadow:inset 0 0 0 3px var(--on)}
