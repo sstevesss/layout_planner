@@ -130,7 +130,7 @@ function cutOff(map) {
   if (!bays.length) return null;
   const doors = items.filter(o => isDoor(o.t)).map(o => ({ o, wide: Math.max(o.ro.w, o.ro.h) })).filter(d => d.wide * state.grid.cellSize >= 2);
   if (!doors.length) return null;
-  const doorway = new Set(doors.flatMap(d => d.o.ro.cells.map(([dx, dy]) => (d.o.y + dy) * cols + d.o.x + dx)));
+  const doorway = new Set(doors.flatMap(d => openedSquares(d.o).map(([x, y]) => y * cols + x)));
   const widest = Math.max(...doors.map(d => d.wide)), out = [];
   for (const b of bays) {
     const k = Math.min(b.ro.w, b.ro.h, widest), sum = new Int32Array((cols + 1) * (rows + 1)), shut = new Uint8Array(cols * rows);
@@ -181,7 +181,7 @@ function goodsFar(map, over = 5) {
 function believeLines(r, R, map) {
   const lines = [], cut = cutOff(map), pairs = R.goal === 'space' ? [] : noWalkPairs(map);
   if (cut && cut.length) lines.push(`<span class="amber">No way to drive to ${esc(andList(cut.map(nameOf)))} from a door</span>`);
-  for (const [name, m] of goodsFar(map)) lines.push(`<span class="amber">${esc(name)} is ${fmtM(m)} m from the nearest roller door, and that way is not counted</span>`);
+  for (const [name, m] of goodsFar(map)) lines.push(`<span class="amber">${esc(name)} is ${fmtM(m)} m from the nearest ${state.types.some(isGate) ? 'wide door or gate' : 'roller door'}, and that way is not counted</span>`);
   if (pairs.length) lines.push(`<span class="muted">Counts no walking between ${esc(pairs[0])}${pairs.length > 1 ? `, and ${pairs.length - 1} other pair${pairs.length > 2 ? 's' : ''}` : ''}: they are used from the same spot</span>`);
   return lines;
 }

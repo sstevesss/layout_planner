@@ -370,6 +370,7 @@ body.new-screen{display:grid;overflow:hidden;height:100vh;height:100dvh;grid-tem
 .new-screen #shelf{width:248px;flex-direction:column;align-items:stretch;gap:0;padding:0}.new-screen #shelf .phead{padding:10px 8px 6px 14px;font-size:15px}.new-screen #shelf #shelfFind{width:auto;flex:none;margin:0 12px 6px;padding:7px 10px;font-size:14px}
 .new-screen #shelfList{flex-direction:column;gap:0;padding:0 8px 8px;overflow:hidden auto}.new-screen #shelfList h3{display:block;margin:9px 6px 3px;font-size:12px}
 .new-screen .shelfitem{flex-direction:row;gap:9px;width:100%;padding:4px 6px;border-radius:9px;background:none;font-size:13.5px;text-align:left;touch-action:pan-y}.new-screen .shelfitem:hover{background:var(--chip)}.new-screen .shelfitem canvas{width:32px;height:32px}.new-screen .shelfitem span{flex:1;min-width:0}.new-screen .shelfitem small{font-size:12px;white-space:nowrap}
+.shelftool{flex:none;display:flex;align-items:center;gap:9px;width:100%;padding:6px;border:1px solid transparent;border-radius:9px;background:none;color:var(--ink);font-size:13.5px;text-align:left;cursor:pointer}.shelftool:hover{background:var(--chip);border-color:var(--on)}.shelftool .ic{width:28px;height:28px;margin:0 2px;flex:none}.shelftool span{flex:1}.shelftool small{font-size:12px;color:var(--soft)}.shelftool.hidden{display:none}
 .new-screen #shelfMore{margin:8px 12px;flex:none}.new-screen #shelfNone{margin:8px 14px}
 }
 @media screen and (min-width:761px){.new-screen .onphone{display:none!important}}
@@ -473,6 +474,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 <symbol id="i-library" viewBox="0 0 48 48"><path d="M6 6H20V20H6Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><path d="M28 6H42V20H28Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M6 28H20V42H6Z" fill="var(--i-c)" stroke="var(--i-c)" stroke-width="3" stroke-linejoin="round"/><path d="M28 28H42V42H28Z" fill="var(--i-d)" stroke="var(--i-d)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-shape" viewBox="0 0 48 48"><path d="M7 7H25V21H41V41H7Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M37 5V15M32 10H42" fill="none" stroke="var(--i-c)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-door" viewBox="0 0 48 48"><path d="M4 40H13M35 40H44" fill="none" stroke="var(--i-k)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 38V10" fill="none" stroke="var(--i-a)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 10A28 28 0 0 1 35 36" fill="none" stroke="var(--i-b)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-gate" viewBox="0 0 48 48"><path d="M4 24H12M36 24H44" fill="none" stroke="var(--i-b)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 14V34M36 14V34" fill="none" stroke="var(--i-a)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 32L30 42" fill="none" stroke="var(--i-k)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-route" viewBox="0 0 48 48"><path d="M17 37H30A6.5 6.5 0 0 0 30 24H18A6.5 6.5 0 0 1 18 11H30" fill="none" stroke="var(--i-b)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="37" r="6" fill="var(--i-a)"/><circle cx="38" cy="11" r="6" fill="var(--i-c)"/></symbol>
 <symbol id="i-learn" viewBox="0 0 48 48"><path d="M24 8L44 18L24 28L4 18Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M13 28L24 33.5L35 28V36L24 41L13 36Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-area" viewBox="0 0 48 48"><path d="M24 5C33 5 39 11 39 19C39 29 24 43 24 43S9 29 9 19C9 11 15 5 24 5Z" fill="var(--i-d)" stroke="var(--i-d)" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="19" r="6" fill="var(--i-w)"/></symbol>
@@ -3652,7 +3654,14 @@ const roundOfItem = it => { const t = typeOf(it); return bodyRound({ t, ro: shap
 const NOTHING = { at: [], boxes: null }, NEVER = () => false;
 const onAny = (boxes, x, y) => boxes.some(b => b[0] < x + 1 - 1e-6 && b[2] > x + 1e-6 && b[1] < y + 1 - 1e-6 && b[3] > y + 1e-6);
 const squaresIn = boxes => squaresUnder(boxes.map(([x0, y0, x1, y1]) => ({ x0, y0, x1, y1 })), 1);
-function takenUp({ t, ro, x, y, off }, stops, bySquares) {
+function takenUp(o, stops, bySquares) {
+  const u = takenAll(o, stops, bySquares);
+  // a gate, or a door in a fence, may open onto bare ground outside the floor: nothing is wanted of that ground
+  if (o.t.placement !== 'wall' || !u.access.at.length || !opensOutdoors(o)) return u;
+  const { cols, rows } = state.grid;
+  return { ...u, access: { ...u.access, at: u.access.at.filter(([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows && floorUnder(y * cols + x) !== 0) } };
+}
+function takenAll({ t, ro, x, y, off }, stops, bySquares) {
   if (ro.polys) return takenTilted(t, ro, x, y, stops, bySquares);
   const sh = trueShape(t, ro), still = off === NOT_OFF, plain = bySquares || (sh.whole && still), X = x + off[0], Y = y + off[1];
   const from = l => l.map(([a, b]) => [x + a, y + b]), squares = l => ({ at: from(l), boxes: null });
@@ -5082,24 +5091,29 @@ function drawShape(t, ro, x, y, o = {}) {
     g.stroke();
   }
   if (o.label !== false) {
-    let fs = Math.max(9, Math.min(13, mp * 0.75)), two = null;
+    let fs = Math.max(9, Math.min(13, mp * 0.75)), two = null, vertical = false;
     const font = () => g.font = `600 ${fs}px Segoe UI, Arial, sans-serif`;
     font();
     const wpx = w * px - 4, hpx = h * px;
     // a numbered name keeps its number however little room there is
     const base = o.name || t.name, num = o.num || '';
     let label = base + num;
-    const vertical = g.measureText(label).width > wpx && hpx > wpx * 1.5;
-    const room = vertical ? hpx - 4 : wpx;
-    // too long for its room: on two lines if they go in, else written a little smaller, and only then cut short
-    const deep = vertical ? wpx : hpx - 4, breaks = [...label.matchAll(/ /g)].map(m => [label.slice(0, m.index), label.slice(m.index + 1)]), wide = p => Math.max(...p.map(s => g.measureText(s).width));
-    for (const full = fs; NAME_FIT.on && g.measureText(label).width > room && !two && fs >= 8; fs--) {
-      font();
-      const best = breaks.sort((p, q) => wide(p) - wide(q))[0];
-      if (best && fs * 2.2 <= deep && wide(best) <= room) two = best;
-      if (two || g.measureText(label).width <= room) break;
-      if (fs - 1 < 8) { fs = full; font(); break; }
+    const breaks = [...label.matchAll(/ /g)].map(m => [label.slice(0, m.index), label.slice(m.index + 1)]), wide = p => Math.max(...p.map(s => g.measureText(s).width));
+    if (!NAME_FIT.on) vertical = wide([label]) > wpx && hpx > wpx * 1.5;
+    else {
+      // The largest letters that go in, down to 7 points: along it, up it when it is taller than wide, then the same on two lines.
+      // Only when none of that does is it cut short, in small letters so that more of it can be read
+      const full = fs, ways = h > w ? [false, true] : [false];
+      const fits = () => {
+        for (const up of ways) if (wide([label]) <= (up ? hpx - 4 : wpx) && fs <= (up ? wpx : hpx) + 2) { vertical = up; return true; }
+        const best = breaks.sort((p, q) => wide(p) - wide(q))[0];
+        if (best) for (const up of ways) if (wide(best) <= (up ? hpx - 4 : wpx) && fs * 2.2 <= (up ? wpx + 2 : hpx - 2)) { vertical = up; two = best; return true; }
+        return false;
+      };
+      while (!fits() && fs - 1 >= 7) { fs--; font(); }
+      if (!two && wide([label]) > (vertical ? hpx - 4 : wpx)) { vertical = hpx - 4 > wpx; fs = Math.min(full, 8); font(); }
     }
+    const room = vertical ? hpx - 4 : wpx;
     label = base;
     while (!two && label.length > 1 && g.measureText(label + num).width > room) label = label.slice(0, -1);
     if (!two && label.length < base.length && label.length > 2) label = label.slice(0, -1) + '…';
@@ -5316,6 +5330,7 @@ function drawObjects(G, px, o) {
   g = G; PX = px;
   try {
     if (o.base) g.drawImage(o.base, 0, 0, o.W, o.H); else drawBase(o);
+    drawFences(px, o.items);
     // in the ordinary layout, routes lie faintly on the floor, under the objects
     if (o.traffic === 'faint') drawTraffic(g, px, { faint: true, small: mp < 4, routes: ui.showRoutes, signs: ui.showSigns });
     else if (!o.traffic) solidAreas().forEach(a => { drawArea(g, px, a); drawInside(g, px, a); drawAreaName(g, px, a, mp < 4); });   // part of the site on every picture
@@ -5395,6 +5410,18 @@ function drawOpenings(G, px, o) {
       G.strokeStyle = t.passage ? '#0369a1' : '#475569';
       G.lineWidth = Math.max(1, markPx(px) * 0.08);
       const i = o.items && o.items.find(i => i.it.id === it.id), d = i && lineOf(it, { x: i.x, y: i.y, r: p.r, m: i.m });
+      if (isGate(t)) {
+        const slides = t.libraryKey === 'vehicleGate';
+        if (d && !d.l.fence) { G.fillStyle = '#ffffff'; G.beginPath(); lineStrip(d.l, d.s - d.half, d.s + d.half, d.l.t + 0.02, state.grid.cellSize).forEach(([x, y], k) => (k ? G.lineTo(x * px, y * px) : G.moveTo(x * px, y * px))); G.fill(); }   // cut out of the wall
+        if (d) drawGate(G, px, ...[d.s - d.half, d.s + d.half].map(s => pointAlong(d.l, s).map(v => v / state.grid.cellSize)), frontWay(ro, q ? q.ro.tilt : 0), slides);
+        else {   // in a painted wall, or in nothing yet: the opening is cut out of what is there
+          const [x0, y0, x1, y1] = trueShape(t, ro).box, X = [p.x + x0, p.x + x1], Y = [p.y + y0, p.y + y1], flat = ro.w >= ro.h, mid = l => (l[0] + l[1]) / 2;
+          G.fillStyle = '#ffffff'; G.fillRect(X[0] * px, Y[0] * px, (X[1] - X[0]) * px, (Y[1] - Y[0]) * px);
+          drawGate(G, px, flat ? [X[0], mid(Y)] : [mid(X), Y[0]], flat ? [X[1], mid(Y)] : [mid(X), Y[1]], frontWay(ro), slides);
+        }
+        G.restore();
+        continue;
+      }
       if (d) {   // just thicker than its wall
         const way = (w, fill) => { G.beginPath(); lineStrip(d.l, d.s - d.half, d.s + d.half, w, state.grid.cellSize).forEach(([x, y], k) => (k ? G.lineTo(x * px, y * px) : G.moveTo(x * px, y * px))); G.closePath(); if (fill) G.fill(); G.stroke(); };
         way(d.l.t + 0.06, true);
@@ -5958,17 +5985,30 @@ window.addEventListener('pointerup', () => {
 // what the red hatching under the mouse means
 function hatchWords(c) {
   if (ui.drag || ui.placing || ui.band || ui.mode !== 'arrange' || instanceAt(c)) return '';
-  const k = c.y * state.grid.cols + c.x, ev = ui.lastEval;
+  const k = c.y * state.grid.cols + c.x, cs = state.grid.cellSize, ev = ui.lastEval;
   const near = ui.showDanger && state.instances.find(i => i.placed && cellsOf(i, 'danger').some(([x, y]) => x === c.x && y === c.y));
-  if (near) return `Red: the exclusion zone of ${nameOf(near)}. Keep people and other things out of it`;
-  return ui.showNarrow && (ev?.narrow?.includes(k) || ev?.walkNarrow?.includes(k)) ? `Red lines: too narrow to walk through. The gap is under ${fmtM(walkK() * state.grid.cellSize)} m` : '';
+  if (near) return `Red stripes: the exclusion zone of ${nameOf(near)}. Keep people and things out of it.`;
+  const chosen = !ui.showDanger && selectedItems().find(i => i.placed && cellsOf(i, 'danger').some(([x, y]) => x === c.x && y === c.y));
+  if (chosen) return `Red stripes: the exclusion zone of ${nameOf(chosen)}. Keep people and things out of it.`;
+  // one that reaches in from another floor, and areas marked as no-go
+  const site0 = ui.showDanger && floorsAround(), X = site0 && site0.here.x + (c.x + 0.5) * cs, Y = site0 && site0.here.y + (c.y + 0.5) * cs;
+  const over = site0 && state.grid.cells[k] && state.grid.cells[k] !== 2 && reachers(site0).find(({ o }) => o.danger.some(b => X >= b.x0 && X < b.x1 && Y >= b.y0 && Y < b.y1));
+  if (over) return `Red stripes: the exclusion zone of ${over.o.name}, ${over.f.name || 'on the site'}. Keep people and things out of it.`;
+  const shut = ui.showSigns && trafficNow().areas.find(a => AREA_KINDS[a.kind].fill === 'stop' && inArea(a, c.x, c.y));
+  if (shut) return `Red stripes: ${thingName('area', shut)}, marked on the traffic plan.`;
+  return ui.showNarrow && (ev?.narrow?.includes(k) || ev?.walkNarrow?.includes(k)) ? `Red stripes: too narrow to walk through, less than ${fmtM(walkK() * cs)} m.` : '';
 }
 function updateHover(c) {
   const seen = looking();
   if (seen) return inLayout(seen, () => updateHover(c));
   const g0 = state.grid, says = inBounds(c) ? hatchWords(c) : '';
-  if (cv.title !== says) cv.title = says;
+  // in the line at the bottom. While something is chosen its buttons are there, and the words come up beside the pointer
+  const el = $('#selTools'), line = el.children.length === 1 && el.querySelector('.hint');
+  if (says && line) { if (line.textContent !== says) line.textContent = line.title = says; ui.hatchSaid = true; } else if (ui.hatchSaid) { ui.hatchSaid = false; if (line) updateSelTools(); }
+  const tip = line ? '' : says;
+  if (cv.title !== tip) cv.title = tip;
 }
+cv.addEventListener('pointerleave', () => { if (ui.hatchSaid) { ui.hatchSaid = false; updateSelTools(); } });
 cv.addEventListener('pointerleave', e => { if (ui.placing && (!e.pointerType || e.pointerType === 'mouse')) { ui.placing.hasPos = false; render(); } });
 function startPlacing(typeId) {
   if (ui.preview) exitPreview();
@@ -5990,13 +6030,14 @@ function dropPlacing() {
   if (p.place) return dropExact(p);
   if (!fitsDrawing(instById(p.id), p.r)) return toast('That is bigger than the drawing. Turn it, or make the drawing bigger.');
   Object.assign(p, onDrawing(instById(p.id), p.x, p.y, p.r));
-  if (!p.ok && p.wallOnly && !inWallAt(p.id, p.x, p.y, p.r)) return toast('Click on a wall, or close to one. Esc stops.');
+  if (!p.ok && p.wallOnly && !inWallAt(p.id, p.x, p.y, p.r)) return toast(`Click on ${wallWord(typeById(p.typeId))}, or close to one. Esc stops.`);
   if (!p.ok && state.settings.strictDrops) return toast('Cannot place there: ' + whyHere(p.id, p.x, p.y, p.r));
   if (carried && carried.id === p.id) { pushUndoEntry(carried.entry); carried = null; } else pushUndo();
   const it = putAt(instById(p.id), p.x, p.y, p.r); it.placed = true;
   ui.selected=it.id; selection=new Set([it.id]); ui.placing=null;cv.style.cursor='default';lastPlaced=it.typeId;
   refreshAll();
   if (p.wallOnly && state.instances.some(i => i.typeId === p.typeId && !i.placed)) placeInWall(p.typeId);
+  sayOpenings([it]);
 }
 function stopPlacing() { ui.placing = null; backOnShelf(); cv.style.cursor = ui.mode === 'paint' ? 'crosshair' : 'default'; renderPlaceNote(); updateSelTools(); render(); }
 // the nearest place it may stand with turn r, no further off than its own length
@@ -6063,7 +6104,7 @@ function removeSelected() {
 const SEL_ACTIONS = {
   deselect,
   row: () => openRow(), distance: () => setDistance(),
-  measure: () => distanceTo(ui.selected), keep: () => keepApart(), unmeasure: () => measureEsc(),
+  measure: () => distanceTo(ui.selected), keep: () => keepApart(), unmeasure: () => setMode('arrange'),
   rotate: rotateSelected, pin: togglePin, duplicate: duplicateSelected, group: groupSelected, ungroup: ungroupSelected, aside: removeSelected,
   favourite: () => saveFav(chosen(), baysBoxed()),
   size: () => openSize(), edit: () => editScope(ui.selected), details: () => openDetails(ui.selected), delete: () => askDelete(),
@@ -6106,7 +6147,7 @@ function updateSelTools() {
   if (ui.mode === 'measure') return measureBar(el);
   if (ui.preview) return hint('You’re looking at another layout. Go back to yours to move things.');
   if (ui.placing?.set) return hint(`Click the floor to put down <b>${esc(ui.placing.set.name)}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
-  if (ui.placing) return hint(`Click ${typeById(ui.placing.typeId)?.placement === 'wall' ? 'a wall' : 'the floor'} to place <b>${esc(typeById(ui.placing.typeId)?.name || 'it')}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
+  if (ui.placing) return hint(`Click ${typeById(ui.placing.typeId)?.placement === 'wall' ? wallWord(typeById(ui.placing.typeId)) : 'the floor'} to place <b>${esc(typeById(ui.placing.typeId)?.name || 'it')}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
   const its = (selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean)).filter(i => i.placed);
   if (!its.length && (wt.on || ui.wall || ui.guide) && wallBar(el) !== false) return;
   if (!its.length && editBar(el)) return;
@@ -7522,7 +7563,7 @@ function cutOff(map) {
   if (!bays.length) return null;
   const doors = items.filter(o => isDoor(o.t)).map(o => ({ o, wide: Math.max(o.ro.w, o.ro.h) })).filter(d => d.wide * state.grid.cellSize >= 2);
   if (!doors.length) return null;
-  const doorway = new Set(doors.flatMap(d => d.o.ro.cells.map(([dx, dy]) => (d.o.y + dy) * cols + d.o.x + dx)));
+  const doorway = new Set(doors.flatMap(d => openedSquares(d.o).map(([x, y]) => y * cols + x)));
   const widest = Math.max(...doors.map(d => d.wide)), out = [];
   for (const b of bays) {
     const k = Math.min(b.ro.w, b.ro.h, widest), sum = new Int32Array((cols + 1) * (rows + 1)), shut = new Uint8Array(cols * rows);
@@ -7573,7 +7614,7 @@ function goodsFar(map, over = 5) {
 function believeLines(r, R, map) {
   const lines = [], cut = cutOff(map), pairs = R.goal === 'space' ? [] : noWalkPairs(map);
   if (cut && cut.length) lines.push(`<span class="amber">No way to drive to ${esc(andList(cut.map(nameOf)))} from a door</span>`);
-  for (const [name, m] of goodsFar(map)) lines.push(`<span class="amber">${esc(name)} is ${fmtM(m)} m from the nearest roller door, and that way is not counted</span>`);
+  for (const [name, m] of goodsFar(map)) lines.push(`<span class="amber">${esc(name)} is ${fmtM(m)} m from the nearest ${state.types.some(isGate) ? 'wide door or gate' : 'roller door'}, and that way is not counted</span>`);
   if (pairs.length) lines.push(`<span class="muted">Counts no walking between ${esc(pairs[0])}${pairs.length > 1 ? `, and ${pairs.length - 1} other pair${pairs.length > 2 ? 's' : ''}` : ''}: they are used from the same spot</span>`);
   return lines;
 }
@@ -9980,6 +10021,7 @@ const measureUp = e => {
 window.addEventListener('pointermove', measureMove);
 window.addEventListener('pointerup', measureUp);
 window.addEventListener('pointercancel', () => { if (ui.measure) ui.measure.down = null; });
+// Esc clears a measurement first, and then leaves. The X on the bar puts the tool away at once
 function measureEsc() {
   if (ui.measure && ui.measure.a) { ui.measure = {}; updateSelTools(); render(); }
   else setMode('arrange');
@@ -10012,7 +10054,7 @@ function measureBar(el) {
     `<span id="mSay" role="status"${got ? ' class="got"' : ''}>${esc(say)}</span>` +
     (got && got.d > 1e-6 && !ui.preview && distanceMover(got) ? `<button class="b" type="button" data-a="distance" title="Type the distance you want, and it moves there">${icon('edit')}<span>Set…</span></button>` : '') +
     (pair ? `<button class="b" type="button" data-a="keep" title="Add a placement rule, so the check list says when they are too close">${icon('pin')}<span>${rule ? `Rule: ${fmtSize(+rule.dist)} m apart` : 'Keep apart…'}</span></button>` : '') +
-    (m.a ? `<button class="b" type="button" data-a="unmeasure" title="Clear this measurement (Esc)" aria-label="Clear">${icon('x')}</button>` : '');
+    `<button class="b" type="button" data-a="unmeasure" title="Stop measuring. To measure something else, just click it" aria-label="Stop measuring">${icon('x')}</button>`;
   for (const [id, key] of [['mFrom', 'a'], ['mTo', 'b']]) $('#' + id).onchange = e => {
     if (e.target.value === '*') return;
     const now = ui.measure || (ui.measure = {});
@@ -10340,7 +10382,7 @@ const LIB_GROUPS = [
   ['Vehicles and lifting', ['servicebay', 'ute', 'truck', 'machine', 'forklift', 'hoist', 'jib', 'gantry']],
   ['Warehouse', ['palletrack', 'packbench', 'conveyor', 'rollcage', 'wrapper']],
   ['Safety and waste', ['ext', 'firstaid', 'spill', 'sink', 'bin']],
-  ['Doors and windows', ['door', 'pedestrian', 'doubleDoor', 'roller', 'window']],
+  ['Doors and windows', ['door', 'pedestrian', 'doubleDoor', 'roller', 'window', 'gate', 'vehicleGate']],
   ['Goods in and out', ['goodsin', 'goodsout']],
   ['Between storeys', ['stairs', 'lift', 'ramp']],
   ['Other', []],
@@ -10434,7 +10476,7 @@ function selectLib(k) {
   $$('#libGrid .libitem').forEach(b => b.classList.toggle('on', b.dataset.k === k));
   $('#libName').value = uniqueName(libSel.name);
   $('#libW').value = libSel.w || ''; $('#libD').value = libSel.d || ''; $('#libQty').value = 1;
-  $('#libDesc').textContent = libSel.desc + (libSel.placement === 'wall' ? ' It goes one square deep, to match the wall.' : '');
+  $('#libDesc').textContent = libSel.desc + (libSel.placement === 'wall' && !isGate(libSel) ? ' It goes one square deep, to match the wall.' : '');
   setRoom('lib', libSel.clear);
   $$('#libModal .libsz').forEach(e => e.classList.toggle('hidden', !!libSel.door));
   libNote();
@@ -10458,7 +10500,7 @@ function addFromLibrary() {
   refreshAll();
   // the message says where it went; amber when some of it is still waiting
   const mine = state.instances.filter(i => i.typeId === t.id), waits = mine.some(i => !i.placed);
-  $('#libAdded').textContent = inWall ? `Added ${t.qty} × ${t.name}. Click Done, then Place, then a wall.` : noRoomNote(t) || lastStarterMessage;
+  $('#libAdded').textContent = inWall ? `Added ${t.qty} × ${t.name}. Click Done, then Place, then ${wallWord(t)}.` : noRoomNote(t) || lastStarterMessage;
   $('#libAdded').classList.toggle('amber', waits && !inWall);
   $('#libAdded').classList.toggle('good', !waits || inWall);
   $('#libClose').textContent = 'Done';
@@ -10469,7 +10511,7 @@ function placeInWall(typeId) {
   startPlacing(typeId);
   if (!ui.placing) return;
   ui.placing.wallOnly = true;
-  toast('Now click a wall. It turns to fit, with the side you use it from inside.');
+  toast(`Now click ${wallWord(typeById(typeId))}. It turns to fit, with the side you use it from inside.`);
 }
 function closeMenus() {
   const open = $$('.menu.open');
@@ -10577,6 +10619,34 @@ LIBRARY.push(
     passage: false,
     defaultFixed: true,
     desc: 'Window occupies the wall but is not a walking route. Fixed by default.',
+  },
+  {
+    key: 'gate',
+    name: 'Pedestrian gate',
+    color: '#0284c7',
+    w: 1.2,
+    d: 0.5,
+    op: 1,
+    layer: 'building',
+    placement: 'wall',
+    passage: true,
+    defaultFixed: true,
+    also: 'fence yard people walk',
+    desc: '1.2 m opening in a fence, for people on foot. Drag it onto a fence and it turns to fit. It swings to its front.',
+  },
+  {
+    key: 'vehicleGate',
+    name: 'Vehicle gate',
+    color: '#64748b',
+    w: 4,
+    d: 0.5,
+    op: 1,
+    layer: 'building',
+    placement: 'wall',
+    passage: true,
+    defaultFixed: true,
+    also: 'fence yard truck sliding drive',
+    desc: '4 m opening in a fence, for vehicles. People can walk through it too. Drag it onto a fence and it turns to fit. Example size: type in yours.',
   },
   {
     key: 'mounted',
@@ -12068,10 +12138,13 @@ const nowhereFloor = l => [0.05, 0.25, 0.5, 0.75, 0.95].every(k => { const [p, q
 // Where a door or window held at f (squares) would go in the nearest wall line, as a place, or null when none is near
 function placeInLine(it, f, alt) {
   const cs = state.grid.cellSize, near = Math.max(0.6, 24 / ui.px * cs), at = [f.x * cs, f.y * cs];
+  // where a fence meets a wall, a gate goes to the fence and a door to the wall unless it is clearly held to the other
   let best = null;
+  const gate = isGate(typeOf(it));
   for (const l of wallLines()) {
     const { s, side, n } = alongLine(l, at), away = Math.hypot(Math.max(0, -s, s - n), Math.max(0, Math.abs(side) - l.t / 2));
-    if (away <= near && (!best || away < best.away)) best = { l, s, side, n, away };
+    const far = away + (gate === !!l.fence ? 0 : 0.3);
+    if (away <= near && (!best || far < best.far)) best = { l, s, side, n, far };
   }
   if (!best) return null;
   const { l, side, n } = best, flat = { ...it, r: 0, m: undefined, placed: true }, half = halfOpening(flat);
@@ -12087,14 +12160,19 @@ function placeInLine(it, f, alt) {
 }
 
 /* ---------- drawing ---------- */
-// a thin line with a post at each end and about every 2.5 m
-function drawFences(px, colour) {
+// a thin line with a post at each end and about every 2.5 m, open where one of `items` is a gate in it. Not part of the floor's
+// own picture, as gates move
+function drawFences(px, items = [], colour = '#4b5563') {
   const cs = state.grid.cellSize;
   for (const l of wallLines()) if (l.fence) {
     const n = lineLong(l), posts = Math.max(1, Math.round(n / 2.5)), r = Math.max(2.5, Math.min(5, l.t / cs * px * 0.9)), at = s => pointAlong(l, s).map(v => v / cs * px);
     g.strokeStyle = g.fillStyle = colour; g.lineWidth = Math.max(1.5, l.t / cs * px * 0.45);
-    g.beginPath(); g.moveTo(...at(0)); g.lineTo(...at(n)); g.stroke();
-    g.beginPath(); for (let i = 0; i <= posts; i++) { const [x, y] = at(n * i / posts); g.rect(x - r, y - r, 2 * r, 2 * r); } g.fill();
+    const gaps = gateGaps(items, l), open = s => gaps.some(([p, q]) => s > p - 0.05 && s < q + 0.05);
+    let from = 0;
+    g.beginPath();
+    for (const [p, q] of [...gaps, [n, n]]) { if (p > from) { g.moveTo(...at(from)); g.lineTo(...at(p)); } from = Math.max(from, q); }
+    g.stroke();
+    g.beginPath(); for (let i = 0; i <= posts; i++) if (!open(n * i / posts)) { const [x, y] = at(n * i / posts); g.rect(x - r, y - r, 2 * r, 2 * r); } g.fill();
   }
 }
 // how one looks in a key
@@ -12104,7 +12182,6 @@ function drawWallLines(px, colour = '#4b5563') {
   g.fillStyle = colour; g.beginPath();
   for (const l of wallLines()) if (!l.fence) { lineOutline(l).forEach(([x, y], i) => (i ? g.lineTo(x * px, y * px) : g.moveTo(x * px, y * px))); g.closePath(); }
   g.fill('nonzero');
-  drawFences(px, colour);
 }
 // is a thing that needs a wall behind it standing along a wall line?
 function againstLine(it, p) {
@@ -12369,6 +12446,100 @@ function clearLump(list) {
     now.forEach(([k, v]) => { g.cells[k] = v; left.delete(k); });
   }
 }
+/* ===================== GATES IN FENCES =====================
+   A gate is a door that belongs in a fence: placement 'wall' like the others, so it snaps, moves, turns and is walked and driven through
+   just as they are. Here is what differs: how it is drawn, and what is said when a door is put in a fence or a gate in a wall.
+   Nothing new is saved. A version without gates sees an opening in a wall with a name, and shows it as a door */
+const GATES = ['gate', 'vehicleGate'];
+const isGate = t => !!t && GATES.includes(t.libraryKey);
+const wallWord = t => (isGate(t) ? 'a fence' : 'a wall');
+// where the gates among these stand in fence l, in metres along it: [from, to]
+const gateGaps = (items, l) => items.filter(o => isGate(o.t)).map(o => lineOf(o.it, { x: o.x, y: o.y, r: Math.max(0, getRots(o.t).indexOf(o.ro.base || o.ro)), m: o.m })).filter(d => d && d.l === l).map(d => [d.s - d.half, d.s + d.half]).sort((p, q) => p[0] - q[0]);
+// the squares a door or gate opens: its own, and those of the wall line it stands in. A line drawn along the edge of two rows of squares takes in both
+function openedSquares(o) {
+  const own = o.ro.cells.map(([x, y]) => [o.x + x, o.y + y]), d = lineOf(o.it, { x: o.x, y: o.y, r: Math.max(0, getRots(o.t).indexOf(o.ro.base || o.ro)), m: o.m }), { cols, cellSize } = state.grid;
+  return d ? own.concat(outlineSquares(lineStrip(d.l, d.s - d.half, d.s + d.half, d.l.t, cellSize), state.grid).map(k => [k % cols, Math.floor(k / cols)])) : own;
+}
+// a gate, or anything whose squares are all under a fence
+let fenceKept = null;
+function opensOutdoors({ t, ro, x, y }) {
+  if (isGate(t)) return true;
+  const grid = state.grid, fences = wallLines().filter(l => l.fence);
+  if (!fences.length) return false;
+  if (!fenceKept || fenceKept.grid !== grid || fenceKept.ver !== ui.baseVer) fenceKept = { grid, ver: ui.baseVer, on: new Set(fences.flatMap(l => outlineSquares(lineOutline(l), grid))) };
+  return ro.cells.every(([a, b]) => fenceKept.on.has((y + b) * grid.cols + x + a));
+}
+
+/* ---------- drawn ---------- */
+// which way the front of a thing faces, as [x, y]
+function frontWay(ro, tilt = 0) {
+  const at = ro.access;
+  if (!at.length) return [0, 1];
+  const v = [at.reduce((s, c) => s + c[0] + 0.5, 0) / at.length - ro.w / 2, at.reduce((s, c) => s + c[1] + 0.5, 0) / at.length - ro.h / 2];
+  return tilt ? turnPoint(v, [0, 0], tilt) : v;
+}
+// From a to b in squares: a post at each end. One for people swings to its front, one for vehicles slides along
+function drawGate(G, px, a, b, front, slides) {
+  const [x0, y0] = a.map(v => v * px), [x1, y1] = b.map(v => v * px), n = Math.hypot(x1 - x0, y1 - y0) || 1, u = [(x1 - x0) / n, (y1 - y0) / n];
+  const k = front[0] * -u[1] + front[1] * u[0] < 0 ? -1 : 1, v = [-u[1] * k, u[0] * k], at = (s, d) => [x0 + u[0] * s + v[0] * d, y0 + u[1] * s + v[1] * d];
+  const mp = markPx(px), r = Math.max(3, Math.min(6, mp * 0.2)), thin = Math.max(1, mp * 0.06);
+  G.save();
+  G.strokeStyle = '#0369a1'; G.lineCap = 'butt';
+  G.globalAlpha = 0.6; G.lineWidth = thin; G.setLineDash([Math.max(3, mp * 0.2), Math.max(2, mp * 0.15)]);
+  G.beginPath();
+  if (slides) { G.moveTo(...at(0, 0)); G.lineTo(...at(n, 0)); }
+  else { const from = Math.atan2(v[1], v[0]), to = Math.atan2(u[1], u[0]); G.arc(x0, y0, n, from, to, k > 0); }
+  G.stroke();
+  G.globalAlpha = 1; G.setLineDash([]); G.lineWidth = thin * 2;
+  G.beginPath();
+  if (slides) {   // partly open, with an arrow the way it goes
+    const d = r + thin * 2, tip = Math.max(4, Math.min(n * 0.12, mp * 0.4)), end = n * 0.6;
+    G.moveTo(...at(0, d)); G.lineTo(...at(end, d));
+    G.moveTo(...at(tip, d + tip * 0.6)); G.lineTo(...at(0, d)); G.lineTo(...at(tip, d - tip * 0.6));
+  } else { G.moveTo(...at(0, 0)); G.lineTo(...at(0, n)); }
+  G.stroke();
+  G.fillStyle = '#374151';
+  for (const [x, y] of [at(0, 0), at(n, 0)]) { G.save(); G.translate(x, y); G.rotate(Math.atan2(u[1], u[0])); G.fillRect(-r, -r, 2 * r, 2 * r); G.restore(); }
+  G.restore();
+}
+
+/* ---------- a door in a fence, a gate in a wall ----------
+   Either works, and stays. It is said once, when it is put there, with a button that changes it */
+// what it stands in that is not the usual: 'fence', 'wall', or '' when all is well
+function openingAmiss(it) {
+  if (!it || !it.placed || !inWallKind(it)) return '';
+  const d = lineOf(it), gate = isGate(typeOf(it)), { cols, rows } = state.grid;
+  if (d) return d.l.fence ? (gate ? '' : 'fence') : gate ? 'wall' : '';
+  return gate && cellsOf(it).every(([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows && floorUnder(y * cols + x) === 2) ? 'wall' : '';
+}
+// `was`: what openingAmiss said before the move, so that one that only slides along is left in peace
+function sayOpenings(its, was = '') {
+  const list = its.filter(i => { const is = openingAmiss(i); return is && is !== was; });
+  if (!list.length) return;
+  const where = openingAmiss(list[0]), panes = list.filter(i => !isDoor(typeOf(i))), doors = list.filter(i => !panes.includes(i)), now = state;
+  if (!doors.length) return toast(`${nameOf(panes[0])} is in a fence. It does no harm, but a fence is seen through anyway.`);
+  const one = doors.length === 1, to = where === 'fence' ? 'gate' : 'door';
+  toastAct(`${one ? nameOf(doors[0]) + ' is' : doors.length + (to === 'gate' ? ' doors are' : ' gates are')} in a ${where}. It works, but a ${to} is more usual there.`, one ? `Make it a ${to}` : `Make them ${to}s`, () => {
+    const left = doors.filter(i => state === now && state.instances.includes(i) && openingAmiss(i) === where);
+    if (!left.length) return;
+    pushUndo(); left.forEach(i => swapOpening(i, to)); refreshAll();
+  });
+}
+// the same opening, as wide and in the same place, as a gate or as a door
+function swapOpening(it, to) {
+  const t = typeOf(it), wide = realSize(t)?.w ?? 2 * halfOpening(it), at = middleOf(it), deg = angleOf(it), inLine = !!lineOf(it);
+  const p = LIBRARY.find(q => q.key === (to === 'gate' ? (wide < 2 ? 'gate' : 'vehicleGate') : wide < 1.6 ? 'pedestrian' : wide < 3 ? 'doubleDoor' : 'roller'));
+  const old = LIBRARY.find(q => q.key === t.libraryKey), own = !old || t.name.replace(/ \d+$/, '') !== old.name;   // a name someone gave it stays
+  const made = libType(p, wide, p.d, 1, own ? t.name : uniqueName(p.name));
+  if (state.instances.filter(i => i.typeId === t.id).length === 1) Object.assign(t, { ...made, id: t.id, note: t.note, rev: (t.rev || 0) + 1 });   // jobs that go by it still do
+  else { t.qty = Math.max(0, t.qty - 1); state.types.push(made); it.typeId = made.id; }
+  if (inLine) putAtAngle(it, ...at, deg, true);
+}
+// a gate in the hand, from a fence that is chosen
+function gateInHand() {
+  takeFromShelf('gate');
+  toast('Now click the fence. A wider gate, for vehicles, is at the top of Things. Esc puts it back.');
+}
 let selection = new Set(),
   lastPlaced = null,
   reviewIssues = [],
@@ -12523,6 +12694,7 @@ function commitDraftDrag(d) {
     toast('That doesn’t fit there, and View is set to only allow drops that fit');
     return;
   }
+  const amiss = openingAmiss(it);
   pushUndo();
   for (const id of ids) {
     const o = instById(id);
@@ -12531,6 +12703,7 @@ function commitDraftDrag(d) {
   if (selection.has(d.id)) baysGo(dx, dy);
   ui.lastMoved = Date.now();
   refreshAll();
+  sayOpenings([instById(d.id)], amiss);
 }
 function duplicateSelected() {
   const items = selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean);
@@ -13380,11 +13553,13 @@ function dragShape(d) {
 function commitPlaces(d) {
   if (Math.hypot(...d.by) < 1e-6 && d.r === instById(d.id).r && !d.lined) return render();
   if (state.settings.strictDrops && !d.ok) { render(); return toast('That doesn’t fit there, and View is set to only allow drops that fit'); }
+  const amiss = openingAmiss(instById(d.id));
   pushUndo();
   d.places.forEach(([i, p]) => putPlace(i, p));
   if (selection.has(d.id)) baysGo(...d.by);
   ui.lastMoved = Date.now();
   refreshAll();
+  sayOpenings([instById(d.id)], amiss);
 }
 // putting down something new, held by its middle. False when it goes by squares as ever
 function freePlacing(p, f, alt) {
@@ -13410,6 +13585,7 @@ function dropExact(p) {
   putPlace(it, p.place);
   ui.selected = it.id; selection = new Set([it.id]); ui.placing = null; cv.style.cursor = 'default'; lastPlaced = it.typeId;
   refreshAll();
+  sayOpenings([it]);
 }
 
 /* ---------- the turn handle ---------- */
@@ -13459,9 +13635,10 @@ function turnEnd() {
   refreshAll();
 }
 function turnCancel() { ui.turning = null; cv.style.cursor = 'default'; render(); }
-// at a glance: 354 is said as -6, to the nearest half
-const tiltWords = deg => { const d = Math.round((((deg + 180) % 360 + 360) % 360 - 180) * 2) / 2; return `${d < 0 ? '\u2212' : ''}${Math.abs(d)}°`; };
-const angleWords = deg => `${Math.round(deg * 100) / 100}°`;
+// Every angle is said one way, on the drawing, on the bar and where it is typed: from 0 up to 360, clockwise. Never below 0
+const turnSaid = (deg, to = 100) => (Math.round(((deg % 360) + 360) % 360 * to) / to) % 360;
+const tiltWords = deg => `${turnSaid(deg, 2)}°`;   // at a glance, to the nearest half
+const angleWords = deg => `${turnSaid(deg)}°`;
 
 /* ---------- drawn over the floor ---------- */
 function drawPlaces(gh) {
@@ -16354,7 +16531,7 @@ function allTrafficIssues(ev = ui.lastEval, map = null) {
   const note = (map, x, y, it) => { const k = x + ',' + y; (map.get(k) || map.set(k, []).get(k)).push(it); };
   for (const o of items) {
     const open = isDoor(o.t);
-    for (const [dx, dy] of o.ro.cells) { if (open) doorway.add((o.x + dx) + ',' + (o.y + dy)); else note(body, o.x + dx, o.y + dy, o.it); }
+    if (open) for (const [x, y] of openedSquares(o)) doorway.add(x + ',' + y); else for (const [dx, dy] of o.ro.cells) note(body, o.x + dx, o.y + dy, o.it);
     if (!open && o.t.access.length) for (const [dx, dy] of o.ro.access) note(space, o.x + dx, o.y + dy, o.it);
   }
   const frames = t.crossings.map(crossingFrame), called = a => quoted(thingName('area', a));
@@ -16378,7 +16555,7 @@ function allTrafficIssues(ev = ui.lastEval, map = null) {
     }
     const off = offAll.length ? offByGate(r, offAll, t) : offAll, door = wall.length && tightDoor(r, wall, items);
     if (off.length) add(4, 'off:' + r.id, `${q} runs off the floor ${alongWords(r, off)}.`, off);
-    if (door) add(4, 'wall:' + r.id, `${q} is ${fmtM(r.width)} m wide and does not fit through ${nameOf(door.it)} (${fmtM(realSize(door.t)?.w ?? Math.max(door.ro.w, door.ro.h) * cellSize)} m). Make the route narrower or the door wider.`, wall);
+    if (door) add(4, 'wall:' + r.id, `${q} is ${fmtM(r.width)} m wide and does not fit through ${nameOf(door.it)} (${fmtM(realSize(door.t)?.w ?? Math.max(door.ro.w, door.ro.h) * cellSize)} m). Make the route narrower or the ${isGate(door.t) ? 'gate' : 'door'} wider.`, wall);
     else if (wall.length) add(4, 'wall:' + r.id, `${q} runs into a wall ${alongWords(r, wall)}.`, wall);
     if (into.size) add(4, 'into:' + r.id, `${q} runs into ${someOf([...into.keys()].map(nameOf))}.`, [...into.values()].flat());
     const beside = [...near.keys()].filter(it => !into.has(it));
@@ -17117,7 +17294,7 @@ function turnArea(deg) {
 async function askAreaAngle() {
   const id = selThing()?.id;
   if (!areaTurns(selThing())) return;
-  const v = await dialog({ title: 'Angle of the area', msg: 'Degrees clockwise from square with the drawing:', input: true, value: String(selThing().turn || 0), okText: 'Set angle' }), deg = parseFloat(String(v ?? '').replace(',', '.').replace('\u2212', '-'));
+  const v = await dialog({ title: 'Angle of the area', msg: 'Degrees clockwise from square with the drawing:', input: true, value: String(turnSaid(selThing().turn || 0)), okText: 'Set angle' }), deg = parseFloat(String(v ?? '').replace(',', '.').replace('\u2212', '-'));
   if (selThing()?.id === id && Number.isFinite(deg)) turnArea(deg);
 }
 // top left, top right, bottom right, bottom left
@@ -19757,8 +19934,17 @@ function shelfItems() {
   }).filter(g => g[1].length);
 }
 const shelfSize = p => p.placement === 'wall' ? `${p.w} m wide` : `${p.w} × ${p.d} m`;
+// walls are drawn, not dragged off the list. Looked for here, each is a row that starts its tool: [name, words, icon, the button in the Walls menu]
+const SHELF_TOOLS = [['Wall', 'wall partition brick', 'wall', '#roomLine'], ['Room', 'room wall walls', 'floor', '#roomWalls'], ['Fence', 'fence fencing wire mesh yard', 'fence', '#roomFence']];
 function buildShelf() {
   const list = $('#shelfList');
+  for (const [name, , pic, start] of SHELF_TOOLS) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'shelftool hidden'; b.dataset.start = start; b.title = 'Starts the Walls tool';
+    b.innerHTML = `${icon(pic)}<span>${name}</span><small>draw it on the floor</small>`;
+    b.onclick = () => $(start).click();
+    list.appendChild(b);
+  }
   for (const [title, items] of shelfItems()) {
     const h = document.createElement('h3');
     h.textContent = title; h.dataset.g = title;
@@ -19786,6 +19972,7 @@ function filterShelf() {
     b.classList.toggle('hidden', !hit);
     if (hit) seen.add(libGroup(p));
   });
+  $$('#shelfList .shelftool').forEach((b, i) => { const hit = words.length > 0 && words.every(w => SHELF_TOOLS[i][1].split(' ').some(q => q.startsWith(w))); b.classList.toggle('hidden', !hit); if (hit) seen.add('tools'); });
   $$('#shelfList h3').forEach(h => h.classList.toggle('hidden', !seen.has(h.dataset.g)));
   if (!words.length) $('#favList h3')?.classList.remove('hidden');
   $$('#favList .favnone, #favList .favfoot').forEach(x => x.classList.toggle('hidden', words.length > 0));
@@ -19832,7 +20019,7 @@ function carryHint(p) {
   if (!p.ok && p.set) return say('Something is in the way here, or near it. It can still go down. R turns it.');
   if (p.set && p.noWall) return say('Let go to put it here. Something in it should have its back to a wall. R turns it.');
   if (p.ok) return say('Let go to put it here. R turns it, Esc puts it back.');
-  carryWait = setTimeout(() => { if (ui.placing === p && p.hasPos) say(p.wallOnly && !inWallAt(p.id, p.x, p.y, p.r) ? 'This goes in a wall.' : whyHere(p.id, p.x, p.y, p.r)); }, 150);
+  carryWait = setTimeout(() => { if (ui.placing === p && p.hasPos) say(p.wallOnly && !inWallAt(p.id, p.x, p.y, p.r) ? `This goes in ${wallWord(typeById(p.typeId))}.` : whyHere(p.id, p.x, p.y, p.r)); }, 150);
 }
 function carryTo(e) {
   const p = ui.placing;
@@ -19857,7 +20044,7 @@ function wireShelf() {
   $('#shelfFind').addEventListener('input', filterShelf);
   $('#shelfFind').addEventListener('keydown', e => {
     if (e.key === 'Escape' && e.target.value) { e.stopPropagation(); e.target.value = ''; filterShelf(); }
-    if (e.key === 'Enter') { e.preventDefault(); list.querySelector('.shelfitem:not(.hidden)')?.focus(); }   // or this same press would also add it
+    if (e.key === 'Enter') { e.preventDefault(); list.querySelector(':is(.shelftool,.shelfitem):not(.hidden)')?.focus(); }   // or this same press would also add it
   });
   $('#shelfMore').onclick = () => openLibrary();
   $('#shelfOwn').onclick = () => openQuickAdd($('#shelfNone').classList.contains('hidden') ? '' : $('#shelfFind').value.trim());
@@ -19906,10 +20093,10 @@ function wireShelf() {
     if (!b) return;
     const t = takeFromShelf(b.dataset.k);
     if (!t) return;
-    if (e.detail) { toast(t.placement === 'wall' ? 'Now click a wall. Esc puts it back.' : 'Now click where it goes. Esc puts it back.'); return; }
+    if (e.detail) { toast(t.placement === 'wall' ? `Now click ${wallWord(t)}. Esc puts it back.` : 'Now click where it goes. Esc puts it back.'); return; }
     // from the keyboard
     if (ui.placing.set) return dropFavAnywhere(ui.placing);
-    if (t.placement === 'wall') { stopPlacing(); return toast('Doors and windows go where you click on a wall. With the keyboard, use More, then Place all for me.'); }
+    if (t.placement === 'wall') { stopPlacing(); return toast((isGate(t) ? 'Gates go where you click on a fence.' : 'Doors and windows go where you click on a wall.') + ' With the keyboard, use More, then Place all for me.'); }
     const c = carried, it = instById(c.id);
     ui.placing = null; cv.style.cursor = 'default';
     if (!smartPlace(it.id)) { backOnShelf(); updateSelTools(); return toast('There is no free spot big enough for that'); }
@@ -21730,8 +21917,17 @@ const wallGripBack = h => { h.l.t = h.t; wallGripTo(h, h.a, h.b); };
 // a change typed in: one undo step, or nothing at all when it would not fit on the drawing
 function changeWall(l, part, a, b) {
   const h = wallGrip(l, part), g = state.grid, inside = p => p[0] >= -1e-6 && p[1] >= -1e-6 && p[0] <= g.cols * g.cellSize + 1e-6 && p[1] <= g.rows * g.cellSize + 1e-6;
-  if (![a, b].every(inside)) return toast('That goes past the edge of the drawing');
-  pushUndo(); wallGripTo(h, a, b); wallGripDone(h); wallsChanged();
+  const make = () => { const now = wallGrip(lineById(l.id), part); wallGripTo(now, a, b); wallGripDone(now); wallsChanged(); };
+  if ([a, b].every(inside)) { pushUndo(); return make(); }
+  // the drawing can grow to the right and down with everything where it is. To the left or up it would all have to shift, saved layouts too
+  if ([a, b].some(p => p[0] < -1e-6 || p[1] < -1e-6)) return toast('That goes past the left or top edge of the drawing. Move the wall in from the edge first');
+  const most = Math.max(MAX_SQUARES, g.cols, g.rows), was = state;
+  const [cols, rows] = [g.cols, g.rows].map((n, k) => { const far = Math.ceil(Math.max(a[k], b[k]) / g.cellSize - 1e-6); return far > n ? Math.min(far + 4, most) : n; });
+  if (![a, b].every(p => p[0] <= cols * g.cellSize + 1e-6 && p[1] <= rows * g.cellSize + 1e-6)) return toast('That is further than the drawing can go with squares of this size');
+  toastAct('That goes past the edge of the drawing.', 'Make the drawing bigger', () => {
+    if (state !== was || state.grid !== g || !lineById(l.id)) return;
+    pushUndo(); resizeGrid(cols, rows); ui.wall = l.id; make();
+  });
 }
 const metresTyped = v => { const n = parseFloat(String(v || '').replace(',', '.')); return n > 0 ? n : null; };
 const WALL_ACTS = {
@@ -21765,7 +21961,8 @@ const WALL_ACTS = {
     state.grid.lines = wallLines().filter(o => o !== l); ui.wall = null;
     doors.forEach(d => { d.it.placed = false; });
     wallsChanged();
-    toast(doors.length ? `Wall taken away. ${doors.length > 1 ? `The ${doors.length} doors and windows in it are` : `${nameOf(doors[0].it)} is`} under Put aside` : 'Wall taken away');
+    const what = l.fence ? 'Fence' : 'Wall';
+    toast(doors.length ? `${what} taken away. ${doors.length > 1 ? `The ${doors.length} ${l.fence ? 'gates' : 'doors and windows'} in it are` : `${nameOf(doors[0].it)} is`} under Put aside` : `${what} taken away`);
   },
   deselect() { ui.wall = null; updateSelTools(); render(); },
 };
@@ -21884,6 +22081,7 @@ function wireWalls() {
     if (guideMoved(e)) return e.stopImmediatePropagation();
     const d = wt.drag;
     if (!d) {
+      if (!e.buttons && e.target === cv && free() && labelAt(cellAtF(e))) { e.stopImmediatePropagation(); cv.style.cursor = 'pointer'; return; }
       const l = !e.buttons && e.target === cv && free() && wallLines().length && !instanceAt(cellAt(e)) && wallAtPoint(metresAt(e));
       if (l) { e.stopImmediatePropagation(); const p = metresAt(e), near = 9 / ui.px * state.grid.cellSize, end = l.id === ui.wall && ['a', 'b'].some(k => Math.hypot(p[0] - l[k][0], p[1] - l[k][1]) <= near); cv.style.cursor = end ? 'crosshair' : l.id === ui.wall ? 'move' : 'pointer'; }
       return;
@@ -22441,7 +22639,7 @@ const EDIT_ACTS = {
   file: () => BUILDING_ACTS.file(),
   turn: () => turnHere((buildingPicked().turn || 0) + 15),
   async angle() {
-    const id = buildingPicked().id, v = await dialog({ title: 'Angle', msg: 'Degrees clockwise from square with the drawing:', input: true, value: String(buildingPicked().turn || 0), okText: 'Set angle' }), deg = parseFloat(String(v ?? '').replace(',', '.').replace('\u2212', '-'));
+    const id = buildingPicked().id, v = await dialog({ title: 'Angle', msg: 'Degrees clockwise from square with the drawing:', input: true, value: String(turnSaid(buildingPicked().turn || 0)), okText: 'Set angle' }), deg = parseFloat(String(v ?? '').replace(',', '.').replace('\u2212', '-'));
     if (buildingPicked()?.id === id && Number.isFinite(deg)) turnHere(deg);
   },
   delete() { ui.traffic.sel = { kind: 'area', id: ui.building }; ui.building = null; deleteSelected(); updateSelTools(); },
@@ -22645,8 +22843,8 @@ async function typeAngle(a) {
 }
 WALL_ACTS.corner = () => addCorner(wallPicked());
 // a wall made a fence, or a fence a wall: as thick as such a one is
-WALL_ACTS.kind = () => { const l = wallPicked(); pushUndo(); if (l.fence) { delete l.fence; l.t = LINE_THICK; } else { l.fence = true; l.t = FENCE_THICK; } wallsChanged(); };
-WALL_ACTS.door = () => { WALL_ACTS.deselect(); LAY_TOOLS.door(); };
+WALL_ACTS.kind = () => { const l = wallPicked(); pushUndo(); if (l.fence) { delete l.fence; l.t = LINE_THICK; } else { l.fence = true; l.t = FENCE_THICK; } wallsChanged(); sayOpenings(doorsIn(l).map(d => d.it)); };
+WALL_ACTS.door = () => { const l = wallPicked(); WALL_ACTS.deselect(); if (l?.fence) gateInHand(); else LAY_TOOLS.door(); };
 // another the same, beside it
 WALL_ACTS.copy = (l = wallPicked()) => {
   const g = state.grid, [x0, y0, x1, y1] = polyRound(lineOutline(l)).map(v => v * g.cellSize), size = [g.cols, g.rows].map(v => v * g.cellSize), w = x1 - x0 + 1, h = y1 - y0 + 1;
@@ -22662,7 +22860,7 @@ function nearWallActs() {
   if (!l) return [];
   return [...(wallIsBlock(l) ? [['w', 'copy', 'copy', 'Copy', 'Another the same, beside it']] : [['w', 'length', 'ruler', `${fmtM(wallLong(l))} m long`, 'Type its length'],
     ...(cornerPicked() && joinedAt(cornerPicked()) ? [...(meetingAt(l[cornerPicked().k], l).length ? [['w', 'uncorner', 'minus', 'Remove corner', 'Make one straight wall of the two that meet here']] : []), ['w', 'detach', 'detach', 'Detach', DETACH_TIP]]
-      : [['w', 'corner', 'plus', 'Add corner', 'Put a corner in the middle'], ['w', 'door', 'door', 'Add a door', 'Then click where in the wall it goes']])]),
+      : [['w', 'corner', 'plus', 'Add corner', 'Put a corner in the middle'], l.fence ? ['w', 'door', 'gate', 'Add a gate', 'Then click where in the fence it goes'] : ['w', 'door', 'door', 'Add a door', 'Then click where in the wall it goes']])]),
     ['w', 'delete', 'trash', 'Take away', 'Remove it. Undo brings it back']];
 }
 function nearWallShapes(px) {
@@ -22719,7 +22917,8 @@ function drawAngles(px, list, click) {
     if (click) wallLabels.push({ x: X - w / 2, y: Y - 8.5, w, h: 17, act: () => typeAngle(a) });
   }
 }
-const labelAt = f => (wallPicked() && !wt.on && !wt.drag ? wallLabels.find(b => f.x * PX >= b.x - 2 && f.y * PX >= b.y - 2 && f.x * PX <= b.x + b.w + 2 && f.y * PX <= b.y + b.h + 2) || null : null);
+// (the labels are where they were drawn on the screen, so it goes by ui.px. PX is only right while something is being drawn)
+const labelAt = f => { const x = f.x * ui.px, y = f.y * ui.px; return wallPicked() && !wt.on && !wt.drag ? wallLabels.find(b => x >= b.x - 2 && y >= b.y - 2 && x <= b.x + b.w + 2 && y <= b.y + b.h + 2) || null : null; };
 
 /* ---------- a room or a solid block, dragged out as a box ---------- */
 function startBox(kind) { startWall(); if (wt.on) { wt.box = kind; updateSelTools(); } }

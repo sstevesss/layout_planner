@@ -110,7 +110,7 @@ const EDIT_ACTS = {
   file: () => BUILDING_ACTS.file(),
   turn: () => turnHere((buildingPicked().turn || 0) + 15),
   async angle() {
-    const id = buildingPicked().id, v = await dialog({ title: 'Angle', msg: 'Degrees clockwise from square with the drawing:', input: true, value: String(buildingPicked().turn || 0), okText: 'Set angle' }), deg = parseFloat(String(v ?? '').replace(',', '.').replace('\u2212', '-'));
+    const id = buildingPicked().id, v = await dialog({ title: 'Angle', msg: 'Degrees clockwise from square with the drawing:', input: true, value: String(turnSaid(buildingPicked().turn || 0)), okText: 'Set angle' }), deg = parseFloat(String(v ?? '').replace(',', '.').replace('\u2212', '-'));
     if (buildingPicked()?.id === id && Number.isFinite(deg)) turnHere(deg);
   },
   delete() { ui.traffic.sel = { kind: 'area', id: ui.building }; ui.building = null; deleteSelected(); updateSelTools(); },

@@ -254,17 +254,30 @@ window.addEventListener('pointerup', () => {
 // what the red hatching under the mouse means
 function hatchWords(c) {
   if (ui.drag || ui.placing || ui.band || ui.mode !== 'arrange' || instanceAt(c)) return '';
-  const k = c.y * state.grid.cols + c.x, ev = ui.lastEval;
+  const k = c.y * state.grid.cols + c.x, cs = state.grid.cellSize, ev = ui.lastEval;
   const near = ui.showDanger && state.instances.find(i => i.placed && cellsOf(i, 'danger').some(([x, y]) => x === c.x && y === c.y));
-  if (near) return `Red: the exclusion zone of ${nameOf(near)}. Keep people and other things out of it`;
-  return ui.showNarrow && (ev?.narrow?.includes(k) || ev?.walkNarrow?.includes(k)) ? `Red lines: too narrow to walk through. The gap is under ${fmtM(walkK() * state.grid.cellSize)} m` : '';
+  if (near) return `Red stripes: the exclusion zone of ${nameOf(near)}. Keep people and things out of it.`;
+  const chosen = !ui.showDanger && selectedItems().find(i => i.placed && cellsOf(i, 'danger').some(([x, y]) => x === c.x && y === c.y));
+  if (chosen) return `Red stripes: the exclusion zone of ${nameOf(chosen)}. Keep people and things out of it.`;
+  // one that reaches in from another floor, and areas marked as no-go
+  const site0 = ui.showDanger && floorsAround(), X = site0 && site0.here.x + (c.x + 0.5) * cs, Y = site0 && site0.here.y + (c.y + 0.5) * cs;
+  const over = site0 && state.grid.cells[k] && state.grid.cells[k] !== 2 && reachers(site0).find(({ o }) => o.danger.some(b => X >= b.x0 && X < b.x1 && Y >= b.y0 && Y < b.y1));
+  if (over) return `Red stripes: the exclusion zone of ${over.o.name}, ${over.f.name || 'on the site'}. Keep people and things out of it.`;
+  const shut = ui.showSigns && trafficNow().areas.find(a => AREA_KINDS[a.kind].fill === 'stop' && inArea(a, c.x, c.y));
+  if (shut) return `Red stripes: ${thingName('area', shut)}, marked on the traffic plan.`;
+  return ui.showNarrow && (ev?.narrow?.includes(k) || ev?.walkNarrow?.includes(k)) ? `Red stripes: too narrow to walk through, less than ${fmtM(walkK() * cs)} m.` : '';
 }
 function updateHover(c) {
   const seen = looking();
   if (seen) return inLayout(seen, () => updateHover(c));
   const g0 = state.grid, says = inBounds(c) ? hatchWords(c) : '';
-  if (cv.title !== says) cv.title = says;
+  // in the line at the bottom. While something is chosen its buttons are there, and the words come up beside the pointer
+  const el = $('#selTools'), line = el.children.length === 1 && el.querySelector('.hint');
+  if (says && line) { if (line.textContent !== says) line.textContent = line.title = says; ui.hatchSaid = true; } else if (ui.hatchSaid) { ui.hatchSaid = false; if (line) updateSelTools(); }
+  const tip = line ? '' : says;
+  if (cv.title !== tip) cv.title = tip;
 }
+cv.addEventListener('pointerleave', () => { if (ui.hatchSaid) { ui.hatchSaid = false; updateSelTools(); } });
 cv.addEventListener('pointerleave', e => { if (ui.placing && (!e.pointerType || e.pointerType === 'mouse')) { ui.placing.hasPos = false; render(); } });
 function startPlacing(typeId) {
   if (ui.preview) exitPreview();
@@ -286,13 +299,14 @@ function dropPlacing() {
   if (p.place) return dropExact(p);
   if (!fitsDrawing(instById(p.id), p.r)) return toast('That is bigger than the drawing. Turn it, or make the drawing bigger.');
   Object.assign(p, onDrawing(instById(p.id), p.x, p.y, p.r));
-  if (!p.ok && p.wallOnly && !inWallAt(p.id, p.x, p.y, p.r)) return toast('Click on a wall, or close to one. Esc stops.');
+  if (!p.ok && p.wallOnly && !inWallAt(p.id, p.x, p.y, p.r)) return toast(`Click on ${wallWord(typeById(p.typeId))}, or close to one. Esc stops.`);
   if (!p.ok && state.settings.strictDrops) return toast('Cannot place there: ' + whyHere(p.id, p.x, p.y, p.r));
   if (carried && carried.id === p.id) { pushUndoEntry(carried.entry); carried = null; } else pushUndo();
   const it = putAt(instById(p.id), p.x, p.y, p.r); it.placed = true;
   ui.selected=it.id; selection=new Set([it.id]); ui.placing=null;cv.style.cursor='default';lastPlaced=it.typeId;
   refreshAll();
   if (p.wallOnly && state.instances.some(i => i.typeId === p.typeId && !i.placed)) placeInWall(p.typeId);
+  sayOpenings([it]);
 }
 function stopPlacing() { ui.placing = null; backOnShelf(); cv.style.cursor = ui.mode === 'paint' ? 'crosshair' : 'default'; renderPlaceNote(); updateSelTools(); render(); }
 // the nearest place it may stand with turn r, no further off than its own length
@@ -359,7 +373,7 @@ function removeSelected() {
 const SEL_ACTIONS = {
   deselect,
   row: () => openRow(), distance: () => setDistance(),
-  measure: () => distanceTo(ui.selected), keep: () => keepApart(), unmeasure: () => measureEsc(),
+  measure: () => distanceTo(ui.selected), keep: () => keepApart(), unmeasure: () => setMode('arrange'),
   rotate: rotateSelected, pin: togglePin, duplicate: duplicateSelected, group: groupSelected, ungroup: ungroupSelected, aside: removeSelected,
   favourite: () => saveFav(chosen(), baysBoxed()),
   size: () => openSize(), edit: () => editScope(ui.selected), details: () => openDetails(ui.selected), delete: () => askDelete(),
@@ -402,7 +416,7 @@ function updateSelTools() {
   if (ui.mode === 'measure') return measureBar(el);
   if (ui.preview) return hint('You’re looking at another layout. Go back to yours to move things.');
   if (ui.placing?.set) return hint(`Click the floor to put down <b>${esc(ui.placing.set.name)}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
-  if (ui.placing) return hint(`Click ${typeById(ui.placing.typeId)?.placement === 'wall' ? 'a wall' : 'the floor'} to place <b>${esc(typeById(ui.placing.typeId)?.name || 'it')}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
+  if (ui.placing) return hint(`Click ${typeById(ui.placing.typeId)?.placement === 'wall' ? wallWord(typeById(ui.placing.typeId)) : 'the floor'} to place <b>${esc(typeById(ui.placing.typeId)?.name || 'it')}</b>. <kbd>R</kbd> turns it, <kbd>Esc</kbd> stops.`);
   const its = (selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean)).filter(i => i.placed);
   if (!its.length && (wt.on || ui.wall || ui.guide) && wallBar(el) !== false) return;
   if (!its.length && editBar(el)) return;

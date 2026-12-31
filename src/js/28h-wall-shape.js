@@ -59,8 +59,8 @@ async function typeAngle(a) {
 }
 WALL_ACTS.corner = () => addCorner(wallPicked());
 // a wall made a fence, or a fence a wall: as thick as such a one is
-WALL_ACTS.kind = () => { const l = wallPicked(); pushUndo(); if (l.fence) { delete l.fence; l.t = LINE_THICK; } else { l.fence = true; l.t = FENCE_THICK; } wallsChanged(); };
-WALL_ACTS.door = () => { WALL_ACTS.deselect(); LAY_TOOLS.door(); };
+WALL_ACTS.kind = () => { const l = wallPicked(); pushUndo(); if (l.fence) { delete l.fence; l.t = LINE_THICK; } else { l.fence = true; l.t = FENCE_THICK; } wallsChanged(); sayOpenings(doorsIn(l).map(d => d.it)); };
+WALL_ACTS.door = () => { const l = wallPicked(); WALL_ACTS.deselect(); if (l?.fence) gateInHand(); else LAY_TOOLS.door(); };
 // another the same, beside it
 WALL_ACTS.copy = (l = wallPicked()) => {
   const g = state.grid, [x0, y0, x1, y1] = polyRound(lineOutline(l)).map(v => v * g.cellSize), size = [g.cols, g.rows].map(v => v * g.cellSize), w = x1 - x0 + 1, h = y1 - y0 + 1;
@@ -76,7 +76,7 @@ function nearWallActs() {
   if (!l) return [];
   return [...(wallIsBlock(l) ? [['w', 'copy', 'copy', 'Copy', 'Another the same, beside it']] : [['w', 'length', 'ruler', `${fmtM(wallLong(l))} m long`, 'Type its length'],
     ...(cornerPicked() && joinedAt(cornerPicked()) ? [...(meetingAt(l[cornerPicked().k], l).length ? [['w', 'uncorner', 'minus', 'Remove corner', 'Make one straight wall of the two that meet here']] : []), ['w', 'detach', 'detach', 'Detach', DETACH_TIP]]
-      : [['w', 'corner', 'plus', 'Add corner', 'Put a corner in the middle'], ['w', 'door', 'door', 'Add a door', 'Then click where in the wall it goes']])]),
+      : [['w', 'corner', 'plus', 'Add corner', 'Put a corner in the middle'], l.fence ? ['w', 'door', 'gate', 'Add a gate', 'Then click where in the fence it goes'] : ['w', 'door', 'door', 'Add a door', 'Then click where in the wall it goes']])]),
     ['w', 'delete', 'trash', 'Take away', 'Remove it. Undo brings it back']];
 }
 function nearWallShapes(px) {
@@ -133,7 +133,8 @@ function drawAngles(px, list, click) {
     if (click) wallLabels.push({ x: X - w / 2, y: Y - 8.5, w, h: 17, act: () => typeAngle(a) });
   }
 }
-const labelAt = f => (wallPicked() && !wt.on && !wt.drag ? wallLabels.find(b => f.x * PX >= b.x - 2 && f.y * PX >= b.y - 2 && f.x * PX <= b.x + b.w + 2 && f.y * PX <= b.y + b.h + 2) || null : null);
+// (the labels are where they were drawn on the screen, so it goes by ui.px. PX is only right while something is being drawn)
+const labelAt = f => { const x = f.x * ui.px, y = f.y * ui.px; return wallPicked() && !wt.on && !wt.drag ? wallLabels.find(b => x >= b.x - 2 && y >= b.y - 2 && x <= b.x + b.w + 2 && y <= b.y + b.h + 2) || null : null; };
 
 /* ---------- a room or a solid block, dragged out as a box ---------- */
 function startBox(kind) { startWall(); if (wt.on) { wt.box = kind; updateSelTools(); } }

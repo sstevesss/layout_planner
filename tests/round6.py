@@ -221,7 +221,7 @@ def round6_the_bar_and_the_strip(t):
     settle(p, 350)
     t.ok(p.evaluate("!ui.wall && selection.size===1"), "until a thing is")
     words = p.inner_text("#selTools")
-    t.ok("\u22126°" in words and "354" not in words, "its angle in plain figures: " + words)
+    t.ok("354°" in words and "\u2212" not in words, "its angle as it is typed, never below 0: " + words)
     fits = p.evaluate("()=>{const b=document.querySelector('#selTools [data-a=deselect]').getBoundingClientRect(),q=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return !!q&&!!q.closest('[data-a=deselect]')}")
     t.ok(fits, "Deselect is not behind anything at 1280 wide")
     p.keyboard.press("Escape")

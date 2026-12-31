@@ -15,8 +15,17 @@ function shelfItems() {
   }).filter(g => g[1].length);
 }
 const shelfSize = p => p.placement === 'wall' ? `${p.w} m wide` : `${p.w} × ${p.d} m`;
+// walls are drawn, not dragged off the list. Looked for here, each is a row that starts its tool: [name, words, icon, the button in the Walls menu]
+const SHELF_TOOLS = [['Wall', 'wall partition brick', 'wall', '#roomLine'], ['Room', 'room wall walls', 'floor', '#roomWalls'], ['Fence', 'fence fencing wire mesh yard', 'fence', '#roomFence']];
 function buildShelf() {
   const list = $('#shelfList');
+  for (const [name, , pic, start] of SHELF_TOOLS) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'shelftool hidden'; b.dataset.start = start; b.title = 'Starts the Walls tool';
+    b.innerHTML = `${icon(pic)}<span>${name}</span><small>draw it on the floor</small>`;
+    b.onclick = () => $(start).click();
+    list.appendChild(b);
+  }
   for (const [title, items] of shelfItems()) {
     const h = document.createElement('h3');
     h.textContent = title; h.dataset.g = title;
@@ -44,6 +53,7 @@ function filterShelf() {
     b.classList.toggle('hidden', !hit);
     if (hit) seen.add(libGroup(p));
   });
+  $$('#shelfList .shelftool').forEach((b, i) => { const hit = words.length > 0 && words.every(w => SHELF_TOOLS[i][1].split(' ').some(q => q.startsWith(w))); b.classList.toggle('hidden', !hit); if (hit) seen.add('tools'); });
   $$('#shelfList h3').forEach(h => h.classList.toggle('hidden', !seen.has(h.dataset.g)));
   if (!words.length) $('#favList h3')?.classList.remove('hidden');
   $$('#favList .favnone, #favList .favfoot').forEach(x => x.classList.toggle('hidden', words.length > 0));
@@ -90,7 +100,7 @@ function carryHint(p) {
   if (!p.ok && p.set) return say('Something is in the way here, or near it. It can still go down. R turns it.');
   if (p.set && p.noWall) return say('Let go to put it here. Something in it should have its back to a wall. R turns it.');
   if (p.ok) return say('Let go to put it here. R turns it, Esc puts it back.');
-  carryWait = setTimeout(() => { if (ui.placing === p && p.hasPos) say(p.wallOnly && !inWallAt(p.id, p.x, p.y, p.r) ? 'This goes in a wall.' : whyHere(p.id, p.x, p.y, p.r)); }, 150);
+  carryWait = setTimeout(() => { if (ui.placing === p && p.hasPos) say(p.wallOnly && !inWallAt(p.id, p.x, p.y, p.r) ? `This goes in ${wallWord(typeById(p.typeId))}.` : whyHere(p.id, p.x, p.y, p.r)); }, 150);
 }
 function carryTo(e) {
   const p = ui.placing;
@@ -115,7 +125,7 @@ function wireShelf() {
   $('#shelfFind').addEventListener('input', filterShelf);
   $('#shelfFind').addEventListener('keydown', e => {
     if (e.key === 'Escape' && e.target.value) { e.stopPropagation(); e.target.value = ''; filterShelf(); }
-    if (e.key === 'Enter') { e.preventDefault(); list.querySelector('.shelfitem:not(.hidden)')?.focus(); }   // or this same press would also add it
+    if (e.key === 'Enter') { e.preventDefault(); list.querySelector(':is(.shelftool,.shelfitem):not(.hidden)')?.focus(); }   // or this same press would also add it
   });
   $('#shelfMore').onclick = () => openLibrary();
   $('#shelfOwn').onclick = () => openQuickAdd($('#shelfNone').classList.contains('hidden') ? '' : $('#shelfFind').value.trim());
@@ -164,10 +174,10 @@ function wireShelf() {
     if (!b) return;
     const t = takeFromShelf(b.dataset.k);
     if (!t) return;
-    if (e.detail) { toast(t.placement === 'wall' ? 'Now click a wall. Esc puts it back.' : 'Now click where it goes. Esc puts it back.'); return; }
+    if (e.detail) { toast(t.placement === 'wall' ? `Now click ${wallWord(t)}. Esc puts it back.` : 'Now click where it goes. Esc puts it back.'); return; }
     // from the keyboard
     if (ui.placing.set) return dropFavAnywhere(ui.placing);
-    if (t.placement === 'wall') { stopPlacing(); return toast('Doors and windows go where you click on a wall. With the keyboard, use More, then Place all for me.'); }
+    if (t.placement === 'wall') { stopPlacing(); return toast((isGate(t) ? 'Gates go where you click on a fence.' : 'Doors and windows go where you click on a wall.') + ' With the keyboard, use More, then Place all for me.'); }
     const c = carried, it = instById(c.id);
     ui.placing = null; cv.style.cursor = 'default';
     if (!smartPlace(it.id)) { backOnShelf(); updateSelTools(); return toast('There is no free spot big enough for that'); }

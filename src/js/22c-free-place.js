@@ -109,11 +109,13 @@ function dragShape(d) {
 function commitPlaces(d) {
   if (Math.hypot(...d.by) < 1e-6 && d.r === instById(d.id).r && !d.lined) return render();
   if (state.settings.strictDrops && !d.ok) { render(); return toast('That doesn’t fit there, and View is set to only allow drops that fit'); }
+  const amiss = openingAmiss(instById(d.id));
   pushUndo();
   d.places.forEach(([i, p]) => putPlace(i, p));
   if (selection.has(d.id)) baysGo(...d.by);
   ui.lastMoved = Date.now();
   refreshAll();
+  sayOpenings([instById(d.id)], amiss);
 }
 // putting down something new, held by its middle. False when it goes by squares as ever
 function freePlacing(p, f, alt) {
@@ -139,6 +141,7 @@ function dropExact(p) {
   putPlace(it, p.place);
   ui.selected = it.id; selection = new Set([it.id]); ui.placing = null; cv.style.cursor = 'default'; lastPlaced = it.typeId;
   refreshAll();
+  sayOpenings([it]);
 }
 
 /* ---------- the turn handle ---------- */
@@ -188,9 +191,10 @@ function turnEnd() {
   refreshAll();
 }
 function turnCancel() { ui.turning = null; cv.style.cursor = 'default'; render(); }
-// at a glance: 354 is said as -6, to the nearest half
-const tiltWords = deg => { const d = Math.round((((deg + 180) % 360 + 360) % 360 - 180) * 2) / 2; return `${d < 0 ? '\u2212' : ''}${Math.abs(d)}°`; };
-const angleWords = deg => `${Math.round(deg * 100) / 100}°`;
+// Every angle is said one way, on the drawing, on the bar and where it is typed: from 0 up to 360, clockwise. Never below 0
+const turnSaid = (deg, to = 100) => (Math.round(((deg % 360) + 360) % 360 * to) / to) % 360;
+const tiltWords = deg => `${turnSaid(deg, 2)}°`;   // at a glance, to the nearest half
+const angleWords = deg => `${turnSaid(deg)}°`;
 
 /* ---------- drawn over the floor ---------- */
 function drawPlaces(gh) {

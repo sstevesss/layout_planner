@@ -240,7 +240,7 @@ function allTrafficIssues(ev = ui.lastEval, map = null) {
   const note = (map, x, y, it) => { const k = x + ',' + y; (map.get(k) || map.set(k, []).get(k)).push(it); };
   for (const o of items) {
     const open = isDoor(o.t);
-    for (const [dx, dy] of o.ro.cells) { if (open) doorway.add((o.x + dx) + ',' + (o.y + dy)); else note(body, o.x + dx, o.y + dy, o.it); }
+    if (open) for (const [x, y] of openedSquares(o)) doorway.add(x + ',' + y); else for (const [dx, dy] of o.ro.cells) note(body, o.x + dx, o.y + dy, o.it);
     if (!open && o.t.access.length) for (const [dx, dy] of o.ro.access) note(space, o.x + dx, o.y + dy, o.it);
   }
   const frames = t.crossings.map(crossingFrame), called = a => quoted(thingName('area', a));
@@ -264,7 +264,7 @@ function allTrafficIssues(ev = ui.lastEval, map = null) {
     }
     const off = offAll.length ? offByGate(r, offAll, t) : offAll, door = wall.length && tightDoor(r, wall, items);
     if (off.length) add(4, 'off:' + r.id, `${q} runs off the floor ${alongWords(r, off)}.`, off);
-    if (door) add(4, 'wall:' + r.id, `${q} is ${fmtM(r.width)} m wide and does not fit through ${nameOf(door.it)} (${fmtM(realSize(door.t)?.w ?? Math.max(door.ro.w, door.ro.h) * cellSize)} m). Make the route narrower or the door wider.`, wall);
+    if (door) add(4, 'wall:' + r.id, `${q} is ${fmtM(r.width)} m wide and does not fit through ${nameOf(door.it)} (${fmtM(realSize(door.t)?.w ?? Math.max(door.ro.w, door.ro.h) * cellSize)} m). Make the route narrower or the ${isGate(door.t) ? 'gate' : 'door'} wider.`, wall);
     else if (wall.length) add(4, 'wall:' + r.id, `${q} runs into a wall ${alongWords(r, wall)}.`, wall);
     if (into.size) add(4, 'into:' + r.id, `${q} runs into ${someOf([...into.keys()].map(nameOf))}.`, [...into.values()].flat());
     const beside = [...near.keys()].filter(it => !into.has(it));
@@ -1003,7 +1003,7 @@ function turnArea(deg) {
 async function askAreaAngle() {
   const id = selThing()?.id;
   if (!areaTurns(selThing())) return;
-  const v = await dialog({ title: 'Angle of the area', msg: 'Degrees clockwise from square with the drawing:', input: true, value: String(selThing().turn || 0), okText: 'Set angle' }), deg = parseFloat(String(v ?? '').replace(',', '.').replace('\u2212', '-'));
+  const v = await dialog({ title: 'Angle of the area', msg: 'Degrees clockwise from square with the drawing:', input: true, value: String(turnSaid(selThing().turn || 0)), okText: 'Set angle' }), deg = parseFloat(String(v ?? '').replace(',', '.').replace('\u2212', '-'));
   if (selThing()?.id === id && Number.isFinite(deg)) turnArea(deg);
 }
 // top left, top right, bottom right, bottom left

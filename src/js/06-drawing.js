@@ -246,24 +246,29 @@ function drawShape(t, ro, x, y, o = {}) {
     g.stroke();
   }
   if (o.label !== false) {
-    let fs = Math.max(9, Math.min(13, mp * 0.75)), two = null;
+    let fs = Math.max(9, Math.min(13, mp * 0.75)), two = null, vertical = false;
     const font = () => g.font = `600 ${fs}px Segoe UI, Arial, sans-serif`;
     font();
     const wpx = w * px - 4, hpx = h * px;
     // a numbered name keeps its number however little room there is
     const base = o.name || t.name, num = o.num || '';
     let label = base + num;
-    const vertical = g.measureText(label).width > wpx && hpx > wpx * 1.5;
-    const room = vertical ? hpx - 4 : wpx;
-    // too long for its room: on two lines if they go in, else written a little smaller, and only then cut short
-    const deep = vertical ? wpx : hpx - 4, breaks = [...label.matchAll(/ /g)].map(m => [label.slice(0, m.index), label.slice(m.index + 1)]), wide = p => Math.max(...p.map(s => g.measureText(s).width));
-    for (const full = fs; NAME_FIT.on && g.measureText(label).width > room && !two && fs >= 8; fs--) {
-      font();
-      const best = breaks.sort((p, q) => wide(p) - wide(q))[0];
-      if (best && fs * 2.2 <= deep && wide(best) <= room) two = best;
-      if (two || g.measureText(label).width <= room) break;
-      if (fs - 1 < 8) { fs = full; font(); break; }
+    const breaks = [...label.matchAll(/ /g)].map(m => [label.slice(0, m.index), label.slice(m.index + 1)]), wide = p => Math.max(...p.map(s => g.measureText(s).width));
+    if (!NAME_FIT.on) vertical = wide([label]) > wpx && hpx > wpx * 1.5;
+    else {
+      // The largest letters that go in, down to 7 points: along it, up it when it is taller than wide, then the same on two lines.
+      // Only when none of that does is it cut short, in small letters so that more of it can be read
+      const full = fs, ways = h > w ? [false, true] : [false];
+      const fits = () => {
+        for (const up of ways) if (wide([label]) <= (up ? hpx - 4 : wpx) && fs <= (up ? wpx : hpx) + 2) { vertical = up; return true; }
+        const best = breaks.sort((p, q) => wide(p) - wide(q))[0];
+        if (best) for (const up of ways) if (wide(best) <= (up ? hpx - 4 : wpx) && fs * 2.2 <= (up ? wpx + 2 : hpx - 2)) { vertical = up; two = best; return true; }
+        return false;
+      };
+      while (!fits() && fs - 1 >= 7) { fs--; font(); }
+      if (!two && wide([label]) > (vertical ? hpx - 4 : wpx)) { vertical = hpx - 4 > wpx; fs = Math.min(full, 8); font(); }
     }
+    const room = vertical ? hpx - 4 : wpx;
     label = base;
     while (!two && label.length > 1 && g.measureText(label + num).width > room) label = label.slice(0, -1);
     if (!two && label.length < base.length && label.length > 2) label = label.slice(0, -1) + '…';
@@ -480,6 +485,7 @@ function drawObjects(G, px, o) {
   g = G; PX = px;
   try {
     if (o.base) g.drawImage(o.base, 0, 0, o.W, o.H); else drawBase(o);
+    drawFences(px, o.items);
     // in the ordinary layout, routes lie faintly on the floor, under the objects
     if (o.traffic === 'faint') drawTraffic(g, px, { faint: true, small: mp < 4, routes: ui.showRoutes, signs: ui.showSigns });
     else if (!o.traffic) solidAreas().forEach(a => { drawArea(g, px, a); drawInside(g, px, a); drawAreaName(g, px, a, mp < 4); });   // part of the site on every picture
@@ -559,6 +565,18 @@ function drawOpenings(G, px, o) {
       G.strokeStyle = t.passage ? '#0369a1' : '#475569';
       G.lineWidth = Math.max(1, markPx(px) * 0.08);
       const i = o.items && o.items.find(i => i.it.id === it.id), d = i && lineOf(it, { x: i.x, y: i.y, r: p.r, m: i.m });
+      if (isGate(t)) {
+        const slides = t.libraryKey === 'vehicleGate';
+        if (d && !d.l.fence) { G.fillStyle = '#ffffff'; G.beginPath(); lineStrip(d.l, d.s - d.half, d.s + d.half, d.l.t + 0.02, state.grid.cellSize).forEach(([x, y], k) => (k ? G.lineTo(x * px, y * px) : G.moveTo(x * px, y * px))); G.fill(); }   // cut out of the wall
+        if (d) drawGate(G, px, ...[d.s - d.half, d.s + d.half].map(s => pointAlong(d.l, s).map(v => v / state.grid.cellSize)), frontWay(ro, q ? q.ro.tilt : 0), slides);
+        else {   // in a painted wall, or in nothing yet: the opening is cut out of what is there
+          const [x0, y0, x1, y1] = trueShape(t, ro).box, X = [p.x + x0, p.x + x1], Y = [p.y + y0, p.y + y1], flat = ro.w >= ro.h, mid = l => (l[0] + l[1]) / 2;
+          G.fillStyle = '#ffffff'; G.fillRect(X[0] * px, Y[0] * px, (X[1] - X[0]) * px, (Y[1] - Y[0]) * px);
+          drawGate(G, px, flat ? [X[0], mid(Y)] : [mid(X), Y[0]], flat ? [X[1], mid(Y)] : [mid(X), Y[1]], frontWay(ro), slides);
+        }
+        G.restore();
+        continue;
+      }
       if (d) {   // just thicker than its wall
         const way = (w, fill) => { G.beginPath(); lineStrip(d.l, d.s - d.half, d.s + d.half, w, state.grid.cellSize).forEach(([x, y], k) => (k ? G.lineTo(x * px, y * px) : G.moveTo(x * px, y * px))); G.closePath(); if (fill) G.fill(); G.stroke(); };
         way(d.l.t + 0.06, true);
