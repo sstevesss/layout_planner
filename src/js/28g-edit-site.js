@@ -97,7 +97,7 @@ function editBar(el) {
   const a = buildingPicked(), cs = state.grid.cellSize;
   if (!a) es.piece = null;
   if (a && es.piece) el.innerHTML = `<span class="hint">${es.piece.add ? 'Drag a box for the new piece. It has to touch what is there' : 'Drag a box over the piece to take out'}</span>` + editButton('whole', 'x', 'Cancel', 'Leave it as it is (Esc)');
-  else el.innerHTML = a ? `<span class="name">${esc(placeName(a))}</span><span class="hint">${fmtM(a.w * cs)} × ${fmtM(a.h * cs)} m</span>` + (goesIn(a) && !site.at ? editButton('open', 'open', 'Go in', 'See and plan the inside. Or double-click it') : '')
+  else el.innerHTML = a ? `<span class="name">${esc(placeName(a))}</span><span class="hint dims">${fmtM(a.w * cs)} × ${fmtM(a.h * cs)} m</span>` + (goesIn(a) && !site.at ? editButton('open', 'open', 'Go in', 'See and plan the inside. Or double-click it') : '')
       + editButton('turn', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter') + editButton('angle', 'edit', a.turn ? tiltWords(a.turn) : 'Angle', 'Type the angle it is at') + (canShape(a) ? editButton('add', 'plus', 'Add a piece', 'Drag a box onto its side, for an L or a T') + editButton('cut', 'minus', 'Cut a piece', 'Drag a box over a corner or side to take it out') : '') + (goesIn(a) && !site.at ? editButton('file', 'save', 'Save as a file', 'This building and everything inside it, to bring into another site') : '') + editButton('delete', 'trash', 'Take away', 'Remove it. Undo brings it back') + editDone()
     : '<span class="hint">Editing the site: drag any building, zone or bay. Click one for its handles.</span>' + editDone();
   return true;
@@ -150,7 +150,18 @@ function dropPiece() {
 // turned where it stands, in one go
 function turnHere(deg) { const a = buildingPicked(); if (a) { pickUpBuilding(a); turnBuilding(deg); putDownBuilding(); } }
 
+// Dragged, but locked: it says so, with the way to unlock it. A bay says it for itself (bandEnd in 27e-copying.js)
+function sayLocked(e, from) {
+  if (Math.hypot(e.clientX - from.x, e.clientY - from.y) < 8 || editing()) return;
+  let a = null;
+  if (ui.mode === 'arrange') a = ui.band?.on && !selection.size && buildingAt([from.p.x, from.p.y]);
+  else { const hit = !ui.traffic.drag && ui.traffic.tool === 'select' && !ui.traffic.draft && thingAt(from.p, false); a = hit && hit.kind === 'area' && areaHere(hit.id); if (a && areaLoose(a) && a.kind !== 'building') a = null; }
+  if (a) toastAct(`${thingName('area', a)} is locked, so it stays put.`, 'Unlock to move it', () => { if (areaHere(a.id)) editThis(a.id); });
+}
 function wireEditing() {
+  let pressed = null;
+  window.addEventListener('pointerdown', e => { pressed = e.target === cv && e.button === 0 && state && !editing() && !ui.preview && !ui.placing && !ui.picking && !ui.bgTool && !ns.hand && !bay.on && !wt.on && !ui.siteDoor ? { x: e.clientX, y: e.clientY, p: cellAtF(e) } : null; }, true);
+  window.addEventListener('pointerup', e => { const from = pressed; pressed = null; if (from) sayLocked(e, from); }, true);
   const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); };
   $('#strip [data-tool3=edit]').addEventListener('click', () => (editShown() ? EDIT_ACTS.done() : setEditing(true)));
   $('#selTools').addEventListener('click', e => { const k = e.target.closest('[data-ed]')?.dataset.ed; if (k) EDIT_ACTS[k](); });

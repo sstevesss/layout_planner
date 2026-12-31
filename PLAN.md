@@ -619,20 +619,26 @@ Going into a building or a bay changes what is on the screen, **never what is tr
       - [x] Set angle on a bay did nothing when its button was pressed, only with Enter (supervisor, lean). Turning a bay left things near its edge behind (lean). Taking a bay away now says "bay", that what stands in it stays, and offers Undo (neighbour).
       - Expected while working, worst first:
         - [x] A saved bay dropped on a floor too small for it, or near a wall, put things in the wall and outside (supervisor, lean). It goes to the nearest place within 3 m that takes all of it, or says there is none, with Undo. Alt puts it exactly where it is let go.
-        - [x] A locked bay that is dragged did nothing and said nothing (neighbour). It says it is locked, with a button that unlocks it. Not yet for locked buildings and other zones.
+        - [x] A locked bay that is dragged did nothing and said nothing (neighbour). It says it is locked, with a button that unlocks it. Locked buildings do the same, and in Traffic every locked zone.
         - [x] A new project never asked for a name: two called "Untitled work area" (supervisor, operations manager). New floor from measurements asks, and it can be left empty. Not yet when starting by drawing.
-        - Two round arrows beside a thing look alike: the Turn button and the handle to drag (all four, when asked). Turn is a quarter on things and 15 degrees on a bay (lean).
-        - Done on a new bay's card leaves Edit site on (supervisor).
+        - [x] Two round arrows beside a thing looked alike: the Turn button and the handle to drag (all four, when asked). The handle is a knob on a stem now, as on a bay.
+        - Turn is a quarter on things and 15 degrees on a bay (lean).
+        - [x] Done on a new bay's card left Edit site on (supervisor).
         - Red stripes and orange warnings say nothing on the drawing about what they mean; shelving standing free in a bay is noise (supervisor, neighbour).
         - A building cannot be kept with the star, only saved as a file, and has no Replace (operations manager).
         - With Sign still on, dragging an area adds a sign (operations manager).
-        - At 1366 and 1280 wide the bottom bar squashes the size of what is chosen, and its last button goes behind the X.
+        - [x] At 1366 and 1280 wide the bottom bar squashed the size of what is chosen, and its last button went behind the X.
         - Numbered circles print on the shared drawing, with no switch for them (operations manager).
         - A bay's size cannot be typed, and the gap between bays is not shown while one is dragged (lean).
-        - Found by the checks: the floor jumps 30 points as the "Now click a wall" bar goes away. It should keep still.
+        - [x] Found by the checks: the floor jumped as a note about a door "waiting under Put aside" came and went while the door was in the hand.
         - Smaller: several things turn as one, not each where it stands; a copy landed outside its bay; messages cover the project's name or the Things list; two things both cut to "Tool…"; "Area deleted" for a building.
       - The symbols, asked afterwards: bin, turn and copy were understood without words. The bay's row was not: the plus, and for some the angle and star. The row symbol for several things was unclear to both who saw it. Three pressed the round buttons without hovering first; the fourth hovered only because the instructions said the mouse can be moved. All four would have words showing on the bay's row, or on everything. Done: the bay's row has its words, and the row symbol is three things standing in a line.
       - Ideas only: space bays evenly by a typed gap; bring all copies of a bay up to date; two plans side by side; one PDF to send.
+    - [ ] e7m. **Sharing one thing between people (owner, 31 December).** Anything in the favourites (a thing, a set, a bay, a whole building) can be copied as text or downloaded as a .json file, and one button, Add from a file, takes any of them back in, from a file or pasted text, and puts it in the list.
+      - The file says what it is. Things, sets and bays go as a favourites file with one in it, and a building as the ordinary project file it already is, so versions already in use read both.
+      - What comes in is checked before it is kept: the right app, a size limit, sizes and positions that make sense, only the fields the app knows, and a trial that it can really be put down. If not, nothing is added and it says why in plain words.
+      - A building can be kept with the star (operations manager, round 8).
+      - Not in this step: a link that carries one thing, a shared library for a whole business.
     - [ ] e7g. Later, for looks: walkways and paths as smooth curves with a few points to pull, instead of brush strokes. A first job for idea agents, some who know the app and some who do not
     - [ ] e7c. Left: Measure and gaps go by the squares of a slanted wall, not its face; a bench turns to match a crooked wall when dragged up to it; routes and what a driver can see stop at its squares; copy and paste of a wall; on a phone, a wall is not tried yet
     - [x] e7d. (Built 30 Dec, `28e-guides.js`; a bench now turns to match a crooked wall too. Left: try it on a phone; several things together do not snap to one) **Guide lines (owner, 30 December):** a compass-like tool. Draw a line, starting from a thing's corner, side or middle if wanted, so that its angle is counted from that thing. From its far end draw the next at any angle to the first, and so on. Things then snap to the lines and turn to match them

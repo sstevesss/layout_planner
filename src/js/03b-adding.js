@@ -103,7 +103,8 @@ function renderPlaceNote() {
   const el = $('#placeNote'), note = ui.addNote;
   const left = note ? note.ids.map(instById).filter(i => i && !i.placed) : [];
   if (note && !left.length) ui.addNote = null;
-  el.classList.toggle('hidden', !left.length || !!ui.preview);
+  // one that is in the hand is not waiting, and the floor does not jump as the note comes and goes
+  el.classList.toggle('hidden', !left.some(i => i.id !== ui.placing?.id) || !!ui.preview);
   if (!left.length) return;
   $('#placeNoteText').textContent = waitingWords(left);
   $('#placeRoom').classList.toggle('hidden', !left.some(i => !byHand(i)));

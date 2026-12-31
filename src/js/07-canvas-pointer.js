@@ -273,6 +273,7 @@ function startPlacing(typeId) {
   cv.style.cursor = 'copy';
   const t = typeById(typeId);
   updateSelTools();
+  renderPlaceNote();
   if ((t.wall || []).length) toast('Its dark edge has to touch a wall');
 }
 function dropPlacing() {
@@ -290,7 +291,7 @@ function dropPlacing() {
   refreshAll();
   if (p.wallOnly && state.instances.some(i => i.typeId === p.typeId && !i.placed)) placeInWall(p.typeId);
 }
-function stopPlacing() { ui.placing = null; backOnShelf(); cv.style.cursor = ui.mode === 'paint' ? 'crosshair' : 'default'; updateSelTools(); render(); }
+function stopPlacing() { ui.placing = null; backOnShelf(); cv.style.cursor = ui.mode === 'paint' ? 'crosshair' : 'default'; renderPlaceNote(); updateSelTools(); render(); }
 // the nearest place it may stand with turn r, no further off than its own length
 function nearbySpot(it, at, r, ok = (x, y) => canPlace(it.id, x, y, r)) {
   const ro = getRots(typeOf(it))[r], far = Math.max(ro.w, ro.h), spots = [];

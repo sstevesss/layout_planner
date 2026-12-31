@@ -126,6 +126,7 @@ function wire() {
   $('#edDangerAll').onclick = dangerAllRound;
   $('#btnNewZone').onclick = addZone;
   { const seen = new ResizeObserver(onceDrawn(rulerRoom)); for (const b of ['footer', '#toolbar', '#selTools', '#pickBar', '#previewBanner', '#scoreStrip', '#trafficStrip']) if ($(b)) seen.observe($(b)); }
+  new MutationObserver(rulerRoom).observe($('#selTools'), { childList: true });   // other buttons, as wide as before: the bar itself has not changed size
   $('#btnNewArea').onclick = () => { $('#naCS').value = String(state.grid.cellSize); openModal('#areaModal'); $('#naName').value = ''; $$('.naname').forEach(e => e.classList.toggle('hidden', !unnamed())); floorNote(); if (unnamed()) $('#naName').focus(); };
   $('#naCS').onchange = floorNote;
   $('#naCreate').onclick = () => {

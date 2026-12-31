@@ -152,7 +152,7 @@ function turnHandle(...its) {
   const v = $('#canvasWrap').getBoundingClientRect(), g0 = cv.getBoundingClientRect(), all = [[w, 0], [-w, 0], [0, -h], [0, h]].map(q => turnPoint([mid[0] + q[0], mid[1] + q[1]], mid, tilt));
   const seen = ([x, y]) => x > 8 && y > 8 && x < cv.clientWidth - 8 && y < cv.clientHeight - 8 && x + g0.left > v.left + 8 && x + g0.left < v.right - 8 && y + g0.top > v.top + 8 && y + g0.top < v.bottom - 8;
   const spot = all.find(q => seen(q) && !bodyAt({ x: q[0] / px, y: q[1] / px })) || all.find(seen);
-  return spot ? { turn: true, x: spot[0], y: spot[1] } : null;
+  return spot ? { turn: true, x: spot[0], y: spot[1], mid } : null;
 }
 function turnStart(e, ...its) {
   const it = its[0], [a, b, c, d] = roundAll(its), f = cellAtF(e), at = its.length > 1 ? [(a + c) / 2, (b + d) / 2] : middleOf(it).map(v => v / state.grid.cellSize), deg = angleOf(it);
@@ -204,12 +204,12 @@ function drawPlaces(gh) {
   }
   for (const { i, t, ro, off, x, y } of all) drawShape(t, ro, x + off[0] + lag[0], y + off[1] + lag[1], { ...drawnName(i, true), alpha: 0.85, lw: 2 });
 }
+// a knob on a short stem, as on a bay or building
 function drawTurnHandle(h) {
-  g.beginPath(); g.arc(h.x, h.y, 9, 0, Math.PI * 2);
-  g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#2e5eaa'; g.stroke();
-  g.beginPath(); g.arc(h.x, h.y, 4.2, -0.3, Math.PI * 1.45); g.lineWidth = 1.8; g.stroke();
-  const a = -0.3, x = h.x + 4.2 * Math.cos(a), y = h.y + 4.2 * Math.sin(a);
-  g.beginPath(); g.moveTo(x - 2.6, y + 0.4); g.lineTo(x + 2.8, y + 0.4); g.lineTo(x + 0.3, y - 3.4); g.closePath(); g.fillStyle = '#2e5eaa'; g.fill();
+  g.lineWidth = 2; g.strokeStyle = '#2e5eaa';
+  if (h.mid) { const far = Math.hypot(h.mid[0] - h.x, h.mid[1] - h.y) || 1, k = (TURN_OUT - 6) / far; g.beginPath(); g.moveTo(h.x, h.y); g.lineTo(h.x + (h.mid[0] - h.x) * k, h.y + (h.mid[1] - h.y) * k); g.stroke(); }
+  g.beginPath(); g.arc(h.x, h.y, 8, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.stroke();
+  g.beginPath(); g.arc(h.x, h.y, 2.5, 0, Math.PI * 2); g.fillStyle = '#2e5eaa'; g.fill();
 }
 function drawTurning() {
   const z = ui.turning;

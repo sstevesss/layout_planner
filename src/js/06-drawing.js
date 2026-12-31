@@ -113,7 +113,7 @@ function drawRuler() {
 function rulerRoom() {
   const el = $('#ruler'), tight = b => b.offsetWidth && b.scrollWidth > b.clientWidth + 1;
   el.classList.remove('hidden');
-  el.classList.toggle('hidden', [el.parentElement, $('#toolbar'), $('#pickBar'), $('#previewBanner')].some(tight));
+  el.classList.toggle('hidden', [el.parentElement, $('#toolbar'), $('#selTools'), $('#pickBar'), $('#previewBanner')].some(tight));
 }
 function sizeCanvas() {
   clearTimeout(stretching); stretching = null;

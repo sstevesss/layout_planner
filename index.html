@@ -408,6 +408,9 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 #favList{display:contents}.favrow{display:flex;align-items:center;gap:2px;flex:none}.favrow .shelfitem{flex:1;min-width:0}.new-screen .favrow .shelfitem{display:grid;grid-template-columns:32px 1fr;column-gap:9px;row-gap:0}.new-screen .favrow canvas{grid-row:1/3}.new-screen .favrow small{margin:0;text-align:left}.favrow .shelfitem span{overflow-wrap:anywhere}.favrow .iconbtn{flex:none;opacity:.65}.favrow .iconbtn:hover,.favrow .iconbtn:focus-visible{opacity:1}.favnone{margin:0 6px 4px;line-height:1.35}#favFile{align-self:flex-start;margin:2px 6px 4px;flex:none}
 /* a bay's card: its name and size, and under them a row of symbols with a word each. What they do is said on hover */
 #bayCard{flex-direction:column;align-items:stretch;gap:4px;padding:6px}#bayCard .bayhead,#bayCard .baytools{display:flex;align-items:center;gap:8px}#bayCard .baytools{gap:2px;justify-content:center;flex-wrap:wrap}#bayCard .baytools .b{position:relative;flex-direction:column;gap:2px;height:auto;min-width:46px;padding:5px 5px 4px;justify-content:center;font-size:11.5px;line-height:1.2}#bayCard .b.hidden{display:none}#bayCard .baytools .b .tip{font-style:normal;font-weight:400;width:max-content;max-width:200px;white-space:normal;text-align:center}@media (hover:none){#bayCard .baytools .b .tip{display:none}}
+/* the bottom bar where it is short of room: words on two lines, so that every button and the size can be read */
+.new-screen #selTools .hint.dims{flex:none;white-space:nowrap}@container (max-width:1100px) and (min-width:781px){.new-screen #selTools:not(.measuring) .b{padding:2px 4px;line-height:1.1}.new-screen #selTools:not(.measuring) .b span{white-space:normal;width:max-content;max-width:46px;min-width:min-content;text-align:center}}
+@container (max-width:960px){.new-screen:has(#selTools .b) #btnSnapTo span{display:none}.new-screen:has(#selTools .b) #btnDetails span{display:none}}
 </style>
 </head>
 <body class="new-screen simple">
@@ -4349,7 +4352,8 @@ function renderPlaceNote() {
   const el = $('#placeNote'), note = ui.addNote;
   const left = note ? note.ids.map(instById).filter(i => i && !i.placed) : [];
   if (note && !left.length) ui.addNote = null;
-  el.classList.toggle('hidden', !left.length || !!ui.preview);
+  // one that is in the hand is not waiting, and the floor does not jump as the note comes and goes
+  el.classList.toggle('hidden', !left.some(i => i.id !== ui.placing?.id) || !!ui.preview);
   if (!left.length) return;
   $('#placeNoteText').textContent = waitingWords(left);
   $('#placeRoom').classList.toggle('hidden', !left.some(i => !byHand(i)));
@@ -4881,7 +4885,7 @@ function drawRuler() {
 function rulerRoom() {
   const el = $('#ruler'), tight = b => b.offsetWidth && b.scrollWidth > b.clientWidth + 1;
   el.classList.remove('hidden');
-  el.classList.toggle('hidden', [el.parentElement, $('#toolbar'), $('#pickBar'), $('#previewBanner')].some(tight));
+  el.classList.toggle('hidden', [el.parentElement, $('#toolbar'), $('#selTools'), $('#pickBar'), $('#previewBanner')].some(tight));
 }
 function sizeCanvas() {
   clearTimeout(stretching); stretching = null;
@@ -5908,6 +5912,7 @@ function startPlacing(typeId) {
   cv.style.cursor = 'copy';
   const t = typeById(typeId);
   updateSelTools();
+  renderPlaceNote();
   if ((t.wall || []).length) toast('Its dark edge has to touch a wall');
 }
 function dropPlacing() {
@@ -5925,7 +5930,7 @@ function dropPlacing() {
   refreshAll();
   if (p.wallOnly && state.instances.some(i => i.typeId === p.typeId && !i.placed)) placeInWall(p.typeId);
 }
-function stopPlacing() { ui.placing = null; backOnShelf(); cv.style.cursor = ui.mode === 'paint' ? 'crosshair' : 'default'; updateSelTools(); render(); }
+function stopPlacing() { ui.placing = null; backOnShelf(); cv.style.cursor = ui.mode === 'paint' ? 'crosshair' : 'default'; renderPlaceNote(); updateSelTools(); render(); }
 // the nearest place it may stand with turn r, no further off than its own length
 function nearbySpot(it, at, r, ok = (x, y) => canPlace(it.id, x, y, r)) {
   const ro = getRots(typeOf(it))[r], far = Math.max(ro.w, ro.h), spots = [];
@@ -9614,6 +9619,7 @@ function wire() {
   $('#edDangerAll').onclick = dangerAllRound;
   $('#btnNewZone').onclick = addZone;
   { const seen = new ResizeObserver(onceDrawn(rulerRoom)); for (const b of ['footer', '#toolbar', '#selTools', '#pickBar', '#previewBanner', '#scoreStrip', '#trafficStrip']) if ($(b)) seen.observe($(b)); }
+  new MutationObserver(rulerRoom).observe($('#selTools'), { childList: true });   // other buttons, as wide as before: the bar itself has not changed size
   $('#btnNewArea').onclick = () => { $('#naCS').value = String(state.grid.cellSize); openModal('#areaModal'); $('#naName').value = ''; $$('.naname').forEach(e => e.classList.toggle('hidden', !unnamed())); floorNote(); if (unnamed()) $('#naName').focus(); };
   $('#naCS').onchange = floorNote;
   $('#naCreate').onclick = () => {
@@ -13321,7 +13327,7 @@ function turnHandle(...its) {
   const v = $('#canvasWrap').getBoundingClientRect(), g0 = cv.getBoundingClientRect(), all = [[w, 0], [-w, 0], [0, -h], [0, h]].map(q => turnPoint([mid[0] + q[0], mid[1] + q[1]], mid, tilt));
   const seen = ([x, y]) => x > 8 && y > 8 && x < cv.clientWidth - 8 && y < cv.clientHeight - 8 && x + g0.left > v.left + 8 && x + g0.left < v.right - 8 && y + g0.top > v.top + 8 && y + g0.top < v.bottom - 8;
   const spot = all.find(q => seen(q) && !bodyAt({ x: q[0] / px, y: q[1] / px })) || all.find(seen);
-  return spot ? { turn: true, x: spot[0], y: spot[1] } : null;
+  return spot ? { turn: true, x: spot[0], y: spot[1], mid } : null;
 }
 function turnStart(e, ...its) {
   const it = its[0], [a, b, c, d] = roundAll(its), f = cellAtF(e), at = its.length > 1 ? [(a + c) / 2, (b + d) / 2] : middleOf(it).map(v => v / state.grid.cellSize), deg = angleOf(it);
@@ -13373,12 +13379,12 @@ function drawPlaces(gh) {
   }
   for (const { i, t, ro, off, x, y } of all) drawShape(t, ro, x + off[0] + lag[0], y + off[1] + lag[1], { ...drawnName(i, true), alpha: 0.85, lw: 2 });
 }
+// a knob on a short stem, as on a bay or building
 function drawTurnHandle(h) {
-  g.beginPath(); g.arc(h.x, h.y, 9, 0, Math.PI * 2);
-  g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#2e5eaa'; g.stroke();
-  g.beginPath(); g.arc(h.x, h.y, 4.2, -0.3, Math.PI * 1.45); g.lineWidth = 1.8; g.stroke();
-  const a = -0.3, x = h.x + 4.2 * Math.cos(a), y = h.y + 4.2 * Math.sin(a);
-  g.beginPath(); g.moveTo(x - 2.6, y + 0.4); g.lineTo(x + 2.8, y + 0.4); g.lineTo(x + 0.3, y - 3.4); g.closePath(); g.fillStyle = '#2e5eaa'; g.fill();
+  g.lineWidth = 2; g.strokeStyle = '#2e5eaa';
+  if (h.mid) { const far = Math.hypot(h.mid[0] - h.x, h.mid[1] - h.y) || 1, k = (TURN_OUT - 6) / far; g.beginPath(); g.moveTo(h.x, h.y); g.lineTo(h.x + (h.mid[0] - h.x) * k, h.y + (h.mid[1] - h.y) * k); g.stroke(); }
+  g.beginPath(); g.arc(h.x, h.y, 8, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.stroke();
+  g.beginPath(); g.arc(h.x, h.y, 2.5, 0, Math.PI * 2); g.fillStyle = '#2e5eaa'; g.fill();
 }
 function drawTurning() {
   const z = ui.turning;
@@ -21295,7 +21301,7 @@ function wireBay() {
     + tool('more', 'copy', 'Copy', 'Another the same: the same size, right beside this one, with the same things in it') + tool('bare', 'plus', 'Empty copy', 'The same size beside this one, with nothing in it')
     + tool('fav', 'star', 'Favourite', 'Save to favourites: this bay and what is in it, for any project') + tool('del', 'trash', 'Take away', 'Take the bay away. What is in it stays') + '</div>';
   document.body.appendChild(el);
-  el.addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) ({ right: () => turnBay((bayShape(bay.id)?.turn || 0) + 15), angle: askBayAngle, edit: () => { const id = bay.id; setEditing(true); openBayCard(id, false, false); }, more: () => anotherBay(), bare: () => anotherBay(true), fav: () => { const id = bay.id; closeBayCard(); saveFav([...bayThings(id), ...bayThings(id, true)], [id]); }, del: removeBay, done: closeBayCard })[b](); });
+  el.addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) ({ right: () => turnBay((bayShape(bay.id)?.turn || 0) + 15), angle: askBayAngle, edit: () => { const id = bay.id; setEditing(true); openBayCard(id, false, false); }, more: () => anotherBay(), bare: () => anotherBay(true), fav: () => { const id = bay.id; closeBayCard(); saveFav([...bayThings(id), ...bayThings(id, true)], [id]); }, del: removeBay, done: () => { closeBayCard(); if (es.on) setEditing(false); }})[b](); });
   el.addEventListener('keydown', e => {
     e.stopPropagation();
     if (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName === 'INPUT')) { e.preventDefault(); closeBayCard(); bay.named = e.key === 'Enter'; }
@@ -22272,7 +22278,7 @@ function editBar(el) {
   const a = buildingPicked(), cs = state.grid.cellSize;
   if (!a) es.piece = null;
   if (a && es.piece) el.innerHTML = `<span class="hint">${es.piece.add ? 'Drag a box for the new piece. It has to touch what is there' : 'Drag a box over the piece to take out'}</span>` + editButton('whole', 'x', 'Cancel', 'Leave it as it is (Esc)');
-  else el.innerHTML = a ? `<span class="name">${esc(placeName(a))}</span><span class="hint">${fmtM(a.w * cs)} × ${fmtM(a.h * cs)} m</span>` + (goesIn(a) && !site.at ? editButton('open', 'open', 'Go in', 'See and plan the inside. Or double-click it') : '')
+  else el.innerHTML = a ? `<span class="name">${esc(placeName(a))}</span><span class="hint dims">${fmtM(a.w * cs)} × ${fmtM(a.h * cs)} m</span>` + (goesIn(a) && !site.at ? editButton('open', 'open', 'Go in', 'See and plan the inside. Or double-click it') : '')
       + editButton('turn', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter') + editButton('angle', 'edit', a.turn ? tiltWords(a.turn) : 'Angle', 'Type the angle it is at') + (canShape(a) ? editButton('add', 'plus', 'Add a piece', 'Drag a box onto its side, for an L or a T') + editButton('cut', 'minus', 'Cut a piece', 'Drag a box over a corner or side to take it out') : '') + (goesIn(a) && !site.at ? editButton('file', 'save', 'Save as a file', 'This building and everything inside it, to bring into another site') : '') + editButton('delete', 'trash', 'Take away', 'Remove it. Undo brings it back') + editDone()
     : '<span class="hint">Editing the site: drag any building, zone or bay. Click one for its handles.</span>' + editDone();
   return true;
@@ -22325,7 +22331,18 @@ function dropPiece() {
 // turned where it stands, in one go
 function turnHere(deg) { const a = buildingPicked(); if (a) { pickUpBuilding(a); turnBuilding(deg); putDownBuilding(); } }
 
+// Dragged, but locked: it says so, with the way to unlock it. A bay says it for itself (bandEnd in 27e-copying.js)
+function sayLocked(e, from) {
+  if (Math.hypot(e.clientX - from.x, e.clientY - from.y) < 8 || editing()) return;
+  let a = null;
+  if (ui.mode === 'arrange') a = ui.band?.on && !selection.size && buildingAt([from.p.x, from.p.y]);
+  else { const hit = !ui.traffic.drag && ui.traffic.tool === 'select' && !ui.traffic.draft && thingAt(from.p, false); a = hit && hit.kind === 'area' && areaHere(hit.id); if (a && areaLoose(a) && a.kind !== 'building') a = null; }
+  if (a) toastAct(`${thingName('area', a)} is locked, so it stays put.`, 'Unlock to move it', () => { if (areaHere(a.id)) editThis(a.id); });
+}
 function wireEditing() {
+  let pressed = null;
+  window.addEventListener('pointerdown', e => { pressed = e.target === cv && e.button === 0 && state && !editing() && !ui.preview && !ui.placing && !ui.picking && !ui.bgTool && !ns.hand && !bay.on && !wt.on && !ui.siteDoor ? { x: e.clientX, y: e.clientY, p: cellAtF(e) } : null; }, true);
+  window.addEventListener('pointerup', e => { const from = pressed; pressed = null; if (from) sayLocked(e, from); }, true);
   const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); };
   $('#strip [data-tool3=edit]').addEventListener('click', () => (editShown() ? EDIT_ACTS.done() : setEditing(true)));
   $('#selTools').addEventListener('click', e => { const k = e.target.closest('[data-ed]')?.dataset.ed; if (k) EDIT_ACTS[k](); });

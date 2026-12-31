@@ -153,3 +153,66 @@ def edit_site_in_traffic(t):
     pull(p, (58, 46), (62, 48))
     t.same(p.evaluate("trafficNow().areas.at(-1).x"), b["x"], "until it is let go of")
     t.same(p.errors, [], "no errors")
+
+
+@check
+def edit_site_locked_says_so(t):
+    """Round 8: something locked and dragged stayed put with no word why. And the bar at the bottom had its last button under the X"""
+    for mode in ("arrange", "traffic"):
+        p = t.page(width=1366, height=768)
+        p.evaluate(SITE)
+        p.evaluate("m=>{refreshAll();setEditing(false);setMode(m);if(m==='traffic')setTool('select');fitZoom();deselect();}", mode)
+        p.wait_for_timeout(400)
+        a = p.evaluate("(a=>[a.id,a.x,a.y,a.w,a.h,placeName(a)])(trafficNow().areas.find(a=>a.kind==='building'))")
+        x, y, m = p.evaluate("()=>{const r=cv.getBoundingClientRect();return [r.left,r.top,ui.px]}")
+        at = [x + (a[1] + a[3] * .3) * m, y + (a[2] + a[4] * .3) * m]
+        p.mouse.move(*at); p.mouse.down(); p.mouse.move(at[0] + 40, at[1] + 25, steps=5); p.mouse.up()
+        p.wait_for_timeout(150)
+        t.ok(f"{a[5]} is locked" in p.inner_text("#toast"), f"{mode}: why it stayed: " + p.inner_text("#toast"))
+        t.same(p.evaluate("i=>(a=>[a.x,a.y])(trafficNow().areas.find(a=>a.id===i))", a[0]), a[1:3], f"{mode}: and it did stay")
+        p.click("#toast button")
+        p.wait_for_timeout(200)
+        t.same(p.evaluate("[editing(),ui.building||ui.traffic.sel?.id]"), [True, a[0]], f"{mode}: one click unlocks it, with it chosen")
+        t.same(p.errors, [], "no errors")
+        p.evaluate("()=>{setEditing(false);$('#toast').classList.remove('show');}")
+        p.mouse.click(*at)
+        p.wait_for_timeout(200)
+        t.ok("locked" not in p.inner_text("#toast"), f"{mode}: a click alone says nothing")
+
+
+@check
+def edit_site_bar_has_room(t):
+    IN = """()=>{const b=$('#selTools'),r=b.getBoundingClientRect(),k=[...b.children].filter(e=>e.getClientRects().length).map(e=>[e.textContent.trim(),e.getBoundingClientRect()]);
+      return {over:k.filter(([,q],i)=>k[i+1]&&k[i+1][1].left<q.right-1).map(q=>q[0]),out:k.filter(([,q])=>q.right>r.right+1||q.height>58||q.width<8).map(q=>q[0])}}"""
+    for w, h in ((1280, 720), (1366, 768), (1440, 850)):
+        p = t.page(width=w, height=h)
+        p.evaluate(SITE)
+        p.evaluate("()=>{setMode('arrange');refreshAll();setEditing(true);ui.building=trafficNow().areas.find(a=>a.kind==='building').id;updateSelTools();render();}")
+        p.wait_for_timeout(300)
+        t.same(p.evaluate(IN), {"over": [], "out": []}, f"a building chosen, {w} wide")
+        p.evaluate("()=>{setEditing(false);const s=blankState();s.grid=makeRectArea(12,8,.5,4,true);showState(s,true);const t=libType(LIBRARY.find(l=>l.key==='bench'),2,1,1,'Bench');state.types.push(t);syncInstances(t);Object.assign(state.instances[0],{x:10,y:10,r:0,placed:true});refreshAll();pick([state.instances[0].id]);updateSelTools();}")
+        p.wait_for_timeout(300)
+        t.same(p.evaluate(IN), {"over": [], "out": []}, f"a thing chosen, {w} wide")
+
+
+@check
+def edit_site_ends_with_done_on_a_bay(t):
+    p = t.page(width=1366, height=768)
+    p.evaluate("()=>{const s=blankState();s.grid=makeRectArea(24,15,.5,2,true);showState(s,true);setMode('arrange');addBay(boxSquares({x:6,y:6,w:10,h:8}),'Bay 1');}")
+    p.wait_for_timeout(200)
+    p.click("#bayCard [data-b=done]")
+    p.wait_for_timeout(200)
+    t.same(p.evaluate("[editing(),document.body.classList.contains('ns-edit')]"), [False, False], "Done is done with editing too")
+
+
+@check
+def edit_site_no_note_for_what_is_in_the_hand(t):
+    p = t.page(width=1366, height=768)
+    p.evaluate("""()=>{const s=blankState();s.grid=makeRectArea(12,8,.5,2,true);showState(s,true);const t=libType(LIBRARY.find(l=>l.name==='Roller door'||l.key==='roller'),4,.5,1,'Way in');
+      state.types.push(t);syncInstances(t);ui.addNote={ids:[state.instances[0].id]};refreshAll();}""")
+    t.ok(p.is_visible("#placeNote"), "one that is waiting is said to be")
+    p.evaluate("()=>placeInWall(state.types[0].id)")
+    t.ok(not p.is_visible("#placeNote"), "not while it is in the hand")
+    p.keyboard.press("Escape")
+    p.wait_for_timeout(150)
+    t.ok(p.is_visible("#placeNote"), "and again when it is put back")
