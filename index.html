@@ -3068,8 +3068,8 @@ const $$ = s => [...document.querySelectorAll(s)];
 const icon = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
 const APP_ID = '5S Layout Planner', FILE_VERSION = 4, LS_KEY = '5s-layout-planner-autosave-v1';
 // A project may carry a whole number `needs`: what a version has to understand to open it and lose nothing. No `needs` is 0.
-// 1: true positions beside the squares (02d-true-place.js). 2: things at any angle (02e-angles.js). 3: turned buildings (24d-turned.js). 4: any area turned. Raise UNDERSTANDS with whatever starts to write a higher number
-const UNDERSTANDS = 4, NEWER_SAYS = 'Made with a newer version. Update to open it.';
+// 1: true positions beside the squares (02d-true-place.js). 2: things at any angle (02e-angles.js). 3: turned buildings (24d-turned.js). 4: any area turned. 5: buildings of other shapes (24f-shapes.js). Raise UNDERSTANDS with whatever starts to write a higher number
+const UNDERSTANDS = 5, NEWER_SAYS = 'Made with a newer version. Update to open it.';
 const tooNew = n => n !== undefined && n !== null && !(+n <= UNDERSTANDS);
 const newerThanThis = o => !!o && (tooNew(o.needs) || (Array.isArray(o.places) ? o.places : []).some(p => (Array.isArray(p?.storeys) ? p.storeys : []).some(f => tooNew(f?.floor?.needs))));
 const EFFORT = {
@@ -3939,7 +3939,7 @@ function tiltedOn(on, x, y, draw) {
 /* ---------- a copy from before ----------
    The first time a project is saved with something at an angle in it, it is also kept as it was, for going back to an earlier version */
 const OLDER_PREFIX = '5s-layout-older-';
-const outlined = o => { const turned = ((o.traffic && o.traffic.areas) || []).filter(a => a.turn); return turned.some(a => !SOLID_KINDS.includes(a.kind)) ? 4 : turned.length || (o.zones || []).some(z => z.box) ? 3 : 0; };
+const outlined = o => { const all = (o.traffic && o.traffic.areas) || [], turned = all.filter(a => a.turn); return all.some(a => a.cut) ? 5 : turned.some(a => !SOLID_KINDS.includes(a.kind)) ? 4 : turned.length || (o.zones || []).some(z => z.box) ? 3 : 0; };
 const needsOf = o => Math.max(outlined(o), ...(o.snapshots || []).map(s => (s.kept ? outlined(s.kept) : 0)), ...(o.instances || []).map(i => (i.m ? (i.m.a ? 2 : 1) : 0)), ...(o.snapshots || []).flatMap(s => Object.values(s.pos || {}).map(p => (p.m ? (p.m.a ? 2 : 1) : 0))), ...(o.places || []).flatMap(p => p.storeys.map(f => needsOf(f.floor))));
 function keepOlder(id, before, data) {
   if (!(data.needs >= 2) || !before || before.bad || before.newer || (before.data.needs || 0) >= data.needs || !objectsIn(before.data) || readKey(OLDER_PREFIX + id) !== null) return;
@@ -4590,6 +4590,7 @@ function prunePictures() {
   const used = new Set();
   for (const list of [undoStack, redoStack, tut?.undo || [], tut?.redo || []])
     for (const s of list) { const at = s.lastIndexOf('"pic":"'); if (at >= 0) used.add(s.slice(at + 7, s.indexOf('"', at + 7))); }
+  pruneInsides([undoStack, redoStack, tut?.undo || [], tut?.redo || []].flat());
   for (const [id, src] of pictures) if (!used.has(id)) { pictures.delete(id); pictureIds.delete(src); }
 }
 function pushUndo() { if (ui.preview && ui.preview.kind === 'snap') exitPreview();   // nothing is changed while looking
@@ -4629,7 +4630,7 @@ function reverseEntry(step) {
   } else if (step.startsWith('{"bring":')) {
     for (const sn of JSON.parse(step).bring) if (!state.snapshots.some(x => x.id === sn.id)) state.snapshots.push(sn);
     back = blankEntry(back);
-  }
+  } else if (insideOf(step)) back = keepInside(insides.get(insideOf(step)).area)(back);   // 24g-reshape.js
   return back;
 }
 /* ---------- refresh pipeline ---------- */
@@ -10019,6 +10020,7 @@ function restoreFrom(json) {
   const cols = state.grid.cols, rows = state.grid.rows, mode = state.settings.uiMode;
   const o = JSON.parse(json), s = deserialize(o);
   s.settings.uiMode = mode;
+  putInside(json);
   s.snapshots = state.snapshots;
   if (s.bg) s.bg.src = pictures.get(o.sitePlan.pic) || null;
   loadState(s, { keepResults: true, fit: false, same: true });
@@ -11345,7 +11347,17 @@ function turnedBoxes(f, boxes, fine) {
 const boundsAt = (f, b) => { const [x0, y0, x1, y1] = polyRound(boxPoly([b.x0, b.y0, b.x1, b.y1]).map(p => f.at(...p))); return { x0, y0, x1, y1 }; };
 // the building's own box, in metres on its floor
 const homeOf = f => ({ x0: f.ox, y0: f.oy, x1: f.ox + f.area.w * f.m, y1: f.oy + f.area.h * f.m });
-const inHome = (f, x, y) => { const [u, v] = f.back(x, y), h = homeOf(f); return u >= h.x0 && v >= h.y0 && u < h.x1 && v < h.y1; };
+const inHome = (f, x, y) => { const [u, v] = f.back(x, y), h = homeOf(f); return u >= h.x0 && v >= h.y0 && u < h.x1 && v < h.y1 && ownSpot(f, u, v); };
+// in an L or a T, not in the corner that is left out (metres on its floor)
+const ownSpot = (f, u, v) => !f.area.cut || notCut(f.area, f.area.x + (u - f.ox) / f.m, f.area.y + (v - f.oy) / f.m);
+// how far in from its nearest outside wall, in metres. Less than 0 outside it
+function depthIn(f, u, v) {
+  const h = homeOf(f);
+  if (!f.area.cut) return Math.min(u - h.x0, v - h.y0, h.x1 - u, h.y1 - v);
+  const inside = u >= h.x0 && v >= h.y0 && u < h.x1 && v < h.y1 && ownSpot(f, u, v), x = (u - f.ox) / f.m, y = (v - f.oy) / f.m;
+  const d = Math.min(...areaEdges(f.area).map(({ a, b }) => Math.hypot(x - between(x, Math.min(a[0], b[0]), Math.max(a[0], b[0])), y - between(y, Math.min(a[1], b[1]), Math.max(a[1], b[1])))));
+  return (inside ? d : -d) * f.m;
+}
 // Does a wall stand at this spot on the site? A building with an inside answers with its own walls and doors
 function wallsOnSite(floors) {
   const root = siteState(), cs = root.grid.cellSize, stops = floors.map(f => withFloor(f.s, () => wallStops()));
@@ -11442,7 +11454,7 @@ const groundOf = f => boundsAt(f, { x0: 0, y0: 0, x1: f.s.grid.cols * f.s.grid.c
 const isWalled = f => !!f.area && f.area.kind === 'building';
 const boxHolds = (a, b) => b.x0 >= a.x0 - 0.01 && b.y0 >= a.y0 - 0.01 && b.x1 <= a.x1 + 0.01 && b.y1 <= a.y1 + 0.01;
 // `o` stands on floor f
-const mayReach = (f, o, to) => share(o.span, groundOf(to)) && !(isWalled(f) && boxHolds(f.q ? homeOf(f) : boundsAt(f, homeOf(f)), (o.own || o).span));
+const mayReach = (f, o, to) => share(o.span, groundOf(to)) && !(isWalled(f) && !f.area.cut && boxHolds(f.q ? homeOf(f) : boundsAt(f, homeOf(f)), (o.own || o).span));
 const spanOf = l => ({ x0: Math.min(...l.map(b => b.x0)), y0: Math.min(...l.map(b => b.y0)), x1: Math.max(...l.map(b => b.x1)), y1: Math.max(...l.map(b => b.y1)) });
 // touching edges do not count: a centimetre has to be shared
 const share = (a, b) => a.x0 < b.x1 - 0.01 && b.x0 < a.x1 - 0.01 && a.y0 < b.y1 - 0.01 && b.y0 < a.y1 - 0.01;
@@ -11471,7 +11483,7 @@ function paintedUnder(f, boxes, kinds) {
   return out;
 }
 // the floor at ground level that this spot is on: a building's own, or the site
-const floorOn = (all, x, y) => all.find(f => { if (!isWalled(f)) return false; const [u, v] = f.back(x, y); return share({ x0: u, y0: v, x1: u + 0.02, y1: v + 0.02 }, homeOf(f)); }) || all[0];
+const floorOn = (all, x, y) => all.find(f => { if (!isWalled(f)) return false; const [u, v] = f.back(x, y); return share({ x0: u, y0: v, x1: u + 0.02, y1: v + 0.02 }, homeOf(f)) && ownSpot(f, u, v); }) || all[0];
 // the open floor and the others it can reach, or null when there is only one
 function floorsAround() {
   if (!(siteState().places || []).length) return null;
@@ -11589,9 +11601,9 @@ function areaReach(near, from, a, to) {
   if (!how) return [];
   const here = { x0: a.x * cs, y0: a.y * cs, x1: (a.x + a.w) * cs, y1: (a.y + a.h) * cs }, mid = midOf(a).map(v => v * cs), spun = (x, y) => (a.turn ? turnPoint([x, y], mid, a.turn) : [x, y]);
   // the area's own frame: a turn of its own comes on top of the turn of the floor it is on
-  const own = a.turn ? { at: (x, y) => from.at(...spun(x, y)), back: (X, Y) => turnPoint(from.back(X, Y), mid, -a.turn) } : from, box = boundsAt(own, here), tilted = !!(from.q || a.turn), skew = tilted || !!to.q;
+  const own = a.turn ? { at: (x, y) => from.at(...spun(x, y)), back: (X, Y) => turnPoint(from.back(X, Y), mid, -a.turn) } : from, box = boundsAt(own, here), tilted = !!(from.q || a.turn), skew = tilted || !!to.q || [from, to].some(f => isWalled(f) && f.area.cut);
   const home = isWalled(from) && boundsAt(from, homeOf(from)), goal = isWalled(to) ? boundsAt(to, homeOf(to)) : groundOf(to);
-  if (!share(box, goal) || (isWalled(from) && boxHolds(homeOf(from), a.turn ? boundsAt({ at: spun }, here) : here))) return [];
+  if (!share(box, goal) || (isWalled(from) && !from.area.cut && boxHolds(homeOf(from), a.turn ? boundsAt({ at: spun }, here) : here))) return [];
   const on = b => floorOn(near.all, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
   if (how === 'line' || (how === 'above' && !home)) {
     // a box drawn up against a wall often laps over it by a square: that is not meant for the other side
@@ -11605,7 +11617,7 @@ function areaReach(near, from, a, to) {
   for (const f of [from, to]) if (isWalled(f) && !doorwaysOf(f).some(d => share(d, box))) return [];
   const s = Math.min(cs, to.s.grid.cellSize), cells = [], danger = [];
   // only what is near the building matters: 2 m each side of its walls
-  const by = (f, x, y, m) => { const [u, v] = f.back(x, y), h = homeOf(f); return u >= h.x0 - m && v >= h.y0 - m && u <= h.x1 + m && v <= h.y1 + m; };
+  const by = (f, x, y, m) => depthIn(f, ...f.back(x, y)) >= -m;
   const mine = (x, y) => { const [u, v] = own.back(x, y); return u >= here.x0 && v >= here.y0 && u < here.x1 && v < here.y1; };
   const nx = Math.round((box.x1 - box.x0) / s), ny = Math.round((box.y1 - box.y0) / s), at = (i, j) => ({ x0: box.x0 + i * s, y0: box.y0 + j * s, x1: box.x0 + (i + 1) * s, y1: box.y0 + (j + 1) * s });
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
@@ -11619,9 +11631,9 @@ function areaReach(near, from, a, to) {
 }
 // how far an area marked on one floor laps over the walls between it and another: the least it goes in, either way, on the building's own floor
 function lapsBy(from, here, to, own) {
-  const f = isWalled(from) ? from : to, home = homeOf(f), pts = [];
+  const f = isWalled(from) ? from : to, pts = [];
   for (const b of turnedBoxes(own, [here], SKEW_STEP)) {
-    const [u, v] = f.back((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2), d = Math.min(u - home.x0, v - home.y0, home.x1 - u, home.y1 - v);
+    const [u, v] = f.back((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2), d = depthIn(f, u, v);
     if (f === from ? d < 0 : d > 0) pts.push(Math.abs(d));
   }
   return pts.length ? pts.reduce((m, d) => Math.max(m, d), 0) + SKEW_STEP / 2 : 0;
@@ -13719,6 +13731,7 @@ function makeStorey(a, name) {
   const cs = SQUARE_SIZES.find(c => c <= 0.5 && fits(c)) || Math.max(1, cs0), wall = walls ? 2 * cs : 0;
   const s = blankState();
   s.grid = makeRectArea(Math.max(cs, W - wall), Math.max(cs, D - wall), cs, margin, walls);
+  if (a.cut) shapeWalls(s.grid, a, margin);
   s.settings.aisle = siteState().settings.aisle;
   return { id: newId(), name, ox: margin * cs, oy: margin * cs, s };
 }
@@ -13901,9 +13914,10 @@ function siteDoors(a) {
       const x = (i.x * cs - f.ox) / cs0, y = (i.y * cs - f.oy) / cs0, w = ro.w * cs / cs0, h = ro.h * cs / cs0;
       const cx = x + w / 2, cy = y + h / 2, flat = ro.w >= ro.h;
       // the outside wall it is in: the edge it lies along. One in an inner wall is no way in from the site
-      const [d, side] = (flat ? [[cy, 'top'], [a.h - cy, 'bottom']] : [[cx, 'left'], [a.w - cx, 'right']]).sort((m, n) => m[0] - n[0])[0];
-      if (d * cs0 > 1.2) continue;
-      const mid = flat ? [a.x + cx, side === 'top' ? a.y : a.y + a.h] : [side === 'left' ? a.x : a.x + a.w, a.y + cy];
+      const k = flat ? 1 : 0, along = flat ? cx : cy, off = e => Math.abs(e.a[k] - (flat ? cy : cx));
+      const e = areaEdges(a).filter(e => ['top', 'bottom'].includes(e.side) === flat && along >= Math.min(e.a[1 - k], e.b[1 - k]) && along <= Math.max(e.a[1 - k], e.b[1 - k])).sort((m, n) => off(m) - off(n))[0];
+      if (!e || off(e) * cs0 > 1.2) continue;
+      const side = e.side, mid = flat ? [a.x + cx, a.y + e.a[1]] : [a.x + e.a[0], a.y + cy];
       out.push({ id: i.id, name: nameOf(i), area: a.id, side, flat, at: mid, mid: turnedWith(a, mid), ...(a.turn ? { turned: a } : {}), wide: flat ? w : h, inside: [i.x + ro.w / 2, i.y + ro.h / 2] });
     }
   });
@@ -13951,9 +13965,10 @@ function addSiteDoor(area, sx, sy, sort = 'roller') {
   const f = p.storeys[0], cs0 = root.grid.cellSize, cs = f.s.grid.cellSize;
   // the nearest point on the edge, then half a wall in
   [sx, sy] = unturned(a, [sx, sy]);
-  const x = between(sx, a.x, a.x + a.w), y = between(sy, a.y, a.y + a.h);
-  const side = [[x - a.x, 'left'], [a.x + a.w - x, 'right'], [y - a.y, 'top'], [a.y + a.h - y, 'bottom']].sort((m, n) => m[0] - n[0])[0][1];
-  const at = { left: [a.x, y], right: [a.x + a.w, y], top: [x, a.y], bottom: [x, a.y + a.h] }[side];
+  const { side, at } = areaEdges(a).map(({ side, a: p, b: q }) => {
+    const at = [a.x + between(sx - a.x, Math.min(p[0], q[0]), Math.max(p[0], q[0])), a.y + between(sy - a.y, Math.min(p[1], q[1]), Math.max(p[1], q[1]))];
+    return { side, at, d: Math.hypot(sx - at[0], sy - at[1]) };
+  }).sort((m, n) => m.d - n.d)[0];
   const mx = ((at[0] - a.x) * cs0 + f.ox) / cs + (side === 'left' ? 0.5 : side === 'right' ? -0.5 : 0), my = ((at[1] - a.y) * cs0 + f.oy) / cs + (side === 'top' ? 0.5 : side === 'bottom' ? -0.5 : 0);
   const step = JSON.stringify({ onFloor: { area, storey: f.id }, ...JSON.parse(withFloor(f.s, undoEntry)) });
   const done = withFloor(f.s, () => {
@@ -15220,6 +15235,7 @@ function cleanTraffic(raw, cols, rows) {
     if (w < 1 || h < 1 || x + w / 2 < 0 || y + h / 2 < 0 || x + w / 2 > cols || y + h / 2 > rows) return null;
     const o = { id: idOf(a.id), kind: a.kind, x, y, w, h };
     if (turn) o.turn = turn;
+    if (a.cut && SOLID_KINDS.includes(a.kind)) Object.assign(o, readCut(a.cut, w, h));   // 24f-shapes.js
     if (words(a.name, 60)) o.name = words(a.name, 60);
     if (['loading', 'dock'].includes(a.kind) && has(LOAD_WAYS, a.how)) o.how = a.how;
     // the truck a driver has to see here, and whether people can see over what is kept here
@@ -15303,15 +15319,17 @@ function areaRound(a) {
   const [x0, y0, x1, y1] = polyRound(areaOutline(a)).map(v => Math.round(v * 1e6) / 1e6);
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
-const areasMeet = (a, b) => (a.turn || b.turn ? polysMeet(areaOutline(a), areaOutline(b), 1e-3) : a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h);
+const areasMeet = (a, b) => (a.cut || b.cut ? areaPolys(a).some(p => areaPolys(b).some(q => polysMeet(p, q, 1e-3))) : a.turn || b.turn ? polysMeet(areaOutline(a), areaOutline(b), 1e-3) : a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h);
+// a piece cut out of b, as an area of its own: it is turned about the middle of b
+function cutTurn(b, l, t, w, h) { if (!b.turn) return {}; const [x, y] = turnedWith(b, [b.x + l + w / 2, b.y + t + h / 2]); return { x: x - w / 2, y: y - h / 2, turn: b.turn }; }
 // all of a inside b
-const areaWithin = (a, b) => (a.turn || b.turn ? areaOutline(a).every(p => { const [x, y] = unturned(b, p); return x >= b.x - 1e-6 && y >= b.y - 1e-6 && x <= b.x + b.w + 1e-6 && y <= b.y + b.h + 1e-6; }) : boxInside(a, b));
+const areaWithin = (a, b) => (b.cut && b.cut.some(([l, t, w, h]) => areasMeet(a, { x: b.x + l, y: b.y + t, w, h, ...cutTurn(b, l, t, w, h) })) ? false : a.turn || b.turn ? areaOutline(a).every(p => { const [x, y] = unturned(b, p); return x >= b.x - 1e-6 && y >= b.y - 1e-6 && x <= b.x + b.w + 1e-6 && y <= b.y + b.h + 1e-6; }) : boxInside(a, b));
 // do they overlap or touch?
-const areasTouch = (a, b) => (a.turn || b.turn ? polyDepth(areaOutline(a), areaOutline(b)) >= -0.01 : a.x <= b.x + b.w && b.x <= a.x + a.w && a.y <= b.y + b.h && b.y <= a.y + a.h);
+const areasTouch = (a, b) => (a.cut || b.cut ? areaPolys(a).some(p => areaPolys(b).some(q => polyDepth(p, q) >= -0.01)) : a.turn || b.turn ? polyDepth(areaOutline(a), areaOutline(b)) >= -0.01 : a.x <= b.x + b.w && b.x <= a.x + a.w && a.y <= b.y + b.h && b.y <= a.y + a.h);
 // is a point in an area, or no more than m squares past one of its sides?
-function byArea(a, [px, py], m) { const [x, y] = unturned(a, [px, py]); return x >= a.x - m && x <= a.x + a.w + m && y >= a.y - m && y <= a.y + a.h + m; }
+function byArea(a, [px, py], m) { const [x, y] = unturned(a, [px, py]); if (a.cut) return partsOf(a).some(([l, t, w, h]) => x >= a.x + l - m && x <= a.x + l + w + m && y >= a.y + t - m && y <= a.y + t + h + m); return x >= a.x - m && x <= a.x + a.w + m && y >= a.y - m && y <= a.y + a.h + m; }
 // is a square in an area, or beside it?
-const besideArea = (a, x, y) => (a.turn ? byArea(a, [x + 0.5, y + 0.5], 0.75) : x >= a.x - 1 && y >= a.y - 1 && x <= a.x + a.w && y <= a.y + a.h);
+const besideArea = (a, x, y) => (a.turn || a.cut ? byArea(a, [x + 0.5, y + 0.5], 0.75) : x >= a.x - 1 && y >= a.y - 1 && x <= a.x + a.w && y <= a.y + a.h);
 // moved so that what is turned a quarter lies on the grid like anything else
 function onGridTurned(a) {
   if (!a.turn || a.turn % 90) return a;
@@ -15389,6 +15407,265 @@ function bodyInBox(body, b) {
   return at.length > 0 && at.every(p => { const [x, y] = unturned(b, p); return x >= b.x - e && y >= b.y - e && x <= b.x + b.w + e && y <= b.y + b.h + e; });
 }
 const boxWords = b => { const m = state.grid.cellSize; return `${fmtM(b.w * m)} × ${fmtM(b.h * m)} m${b.turn ? ' · ' + tiltWords(b.turn) : ''}`; };
+/* ===================== L, T AND OTHER SHAPES =====================
+   A building or solid obstacle is a box x, y, w, h (and a turn, 24d-turned.js). One of another shape has `cut` as well: the boxes taken out
+   of it, each [left, top, width, height] in whole squares from its own corner, before any turn. So what goes by its box still works, and
+   everything that asks which squares are its own (inArea, areaSquares) follows the shape. Shapes are made in Edit site (28g-edit-site.js) */
+const notCut = (a, x, y) => !a.cut || !a.cut.some(([l, t, w, h]) => x >= a.x + l && y >= a.y + t && x < a.x + l + w && y < a.y + t + h);
+// from a file: cuts that leave one piece reaching every side, or none
+function readCut(cut, w, h) {
+  if (!Array.isArray(cut) || !cut.length || cut.length > 60) return {};
+  const ok = cut.every(c => Array.isArray(c) && c.length === 4 && c.every(Number.isInteger) && c[0] >= 0 && c[1] >= 0 && c[2] > 0 && c[3] > 0 && c[0] + c[2] <= w && c[1] + c[3] <= h);
+  const s = ok && shapeFrom([[0, 0, w, h]], cut);
+  return s && s.cut && !s.x && !s.y && s.w === w && s.h === h ? { cut: s.cut } : {};
+}
+// The sides of all the boxes cut the plan into a small grid, and each part of that is in the shape or not
+function shapeGrid(plus, minus) {
+  const all = [...plus, ...minus], lines = k => [...new Set(all.flatMap(b => [b[k], b[k] + b[k + 2]]))].sort((a, b) => a - b), xs = lines(0), ys = lines(1);
+  const holds = (b, x, y) => x >= b[0] && y >= b[1] && x < b[0] + b[2] && y < b[1] + b[3];
+  const on = ys.slice(0, -1).map(y => xs.slice(0, -1).map(x => plus.some(b => holds(b, x, y)) && !minus.some(b => holds(b, x, y))));
+  return { xs, ys, on, at: (i, j) => !!(on[j] && on[j][i]) };
+}
+// as few boxes as is easy: strips from top to bottom, joined to the next where they are the same
+function boxesWhere({ xs, ys }, want) {
+  const out = [];
+  let open = [];
+  for (let i = 0; i < xs.length - 1; i++) {
+    const strips = [];
+    for (let j = 0; j < ys.length - 1; j++) if (want(i, j)) { const last = strips.at(-1); if (last && last[1] === ys[j]) last[1] = ys[j + 1]; else strips.push([ys[j], ys[j + 1]]); }
+    open = strips.map(([y0, y1]) => {
+      const b = open.find(q => q[1] === y0 && q[1] + q[3] === y1);
+      if (b) { b[2] += xs[i + 1] - xs[i]; return b; }
+      const q = [xs[i], y0, xs[i + 1] - xs[i], y1 - y0];
+      out.push(q);
+      return q;
+    });
+  }
+  return out;
+}
+// boxes put together, and others taken out: { x, y, w, h, cut }. null when nothing is left, or it is in more than one piece
+function shapeFrom(plus, minus = []) {
+  const g = shapeGrid(plus, minus), left = new Set(), key = (i, j) => i + ',' + j;
+  g.on.forEach((row, j) => row.forEach((v, i) => v && left.add(key(i, j))));
+  if (!left.size) return null;
+  const cells = [...left].map(k => k.split(',').map(Number)), next = [cells[0]];
+  left.delete(key(...cells[0]));
+  while (next.length) { const [i, j] = next.pop(); for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) if (left.delete(key(a, b))) next.push([a, b]); }
+  if (left.size) return null;
+  const x = Math.min(...cells.map(c => g.xs[c[0]])), y = Math.min(...cells.map(c => g.ys[c[1]])), x1 = Math.max(...cells.map(c => g.xs[c[0] + 1])), y1 = Math.max(...cells.map(c => g.ys[c[1] + 1]));
+  const cut = boxesWhere(g, (i, j) => !g.on[j][i] && g.xs[i] >= x && g.xs[i] < x1 && g.ys[j] >= y && g.ys[j] < y1).map(([l, t, w, h]) => [l - x, t - y, w, h]);
+  return { x, y, w: x1 - x, h: y1 - y, ...(cut.length ? { cut } : {}) };
+}
+// the boxes it is made of, from its own corner
+function partsOf(a) { const g = shapeGrid([[0, 0, a.w, a.h]], a.cut || []); return boxesWhere(g, g.at); }
+// and where they are on the plan
+const areaPolys = a => (a.cut ? partsOf(a).map(([l, t, w, h]) => [[l, t], [l + w, t], [l + w, t + h], [l, t + h]].map(([x, y]) => turnedWith(a, [a.x + x, a.y + y]))) : [areaOutline(a)]);
+// Its edges before any turn, from its own corner: { side, a, b }. `side` is the side of the floor it is on, and a to b goes round it clockwise
+function areaEdges(a) {
+  const g = shapeGrid([[0, 0, a.w, a.h]], a.cut || []), out = [], { xs, ys } = g;
+  const run = (side, n, m, there, put) => { for (let i = 0; i < n; i++) for (let j = 0, from = -1; j <= m; j++) { const is = j < m && there(i, j); if (is && from < 0) from = j; else if (!is && from >= 0) { out.push({ side, ...put(i, from, j) }); from = -1; } } };
+  run('top', ys.length - 1, xs.length - 1, (j, i) => g.at(i, j) && !g.at(i, j - 1), (j, p, q) => ({ a: [xs[p], ys[j]], b: [xs[q], ys[j]] }));
+  run('bottom', ys.length - 1, xs.length - 1, (j, i) => g.at(i, j) && !g.at(i, j + 1), (j, p, q) => ({ a: [xs[q], ys[j + 1]], b: [xs[p], ys[j + 1]] }));
+  run('left', xs.length - 1, ys.length - 1, (i, j) => g.at(i, j) && !g.at(i - 1, j), (i, p, q) => ({ a: [xs[i], ys[q]], b: [xs[i], ys[p]] }));
+  run('right', xs.length - 1, ys.length - 1, (i, j) => g.at(i, j) && !g.at(i + 1, j), (i, p, q) => ({ a: [xs[i + 1], ys[p]], b: [xs[i + 1], ys[q]] }));
+  return out;
+}
+// round the edge of it, for drawing before any turn (withTurn)
+function shapePath(px, a) {
+  const path = new Path2D(), left = areaEdges(a), to = ([x, y]) => [(a.x + x) * px, (a.y + y) * px];
+  while (left.length) {
+    let e = left.shift();
+    path.moveTo(...to(e.a));
+    for (;;) {
+      const k = left.findIndex(q => q.a[0] === e.b[0] && q.a[1] === e.b[1]);
+      if (k < 0) break;
+      path.lineTo(...to(e.b));
+      e = left.splice(k, 1)[0];
+    }
+    path.closePath();
+  }
+  return path;
+}
+const strokeShape = (G, px, a, out = 0) => withTurn(G, px, a, () => (a.cut ? G.stroke(shapePath(px, a)) : G.strokeRect(a.x * px - out, a.y * px - out, a.w * px + out * 2, a.h * px + out * 2)));
+// With one piece more or less: what changes of the area, or null when it can't be. `box` is in its own squares, from its own corner
+function reshaped(a, box, add) {
+  const s = add ? shapeFrom([...partsOf(a), box]) : shapeFrom(partsOf(a), [box]);
+  if (!s) return null;
+  // the middle moves, and what is turned is turned about its middle
+  const [mx, my] = turnedWith(a, [a.x + s.x + s.w / 2, a.y + s.y + s.h / 2]), fine = v => Math.round(v * 100) / 100;
+  return { x: fine(mx - s.w / 2), y: fine(my - s.h / 2), w: s.w, h: s.h, cut: s.cut };
+}
+// Pulled bigger or smaller: a piece that is out of a corner stays out of that corner. null when a leg would be gone
+function stretchedCut(a, w, h) {
+  const along = (at, len, was, now) => (at === 0 && len === was ? [0, now] : at > 0 && at + len === was ? [at + now - was, len] : [at, len]);
+  const cut = a.cut.map(([l, t, cw, ch]) => { const [x, W] = along(l, cw, a.w, w), [y, H] = along(t, ch, a.h, h); return [x, y, W, H]; });
+  const kept = readCut(cut, w, h).cut;
+  return kept && areaEdges({ ...a, w, h, cut: kept }).length === areaEdges(a).length ? kept : null;
+}
+// the walls of an inside of this shape: one square thick, just inside its edge
+function shapeWalls(grid, a, margin) {
+  const { cols, rows, cells, cellSize } = grid, k = cellSize / siteState().grid.cellSize;
+  const own = (x, y) => { const u = (x + 0.5 - margin) * k, v = (y + 0.5 - margin) * k; return u >= 0 && v >= 0 && u < a.w && v < a.h && notCut(a, a.x + u, a.y + v); };
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    let edge = false;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) edge = edge || !own(x + i, y + j);
+    cells[y * cols + x] = own(x, y) ? (edge ? 2 : 1) : 0;
+  }
+}
+/* ===================== A BUILDING OF ANOTHER SHAPE, WITH AN INSIDE =====================
+   When a building that people have been in is pulled, added to or cut (28g-edit-site.js), every storey is made again for the new shape: the
+   outside walls follow, what stands inside keeps its place on the site, and doors and windows slide with their wall. One with no wall left
+   to go to stays where it was, and the checks say so. Nothing is taken away. The floors as they were are not touched: Undo puts them back.
+   `by`: where the new corner is from the old one, in site squares, as the building was before its turn */
+// what each square of a floor is to a building of shape a: 0 outside it, 1 in it, 2 its outside wall. `short`: metres its walls stand in from its sides
+function shapeKinds(a, { ox, oy }, cs, short = { l: 0, t: 0, r: 0, b: 0 }) {
+  const m = siteState().grid.cellSize, e = 1e-6;
+  const own = (x, y) => { const u = (x + 0.5) * cs - ox, v = (y + 0.5) * cs - oy; return u > short.l - e && v > short.t - e && u < a.w * m - short.r + e && v < a.h * m - short.b + e && notCut(a, a.x + u / m, a.y + v / m); };
+  return (x, y) => {
+    if (!own(x, y)) return 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (!own(x + i, y + j)) return 2;
+    return 1;
+  };
+}
+// a floor that was drawn first can be a little smaller than the whole squares its building takes on the site
+function wallsShort(a, f) {
+  const { cols, cells, cellSize: cs } = f.s.grid, m = siteState().grid.cellSize;
+  let x0 = Infinity, y0 = Infinity, x1 = 0, y1 = 0;
+  cells.forEach((v, i) => { if (v) { const x = i % cols, y = (i - x) / cols; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1); } });
+  const some = v => (v > 1e-6 && v < m - 1e-6 ? v : 0);
+  return { l: some(x0 * cs - f.ox), t: some(y0 * cs - f.oy), r: some(f.ox + a.w * m - x1 * cs), b: some(f.oy + a.h * m - y1 * cs) };
+}
+function movedTraffic(t, dx, dy) {
+  if (!t) return t;
+  const c = JSON.parse(JSON.stringify(fullTraffic(t))), to = p => ({ ...p, x: p.x + dx, y: p.y + dy });
+  for (const r of [...c.routes, ...c.barriers]) r.pts = r.pts.map(([x, y]) => [x + dx, y + dy]);
+  return { ...c, crossings: c.crossings.map(to), signs: c.signs.map(to), areas: c.areas.map(to) };
+}
+// The open floor put on a drawing of cols by rows, everything dx, dy squares further on, with the squares `now` says it has
+function floorMoved(dx, dy, cols, rows, now) {
+  const g = state.grid, lines = g.lines, cs = g.cellSize, on = ([x, y]) => [x + dx * cs, y + dy * cs];
+  if (lines) { g.lines = []; layWalls(g); }
+  const cells = new Uint8Array(cols * rows), zones = new Uint8Array(cols * rows);
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const X = x - dx, Y = y - dy, was = X >= 0 && Y >= 0 && X < g.cols && Y < g.rows, k = Y * g.cols + X;
+    cells[y * cols + x] = now(x, y, was ? g.cells[k] : 0);
+    zones[y * cols + x] = was && cells[y * cols + x] ? g.zones[k] : 0;
+  }
+  state.grid = { cols, rows, cellSize: cs, cells, zones };
+  if (lines) { state.grid.lines = lines.map(l => ({ ...l, a: on(l.a), b: on(l.b) })); layWalls(); }
+  for (const z of state.zones) if (z.box) z.box = { ...z.box, x: z.box.x + dx, y: z.box.y + dy };
+  for (const i of state.instances) if (i.placed) putAt(i, i.x + dx, i.y + dy, i.r);
+  if (state.guides) state.guides = state.guides.map(l => ({ ...l, a: on(l.a), b: on(l.b) }));
+  state.traffic = movedTraffic(state.traffic, dx, dy);
+  if (state.bg) state.bg = { ...state.bg, x: state.bg.x + dx, y: state.bg.y + dy };
+}
+// Doors and windows whose wall has gone from behind them go along with it: to the nearest outside wall facing the same way with room
+// (m: metres a square of the site is. With a floor in place of the open one, siteState() is that floor)
+function doorsFollow(b, f, sideOf, m) {
+  const cs = state.grid.cellSize, { cols, rows, cells } = state.grid, edges = areaEdges(b);
+  const wall = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows && cells[y * cols + x] === 2;
+  const things = state.instances.filter(i => i.placed && typeOf(i).placement === 'wall'), taken = i => new Set(things.filter(o => o !== i).flatMap(o => cellsOf(o)).map(String));
+  for (const i of things) {
+    const side = sideOf.get(i.id), at = cellsOf(i);
+    if (!side || at.every(([x, y]) => wall(x, y))) continue;
+    const others = taken(i), flat = side === 'top' || side === 'bottom', k = flat ? 1 : 0, was = at[0], full = c => c.every(([x, y]) => wall(x, y) && !others.has(x + ',' + y));
+    let best = null;
+    for (const e of edges.filter(e => e.side === side)) {
+      const line = ((k ? f.oy : f.ox) + e.a[k] * m) / cs, to = Math.round(side === 'top' || side === 'left' ? line : line - 1), off = to - was[k];
+      const lo = ((k ? f.ox : f.oy) + Math.min(e.a[1 - k], e.b[1 - k]) * m) / cs, hi = ((k ? f.ox : f.oy) + Math.max(e.a[1 - k], e.b[1 - k]) * m) / cs;
+      for (let s = Math.floor(lo - was[1 - k]); s <= hi - was[1 - k]; s++) {
+        // clear of the corners, where the next wall would be in the way, if there is room
+        const ends = at.map(c => c[1 - k] + s), cost = Math.abs(off) + Math.abs(s) * 1.5 + (Math.min(...ends) < lo + 1 - 1e-6 || Math.max(...ends) > hi - 2 + 1e-6 ? 1e4 : 0);
+        if (best && cost >= best.cost) continue;
+        const [dx, dy] = flat ? [s, off] : [off, s];
+        if (full(at.map(([x, y]) => [x + dx, y + dy]))) best = { dx, dy, cost };
+      }
+    }
+    if (best) putAt(i, i.x + best.dx, i.y + best.dy, i.r);
+  }
+}
+const sameGrid = (g, [cols, rows, cs]) => g.cols === cols && g.rows === rows && g.cellSize === cs;
+// one storey for the new shape b, or null when it would be too big for its squares. `like`: a storey of that shape there already is, to match
+function storeyFor(f, a, b, by, like) {
+  const g = f.s.grid, cs = g.cellSize, m = siteState().grid.cellSize, spare = Math.round(4 * Math.max(1, 0.25 / cs));
+  // moved on only as far as it has to be, for the new corner to be on the drawing
+  const on = (o, d) => Math.max(0, Math.ceil((Math.min(o, spare * cs) - o - d * m) / cs - 1e-6)), dx = like ? Math.round((like.ox - f.ox - by.x * m) / cs) : on(f.ox, by.x), dy = like ? Math.round((like.oy - f.oy - by.y * m) / cs) : on(f.oy, by.y);
+  const n = { ...f, ox: f.ox + by.x * m + dx * cs, oy: f.oy + by.y * m + dy * cs, pic: null, bare: null };
+  const cols = like ? like.s.grid.cols : Math.max(g.cols + dx, Math.ceil((n.ox + b.w * m) / cs - 1e-6) + Math.min(spare, Math.round(f.ox / cs))), rows = like ? like.s.grid.rows : Math.max(g.rows + dy, Math.ceil((n.oy + b.h * m) / cs - 1e-6) + Math.min(spare, Math.round(f.oy / cs)));
+  if (cols > Math.max(MAX_SQUARES, g.cols) || rows > Math.max(MAX_SQUARES, g.rows)) return null;
+  const short = wallsShort(a, f), was = shapeKinds(a, f, cs, short), is = shapeKinds(b, n, cs, short);
+  const now = (x, y, v) => { const w = is(x, y), o = was(x - dx, y - dy); return !w ? (o ? 0 : v) : w === 2 ? (o === 2 ? v : 2) : o === 1 ? v : o === 2 ? (v === 2 ? 1 : v) : 1; };
+  const change = s => withFloor(s, () => {
+    const sides = new Map(), edges = areaEdges(a);
+    for (const i of state.instances) if (i.placed && typeOf(i).placement === 'wall') {   // the outside wall each door is in
+      const at = cellsOf(i), xs = at.map(c => c[0]), ys = at.map(c => c[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) + 1 - x0, h = Math.max(...ys) + 1 - y0, flat = w >= h;
+      const p = [((x0 + w / 2) * cs - f.ox) / m, ((y0 + h / 2) * cs - f.oy) / m], k = flat ? 1 : 0;
+      const e = edges.filter(e => ['top', 'bottom'].includes(e.side) === flat && p[1 - k] >= Math.min(e.a[1 - k], e.b[1 - k]) && p[1 - k] <= Math.max(e.a[1 - k], e.b[1 - k])).sort((c, d) => Math.abs(c.a[k] - p[k]) - Math.abs(d.a[k] - p[k]))[0];
+      if (e && Math.abs(e.a[k] - p[k]) * m <= 1.2) sides.set(i.id, e.side);
+    }
+    floorMoved(dx, dy, cols, rows, now);
+    doorsFollow(b, n, sides, m);
+  });
+  const full = withFloor(f.s, () => serialize());
+  n.s = deserialize(JSON.parse(JSON.stringify(full)));
+  const shots = n.s.snapshots;
+  change(n.s);
+  // saved layouts of this floor are of the same building
+  n.s.snapshots = shots.map(sn => {
+    const pos = Object.fromEntries(Object.entries(sn.pos).map(([id, p]) => [id, { ...p, x: p.x + dx, y: p.y + dy, ...(p.m ? { m: { ...p.m, x: p.m.x + dx * cs, y: p.m.y + dy * cs, from: [p.m.from[0] + dx, p.m.from[1] + dy, ...p.m.from.slice(2)] } } : {}) }]));
+    if (!sn.kept) return { ...sn, pos };
+    if (!sameGrid(g, sn.kept.g)) return sn;
+    const s = openKept(sn.kept, sn.pos);
+    change(s);
+    return { ...sn, kept: withFloor(s, packNow), pos: Object.fromEntries(s.instances.filter(i => i.placed).map(i => [i.id, { ...(sn.pos[i.id] || {}), x: i.x, y: i.y, r: i.r, ...trueSaved(i, s.types.find(t => t.id === i.typeId), cs) }])) };
+  });
+  return n;
+}
+/* ---------- all of it, and Undo ---------- */
+// Undo steps of the site do not hold what is inside its buildings. One that reshapes a building names its floors as they were, kept here
+const insides = new Map();
+let insideNo = 0;
+const insideOf = step => { const m = /^\{"inside":(\d+),/.exec(step); return m ? +m[1] : 0; };
+function keepInside(area, shape = areaOnSite(area)) { const p = placeOf(area); insides.set(++insideNo, { area, storeys: p.storeys, shape: { ...shape } }); return entry => entry.replace('{', () => `{"inside":${insideNo},`); }
+function pruneInsides(steps) { const used = new Set(steps.map(insideOf)); for (const k of insides.keys()) if (!used.has(k)) insides.delete(k); }
+// the floors a step names, in place of those there are. Layouts saved since are kept, made to fit the building as it was, and ones taken
+// away since stay away. Called while the site still has the building as it is now
+function putInside(step) {
+  const had = insides.get(insideOf(step)), p = had && placeOf(had.area);
+  if (!p) return;
+  const is = areaOnSite(had.area), by = cornerFrom(is, had.shape);
+  p.storeys = had.storeys.map(f => {
+    const now = p.storeys.find(q => q.id === f.id), all = now ? now.s.snapshots : f.s.snapshots;
+    const old = id => f.s.snapshots.find(o => o.id === id), since = all.some(sn => !old(sn.id)) && now.s.grid.cellSize === f.s.grid.cellSize ? storeyFor(now, is, had.shape, by, f).s.snapshots : all;
+    f.s.snapshots = all.map(sn => (o => (o ? { ...o, name: sn.name } : since.find(q => q.id === sn.id) || sn))(old(sn.id)));
+    forgetPictures(f);
+    return { ...f, name: now ? now.name : f.name };
+  });
+}
+// where the corner of `to` is from that of `was`, as they are before the turn they share
+function cornerFrom(was, to) { const [x, y] = unturned(was, turnedWith(to, [to.x, to.y])); return { x: Math.round(x - was.x), y: Math.round(y - was.y) }; }
+// the step just put on the undo list holds the inside as it was, and the new floors take its place
+function takeInside(area, storeys, was) {
+  if (!storeys.length) return;
+  undoStack.push(keepInside(area, was)(undoStack.pop()));
+  placeOf(area).storeys = storeys;
+}
+const TOO_BIG = 'That is more than the squares of its inside can hold';
+// what is inside a building made to fit `to`. false, and nothing done, when a floor would be too big. `was` is the building before
+function insideMade(was, to, by = cornerFrom(was, to)) {
+  const p = placeOf(was.id);
+  return p ? (l => l.every(Boolean) && l)(p.storeys.map(f => storeyFor(f, was, to, by))) : [];
+}
+// said after: what no longer has floor under it, and doors with no wall
+function insideTrouble(area) {
+  const p = placeOf(area);
+  let out = 0, doors = 0;
+  for (const f of p ? p.storeys : []) withFloor(f.s, () => {
+    const { cols, rows, cells } = state.grid, v = ([x, y]) => (x >= 0 && y >= 0 && x < cols && y < rows ? cells[y * cols + x] : 0);
+    for (const i of state.instances) if (i.placed) { const at = cellsOf(i); if (typeOf(i).placement === 'wall') doors += at.some(c => v(c) === 0) || (at.some(c => v(c) !== 2) && !lineOf(i, i)); else out += at.some(c => v(c) === 0); }
+  });
+  return (out ? ` ${out} thing${out > 1 ? 's' : ''} inside ${out > 1 ? 'are' : 'is'} now outside its walls.` : '') + (doors ? ` ${doors} door${doors > 1 ? 's or windows have' : ' or window has'} no wall to go in.` : '');
+}
 /* ===================== TRAFFIC MANAGEMENT PLAN =====================
    How vehicles and people move: vehicle routes, areas, crossings, signs, points and barriers. Walkways are the green
    walkway squares already on the floor. Positions are in squares, widths in metres. state.traffic is only there once
@@ -15470,13 +15747,13 @@ function areaSquares(a) {
     for (let y = Math.max(0, Math.floor(r.y)); y < Math.min(rows, r.y + r.h); y++) for (let x = Math.max(0, Math.floor(r.x)); x < Math.min(cols, r.x + r.w); x++) if (inArea(a, x, y)) out.push([x, y]);
     return out;
   }
-  for (let y = a.y; y < a.y + a.h; y++) for (let x = a.x; x < a.x + a.w; x++) out.push([x, y]);
+  for (let y = a.y; y < a.y + a.h; y++) for (let x = a.x; x < a.x + a.w; x++) if (notCut(a, x, y)) out.push([x, y]);
   return out;
 }
 // x, y is a square, or a point. In a turned one a square counts by its middle
 function inArea(a, x, y) {
   if (a.turn) [x, y] = unturned(a, Number.isInteger(x) && Number.isInteger(y) ? [x + 0.5, y + 0.5] : [x, y]);
-  return x >= a.x && y >= a.y && x < a.x + a.w && y < a.y + a.h;
+  return x >= a.x && y >= a.y && x < a.x + a.w && y < a.y + a.h && notCut(a, x, y);
 }
 // the words on its plate, and its name in lists: two unnamed ones of a kind are numbered
 const planAreaName = a => (ui.traffic.typing?.id === a.id && ui.traffic.typing.name.trim()) || a.name || AREA_KINDS[a.kind].name;
@@ -15820,15 +16097,16 @@ function areaPattern(G, look) {
   return (m[look] = G.createPattern(c, 'repeat'));
 }
 // one area of a kind, at x,y in points of the canvas. Also used for the key of a printed sheet
-function drawAreaPatch(G, x, y, w, h, kind, alpha = G.globalAlpha) {
+function drawAreaPatch(G, x, y, w, h, kind, alpha = G.globalAlpha, path = null) {
   const fill = AREA_KINDS[kind].fill, [tint, ink] = AREA_LOOK[fill], driver = kind === 'driver';
   G.save();
+  if (path) G.clip(path);
   G.globalAlpha = alpha * (fill === 'solid' ? 1 : 0.15); G.fillStyle = tint; G.fillRect(x, y, w, h);
   G.globalAlpha = alpha * 0.6;
   const look = driver ? 'dots' : fill;
   if (look === 'dots' || look === 'stop' || look === 'work' || look === 'park') { G.fillStyle = areaPattern(G, look); G.fillRect(x, y, w, h); }
   G.globalAlpha = alpha; G.strokeStyle = ink; G.lineJoin = 'miter'; G.lineCap = 'butt';
-  const box = (inset, lw, dash = []) => { G.lineWidth = lw; G.setLineDash(dash); G.strokeRect(x + inset, y + inset, Math.max(0, w - inset * 2), Math.max(0, h - inset * 2)); };
+  const box = (inset, lw, dash = []) => { G.lineWidth = path ? lw * 2 : lw; G.setLineDash(dash); if (path) G.stroke(path); else G.strokeRect(x + inset, y + inset, Math.max(0, w - inset * 2), Math.max(0, h - inset * 2)); };
   if (driver) { box(1.5, 3); box(5.5, 1.5); }
   else if (fill === 'stop') box(1.5, 3);
   else if (fill === 'work') box(1.25, 2.5, [9, 5]);
@@ -15866,7 +16144,7 @@ function drawAreaPatch(G, x, y, w, h, kind, alpha = G.globalAlpha) {
   G.restore();
 }
 const PICTURED = ['driver', 'muster', 'turning', 'reversing', 'loading', 'dock', 'crane', 'lift'];
-const drawArea = (G, px, a) => withTurn(G, px, a, () => drawAreaPatch(G, a.x * px, a.y * px, a.w * px, a.h * px, a.kind));
+const drawArea = (G, px, a) => withTurn(G, px, a, () => drawAreaPatch(G, a.x * px, a.y * px, a.w * px, a.h * px, a.kind, G.globalAlpha, a.cut && shapePath(px, a)));
 // drawn very small on screen, a name much wider than its area is left out: it would cover its neighbours
 function drawAreaName(G, px, a, small) {
   G.font = '700 11px Segoe UI, Arial, sans-serif';
@@ -15874,7 +16152,9 @@ function drawAreaName(G, px, a, small) {
   if (small && w > a.w * px * 1.3) return;
   // on a turned one the name is upright, in the middle, or below its picture
   const s = PICTURED.includes(a.kind) ? Math.min(a.w * px - 8, a.h * px - 26, 40) / 2 : 0, low = s >= 7 ? s + 11 : 0;
-  textPlate(G, planAreaName(a), Math.max(w / 2 + 1, (a.x + a.w / 2) * px), a.turn ? (a.y + a.h / 2) * px + low : a.y * px + 12, 11, AREA_LOOK[AREA_KINDS[a.kind].fill][1]);
+  // in an L or a T it is on the biggest piece
+  const [l, t, W, H] = a.cut ? partsOf(a).sort((p, q) => q[2] * q[3] - p[2] * p[3])[0] : [0, 0, a.w, a.h], [mx, my] = turnedWith(a, [a.x + l + W / 2, a.y + t + H / 2]);
+  textPlate(G, planAreaName(a), Math.max(w / 2 + 1, mx * px), a.turn ? my * px + low : (a.y + t) * px + 12, 11, AREA_LOOK[AREA_KINDS[a.kind].fill][1]);
 }
 function drawRouteName(G, px, r) {
   const s = segsOf(r.pts).sort((p, q) => Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) - Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]))[0];
@@ -16332,7 +16612,7 @@ const areaTurns = o => !!o && ui.traffic.sel?.kind === 'area' && areaLoose(o) &&
 function turnedTo(o, was, deg, done = false) {
   const { cols, rows } = state.grid, turn = cleanTurn(deg);
   let q = { x: was.x, y: was.y, w: was.w, h: was.h, turn };
-  if (done && !placeOf(o.id)) {   // the inside of an earlier version's bay has a way up
+  if (done && !placeOf(o.id) && !o.cut) {   // the inside of an earlier version's bay has a way up
     q = { turn: 0, ...tidyBox(q) };
     if (q.turn) q.turn = cleanTurn(q.turn > 90 ? q.turn - 180 : q.turn < -90 ? q.turn + 180 : q.turn);
     else { q.x = Math.round(q.x); q.y = Math.round(q.y); }
@@ -16342,6 +16622,7 @@ function turnedTo(o, was, deg, done = false) {
   q.x += between(r.x, 0, Math.max(0, cols - r.w)) - r.x; q.y += between(r.y, 0, Math.max(0, rows - r.h)) - r.y;
   if (done && q.turn) { q.x = Math.round(q.x * 100) / 100; q.y = Math.round(q.y * 100) / 100; }   // as it is saved
   Object.assign(o, { x: q.x, y: q.y, w: q.w, h: q.h });
+  if (was.cut) o.cut = was.cut;
   if (q.turn) o.turn = q.turn; else delete o.turn;
   return true;
 }
@@ -16410,6 +16691,10 @@ function trafficDown(e) {
 }
 // Area w with its corner i pulled by dx, dy: { x, y, w, h }, in whole squares along its own sides. The opposite corner stays
 function cornerPulled(w, i, dx, dy) {
+  const to = boxPulled(w, i, dx, dy), cut = to && w.cut && stretchedCut(w, to.w, to.h);
+  return to && w.cut ? cut && { ...to, cut } : to;
+}
+function boxPulled(w, i, dx, dy) {
   const { cols, rows } = state.grid, still = cornersOf(w)[(i + 2) % 4], [hx, hy] = cornersOf(w)[i];
   if (w.turn) {
     const q = turnPoint([hx + dx, hy + dy], still, -w.turn), W = Math.max(1, Math.round(Math.abs(q[0] - still[0]))), H = Math.max(1, Math.round(Math.abs(q[1] - still[1])));
@@ -16492,6 +16777,10 @@ function dragEnd() {
   // a box dragged out is done; a click waits for the opposite corner
   if (d.part === 'box') return void (u.draft && !samePoint(u.draft.a, u.draft.b) ? finishDraft() : trafficChanged());
   if (d.moved && d.part === 'turn') { const o = selThing(); if (o) turnedTo(o, d.was, o.turn || 0, true); }
+  if (d.moved && d.part === 'corner' && placeOf(d.id)) {   // the inside goes with it
+    const o = selThing(), storeys = o && insideMade(d.was, o);
+    if (storeys) { takeInside(d.id, storeys, d.was); const words = insideTrouble(d.id); if (words) toast(words.trim()); } else if (o) { turnedTo(o, d.was, d.was.turn || 0); toast(TOO_BIG); }
+  }
   if (d.moved) return refreshAll();
   if (d.part === 'mid') { u.sel.pt = d.i; addPoint(); }
 }
@@ -16599,7 +16888,7 @@ function drawTrafficMarks() {
     }
     o.pts.forEach(([x, y], i) => dot(x, y, 6, u.sel.pt === i ? '#2e5eaa' : '#fff'));
   } else if (o && u.sel.kind === 'area') {
-    g.strokeStyle = '#2e5eaa'; g.lineWidth = 2.5; g.setLineDash([6, 4]); withTurn(g, px, o, () => g.strokeRect(o.x * px - 3, o.y * px - 3, o.w * px + 6, o.h * px + 6)); g.setLineDash([]);
+    g.strokeStyle = '#2e5eaa'; g.lineWidth = 2.5; g.setLineDash([6, 4]); strokeShape(g, px, o, 3); g.setLineDash([]);
     if (areaLoose(o) && !(!areaCorners(o))) cornersOf(o).forEach(([x, y]) => dot(x, y, 6));
     const k = areaTurns(o) && bayKnob(o);
     if (k) { dot(...k, 7); dot(...k, 1); }
@@ -18773,7 +19062,7 @@ function drawInsideOnly(G, px, a) {
   if (roofed ? ui.showRoofs && !ui.showInside : !ui.showInside) return;
   const was = G.globalAlpha;
   G.save();
-  G.beginPath(); G.rect(box.x, box.y, box.w, box.h); G.clip();
+  if (a.cut) G.clip(shapePath(px, a)); else { G.beginPath(); G.rect(box.x, box.y, box.w, box.h); G.clip(); }
   G.globalAlpha = roofed ? 1 : 0.8;
   G.drawImage(floorPicture(p.storeys[0], ui.showInside), ...pictureBox(p.storeys[0], a, box));
   if (roofed && ui.showRoofs) { G.globalAlpha = 0.35; G.fillStyle = '#475569'; G.fillRect(box.x, box.y, box.w, box.h); }
@@ -20871,7 +21160,7 @@ const buildingAt = ([x, y]) => (site.at || bayBox() ? null : trafficNow().areas.
 const areaHere = id => trafficNow().areas.find(a => a.id === id);
 const buildingPicked = () => (ui.mode === 'arrange' && !ui.preview && !ui.placing && ui.building ? areaHere(ui.building) || null : null);
 const moving = () => (mv.id ? areaHere(mv.id) || null : null);
-const movedAs = () => { const { turn, ...a } = moving(); return { ...a, x: mv.x, y: mv.y, w: mv.w, h: mv.h, ...(mv.turn ? { turn: mv.turn } : {}) }; };
+const movedAs = () => { const { turn, ...a } = moving(); return { ...a, x: mv.x, y: mv.y, w: mv.w, h: mv.h, ...(a.cut ? { cut: mv.cut || a.cut } : {}), ...(mv.turn ? { turn: mv.turn } : {}) }; };
 
 // the routes that come to a building: an end or a point in it, or within 3 m of one of its doors
 function routesTo(a) {
@@ -20894,7 +21183,7 @@ const listed = l => (l.length > 3 ? `${l.slice(0, 2).join(', ')} and ${l.length 
 function pickUpBuilding(a) {
   if (!a) return;
   if (wt.on) stopWall();
-  Object.assign(mv, { id: a.id, x: a.x, y: a.y, w: a.w, h: a.h, turn: a.turn || 0, by: null, down: null, part: null });
+  Object.assign(mv, { id: a.id, x: a.x, y: a.y, w: a.w, h: a.h, turn: a.turn || 0, cut: a.cut, by: null, down: null, part: null });
   ui.hoverId = null; cv.style.cursor = 'grabbing';
   updateSelTools(); render();
   document.activeElement?.blur?.();
@@ -20921,13 +21210,15 @@ function stopMoving() { mv.id = null; mv.down = mv.part = null; cv.style.cursor 
 function putDownBuilding() {
   const a = moving(), { x, y, turn } = mv, how = a && turn !== (a.turn || 0) ? (a.x === x && a.y === y ? 'turned' : 'moved and turned') : a && (a.w !== mv.w || a.h !== mv.h) ? 'resized' : 'moved';
   if (!a || (a.x === x && a.y === y && how === 'moved')) return stopMoving();
-  const came = routesTo(a), over = buildingOver(movedAs()), to = movedAs();
+  const came = routesTo(a), over = buildingOver(movedAs()), to = movedAs(), storeys = how === 'resized' ? insideMade(a, to) : [];
+  if (!storeys) { stopMoving(); return toast(TOO_BIG); }
   pushUndo();
+  takeInside(a.id, storeys);
   trafficEdit();
   turnedTo(areaHere(a.id), to, turn, true);
   const left = came.filter(r => !routesTo(areaHere(a.id)).includes(r)).map(r => r.name || 'A route');
   stopMoving(); refreshAll();
-  toast(`${placeName(a)} ${how}.${over.length ? ` It now stands on ${listed(over)}.` : ''}${left.length ? ` ${listed(left)} no longer ${left.length > 1 ? 'reach' : 'reaches'} it.` : ''} Undo puts it back`);
+  toast(`${placeName(a)} ${how}.${over.length ? ` It now stands on ${listed(over)}.` : ''}${left.length ? ` ${listed(left)} no longer ${left.length > 1 ? 'reach' : 'reaches'} it.` : ''}${storeys.length ? insideTrouble(a.id) : ''} Undo puts it back`);
 }
 // "6 m right, 2 m down"
 function movedWords() {
@@ -20960,12 +21251,12 @@ function buildingBar(el) {
 function drawBuildingMarks(G, px) {
   const a = moving(), l = buildingPicked();
   G.save();
-  if (l && !a) { G.strokeStyle = '#2563eb'; G.lineWidth = 2.5; withTurn(G, px, l, () => G.strokeRect(l.x * px, l.y * px, l.w * px, l.h * px)); }
+  if (l && !a) { G.strokeStyle = '#2563eb'; G.lineWidth = 2.5; strokeShape(G, px, l); }
   if (a) {
-    const to = movedAs(), bad = buildingOver(to).length > 0, box = [to.x * px, to.y * px, to.w * px, to.h * px];
-    G.setLineDash([6, 4]); G.strokeStyle = '#64748b'; G.lineWidth = 1.5; withTurn(G, px, a, () => G.strokeRect(a.x * px, a.y * px, a.w * px, a.h * px)); G.setLineDash([]);
-    G.globalAlpha = 0.65; drawArea(G, px, to); drawInside(G, px, to); drawAreaName(G, px, to); G.globalAlpha = 1;
-    G.strokeStyle = bad ? '#d97706' : '#2563eb'; G.lineWidth = 2.5; withTurn(G, px, to, () => G.strokeRect(...box));
+    const to = movedAs(), bad = buildingOver(to).length > 0;
+    G.setLineDash([6, 4]); G.strokeStyle = '#64748b'; G.lineWidth = 1.5; strokeShape(G, px, a); G.setLineDash([]);
+    G.globalAlpha = 0.65; drawArea(G, px, to); if (to.w === a.w && to.h === a.h) drawInside(G, px, to); drawAreaName(G, px, to); G.globalAlpha = 1;
+    G.strokeStyle = bad ? '#d97706' : '#2563eb'; G.lineWidth = 2.5; strokeShape(G, px, to);
   }
   G.restore();
 }
@@ -21001,7 +21292,7 @@ function wireMoving() {
       if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey) { stop(e); return turnBuilding(mv.turn + (e.shiftKey ? -90 : 90)); }
       if (e.key === 'Escape') { stop(e); return stopMoving(); }
       if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { stop(e); return putDownBuilding(); }
-    } else if (e.key === 'Escape' && buildingPicked()) { stop(e); BUILDING_ACTS.deselect(); }
+    } else if (e.key === 'Escape' && buildingPicked() && !es.piece) { stop(e); BUILDING_ACTS.deselect(); }
   }, true);
   // anything else begun meanwhile leaves it where it was
   for (const id of ['#strip', '#viewSeg', '#trail']) $(id)?.addEventListener('click', () => { if (mv.id) stopMoving(); }, true);
@@ -21014,7 +21305,7 @@ wireMoving();
    routes can't be picked up meanwhile. A site with no things on it yet starts in the mode, and the first thing put down locks it.
    Layout works on a see-through copy (mv, 28f-move-building.js), Traffic with its own handles, and a bay with those of its card.
    es.on: the mode. es.auto: nobody asked for it, it came with an empty site. New screen only */
-const es = { on: false, auto: false };
+const es = { on: false, auto: false, piece: null };   // piece: { add, from, to } while a piece is drawn onto or out of the chosen one
 const isObject = (s, i) => i.placed && s.types.find(t => t.id === i.typeId)?.placement !== 'wall';   // doors and windows are part of the building
 const siteHasObjects = () => [siteState(), ...(siteState().places || []).flatMap(p => p.storeys.map(f => f.s))].some(s => s.instances.some(i => isObject(s, i)));
 const bigThings = () => trafficNow().areas.length + state.zones.length;
@@ -21030,6 +21321,7 @@ const bayLoose = () => editing() || bay.fresh || bay.drawn === bay.id;
 function setEditing(on, auto = false) {
   if (on && !auto) { if (ui.placing) stopPlacing(); if (ns.hand) setHand(false); if (ui.mode !== 'traffic' && ui.mode !== 'arrange') setMode('arrange'); if (ui.mode === 'traffic' && ui.traffic.tool !== 'select') setTool('select'); }
   if (moving()) stopMoving();
+  es.piece = null;
   es.on = on; es.auto = on && auto;
   if (on && !auto) { selection.clear(); ui.selected = ui.wall = ui.guide = null; }
   if (!on && ui.building && areaHere(ui.building)?.kind !== 'building') ui.building = null;
@@ -21061,7 +21353,7 @@ function editThis(id) {
 
 /* ---------- Layout: what is under the pointer ---------- */
 const EDIT_GRAB = 11;
-const areaCorners = a => !placeOf(a.id);   // one with an inside would have to have its walls moved: not yet
+const areaCorners = a => !placeOf(a.id) || a.kind === 'building';   // its walls go with it (24g-reshape.js). Not a bay an earlier version gave a floor
 function editHit(f, touch) {
   const near = ([x, y], more = 0) => Math.hypot(f.x - x, f.y - y) * ui.px <= (touch ? 18 : EDIT_GRAB) + more, a = buildingPicked();
   if (a) {
@@ -21080,9 +21372,16 @@ function drawEditMarks(G, px) {
   if (!editShown() || ui.mode !== 'arrange' || G !== mainG) return;
   const chosen = buildingPicked();
   G.save(); G.strokeStyle = '#2e5eaa'; G.lineWidth = 1.5; G.setLineDash([5, 4]);
-  for (const a of trafficNow().areas) if (a !== chosen && a.id !== mv.id) withTurn(G, px, a, () => G.strokeRect(a.x * px, a.y * px, a.w * px, a.h * px));
+  for (const a of trafficNow().areas) if (a !== chosen && a.id !== mv.id) strokeShape(G, px, a);
   G.setLineDash([]); G.lineWidth = 2;
-  if (chosen && !moving()) {
+  const box = chosen && es.piece && pieceBox();
+  if (box) {
+    const [l, t, w, h] = box, bad = !reshaped(chosen, box, es.piece.add), cs = state.grid.cellSize, c = turnedWith(chosen, [chosen.x + l + w / 2, chosen.y + t + h / 2]);
+    G.strokeStyle = G.fillStyle = bad ? '#d97706' : es.piece.add ? '#2e5eaa' : '#b91c1c';
+    withTurn(G, px, chosen, () => { const r = [(chosen.x + l) * px, (chosen.y + t) * px, w * px, h * px]; G.globalAlpha = 0.25; G.fillRect(...r); G.globalAlpha = 1; G.strokeRect(...r); });
+    textPlate(G, `${fmtM(w * cs)} × ${fmtM(h * cs)} m`, c[0] * px, c[1] * px, 12);
+  }
+  if (chosen && !moving() && !es.piece) {
     G.fillStyle = '#fff';
     if (areaCorners(chosen)) for (const [x, y] of areaOutline(chosen)) { G.beginPath(); G.rect(x * px - 5, y * px - 5, 10, 10); G.fill(); G.stroke(); }
     const k = bayKnob(chosen);
@@ -21097,12 +21396,17 @@ const editDone = () => editButton('done', 'check', 'Done', 'Lock buildings and z
 function editBar(el) {
   if (!editShown()) return false;
   const a = buildingPicked(), cs = state.grid.cellSize;
-  el.innerHTML = a ? `<span class="name">${esc(placeName(a))}</span><span class="hint">${fmtM(a.w * cs)} × ${fmtM(a.h * cs)} m</span>` + (goesIn(a) && !site.at ? editButton('open', 'open', 'Go in', 'See and plan the inside. Or double-click it') : '')
-      + editButton('turn', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter') + editButton('angle', 'edit', a.turn ? tiltWords(a.turn) : 'Angle', 'Type the angle it is at') + editButton('delete', 'trash', 'Take away', 'Remove it. Undo brings it back') + editDone()
+  if (!a) es.piece = null;
+  if (a && es.piece) el.innerHTML = `<span class="hint">${es.piece.add ? 'Drag a box for the new piece. It has to touch what is there' : 'Drag a box over the piece to take out'}</span>` + editButton('whole', 'x', 'Cancel', 'Leave it as it is (Esc)');
+  else el.innerHTML = a ? `<span class="name">${esc(placeName(a))}</span><span class="hint">${fmtM(a.w * cs)} × ${fmtM(a.h * cs)} m</span>` + (goesIn(a) && !site.at ? editButton('open', 'open', 'Go in', 'See and plan the inside. Or double-click it') : '')
+      + editButton('turn', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter') + editButton('angle', 'edit', a.turn ? tiltWords(a.turn) : 'Angle', 'Type the angle it is at') + (canShape(a) ? editButton('add', 'plus', 'Add a piece', 'Drag a box onto its side, for an L or a T') + editButton('cut', 'minus', 'Cut a piece', 'Drag a box over a corner or side to take it out') : '') + editButton('delete', 'trash', 'Take away', 'Remove it. Undo brings it back') + editDone()
     : '<span class="hint">Editing the site: drag any building, zone or bay. Click one for its handles.</span>' + editDone();
   return true;
 }
 const EDIT_ACTS = {
+  add: () => startPiece(true),
+  cut: () => startPiece(false),
+  whole: () => startPiece(null),
   open: () => BUILDING_ACTS.open(),
   turn: () => turnHere((buildingPicked().turn || 0) + 15),
   async angle() {
@@ -21112,6 +21416,37 @@ const EDIT_ACTS = {
   delete() { ui.traffic.sel = { kind: 'area', id: ui.building }; ui.building = null; deleteSelected(); updateSelTools(); },
   done: () => { ui.building = null; closeBayCard(); setEditing(false); },
 };
+/* ---------- an L or a T: a piece put on or taken out (24f-shapes.js) ---------- */
+const canShape = a => SOLID_KINDS.includes(a.kind);
+function startPiece(add) { es.piece = add === null ? null : { add, from: null, to: null }; cv.style.cursor = add === null ? 'default' : 'crosshair'; updateSelTools(); render(); }
+// the box drawn so far, in whole squares from the building's own corner. What is cut out stays inside it
+function pieceBox() {
+  const a = buildingPicked(), { from, to, add } = es.piece;
+  if (!a || !from || !to) return null;
+  const [p, q] = [from, to].map(v => { const [x, y] = unturned(a, v); return [Math.round(x - a.x), Math.round(y - a.y)]; });
+  const [l, r] = [Math.min(p[0], q[0]), Math.max(p[0], q[0])], [t, b] = [Math.min(p[1], q[1]), Math.max(p[1], q[1])];
+  const box = add ? [l, t, r - l, b - t] : [Math.max(0, l), Math.max(0, t), Math.min(a.w, r) - Math.max(0, l), Math.min(a.h, b) - Math.max(0, t)];
+  return box[2] > 0 && box[3] > 0 ? box : null;
+}
+function dropPiece() {
+  const a = buildingPicked(), box = pieceBox(), add = es.piece.add;
+  if (!box) { es.piece.from = es.piece.to = null; return render(); }
+  const to = reshaped(a, box, add), { cols, rows } = state.grid;
+  es.piece.from = es.piece.to = null;
+  const no = words => { toast(words); render(); };
+  if (!to) return no(add ? 'The new piece has to touch what is there' : 'That would leave nothing, or cut it in two');
+  const r = areaRound({ ...a, ...to });
+  if (r.x < -0.01 || r.y < -0.01 || r.x + r.w > cols + 0.01 || r.y + r.h > rows + 0.01) return no('That goes off the drawing');
+  if (to.w === a.w && to.h === a.h && JSON.stringify(to.cut) === JSON.stringify(a.cut)) return no(add ? 'That is part of it already' : 'There is nothing there to take out');
+  const storeys = insideMade(a, { ...a, ...to });
+  if (!storeys) return no(TOO_BIG);
+  pushUndo(); takeInside(a.id, storeys); trafficEdit();
+  const live = areaHere(a.id);
+  Object.assign(live, to); if (!to.cut) delete live.cut;
+  const over = buildingOver(live), inside = storeys.length ? insideTrouble(a.id) : '';
+  startPiece(null); refreshAll();
+  toast(`${add ? 'Piece added' : 'Piece taken out'}.${over.length ? ` It now stands on ${listed(over)}.` : ''}${inside} Undo puts it back`);
+}
 // turned where it stands, in one go
 function turnHere(deg) { const a = buildingPicked(); if (a) { pickUpBuilding(a); turnBuilding(deg); putDownBuilding(); } }
 
@@ -21123,6 +21458,7 @@ function wireEditing() {
   window.addEventListener('pointerdown', e => {
     skip = false; down = [e.clientX, e.clientY];
     if (!editShown() || ui.mode !== 'arrange' || e.target !== cv || e.button !== 0 || moving()) return;
+    if (es.piece && buildingPicked()) { const p = cellAtF(e); stop(e); skip = true; cv.setPointerCapture?.(e.pointerId); es.piece.from = [p.x, p.y]; es.piece.to = null; return; }
     const f = cellAtF(e), hit = editHit(f, e.pointerType === 'touch');
     // walls and guide lines are still taken hold of as ever, and a click on nothing lets go
     if (!hit || (hit.part === 'move' && hit.a.kind !== 'building' && wallAtPoint([f.x * state.grid.cellSize, f.y * state.grid.cellSize]))) {
@@ -21155,6 +21491,13 @@ function wireEditing() {
     if (name && zoneIndex(name.id)) openBayCard(name.id);
   }, true);
   window.addEventListener('pointermove', e => {
+    if (!es.piece || !buildingPicked() || (e.target !== cv && !es.piece.from)) return;
+    e.stopImmediatePropagation(); cv.style.cursor = 'crosshair';
+    if (es.piece.from) { const p = cellAtF(e); es.piece.to = [p.x, p.y]; render(); }
+  }, true);
+  window.addEventListener('pointerup', e => { if (es.piece?.from) { e.stopImmediatePropagation(); dropPiece(); } }, true);
+  window.addEventListener('pointercancel', () => { if (es.piece) es.piece.from = es.piece.to = null; }, true);
+  window.addEventListener('pointermove', e => {
     if (!editShown() || ui.mode !== 'arrange' || e.target !== cv || e.buttons || moving() || bay.grip) return;
     const h = editHit(cellAtF(e));
     cv.style.cursor = !h ? 'default' : h.part === 'turn' ? 'grab' : h.part === 'corner' ? 'nwse-resize' : 'move';
@@ -21162,6 +21505,7 @@ function wireEditing() {
   window.addEventListener('keydown', e => {
     if (!editShown() || moving() || bay.id || modalOpen() || dlgOpen() || $('.menu.open') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || e.ctrlKey || e.metaKey) return;
     const a = buildingPicked(), k = e.key.toLowerCase();
+    if (es.piece && k === 'escape') { stop(e); return startPiece(null); }
     if (ui.mode === 'traffic') { if (k === 'escape' && !ui.traffic.sel && !es.auto) { stop(e); EDIT_ACTS.done(); } return; }
     if (k === 'escape') { if (a) { stop(e); ui.building = null; updateSelTools(); render(); } else if (!ui.wall && !ui.guide && !es.auto) { stop(e); EDIT_ACTS.done(); } return; }
     if (!a) return;

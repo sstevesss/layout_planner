@@ -71,7 +71,7 @@ def edit_site_moves_turns_and_resizes_anything(t):
     t.same(p.evaluate(BOX, "shed"), [14, 15, 20, 15, 0], "and a building nobody has been in")
     p.evaluate("()=>{placeMade(areaHere('shed'));}")
     pull(p, (34, 30), (38, 33))
-    t.same(p.evaluate(BOX, "shed"), [14, 15, 20, 15, 0], "one with an inside keeps its size")
+    t.same(p.evaluate(BOX, "shed"), [14, 15, 24, 18, 0], "and one with an inside")
     # things can't be picked up by accident
     was = p.evaluate("()=>{putAtAngle(state.instances[0],60.6,50.6,0);refreshAll();return [state.instances[0].x,state.instances[0].y]}")
     pull(p, (60.6, 50.6), (66, 54))
@@ -82,7 +82,7 @@ def edit_site_moves_turns_and_resizes_anything(t):
     p.mouse.move(*pixel(p, 30, 25))
     p.keyboard.press("Escape")
     p.mouse.up()
-    t.same(p.evaluate(BOX, "shed"), [14, 15, 20, 15, 0], "Esc leaves it where it was")
+    t.same(p.evaluate(BOX, "shed"), [14, 15, 24, 18, 0], "Esc leaves it where it was")
     p.keyboard.press("Escape")
     p.keyboard.press("Escape")
     t.same(p.evaluate(STATE)[0], False, "and Esc with nothing chosen ends it")

@@ -85,6 +85,7 @@ function restoreFrom(json) {
   const cols = state.grid.cols, rows = state.grid.rows, mode = state.settings.uiMode;
   const o = JSON.parse(json), s = deserialize(o);
   s.settings.uiMode = mode;
+  putInside(json);
   s.snapshots = state.snapshots;
   if (s.bg) s.bg.src = pictures.get(o.sitePlan.pic) || null;
   loadState(s, { keepResults: true, fit: false, same: true });

@@ -16,9 +16,10 @@ function siteDoors(a) {
       const x = (i.x * cs - f.ox) / cs0, y = (i.y * cs - f.oy) / cs0, w = ro.w * cs / cs0, h = ro.h * cs / cs0;
       const cx = x + w / 2, cy = y + h / 2, flat = ro.w >= ro.h;
       // the outside wall it is in: the edge it lies along. One in an inner wall is no way in from the site
-      const [d, side] = (flat ? [[cy, 'top'], [a.h - cy, 'bottom']] : [[cx, 'left'], [a.w - cx, 'right']]).sort((m, n) => m[0] - n[0])[0];
-      if (d * cs0 > 1.2) continue;
-      const mid = flat ? [a.x + cx, side === 'top' ? a.y : a.y + a.h] : [side === 'left' ? a.x : a.x + a.w, a.y + cy];
+      const k = flat ? 1 : 0, along = flat ? cx : cy, off = e => Math.abs(e.a[k] - (flat ? cy : cx));
+      const e = areaEdges(a).filter(e => ['top', 'bottom'].includes(e.side) === flat && along >= Math.min(e.a[1 - k], e.b[1 - k]) && along <= Math.max(e.a[1 - k], e.b[1 - k])).sort((m, n) => off(m) - off(n))[0];
+      if (!e || off(e) * cs0 > 1.2) continue;
+      const side = e.side, mid = flat ? [a.x + cx, a.y + e.a[1]] : [a.x + e.a[0], a.y + cy];
       out.push({ id: i.id, name: nameOf(i), area: a.id, side, flat, at: mid, mid: turnedWith(a, mid), ...(a.turn ? { turned: a } : {}), wide: flat ? w : h, inside: [i.x + ro.w / 2, i.y + ro.h / 2] });
     }
   });
@@ -66,9 +67,10 @@ function addSiteDoor(area, sx, sy, sort = 'roller') {
   const f = p.storeys[0], cs0 = root.grid.cellSize, cs = f.s.grid.cellSize;
   // the nearest point on the edge, then half a wall in
   [sx, sy] = unturned(a, [sx, sy]);
-  const x = between(sx, a.x, a.x + a.w), y = between(sy, a.y, a.y + a.h);
-  const side = [[x - a.x, 'left'], [a.x + a.w - x, 'right'], [y - a.y, 'top'], [a.y + a.h - y, 'bottom']].sort((m, n) => m[0] - n[0])[0][1];
-  const at = { left: [a.x, y], right: [a.x + a.w, y], top: [x, a.y], bottom: [x, a.y + a.h] }[side];
+  const { side, at } = areaEdges(a).map(({ side, a: p, b: q }) => {
+    const at = [a.x + between(sx - a.x, Math.min(p[0], q[0]), Math.max(p[0], q[0])), a.y + between(sy - a.y, Math.min(p[1], q[1]), Math.max(p[1], q[1]))];
+    return { side, at, d: Math.hypot(sx - at[0], sy - at[1]) };
+  }).sort((m, n) => m.d - n.d)[0];
   const mx = ((at[0] - a.x) * cs0 + f.ox) / cs + (side === 'left' ? 0.5 : side === 'right' ? -0.5 : 0), my = ((at[1] - a.y) * cs0 + f.oy) / cs + (side === 'top' ? 0.5 : side === 'bottom' ? -0.5 : 0);
   const step = JSON.stringify({ onFloor: { area, storey: f.id }, ...JSON.parse(withFloor(f.s, undoEntry)) });
   const done = withFloor(f.s, () => {

@@ -9,7 +9,7 @@ const buildingAt = ([x, y]) => (site.at || bayBox() ? null : trafficNow().areas.
 const areaHere = id => trafficNow().areas.find(a => a.id === id);
 const buildingPicked = () => (ui.mode === 'arrange' && !ui.preview && !ui.placing && ui.building ? areaHere(ui.building) || null : null);
 const moving = () => (mv.id ? areaHere(mv.id) || null : null);
-const movedAs = () => { const { turn, ...a } = moving(); return { ...a, x: mv.x, y: mv.y, w: mv.w, h: mv.h, ...(mv.turn ? { turn: mv.turn } : {}) }; };
+const movedAs = () => { const { turn, ...a } = moving(); return { ...a, x: mv.x, y: mv.y, w: mv.w, h: mv.h, ...(a.cut ? { cut: mv.cut || a.cut } : {}), ...(mv.turn ? { turn: mv.turn } : {}) }; };
 
 // the routes that come to a building: an end or a point in it, or within 3 m of one of its doors
 function routesTo(a) {
@@ -32,7 +32,7 @@ const listed = l => (l.length > 3 ? `${l.slice(0, 2).join(', ')} and ${l.length 
 function pickUpBuilding(a) {
   if (!a) return;
   if (wt.on) stopWall();
-  Object.assign(mv, { id: a.id, x: a.x, y: a.y, w: a.w, h: a.h, turn: a.turn || 0, by: null, down: null, part: null });
+  Object.assign(mv, { id: a.id, x: a.x, y: a.y, w: a.w, h: a.h, turn: a.turn || 0, cut: a.cut, by: null, down: null, part: null });
   ui.hoverId = null; cv.style.cursor = 'grabbing';
   updateSelTools(); render();
   document.activeElement?.blur?.();
@@ -59,13 +59,15 @@ function stopMoving() { mv.id = null; mv.down = mv.part = null; cv.style.cursor 
 function putDownBuilding() {
   const a = moving(), { x, y, turn } = mv, how = a && turn !== (a.turn || 0) ? (a.x === x && a.y === y ? 'turned' : 'moved and turned') : a && (a.w !== mv.w || a.h !== mv.h) ? 'resized' : 'moved';
   if (!a || (a.x === x && a.y === y && how === 'moved')) return stopMoving();
-  const came = routesTo(a), over = buildingOver(movedAs()), to = movedAs();
+  const came = routesTo(a), over = buildingOver(movedAs()), to = movedAs(), storeys = how === 'resized' ? insideMade(a, to) : [];
+  if (!storeys) { stopMoving(); return toast(TOO_BIG); }
   pushUndo();
+  takeInside(a.id, storeys);
   trafficEdit();
   turnedTo(areaHere(a.id), to, turn, true);
   const left = came.filter(r => !routesTo(areaHere(a.id)).includes(r)).map(r => r.name || 'A route');
   stopMoving(); refreshAll();
-  toast(`${placeName(a)} ${how}.${over.length ? ` It now stands on ${listed(over)}.` : ''}${left.length ? ` ${listed(left)} no longer ${left.length > 1 ? 'reach' : 'reaches'} it.` : ''} Undo puts it back`);
+  toast(`${placeName(a)} ${how}.${over.length ? ` It now stands on ${listed(over)}.` : ''}${left.length ? ` ${listed(left)} no longer ${left.length > 1 ? 'reach' : 'reaches'} it.` : ''}${storeys.length ? insideTrouble(a.id) : ''} Undo puts it back`);
 }
 // "6 m right, 2 m down"
 function movedWords() {
@@ -98,12 +100,12 @@ function buildingBar(el) {
 function drawBuildingMarks(G, px) {
   const a = moving(), l = buildingPicked();
   G.save();
-  if (l && !a) { G.strokeStyle = '#2563eb'; G.lineWidth = 2.5; withTurn(G, px, l, () => G.strokeRect(l.x * px, l.y * px, l.w * px, l.h * px)); }
+  if (l && !a) { G.strokeStyle = '#2563eb'; G.lineWidth = 2.5; strokeShape(G, px, l); }
   if (a) {
-    const to = movedAs(), bad = buildingOver(to).length > 0, box = [to.x * px, to.y * px, to.w * px, to.h * px];
-    G.setLineDash([6, 4]); G.strokeStyle = '#64748b'; G.lineWidth = 1.5; withTurn(G, px, a, () => G.strokeRect(a.x * px, a.y * px, a.w * px, a.h * px)); G.setLineDash([]);
-    G.globalAlpha = 0.65; drawArea(G, px, to); drawInside(G, px, to); drawAreaName(G, px, to); G.globalAlpha = 1;
-    G.strokeStyle = bad ? '#d97706' : '#2563eb'; G.lineWidth = 2.5; withTurn(G, px, to, () => G.strokeRect(...box));
+    const to = movedAs(), bad = buildingOver(to).length > 0;
+    G.setLineDash([6, 4]); G.strokeStyle = '#64748b'; G.lineWidth = 1.5; strokeShape(G, px, a); G.setLineDash([]);
+    G.globalAlpha = 0.65; drawArea(G, px, to); if (to.w === a.w && to.h === a.h) drawInside(G, px, to); drawAreaName(G, px, to); G.globalAlpha = 1;
+    G.strokeStyle = bad ? '#d97706' : '#2563eb'; G.lineWidth = 2.5; strokeShape(G, px, to);
   }
   G.restore();
 }
@@ -139,7 +141,7 @@ function wireMoving() {
       if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey) { stop(e); return turnBuilding(mv.turn + (e.shiftKey ? -90 : 90)); }
       if (e.key === 'Escape') { stop(e); return stopMoving(); }
       if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { stop(e); return putDownBuilding(); }
-    } else if (e.key === 'Escape' && buildingPicked()) { stop(e); BUILDING_ACTS.deselect(); }
+    } else if (e.key === 'Escape' && buildingPicked() && !es.piece) { stop(e); BUILDING_ACTS.deselect(); }
   }, true);
   // anything else begun meanwhile leaves it where it was
   for (const id of ['#strip', '#viewSeg', '#trail']) $(id)?.addEventListener('click', () => { if (mv.id) stopMoving(); }, true);

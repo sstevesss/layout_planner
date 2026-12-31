@@ -148,7 +148,7 @@ def true_place_what_this_version_understands_opens(t):
     kept = entry(newer_data(t, "This year", needs=1))
     p = tab(t, profile(t, {NEWER_KEY: kept}))
     t.same([p.evaluate("state.name"), p.evaluate("state.instances.length>0")], ["This year", True], "a number this version knows opens as usual")
-    t.same(p.evaluate("[0,1,2,null,undefined,3,4,5,4.5,'5','x',NaN].map(tooNew)"), [False] * 7 + [True] * 5, "anything else in its place is not guessed at")
+    t.same(p.evaluate("[0,1,2,null,undefined,3,4,6,5.5,'6','x',NaN,1e9].map(tooNew)"), [False] * 7 + [True] * 6, "anything else in its place is not guessed at")
     t.same(p.evaluate("()=>'needs' in serializeProject()"), False, "and it is not written yet")
 
 
@@ -231,7 +231,7 @@ NOT_THINGS = {
     ("07-canvas-pointer.js", "{ ...at }"): "a spot to turn to, given to putAt after", ("14-saved-layouts.js", "{ ...i }"): "a saved layout, read as a project is",
     ("13b-fine-walking.js", "q"): "a place in the problem being measured, never on the floor",
     ("04-save-and-load.js", "o.grid"): "the floor of a file being written", ("28d-wall-tool.js", "wt"): "the wall tool",
-    ("28f-move-building.js", "mv"): "the move under way", ("28g-edit-site.js", "mv"): "the same, begun in Edit site", ("28f-move-building.js", "{ ...a }"): "the building as it would be", ("24d-turned.js", "{ ...a }"): "a building's box on the site",
+    ("28f-move-building.js", "mv"): "the move under way", ("28g-edit-site.js", "mv"): "the same, begun in Edit site", ("28g-edit-site.js", "live"): "a building given another shape", ("24g-reshape.js", "{ ...z.box }"): "a bay's box", ("24g-reshape.js", "{ ...state.bg }"): "the site plan picture", ("24g-reshape.js", "{ ...p }"): "a saved layout or a traffic plan, copied with its floor", ("24g-reshape.js", "{ ...p.m }"): "the same", ("24g-reshape.js", "{ ...sn }"): "the same", ("28f-move-building.js", "{ ...a }"): "the building as it would be", ("24d-turned.js", "{ ...a }"): "a building's box on the site",
     ("20b-whole-site.js", "f"): "where a floor is on the site", ("20b-whole-site.js", "{ ...f }"): "the same",     ("28c-bay-tool.js", "{ ...box }"): "a bay's box", ("28c-bay-tool.js", "{ ...b }"): "a bay's box", ("28c-bay-tool.js", "{ ...to }"): "a bay's box", ("28c-bay-tool.js", "{ ...q }"): "a bay's box", ("28c-bay-tool.js", "{ ...s }"): "a bay's box",
     ("28e-guides.js", "wt"): "the same, drawing guide lines", ("28e-guides.js", "{ ...it }"): "a copy to try a place beside a line with",
     ("04-save-and-load.js", "o"): "the file being written: its guide lines",

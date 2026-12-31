@@ -19,6 +19,7 @@ function prunePictures() {
   const used = new Set();
   for (const list of [undoStack, redoStack, tut?.undo || [], tut?.redo || []])
     for (const s of list) { const at = s.lastIndexOf('"pic":"'); if (at >= 0) used.add(s.slice(at + 7, s.indexOf('"', at + 7))); }
+  pruneInsides([undoStack, redoStack, tut?.undo || [], tut?.redo || []].flat());
   for (const [id, src] of pictures) if (!used.has(id)) { pictures.delete(id); pictureIds.delete(src); }
 }
 function pushUndo() { if (ui.preview && ui.preview.kind === 'snap') exitPreview();   // nothing is changed while looking
@@ -58,7 +59,7 @@ function reverseEntry(step) {
   } else if (step.startsWith('{"bring":')) {
     for (const sn of JSON.parse(step).bring) if (!state.snapshots.some(x => x.id === sn.id)) state.snapshots.push(sn);
     back = blankEntry(back);
-  }
+  } else if (insideOf(step)) back = keepInside(insides.get(insideOf(step)).area)(back);   // 24g-reshape.js
   return back;
 }
 /* ---------- refresh pipeline ---------- */

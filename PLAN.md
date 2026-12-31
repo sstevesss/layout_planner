@@ -622,11 +622,15 @@ Going into a building or a bay changes what is on the screen, **never what is tr
         - Any building, solid obstacle, zone or bay is taken hold of straight away: no choosing first. Drag moves it, the round handle turns it, corners pull it bigger or smaller. Things and routes can't be picked up by accident while it is on
         - Letting go puts it down, one Undo for each. A building still says what it now stands on and which routes no longer reach it
         - A new site opens in it, so that people shape buildings, yards and zones freely (the owner, 31 December). The first object put on the floor locks it, said once; Edit site gets it back. A plan that already has objects opens locked
-        - Corners pull zones, obstacles, bays and buildings nobody has been in yet. A building with an inside is moved and turned only: pulling it bigger has to move its walls, and that is for e8d
+        - Corners pull zones, obstacles, bays and buildings. One with an inside takes its walls along (e8d)
         - Outside the mode buildings and zones are locked. Clicking one still chooses it, and Move or turn opens the mode with it chosen
         - It takes the place of picking a building up, moving the pointer and clicking to put it down
       - [x] e8c3. **Where there is still room** (asked for by the owner, 31 December): the space every object needs lies faintly on the floor of the layout, always on, one flat tint. Stronger while something is carried, full colour for what is chosen. White floor is free. A switch in View
-      - [ ] e8d. L and T shapes: boxes added to or cut from a building or bay, then points moved by hand. Storeys follow
+      - [ ] e8d. L and T shapes, in parts:
+        - [x] Buildings and solid obstacles nobody has been in yet (31 December): in Edit site, Add a piece and Cut a piece, each a box drawn by hand. Turning, pulling, doors in the notch, the walls inside, storeys above, and what reaches through a door all go by the true shape. Saved as `cut`; such a file needs this version
+        - [x] A building with an inside (31 December): pieces added, cut out or pulled, in Layout or Traffic, with the walls, doors and windows of every storey following. What is inside keeps its place on the site, in saved layouts too. A door slides with its wall and is marked when no wall is long enough, never deleted. Undo puts the inside back with it
+        - [ ] Bays in an L or a T
+        - [ ] Points moved by hand, for odd shapes
     - **Three kinds of thing drawn, for everything (owner, 30 December):** a line with a thickness (walls, barriers, routes, walkways), an outline round an area (buildings, bays, zones, keep-clear floor), and a thing put down. Painted squares become outlines when a project is opened, after a copy is kept
     - From the builder games: a building carries its own grid, turned with it, so what is put inside snaps square to its walls whatever angle it is at. A room is dragged as a box, and more boxes are added to or cut from it to make an L or a T. An outline's points can be moved, added and taken out. A finished building or bay can be kept and put down again
     - Later, if people miss it: curves for routes and walkways, and a brush for rough areas

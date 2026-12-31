@@ -4,7 +4,7 @@
    routes can't be picked up meanwhile. A site with no things on it yet starts in the mode, and the first thing put down locks it.
    Layout works on a see-through copy (mv, 28f-move-building.js), Traffic with its own handles, and a bay with those of its card.
    es.on: the mode. es.auto: nobody asked for it, it came with an empty site. New screen only */
-const es = { on: false, auto: false };
+const es = { on: false, auto: false, piece: null };   // piece: { add, from, to } while a piece is drawn onto or out of the chosen one
 const isObject = (s, i) => i.placed && s.types.find(t => t.id === i.typeId)?.placement !== 'wall';   // doors and windows are part of the building
 const siteHasObjects = () => [siteState(), ...(siteState().places || []).flatMap(p => p.storeys.map(f => f.s))].some(s => s.instances.some(i => isObject(s, i)));
 const bigThings = () => trafficNow().areas.length + state.zones.length;
@@ -20,6 +20,7 @@ const bayLoose = () => editing() || bay.fresh || bay.drawn === bay.id;
 function setEditing(on, auto = false) {
   if (on && !auto) { if (ui.placing) stopPlacing(); if (ns.hand) setHand(false); if (ui.mode !== 'traffic' && ui.mode !== 'arrange') setMode('arrange'); if (ui.mode === 'traffic' && ui.traffic.tool !== 'select') setTool('select'); }
   if (moving()) stopMoving();
+  es.piece = null;
   es.on = on; es.auto = on && auto;
   if (on && !auto) { selection.clear(); ui.selected = ui.wall = ui.guide = null; }
   if (!on && ui.building && areaHere(ui.building)?.kind !== 'building') ui.building = null;
@@ -51,7 +52,7 @@ function editThis(id) {
 
 /* ---------- Layout: what is under the pointer ---------- */
 const EDIT_GRAB = 11;
-const areaCorners = a => !placeOf(a.id);   // one with an inside would have to have its walls moved: not yet
+const areaCorners = a => !placeOf(a.id) || a.kind === 'building';   // its walls go with it (24g-reshape.js). Not a bay an earlier version gave a floor
 function editHit(f, touch) {
   const near = ([x, y], more = 0) => Math.hypot(f.x - x, f.y - y) * ui.px <= (touch ? 18 : EDIT_GRAB) + more, a = buildingPicked();
   if (a) {
@@ -70,9 +71,16 @@ function drawEditMarks(G, px) {
   if (!editShown() || ui.mode !== 'arrange' || G !== mainG) return;
   const chosen = buildingPicked();
   G.save(); G.strokeStyle = '#2e5eaa'; G.lineWidth = 1.5; G.setLineDash([5, 4]);
-  for (const a of trafficNow().areas) if (a !== chosen && a.id !== mv.id) withTurn(G, px, a, () => G.strokeRect(a.x * px, a.y * px, a.w * px, a.h * px));
+  for (const a of trafficNow().areas) if (a !== chosen && a.id !== mv.id) strokeShape(G, px, a);
   G.setLineDash([]); G.lineWidth = 2;
-  if (chosen && !moving()) {
+  const box = chosen && es.piece && pieceBox();
+  if (box) {
+    const [l, t, w, h] = box, bad = !reshaped(chosen, box, es.piece.add), cs = state.grid.cellSize, c = turnedWith(chosen, [chosen.x + l + w / 2, chosen.y + t + h / 2]);
+    G.strokeStyle = G.fillStyle = bad ? '#d97706' : es.piece.add ? '#2e5eaa' : '#b91c1c';
+    withTurn(G, px, chosen, () => { const r = [(chosen.x + l) * px, (chosen.y + t) * px, w * px, h * px]; G.globalAlpha = 0.25; G.fillRect(...r); G.globalAlpha = 1; G.strokeRect(...r); });
+    textPlate(G, `${fmtM(w * cs)} × ${fmtM(h * cs)} m`, c[0] * px, c[1] * px, 12);
+  }
+  if (chosen && !moving() && !es.piece) {
     G.fillStyle = '#fff';
     if (areaCorners(chosen)) for (const [x, y] of areaOutline(chosen)) { G.beginPath(); G.rect(x * px - 5, y * px - 5, 10, 10); G.fill(); G.stroke(); }
     const k = bayKnob(chosen);
@@ -87,12 +95,17 @@ const editDone = () => editButton('done', 'check', 'Done', 'Lock buildings and z
 function editBar(el) {
   if (!editShown()) return false;
   const a = buildingPicked(), cs = state.grid.cellSize;
-  el.innerHTML = a ? `<span class="name">${esc(placeName(a))}</span><span class="hint">${fmtM(a.w * cs)} × ${fmtM(a.h * cs)} m</span>` + (goesIn(a) && !site.at ? editButton('open', 'open', 'Go in', 'See and plan the inside. Or double-click it') : '')
-      + editButton('turn', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter') + editButton('angle', 'edit', a.turn ? tiltWords(a.turn) : 'Angle', 'Type the angle it is at') + editButton('delete', 'trash', 'Take away', 'Remove it. Undo brings it back') + editDone()
+  if (!a) es.piece = null;
+  if (a && es.piece) el.innerHTML = `<span class="hint">${es.piece.add ? 'Drag a box for the new piece. It has to touch what is there' : 'Drag a box over the piece to take out'}</span>` + editButton('whole', 'x', 'Cancel', 'Leave it as it is (Esc)');
+  else el.innerHTML = a ? `<span class="name">${esc(placeName(a))}</span><span class="hint">${fmtM(a.w * cs)} × ${fmtM(a.h * cs)} m</span>` + (goesIn(a) && !site.at ? editButton('open', 'open', 'Go in', 'See and plan the inside. Or double-click it') : '')
+      + editButton('turn', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter') + editButton('angle', 'edit', a.turn ? tiltWords(a.turn) : 'Angle', 'Type the angle it is at') + (canShape(a) ? editButton('add', 'plus', 'Add a piece', 'Drag a box onto its side, for an L or a T') + editButton('cut', 'minus', 'Cut a piece', 'Drag a box over a corner or side to take it out') : '') + editButton('delete', 'trash', 'Take away', 'Remove it. Undo brings it back') + editDone()
     : '<span class="hint">Editing the site: drag any building, zone or bay. Click one for its handles.</span>' + editDone();
   return true;
 }
 const EDIT_ACTS = {
+  add: () => startPiece(true),
+  cut: () => startPiece(false),
+  whole: () => startPiece(null),
   open: () => BUILDING_ACTS.open(),
   turn: () => turnHere((buildingPicked().turn || 0) + 15),
   async angle() {
@@ -102,6 +115,37 @@ const EDIT_ACTS = {
   delete() { ui.traffic.sel = { kind: 'area', id: ui.building }; ui.building = null; deleteSelected(); updateSelTools(); },
   done: () => { ui.building = null; closeBayCard(); setEditing(false); },
 };
+/* ---------- an L or a T: a piece put on or taken out (24f-shapes.js) ---------- */
+const canShape = a => SOLID_KINDS.includes(a.kind);
+function startPiece(add) { es.piece = add === null ? null : { add, from: null, to: null }; cv.style.cursor = add === null ? 'default' : 'crosshair'; updateSelTools(); render(); }
+// the box drawn so far, in whole squares from the building's own corner. What is cut out stays inside it
+function pieceBox() {
+  const a = buildingPicked(), { from, to, add } = es.piece;
+  if (!a || !from || !to) return null;
+  const [p, q] = [from, to].map(v => { const [x, y] = unturned(a, v); return [Math.round(x - a.x), Math.round(y - a.y)]; });
+  const [l, r] = [Math.min(p[0], q[0]), Math.max(p[0], q[0])], [t, b] = [Math.min(p[1], q[1]), Math.max(p[1], q[1])];
+  const box = add ? [l, t, r - l, b - t] : [Math.max(0, l), Math.max(0, t), Math.min(a.w, r) - Math.max(0, l), Math.min(a.h, b) - Math.max(0, t)];
+  return box[2] > 0 && box[3] > 0 ? box : null;
+}
+function dropPiece() {
+  const a = buildingPicked(), box = pieceBox(), add = es.piece.add;
+  if (!box) { es.piece.from = es.piece.to = null; return render(); }
+  const to = reshaped(a, box, add), { cols, rows } = state.grid;
+  es.piece.from = es.piece.to = null;
+  const no = words => { toast(words); render(); };
+  if (!to) return no(add ? 'The new piece has to touch what is there' : 'That would leave nothing, or cut it in two');
+  const r = areaRound({ ...a, ...to });
+  if (r.x < -0.01 || r.y < -0.01 || r.x + r.w > cols + 0.01 || r.y + r.h > rows + 0.01) return no('That goes off the drawing');
+  if (to.w === a.w && to.h === a.h && JSON.stringify(to.cut) === JSON.stringify(a.cut)) return no(add ? 'That is part of it already' : 'There is nothing there to take out');
+  const storeys = insideMade(a, { ...a, ...to });
+  if (!storeys) return no(TOO_BIG);
+  pushUndo(); takeInside(a.id, storeys); trafficEdit();
+  const live = areaHere(a.id);
+  Object.assign(live, to); if (!to.cut) delete live.cut;
+  const over = buildingOver(live), inside = storeys.length ? insideTrouble(a.id) : '';
+  startPiece(null); refreshAll();
+  toast(`${add ? 'Piece added' : 'Piece taken out'}.${over.length ? ` It now stands on ${listed(over)}.` : ''}${inside} Undo puts it back`);
+}
 // turned where it stands, in one go
 function turnHere(deg) { const a = buildingPicked(); if (a) { pickUpBuilding(a); turnBuilding(deg); putDownBuilding(); } }
 
@@ -113,6 +157,7 @@ function wireEditing() {
   window.addEventListener('pointerdown', e => {
     skip = false; down = [e.clientX, e.clientY];
     if (!editShown() || ui.mode !== 'arrange' || e.target !== cv || e.button !== 0 || moving()) return;
+    if (es.piece && buildingPicked()) { const p = cellAtF(e); stop(e); skip = true; cv.setPointerCapture?.(e.pointerId); es.piece.from = [p.x, p.y]; es.piece.to = null; return; }
     const f = cellAtF(e), hit = editHit(f, e.pointerType === 'touch');
     // walls and guide lines are still taken hold of as ever, and a click on nothing lets go
     if (!hit || (hit.part === 'move' && hit.a.kind !== 'building' && wallAtPoint([f.x * state.grid.cellSize, f.y * state.grid.cellSize]))) {
@@ -145,6 +190,13 @@ function wireEditing() {
     if (name && zoneIndex(name.id)) openBayCard(name.id);
   }, true);
   window.addEventListener('pointermove', e => {
+    if (!es.piece || !buildingPicked() || (e.target !== cv && !es.piece.from)) return;
+    e.stopImmediatePropagation(); cv.style.cursor = 'crosshair';
+    if (es.piece.from) { const p = cellAtF(e); es.piece.to = [p.x, p.y]; render(); }
+  }, true);
+  window.addEventListener('pointerup', e => { if (es.piece?.from) { e.stopImmediatePropagation(); dropPiece(); } }, true);
+  window.addEventListener('pointercancel', () => { if (es.piece) es.piece.from = es.piece.to = null; }, true);
+  window.addEventListener('pointermove', e => {
     if (!editShown() || ui.mode !== 'arrange' || e.target !== cv || e.buttons || moving() || bay.grip) return;
     const h = editHit(cellAtF(e));
     cv.style.cursor = !h ? 'default' : h.part === 'turn' ? 'grab' : h.part === 'corner' ? 'nwse-resize' : 'move';
@@ -152,6 +204,7 @@ function wireEditing() {
   window.addEventListener('keydown', e => {
     if (!editShown() || moving() || bay.id || modalOpen() || dlgOpen() || $('.menu.open') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || e.ctrlKey || e.metaKey) return;
     const a = buildingPicked(), k = e.key.toLowerCase();
+    if (es.piece && k === 'escape') { stop(e); return startPiece(null); }
     if (ui.mode === 'traffic') { if (k === 'escape' && !ui.traffic.sel && !es.auto) { stop(e); EDIT_ACTS.done(); } return; }
     if (k === 'escape') { if (a) { stop(e); ui.building = null; updateSelTools(); render(); } else if (!ui.wall && !ui.guide && !es.auto) { stop(e); EDIT_ACTS.done(); } return; }
     if (!a) return;

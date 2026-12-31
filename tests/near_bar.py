@@ -247,7 +247,7 @@ def inside_counts_what_does_not_fit(t):
     p.evaluate("()=>{closeModals();openPlace('shed');endZoom();}")
     put("Press", 9, 8)
     p.evaluate("()=>{backToSite();endZoom();}")
-    p.wait_for_function("$('#warnBtn').textContent.includes('to look at')")
+    p.wait_for_function("$('#warnBtn').textContent.includes('to look at')&&($('#warnBtn').title||'').includes('inside Shed')")
     t.same([words(), p.evaluate("$('#warnBtn').classList.contains('warnOn')")], ["1 to look at", True], "two things overlap in the shed: counted on the site")
     t.ok("inside Shed" in p.get_attribute("#warnBtn", "title"), "the button says where")
     p.click("#warnBtn")

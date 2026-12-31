@@ -49,7 +49,17 @@ function turnedBoxes(f, boxes, fine) {
 const boundsAt = (f, b) => { const [x0, y0, x1, y1] = polyRound(boxPoly([b.x0, b.y0, b.x1, b.y1]).map(p => f.at(...p))); return { x0, y0, x1, y1 }; };
 // the building's own box, in metres on its floor
 const homeOf = f => ({ x0: f.ox, y0: f.oy, x1: f.ox + f.area.w * f.m, y1: f.oy + f.area.h * f.m });
-const inHome = (f, x, y) => { const [u, v] = f.back(x, y), h = homeOf(f); return u >= h.x0 && v >= h.y0 && u < h.x1 && v < h.y1; };
+const inHome = (f, x, y) => { const [u, v] = f.back(x, y), h = homeOf(f); return u >= h.x0 && v >= h.y0 && u < h.x1 && v < h.y1 && ownSpot(f, u, v); };
+// in an L or a T, not in the corner that is left out (metres on its floor)
+const ownSpot = (f, u, v) => !f.area.cut || notCut(f.area, f.area.x + (u - f.ox) / f.m, f.area.y + (v - f.oy) / f.m);
+// how far in from its nearest outside wall, in metres. Less than 0 outside it
+function depthIn(f, u, v) {
+  const h = homeOf(f);
+  if (!f.area.cut) return Math.min(u - h.x0, v - h.y0, h.x1 - u, h.y1 - v);
+  const inside = u >= h.x0 && v >= h.y0 && u < h.x1 && v < h.y1 && ownSpot(f, u, v), x = (u - f.ox) / f.m, y = (v - f.oy) / f.m;
+  const d = Math.min(...areaEdges(f.area).map(({ a, b }) => Math.hypot(x - between(x, Math.min(a[0], b[0]), Math.max(a[0], b[0])), y - between(y, Math.min(a[1], b[1]), Math.max(a[1], b[1])))));
+  return (inside ? d : -d) * f.m;
+}
 // Does a wall stand at this spot on the site? A building with an inside answers with its own walls and doors
 function wallsOnSite(floors) {
   const root = siteState(), cs = root.grid.cellSize, stops = floors.map(f => withFloor(f.s, () => wallStops()));
@@ -146,7 +156,7 @@ const groundOf = f => boundsAt(f, { x0: 0, y0: 0, x1: f.s.grid.cols * f.s.grid.c
 const isWalled = f => !!f.area && f.area.kind === 'building';
 const boxHolds = (a, b) => b.x0 >= a.x0 - 0.01 && b.y0 >= a.y0 - 0.01 && b.x1 <= a.x1 + 0.01 && b.y1 <= a.y1 + 0.01;
 // `o` stands on floor f
-const mayReach = (f, o, to) => share(o.span, groundOf(to)) && !(isWalled(f) && boxHolds(f.q ? homeOf(f) : boundsAt(f, homeOf(f)), (o.own || o).span));
+const mayReach = (f, o, to) => share(o.span, groundOf(to)) && !(isWalled(f) && !f.area.cut && boxHolds(f.q ? homeOf(f) : boundsAt(f, homeOf(f)), (o.own || o).span));
 const spanOf = l => ({ x0: Math.min(...l.map(b => b.x0)), y0: Math.min(...l.map(b => b.y0)), x1: Math.max(...l.map(b => b.x1)), y1: Math.max(...l.map(b => b.y1)) });
 // touching edges do not count: a centimetre has to be shared
 const share = (a, b) => a.x0 < b.x1 - 0.01 && b.x0 < a.x1 - 0.01 && a.y0 < b.y1 - 0.01 && b.y0 < a.y1 - 0.01;
@@ -175,7 +185,7 @@ function paintedUnder(f, boxes, kinds) {
   return out;
 }
 // the floor at ground level that this spot is on: a building's own, or the site
-const floorOn = (all, x, y) => all.find(f => { if (!isWalled(f)) return false; const [u, v] = f.back(x, y); return share({ x0: u, y0: v, x1: u + 0.02, y1: v + 0.02 }, homeOf(f)); }) || all[0];
+const floorOn = (all, x, y) => all.find(f => { if (!isWalled(f)) return false; const [u, v] = f.back(x, y); return share({ x0: u, y0: v, x1: u + 0.02, y1: v + 0.02 }, homeOf(f)) && ownSpot(f, u, v); }) || all[0];
 // the open floor and the others it can reach, or null when there is only one
 function floorsAround() {
   if (!(siteState().places || []).length) return null;
@@ -293,9 +303,9 @@ function areaReach(near, from, a, to) {
   if (!how) return [];
   const here = { x0: a.x * cs, y0: a.y * cs, x1: (a.x + a.w) * cs, y1: (a.y + a.h) * cs }, mid = midOf(a).map(v => v * cs), spun = (x, y) => (a.turn ? turnPoint([x, y], mid, a.turn) : [x, y]);
   // the area's own frame: a turn of its own comes on top of the turn of the floor it is on
-  const own = a.turn ? { at: (x, y) => from.at(...spun(x, y)), back: (X, Y) => turnPoint(from.back(X, Y), mid, -a.turn) } : from, box = boundsAt(own, here), tilted = !!(from.q || a.turn), skew = tilted || !!to.q;
+  const own = a.turn ? { at: (x, y) => from.at(...spun(x, y)), back: (X, Y) => turnPoint(from.back(X, Y), mid, -a.turn) } : from, box = boundsAt(own, here), tilted = !!(from.q || a.turn), skew = tilted || !!to.q || [from, to].some(f => isWalled(f) && f.area.cut);
   const home = isWalled(from) && boundsAt(from, homeOf(from)), goal = isWalled(to) ? boundsAt(to, homeOf(to)) : groundOf(to);
-  if (!share(box, goal) || (isWalled(from) && boxHolds(homeOf(from), a.turn ? boundsAt({ at: spun }, here) : here))) return [];
+  if (!share(box, goal) || (isWalled(from) && !from.area.cut && boxHolds(homeOf(from), a.turn ? boundsAt({ at: spun }, here) : here))) return [];
   const on = b => floorOn(near.all, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
   if (how === 'line' || (how === 'above' && !home)) {
     // a box drawn up against a wall often laps over it by a square: that is not meant for the other side
@@ -309,7 +319,7 @@ function areaReach(near, from, a, to) {
   for (const f of [from, to]) if (isWalled(f) && !doorwaysOf(f).some(d => share(d, box))) return [];
   const s = Math.min(cs, to.s.grid.cellSize), cells = [], danger = [];
   // only what is near the building matters: 2 m each side of its walls
-  const by = (f, x, y, m) => { const [u, v] = f.back(x, y), h = homeOf(f); return u >= h.x0 - m && v >= h.y0 - m && u <= h.x1 + m && v <= h.y1 + m; };
+  const by = (f, x, y, m) => depthIn(f, ...f.back(x, y)) >= -m;
   const mine = (x, y) => { const [u, v] = own.back(x, y); return u >= here.x0 && v >= here.y0 && u < here.x1 && v < here.y1; };
   const nx = Math.round((box.x1 - box.x0) / s), ny = Math.round((box.y1 - box.y0) / s), at = (i, j) => ({ x0: box.x0 + i * s, y0: box.y0 + j * s, x1: box.x0 + (i + 1) * s, y1: box.y0 + (j + 1) * s });
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
@@ -323,9 +333,9 @@ function areaReach(near, from, a, to) {
 }
 // how far an area marked on one floor laps over the walls between it and another: the least it goes in, either way, on the building's own floor
 function lapsBy(from, here, to, own) {
-  const f = isWalled(from) ? from : to, home = homeOf(f), pts = [];
+  const f = isWalled(from) ? from : to, pts = [];
   for (const b of turnedBoxes(own, [here], SKEW_STEP)) {
-    const [u, v] = f.back((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2), d = Math.min(u - home.x0, v - home.y0, home.x1 - u, home.y1 - v);
+    const [u, v] = f.back((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2), d = depthIn(f, u, v);
     if (f === from ? d < 0 : d > 0) pts.push(Math.abs(d));
   }
   return pts.length ? pts.reduce((m, d) => Math.max(m, d), 0) + SKEW_STEP / 2 : 0;

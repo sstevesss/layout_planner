@@ -143,6 +143,7 @@ function cleanTraffic(raw, cols, rows) {
     if (w < 1 || h < 1 || x + w / 2 < 0 || y + h / 2 < 0 || x + w / 2 > cols || y + h / 2 > rows) return null;
     const o = { id: idOf(a.id), kind: a.kind, x, y, w, h };
     if (turn) o.turn = turn;
+    if (a.cut && SOLID_KINDS.includes(a.kind)) Object.assign(o, readCut(a.cut, w, h));   // 24f-shapes.js
     if (words(a.name, 60)) o.name = words(a.name, 60);
     if (['loading', 'dock'].includes(a.kind) && has(LOAD_WAYS, a.how)) o.how = a.how;
     // the truck a driver has to see here, and whether people can see over what is kept here

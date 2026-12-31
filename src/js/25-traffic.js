@@ -79,13 +79,13 @@ function areaSquares(a) {
     for (let y = Math.max(0, Math.floor(r.y)); y < Math.min(rows, r.y + r.h); y++) for (let x = Math.max(0, Math.floor(r.x)); x < Math.min(cols, r.x + r.w); x++) if (inArea(a, x, y)) out.push([x, y]);
     return out;
   }
-  for (let y = a.y; y < a.y + a.h; y++) for (let x = a.x; x < a.x + a.w; x++) out.push([x, y]);
+  for (let y = a.y; y < a.y + a.h; y++) for (let x = a.x; x < a.x + a.w; x++) if (notCut(a, x, y)) out.push([x, y]);
   return out;
 }
 // x, y is a square, or a point. In a turned one a square counts by its middle
 function inArea(a, x, y) {
   if (a.turn) [x, y] = unturned(a, Number.isInteger(x) && Number.isInteger(y) ? [x + 0.5, y + 0.5] : [x, y]);
-  return x >= a.x && y >= a.y && x < a.x + a.w && y < a.y + a.h;
+  return x >= a.x && y >= a.y && x < a.x + a.w && y < a.y + a.h && notCut(a, x, y);
 }
 // the words on its plate, and its name in lists: two unnamed ones of a kind are numbered
 const planAreaName = a => (ui.traffic.typing?.id === a.id && ui.traffic.typing.name.trim()) || a.name || AREA_KINDS[a.kind].name;
@@ -429,15 +429,16 @@ function areaPattern(G, look) {
   return (m[look] = G.createPattern(c, 'repeat'));
 }
 // one area of a kind, at x,y in points of the canvas. Also used for the key of a printed sheet
-function drawAreaPatch(G, x, y, w, h, kind, alpha = G.globalAlpha) {
+function drawAreaPatch(G, x, y, w, h, kind, alpha = G.globalAlpha, path = null) {
   const fill = AREA_KINDS[kind].fill, [tint, ink] = AREA_LOOK[fill], driver = kind === 'driver';
   G.save();
+  if (path) G.clip(path);
   G.globalAlpha = alpha * (fill === 'solid' ? 1 : 0.15); G.fillStyle = tint; G.fillRect(x, y, w, h);
   G.globalAlpha = alpha * 0.6;
   const look = driver ? 'dots' : fill;
   if (look === 'dots' || look === 'stop' || look === 'work' || look === 'park') { G.fillStyle = areaPattern(G, look); G.fillRect(x, y, w, h); }
   G.globalAlpha = alpha; G.strokeStyle = ink; G.lineJoin = 'miter'; G.lineCap = 'butt';
-  const box = (inset, lw, dash = []) => { G.lineWidth = lw; G.setLineDash(dash); G.strokeRect(x + inset, y + inset, Math.max(0, w - inset * 2), Math.max(0, h - inset * 2)); };
+  const box = (inset, lw, dash = []) => { G.lineWidth = path ? lw * 2 : lw; G.setLineDash(dash); if (path) G.stroke(path); else G.strokeRect(x + inset, y + inset, Math.max(0, w - inset * 2), Math.max(0, h - inset * 2)); };
   if (driver) { box(1.5, 3); box(5.5, 1.5); }
   else if (fill === 'stop') box(1.5, 3);
   else if (fill === 'work') box(1.25, 2.5, [9, 5]);
@@ -475,7 +476,7 @@ function drawAreaPatch(G, x, y, w, h, kind, alpha = G.globalAlpha) {
   G.restore();
 }
 const PICTURED = ['driver', 'muster', 'turning', 'reversing', 'loading', 'dock', 'crane', 'lift'];
-const drawArea = (G, px, a) => withTurn(G, px, a, () => drawAreaPatch(G, a.x * px, a.y * px, a.w * px, a.h * px, a.kind));
+const drawArea = (G, px, a) => withTurn(G, px, a, () => drawAreaPatch(G, a.x * px, a.y * px, a.w * px, a.h * px, a.kind, G.globalAlpha, a.cut && shapePath(px, a)));
 // drawn very small on screen, a name much wider than its area is left out: it would cover its neighbours
 function drawAreaName(G, px, a, small) {
   G.font = '700 11px Segoe UI, Arial, sans-serif';
@@ -483,7 +484,9 @@ function drawAreaName(G, px, a, small) {
   if (small && w > a.w * px * 1.3) return;
   // on a turned one the name is upright, in the middle, or below its picture
   const s = PICTURED.includes(a.kind) ? Math.min(a.w * px - 8, a.h * px - 26, 40) / 2 : 0, low = s >= 7 ? s + 11 : 0;
-  textPlate(G, planAreaName(a), Math.max(w / 2 + 1, (a.x + a.w / 2) * px), a.turn ? (a.y + a.h / 2) * px + low : a.y * px + 12, 11, AREA_LOOK[AREA_KINDS[a.kind].fill][1]);
+  // in an L or a T it is on the biggest piece
+  const [l, t, W, H] = a.cut ? partsOf(a).sort((p, q) => q[2] * q[3] - p[2] * p[3])[0] : [0, 0, a.w, a.h], [mx, my] = turnedWith(a, [a.x + l + W / 2, a.y + t + H / 2]);
+  textPlate(G, planAreaName(a), Math.max(w / 2 + 1, mx * px), a.turn ? my * px + low : (a.y + t) * px + 12, 11, AREA_LOOK[AREA_KINDS[a.kind].fill][1]);
 }
 function drawRouteName(G, px, r) {
   const s = segsOf(r.pts).sort((p, q) => Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) - Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]))[0];
@@ -941,7 +944,7 @@ const areaTurns = o => !!o && ui.traffic.sel?.kind === 'area' && areaLoose(o) &&
 function turnedTo(o, was, deg, done = false) {
   const { cols, rows } = state.grid, turn = cleanTurn(deg);
   let q = { x: was.x, y: was.y, w: was.w, h: was.h, turn };
-  if (done && !placeOf(o.id)) {   // the inside of an earlier version's bay has a way up
+  if (done && !placeOf(o.id) && !o.cut) {   // the inside of an earlier version's bay has a way up
     q = { turn: 0, ...tidyBox(q) };
     if (q.turn) q.turn = cleanTurn(q.turn > 90 ? q.turn - 180 : q.turn < -90 ? q.turn + 180 : q.turn);
     else { q.x = Math.round(q.x); q.y = Math.round(q.y); }
@@ -951,6 +954,7 @@ function turnedTo(o, was, deg, done = false) {
   q.x += between(r.x, 0, Math.max(0, cols - r.w)) - r.x; q.y += between(r.y, 0, Math.max(0, rows - r.h)) - r.y;
   if (done && q.turn) { q.x = Math.round(q.x * 100) / 100; q.y = Math.round(q.y * 100) / 100; }   // as it is saved
   Object.assign(o, { x: q.x, y: q.y, w: q.w, h: q.h });
+  if (was.cut) o.cut = was.cut;
   if (q.turn) o.turn = q.turn; else delete o.turn;
   return true;
 }
@@ -1019,6 +1023,10 @@ function trafficDown(e) {
 }
 // Area w with its corner i pulled by dx, dy: { x, y, w, h }, in whole squares along its own sides. The opposite corner stays
 function cornerPulled(w, i, dx, dy) {
+  const to = boxPulled(w, i, dx, dy), cut = to && w.cut && stretchedCut(w, to.w, to.h);
+  return to && w.cut ? cut && { ...to, cut } : to;
+}
+function boxPulled(w, i, dx, dy) {
   const { cols, rows } = state.grid, still = cornersOf(w)[(i + 2) % 4], [hx, hy] = cornersOf(w)[i];
   if (w.turn) {
     const q = turnPoint([hx + dx, hy + dy], still, -w.turn), W = Math.max(1, Math.round(Math.abs(q[0] - still[0]))), H = Math.max(1, Math.round(Math.abs(q[1] - still[1])));
@@ -1101,6 +1109,10 @@ function dragEnd() {
   // a box dragged out is done; a click waits for the opposite corner
   if (d.part === 'box') return void (u.draft && !samePoint(u.draft.a, u.draft.b) ? finishDraft() : trafficChanged());
   if (d.moved && d.part === 'turn') { const o = selThing(); if (o) turnedTo(o, d.was, o.turn || 0, true); }
+  if (d.moved && d.part === 'corner' && placeOf(d.id)) {   // the inside goes with it
+    const o = selThing(), storeys = o && insideMade(d.was, o);
+    if (storeys) { takeInside(d.id, storeys, d.was); const words = insideTrouble(d.id); if (words) toast(words.trim()); } else if (o) { turnedTo(o, d.was, d.was.turn || 0); toast(TOO_BIG); }
+  }
   if (d.moved) return refreshAll();
   if (d.part === 'mid') { u.sel.pt = d.i; addPoint(); }
 }
@@ -1208,7 +1220,7 @@ function drawTrafficMarks() {
     }
     o.pts.forEach(([x, y], i) => dot(x, y, 6, u.sel.pt === i ? '#2e5eaa' : '#fff'));
   } else if (o && u.sel.kind === 'area') {
-    g.strokeStyle = '#2e5eaa'; g.lineWidth = 2.5; g.setLineDash([6, 4]); withTurn(g, px, o, () => g.strokeRect(o.x * px - 3, o.y * px - 3, o.w * px + 6, o.h * px + 6)); g.setLineDash([]);
+    g.strokeStyle = '#2e5eaa'; g.lineWidth = 2.5; g.setLineDash([6, 4]); strokeShape(g, px, o, 3); g.setLineDash([]);
     if (areaLoose(o) && !(!areaCorners(o))) cornersOf(o).forEach(([x, y]) => dot(x, y, 6));
     const k = areaTurns(o) && bayKnob(o);
     if (k) { dot(...k, 7); dot(...k, 1); }

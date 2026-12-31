@@ -38,7 +38,7 @@ function drawInsideOnly(G, px, a) {
   if (roofed ? ui.showRoofs && !ui.showInside : !ui.showInside) return;
   const was = G.globalAlpha;
   G.save();
-  G.beginPath(); G.rect(box.x, box.y, box.w, box.h); G.clip();
+  if (a.cut) G.clip(shapePath(px, a)); else { G.beginPath(); G.rect(box.x, box.y, box.w, box.h); G.clip(); }
   G.globalAlpha = roofed ? 1 : 0.8;
   G.drawImage(floorPicture(p.storeys[0], ui.showInside), ...pictureBox(p.storeys[0], a, box));
   if (roofed && ui.showRoofs) { G.globalAlpha = 0.35; G.fillStyle = '#475569'; G.fillRect(box.x, box.y, box.w, box.h); }

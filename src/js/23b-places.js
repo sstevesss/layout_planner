@@ -95,6 +95,7 @@ function makeStorey(a, name) {
   const cs = SQUARE_SIZES.find(c => c <= 0.5 && fits(c)) || Math.max(1, cs0), wall = walls ? 2 * cs : 0;
   const s = blankState();
   s.grid = makeRectArea(Math.max(cs, W - wall), Math.max(cs, D - wall), cs, margin, walls);
+  if (a.cut) shapeWalls(s.grid, a, margin);
   s.settings.aisle = siteState().settings.aisle;
   return { id: newId(), name, ox: margin * cs, oy: margin * cs, s };
 }
