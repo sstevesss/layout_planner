@@ -74,10 +74,19 @@ const KEPT_KINDS = ['nogo', 'muster', 'driver', 'turning', 'reversing', 'queue',
 const keptAreas = () => trafficNow().areas.filter(a => KEPT_KINDS.includes(a.kind));
 function areaSquares(a) {
   const out = [];
+  if (a.turn) {
+    const r = areaRound(a), { cols, rows } = state.grid;
+    for (let y = Math.max(0, Math.floor(r.y)); y < Math.min(rows, r.y + r.h); y++) for (let x = Math.max(0, Math.floor(r.x)); x < Math.min(cols, r.x + r.w); x++) if (inArea(a, x, y)) out.push([x, y]);
+    return out;
+  }
   for (let y = a.y; y < a.y + a.h; y++) for (let x = a.x; x < a.x + a.w; x++) out.push([x, y]);
   return out;
 }
-const inArea = (a, x, y) => x >= a.x && y >= a.y && x < a.x + a.w && y < a.y + a.h;
+// x, y is a square, or a point. In a turned one a square counts by its middle
+function inArea(a, x, y) {
+  if (a.turn) [x, y] = unturned(a, Number.isInteger(x) && Number.isInteger(y) ? [x + 0.5, y + 0.5] : [x, y]);
+  return x >= a.x && y >= a.y && x < a.x + a.w && y < a.y + a.h;
+}
 // the words on its plate, and its name in lists: two unnamed ones of a kind are numbered
 const planAreaName = a => (ui.traffic.typing?.id === a.id && ui.traffic.typing.name.trim()) || a.name || AREA_KINDS[a.kind].name;
 
@@ -184,8 +193,8 @@ function goesOn(r, p, t) {
   if (t.signs.some(s => ['gatein', 'gateout', 'gateboth'].includes(s.type) && near(s.x, s.y, 0, 0, Math.max(3, r.width)))) return true;
   if (t.routes.some(o => o !== r && nearestRoute(px, py, [o]).d <= halfWidth(o) + 0.5)) return true;
   // in through a building's own door, however far in it was drawn
-  if (!site.at && t.areas.some(a => inArea(a, px, py) && siteDoors(a).some(d => Math.abs(d.flat ? px - d.mid[0] : py - d.mid[1]) <= d.wide / 2 + 1))) return true;
-  if (!site.at && allSiteDoors().some(d => (d.flat ? near(d.mid[0] - d.wide / 2, d.mid[1], d.wide, 0, 2) : near(d.mid[0], d.mid[1] - d.wide / 2, 0, d.wide, 2)))) return true;
+  if (!site.at && t.areas.some(a => inArea(a, px, py) && siteDoors(a).some(d => Math.abs(byDoor(d, px, py)[0]) <= d.wide / 2 + 1))) return true;
+  if (!site.at && allSiteDoors().some(d => { const [along, off] = byDoor(d, px, py); return Math.hypot(Math.max(0, Math.abs(along) - d.wide / 2), off) * cellSize <= 2; })) return true;
   return itemsFor(null, false).some(o => isDoor(o.t) && o.ro.cells.some(([dx, dy]) => near(o.x + dx, o.y + dy, 1, 1, 1)));
 }
 // Things worth a look, for the panel and the printed plan, the most serious first. `ev` carries the jobs' walking paths
@@ -306,7 +315,7 @@ function allTrafficIssues(ev = ui.lastEval, map = null) {
   }
   zoneIssues(t, add, on, draw);
   // a building over something people or vehicles use
-  const covered = t.areas.filter(a => !SOLID_KINDS.includes(a.kind) && !['parkcar', 'overhead', 'nogo'].includes(a.kind) && solidAreas(t).some(b => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h && !boxInside(a, b)));
+  const covered = t.areas.filter(a => !SOLID_KINDS.includes(a.kind) && !['parkcar', 'overhead', 'nogo'].includes(a.kind) && solidAreas(t).some(b => areasMeet(a, b) && !areaWithin(a, b)));
   if (covered.length) add(4, 'covered', `${someOf(covered.map(called))} ${covered.length > 1 ? 'overlap' : 'overlaps'} a building or solid obstacle.`, covered.flatMap(areaSquares).filter(([x, y]) => solidAreas(t).some(b => inArea(b, x, y))));
   const walledOff = solidAreas(t).map(a => [a, areaSquares(a).filter(([x, y]) => cells[y * cols + x] === 4)]).filter(([, c]) => c.length);
   if (walledOff.length) add(2, 'walksolid', `A green walkway runs into ${someOf(walledOff.map(([a]) => called(a)))}.`, walledOff.flatMap(([, c]) => c));
@@ -465,13 +474,14 @@ function drawAreaPatch(G, x, y, w, h, kind, alpha = G.globalAlpha) {
   }
   G.restore();
 }
-const drawArea = (G, px, a) => drawAreaPatch(G, a.x * px, a.y * px, a.w * px, a.h * px, a.kind);
+const drawArea = (G, px, a) => withTurn(G, px, a, () => drawAreaPatch(G, a.x * px, a.y * px, a.w * px, a.h * px, a.kind));
 // drawn very small on screen, a name much wider than its area is left out: it would cover its neighbours
 function drawAreaName(G, px, a, small) {
   G.font = '700 11px Segoe UI, Arial, sans-serif';
   const w = G.measureText(planAreaName(a)).width + 8;
   if (small && w > a.w * px * 1.3) return;
-  textPlate(G, planAreaName(a), Math.max(w / 2 + 1, (a.x + a.w / 2) * px), a.y * px + 12, 11, AREA_LOOK[AREA_KINDS[a.kind].fill][1]);
+  // on a turned one the name is upright, in the middle
+  textPlate(G, planAreaName(a), Math.max(w / 2 + 1, (a.x + a.w / 2) * px), a.turn ? (a.y + a.h / 2) * px : a.y * px + 12, 11, AREA_LOOK[AREA_KINDS[a.kind].fill][1]);
 }
 function drawRouteName(G, px, r) {
   const s = segsOf(r.pts).sort((p, q) => Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) - Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]))[0];
@@ -919,7 +929,7 @@ function thingAt(p, touch) {
   return area ? { kind: 'area', id: area.id, part: 'move' } : null;
 }
 // top left, top right, bottom right, bottom left
-const cornersOf = a => [[a.x, a.y], [a.x + a.w, a.y], [a.x + a.w, a.y + a.h], [a.x, a.y + a.h]];
+const cornersOf = areaOutline;
 function placeAt(p, free) {
   const u = ui.traffic;
   if (drawingTool()) {
@@ -973,7 +983,14 @@ function dragTo(d, p, free) {
   const dx = p.x - d.from.x, dy = p.y - d.from.y;
   if (d.kind === 'area') {
     const w = d.was;
-    if (d.part === 'move') { o.x = between(w.x + Math.round(dx), 0, cols - w.w); o.y = between(w.y + Math.round(dy), 0, rows - w.h); return; }
+    if (d.part === 'move') { const r = areaRound(w); o.x = w.x - r.x + between(r.x + Math.round(dx), 0, cols - r.w); o.y = w.y - r.y + between(r.y + Math.round(dy), 0, rows - r.h); return; }
+    if (w.turn) {   // whole squares along its own sides, the opposite corner staying
+      const still = cornersOf(w)[(d.i + 2) % 4], [hx, hy] = cornersOf(w)[d.i], q = turnPoint([hx + dx, hy + dy], still, -w.turn);
+      const W = Math.max(1, Math.round(Math.abs(q[0] - still[0]))), H = Math.max(1, Math.round(Math.abs(q[1] - still[1])));
+      const far = turnPoint([still[0] + ([1, 2].includes(d.i) ? W : -W), still[1] + ([2, 3].includes(d.i) ? H : -H)], still, w.turn), to = { x: (still[0] + far[0] - W) / 2, y: (still[1] + far[1] - H) / 2, w: W, h: H }, r = areaRound({ ...w, ...to });
+      if (r.x >= -0.01 && r.y >= -0.01 && r.x + r.w <= cols + 0.01 && r.y + r.h <= rows + 0.01) Object.assign(o, to);
+      return;
+    }
     // the corner opposite the one held stays where it was
     const fixed = cornersOf(w)[(d.i + 2) % 4], held = cornersOf(w)[d.i];
     const end = (v, from, max) => { const n = between(Math.round(v), 0, max); return n === from ? (n < max ? n + 1 : n - 1) : n; };
@@ -1104,7 +1121,7 @@ function trafficKeydown(e) {
 function nudgeThing(dx, dy) {
   const s = ui.traffic.sel, o = selThing(), { cols, rows } = state.grid;
   if (!o) return;
-  const pts = o.pts ? (s.pt !== undefined ? [o.pts[s.pt]] : o.pts) : s.kind === 'area' ? [[o.x, o.y], [o.x + o.w, o.y + o.h]] : [[o.x, o.y]];
+  const pts = o.pts ? (s.pt !== undefined ? [o.pts[s.pt]] : o.pts) : s.kind === 'area' ? cornersOf(o) : [[o.x, o.y]];
   const mx = Math.max(-Math.min(...pts.map(p => p[0])), Math.min(cols - Math.max(...pts.map(p => p[0])), dx));
   const my = Math.max(-Math.min(...pts.map(p => p[1])), Math.min(rows - Math.max(...pts.map(p => p[1])), dy));
   if (!mx && !my) return;
@@ -1146,7 +1163,7 @@ function drawTrafficMarks() {
     }
     o.pts.forEach(([x, y], i) => dot(x, y, 6, u.sel.pt === i ? '#2e5eaa' : '#fff'));
   } else if (o && u.sel.kind === 'area') {
-    g.strokeStyle = '#2e5eaa'; g.lineWidth = 2.5; g.setLineDash([6, 4]); g.strokeRect(o.x * px - 3, o.y * px - 3, o.w * px + 6, o.h * px + 6); g.setLineDash([]);
+    g.strokeStyle = '#2e5eaa'; g.lineWidth = 2.5; g.setLineDash([6, 4]); withTurn(g, px, o, () => g.strokeRect(o.x * px - 3, o.y * px - 3, o.w * px + 6, o.h * px + 6)); g.setLineDash([]);
     cornersOf(o).forEach(([x, y]) => dot(x, y, 6));
   } else if (o) {
     g.strokeStyle = '#2e5eaa'; g.lineWidth = 3;
@@ -1220,7 +1237,7 @@ function trafficBar(el) {
   } else if (o) {
     el.innerHTML = `<span class="name">${esc(thingName(u.sel.kind, o))}</span>` +
       (u.sel.pt !== undefined && o.pts && o.pts.length > 2 ? button('removePoint', 'minus', 'Remove point', 'Or right-click the point') : '') +
-      (ns.on && u.sel.kind === 'area' && o.kind === 'building' && !site.at ? button('moveBuilding', 'move', 'Move building') + button('nameBuilding', 'edit', 'Name') : '') +
+      (ns.on && u.sel.kind === 'area' && o.kind === 'building' && !site.at ? button('moveBuilding', 'move', 'Move or turn') + button('nameBuilding', 'edit', 'Name') : '') +
       button('delete', 'trash', 'Delete') + button('deselect', 'x', 'Deselect');
   } else el.innerHTML = `<span class="hint">${u.tool === 'walkway' && u.rub ? 'Drag over a walkway to rub it out.' : TRAFFIC_TOOLS[u.tool]}</span>`;
   if (held) el.querySelector(`[data-t="${held}"]`)?.focus();
@@ -1458,7 +1475,7 @@ function trafficBox(t) {
   };
   t.routes.forEach(r => r.pts.forEach(([x, y]) => take(x, y, halfWidth(r))));
   t.barriers.forEach(b => b.pts.forEach(([x, y]) => take(x, y, 0.5)));
-  t.areas.forEach(a => { take(a.x, a.y, 0); take(a.x + a.w, a.y + a.h, 0); });
+  t.areas.map(areaRound).forEach(a => { take(a.x, a.y, 0); take(a.x + a.w, a.y + a.h, 0); });
   [...t.signs, ...t.crossings].forEach(o => take(o.x, o.y, 1.5));
   return bb;
 }

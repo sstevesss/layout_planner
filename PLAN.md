@@ -610,6 +610,11 @@ Going into a building or a bay changes what is on the screen, **never what is tr
       - [ ] Neighbour: words under Undo and Redo. A mower, bicycles
       - [ ] With Snap off, bays boxed with their things move by whole squares while the things move exactly. Goes away when bays are outlines (e8)
   - [ ] e8. Buildings, rooms and bays of any shape and angle. Storeys follow the building's outline
+    - **How it is built (31 December), in parts, each one usable:**
+      - [ ] e8a. A building or solid obstacle has a turn about its middle (`turn`, degrees, beside x, y, w, h). Its inside keeps its own square grid, which turns with it, so nothing inside changes. Going in turns the picture square. What reaches through a doorway is worked out in the frame of the floor that is open. Old files have no `turn` and stay as they were
+      - [ ] e8b. Bays: a box with a turn of its own, or an outline; the squares it covers are worked out from it, as with walls, so the search and the checks go on as before. Painted bays stay until they are pulled or turned
+      - [ ] e8c. The other areas on a site (parking, loading, zones) turn the same way. What a driver can see is worked out by boxes now and needs care
+      - [ ] e8d. L and T shapes: boxes added to or cut from a building or bay, then points moved by hand. Storeys follow
     - **Three kinds of thing drawn, for everything (owner, 30 December):** a line with a thickness (walls, barriers, routes, walkways), an outline round an area (buildings, bays, zones, keep-clear floor), and a thing put down. Painted squares become outlines when a project is opened, after a copy is kept
     - From the builder games: a building carries its own grid, turned with it, so what is put inside snaps square to its walls whatever angle it is at. A room is dragged as a box, and more boxes are added to or cut from it to make an L or a T. An outline's points can be moved, added and taken out. A finished building or bay can be kept and put down again
     - Later, if people miss it: curves for routes and walkways, and a brush for rough areas

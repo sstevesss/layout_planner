@@ -148,7 +148,7 @@ function zoneIssues(t, add, on, draw) {
   if (under.length) add(6, 'walkcrane', `A green walkway goes under ${someOf(under.map(([a]) => called(a)))}. Keep people out while it lifts.`, under.flatMap(([, c]) => c));
   const small = ofKind('loading').filter(tooSmallFor);
   for (const a of small) add(2, 'small:' + a.id, `${called(a)} is too small for its truck (${truckSpace(truckFor(a, t))}, ${a.truck ? 'an example size' : 'an example size, from the longest on its routes'}).`, areaSquares(a), null, 'Allow room for the machine that loads it as well.');
-  const zones = ofKind('driver'), clear = zones.filter(z => !solidAreas(t).some(b => boxInside(z, b)));
+  const zones = ofKind('driver'), clear = zones.filter(z => !solidAreas(t).some(b => areaWithin(z, b)));
   if (clear.length) for (const a of t.areas.filter(isLoading)) {
     const bad = driverWalk(a, clear, t, solid);
     if (bad) add(2, 'walkto:' + a.id, `To get from ${called(a)} to a driver safety zone, a driver who has parked has to cross ${bad.names.length ? someOf(bad.names) : 'a vehicle route or plant area'} away from a crossing.`, bad.cells,
@@ -164,7 +164,7 @@ function zoneIssues(t, add, on, draw) {
     ...t.areas.filter(a => parked(a) || ['goods', 'staging', 'racking', 'building', 'solid', 'danger'].includes(a.kind)).map(a => [called(a), areaSquares(a).filter(keep)])].filter(([, c]) => c.length);
   if (blocked.length) add(3, 'keepclear', `${someOf(blocked.map(([n]) => n))} ${blocked.length > 1 ? 'cover' : 'covers'} floor marked keep clear.`, blocked.flatMap(([, c]) => c));
   for (const b of solidAreas(t)) {
-    const n = t.areas.filter(a => a !== b && !SOLID_KINDS.includes(a.kind) && boxInside(a, b)).length + t.routes.filter(r => r.pts.every(([x, y]) => inArea(b, x, y))).length;
+    const n = t.areas.filter(a => a !== b && !SOLID_KINDS.includes(a.kind) && areaWithin(a, b)).length + t.routes.filter(r => r.pts.every(([x, y]) => inArea(b, x, y))).length;
     if (n) add(0, 'inside:' + b.id, `Things are drawn inside ${called(b)}, which is solid. Draw a building you work in as walls with doorways.`, areaSquares(b));
   }
 }

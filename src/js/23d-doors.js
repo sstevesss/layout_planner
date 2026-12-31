@@ -19,7 +19,7 @@ function siteDoors(a) {
       const [d, side] = (flat ? [[cy, 'top'], [a.h - cy, 'bottom']] : [[cx, 'left'], [a.w - cx, 'right']]).sort((m, n) => m[0] - n[0])[0];
       if (d * cs0 > 1.2) continue;
       const mid = flat ? [a.x + cx, side === 'top' ? a.y : a.y + a.h] : [side === 'left' ? a.x : a.x + a.w, a.y + cy];
-      out.push({ id: i.id, name: nameOf(i), area: a.id, side, flat, mid, wide: flat ? w : h, inside: [i.x + ro.w / 2, i.y + ro.h / 2] });
+      out.push({ id: i.id, name: nameOf(i), area: a.id, side, flat, at: mid, mid: turnedWith(a, mid), ...(a.turn ? { turned: a } : {}), wide: flat ? w : h, inside: [i.x + ro.w / 2, i.y + ro.h / 2] });
     }
   });
   return out;
@@ -29,21 +29,23 @@ const allSiteDoors = () => fullTraffic(siteState().traffic).areas.flatMap(siteDo
 function inSiteDoor(doors, x, y) {
   const m = siteState().grid.cellSize, deep = Math.max(1, 2 / m);
   return doors.some(d => {
-    const along = d.flat ? x + 0.5 - d.mid[0] : y + 0.5 - d.mid[1], off = d.flat ? y + 0.5 - d.mid[1] : x + 0.5 - d.mid[0];
+    const [along, off] = byDoor(d, x + 0.5, y + 0.5);
     return Math.abs(along) <= d.wide / 2 + 1 && Math.abs(off) <= deep;
   });
 }
 function drawSiteDoors(G, px, a) {
   if (site.at) return;
   const doors = siteDoors(a), t = Math.max(4, 0.5 / state.grid.cellSize * px);
+  withTurn(G, px, a, () => {
   G.save();
   for (const d of doors) {
-    const x = d.mid[0] * px, y = d.mid[1] * px, w = d.wide * px;
+    const x = d.at[0] * px, y = d.at[1] * px, w = d.wide * px;
     const box = d.flat ? [x - w / 2, d.side === 'top' ? y - 1 : y - t + 1, w, t] : [d.side === 'left' ? x - 1 : x - t + 1, y - w / 2, t, w];
     G.fillStyle = '#dbeafe'; G.strokeStyle = '#0369a1'; G.lineWidth = Math.max(1, markPx(px) * 0.08);
     G.fillRect(...box); G.strokeRect(...box);
   }
   G.restore();
+  });
 }
 
 /* ---------- a door added from the site ---------- */
@@ -63,6 +65,7 @@ function addSiteDoor(area, sx, sy, sort = 'roller') {
   if (!p) (root.places = root.places || []).push(p = { area, storeys: [makeStorey(a, 'Ground')] });
   const f = p.storeys[0], cs0 = root.grid.cellSize, cs = f.s.grid.cellSize;
   // the nearest point on the edge, then half a wall in
+  [sx, sy] = unturned(a, [sx, sy]);
   const x = between(sx, a.x, a.x + a.w), y = between(sy, a.y, a.y + a.h);
   const side = [[x - a.x, 'left'], [a.x + a.w - x, 'right'], [y - a.y, 'top'], [a.y + a.h - y, 'bottom']].sort((m, n) => m[0] - n[0])[0][1];
   const at = { left: [a.x, y], right: [a.x + a.w, y], top: [x, a.y], bottom: [x, a.y + a.h] }[side];
@@ -98,7 +101,7 @@ function routesAtDoors(area) {
   const a = areaOnSite(area), doors = a ? siteDoors(a) : [], m = siteState().grid.cellSize, out = [];
   if (doors.length) for (const route of fullTraffic(siteState().traffic).routes) for (const end of [0, 1]) {
     const [x, y] = route.pts[end ? route.pts.length - 1 : 0];
-    const door = doors.find(d => { const along = d.flat ? x - d.mid[0] : y - d.mid[1], off = d.flat ? y - d.mid[1] : x - d.mid[0]; return Math.abs(along) <= d.wide / 2 + 0.5 && Math.abs(off) * m <= 2; });
+    const door = doors.find(d => { const [along, off] = byDoor(d, x, y); return Math.abs(along) <= d.wide / 2 + 0.5 && Math.abs(off) * m <= 2; });
     if (door) out.push({ route, end, door });
   }
   return out;

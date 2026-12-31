@@ -28,7 +28,7 @@ function pictureBox(f, a, box) {
 }
 // On the site: the inside of a place, drawn on its area. A roof hides it, unless asked to show through
 function drawInside(G, px, a) {
-  drawInsideOnly(G, px, a);
+  withTurn(G, px, a, () => drawInsideOnly(G, px, a));
   if (a.kind === 'building') drawSiteDoors(G, px, a);
 }
 function drawInsideOnly(G, px, a) {
@@ -55,6 +55,7 @@ function drawSurroundings(px) {
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (cells[y * cols + x] === 0) g.rect(x * px, y * px, px, px);
   g.clip();
   g.globalAlpha = 0.45;
+  if (a.turn) { const X = (f.ox / cellSize) * px + a.w * k / 2, Y = (f.oy / cellSize) * px + a.h * k / 2; g.translate(X, Y); g.rotate(-a.turn * Math.PI / 180); g.translate(-X, -Y); }
   g.drawImage(site.pic, (f.ox / cellSize) * px - a.x * k, (f.oy / cellSize) * px - a.y * k, siteState().grid.cols * k, siteState().grid.rows * k);
   g.restore();
 }
@@ -100,8 +101,12 @@ function zoomWhile(a, f, change, boxAt = r => placeOnScreen(a, f, r), goingIn = 
   Object.assign(c.style, { left: w.left + 'px', top: w.top + 'px', width: w.width + 'px', height: w.height + 'px' });
   document.body.appendChild(c);
   const back = getComputedStyle(wrap).backgroundColor, K = boxTo.w / boxFrom.w, t0 = performance.now(), run = { c };
-  const shot = (s, box, now, alpha) => {
+  // a turned building comes square as the view goes in: each picture turns about the middle of the place
+  const tilt = (a.turn || 0) * Math.PI / 180, high = (a.h || 0) / (a.w || 1);
+  const shot = (s, box, now, alpha, by) => {
     const k = now.w / box.w;
+    G.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (by) { const X = now.x + now.w / 2 - w.left, Y = now.y + now.w * high / 2 - w.top; G.translate(X, Y); G.rotate(by); G.translate(-X, -Y); }
     G.globalAlpha = alpha;
     G.drawImage(s.c, now.x + (s.r.left - box.x) * k - w.left, now.y + (s.r.top - box.y) * k - w.top, s.r.width * k, s.r.height * k);
   };
@@ -115,8 +120,8 @@ function zoomWhile(a, f, change, boxAt = r => placeOnScreen(a, f, r), goingIn = 
     G.globalAlpha = 1; G.fillStyle = back; G.fillRect(0, 0, w.width, w.height);
     const lift = Math.max(0, Math.min(1, goingIn ? (e - 0.15) / 0.6 : 1 - (e - 0.25) / 0.6));   // how far the roof is off
     // the rest of the site fades with the end of the movement nearest the place, as it is not there once inside
-    shot(goingIn ? from : to, goingIn ? boxFrom : boxTo, now, Math.max(0, Math.min(1, (goingIn ? 1 - e : e) / 0.3)));
-    shot(goingIn ? to : from, goingIn ? boxTo : boxFrom, now, lift);
+    shot(goingIn ? from : to, goingIn ? boxFrom : boxTo, now, Math.max(0, Math.min(1, (goingIn ? 1 - e : e) / 0.3)), -tilt * (goingIn ? e : 1 - e));
+    shot(goingIn ? to : from, goingIn ? boxTo : boxFrom, now, lift, tilt * (goingIn ? 1 - e : e));
     if (t < 1) requestAnimationFrame(step); else endZoom();
   };
   zooming = run;

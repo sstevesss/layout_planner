@@ -584,9 +584,9 @@ const areaSwatch = (G, kind, x, y) => drawAreaPatch(G, x, y - 13, 40, 26, kind);
 // the part of the drawing to show: the floor, and anything of the plan on or beyond it
 function planBox(t) {
   const bb = trafficBox(t), { cols, rows } = state.grid;
-  for (const a of t.areas) {
-    bb.x0 = Math.max(0, Math.min(bb.x0, a.x)); bb.y0 = Math.max(0, Math.min(bb.y0, a.y));
-    bb.x1 = Math.min(cols - 1, Math.max(bb.x1, a.x + a.w - 1)); bb.y1 = Math.min(rows - 1, Math.max(bb.y1, a.y + a.h - 1));
+  for (const a of t.areas.map(areaRound)) {
+    bb.x0 = Math.max(0, Math.min(bb.x0, Math.floor(a.x))); bb.y0 = Math.max(0, Math.min(bb.y0, Math.floor(a.y)));
+    bb.x1 = Math.min(cols - 1, Math.max(bb.x1, Math.ceil(a.x + a.w) - 1)); bb.y1 = Math.min(rows - 1, Math.max(bb.y1, Math.ceil(a.y + a.h) - 1));
   }
   return bb;
 }

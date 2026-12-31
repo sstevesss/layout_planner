@@ -148,7 +148,7 @@ def true_place_what_this_version_understands_opens(t):
     kept = entry(newer_data(t, "This year", needs=1))
     p = tab(t, profile(t, {NEWER_KEY: kept}))
     t.same([p.evaluate("state.name"), p.evaluate("state.instances.length>0")], ["This year", True], "a number this version knows opens as usual")
-    t.same(p.evaluate("[0,1,2,null,undefined,3,2.5,'3','x',NaN].map(tooNew)"), [False, False, False, False, False, True, True, True, True, True], "anything else in its place is not guessed at")
+    t.same(p.evaluate("[0,1,2,null,undefined,3,4,3.5,'4','x',NaN].map(tooNew)"), [False] * 6 + [True] * 5, "anything else in its place is not guessed at")
     t.same(p.evaluate("()=>'needs' in serializeProject()"), False, "and it is not written yet")
 
 
@@ -231,7 +231,8 @@ NOT_THINGS = {
     ("07-canvas-pointer.js", "{ ...at }"): "a spot to turn to, given to putAt after", ("14-saved-layouts.js", "{ ...i }"): "a saved layout, read as a project is",
     ("13b-fine-walking.js", "q"): "a place in the problem being measured, never on the floor",
     ("04-save-and-load.js", "o.grid"): "the floor of a file being written", ("28d-wall-tool.js", "wt"): "the wall tool",
-    ("28f-move-building.js", "mv"): "the move under way", ("28f-move-building.js", "{ ...moving() }"): "the building as it would be", ("28f-move-building.js", "area"): "a building's box on the site",
+    ("28f-move-building.js", "mv"): "the move under way", ("28f-move-building.js", "{ ...a }"): "the building as it would be", ("24d-turned.js", "{ ...a }"): "a building's box on the site",
+    ("20b-whole-site.js", "f"): "where a floor is on the site", ("20b-whole-site.js", "{ ...f }"): "the same", ("28f-move-building.js", "area"): "a building's box on the site",
     ("28e-guides.js", "wt"): "the same, drawing guide lines", ("28e-guides.js", "{ ...it }"): "a copy to try a place beside a line with",
     ("04-save-and-load.js", "o"): "the file being written: its guide lines",
     ("20c-wall-lines.js", "{ ...it }"): "a copy to try a place in a wall with", ("22c-free-place.js", "{ ...it }"): "the same",

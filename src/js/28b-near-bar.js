@@ -68,7 +68,7 @@ function nearShapes() {
       const f = crossingFrame(c), w = Math.abs(f.ux) * f.hl + Math.abs(f.uy) * f.hw, h = Math.abs(f.uy) * f.hl + Math.abs(f.ux) * f.hw, b = boxRound((f.x - w) * px, (f.y - h) * px, (f.x + w) * px, (f.y + h) * px, 6);
       add('crossing', c, [b], [b], 3);
     }
-    for (const a of t.areas) { const b = boxRound(a.x * px, a.y * px, (a.x + a.w) * px, (a.y + a.h) * px, 9); add('area', a, [b], [b], 0);
+    for (const a of t.areas) { const q = areaRound(a), b = boxRound(q.x * px, q.y * px, (q.x + q.w) * px, (q.y + q.h) * px, 9); add('area', a, [b], [b], 0);
       const half = thingName('area', a).length * 3.5 + 6, mid = (b.x0 + b.x1) / 2;   // only its name matters: the rest is floor
       if (sel.kind !== 'area' || a.id !== sel.id) round.push([boxRound(mid - half, b.y0, mid + half, b.y0 + 34), 2]);
     }

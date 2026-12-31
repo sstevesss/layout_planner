@@ -40,7 +40,7 @@ def move_building_takes_everything_with_it(t):
     p.keyboard.press("Escape")
     p.mouse.click(*at(0, 0))
     settle(p, 350)
-    t.ok("Move building" in p.inner_text("#selTools"), "a click offers it: " + p.inner_text("#selTools"))
+    t.ok("Move or turn" in p.inner_text("#selTools"), "a click offers it: " + p.inner_text("#selTools"))
     steps = p.evaluate("undoStack.length")
     p.click('#selTools [data-b="move"]')
     p.mouse.move(*at(1, 1))
