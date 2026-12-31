@@ -51,6 +51,20 @@ About 5,100 lines sit in one file. Versions 8 and 8.1 replace around 30 earlier 
 
 ## The plan
 
+### Next up: research the foundations (asked for by the owner, 1 January 2027)
+
+We have looked into traffic rules and other planning programs, never into the trade itself. Round 10 showed the cost: Compare drove a machine in sideways and measured walks from nowhere. New features that rest on a judgement about floors wait for the topic they need; faults and work already begun carry on.
+
+Each topic has to answer questions this plan has open, give its sources, say how sure it is, and keep "a rule here in Australia", "a guide" and "someone's habit" apart. Australian sources first. A finding ends as one of: change this in the app, a number to use (with its source), a question for the supervisors at work, or nothing to do.
+
+- [ ] R1. **How layouts are planned and compared by those who do it for a living.** Which things have to be near each other, flow, choosing between options, what is decided first. Feeds: Compare, before and after, the order the app leads people through, what the optimiser is for.
+- [ ] R2. **The numbers.** Bays for heavy machines, trucks and utes, room round them, doors, aisles, walkways, benches, racking, turning and swept paths. Feeds: every default size, gap and warning, and the red stripes nobody could explain.
+- [ ] R3. **How people new to software draw and move things to scale.** Snapping, turning, handles, undo, modes, touch, older people. Feeds: turning that seems to slide, small bars whose buttons move, where Things and Gates are looked for, the phone.
+- [ ] R4. **How a repair workshop runs from day to day.** Jobs through bays, parts, tools, waiting, wash and dirty work, what goes wrong with a layout after a year. Feeds: jobs and walking, sets for whole bays, what a standard bay holds.
+- [ ] R5. **How a case is put to a boss, and what makes it believed.** Feeds: both sheets.
+- [ ] R6. **The methods under the bonnet.** Swept paths, smooth paths, comparing layouts by search, reading a wall plan from a picture. Feeds: the way in, walkways, the optimiser, floor plan import (e9).
+- [ ] R7. **Bring it together.** One list of findings here, the plan put in a new order by it, and a short list of questions only the people at work can answer.
+
 ### Phase 1: Make it safe to change (built)
 - Put the original v8.1 in the repo untouched, as the reference copy.
 - Split the code into modules: optimiser, project data, checks, drawing, panels, tutorials.
