@@ -126,8 +126,8 @@ function drawStrip() {
   if (ns.hand && ns.tool !== tool) { ns.tool = tool; return setHand(false); }
   ns.tool = tool;
   $('#roomMenu > button').classList.toggle('on', bay.on);
-  $('#wallMenu > button').classList.toggle('on', wt.on && !wt.guide);
-  const on = { hand: ns.hand, door: !ns.hand && door, choose: !ns.hand && !editShown() && !door && !bay.on && !wt.on && (tool === 'select' || tool === 'arrange'), paint: !ns.hand && tool === 'paint', measure: !ns.hand && tool === 'measure', guide: !ns.hand && wt.on && wt.guide };
+  $('#wallMenu > button').classList.toggle('on', wt.on && !wt.guide && !wt.path);
+  const on = { hand: ns.hand, door: !ns.hand && door, choose: !ns.hand && !editShown() && !door && !bay.on && !wt.on && (tool === 'select' || tool === 'arrange'), paint: !ns.hand && (tool === 'paint' || wt.on && !!wt.path), measure: !ns.hand && tool === 'measure', guide: !ns.hand && wt.on && wt.guide };
   for (const [k, is] of Object.entries(on)) { const b = $(`#strip [data-tool3=${k}]`); b.classList.toggle('on', is); b.setAttribute('aria-pressed', is); }
   editMarks();
   const things = $('#strip [data-tool3=things]'), open = document.body.classList.contains('ns-list') && m !== 'traffic';

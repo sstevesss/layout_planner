@@ -67,6 +67,14 @@ Each topic has to answer questions this plan has open, give its sources, say how
 - Each researcher keeps a wishlist of works behind a paywall or login; the owner has offered to source them. They come together as one list, most useful first, and what arrives is read before R7.
 - [ ] R7. **Bring it together.** One list of findings here, the plan put in a new order by it, and a short list of questions only the people at work can answer.
 
+#### Ready to start at 1:40 pm, 1 January (the 5-hour limit is new then, the weekly one ends at 3 pm)
+
+Side by side, each in a copy of its own where it changes the app. Every helper commits after each finished item, so that none loses work to a limit.
+
+- Researchers: R4 (a repair workshop day by day), R5 (putting a case to a boss), R6 (methods), and the works on the wishlist that have arrived in `process-archive/foundations/pdfs`.
+- Builders: (a) things turn where they sit, with the pivot shown, and the small bar's buttons keep their places; (b) near and apart with a reason, first step: say it, see it, print it; (c) walkways step 4: joins, doors, yard to building; (d) the figures from R2, each checked against its source first.
+- Then join, run everything, and look at pictures.
+
 #### What the first topics found (1 January 2027)
 
 R1b passed its test: Systematic Layout Planning came first, unprompted. Full reports with sources are kept outside the repo. None of it was tested on our own users, and a good part is borrowed from factories or from other kinds of program.
@@ -741,7 +749,7 @@ Going into a building or a bay changes what is on the screen, **never what is tr
       - An end let go on another path joins it. Paths that cross are one surface. Nothing is moved or blocked: what stands on one is said, with how much width is left.
       - Kept as `grid.paths`, `{ id, pts, w, sharp }` in metres, as wall lines are. The squares under it are still laid as walkway (those with their middle in it), with what was there kept, so that walking and the older checks go on working. Files with one say `needs: 7`.
       - Painted walkways stay as they are. Later one can be clicked to become a path; then the brush for walkways goes.
-      - Steps: (1) the data, drawing, points, width; (2) rounded corners; (3) true outlines in the checks, walking and Compare; (4) joins, doors, from yard into building; (5) painted ones turned into paths.
+      - Steps 1 to 3 are built (1 January): (1) the data, drawing, points, width; (2) rounded corners; (3) true outlines in the checks, walking and Compare. It is under Paint floor, Draw a walkway, which may not be where a newcomer looks: watch it at the next try-out. Still by squares: the search, walkway m² in the panel, traffic's own checks. The Traffic view's Walkway tool still paints. Not built: (4) joins, doors, from yard into building; (5) painted ones turned into paths.
       - Take care: `floorUnder` has to see beneath walls and paths; saved layouts, resizing and reshaping the site name `lines` and need `paths` beside it; the rubber on a path has to take the path; a slanted 1 m path on squares may read as too narrow to the search.
     - [ ] e7c. Left: Measure and gaps go by the squares of a slanted wall, not its face; a bench turns to match a crooked wall when dragged up to it; routes and what a driver can see stop at its squares; copy and paste of a wall; on a phone, a wall is not tried yet
     - [x] e7d. (Built 30 Dec, `28e-guides.js`; a bench now turns to match a crooked wall too. Left: try it on a phone; several things together do not snap to one) **Guide lines (owner, 30 December):** a compass-like tool. Draw a line, starting from a thing's corner, side or middle if wanted, so that its angle is counted from that thing. From its far end draw the next at any angle to the first, and so on. Things then snap to the lines and turn to match them

@@ -56,7 +56,9 @@ function checkLayout(posMap = null, bySquares = false) {
     rows = state.grid.rows,
     cells = solidCells(), lines = bySquares ? null : wallAreas();
   // what the floor is where a part of a thing is: a wall line takes only what its outline does of the squares it goes over
-  const floorAt = (part, k) => (lines && cells[k] === 2 && lines.has(k) && !meetIn(part, lines.get(k), k % cols, Math.floor(k / cols)) ? floorUnder(k) : cells[k]);
+  // and a walkway only what its own does (20e-paths.js)
+  const onPaths = (part, k, v) => (bySquares ? v : pathFloor(part, k, v));
+  const floorAt = (part, k) => onPaths(part, k, lines && cells[k] === 2 && lines.has(k) && !meetIn(part, lines.get(k), k % cols, Math.floor(k / cols)) ? floorUnder(k) : cells[k]);
   const placed = state.instances.filter(i => (posMap ? !!posMap[i.id] : i.placed)),
     body = new Map(),
     access = new Map(),
@@ -105,7 +107,7 @@ function checkLayout(posMap = null, bySquares = false) {
     if (zone && !bySquares && zoneOf(t.zoneId)?.box && bodyInBox(mine.body, zoneOf(t.zoneId).box)) zone = false;
     if (bounds) add('bounds', [it.id], `${name} is partly outside the drawing. Move it or put it aside.`, 'error', inside);
     if (wall) add('wall-opening', [it.id], `${name} needs a wall behind its full opening. Snap it onto a wall.`, 'error', wallAt);
-    if (floor.size) add('floor', [it.id], floorWords(name, floor), 'error', [...floor.values()].flat());
+    if (floor.size) add('floor', [it.id], floorWords(name, floor) + (floor.has(4) && !bySquares && walkPaths().length ? pathLeftWords(partPolys(mine.body)) : ''), 'error', [...floor.values()].flat());
     if (zone) add('zone', [it.id], `${name} is outside its required named area.`, 'error', zoneAt);
     if (t.placement === 'attached' || (t.wall || []).length) {
       const bad = cellsOf(it, 'wall', posMap).filter(([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows && cells[idx(x, y)] !== 2 && cells[idx(x, y)] !== 0);
@@ -133,9 +135,10 @@ function checkLayout(posMap = null, bySquares = false) {
         a.push(it.id);
         danger.set(k, a);
         if (mine.own(x, y)) continue;
-        if (cells[k] === 4) onWalk = true;
-        if (cells[k] === 3) onClear = true;
-        if (cells[k] === 4 || cells[k] === 3) onThem.push([x, y]);
+        const v = onPaths(mine.danger, k, cells[k]);
+        if (v === 4) onWalk = true;
+        if (v === 3) onClear = true;
+        if (v === 4 || v === 3) onThem.push([x, y]);
       }
     }
     if (onWalk || onClear)
@@ -204,7 +207,7 @@ function checkLayout(posMap = null, bySquares = false) {
 }
 /* ---------- where whole squares say no and true sizes say yes ----------
    The search, and the figures it works out, go by whole squares. Two things can share a square and not touch: then nothing is wrong. */
-const notWhole = () => wallLines().length > 0 || state.types.some(t => t.size && t.qty > 0 && getRots(t).some(ro => { const sh = trueShape(t, ro); return !sh.whole || sh.reach; })) || state.instances.some(i => i.m);
+const notWhole = () => wallLines().length > 0 || walkPaths().length > 0 || state.types.some(t => t.size && t.qty > 0 && getRots(t).some(ro => { const sh = trueShape(t, ro); return !sh.whole || sh.reach; })) || state.instances.some(i => i.m);
 // the layout as the figures are worked out from it. When there is nothing wrong but by whole squares, nothing is left out of them
 // `loose`: for the figures shown. Something that is only not against its wall still has a place, and people still walk to it
 const onlyOffWall = list => list.length > 0 && list.every(i => i.code === 'wall-side');

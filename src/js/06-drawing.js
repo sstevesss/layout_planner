@@ -440,14 +440,15 @@ function drawBase(o) {
   const kinds = floorBoxes((x, y) => { const v = floorUnder(y * cols + x); return (v === 4 && o.walk === false) || (v === 3 && o.keep === false) ? 1 : v; });
   g.fillStyle = o.outside || '#e9ebef'; g.fillRect(0, 0, W, H);
   for (const [v, boxes] of kinds) if (v) { g.fillStyle = v === 1 ? '#ffffff' : v === 2 ? '#4b5563' : v === 4 ? '#bbf7d0' : patternFor(g, 'clear'); fillBoxes(g, boxes, px); }
+  if (o.walk !== false) drawPathEdges(px, kinds);
   drawWallLines(px);
   if (kinds.has(4)) {
     // Thin darker green edge where a walkway meets anything else
     g.strokeStyle = '#16a34a'; g.lineWidth = Math.max(1, markPx(px) / 10); g.beginPath();
-    const W = k => k < 0 || k >= cols * rows ? false : cells[k] === 4;
+    const W = k => k < 0 || k >= cols * rows ? false : cells[k] === 4 && pathlessFloor(k, 4) === 4;
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
       const k = y * cols + x;
-      if (cells[k] !== 4) continue;
+      if (!W(k)) continue;
       const X0 = x * px, Y0 = y * px, h = g.lineWidth / 2;
       if (y === 0 || !W(k - cols)) { g.moveTo(X0, Y0 + h); g.lineTo(X0 + px, Y0 + h); }
       if (y === rows - 1 || !W(k + cols)) { g.moveTo(X0, Y0 + px - h); g.lineTo(X0 + px, Y0 + px - h); }
@@ -456,6 +457,7 @@ function drawBase(o) {
     }
     g.stroke();
   }
+  if (o.walk !== false) drawPathInsides(px, kinds);
   const bg = state.bg;
   if (o.plan && bg && bg.show !== false && ui.bgImg && ui.bgImg.complete && ui.bgImg.naturalWidth) {
     g.globalAlpha = bg.opacity;
@@ -603,7 +605,7 @@ function drawScene(G, px, o = {}) {
   drawObjects(G, px, o);
   drawOpenings(G, px, o);
   if (o.interactive ? ui.showGuides : o.guides) drawGuides(G, px, o.interactive ? guidePicked() : null);
-  if (o.interactive) { drawWallMarks(px); drawEditMarks(G, px); drawBuildingMarks(G, px); drawPadlock(G, px); }
+  if (o.interactive) { drawWallMarks(px); drawPathMarks(px); drawEditMarks(G, px); drawBuildingMarks(G, px); drawPadlock(G, px); }
   const map = o.items ? Object.fromEntries(o.items.map(x => [x.it.id, { x: x.x, y: x.y, r: Math.max(0, getRots(x.t).indexOf(x.ro.base || x.ro)), ...(x.m ? { m: x.m } : {}) }])) : null;
   drawConflicts(G, px, map);
 }

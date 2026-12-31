@@ -35,7 +35,7 @@ function setCell(x, y) {
   const { cols, rows, cells, zones } = state.grid;
   if (x < 0 || y < 0 || x >= cols || y >= rows) return;
   if (ui.paintLayer === 'zone') zones[y * cols + x] = ui.zonePaint;
-  else cells[y * cols + x] = ui.paintVal;
+  else { cells[y * cols + x] = ui.paintVal; paintedOver(y * cols + x); }
 }
 function paintAt(c) { const b = ui.brush, o = Math.floor((b - 1) / 2); for (let dy = 0; dy < b; dy++) for (let dx = 0; dx < b; dx++) setCell(c.x - o + dx, c.y - o + dy); }
 function paintLine(a, b) {
@@ -49,7 +49,7 @@ function applyRect() {
     if (ui.paintShape === 'fill' || x === x0 || x === x1 || y === y0 || y === y1) setCell(x, y);
 }
 function afterPaint() {
-  layWalls();
+  rubPaths(); layWalls();
   const n = validateLayout();
   if (n) toast(`${n} object${n > 1 ? 's' : ''} went back to your objects list because the floor or area under ${n > 1 ? 'them' : 'it'} changed`);
   markBase(); renderBank(); renderZones(); renderAreaInfo(); scheduleEval(); render(); autosave();

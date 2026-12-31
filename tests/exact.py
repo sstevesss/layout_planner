@@ -44,7 +44,7 @@ def dialog_words(p):
 def true_place_newer_project_is_left_alone(t):
     """On start, from the list and by copying: said plainly each time, and not a byte of it changes."""
     for what, data in (("a usual one", newer_data(t)), ("one with parts this version can't know", {"app": "5S Layout Planner", "name": "From next year", "needs": 9, "places": {"a": 1}, "instances": 5}),
-                       ("one that says so on a floor inside it", newer_data(t, needs=None, places=[{"area": "a", "storeys": [{"id": "g", "floor": {"needs": 7}}]}]))):
+                       ("one that says so on a floor inside it", newer_data(t, needs=None, places=[{"area": "a", "storeys": [{"id": "g", "floor": {"needs": 9}}]}]))):
         kept = entry(data)
         p = tab(t, profile(t, {NEWER_KEY: kept}), wait=False)
         ready(p, shut=False)
@@ -148,7 +148,7 @@ def true_place_what_this_version_understands_opens(t):
     kept = entry(newer_data(t, "This year", needs=1))
     p = tab(t, profile(t, {NEWER_KEY: kept}))
     t.same([p.evaluate("state.name"), p.evaluate("state.instances.length>0")], ["This year", True], "a number this version knows opens as usual")
-    t.same(p.evaluate("[0,1,2,null,undefined,3,4,7,6.5,'7','x',NaN,1e9].map(tooNew)"), [False] * 7 + [True] * 6, "anything else in its place is not guessed at")
+    t.same(p.evaluate("[0,1,2,null,undefined,3,7,8,7.5,'8','x',NaN,1e9].map(tooNew)"), [False] * 7 + [True] * 6, "anything else in its place is not guessed at")
     t.same(p.evaluate("()=>'needs' in serializeProject()"), False, "and it is not written yet")
 
 

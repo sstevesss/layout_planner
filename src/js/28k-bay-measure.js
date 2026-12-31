@@ -45,6 +45,7 @@ function fillMesh(m, map, skip, wide = 0) {
     if (v !== 1) b[j * m.nx + i] |= v === 0 ? M_VOID : v === 2 ? M_WALL : M_KEEP;   // keep clear and walkway are painted
   }
   for (const l of wallLines()) put(lineOutline(l), M_WALL);
+  for (const p of walkPaths()) pathPieces(p).forEach(P => put(P, M_KEEP));
   for (const a of trafficNow().areas) {
     const bit = SOLID_KINDS.includes(a.kind) ? M_WALL : a.kind === 'nogo' ? M_ZONE | M_FIXED : ['muster', 'driver'].includes(a.kind) ? M_KEEP : 0;
     if (bit) areaPolys(a).forEach(P => put(P, bit));

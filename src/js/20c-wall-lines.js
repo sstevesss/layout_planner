@@ -49,15 +49,16 @@ function lineOutline(l, g = state.grid) {
 function outlineSquares(P, { cols, rows, cellSize }) { return squaresUnderPolys([P], 1e-3 / cellSize).filter(([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows).map(([x, y]) => y * cols + x); }
 function layWalls(g = state.grid) {
   const under = g.under || {};
-  if (!wallLines(g).length && !g.under) return;
+  if (!wallLines(g).length && !g.under && !g.paths) return;
   for (const k in under) if (g.cells[k] === 2) g.cells[k] = under[k];   // otherwise it has been painted since, and that is what is under it now
   g.under = {};
+  pathAreasKept = null; relayPaths(g);   // the walkways, which lie under the walls (20e-paths.js)
   for (const l of wallLines(g)) for (const k of outlineSquares(lineOutline(l, g), g)) { if (!(k in g.under)) g.under[k] = g.cells[k]; g.cells[k] = 2; }
   if (!wallLines(g).length) { delete g.lines; delete g.under; }
   wallAreasKept = null;
 }
-// what a square is apart from the wall lines over it
-const floorUnder = k => { const u = state.grid.under; return u && k in u ? u[k] : state.grid.cells[k]; };
+// what a square is apart from the wall lines and walkways over it
+const floorUnder = k => { const u = state.grid.under; return pathlessFloor(k, u && k in u ? u[k] : state.grid.cells[k]); };
 /* The squares that are wall only because a line goes over them: Map of square to { polys, X, Y }, as takenUp's parts are, for meetIn */
 let wallAreasKept = null;
 function wallAreas() {

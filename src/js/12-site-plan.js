@@ -66,12 +66,15 @@ function fitCanvasToPlan() {
   toast(nc === 220 || nr === 220 ? 'The drawing area is now as big as it goes. Use a bigger cell size for a plan this large.' : `Drawing area grown to ${fmtM(nc * cs)} × ${fmtM(nr * cs)} m to cover the plan`);
 }
 function resizeGrid(nc, nr) {
-  const gr = state.grid, lines = gr.lines;
-  if (lines) { gr.lines = []; layWalls(gr); }   // off the squares, and on again at the new size
+  const gr = state.grid, { lines, paths } = gr;
+  if (lines || paths) { gr.lines = []; gr.paths = []; layWalls(gr); }   // off the squares, and on again at the new size
   const cells = new Uint8Array(nc * nr), zones = new Uint8Array(nc * nr);
   for (let y = 0; y < Math.min(nr, gr.rows); y++) for (let x = 0; x < Math.min(nc, gr.cols); x++) { cells[y * nc + x] = gr.cells[y * gr.cols + x]; zones[y * nc + x] = gr.zones[y * gr.cols + x]; }
   state.grid = { cols: nc, rows: nr, cellSize: gr.cellSize, cells, zones };
-  if (lines) { state.grid.lines = lines; layWalls(); }
+  // a walkway with no part on the smaller drawing goes
+  if (paths) state.grid.paths = paths.filter(p => pathSquares(p, state.grid).length);
+  if (lines) state.grid.lines = lines;
+  if (lines || paths) layWalls();
   // a bay that is partly off the smaller drawing is the squares that are left
   for (const z of state.zones) if (z.box) { const r = areaRound(z.box); if (r.x + r.w > nc || r.y + r.h > nr) delete z.box; }
   const lost = fitTraffic();
