@@ -7,10 +7,12 @@ sys.path.insert(0, str(ROOT))
 
 # v8.1 used other names for a few functions. The checks use the new names on both pages.
 OLD_NAMES = """
-const checkLayout=auditV8,cellsOf=v8cells,nameOf=v8name,nudge=v81Nudge,duplicateSelected=v8Duplicate,selectedItems=v8Selected;
+const openSide=n=>goStep(n),toStep=openSide;const checkLayout=auditV8,cellsOf=v8cells,nameOf=v8name,nudge=v81Nudge,duplicateSelected=v8Duplicate,selectedItems=v8Selected;
 const groupSelected=v8Group,deleteItem=v8DeleteInstance;const pick=ids=>{v8Selection=new Set(ids);ui.selected=ids[ids.length-1]||null;};
 """
-NEW_NAMES = "const pick=ids=>{selection=new Set(ids);ui.selected=ids[ids.length-1]||null;};\n"
+# openSide and toStep: the panel of a part of the work. On the old screen that part is a step
+NEW_NAMES = "window.toStep=n=>openSide(trafficView()?'t'+n:n);if(window.OLD_SCREEN){const side=openSide;openSide=(k,f)=>{if(ns.on)return side(k,f);const n=+String(k).replace('t','');if(String(k)[0]==='t'||(n===1&&trafficView()))goTraffic(n);else goStep(n);};}"
+NEW_NAMES += "const pick=ids=>{selection=new Set(ids);ui.selected=ids[ids.length-1]||null;};\n"
 
 # the same "random" numbers every time, so two runs can be compared
 SEED = """
@@ -45,7 +47,7 @@ def server():
         s.shutdown()
 
 
-def open_page(browser, base, path="index.html", width=1440, height=850, old=True, **kw):
+def open_page(browser, base, path="index.html", width=1440, height=850, old=None, **kw):
     """A fresh page with its own empty storage. `page.errors` collects anything that goes wrong in it."""
     ctx = browser.new_context(viewport={"width": width, "height": height}, **kw)
     page = ctx.new_page()
@@ -54,8 +56,8 @@ def open_page(browser, base, path="index.html", width=1440, height=850, old=True
     page.errors = []
     page.on("pageerror", lambda e: page.errors.append(str(e)))
     page.add_init_script(SEED)
-    # most checks were written on the screen before this one, and still start there. They move over as it is taken out (PLAN.md)
-    if old:
+    # the few checks in still_old.txt start on the screen before this one, until they are moved over (PLAN.md, "The old screen goes")
+    if old if old is not None else os.environ.get("OLD_SCREEN"):
         ctx.add_init_script("window.OLD_SCREEN=true")
     # WIDE_FONT=Verdana: other computers' lettering is wider than Windows' (GitHub's own run has such a one). Run the checks so before a push
     wide = os.environ.get("WIDE_FONT")

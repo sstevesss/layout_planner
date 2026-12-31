@@ -460,7 +460,7 @@ Agreed by the owner after a fresh agent planned it blind and then critiqued the 
 - [ ] **6. The new screen, in pieces,** each pushed on its own: frame, tools, selection, traffic, share, small screens. The six steps go; better layouts, jobs and walking figures move to one side. About 360 named screen parts and 10,000 lines of checks lean on today's screen, so most of the work is there
 - [ ] **7. The old screen goes.** *Done when* someone who is not good with software lays out their workshop without help
   - [x] a. Everyone gets the new screen and the switch goes (owner, 31 December). Compared control by control first: nothing could be reached only from the old one
-  - [ ] b. The checks that still start on the old screen (`window.OLD_SCREEN` in `tests/common.py`) move over, a file at a time
+  - [ ] b. The checks move over. 31 December: all but the 49 named in `tests/still_old.txt`. Each of those needs looking at: take its name off the list, run it, and put right whichever is wrong, the check or the screen
   - [ ] c. What only the old screen used comes out as its checks go: the step bar, Back and Next, `body:not(.new-screen)`, `movePartsIn` and `OLD_WORDS`, and every `ns.on`
 
 Most useful from the owner: watching one or two coworkers try the app cold, without helping.

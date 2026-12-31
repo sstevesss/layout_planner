@@ -33,7 +33,7 @@ STRIPS = """([map,name,front,back])=>{const g=state.grid,cs=g.cellSize,out=[];
 
 def floor(p, length, width, cs="0.5"):
     """A walled floor made in the New floor window."""
-    p.click(STEP % 1)
+    p.evaluate("n=>openSide(n)", 1)
     p.click("#btnNewArea2")
     p.fill("#naL", str(length))
     p.fill("#naW", str(width))
@@ -41,7 +41,7 @@ def floor(p, length, width, cs="0.5"):
     p.fill("#naM", "1")
     p.click("#naCreate")
     settle(p)
-    p.click(STEP % 2)
+    p.evaluate("n=>openSide(n)", 2)
 
 
 def box(p, name, w, d, qty=1, front=None, back=None, left=None, right=None, wall=False, near=None, within=None, used="front", add=True):
@@ -149,7 +149,7 @@ def searched(t, size, things, label):
     for args in things:
         box(p, *args[:3], **args[3])
     p.evaluate(INLINE)
-    p.click(STEP % 5)
+    p.evaluate("n=>openSide(n)", 5)
     found = 0
     for seed in range(1, 11):
         search(p, seed)
@@ -201,7 +201,7 @@ def space_pinned_and_walking(t):
     # a pinned saw whose space is good stays put, and nothing is moved into it
     p.evaluate("()=>{state.instances[0].pinned=true;refreshAll();}")
     p.evaluate(INLINE)
-    p.click(STEP % 5)
+    p.evaluate("n=>openSide(n)", 5)
     search(p, 3)
     saw = one(p, "Table saw")
     for m in p.evaluate(MAPS):
@@ -239,7 +239,7 @@ def space_saved_copied_and_resized(t):
     p.wait_for_timeout(600)
     p.evaluate("closeModals()")
     t.same(one(p, "Saw")["clear"], want, "a reload keeps it")
-    p.click(STEP % 2)
+    p.evaluate("n=>openSide(n)", 2)
     # the card's Edit: change it, then Undo
     p.click("#bank [data-a=edit]")
     t.same(p.input_value("#ed-room-front"), "2.4", "the editor shows it")
@@ -305,7 +305,7 @@ def space_drawn_when_it_should_be(t):
     floor(p, 8, 6)
     box(p, "Saw", 1, 1, front=2)
     put(p, "Saw", 4, 4, 0)
-    p.click(STEP % 3)
+    p.evaluate("n=>openSide(n)", 3)
     blue = """()=>{render();const x=cv.getContext('2d'),dpr=window.devicePixelRatio||1,d=x.getImageData((4.5)*ui.px*dpr,(9.5)*ui.px*dpr,1,1).data;return d[2]>d[0]+8;}"""
     p.evaluate("()=>{ui.selected=null;selection.clear();ui.showAccess=false;ui.showSpaces=false;}")
     t.ok(not p.evaluate(blue), "not drawn when nothing is selected")
@@ -358,7 +358,7 @@ def space_against_a_wall_and_near(t):
     card = p.inner_text("#bank .card >> nth=1")
     t.ok("against a wall" in card and "within 1 m of Bench" in card, f"the card says both: {card!r}")
     t.same(p.evaluate("state.settings.uiMode"), "simple", "in Simple mode")
-    p.click(STEP % 3)
+    p.evaluate("n=>openSide(n)", 3)
     p.click("#bank [data-a=rule]")
     t.ok(not p.is_visible("#dlgModal"), "no other question gets in the way")
     t.ok(p.is_visible("#rules [data-a=dist]") and p.input_value("#rules [data-a=dist]") == "1", "the tag takes you to the rule")
@@ -367,19 +367,19 @@ def space_against_a_wall_and_near(t):
     t.same(p.evaluate("state.rules[0].dist"), 0.5, "it can be changed")
     # honoured by the search
     p.evaluate(INLINE)
-    p.click(STEP % 5)
+    p.evaluate("n=>openSide(n)", 5)
     for seed in (1, 2, 3):
         search(p, seed)
         met = p.evaluate("()=>{const P=buildP(ui.preview.map);return core.evaluate(P).rulesBroken;}")
         t.same(met, 0, f"seed {seed}: the rule is met")
         p.evaluate("exitPreview()")
-    p.click(STEP % 4)
+    p.evaluate("n=>openSide(n)", 4)
     p.click("#rules [data-a=del]")
     settle(p)
     t.same(p.evaluate("state.rules.length"), 0, "it can be removed")
     t.ok(not p.is_visible("#btnNewRule") and "within" not in p.inner_text("#bank"), "and the rules leave Simple mode again")
     # through "Change the shape"
-    p.click(STEP % 2)
+    p.evaluate("n=>openSide(n)", 2)
     box(p, "Stool", 0.5, 0.5, wall=True, near="Bench", front=1, add=False)
     p.click("#qcustom")
     t.same(p.input_value("#ed-room-front"), "1", "the editor has the space")
@@ -405,7 +405,7 @@ def space_leaves_old_work_alone(t):
 # ---------- together with "what is in the way" and where new objects go ----------
 def find(p):
     p.evaluate("ui.askedBefore=true")
-    p.click(STEP % 5)
+    p.evaluate("n=>openSide(n)", 5)
     p.click("#btnOptimise")
     p.wait_for_function("!ui.worker&&(!!ui.results||!!ui.none)", timeout=60000)
     settle(p)

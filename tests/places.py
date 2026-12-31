@@ -9,7 +9,7 @@ WHOLE = "()=>{const o=serializeProject();delete o.savedAt;return JSON.stringify(
 # a yard with a building, a repair bay and a solid obstacle on it
 SITE = """()=>{const s=blankState();s.name='Works';s.grid=makeRectArea(80,60,1,2,false);
   s.traffic=fullTraffic({areas:[{id:'shed',kind:'building',name:'Shed',x:10,y:10,w:30,h:20},{id:'bay',kind:'bay',x:50,y:10,w:12,h:8},{id:'rock',kind:'solid',x:50,y:40,w:5,h:5}]});
-  showState(s,true);goTraffic(3);}"""
+  showState(s,true);openSide(`t3`);}"""
 BENCH = "()=>{pushUndo();const t={id:'bench',name:'Bench',color:'#4f86c6',qty:1,rotate:true,cells:[[0,0],[1,0]],access:[],wall:[],danger:[],rev:0};state.types.push(t);syncInstances(t,false);Object.assign(state.instances[0],{x:8,y:8,placed:true});refreshAll();}"
 WHERE = "()=>[site.at&&site.at.area,state.grid.cellSize,state.instances.length,document.querySelector('#placeBar').classList.contains('hidden')]"
 
@@ -391,7 +391,7 @@ def places_double_click_goes_in_and_stays(t):
 BAYS = """()=>{const s=blankState();s.name='Works';s.grid=makeRectArea(40,30,0.5,2,true);
   s.traffic=fullTraffic({areas:[{id:'b1',kind:'bay',name:'Bay 1',x:12,y:10,w:12,h:16},{id:'b2',kind:'bay',name:'Bay 2',x:60,y:40,w:20,h:18}]});
   s.zones=[{id:'z1',name:'Welding',color:'#0ea5e9'}];for(let y=40;y<50;y++)for(let x=10;x<30;x++)s.grid.zones[y*s.grid.cols+x]=1;
-  showState(s,true);goLayout();goStep(3);}"""
+  showState(s,true);goLayout();openSide(3);}"""
 SEEN = """b=>{const v=document.querySelector('#canvasWrap').getBoundingClientRect(),r=cv.getBoundingClientRect(),o=bayBoxOf(b);
   const x=r.left+(o.x+o.w/2)*ui.px,y=r.top+(o.y+o.h/2)*ui.px;
   return [Math.abs(x-v.left-v.width/2)<12&&Math.abs(y-v.top-v.height/2)<12,o.w*ui.px<v.width&&o.h*ui.px<v.height&&Math.max(o.w*ui.px/v.width,o.h*ui.px/v.height)>.5]}"""

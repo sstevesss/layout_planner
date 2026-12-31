@@ -164,7 +164,7 @@ def written_site_without_buildings_as_before(t):
 def written_site_list_on_the_screen(t):
     """The screen counts what is inside the buildings as the print does, says where, and goes there"""
     p = start(t)
-    p.evaluate("""()=>{closeModals();goTraffic(2);const f=placeOf(siteState().traffic.areas.find(a=>a.name==='Workshop').id).storeys[0];
+    p.evaluate("""()=>{closeModals();openSide(`t2`);const f=placeOf(siteState().traffic.areas.find(a=>a.name==='Workshop').id).storeys[0];
       f.s.traffic=cleanTraffic({...f.s.traffic,areas:[...f.s.traffic.areas,{id:'stuck',kind:'solid',name:'Old press',x:36,y:20,w:4,h:4}]},f.s.grid.cols,f.s.grid.rows);refreshAll();}""")
     p.wait_for_function("lookInside().length>0")
     n = p.evaluate("[workIssues().length,lookInside().length]")

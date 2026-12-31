@@ -21,7 +21,7 @@ def build(t, boxes, put, L=8, W=6, cs=.5, **kw):
     p.evaluate(SETUP, {"L": L, "W": W, "cs": cs, "boxes": boxes})
     for spot in put:
         p.evaluate(PUT, spot + [False, 0][len(spot) - 3:])
-    p.evaluate("()=>{goStep(3);setMode('arrange');}")
+    p.evaluate("()=>{openSide(3);setMode('arrange');}")
     settle(p)
     return p
 
@@ -60,7 +60,7 @@ def measure_gaps_at_every_square_size(t):
         cage, charger, bench = [1, 1, 2, 2], [9, 2, 3, 2], [8, 9, 2, 1]
         boxes = [["Cage", 2, 2, 1], ["Charger", 3, 2, 1], ["Bench", 2, 1, 1], ["Post", 1, 1, 1]]
         p = build(t, boxes, [["Cage", 1, 1], ["Charger", 9, 2], ["Bench", 8, 9], ["Post", 4, 1]], L=14 * cs, W=12 * cs, cs=cs)
-        p.click("#modeSeg [data-mode=measure]")
+        p.click("#strip [data-tool3=measure]")
         for (a, an), (b, bn) in (((cage, "Cage"), (charger, "Charger")), ((cage, "Cage"), (bench, "Bench"))):
             p.mouse.click(*at(p, a[0], a[1]))
             p.mouse.click(*at(p, b[0], b[1]))
@@ -118,7 +118,7 @@ def measure_keyboard_clear_and_leave(t):
 @check
 def measure_touch(t):
     p = build(t, [["Cage", 2, 2, 1], ["Charger", 2, 2, 1]], [["Cage", 0, 0], ["Charger", 8, 0]], width=390, height=780, has_touch=True, is_mobile=True)
-    p.tap("#modeSeg [data-mode=measure]")
+    p.tap("#strip [data-tool3=measure]")
     p.locator("#canvasWrap").scroll_into_view_if_needed()
     p.touchscreen.tap(*at(p, 0, 0))
     p.touchscreen.tap(*at(p, 9, 1))
@@ -270,7 +270,7 @@ BEST_ONE = """()=>{const P0=buildP(),out={best:Infinity};const jobsum=ev=>ev.wto
 BOXES = [["Door", 1, 1, 1], ["Bench", 3, 2, 1], ["Saw", 2, 2, 1], ["Rack", 4, 1, 1], ["Bin", 1, 1, 1]]
 SPOTS = [["Door", 0, 9], ["Bench", 9, 0], ["Saw", 9, 7], ["Rack", 0, 0], ["Bin", 4, 4]]
 JOB = """()=>{const id=n=>state.types.find(t=>t.name===n).id;state.instances.find(i=>typeOf(i).name==='Door').pinned=true;
-  state.jobs=[{id:'j',name:'Cut',color:'#e11d48',freq:8,loop:true,visible:true,steps:['Door','Rack','Saw','Bench'].map(id)}];state.settings.walkwayLevel=0;refreshAll();ui.askedBefore=true;goStep(5);}"""
+  state.jobs=[{id:'j',name:'Cut',color:'#e11d48',freq:8,loop:true,visible:true,steps:['Door','Rack','Saw','Bench'].map(id)}];state.settings.walkwayLevel=0;refreshAll();ui.askedBefore=true;openSide(5);}"""
 
 
 def few(p, limit):
@@ -324,7 +324,7 @@ def few_limits_words_and_marks(t):
 @check
 def few_nothing_better_fixes_and_cancel(t):
     p = build(t, [["Bench", 2, 2, 1]], [["Bench", 0, 0]], L=4, W=3)
-    p.evaluate("()=>{ui.askedBefore=true;goStep(5);}")
+    p.evaluate("()=>{ui.askedBefore=true;openSide(5);}")
     few(p, 1)
     t.ok("Nothing better found by moving 1 thing." in p.inner_text("#results"), "a tidy floor: nothing to move")
     # two things on top of each other: one move is enough, and is preferred
@@ -356,7 +356,7 @@ def few_examples_in_time_with_waiting(t):
     """The three examples: the worker answers in about five seconds and keeps to the limit."""
     p = t.page()
     for kind in ("workshop", "yard", "storage"):
-        p.evaluate("async k=>{reseed(7);await loadExample(k);goStep(5);}", kind)
+        p.evaluate("async k=>{reseed(7);await loadExample(k);openSide(5);}", kind)
         settle(p, 300)
         got = few(p, 3)
         secs = float(p.evaluate("ui.results.secs"))

@@ -74,7 +74,7 @@ def new_entries_at_every_square_size(t):
 @check
 def groups_and_search(t):
     p = t.page()
-    p.click(STEP % 2)
+    p.evaluate("n=>openSide(n)", 2)
     p.click("#btnLib")
     t.same(p.eval_on_selector_all("#libGrid .libgroup", "els=>els.map(e=>e.textContent)"),
            ["Benches and storage", "Machines", "Vehicles and lifting", "Warehouse", "Safety and waste", "Doors and windows", "Goods in and out", "Between storeys", "Other"], "the groups")
@@ -104,7 +104,7 @@ def groups_and_search(t):
 def one_that_does_not_fit_says_so(t):
     p = t.page()
     p.evaluate(FLOOR, [2, 2, 0.5, 1])
-    p.click(STEP % 2)
+    p.evaluate("n=>openSide(n)", 2)
     p.click("#btnLib")
     add(p, "tablesaw")
     said = p.inner_text("#libAdded")
@@ -117,7 +117,7 @@ def one_that_does_not_fit_says_so(t):
 @check
 def saws_come_with_their_space(t):
     p = t.page()
-    p.click(STEP % 2)
+    p.evaluate("n=>openSide(n)", 2)
     p.click("#btnLib")
     for k, want in (("tablesaw", "Keeps 2.4 m clear in front and behind."), ("bandsaw", "Keeps 1.5 m clear in front and behind."),
                     ("mitre", "Keeps 2 m clear to the left and to the right."), ("planer", "Keeps 2 m clear to the left and to the right.")):
@@ -132,7 +132,7 @@ def saws_come_with_their_space(t):
 @check
 def several_in_a_row(t):
     p = t.page()
-    p.click(STEP % 2)
+    p.evaluate("n=>openSide(n)", 2)
     p.click("#btnLib")
     t.same(p.inner_text("#libClose"), "Cancel", "nothing added yet")
     add(p, "drill")
@@ -165,7 +165,7 @@ def doors_and_windows_on_all_four_walls(t):
     for cs in SQUARES:
         for key, button, width in (("door", "#btnAddDoor", 1), ("window", "#btnAddWindow", 2)):
             p.evaluate(FLOOR, [6, 5, cs, 3])
-            p.click(STEP % 1)
+            p.evaluate("n=>openSide(n)", 1)
             p.click(button)
             t.same(p.evaluate("libSel.key"), key, f"{button} opens the library at it")
             t.ok(p.evaluate("(()=>{const l=document.querySelector('#libGrid').getBoundingClientRect(),b=document.querySelector('#libGrid .libitem.on').getBoundingClientRect();return b.top>=l.top-1&&b.bottom<=l.bottom+1;})()"),
@@ -192,7 +192,7 @@ def doors_and_windows_on_all_four_walls(t):
 def doors_drag_along_and_round_a_corner(t):
     p = t.page()
     p.evaluate(FLOOR, [6, 5, 0.1, 3])
-    p.click(STEP % 1)
+    p.evaluate("n=>openSide(n)", 1)
     p.click("#btnAddDoor")
     p.click("#libAdd")
     click_square(p, 34, 4)
@@ -212,7 +212,7 @@ def doors_drag_along_and_round_a_corner(t):
 def doors_by_touch(t):
     p = t.page(has_touch=True)
     p.evaluate(FLOOR, [6, 5, 0.25, 3])
-    p.click(STEP % 1)
+    p.evaluate("n=>openSide(n)", 1)
     p.click("#btnAddDoor")
     p.click("#libAdd")
     px, box = p.evaluate("ui.px"), p.locator("#grid").bounding_box()
@@ -240,7 +240,7 @@ INSIDE = "()=>{const r=roomBox();return [r.x1-r.x0+1,r.y1-r.y0+1,state.grid.cell
 
 
 def floor_window(p, length, width, cs="0.5"):
-    p.click(STEP % 1)
+    p.evaluate("n=>toStep(n)", 1)
     p.click("#btnNewArea2")
     p.select_option("#naCS", cs)
     p.fill("#naL", str(length))
@@ -289,10 +289,10 @@ def exact_room_sizes(t):
 def fine_squares_elsewhere(t):
     p = t.page()
     p.evaluate(FLOOR, [6.2, 4.1, 0.1, 10])
-    p.click(STEP % 1)
+    p.evaluate("n=>openSide(n)", 1)
     t.same(p.eval_on_selector("#brushSize option:nth-child(3)", "e=>e.textContent"), "3 squares (0.3 m)", "brushes say how wide")
     t.same(p.eval_on_selector_all("#brushSize option", "els=>els.map(e=>+e.value)"), [1, 2, 3, 5, 10, 20], "wider brushes")
-    p.click(STEP % 2)
+    p.evaluate("n=>openSide(n)", 2)
     p.click("#btnNewObj")
     t.same(p.eval_on_selector_all("#edDepth option", "els=>els.map(e=>[e.textContent,+e.value])"), [["0.5 m", 5], ["1 m", 10], ["1.5 m", 15]], "operator space in metres")
     p.evaluate("closeModals()")
@@ -302,7 +302,7 @@ def fine_squares_elsewhere(t):
     p.click("#zoomFit")
     settle(p)
     t.ok(p.evaluate("(()=>{const c=document.querySelector('#grid').getBoundingClientRect(),w=document.querySelector('#canvasWrap').getBoundingClientRect();return c.width<=w.width&&c.height<=w.height;})()"), "Fit fits")
-    p.click(STEP % 3)
+    p.evaluate("n=>openSide(n)", 3)
     p.evaluate("()=>{const i=state.instances[0];pick([i.id]);updateSelTools();render();}")
     x = p.evaluate("state.instances[0].x")
     p.keyboard.press("Shift+ArrowRight")
@@ -320,7 +320,7 @@ def sheet_layout(p, things, L=8, W=6, cs=0.5):
 def sizes_on_the_sheet(t):
     p = t.page()
     p.evaluate(FLOOR, [6.2, 4.1, 0.1, 10])
-    p.click(STEP % 2)
+    p.evaluate("n=>openSide(n)", 2)
     p.click("#btnLib")
     add(p, "bench", 2, 1.2, 0.7)
     add(p, "bicycle", 2)
@@ -427,7 +427,7 @@ def only_compared_with_what_was_chosen(t):
     p.click("#expModal .mf [data-close]")
     # their own Before, with something wrong in it
     p.evaluate("()=>{state.instances[0].x=9;state.instances[0].y=8;refreshAll();}")
-    p.click(STEP % 3)
+    p.evaluate("n=>openSide(n)", 3)
     p.click("#btnSaveBefore")
     p.evaluate("()=>{state.instances[0].x=5;refreshAll();}")
     share(p)

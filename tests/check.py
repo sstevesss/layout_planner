@@ -3,7 +3,7 @@
 
 Needs Python with Playwright (pip install playwright, playwright install chromium).
 """
-import hashlib, importlib, json, os, re, sys, time
+import hashlib, importlib, json, os, pathlib, re, sys, time
 from concurrent.futures import ProcessPoolExecutor
 from playwright.sync_api import sync_playwright
 from common import ROOT, open_page, server
@@ -151,7 +151,7 @@ def optimise_apply_and_reload(t):
     p.evaluate(LOAD, "workshop")
     p.evaluate("evalNow()")
     before = p.evaluate("ui.currentTotal") or 0
-    p.evaluate("()=>{goStep(5);}")
+    p.evaluate("()=>{openSide(5);}")
     p.click("#btnOptimise")
     p.wait_for_function("ui.results&&!ui.worker", timeout=30000)
     p.click("#pvApply")
@@ -190,9 +190,13 @@ class Tester:
         self.ok(got == want, what)
 
 
+STILL_OLD = set((pathlib.Path(__file__).parent / "still_old.txt").read_text().split())
+
+
 def run_one(name):
     """One check in its own process, with its own browser. Returns what to print."""
     fn = next(f for f in CHECKS if f.__name__ == name)
+    os.environ["OLD_SCREEN"] = "1" if name in STILL_OLD else ""
     t0 = time.time()
     with server() as base, sync_playwright() as pw:
         browser = pw.chromium.launch()

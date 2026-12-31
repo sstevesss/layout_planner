@@ -41,7 +41,7 @@ def box(p, name, w, d):
 
 
 def new_floor(p, length, width, cs, create=True):
-    p.click(STEP % 1)
+    p.evaluate("n=>openSide(n)", 1)
     p.click("#btnNewArea2")
     p.select_option("#naCS", cs)
     p.fill("#naL", str(length))
@@ -55,7 +55,7 @@ def new_floor(p, length, width, cs, create=True):
 
 def fresh(t):
     p = t.page()
-    p.click(STEP % 2)
+    p.evaluate("n=>openSide(n)", 2)
     return p
 
 
@@ -145,7 +145,7 @@ def card_label_and_live_lines(t):
     cards = p.evaluate("$$('#bank .objsize').map(e=>e.textContent)")
     t.same(cards, ["1.2 × 0.7 m, takes 1.5 × 1 m on the grid, plus working space", "1 × 0.5 m plus working space"], "object cards")
 
-    p.click(STEP % 3)
+    p.evaluate("n=>openSide(n)", 3)
     p.evaluate("()=>{const f=sizeLabel;window.labels=[];sizeLabel=(s,...a)=>{labels.push(s);f(s,...a);};}")
     a = select(p, "Trolley")
     t.ok("1.2 × 0.7 m" in p.evaluate("labels"), "the selected object's label gives the real size")
@@ -232,7 +232,7 @@ def size_survives_save_open_reload_copy_and_edit_one(t):
     p.reload()
     p.wait_for_timeout(500)
     t.same(p.evaluate(TYPES), want, "still there after a reload")
-    p.click(STEP % 3)
+    p.evaluate("n=>openSide(n)", 3)
     select(p, "Workbench", 0)
     p.click("#selTools [data-a=edit]")
     p.click("#dlgOk")

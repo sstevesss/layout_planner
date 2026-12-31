@@ -48,7 +48,7 @@ def newcomer_all_twelve_stay_visible(t):
     p.evaluate("async()=>{await loadExample('workshop');state.instances.forEach(i=>{if(typeOf(i).placement!=='wall'){i.x=10;i.y=8;}});refreshAll();evalNow();}")
     settle(p)
     t.same(p.evaluate("()=>itemsFor(null,true).length"), p.evaluate("()=>state.instances.filter(i=>i.placed).length"), "as many drawn as placed")
-    p.evaluate("()=>{saveSnapshot('Pile',true);goStep(6);}")
+    p.evaluate("()=>{saveSnapshot('Pile',true);openSide(6);}")
     p.locator("#snapList button", has_text="Look").first.click()
     settle(p)
     t.same(p.evaluate("()=>itemsFor(ui.preview.map,true).length"), 12, "and in a saved layout that no longer fits")
@@ -93,7 +93,7 @@ def newcomer_sheet_agrees_with_itself(t):
 @check
 def newcomer_back_to_mine_and_select_all(t):
     p = two(t)
-    p.evaluate("()=>{saveSnapshot('One',true);instById('ib').y=16;refreshAll();goStep(6);}")
+    p.evaluate("()=>{saveSnapshot('One',true);instById('ib').y=16;refreshAll();openSide(6);}")
     p.locator("#snapList button", has_text="Look").first.click()
     settle(p)
     p.locator("#previewBanner button", has_text="Back to mine").click()

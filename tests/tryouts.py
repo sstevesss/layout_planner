@@ -6,7 +6,7 @@ from places import SITE
 
 CHECKS = []
 ADD = "(key,w,d,qty,id)=>{const t=libType(LIBRARY.find(p=>p.key===key),w,d,qty,LIBRARY.find(p=>p.key===key).name);t.id=id;state.types.push(t);syncInstances(t,false);return state.instances.filter(i=>i.typeId===id);}"
-FLOOR = "()=>{const s=blankState();s.grid=makeRectArea(%s,0.5,2,true);showState(s,true);window.add=" + ADD + ";goStep(3);}"
+FLOOR = "()=>{const s=blankState();s.grid=makeRectArea(%s,0.5,2,true);showState(s,true);window.add=" + ADD + ";openSide(3);}"
 
 
 def check(fn):
@@ -97,7 +97,7 @@ def tryouts_service_bay_keeps_its_way_in(t):
 BAYS = """()=>{const [d]=add('roller',4,0.5,1,'rd'),b=nearestWall(typeOf(d),28,51,0);Object.assign(d,{x:b.x,y:b.y,r:b.r,placed:true,pinned:true});
   add('servicebay',5,10,3,'sb');add('rack',3,1,4,'rk');add('bench',2,1,3,'wb');
   state.jobs=[{id:'j',name:'Service',color:'#2563eb',freq:20,steps:['sb','rk','sb']}];state.instances.filter(i=>!i.placed).forEach(i=>smartPlace(i.id));
-  refreshAll();evalNow();goStep(5);if(dlgOpen())dlgDone(false);}"""
+  refreshAll();evalNow();openSide(5);if(dlgOpen())dlgDone(false);}"""
 # the least clear distance, in squares, from any bench or bay to anything else on the floor
 CLOSEST = """k=>{const map=resultMap(k),its=itemsFor(map,false).filter(o=>o.t.placement!=='wall');let least=99;
   for(const a of its)if(wantsGap(a.t))for(const b of its)if(a!==b&&![a,b].every(o=>o.it.placed&&o.x===o.it.x&&o.y===o.it.y))for(const [x,y] of a.ro.cells)for(const [u,v] of b.ro.cells)
@@ -152,7 +152,7 @@ def tryouts_way_to_a_bay(t):
 def tryouts_gap_choice_is_kept(t):
     p = t.page()
     p.evaluate("loadExample('workshop')")
-    p.evaluate("()=>{goStep(5);if(dlgOpen())dlgDone(false);}")
+    p.evaluate("()=>{openSide(5);if(dlgOpen())dlgDone(false);}")
     p.click("#keepGaps")
     t.same(p.evaluate("deserialize(serializeProject()).settings.gaps"), False, "turned off, it stays off in the file")
     p.click("#keepGaps")
@@ -215,7 +215,7 @@ def tryouts_draw_whats_outside(t):
     p = t.page()
     p.evaluate(FLOOR % "15,9")
     p.evaluate("""()=>{add('roller',4,0.5,1,'rd');const [d]=state.instances,b=nearestWall(typeOf(d),14,20,0);Object.assign(d,{x:b.x,y:b.y,r:b.r,placed:true,pinned:true});
-      add('table',2,1,1,'tb');smartPlace(state.instances[1].id);refreshAll();goStep(1);pushUndo();state.instances[1].x+=1;refreshAll();}""")
+      add('table',2,1,1,'tb');smartPlace(state.instances[1].id);refreshAll();openSide(1);pushUndo();state.instances[1].x+=1;refreshAll();}""")
     spots = "JSON.stringify(state.instances.map(i=>[i.id,i.x,i.y,i.r,i.placed]))"
     was = p.evaluate(spots)
     p.click("#btnOutside")
@@ -250,7 +250,7 @@ def tryouts_undo_after_outside(t):
 def tryouts_add_a_building_from_layout(t):
     p = t.page()
     p.evaluate(FLOOR % "50,40")
-    p.evaluate("goStep(2);openLibrary()")
+    p.evaluate("openSide(2);openLibrary()")
     p.fill("#libSearch", "shed")
     t.ok(p.is_visible("#libBuilding"), "searching for a shed says how to add a building")
     p.click("#libBuildingAdd")
@@ -344,7 +344,7 @@ def tryouts_shared_stop(t):
     p.evaluate(FLOOR % "20,12")
     p.evaluate("""()=>{add('bench',2,1,1,'wb');add('rack',3,1,3,'rk');typeById('rk').wall=[];const at={wb:[[4,4]],rk:[[10,4],[20,10],[30,18]]},n={};
       for(const i of state.instances){const [x,y]=at[i.typeId][n[i.typeId]=(n[i.typeId]??-1)+1];Object.assign(i,{x,y,r:0,placed:true});}
-      state.jobs=[{id:'j',name:'Pick',color:'#2563eb',freq:30,loop:false,visible:true,steps:['wb','rk']}];refreshAll();evalNow();goStep(4);if(dlgOpen())dlgDone(false);}""")
+      state.jobs=[{id:'j',name:'Pick',color:'#2563eb',freq:30,loop:false,visible:true,steps:['wb','rk']}];refreshAll();evalNow();openSide(4);if(dlgOpen())dlgDone(false);}""")
     total = "()=>{evalNow();return ui.currentTotal;}"
     t.ok(p.evaluate("buildP().jobOf===undefined"), "a job with nothing shared is measured as it always was")
     nearest = p.evaluate(total)
@@ -358,7 +358,7 @@ def tryouts_shared_stop(t):
     legs = p.evaluate("jobLegs(ui.lastEval,0).reduce((s,l)=>s+l.m,0)*30/state.grid.cellSize")
     near(t, legs, shared, shared * 0.02, "leg by leg adds up to it")
     saved = p.evaluate("JSON.stringify(serializeProject())")
-    p.evaluate("s=>{showState(deserialize(JSON.parse(s)),true);goStep(4);if(dlgOpen())dlgDone(false);}", saved)
+    p.evaluate("s=>{showState(deserialize(JSON.parse(s)),true);openSide(4);if(dlgOpen())dlgDone(false);}", saved)
     near(t, p.evaluate(total), shared, 0.01, "kept when saved and opened again")
     # one rack put aside: shared over the two that are left
     p.evaluate("()=>{state.instances.filter(i=>i.typeId==='rk')[2].placed=false;refreshAll();}")
@@ -494,7 +494,7 @@ def tryouts_freestanding_is_one_kind(t):
       its.forEach((i,k)=>Object.assign(i,{x:4+k*8,y:k<3?10:3,r:0,placed:true}));window.its=its.map(i=>i.id);refreshAll();}""")
     p.evaluate("()=>{standFree([its[0]]);standFree([its[1],its[2]]);}")
     t.same(p.evaluate("state.types.filter(x=>x.id!=='wb').map(x=>[x.name,x.qty,state.instances.filter(i=>i.typeId===x.id).length])"), [["Racking", 3, 3], ["Racking (freestanding)", 3, 3]] if p.evaluate("typeById('rk').name") == "Racking" else p.evaluate("[[typeById('rk').name,3,3],[typeById('rk').name+' (freestanding)',3,3]]"), "one free-standing kind, not two")
-    p.evaluate("()=>{state.jobs=[{id:'j',name:'Pick',color:'#2563eb',freq:30,visible:true,steps:['wb','@'+its[0]]}];refreshAll();evalNow();goStep(4);if(dlgOpen())dlgDone(false);}")
+    p.evaluate("()=>{state.jobs=[{id:'j',name:'Pick',color:'#2563eb',freq:30,visible:true,steps:['wb','@'+its[0]]}];refreshAll();evalNow();openSide(4);if(dlgOpen())dlgDone(false);}")
     t.ok("over all 6" in p.inner_text(".jobodd"), "it offers all six")
     p.click(".jobodd [data-a=share]")
     t.same(p.evaluate("(evalNow(),[buildP().jobs.length,ui.lastEval.jobs[0].parts.length])"), [6, 6], "and all six are counted")

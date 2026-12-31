@@ -30,7 +30,7 @@ def check(fn):
 def yard(t, path="index.html", kind="yard"):
     p = t.page(path)
     p.evaluate(LOAD, kind)
-    p.evaluate("()=>{state.snapshots=[];goStep(3);refreshAll();evalNow();}")
+    p.evaluate("()=>{state.snapshots=[];openSide(3);refreshAll();evalNow();}")
     settle(p, 200)
     return p
 
@@ -45,18 +45,18 @@ def row(p, k=0):
 
 
 def look(p, k=0):
-    p.evaluate("goStep(5)")
+    p.evaluate("(ns.on?openSide:goStep)(5)")
     row(p, k).locator("[data-a=view]").click()
     settle(p, 200)
 
 
 # what the newcomer did after saving: widen a lane, patch a corner, lose a rack, add a machine and a job
 def mess_about(p):
-    p.evaluate("goStep(1)")
+    p.evaluate("(ns.on?openSide:goStep)(1)")
     p.evaluate("()=>{setMode('paint');ui.paintLayer='cells';ui.paintVal=3;ui.paintShape='rect';}")
     drag_cells(p, (3, 13), (20, 14))
     drag_cells(p, (26, 3), (29, 6))
-    p.evaluate("goStep(3)")
+    p.evaluate("(ns.on?openSide:goStep)(3)")
     p.evaluate("""()=>{setMode('arrange');const i=state.instances.filter(i=>i.placed&&typeOf(i).placement!=='wall')[0];pick([i.id]);deleteItem(i.id);}""")
     settle(p)
     if p.is_visible("#dlgOk"):
@@ -168,7 +168,7 @@ def saved_positions_only_restore_as_before(t):
     p.click("#btnSaveBefore")
     was = p.evaluate(PROJECT)
     p.evaluate("()=>{const i=state.instances.find(i=>i.placed&&!i.pinned);pushUndo();i.x+=1;refreshAll();}")
-    p.evaluate("goStep(5)")
+    p.evaluate("openSide(5)")
     row(p).locator("[data-a=restore]").click()
     settle(p)
     t.ok(not p.is_visible("#dlgOk"), "no question")
@@ -188,7 +188,7 @@ def saved_undo_never_touches_saved_layouts(t):
         t.same(left, 1, "undo to the start keeps it")
         p.evaluate("redo()")
         t.same(p.evaluate("state.snapshots.length"), 1, "redo doesn't double it")
-        p.evaluate("goStep(5)")
+        p.evaluate("openSide(5)")
         steps = p.evaluate("undoStack.length")
         row(p).locator("input").fill("Agreed")
         row(p).locator("input").press("Enter")
@@ -234,7 +234,7 @@ def saved_old_saves_open_and_files_go_back(t):
     want = json.loads(text)["snapshots"]
     p = t.page()
     p.evaluate("s=>loadState(deserialize(JSON.parse(s)),{fit:true})", text)
-    p.evaluate("goStep(5)")
+    p.evaluate("openSide(5)")
     settle(p, 200)
     t.same(p.evaluate("state.snapshots.map(s=>[s.id,s.name,s.created,s.pos,s.v8meta,!!s.kept])"), [[s["id"], s["name"], s["created"], s["pos"], s["v8meta"], False] for s in want], "nothing lost")
     said = row(p).inner_text()
@@ -404,7 +404,7 @@ def saved_two_tabs(t):
     t.same(b.evaluate("!!state.snapshots[0].kept"), True, "the other tab reads it whole")
     b.wait_for_timeout(900)
     t.ok(not a.is_visible("#tabBar") and not b.is_visible("#tabBar"), "opening it twice is no change")
-    b.evaluate("goStep(5)")
+    b.evaluate("openSide(5)")
     b.click("#btnSnap")
     a.wait_for_selector("#tabBar", state="visible", timeout=20000)
     t.ok(a.is_visible("#tabBar"), "saving a layout in one tab warns the other")
@@ -421,7 +421,7 @@ def saved_layout_in_a_lesson(t):
     p = yard(t)
     p.evaluate("()=>saveSnapshot('Mine',false)")
     p.evaluate("()=>{tutStart('space');}")
-    p.evaluate("()=>{goStep(3);const q=LIBRARY.find(q=>q.key==='bench'),ty=libType(q,2,1,1,'Bench');state.types.push(ty);syncInstances(ty,false);Object.assign(state.instances.at(-1),{x:8,y:8,placed:true});refreshAll();}")
+    p.evaluate("()=>{openSide(3);const q=LIBRARY.find(q=>q.key==='bench'),ty=libType(q,2,1,1,'Bench');state.types.push(ty);syncInstances(ty,false);Object.assign(state.instances.at(-1),{x:8,y:8,placed:true});refreshAll();}")
     p.click("#btnSaveBefore")
     t.same(p.evaluate("state.snapshots.map(s=>!!s.kept)"), [True], "the lesson's Before keeps everything")
     p.evaluate("tutEnd(true)")

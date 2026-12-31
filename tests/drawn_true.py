@@ -5,7 +5,7 @@
 CHECKS = []
 
 # An empty floor of half-metre squares, 24 x 14 inside its walls. T makes a kind from its size in metres, P puts one down
-SCENE = """()=>{const s=blankState();s.grid=makeRectArea(12,7,0.5,2,true);showState(s,true);goStep(3);if(dlgOpen())dlgDone(false);
+SCENE = """()=>{const s=blankState();s.grid=makeRectArea(12,7,0.5,2,true);showState(s,true);openSide(3);if(dlgOpen())dlgDone(false);
   window.T=(name,color,w,d,o={})=>{const c=state.grid.cellSize,f=o.place?cellsNear:cellsUp,W=f(w,c),D=o.place?1:f(d,c),t={id:uid(),name,color,qty:0,rotate:true,cells:o.cells||rectCells(W,D),access:o.op?frontCells(W,D,o.op):[],
     wall:o.wall?backCells(W):[],danger:o.danger?dangerRing(W,D,o.danger,'noFront'):[],fill:false,zoneId:null,zoneStrict:false,rev:0,...(o.cells?{}:{size:{w,d}}),...(o.clear?{clear:o.clear}:{}),...(o.place?{placement:o.place,passage:true}:{})};
     state.types.push(t);return t;};

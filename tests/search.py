@@ -38,7 +38,7 @@ ANYWHERE = """name=>{const i=state.instances.find(i=>nameOf(i)===name),t=typeOf(
 
 
 def floor(p, length, width, cs="0.25"):
-    p.click(STEP % 1)
+    p.evaluate("n=>toStep(n)", 1)
     p.click("#btnNewArea2")
     p.fill("#naL", str(length))
     p.fill("#naW", str(width))
@@ -48,7 +48,7 @@ def floor(p, length, width, cs="0.25"):
 
 
 def add_box(p, name, w, d, side="front", qty=1):
-    p.click(STEP % 2)
+    p.evaluate("n=>toStep(n)", 2)
     p.click("#simple")
     p.fill("#qname", name)
     p.fill("#qw", str(w))
@@ -71,7 +71,7 @@ def garage(t, extra=(), **kw):
 
 def step_five(p):
     p.evaluate("ui.askedBefore=true")
-    p.click(STEP % 5)
+    p.evaluate("n=>toStep(n)", 5)
     settle(p)
 
 
@@ -128,7 +128,7 @@ def search_new_objects_go_somewhere_sensible(t):
 def search_keeps_doorways_and_rules(t):
     p = t.page()
     p.evaluate(SETUP, {"boxes": [["Bin", 2, 2, 8]], "L": 6, "W": 4})
-    p.click(STEP % 2)
+    p.evaluate("n=>toStep(n)", 2)
     # a door from the library in the middle of the left wall, and a gap painted in the right wall
     p.evaluate("""()=>{const q=LIBRARY.find(x=>x.key==='pedestrian');}""")
     p.click("#btnLib")
@@ -141,7 +141,7 @@ def search_keeps_doorways_and_rules(t):
       for(let r=0;r<ro.length;r++){Object.assign(d,{x:1,y:5,r,placed:true,pinned:true});if(!errorsOf(checkLayout()).length)break;}
       g.cells[5*g.cols+g.cols-2]=1;refreshAll();}""")
     t.same(p.evaluate(ERRORS), [], "the door is in the wall")
-    p.click(STEP % 3)
+    p.evaluate("n=>toStep(n)", 3)
     p.click("#btnPlaceAll")
     settle(p)
     t.same(p.evaluate(ERRORS), [], "placing all is legal")
@@ -180,7 +180,7 @@ def search_waiting_is_said_and_reachable(t):
     t.ok("Car did not fit" in p.inner_text("#toast"), "and in the message")
     add_box(p, "Stool", .5, .5, "any")
     t.ok(p.is_visible("#placeNote") and "Car" in p.inner_text("#placeNoteText"), "it stays while the car is still waiting")
-    p.click(STEP % 5) if p.evaluate("(ui.askedBefore=true)") else None
+    p.evaluate("n=>openSide(n)", 5) if p.evaluate("(ui.askedBefore=true)") else None
     settle(p)
     t.same(p.inner_text("#mPlaced"), "11 of 12", "the count")
     t.same(p.get_attribute("#mPlacedBtn", "aria-label"), "Objects placed 11 of 12. Show the 1 waiting", "named for a screen reader")
@@ -246,7 +246,7 @@ def search_full_garage(t):
     t.same(p.evaluate("leftOut().map(id=>nameOf(instById(id)))"), ["Car"], "the car is left out")
     t.ok(p.evaluate("!(ui.results?ui.results.ids:ui.none.ids).some(id=>nameOf(instById(id))==='Car')"), "and searched without")
     t.ok("left out of searches" in p.inner_text("#optCounts"), "which the step says")
-    p.click(STEP % 3)
+    p.evaluate("n=>toStep(n)", 3)
     t.ok("Car (left out of searches)" in p.inner_text("#stageList"), "and so does Put aside")
     kept = p.evaluate("()=>deserialize(serialize()).settings.leftOut")
     t.same(len(kept), 1, "it is saved with the project")
@@ -405,11 +405,11 @@ def search_check_list_stays_on_the_step(t):
     p.evaluate(PUT, ["Saw", 0, 0])
     p.evaluate(PUT, ["Bench", 1, 0])
     for step in (5, 2):
-        p.click(STEP % step)
+        p.evaluate("n=>openSide(n)", step)
         p.click("#warnBtn")
         p.click("#reviewList button:text-is('Show Saw')")
         t.same(p.evaluate("[ui.step,!!ui.selected]"), [step, True], f"Show stays on step {step}")
-    p.click(STEP % 5)
+    p.evaluate("n=>openSide(n)", 5)
     p.click("#warnBtn")
     p.click("#reviewList button:text-matches('^Put aside ') >> nth=0")
     settle(p)
@@ -430,7 +430,7 @@ def search_walkway_words_are_true(t):
         said = p.inner_text("#reviewList")
         t.ok(words in said and "you chose" not in said, f"{aisle} m: {said!r}")
         p.keyboard.press("Escape")
-    p.click(STEP % 1)
+    p.evaluate("n=>openSide(n)", 1)
     p.click(".menu:has(#btnImport) > button")
     p.click("#uiModeSeg button[data-ui=advanced]")
     t.ok(p.is_visible("#aisle"), "the width really is there")

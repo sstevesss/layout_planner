@@ -17,7 +17,7 @@ def check(fn):
 def example(t, path="index.html", kind="workshop", step=5):
     p = t.page(path)
     p.evaluate(LOAD, kind)
-    p.evaluate("n=>goStep(n)", step)
+    p.evaluate("n=>openSide(n)", step)
     settle(p)
     return p
 
@@ -177,7 +177,7 @@ def zone_pinned_object_still_gets_results(t):
     click_cell(p, *press["grab"])
     p.keyboard.press("p")
     settle(p)
-    p.evaluate("goStep(5)")
+    p.evaluate("openSide(5)")
     search(p)
     t.ok(p.evaluate("ui.results.list.length>0&&!ui.results.walksUnmet"), "a pinned object on a walkway doesn't stop the search")
     now = inst(p, "Hydraulic press")
@@ -191,7 +191,7 @@ def zone_pinned_object_still_gets_results(t):
 TIGHT = """()=>{const s=blankState();s.grid=makeRectArea(6,4,0.5,1,true);s.grid.cells.forEach((v,i)=>{if(v===1)s.grid.cells[i]=4;});
   const g=s.grid;for(let y=4;y<6;y++)for(let x=4;x<6;x++)g.cells[y*g.cols+x]=1;
   s.types.push({id:'press',name:'Press',color:'#3d9eaa',qty:1,rotate:false,cells:[[0,0],[1,0],[0,1],[1,1]],access:[],wall:[],danger:[[-1,0],[-1,1],[2,0],[2,1]],rev:0});
-  s.instances.push({id:'one',typeId:'press',x:0,y:0,r:0,placed:false,pinned:false});loadState(s,{fit:true});goStep(5);}"""
+  s.instances.push({id:'one',typeId:'press',x:0,y:0,r:0,placed:false,pinned:false});loadState(s,{fit:true});openSide(5);}"""
 
 
 @check
@@ -255,12 +255,12 @@ def stale_by_hand_and_back_again(t):
     # looking at an option while something changes: it closes
     p.click("#results [data-pv='1']")
     t.ok(p.is_visible("#previewBanner"), "looking at option 2")
-    p.click(STEP % 4)
+    p.evaluate("n=>toStep(n)", 4)
     p.locator("#jobs [data-a=freq]").first.fill("25")
     p.locator("#jobs [data-a=freq]").first.press("Tab")
     settle(p)
     t.ok(not p.is_visible("#previewBanner") and p.evaluate("!ui.preview"), "the option being looked at is closed")
-    p.click(STEP % 5)
+    p.evaluate("n=>toStep(n)", 5)
     out_of_date(t, p, "job frequency")
     p.click("#btnExportImg")
     t.same(p.evaluate("[...document.querySelectorAll('#exMain option')].filter(o=>o.value.startsWith('opt:')).length"), 0, "not offered in Share")
@@ -269,7 +269,7 @@ def stale_by_hand_and_back_again(t):
     current(t, p, "job frequency undone")
 
     # painting: real brush strokes, and the options are redrawn once, not on every mouse move
-    p.click(STEP % 1)
+    p.evaluate("n=>toStep(n)", 1)
     p.click('#paintTypes button[data-v="2"]')
     p.click("#paintShapes button[data-s=brush]")
     p.evaluate("()=>{window.redraws=0;new MutationObserver(()=>window.redraws++).observe(document.querySelector('#results'),{childList:true});}")
@@ -279,7 +279,7 @@ def stale_by_hand_and_back_again(t):
     undo(p)
     current(t, p, "wall undone")
 
-    p.click(STEP % 3)
+    p.evaluate("n=>toStep(n)", 3)
     bench = inst(p, "Workbench")
     click_cell(p, *bench["grab"])
     p.keyboard.press("ArrowLeft")
@@ -300,7 +300,7 @@ def stale_by_hand_and_back_again(t):
     current(t, p, "door put back")
 
     # settings, each by its real control: the simple walkway choice, then the ones in Advanced
-    p.click(STEP % 1)
+    p.evaluate("n=>toStep(n)", 1)
     p.select_option("#walkSimple", "5")
     out_of_date(t, p, "green walkways")
     p.select_option("#walkSimple", "1")
@@ -318,7 +318,7 @@ def stale_by_hand_and_back_again(t):
     out_of_date(t, p, "walkway rule")
     p.select_option("#walkLevel", "1")
     current(t, p, "walkway rule back")
-    p.click(STEP % 5)
+    p.evaluate("n=>toStep(n)", 5)
     p.evaluate("()=>document.querySelectorAll('aside.left details').forEach(d=>d.open=true)")
     p.select_option("#goal", "space")
     out_of_date(t, p, "goal")

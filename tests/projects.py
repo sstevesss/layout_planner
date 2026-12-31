@@ -4,7 +4,7 @@
 
 Where a fault was in v8.1, the same steps are run on reference/v8.1.html and must still show it there.
 """
-import json
+import os, json
 
 from common import NEW_NAMES, SEED
 from using import png
@@ -57,7 +57,8 @@ def ready(p, shut=True):
 def profile(t, storage=None):
     """A new browser profile, with these things already in its storage."""
     ctx = t.browser.new_context(viewport={"width": 1440, "height": 850})
-    ctx.add_init_script("window.OLD_SCREEN=true")   # as in common.py
+    if os.environ.get("OLD_SCREEN"):   # as in common.py
+        ctx.add_init_script("window.OLD_SCREEN=true")
     if storage:
         p = ctx.new_page()
         p.goto(f"{t.base}/{BLANK_PAGE}")
@@ -177,7 +178,7 @@ def steps(p):
 
 
 def arrange(p, ids):
-    p.click('#steps .step[data-step="3"]')
+    p.evaluate("openSide(3)")
     p.evaluate("ids=>{setMode('arrange');pick(ids);updateSelTools();render();document.activeElement.blur();}", ids)
 
 
@@ -316,7 +317,7 @@ def edge_old_file_with_something_outside(t):
 def remove_plan(t, path):
     p = t.page(path)
     if "v8.1" not in path:
-        p.click('#steps .step[data-step="1"]')
+        p.evaluate("openSide(1)")
     add_plan(p, 320, 200)
     had = picture(p)
     p.click("#btnPlanDel")
@@ -462,7 +463,7 @@ def projects_storage_full(t):
     p = tab(t, ctx, FULL)
     rename(p, "With a plan")
     p.evaluate("window.full='pictures'")
-    p.click('#steps .step[data-step="1"]')
+    p.evaluate("openSide(1)")
     add_plan(p, 320, 200)
     settle(p)
     had = picture(p)

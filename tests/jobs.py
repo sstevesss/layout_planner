@@ -34,7 +34,7 @@ def workshop(t, **kw):
     """The workshop example with two racks, three benches and no jobs, on the Jobs step."""
     p = t.page(**kw)
     p.evaluate(LOAD, "workshop")
-    p.evaluate("()=>{state.jobs=[];state.rules=[];refreshAll();goStep(4);closeModals();}")
+    p.evaluate("()=>{state.jobs=[];state.rules=[];refreshAll();openSide(4);closeModals();}")
     p.evaluate("()=>{window.presses=0;window.addEventListener('pointerdown',()=>window.presses++,true);}")
     settle(p)
     return p
@@ -166,7 +166,7 @@ def jobs_picking_rules(t):
     t.same(card(p).locator("[data-a=pick]").get_attribute("aria-pressed"), "true", "the button shows it is on")
     t.ok(p.locator("#pickUndo").is_disabled(), "nothing of this run to undo yet")
     floor(p, "Door")
-    p.click(STEP % 3)
+    p.evaluate("n=>toStep(n)", 3)
     settle(p)
     t.ok(not p.is_visible("#pickBar") and p.is_visible("#toolbar"), "leaving the step ends it")
     t.same(len(stops(p)), 5, "the stop added first is kept")
@@ -194,7 +194,7 @@ def jobs_plain_names(t):
     p = workshop(t)
     words = p.evaluate(DRAWN)
     t.ok(any(w.endswith(" 1") for w in words) and any(w.endswith(" 2") for w in words), f"numbers on the drawing in the Jobs step: {words[:12]}")
-    p.click(STEP % 3)
+    p.evaluate("n=>toStep(n)", 3)
     settle(p)
     t.ok(not any(w[-2:] in (" 1", " 2", " 3") for w in p.evaluate(DRAWN)), "elsewhere the drawing keeps the type name")
     bench = p.evaluate("()=>state.instances.filter(i=>typeOf(i).name==='Workbench').map(i=>i.id)")
@@ -217,7 +217,7 @@ def jobs_plain_names(t):
     t.same(p.evaluate(names, bench), ["Workbench 1", "Vice bench", "Workbench 3"], "a given name wins")
     t.ok("Vice bench" in " ".join(p.evaluate(DRAWN)) or "Vice" in " ".join(p.evaluate(DRAWN)), "and shows on the drawing outside the Jobs step")
     t.ok("Vice" in p.inner_text("#selTools"), "and in the toolbar")
-    p.click(STEP % 6)
+    p.evaluate("n=>toStep(n)", 6)
     p.click("#btnExportImg2")
     p.wait_for_selector("#exPng", state="visible")
     sheet = p.evaluate("""()=>{const out=[],f=CanvasRenderingContext2D.prototype.fillText;
@@ -228,7 +228,7 @@ def jobs_plain_names(t):
     p.keyboard.press("Escape")
 
     # the check list and the Which one? window
-    p.evaluate("""()=>{const b=state.instances.filter(i=>typeOf(i).name==='Workbench');b[2].x=b[0].x;b[2].y=b[0].y;b[2].r=b[0].r;refreshAll();goStep(3);}""")
+    p.evaluate("""()=>{const b=state.instances.filter(i=>typeOf(i).name==='Workbench');b[2].x=b[0].x;b[2].y=b[0].y;b[2].r=b[0].r;refreshAll();openSide(3);}""")
     settle(p)
     p.click("#warnBtn")
     text = p.inner_text("#reviewList")
@@ -528,7 +528,7 @@ def jobs_how_often(t):
         got = p.evaluate("([s,o])=>{const f=JSON.parse(s);f.jobs[0].often=o;const j=deserialize(f).jobs[0];return [j.freq,'often' in j];}", [text, bad])
         t.same(got, [0.2, False], f"a damaged entry is left out: {bad}")
     t.same(p.evaluate("s=>{const f=JSON.parse(s);f.jobs[0].freq=0;delete f.jobs[0].often;return deserialize(f).jobs[0].freq;}", text), 0, "never stays never")
-    p.evaluate("()=>{goStep(4);}")
+    p.evaluate("()=>{openSide(4);}")
     card(p).locator("[data-a=per]").select_option("shift")
     card(p).locator("[data-a=freq]").fill("1")
     card(p).locator("[data-a=freq]").press("Tab")
@@ -569,11 +569,11 @@ def jobs_no_lost_clicks(t):
 def jobs_put_aside_and_deleted(t):
     p = workshop(t)
     job_of(p, [("Door",), ("Parts rack", 1), ("Workbench", 1)])
-    p.click(STEP % 3)
+    p.evaluate("n=>toStep(n)", 3)
     settle(p)
     click_cell(p, *cell_of(p, "Parts rack", 1))
     p.click("#selTools [data-a=aside]")
-    p.click(STEP % 4)
+    p.evaluate("n=>toStep(n)", 4)
     settle(p)
     t.same(chip(p, 1).inner_text().replace("\n", " "), "2 Parts rack 2 (put aside)", "the step says so")
     t.ok("Put Parts rack 2 back on the floor" in card(p).locator(".jobdist").inner_text(), card(p).locator(".jobdist").inner_text())
@@ -590,7 +590,7 @@ def jobs_put_aside_and_deleted(t):
     t.same(stops(p), ["Door", "Parts rack 2"], "a deleted object leaves its jobs")
     undo(p)
     t.same(stops(p), ["Door", "Parts rack 2", "Workbench 2"], "Undo brings the step back")
-    p.click(STEP % 2)
+    p.evaluate("n=>toStep(n)", 2)
     settle(p)
     # fewer of a type takes the steps of the ones that go, not leaving nameless ones behind
     p.locator("#bank .card.obj", has_text="Parts rack").locator("[data-a=dec]").click()
@@ -605,7 +605,7 @@ def jobs_saved_layouts_and_old_files(t):
     p = workshop(t)
     job_of(p, [("Door",), ("Parts rack",), ("Workbench",), ("Door",)])
     total = p.evaluate("ui.currentTotal")
-    p.click(STEP % 5)
+    p.evaluate("n=>toStep(n)", 5)
     p.click("#btnSnap")
     settle(p)
     if p.locator("#dlgModal").is_visible():

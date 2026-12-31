@@ -37,7 +37,7 @@ def menu(p, item):
 def example(p, kind="workshop", step=3):
     menu(p, f".dd [data-example={kind}]")
     p.wait_for_function("state.types.length>0")
-    p.click(STEP % step)
+    p.evaluate("n=>toStep(n)", step)
     settle(p)
 
 
@@ -179,7 +179,7 @@ def drag_onto_put_aside_and_piles(t):
     example(p)
     before = p.evaluate(SAVED)
     for step in (3, 2):
-        p.click(STEP % step)
+        p.evaluate("n=>toStep(n)", step)
         p.locator("#stage").scroll_into_view_if_needed()
         a = inst(p, "Waste bin")
         start, box = xy(p, *a["grab"]), p.locator("#stage").bounding_box()
@@ -211,7 +211,7 @@ def drag_onto_put_aside_and_piles(t):
 @check
 def paint_and_undo(t):
     p = t.page()
-    p.click(STEP % 1)
+    p.evaluate("n=>toStep(n)", 1)
     settle(p)
     cells = "()=>Array.from(state.grid.cells)"
     cols = p.evaluate("state.grid.cols")
@@ -354,7 +354,7 @@ def keyboard(t):
 @check
 def add_from_library_and_simple_box(t):
     p = t.page()
-    p.click(STEP % 2)
+    p.evaluate("n=>toStep(n)", 2)
     p.click("#btnLib")
     p.click('#libGrid [data-k="bench"]')
     p.fill("#libQty", "2")
@@ -388,7 +388,7 @@ def paint_editor(p, squares):
 @check
 def draw_and_edit_a_shape(t):
     p = t.page()
-    p.click(STEP % 2)
+    p.evaluate("n=>toStep(n)", 2)
     p.click("#btnNewObj")
     p.fill("#edName", "Corner bench")
     p.fill("#edQty", "2")
@@ -526,7 +526,7 @@ def save_and_open_a_project_file(t):
 @check
 def site_plan_and_scale(t):
     p = t.page()
-    p.click(STEP % 1)
+    p.evaluate("n=>toStep(n)", 1)
     with tempfile.TemporaryDirectory() as tmp:
         path = pathlib.Path(tmp) / "plan.png"
         path.write_bytes(png(400, 300))
@@ -560,13 +560,13 @@ def view_switches_and_look(t):
     with tempfile.TemporaryDirectory() as tmp:
         path = pathlib.Path(tmp) / "plan.png"
         path.write_bytes(png(300, 200))
-        p.click(STEP % 1)
+        p.evaluate("n=>toStep(n)", 1)
         with p.expect_file_chooser() as fc:
             p.click("#btnPlanLoad")
         fc.value.set_files(str(path))
         p.wait_for_function("state.bg&&ui.bgTool==='cal'")
         p.keyboard.press("Escape")
-        p.click(STEP % 3)
+        p.evaluate("n=>toStep(n)", 3)
     settle(p, 400)
     t.same(p.evaluate("errorsOf(checkLayout()).length"), 0, "the layout used here has no conflicts (they hide the paths)")
     p.click("footer .menu > button")

@@ -49,7 +49,7 @@ def build(t, boxes=(), put=(), L=8, W=6, cs=.5, aisle=0, step=4, **kw):
     for spot in put:
         p.evaluate(PUT, list(spot) + [False, 0])
     p.evaluate(MAKE, {k: kw[k] for k in ("areas", "walls", "jobs", "diag") if k in kw})
-    p.evaluate("n=>{goStep(n);closeModals();}", step)
+    p.evaluate("n=>{openSide(n);closeModals();}", step)
     settle(p)
     return p
 
@@ -311,13 +311,13 @@ def areas_renamed_and_deleted(t):
               jobs=[["A", ["Bench", "#Bay", "#Frame", "#Bay"], True], ["B", ["#Bay", "Bench"], False]], step=1)
     p.fill("#zoneList input[type=text] >> nth=0", "Car bay")
     p.press("#zoneList input[type=text] >> nth=0", "Tab")
-    p.click("#steps .step[data-step='4']")
+    p.evaluate("openSide(4)")
     settle(p)
     t.same(p.evaluate(STOPS), ["Any Bench", "Car bay", "Frame", "Car bay"], "renamed everywhere")
     p.evaluate("$('#jobs .legs').open=true")
     t.ok("Car bay" in p.inner_text("#jobs .seq >> nth=0") and "Car bay" in p.inner_text("#jobs .legs >> nth=0"), "the chips and the legs use the new name")
     before = p.evaluate(SAVED)
-    p.click("#steps .step[data-step='1']")
+    p.evaluate("openSide(1)")
     p.click("#zoneList [data-a=del] >> nth=0")
     t.ok("3 job stops there will be taken out" in p.inner_text("#dlgModal"), f"asked first {p.inner_text('#dlgModal')!r}")
     p.click("#dlgOk")

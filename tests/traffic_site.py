@@ -167,7 +167,7 @@ def traffic_site_points_routes_and_list(t):
       drawSignFace(G,{type,value:10,dir:0},32);return c.toDataURL();})""")
     t.same(len(set(faces)), len(faces), "no two signs look the same")
     route(p, [[4, 20], [38, 20]], 4.5, "Run")
-    p.click("#trafficTools [data-tool=select]")
+    p.click("#strip [data-tool3=choose]")
     p.click("#tpDrawn button:has-text('Run')")
     t.ok("Measure your own" in p.inner_text("#tpRoute"), "widths are examples")
     t.same(p.evaluate("$('#tpVehicle').querySelectorAll('optgroup').length"), 4, "vehicles grouped")
@@ -468,10 +468,10 @@ def safety_strip_on_every_step(t):
     p.evaluate(RULES, {"routes": [{}], "green": [[10, 22, 60, 23]], "areas": [{"kind": "loading", "name": "Bay", "x": 30, "y": 2, "w": 24, "h": 8}]})
     shown = lambda: p.inner_text("#safeDock .snote")
     for n, want in ((2, "right beside"), (3, "driver safety zone"), (4, "No entry for people")):
-        p.click(f"#steps [data-step='{n}']")
+        p.evaluate(f"toStep({n})")
         t.ok(p.is_visible("#safeDock") and want in shown(), f"step {n} shows its own kind first: {shown()}")
     t.same(p.locator("#safeDock .snote").count(), 1, "one at a time")
-    p.click("#steps [data-step='2']")
+    p.evaluate("toStep(2)")
     p.evaluate("selectThing('area','a0')")
     t.ok("Bay" in shown(), "what is picked comes first")
     p.evaluate("selectThing(null)")
@@ -481,9 +481,9 @@ def safety_strip_on_every_step(t):
     for _ in range(n):
         p.click("#safeDock [data-later]")
     t.ok(f"{n} left for later" in p.inner_text("#safeDock") and not p.locator("#safeDock .snote").count(), "all put off: one quiet line")
-    p.click("#steps [data-step='3']")
+    p.evaluate("toStep(3)")
     t.same(p.locator("#safeDock .snote").count(), 0, "and it stays quiet on the way")
-    p.click("#steps [data-step='6']")
+    p.evaluate("toStep(6)")
     t.same(p.locator("#safeDock .snote").count(), 1, "until the last step")
     t.same(p.evaluate("()=>{const a=document.querySelector('#safeDock').getBoundingClientRect(),b=document.querySelector('#canvasWrap').getBoundingClientRect();return a.right<=b.left||a.top>=b.bottom;}"), True, "never over the floor")
 
@@ -492,7 +492,7 @@ def safety_strip_on_every_step(t):
 def safety_strip_in_the_layout(t):
     p = t.page()
     t.same(p.is_visible("#safeDock"), False, "an empty project is left alone")
-    p.evaluate("async()=>{closeModals();await loadExample('workshop');goStep(3);refreshAll();}")
+    p.evaluate("async()=>{closeModals();await loadExample('workshop');openSide(3);refreshAll();}")
     settle(p)
     keys = p.evaluate("safetyNotes().map(n=>n.key)")
     t.ok(p.evaluate("state.instances.filter(i=>i.placed).length>=3") and p.is_visible("#safeDock"), f"there once things are placed {keys}")

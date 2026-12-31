@@ -18,7 +18,7 @@ def floor(t, size="30,20"):
     """Two benches on an empty floor. The first is 4 × 2 squares at 10,10."""
     p = t.page()
     p.evaluate(FLOOR % size)
-    p.evaluate("""()=>{add('bench',2,1,2,'wb');state.instances.forEach((i,k)=>Object.assign(i,{x:10+k*14,y:10+k*4,r:0,placed:true}));refreshAll();goStep(3);if(dlgOpen())dlgDone(false);}""")
+    p.evaluate("""()=>{add('bench',2,1,2,'wb');state.instances.forEach((i,k)=>Object.assign(i,{x:10+k*14,y:10+k*4,r:0,placed:true}));refreshAll();openSide(3);if(dlgOpen())dlgDone(false);}""")
     p.wait_for_timeout(200)
     return p
 

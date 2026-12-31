@@ -22,7 +22,7 @@ def build(t, boxes=(), put=(), L=20, W=14, cs=.5, path="index.html", **kw):
     p.evaluate(SETUP, {"L": L, "W": W, "cs": cs, "boxes": list(boxes)})
     for spot in put:
         p.evaluate(PUT, list(spot) + [False, 0][len(spot) - 3:])
-    p.evaluate("()=>{goStep(3);setMode('arrange');}")
+    p.evaluate("()=>{openSide(3);setMode('arrange');}")
     settle(p)
     return p
 
@@ -307,7 +307,7 @@ def traffic_draw_with_the_mouse(t):
 @check
 def traffic_entering_leaves_other_tools(t):
     p = build(t, [["Cage", 2, 2, 2]], [["Cage", 4, 4]])
-    p.click("#modeSeg [data-mode=measure]")
+    p.click("#strip [data-tool3=measure]")
     p.mouse.click(*screen_at(p, 10, 10))
     p.click("#btnTraffic")
     t.same(p.evaluate("ui.measure"), None, "measuring")
@@ -394,7 +394,7 @@ def traffic_undo_save_reload_and_damage(t):
     p.evaluate("redo()")
     t.same(plan(p), whole, "Redo")
     p.click("#btnTraffic")
-    p.click("#steps [data-step='5']")
+    p.evaluate("toStep(5)")
     p.fill("#tpInfo_by", "A person")
     p.press("#tpInfo_by", "Tab")
     t.same(plan(p)["info"]["by"], "A person", "typed lines are saved")
@@ -438,7 +438,7 @@ def traffic_follows_the_drawing(t):
     p.evaluate("()=>{undo();undo();}")
     t.same(plan(p)["routes"][0]["pts"], [[4, 20], [30, 20], [30, 28]], "Undo brings it back")
     # a new floor with squares half the size: the same distances from the corner
-    p.click("#steps .step[data-step='1']")
+    p.evaluate("openSide(1)")
     p.click("#btnNewArea2")
     p.fill("#naL", "20")
     p.fill("#naW", "14")
@@ -549,7 +549,7 @@ def traffic_sheets(t):
     t.same([p.is_visible("#exSheet"), p.input_value("#exSheet"), p.is_checked("#exRoutes")], [True, "layout", True], "offered, layout first, with the routes that are on the screen")
     p.keyboard.press("Escape")
     p.click("#btnTraffic")
-    p.click("#steps [data-step='6']")
+    p.evaluate("toStep(6)")
     p.click("#tpPrint")
     settle(p, 500)
     t.same([p.input_value("#exSheet"), p.is_visible("#exMain"), p.is_visible("#exGrid")], ["traffic", False, True], "chosen from the traffic panel")
