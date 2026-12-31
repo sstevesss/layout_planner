@@ -3,6 +3,7 @@
    measured as well as a straight one. The bay is a view of its floor: what is outside its line counts too.
    Nothing here goes by the painted squares, so its figures can differ from the largest clear area under Figures.
    The machine stands square to the bay. It keeps inside the line, and off things, walls, routes, exclusion zones and working space.
+   Vehicles and machines parked on the plan are the job, not the furniture: they are in nobody's way, in either bay.
    The room to walk round it may go over the line and into working space, but keeps off the rest. */
 const MESH = 0.1, MESH_MOST = 700000, WALKER = 0.2, STAND = 0.6;   // metres; how many cells at most; half a person; how near is "at" a thing with no working space
 const M_BODY = 1, M_ZONE = 2, M_WORK = 4, M_ROUTE = 8, M_WALL = 16, M_VOID = 32, M_KEEP = 64, M_DOOR = 128;
@@ -101,11 +102,12 @@ function openWays(m) {
 }
 /* id: a bay. How: { map } where things stand in another layout, { size: [long, wide] } or { machine: id } to fit, { round } metres to walk round it.
    Lengths are in metres. Outlines and paths are in the floor's squares */
+const LONGER = 1.15, NARROWEST = 1.8;   // a machine this much longer than wide goes in by an end; no narrower way in than this is worth saying
 function measureBay(id, { map = null, size = null, machine = null, round = 1 } = {}) {
   const box = bayShape(id) || bayBoxOf({ kind: 'zone', id });
   if (!box) return null;
   const whole = !!bayShape(id), m = bayMesh(box), { nx, ny, bits: b, left, top, nw, nh } = m, i1 = left + nw, j1 = top + nh;
-  const { things, doors, squareOf } = fillMesh(m, map, new Set(machine ? [machine] : []));
+  const { things, doors, squareOf } = fillMesh(m, map, new Set(state.instances.filter(i => FITTED.includes(typeOf(i).libraryKey)).map(i => i.id).concat(machine || [])));
   const mine = whole ? null : new Set(baySquares(id).map(String)), inside = (i, j) => i >= left && j >= top && i < i1 && j < j1 && (!mine || mine.has(String(squareOf(i, j))));
   const cell = m.sx * m.sy, hard = M_BODY | M_WALL | M_VOID | M_DOOR;
   const strip = widened(m, b.map(v => (v & (hard | M_ZONE | M_ROUTE) ? 1 : 0)), round), stop = new Uint8Array(nx * ny).fill(1);
@@ -113,8 +115,9 @@ function measureBay(id, { map = null, size = null, machine = null, round = 1 } =
   for (let j = top; j < j1; j++) for (let i = left; i < i1; i++) if (inside(i, j)) { const k = j * nx + i; area += cell; if (!(b[k] & hard)) clear += cell; stop[k] = strip[k] || b[k] & (M_WORK | M_KEEP) ? 1 : 0; }
   const outline = r => boxPoly([m.ox + r[0] * m.sx, m.oy + r[1] * m.sy, m.ox + r[2] * m.sx, m.oy + r[3] * m.sy]).map(m.back), long = r => [(r[2] - r[0]) * m.sx, (r[3] - r[1]) * m.sy];
   const ways = openWays(m), wayFrom = ways.map(w => sums(m, k => w[k]));
-  // the whole width of a spot open, one way or another: which
-  const wayOf = r => { const w = r[2] - r[0], h = r[3] - r[1]; return [[r[0], r[1], r[2], r[1] + 1, w], [r[2] - 1, r[1], r[2], r[3], h], [r[0], r[3] - 1, r[2], r[3], w], [r[0], r[1], r[0] + 1, r[3], h]].findIndex((e, d) => wayFrom[d](...e.slice(0, 4)) === e[4]); };
+  // the whole width of a spot open, one way or another: which. A long one goes in by an end, not sideways
+  const byEnd = (r, d) => { const [w, h] = long(r); return d % 2 ? h <= w * LONGER : w <= h * LONGER; };
+  const wayOf = r => { const w = r[2] - r[0], h = r[3] - r[1]; return [[r[0], r[1], r[2], r[1] + 1, w], [r[2] - 1, r[1], r[2], r[3], h], [r[0], r[3] - 1, r[2], r[3], w], [r[0], r[1], r[0] + 1, r[3], h]].findIndex((e, d) => byEnd(r, d) && wayFrom[d](...e.slice(0, 4)) === e[4]); };
   const res = { id, cs: m.cs, name: zoneOf(id).name, w: box.w * m.cs, h: box.h * m.cs, area, clear, round, fit: null, spot: null };
   let best = null;
   { // the biggest spot: the largest rectangle with nothing in it. Of two as big, one that can be driven out of
@@ -126,14 +129,17 @@ function measureBay(id, { map = null, size = null, machine = null, round = 1 } =
   }
   if (best) res.most = { size: long(best.r).sort((p, q) => q - p), outline: outline(best.r) };
   const it = machine && instById(machine);
+  // one parked in this bay is where the walks start, and where one that fits is tried first
+  const parkedAt = i => { const p = map ? map[i.id] : i.placed && i, t = typeOf(i); if (!p) return null; const P = partPolys(takenUp({ t, ro: shapeOf(i, p), x: p.x, y: p.y, off: offSquares(i, t, p) }, () => false).body).flat().map(m.to), q = polyRound(P), u = [(q[0] + q[2]) / 2, (q[1] + q[3]) / 2]; return inside(Math.floor((u[0] - m.ox) / m.sx), Math.floor((u[1] - m.oy) / m.sy)) ? { id: i.id, r: [Math.floor((q[0] - m.ox) / m.sx + 0.01), Math.floor((q[1] - m.oy) / m.sy + 0.01), Math.ceil((q[2] - m.ox) / m.sx - 0.01), Math.ceil((q[3] - m.oy) / m.sy - 0.01)].map((v, n) => between(v, 0, n % 2 ? ny : nx)) } : null; };
+  const parked = (it && parkedAt(it)) || state.instances.filter(i => FITTED.includes(typeOf(i).libraryKey)).map(parkedAt).find(Boolean) || null;
   if (it) { const [a, c, d, e] = trueShape(typeOf(it), getRots(typeOf(it))[0]).box; size = [(d - a) * m.cs, (e - c) * m.cs]; }
   let spot = best && best.r;
   if (size) {
     const [L, W] = size.slice().sort((p, q) => q - p), cells = (v, s) => Math.max(1, Math.ceil(v / s - 0.011 / s)), full = sums(m, k => stop[k]);
-    const kinds = [[L, W], [W, L]].map(([w, h]) => [cells(w, m.sx), cells(h, m.sy)]), mid = [left + nw / 2, top + nh / 2];
+    const kinds = [[L, W], [W, L]].map(([w, h]) => [cells(w, m.sx), cells(h, m.sy)]), mid = parked ? [(parked.r[0] + parked.r[2]) / 2, (parked.r[1] + parked.r[3]) / 2] : [left + nw / 2, top + nh / 2], lies = parked && parked.r[2] - parked.r[0] > parked.r[3] - parked.r[1];
     let got = null;
     for (const [w, h] of kinds) for (let j = top; j + h <= j1; j++) for (let i = left; i + w <= i1; i++) if (!full(i, j, i + w, j + h)) {
-      const r = [i, j, i + w, j + h], v = (wayOf(r) < 0 ? 1e6 : 0) + Math.hypot(i + w / 2 - mid[0], j + h / 2 - mid[1]);
+      const r = [i, j, i + w, j + h], v = (wayOf(r) < 0 ? 1e6 : 0) + Math.hypot(i + w / 2 - mid[0], j + h / 2 - mid[1]) + (parked && (w * m.sx > h * m.sy) !== lies ? 1e3 : 0);
       if (!got || v < got.v) got = { v, r };
     }
     res.fit = { size: [L, W], ok: !!got };
@@ -158,8 +164,15 @@ function measureBay(id, { map = null, size = null, machine = null, round = 1 } =
     res.spot = { size: long(spot).sort((p, q) => q - p), outline: outline(spot) };
     let d = wayOf(spot), part = false, p0, q0;
     if (d < 0 && !size) {   // too narrow for all of it: the widest there is along one side
-      let run = 1 / m.sx;   // a metre at least
-      for (let e = 0; e < 4; e++) { const up = e % 2 === 0, row = e === 0 ? spot[1] : e === 1 ? spot[2] - 1 : e === 2 ? spot[3] - 1 : spot[0], end = up ? spot[2] : spot[3]; for (let a = up ? spot[0] : spot[1], from = a; a < end; a++) { if (!ways[e][up ? row * nx + a : a * nx + row]) from = a + 1; else if (a + 1 - from > run) { run = a + 1 - from; d = e; part = true; p0 = from; q0 = a + 1; } } }
+      let run = 0;
+      for (let e = 0; e < 4; e++) {
+        const up = e % 2 === 0, row = e === 0 ? spot[1] : e === 1 ? spot[2] - 1 : e === 2 ? spot[3] - 1 : spot[0], end = up ? spot[2] : spot[3], one = up ? m.sx : m.sy, deep = long(spot)[up ? 1 : 0] / LONGER;   // and no wider than it can be long
+        for (let a = up ? spot[0] : spot[1], from = a; a < end; a++) {
+          if (!ways[e][up ? row * nx + a : a * nx + row]) from = a + 1;
+          else { const wide = Math.min((a + 1 - from) * one, deep); if (wide >= NARROWEST && wide > run + 1e-6) { run = wide; d = e; part = true; p0 = from; q0 = a + 1; } }
+        }
+      }
+      res.wayUpTo = run;
     }
     if (d >= 0) {
       // as wide as it is all the way along, and through what
@@ -174,9 +187,10 @@ function measureBay(id, { map = null, size = null, machine = null, round = 1 } =
       const ax = across ? 1 : 0, grow = d === 1 || d === 2;
       for (let k = grow ? far[ax] : far[ax + 2] - 1; grow ? k < far[ax + 2] : k >= far[ax]; k += grow ? 1 : -1) if (line(k)) { far[grow ? ax + 2 : ax] = lane[grow ? ax + 2 : ax] = grow ? k + 1 : k; break; }
       const F = outline(far).map(m.to), door = far[2] > far[0] && far[3] > far[1] && doors.find(o => o.polys.some(P => polysMeet(P.map(m.to), F, 1e-3)));
-      res.way = { part, wide: (q - p) * (across ? m.sx : m.sy), door: door ? door.it.id : null, outline: outline(lane) };
+      res.way = { part, wide: (q - p) * (across ? m.sx : m.sy), drive: (across ? (far[3] - far[1]) * m.sy : (far[2] - far[0]) * m.sx), door: door ? door.it.id : null, outline: outline(far) };
     }
-    res.walks = walksFrom(m, spot, things);
+    res.walks = walksFrom(m, parked ? parked.r : spot, things);
+    if (parked) { res.parked = parked.id; res.from = outline(parked.r); }
   }
   // what stands outside and reaches over the line
   const B = boxPoly([box.x, box.y, box.x + box.w, box.y + box.h].map(v => v * m.cs)), over = o => { let hit = false; o.danger.forEach(P => overMesh(m, P, (k, i, j) => { if (!hit && inside(i, j) && o.own.has(String(squareOf(i, j)))) hit = true; })); return hit; };
@@ -193,7 +207,11 @@ function walksFrom(m, spot, things) {
     const kind = benchLike(o.t) ? 'bench' : toolLike(o.t) ? 'tools' : null;
     if (!kind) continue;
     const mark = k => { const i = k % nx, j = (k - i) / nx; if (i % f === 1 && j % f === 1 && !shut[k]) goal.set((j - 1) / f * cx + (i - 1) / f, { kind, id: o.it.id }); };
-    if (o.work.length) o.work.forEach(P => overMesh(m, P, mark));
+    if (o.work.length) {   // to the middle of where people stand at it, as a job's walk is; anywhere there when the middle is taken
+      const q = o.work.flat().map(m.to), [x0, y0, x1, y1] = polyRound(q), c = m.back([(x0 + x1) / 2, (y0 + y1) / 2]), n = goal.size, g = 0.3 / m.cs;
+      overMesh(m, boxPoly([c[0] - g, c[1] - g, c[0] + g, c[1] + g]), mark);
+      if (goal.size === n) o.work.forEach(P => overMesh(m, P, mark));
+    }
     else for (const P of o.body) { const [x0, y0, x1, y1] = polyRound(P), g = STAND / m.cs; overMesh(m, boxPoly([x0 - g, y0 - g, x1 + g, y1 + g]), mark); }
   }
   const at = n => [m.ox + ((n % cx) * f + 1.5) * m.sx, m.oy + (Math.floor(n / cx) * f + 1.5) * m.sy];

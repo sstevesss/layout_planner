@@ -23100,6 +23100,7 @@ wireSharing();
    measured as well as a straight one. The bay is a view of its floor: what is outside its line counts too.
    Nothing here goes by the painted squares, so its figures can differ from the largest clear area under Figures.
    The machine stands square to the bay. It keeps inside the line, and off things, walls, routes, exclusion zones and working space.
+   Vehicles and machines parked on the plan are the job, not the furniture: they are in nobody's way, in either bay.
    The room to walk round it may go over the line and into working space, but keeps off the rest. */
 const MESH = 0.1, MESH_MOST = 700000, WALKER = 0.2, STAND = 0.6;   // metres; how many cells at most; half a person; how near is "at" a thing with no working space
 const M_BODY = 1, M_ZONE = 2, M_WORK = 4, M_ROUTE = 8, M_WALL = 16, M_VOID = 32, M_KEEP = 64, M_DOOR = 128;
@@ -23198,11 +23199,12 @@ function openWays(m) {
 }
 /* id: a bay. How: { map } where things stand in another layout, { size: [long, wide] } or { machine: id } to fit, { round } metres to walk round it.
    Lengths are in metres. Outlines and paths are in the floor's squares */
+const LONGER = 1.15, NARROWEST = 1.8;   // a machine this much longer than wide goes in by an end; no narrower way in than this is worth saying
 function measureBay(id, { map = null, size = null, machine = null, round = 1 } = {}) {
   const box = bayShape(id) || bayBoxOf({ kind: 'zone', id });
   if (!box) return null;
   const whole = !!bayShape(id), m = bayMesh(box), { nx, ny, bits: b, left, top, nw, nh } = m, i1 = left + nw, j1 = top + nh;
-  const { things, doors, squareOf } = fillMesh(m, map, new Set(machine ? [machine] : []));
+  const { things, doors, squareOf } = fillMesh(m, map, new Set(state.instances.filter(i => FITTED.includes(typeOf(i).libraryKey)).map(i => i.id).concat(machine || [])));
   const mine = whole ? null : new Set(baySquares(id).map(String)), inside = (i, j) => i >= left && j >= top && i < i1 && j < j1 && (!mine || mine.has(String(squareOf(i, j))));
   const cell = m.sx * m.sy, hard = M_BODY | M_WALL | M_VOID | M_DOOR;
   const strip = widened(m, b.map(v => (v & (hard | M_ZONE | M_ROUTE) ? 1 : 0)), round), stop = new Uint8Array(nx * ny).fill(1);
@@ -23210,8 +23212,9 @@ function measureBay(id, { map = null, size = null, machine = null, round = 1 } =
   for (let j = top; j < j1; j++) for (let i = left; i < i1; i++) if (inside(i, j)) { const k = j * nx + i; area += cell; if (!(b[k] & hard)) clear += cell; stop[k] = strip[k] || b[k] & (M_WORK | M_KEEP) ? 1 : 0; }
   const outline = r => boxPoly([m.ox + r[0] * m.sx, m.oy + r[1] * m.sy, m.ox + r[2] * m.sx, m.oy + r[3] * m.sy]).map(m.back), long = r => [(r[2] - r[0]) * m.sx, (r[3] - r[1]) * m.sy];
   const ways = openWays(m), wayFrom = ways.map(w => sums(m, k => w[k]));
-  // the whole width of a spot open, one way or another: which
-  const wayOf = r => { const w = r[2] - r[0], h = r[3] - r[1]; return [[r[0], r[1], r[2], r[1] + 1, w], [r[2] - 1, r[1], r[2], r[3], h], [r[0], r[3] - 1, r[2], r[3], w], [r[0], r[1], r[0] + 1, r[3], h]].findIndex((e, d) => wayFrom[d](...e.slice(0, 4)) === e[4]); };
+  // the whole width of a spot open, one way or another: which. A long one goes in by an end, not sideways
+  const byEnd = (r, d) => { const [w, h] = long(r); return d % 2 ? h <= w * LONGER : w <= h * LONGER; };
+  const wayOf = r => { const w = r[2] - r[0], h = r[3] - r[1]; return [[r[0], r[1], r[2], r[1] + 1, w], [r[2] - 1, r[1], r[2], r[3], h], [r[0], r[3] - 1, r[2], r[3], w], [r[0], r[1], r[0] + 1, r[3], h]].findIndex((e, d) => byEnd(r, d) && wayFrom[d](...e.slice(0, 4)) === e[4]); };
   const res = { id, cs: m.cs, name: zoneOf(id).name, w: box.w * m.cs, h: box.h * m.cs, area, clear, round, fit: null, spot: null };
   let best = null;
   { // the biggest spot: the largest rectangle with nothing in it. Of two as big, one that can be driven out of
@@ -23223,14 +23226,17 @@ function measureBay(id, { map = null, size = null, machine = null, round = 1 } =
   }
   if (best) res.most = { size: long(best.r).sort((p, q) => q - p), outline: outline(best.r) };
   const it = machine && instById(machine);
+  // one parked in this bay is where the walks start, and where one that fits is tried first
+  const parkedAt = i => { const p = map ? map[i.id] : i.placed && i, t = typeOf(i); if (!p) return null; const P = partPolys(takenUp({ t, ro: shapeOf(i, p), x: p.x, y: p.y, off: offSquares(i, t, p) }, () => false).body).flat().map(m.to), q = polyRound(P), u = [(q[0] + q[2]) / 2, (q[1] + q[3]) / 2]; return inside(Math.floor((u[0] - m.ox) / m.sx), Math.floor((u[1] - m.oy) / m.sy)) ? { id: i.id, r: [Math.floor((q[0] - m.ox) / m.sx + 0.01), Math.floor((q[1] - m.oy) / m.sy + 0.01), Math.ceil((q[2] - m.ox) / m.sx - 0.01), Math.ceil((q[3] - m.oy) / m.sy - 0.01)].map((v, n) => between(v, 0, n % 2 ? ny : nx)) } : null; };
+  const parked = (it && parkedAt(it)) || state.instances.filter(i => FITTED.includes(typeOf(i).libraryKey)).map(parkedAt).find(Boolean) || null;
   if (it) { const [a, c, d, e] = trueShape(typeOf(it), getRots(typeOf(it))[0]).box; size = [(d - a) * m.cs, (e - c) * m.cs]; }
   let spot = best && best.r;
   if (size) {
     const [L, W] = size.slice().sort((p, q) => q - p), cells = (v, s) => Math.max(1, Math.ceil(v / s - 0.011 / s)), full = sums(m, k => stop[k]);
-    const kinds = [[L, W], [W, L]].map(([w, h]) => [cells(w, m.sx), cells(h, m.sy)]), mid = [left + nw / 2, top + nh / 2];
+    const kinds = [[L, W], [W, L]].map(([w, h]) => [cells(w, m.sx), cells(h, m.sy)]), mid = parked ? [(parked.r[0] + parked.r[2]) / 2, (parked.r[1] + parked.r[3]) / 2] : [left + nw / 2, top + nh / 2], lies = parked && parked.r[2] - parked.r[0] > parked.r[3] - parked.r[1];
     let got = null;
     for (const [w, h] of kinds) for (let j = top; j + h <= j1; j++) for (let i = left; i + w <= i1; i++) if (!full(i, j, i + w, j + h)) {
-      const r = [i, j, i + w, j + h], v = (wayOf(r) < 0 ? 1e6 : 0) + Math.hypot(i + w / 2 - mid[0], j + h / 2 - mid[1]);
+      const r = [i, j, i + w, j + h], v = (wayOf(r) < 0 ? 1e6 : 0) + Math.hypot(i + w / 2 - mid[0], j + h / 2 - mid[1]) + (parked && (w * m.sx > h * m.sy) !== lies ? 1e3 : 0);
       if (!got || v < got.v) got = { v, r };
     }
     res.fit = { size: [L, W], ok: !!got };
@@ -23255,8 +23261,15 @@ function measureBay(id, { map = null, size = null, machine = null, round = 1 } =
     res.spot = { size: long(spot).sort((p, q) => q - p), outline: outline(spot) };
     let d = wayOf(spot), part = false, p0, q0;
     if (d < 0 && !size) {   // too narrow for all of it: the widest there is along one side
-      let run = 1 / m.sx;   // a metre at least
-      for (let e = 0; e < 4; e++) { const up = e % 2 === 0, row = e === 0 ? spot[1] : e === 1 ? spot[2] - 1 : e === 2 ? spot[3] - 1 : spot[0], end = up ? spot[2] : spot[3]; for (let a = up ? spot[0] : spot[1], from = a; a < end; a++) { if (!ways[e][up ? row * nx + a : a * nx + row]) from = a + 1; else if (a + 1 - from > run) { run = a + 1 - from; d = e; part = true; p0 = from; q0 = a + 1; } } }
+      let run = 0;
+      for (let e = 0; e < 4; e++) {
+        const up = e % 2 === 0, row = e === 0 ? spot[1] : e === 1 ? spot[2] - 1 : e === 2 ? spot[3] - 1 : spot[0], end = up ? spot[2] : spot[3], one = up ? m.sx : m.sy, deep = long(spot)[up ? 1 : 0] / LONGER;   // and no wider than it can be long
+        for (let a = up ? spot[0] : spot[1], from = a; a < end; a++) {
+          if (!ways[e][up ? row * nx + a : a * nx + row]) from = a + 1;
+          else { const wide = Math.min((a + 1 - from) * one, deep); if (wide >= NARROWEST && wide > run + 1e-6) { run = wide; d = e; part = true; p0 = from; q0 = a + 1; } }
+        }
+      }
+      res.wayUpTo = run;
     }
     if (d >= 0) {
       // as wide as it is all the way along, and through what
@@ -23271,9 +23284,10 @@ function measureBay(id, { map = null, size = null, machine = null, round = 1 } =
       const ax = across ? 1 : 0, grow = d === 1 || d === 2;
       for (let k = grow ? far[ax] : far[ax + 2] - 1; grow ? k < far[ax + 2] : k >= far[ax]; k += grow ? 1 : -1) if (line(k)) { far[grow ? ax + 2 : ax] = lane[grow ? ax + 2 : ax] = grow ? k + 1 : k; break; }
       const F = outline(far).map(m.to), door = far[2] > far[0] && far[3] > far[1] && doors.find(o => o.polys.some(P => polysMeet(P.map(m.to), F, 1e-3)));
-      res.way = { part, wide: (q - p) * (across ? m.sx : m.sy), door: door ? door.it.id : null, outline: outline(lane) };
+      res.way = { part, wide: (q - p) * (across ? m.sx : m.sy), drive: (across ? (far[3] - far[1]) * m.sy : (far[2] - far[0]) * m.sx), door: door ? door.it.id : null, outline: outline(far) };
     }
-    res.walks = walksFrom(m, spot, things);
+    res.walks = walksFrom(m, parked ? parked.r : spot, things);
+    if (parked) { res.parked = parked.id; res.from = outline(parked.r); }
   }
   // what stands outside and reaches over the line
   const B = boxPoly([box.x, box.y, box.x + box.w, box.y + box.h].map(v => v * m.cs)), over = o => { let hit = false; o.danger.forEach(P => overMesh(m, P, (k, i, j) => { if (!hit && inside(i, j) && o.own.has(String(squareOf(i, j)))) hit = true; })); return hit; };
@@ -23290,7 +23304,11 @@ function walksFrom(m, spot, things) {
     const kind = benchLike(o.t) ? 'bench' : toolLike(o.t) ? 'tools' : null;
     if (!kind) continue;
     const mark = k => { const i = k % nx, j = (k - i) / nx; if (i % f === 1 && j % f === 1 && !shut[k]) goal.set((j - 1) / f * cx + (i - 1) / f, { kind, id: o.it.id }); };
-    if (o.work.length) o.work.forEach(P => overMesh(m, P, mark));
+    if (o.work.length) {   // to the middle of where people stand at it, as a job's walk is; anywhere there when the middle is taken
+      const q = o.work.flat().map(m.to), [x0, y0, x1, y1] = polyRound(q), c = m.back([(x0 + x1) / 2, (y0 + y1) / 2]), n = goal.size, g = 0.3 / m.cs;
+      overMesh(m, boxPoly([c[0] - g, c[1] - g, c[0] + g, c[1] + g]), mark);
+      if (goal.size === n) o.work.forEach(P => overMesh(m, P, mark));
+    }
     else for (const P of o.body) { const [x0, y0, x1, y1] = polyRound(P), g = STAND / m.cs; overMesh(m, boxPoly([x0 - g, y0 - g, x1 + g, y1 + g]), mark); }
   }
   const at = n => [m.ox + ((n % cx) * f + 1.5) * m.sx, m.oy + (Math.floor(n / cx) * f + 1.5) * m.sy];
@@ -23375,21 +23393,23 @@ function compareWords(r) {
     out.fit = long && (!wide || long <= wide) ? `${up(long)} m too long` : wide ? `${up(wide)} m too wide` : 'Does not fit';
   }
   const none = !r.spot;
-  out.way = none ? '–' : r.way ? `${r.way.part ? 'Narrower than that: ' : ''}${cm(r.way.wide)} m wide${r.way.door ? `, through ${name(r.way.door)}` : ''}` : 'No straight way in found';
+  out.way = none ? '–' : r.way ? `${r.way.part ? `For one up to ${cm(r.wayUpTo)} m wide: ` : ''}${r.way.part ? '' : cm(r.way.wide) + ' m wide, '}${about(r.way.drive)} m from ${r.way.door ? name(r.way.door) : 'the edge of the floor or a route'}` : 'No straight way in found';
   out.clear = `${about(r.clear)} of ${about(r.area)} m²`;
-  for (const k of ['bench', 'tools']) { const w = r.walks && r.walks[k]; out[k] = none ? '–' : w ? `${about(w.long)} m to ${name(w.id)}` : 'None can be walked to'; }
+  for (const k of ['bench', 'tools']) { const w = r.walks && r.walks[k]; out[k] = none ? '–' : w ? `${about(w.long)} m to ${name(w.id)}${r.parked ? `, from ${name(r.parked)}` : ''}` : 'None can be walked to'; }
   out.reach = r.reaching.length ? andList(r.reaching.map(name)) : 'Nothing';
   return out;
 }
-const CMP_LINES = [['fit', () => (cmp.machine ? 'Does it fit?' : 'Biggest machine that fits')], ['way', () => 'Straight way in'], ['clear', () => 'Clear floor'], ['bench', () => 'Walk to a bench'], ['tools', () => 'Walk to tools'], ['reach', () => 'Zones reaching in']];
+const CMP_LINES = [['fit', () => (cmp.machine ? 'Does it fit?' : 'Biggest machine that fits')], ['way', () => 'Straight way in'], ['clear', () => 'Clear floor'], ['bench', () => 'Machine to a bench'], ['tools', () => 'Machine to tools'], ['reach', () => 'Zones reaching in']];
 // how they differ, in words
 function compareDiff(k, [a, b], [A, B]) {
   const say = (x, y, more, unit) => (x == null || y == null ? '' : Math.abs(x - y) < 0.2 ? 'About the same' : `${x > y ? A : B}: ${about(Math.abs(x - y))} ${unit} ${more}`);
-  if (k === 'way') return say(a.way?.wide, b.way?.wide, 'wider', 'm');
+  if (k === 'way') { const x = a.way?.drive, y = b.way?.drive; return x == null || y == null ? '' : Math.abs(x - y) < 0.2 ? 'About as far to drive' : `${x < y ? A : B}: ${about(Math.abs(x - y))} m less to drive`; }
   if (k === 'clear') return say(a.clear, b.clear, 'more', 'm²');
   if (k === 'bench' || k === 'tools') { const x = a.walks?.[k]?.long, y = b.walks?.[k]?.long; return x == null || y == null ? '' : Math.abs(x - y) < 0.2 ? 'About the same' : `${x < y ? A : B}: ${about(Math.abs(x - y))} m shorter`; }
   return '';
 }
+const inWhich = i => { const [x, y] = middleOf(i), cs = state.grid.cellSize, z = state.zones[state.grid.zones[Math.floor(y / cs) * state.grid.cols + Math.floor(x / cs)] - 1]; return z ? `, in ${z.name}` : ''; };
+const CMP_JOB = 'Vehicles and machines parked there count as the job, not as in the way. Walks go from the side of the machine to where you stand.';
 const compareNames = () => [zoneOf(cmp.a).name, cmp.b.startsWith('bay:') ? zoneOf(cmp.b.slice(4)).name : 'As saved'];
 function drawComparePanel() {
   const box = $('#cmpDock'), [a, b] = cmp.got, names = compareNames();
@@ -23398,12 +23418,12 @@ function drawComparePanel() {
   if (!lines.some(l => l[0] === cmp.line)) cmp.line = 'fit';
   const opt = (v, words, on) => `<option value="${esc(v)}" ${v === on ? 'selected' : ''}>${esc(words)}</option>`;
   box.innerHTML = `<label class="cmpq" for="cmpWith">Compare <b>${esc(names[0])}</b> with</label><select id="cmpWith">${compareWith().map(o => opt(o.key, o.words, cmp.b)).join('')}</select>
-    <label class="cmpq" for="cmpMachine">Is there a machine you need to fit?</label><select id="cmpMachine">${opt('', 'No, show the biggest that fits', cmp.machine)}${fits.map(i => opt(i.id, nameOf(i), cmp.machine)).join('')}${opt('size', 'Yes, I’ll type its size', cmp.machine)}</select>
+    <label class="cmpq" for="cmpMachine">Is there a machine you need to fit?</label><select id="cmpMachine">${opt('', 'No, show the biggest that fits', cmp.machine)}${fits.map(i => opt(i.id, nameOf(i) + inWhich(i), cmp.machine)).join('')}${opt('size', 'Yes, I’ll type its size', cmp.machine)}</select>
     ${cmp.machine === 'size' ? `<div class="cmpnums"><label>Length <input id="cmpLong" type="number" min="0.5" max="60" step="0.1" value="${cmp.size[0]}"> m</label><label>Width <input id="cmpWide" type="number" min="0.5" max="60" step="0.1" value="${cmp.size[1]}"> m</label></div>` : ''}
     <div class="cmpnums"><label>Room to walk round it <input id="cmpRound" type="number" min="0" max="5" step="0.1" value="${cmp.round}"> m</label></div>
     <div class="cmphead"><span><i style="background:${CMP_INK[0]}"></i>${esc(names[0])}</span><span><i style="background:${CMP_INK[1]}"></i>${esc(names[1])}</span></div>
     ${lines.map(([k, words]) => { const d = a && b ? compareDiff(k, [a, b], names) : ''; return `<button type="button" class="cmpline" id="cmp_${k}" data-line="${k}" aria-pressed="${k === cmp.line}"><b>${words()}</b><span>${esc(a ? a.words[k] : '–')}</span><span>${esc(b ? b.words[k] : 'Not in that layout')}</span>${d ? `<em>${esc(d)}</em>` : ''}</button>`; }).join('')}
-    <button type="button" class="btn" id="cmpSheet">${icon('print')}Sheet for the boss</button><p class="small muted">Press a line to see it on the floor. ${CMP_FOOT}</p>`;
+    <button type="button" class="btn" id="cmpSheet">${icon('print')}Sheet for the boss</button><p class="small muted">Press a line to see it on the floor. ${CMP_JOB} ${CMP_FOOT}</p>`;
   if (held) document.getElementById(held)?.focus({ preventScroll: true });
 }
 // the line pointed at, on both bays. What was saved is drawn dashed
@@ -23424,7 +23444,7 @@ function drawFinding(r, n, k, old, bare = false) {
     if (k === 'clear') { const b = bayShape(r.id) || bayBoxOf({ kind: 'zone', id: r.id }); if (b) area(areaOutline(b), 0.1); }
     else if (k === 'reach') things(r.reaching);
     else if (spot) {
-      if (!bare) area(spot, k === 'fit' ? 0.2 : 0.08);
+      if (!bare && !(r.from && (k === 'bench' || k === 'tools'))) area(spot, k === 'fit' ? 0.2 : 0.08);
       if (k === 'fit') {
         const c = mid(spot), grow = spot.map((p, i) => { const q = spot[(i + 1) % 4], o = spot[(i + 3) % 4], u = (s, t) => { const l = Math.hypot(s[0] - t[0], s[1] - t[1]) || 1; return [(s[0] - t[0]) / l, (s[1] - t[1]) / l]; }, e = u(p, q), f = u(p, o), d = r.round / r.cs; return [p[0] + (e[0] + f[0]) * d, p[1] + (e[1] + f[1]) * d]; });
         g.setLineDash([3, 4]); g.lineWidth = 1; trace(grow); g.stroke(); g.setLineDash([]); g.lineWidth = 2;
@@ -23433,7 +23453,7 @@ function drawFinding(r, n, k, old, bare = false) {
       } else if (k === 'way' && r.way) { area(r.way.outline, 0.22); // written near the machine: the far end may be a long way off
         const c = mid(spot), o = mid(r.way.outline), d = r.way.outline.map((p, i, l) => mid([p, l[(i + 1) % 4]])).sort((p, q) => Math.hypot(p[0] - c[0], p[1] - c[1]) - Math.hypot(q[0] - c[0], q[1] - c[1]))[0], n1 = Math.hypot(o[0] - d[0], o[1] - d[1]) || 1, t = Math.min(1, 1.6 / r.cs / n1);
         words(`${cm(r.way.wide)} m`, [d[0] + (o[0] - d[0]) * t, d[1] + (o[1] - d[1]) * t]); }
-      else if (r.walks?.[k]) { const w = r.walks[k]; trace(w.path, false); g.lineWidth = 3; g.lineJoin = 'round'; g.stroke(); things([w.id]); words(`${about(w.long)} m`, mid(w.path.slice(-2))); }
+      else if (r.walks?.[k]) { const w = r.walks[k]; trace(w.path, false); g.lineWidth = 3; g.lineJoin = 'round'; g.stroke(); things([w.id].concat(r.parked && !bare ? [r.parked] : [])); words(`${about(w.long)} m`, mid(w.path.slice(-2))); }
     }
     g.restore();
 }
@@ -23529,7 +23549,7 @@ function composeCompare() {
   G.strokeStyle = '#6b7280'; G.lineWidth = 1.5; G.strokeRect(M, end + 24, W - 2 * M, box);
   text('Which would you use, and why?', M + 16, end + 48, font(700, 16), '#111827');
   said.forEach((t, k) => text(t, M + 16, end + 74 + k * 22, font(400, 16), '#111827'));
-  text(CMP_FOOT + ' “Straight way in” tries straight lines only.', M, H - 12, font(400, 13), '#4b5563', W - 2 * M);
+  text(`${CMP_JOB} ${CMP_FOOT} “Straight way in” tries straight lines only.`, M, H - 12, font(400, 13), '#4b5563', W - 2 * M);
   return c;
 }
 /* ---------- start ---------- */

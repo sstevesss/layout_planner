@@ -50,21 +50,23 @@ function compareWords(r) {
     out.fit = long && (!wide || long <= wide) ? `${up(long)} m too long` : wide ? `${up(wide)} m too wide` : 'Does not fit';
   }
   const none = !r.spot;
-  out.way = none ? '–' : r.way ? `${r.way.part ? 'Narrower than that: ' : ''}${cm(r.way.wide)} m wide${r.way.door ? `, through ${name(r.way.door)}` : ''}` : 'No straight way in found';
+  out.way = none ? '–' : r.way ? `${r.way.part ? `For one up to ${cm(r.wayUpTo)} m wide: ` : ''}${r.way.part ? '' : cm(r.way.wide) + ' m wide, '}${about(r.way.drive)} m from ${r.way.door ? name(r.way.door) : 'the edge of the floor or a route'}` : 'No straight way in found';
   out.clear = `${about(r.clear)} of ${about(r.area)} m²`;
-  for (const k of ['bench', 'tools']) { const w = r.walks && r.walks[k]; out[k] = none ? '–' : w ? `${about(w.long)} m to ${name(w.id)}` : 'None can be walked to'; }
+  for (const k of ['bench', 'tools']) { const w = r.walks && r.walks[k]; out[k] = none ? '–' : w ? `${about(w.long)} m to ${name(w.id)}${r.parked ? `, from ${name(r.parked)}` : ''}` : 'None can be walked to'; }
   out.reach = r.reaching.length ? andList(r.reaching.map(name)) : 'Nothing';
   return out;
 }
-const CMP_LINES = [['fit', () => (cmp.machine ? 'Does it fit?' : 'Biggest machine that fits')], ['way', () => 'Straight way in'], ['clear', () => 'Clear floor'], ['bench', () => 'Walk to a bench'], ['tools', () => 'Walk to tools'], ['reach', () => 'Zones reaching in']];
+const CMP_LINES = [['fit', () => (cmp.machine ? 'Does it fit?' : 'Biggest machine that fits')], ['way', () => 'Straight way in'], ['clear', () => 'Clear floor'], ['bench', () => 'Machine to a bench'], ['tools', () => 'Machine to tools'], ['reach', () => 'Zones reaching in']];
 // how they differ, in words
 function compareDiff(k, [a, b], [A, B]) {
   const say = (x, y, more, unit) => (x == null || y == null ? '' : Math.abs(x - y) < 0.2 ? 'About the same' : `${x > y ? A : B}: ${about(Math.abs(x - y))} ${unit} ${more}`);
-  if (k === 'way') return say(a.way?.wide, b.way?.wide, 'wider', 'm');
+  if (k === 'way') { const x = a.way?.drive, y = b.way?.drive; return x == null || y == null ? '' : Math.abs(x - y) < 0.2 ? 'About as far to drive' : `${x < y ? A : B}: ${about(Math.abs(x - y))} m less to drive`; }
   if (k === 'clear') return say(a.clear, b.clear, 'more', 'm²');
   if (k === 'bench' || k === 'tools') { const x = a.walks?.[k]?.long, y = b.walks?.[k]?.long; return x == null || y == null ? '' : Math.abs(x - y) < 0.2 ? 'About the same' : `${x < y ? A : B}: ${about(Math.abs(x - y))} m shorter`; }
   return '';
 }
+const inWhich = i => { const [x, y] = middleOf(i), cs = state.grid.cellSize, z = state.zones[state.grid.zones[Math.floor(y / cs) * state.grid.cols + Math.floor(x / cs)] - 1]; return z ? `, in ${z.name}` : ''; };
+const CMP_JOB = 'Vehicles and machines parked there count as the job, not as in the way. Walks go from the side of the machine to where you stand.';
 const compareNames = () => [zoneOf(cmp.a).name, cmp.b.startsWith('bay:') ? zoneOf(cmp.b.slice(4)).name : 'As saved'];
 function drawComparePanel() {
   const box = $('#cmpDock'), [a, b] = cmp.got, names = compareNames();
@@ -73,12 +75,12 @@ function drawComparePanel() {
   if (!lines.some(l => l[0] === cmp.line)) cmp.line = 'fit';
   const opt = (v, words, on) => `<option value="${esc(v)}" ${v === on ? 'selected' : ''}>${esc(words)}</option>`;
   box.innerHTML = `<label class="cmpq" for="cmpWith">Compare <b>${esc(names[0])}</b> with</label><select id="cmpWith">${compareWith().map(o => opt(o.key, o.words, cmp.b)).join('')}</select>
-    <label class="cmpq" for="cmpMachine">Is there a machine you need to fit?</label><select id="cmpMachine">${opt('', 'No, show the biggest that fits', cmp.machine)}${fits.map(i => opt(i.id, nameOf(i), cmp.machine)).join('')}${opt('size', 'Yes, I’ll type its size', cmp.machine)}</select>
+    <label class="cmpq" for="cmpMachine">Is there a machine you need to fit?</label><select id="cmpMachine">${opt('', 'No, show the biggest that fits', cmp.machine)}${fits.map(i => opt(i.id, nameOf(i) + inWhich(i), cmp.machine)).join('')}${opt('size', 'Yes, I’ll type its size', cmp.machine)}</select>
     ${cmp.machine === 'size' ? `<div class="cmpnums"><label>Length <input id="cmpLong" type="number" min="0.5" max="60" step="0.1" value="${cmp.size[0]}"> m</label><label>Width <input id="cmpWide" type="number" min="0.5" max="60" step="0.1" value="${cmp.size[1]}"> m</label></div>` : ''}
     <div class="cmpnums"><label>Room to walk round it <input id="cmpRound" type="number" min="0" max="5" step="0.1" value="${cmp.round}"> m</label></div>
     <div class="cmphead"><span><i style="background:${CMP_INK[0]}"></i>${esc(names[0])}</span><span><i style="background:${CMP_INK[1]}"></i>${esc(names[1])}</span></div>
     ${lines.map(([k, words]) => { const d = a && b ? compareDiff(k, [a, b], names) : ''; return `<button type="button" class="cmpline" id="cmp_${k}" data-line="${k}" aria-pressed="${k === cmp.line}"><b>${words()}</b><span>${esc(a ? a.words[k] : '–')}</span><span>${esc(b ? b.words[k] : 'Not in that layout')}</span>${d ? `<em>${esc(d)}</em>` : ''}</button>`; }).join('')}
-    <button type="button" class="btn" id="cmpSheet">${icon('print')}Sheet for the boss</button><p class="small muted">Press a line to see it on the floor. ${CMP_FOOT}</p>`;
+    <button type="button" class="btn" id="cmpSheet">${icon('print')}Sheet for the boss</button><p class="small muted">Press a line to see it on the floor. ${CMP_JOB} ${CMP_FOOT}</p>`;
   if (held) document.getElementById(held)?.focus({ preventScroll: true });
 }
 // the line pointed at, on both bays. What was saved is drawn dashed
@@ -99,7 +101,7 @@ function drawFinding(r, n, k, old, bare = false) {
     if (k === 'clear') { const b = bayShape(r.id) || bayBoxOf({ kind: 'zone', id: r.id }); if (b) area(areaOutline(b), 0.1); }
     else if (k === 'reach') things(r.reaching);
     else if (spot) {
-      if (!bare) area(spot, k === 'fit' ? 0.2 : 0.08);
+      if (!bare && !(r.from && (k === 'bench' || k === 'tools'))) area(spot, k === 'fit' ? 0.2 : 0.08);
       if (k === 'fit') {
         const c = mid(spot), grow = spot.map((p, i) => { const q = spot[(i + 1) % 4], o = spot[(i + 3) % 4], u = (s, t) => { const l = Math.hypot(s[0] - t[0], s[1] - t[1]) || 1; return [(s[0] - t[0]) / l, (s[1] - t[1]) / l]; }, e = u(p, q), f = u(p, o), d = r.round / r.cs; return [p[0] + (e[0] + f[0]) * d, p[1] + (e[1] + f[1]) * d]; });
         g.setLineDash([3, 4]); g.lineWidth = 1; trace(grow); g.stroke(); g.setLineDash([]); g.lineWidth = 2;
@@ -108,7 +110,7 @@ function drawFinding(r, n, k, old, bare = false) {
       } else if (k === 'way' && r.way) { area(r.way.outline, 0.22); // written near the machine: the far end may be a long way off
         const c = mid(spot), o = mid(r.way.outline), d = r.way.outline.map((p, i, l) => mid([p, l[(i + 1) % 4]])).sort((p, q) => Math.hypot(p[0] - c[0], p[1] - c[1]) - Math.hypot(q[0] - c[0], q[1] - c[1]))[0], n1 = Math.hypot(o[0] - d[0], o[1] - d[1]) || 1, t = Math.min(1, 1.6 / r.cs / n1);
         words(`${cm(r.way.wide)} m`, [d[0] + (o[0] - d[0]) * t, d[1] + (o[1] - d[1]) * t]); }
-      else if (r.walks?.[k]) { const w = r.walks[k]; trace(w.path, false); g.lineWidth = 3; g.lineJoin = 'round'; g.stroke(); things([w.id]); words(`${about(w.long)} m`, mid(w.path.slice(-2))); }
+      else if (r.walks?.[k]) { const w = r.walks[k]; trace(w.path, false); g.lineWidth = 3; g.lineJoin = 'round'; g.stroke(); things([w.id].concat(r.parked && !bare ? [r.parked] : [])); words(`${about(w.long)} m`, mid(w.path.slice(-2))); }
     }
     g.restore();
 }
@@ -204,6 +206,6 @@ function composeCompare() {
   G.strokeStyle = '#6b7280'; G.lineWidth = 1.5; G.strokeRect(M, end + 24, W - 2 * M, box);
   text('Which would you use, and why?', M + 16, end + 48, font(700, 16), '#111827');
   said.forEach((t, k) => text(t, M + 16, end + 74 + k * 22, font(400, 16), '#111827'));
-  text(CMP_FOOT + ' “Straight way in” tries straight lines only.', M, H - 12, font(400, 13), '#4b5563', W - 2 * M);
+  text(`${CMP_JOB} ${CMP_FOOT} “Straight way in” tries straight lines only.`, M, H - 12, font(400, 13), '#4b5563', W - 2 * M);
   return c;
 }

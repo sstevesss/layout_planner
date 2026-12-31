@@ -93,7 +93,7 @@ def compare_the_walks_and_what_reaches_in(t):
     p.evaluate("()=>{mk('bench',18,8,90);refreshAll();}")
     r = p.evaluate(OF, [a, {"size": [8, 6]}])
     front = p.evaluate("()=>{const i=state.instances[0],u=takenUp({t:typeOf(i),ro:shapeOf(i),x:i.x,y:i.y,off:offSquares(i,typeOf(i))},wallStops());return Math.min(...partPolys(u.access).flat().map(q=>q[0]))*.5}")
-    t.ok(r["walks"]["bench"] and near(r["walks"]["bench"]["long"], front - 13, 0.4), f"from the side of the machine to the front of the bench, {front - 13} m: {r['walks']['bench']}")
+    t.ok(r["walks"]["bench"] and near(r["walks"]["bench"]["long"], front - 12.5, 0.4), f"from the side of the machine to where you stand at the bench, {front - 12.5} m: {r['walks']['bench']}")
     t.same(r["walks"]["tools"], None, "no tools on the plan")
     t.same(r["reaching"], [], "nothing reaches in")
     p.evaluate("()=>{mk('grinder',9,12,180);const t=state.types[1];t.danger=getRots(t)[0].cells.flatMap(([x,y])=>[-1,-2,-3,-4].map(k=>[x,y+k]).concat([1,2,3,4].map(k=>[x,y+k])));t.rev=(t.rev||0)+1;refreshAll();}")
@@ -121,13 +121,13 @@ def compare_panel(t):
     p.click("#bayCard [data-b=compare]")
     said = p.inner_text("#cmpDock")
     t.ok("Biggest machine that fits" in said and "Up to about" in said, "what fits in each")
-    t.ok("Narrower than that: 4 m wide, through Roller door 2" in said, "the way in to the bigger bay: " + said)
+    t.ok("For one up to 4 m wide:" in said and "from Roller door 2" in said, "the way in to the bigger bay: " + said)
     t.ok("winner" not in said.lower() and "better" not in said.lower() and "are not checked" in said, "no winner, and what it leaves out")
     for k in ("way", "clear", "bench", "tools", "fit"):
         was = p.evaluate("()=>{render();return mainG.canvas.toDataURL()}")
         p.click(f"#cmp_{k}")
         t.ok(p.evaluate("()=>{render();return mainG.canvas.toDataURL()}") != was, k + ": drawn on the floor")
-    p.select_option("#cmpMachine", label="Ute or van")
+    p.select_option("#cmpMachine", index=2)
     p.wait_for_timeout(120)
     t.same(p.eval_on_selector_all("#cmp_fit span", "l=>l.map(e=>e.innerText)"), ["Fits", "Fits"], "one that is on the plan")
     p.select_option("#cmpMachine", "size")
@@ -140,17 +140,19 @@ def compare_panel(t):
     p.click("#cmp_clear")
     p.wait_for_timeout(120)
     t.same([p.evaluate("cmp.line"), p.evaluate("cmp.size[0]")], ["clear", 8.1], "a line pressed straight after typing is not lost")
-    t.ok("Fits if you move" in p.inner_text("#cmp_fit") and "Ute or van" in p.inner_text("#cmp_fit"), "what to move: " + p.inner_text("#cmp_fit"))
+    t.ok("Fits" in p.inner_text("#cmp_fit") and "Ute or van" not in p.inner_text("#cmp_fit"), "what to move: " + p.inner_text("#cmp_fit"))
     p.fill("#cmpLong", "12")
     p.press("#cmpLong", "Tab")
     p.wait_for_timeout(120)
     t.ok("m too long" in p.inner_text("#cmp_fit"), "or how much too long: " + p.inner_text("#cmp_fit"))
     t.same(p.evaluate("[undoStack.length,JSON.stringify(serialize().instances)]"), before, "looking changes nothing")
     # it follows what is moved
+    p.evaluate("()=>{mk('press',7.5,7,0,{w:2,d:2});refreshAll();}")
+    p.wait_for_function("$('#cmp_fit span').innerText!=='Fits'")
     p.fill("#cmpLong", "8")
     p.press("#cmpLong", "Tab")
     p.wait_for_timeout(120)
-    p.evaluate("()=>{const u=state.instances.find(i=>typeOf(i).libraryKey==='ute');pushUndo();putAtAngle(u,14,12.5,0);refreshAll();}")
+    p.evaluate("()=>{const u=state.instances.find(i=>typeOf(i).libraryKey==='press');pushUndo();putAtAngle(u,14,12.5,0);refreshAll();}")
     p.wait_for_function("$('#cmp_fit span').innerText==='Fits'")
     t.ok(True, "and follows when it is moved")
     for w, h in ((1280, 720), (1366, 768)):
@@ -190,7 +192,7 @@ def compare_sheet_for_the_boss(t):
     p.click("#cmpSheet")
     pic = "()=>{const w=[],o=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(s,...r){w.push(String(s));return o.call(this,s,...r)};let c;try{c=composeCompare()}finally{CanvasRenderingContext2D.prototype.fillText=o}return [c.toDataURL(),w.join(' | '),c.width,c.height]}"
     img, said, w, h = p.evaluate(pic)
-    for x in ("Bay 1 and Bay 2", "Straight way in", "Clear floor", "Walk to a bench", "The difference", "Which would you use, and why?", "are not checked", "1 m to walk round it"):
+    for x in ("Bay 1 and Bay 2", "Straight way in", "Clear floor", "Machine to a bench", "The difference", "Which would you use, and why?", "are not checked", "1 m to walk round it"):
         t.ok(x in said, "on the sheet: " + x)
     t.ok("safe" not in said.lower() and "complian" not in said.lower() and "winner" not in said.lower(), "nothing claimed")
     t.ok(p.evaluate("()=>$('#cmpPrev').width") == w and w / h > 1.1, f"shown, and wider than tall: {w} x {h}")
@@ -211,4 +213,33 @@ def compare_sheet_for_the_boss(t):
     p.click("#cmpSheet")
     t.same(p.input_value("#cmpWhy"), "", "another pair has its own reason")
     t.ok("as saved in" in p.evaluate(pic)[1], "and a saved layout is named")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def compare_the_job_is_treated_the_same(t):
+    """Round 10, the supervisor: one ute was put aside and the other was not"""
+    p = floor(t, 30, 20)
+    a = p.evaluate(BAY, ["A", 2, 2, 8, 10, 0])
+    b = p.evaluate(BAY, ["B", 16, 2, 8, 10, 0])
+    p.evaluate("()=>{mk('ute',6,7,90);mk('ute',20,7,90);mk('cab',9.7,7,90);refreshAll();}")
+    x, y = p.evaluate("([a,b])=>[a,b].map(i=>measureBay(i,{machine:state.instances[0].id}))", [a, b])
+    t.ok(near(y["clear"], 80, 0.1) and x["clear"] > 79, f"neither ute is on the clear floor: {x['clear']} {y['clear']}")
+    side = p.evaluate("()=>{const [a,,c]=squareBox(state.instances[0]);return c*.5}")
+    r = p.evaluate(OF, [a, None])
+    t.ok(near(r["walks"]["tools"]["long"], 8.45 - side, 0.5) and r["walks"]["tools"]["long"] > 0, f"walks start from the one parked, whose side is at {side}: {r['walks']['tools']}")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def compare_long_ones_go_in_by_an_end(t):
+    """Round 10, the supervisor: nobody drives 9.5 m in sideways"""
+    p = floor(t, 30, 20)
+    p.evaluate("()=>{const l=(a,b)=>({id:uid(),a,b,t:.2});state.grid.lines=[l([1,1],[29,1]),l([29,1],[29,19]),l([29,19],[1,19]),l([1,19],[1,1])];layWalls();markBase();refreshAll();mk('roller',15,19,180,{w:6});refreshAll();}")
+    a = p.evaluate(BAY, ["B", 10, 4, 10, 3, 0])
+    r = p.evaluate(OF, [a, {"size": [5, 2]}])
+    t.ok(r["fit"]["ok"] and "way" not in r, f"5 m long in a bay 3 m deep, the door at its side: {r.get('way')}")
+    c = p.evaluate(BAY, ["C", 10, 9, 10, 7, 0])
+    r = p.evaluate(OF, [c, {"size": [5, 2]}])
+    t.ok(r.get("way") and near(r["way"]["drive"], 19 - max(q[1] for q in r["spot"]["outline"]) * 0.5, 0.35), f"nose first where it is deep enough, and how far: {r.get('way')}")
     t.same(p.errors, [], "no errors")
