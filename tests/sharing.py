@@ -51,7 +51,7 @@ def sharing_a_thing_a_set_and_a_bay(t):
     texts = {}
     for name in ("Bench alone", "Weld corner", "Whole bay"):
         texts[name], said = sent(p, name)
-        t.ok("Add from a file" in said, name + ": says what the other person does")
+        t.ok("Add something sent to you" in said, name + ": says what the other person does")
         t.same(len(json.loads(texts[name])["list"]), 1, name + ": only that one is sent")
     p.locator("#favList .favrow", has_text="Whole bay").locator("[data-fav]").click()
     p.fill("#shName", "Our bay")
@@ -82,7 +82,7 @@ def sharing_a_thing_a_set_and_a_bay(t):
     t.ok(paste(q, curly).startswith("in: By chat"), "words round it and curly quotes are put right")
     was = q.evaluate("state.instances.length")
     drag_out(q, "Our bay", 12, 8)
-    t.same(q.evaluate("[state.instances.length,state.zones.map(z=>z.name)]"), [was + 2, ["Bay 1"]], "and it goes on the floor like one's own")
+    t.same(q.evaluate("[state.instances.length,state.zones.map(z=>z.name)]"), [was + 2, ["Our bay"]], "and it goes on the floor like one's own")
     t.same(p.errors + q.errors, [], "no errors")
 
 

@@ -168,7 +168,7 @@ def edit_site_locked_says_so(t):
         at = [x + (a[1] + a[3] * .3) * m, y + (a[2] + a[4] * .3) * m]
         p.mouse.move(*at); p.mouse.down(); p.mouse.move(at[0] + 40, at[1] + 25, steps=5); p.mouse.up()
         p.wait_for_timeout(150)
-        t.ok(f"{a[5]} is locked" in p.inner_text("#toast"), f"{mode}: why it stayed: " + p.inner_text("#toast"))
+        t.ok(f"{a[5]} stays put" in p.inner_text("#toast"), f"{mode}: why it stayed: " + p.inner_text("#toast"))
         t.same(p.evaluate("i=>(a=>[a.x,a.y])(trafficNow().areas.find(a=>a.id===i))", a[0]), a[1:3], f"{mode}: and it did stay")
         p.click("#toast button")
         p.wait_for_timeout(200)
@@ -177,7 +177,7 @@ def edit_site_locked_says_so(t):
         p.evaluate("()=>{setEditing(false);$('#toast').classList.remove('show');}")
         p.mouse.click(*at)
         p.wait_for_timeout(200)
-        t.ok("locked" not in p.inner_text("#toast"), f"{mode}: a click alone says nothing")
+        t.ok("stays put" not in p.inner_text("#toast"), f"{mode}: a click alone says nothing")
 
 
 @check

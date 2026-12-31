@@ -1,8 +1,11 @@
 /* ---------- misc UI ---------- */
 let toastTimer = null;
 // `act` puts one button in the message: { label, run }
+let toastBy = null;   // [x, y] when a message belongs beside the hand
 function toast(msg, act) {
   const t = $('#toast');
+  toastBy = act?.by || null;
+  t.classList.toggle('by', !!toastBy);
   t.textContent = msg;
   t.classList.toggle('acts', !!act);
   if (act) {
@@ -92,7 +95,7 @@ function wire() {
   $('#stats').addEventListener('click', e => { if (e.target.closest('[data-addjob]')) { closePopups(); openSide(4); $('#btnNewJob').click(); } });
   // export / print
   $('#btnExportImg').onclick = openExport;
-  ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exGuides', '#exPlan', '#exLegend', '#exClear', '#exSizes', '#exGaps', '#exNarrow', '#exChanges', '#exSheet', '#exRoutes', '#exPgDraw', '#exPgPlan', '#exPgCheck', '#exPgDriver', '#exInside', '#exA3'].forEach(id => $(id).onchange = updateExportPreview);
+  ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exGuides', '#exPlan', '#exLegend', '#exClear', '#exSizes', '#exGaps', '#exNarrow', '#exChanges', '#exSheet', '#exRoutes', '#exPgDraw', '#exPgPlan', '#exPgCheck', '#exPgDriver', '#exInside', '#exWithin', '#exA3'].forEach(id => $(id).onchange = updateExportPreview);
   $('#exTitle').oninput = updateExportPreview; $('#exTitle').onchange = keepSheetTitle;
   $('#exPng').onclick = downloadPNG;
   $('#exPrint').onclick = printExport;

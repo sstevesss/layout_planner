@@ -413,6 +413,8 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 @container (max-width:960px){.new-screen:has(#selTools .b) #btnSnapTo span{display:none}.new-screen:has(#selTools .b) #btnDetails span{display:none}}
 /* sharing one thing (28j-sharing.js) */
 .favfoot{display:flex;flex-wrap:wrap;gap:6px;flex:none}.sharebtns{display:grid;gap:8px;margin:12px 0}.sharebtns .btn{justify-content:flex-start}#adText{width:100%;box-sizing:border-box;resize:vertical;margin-top:4px;font-size:12px}#shSays,#adSays{min-height:2.6em;margin:8px 0 0}#adSays{color:var(--warn-ink,var(--warn))}
+.sendrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 18px 0;flex:none}.sendrow h3{flex-basis:100%;margin:0;font-size:14px}.sendrow select{flex:1 1 220px;min-width:0;max-width:420px}#sendSays{flex-basis:100%;margin:0}#sendSays:empty{display:none}.sendrow h3:last-child{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+#toast.by.acts{pointer-events:none}#toast.by.show button{pointer-events:auto}
 </style>
 </head>
 <body class="new-screen simple">
@@ -846,7 +848,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
           <label title="The biggest empty rectangle of floor"><input type="checkbox" id="optClear"> Largest clear area</label>
           <hr class="places hidden"><div class="ddh places hidden">Places on the site</div>
           <label class="places hidden"><input type="checkbox" id="optRoofs" checked> Roofs</label>
-          <label class="places hidden" title="The objects and routes inside each place"><input type="checkbox" id="optInside"> What is inside</label>
+          <label class="places hidden" title="The objects and routes inside each place"><input type="checkbox" id="optInside" checked> What is inside</label>
           <button type="button" id="viewAll" class="hidden">Show the hidden zones</button>
           <hr><label><input type="checkbox" id="optGrid" checked> Grid</label>
           <label title="Lines to line things up with, drawn with Guide line"><input type="checkbox" id="optGuides" checked> Guide lines</label>
@@ -963,7 +965,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
   <div class="mf"><button class="btn" type="button" id="shOff">Take off the list</button><button class="btn primary" type="button" id="shDone">Done</button></div>
 </div></div>
 <div class="mback hidden" id="addModal"><div class="modal" style="width:440px">
-  <div class="mh">Add from a file<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mh">Add something sent to you<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb"><p class="small muted">A thing, set, bay or building that someone sent you. It goes in your Favourites, and your project stays as it is.</p>
     <div class="sharebtns"><button class="btn" type="button" id="adPick"><svg class="ic"><use href="#i-open"/></svg>Choose a file</button></div>
     <input type="file" id="adFile" accept=".json,application/json" aria-label="File to add" hidden>
@@ -1203,7 +1205,12 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 </div></div>
 <!-- Export / print -->
 <div class="mback hidden" id="expModal"><div class="modal" style="width:1040px">
-  <div class="mh">Share or print <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mh">Share <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="sendrow"><h3>Send to someone who uses this planner</h3>
+    <label for="sendWhat">What are you sending?</label><select id="sendWhat"></select>
+    <button class="btn" type="button" id="sendCopy"><svg class="ic"><use href="#i-copy"/></svg>Copy into a message</button><button class="btn" type="button" id="sendFile"><svg class="ic"><use href="#i-save"/></svg>Download as a file</button>
+    <p id="sendSays" class="small muted" role="status"></p>
+    <h3>Or a picture or printout for anyone</h3></div>
   <div class="mb" style="display:grid;grid-template-columns:250px 1fr;gap:16px">
     <div>
       <div class="label" style="margin-top:0">Title</div><input type="text" id="exTitle" aria-label="Title" style="width:100%">
@@ -1222,6 +1229,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
       <label class="row hidden" id="exRoutesRow" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exRoutes"> Traffic routes and signs</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exPaths" checked> Walking paths</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exZones" checked> Named areas</label>
+      <label class="row hidden" id="exWithinRow" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exWithin" checked> What is inside buildings</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exGrid" checked> Grid</label>
       <label class="row hidden" id="exGuidesRow" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exGuides"> Guide lines</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exPlan"> Site plan</label>
@@ -3173,7 +3181,7 @@ const ui = {
   showPlan: true, selected: null, hoverId: null, drag: null, placing: null, painting: null, rect: null,
   preview: null, results: null, worker: null, lastEval: null, baseVer: 0,
   bgTool: null, calPts: [], calMouse: null, bgDrag: null, bgImg: null, bgSrc: null, snapStats: {}, currentTotal: null,
-  showRoofs: true, showInside: false, showClear: false, flash: null, addNote: null, none: null, effortOnce: null, current: null, step: 1, view: 'layout', tstep: 2, wantView: null, askedBefore: false, lastApplied: 0, lastMoved: 0
+  showRoofs: true, showInside: true, showClear: false, flash: null, addNote: null, none: null, effortOnce: null, current: null, step: 1, view: 'layout', tstep: 2, wantView: null, askedBefore: false, lastApplied: 0, lastMoved: 0
 };
 const AISLES = [0, 0.5, 0.6, 0.75, 0.9, 1, 1.2, 1.5, 1.8, 2, 2.5, 3];
 /* ===================== WALLS AS LINES =====================
@@ -5399,7 +5407,7 @@ function drawScene(G, px, o = {}) {
   drawObjects(G, px, o);
   drawOpenings(G, px, o);
   if (o.interactive ? ui.showGuides : o.guides) drawGuides(G, px, o.interactive ? guidePicked() : null);
-  if (o.interactive) { drawWallMarks(px); drawEditMarks(G, px); drawBuildingMarks(G, px); }
+  if (o.interactive) { drawWallMarks(px); drawEditMarks(G, px); drawBuildingMarks(G, px); drawPadlock(G, px); }
   const map = o.items ? Object.fromEntries(o.items.map(x => [x.it.id, { x: x.x, y: x.y, r: Math.max(0, getRots(x.t).indexOf(x.ro.base || x.ro)), ...(x.m ? { m: x.m } : {}) }])) : null;
   drawConflicts(G, px, map);
 }
@@ -6087,7 +6095,7 @@ function updateSelTools() {
   if (!its.length && ui.building && buildingBar(el)) return;
   if (!its.length) return hint(state.instances.length ? 'Click an object to see what you can do with it. Drag a box round several.' : 'Drag something from the list onto the floor.');
   if (ui.wall || ui.guide || ui.building) { ui.wall = ui.guide = ui.building = null; render(); }
-  const one = its.length === 1, ids = new Set(its.map(i => i.id)), n = checkLayout().filter(x => x.ids.some(id => ids.has(id))).length;
+  const one = its.length === 1, ids = new Set(its.map(i => i.id)), n = checkLayout().filter(x => !onlyNote(x) && x.ids.some(id => ids.has(id))).length;
   const held = el.contains(document.activeElement) && document.activeElement.dataset.a;
   el.innerHTML = `<span class="name">${esc(one ? nameOf(its[0]).replace(SIZE_END, '') : its.length + ' objects' + (baysBoxed().length ? ` and ${baysBoxed().length} ${baysBoxed().length > 1 ? 'bays' : 'bay'}` : ''))}</span>` +
     (one && canResize(its[0]) ? `<button class="size" data-a="size" type="button" title="Type an exact size${canTurn(its[0]) ? ' or angle' : ''}" aria-label="Size: ${floorSize(typeOf(its[0]), its[0], getRots(typeOf(its[0]))[its[0].r])}${tiltOf(its[0]) ? ', at ' + angleWords(angleOf(its[0])) : ''}">${floorSize(typeOf(its[0]), its[0], getRots(typeOf(its[0]))[its[0].r])}${tiltOf(its[0]) ? ' · ' + tiltWords(angleOf(its[0])) : ''}</button>` : '') +
@@ -6323,6 +6331,8 @@ function renderStatsBase() {
   }
   if (ev.rulesBroken) w.push(`${ev.rulesBroken} placement rule${ev.rulesBroken > 1 ? 's are' : ' is'} not met (see Placement rules).`);
   if (ev.narrow && ev.narrow.length && walkK() > 1) w.push(`Red hatching marks gaps narrower than the ${fmtM(walkK() * state.grid.cellSize)} m minimum walkway.`);
+  const tall = (ev.issues || []).filter(onlyNote);
+  if (tall.length) { w.push(tall.length > 1 ? `${tall.length} racks stand away from any wall. If they are tall, see that they are fixed to the floor.` : tall[0].text); wIds[w.length - 1] = tall.flatMap(i => i.ids); }
   $('#warns').innerHTML = w.map((x, i) => wIds[i] ? `<button type="button" class="click" data-w="${i}" title="Select it on the layout">${esc(x)}<u>Show</u></button>` : `<div>${esc(x)}</div>`).join('');
   $$('#warns [data-w]').forEach(d => d.onclick = () => focusObjects(wIds[+d.dataset.w]));
   updateStrip(ev, measurable, placed, total, w.length);
@@ -6361,8 +6371,8 @@ function standFree(ids) {
 }
 function renderStats() {
   renderStatsBase();
-  const issues = checkLayout(ui.preview?.map || null);
-  if (!ui.preview) offerFreestanding(issues);
+  const all = checkLayout(ui.preview?.map || null), issues = all.filter(i => !onlyNote(i));
+  if (!ui.preview) offerFreestanding(all);
   // warnings alone count as things to fix, but the figures stay
   const far = brokenRules(ui.preview?.map || null).length;   // placement rules not met are things to fix too
   if (!errorsOf(issues).length) { if (issues.length + far) setCheckButton(issues.length + far + cantReach(ui.lastEval), 0); }
@@ -6668,7 +6678,7 @@ function resultHead(r, R) {
 function resultCards(R) {
   let unmet = false;
   const cards = R.list.map((r, k) => {
-    const map = resultMap(k), issues = checkLayout(map), n = issues.length, moved = movedCount(map),
+    const map = resultMap(k), issues = checkLayout(map).filter(i => !onlyNote(i)), n = issues.length, moved = movedCount(map),
       L = openSpace(map).largest.area * state.grid.cellSize ** 2;
     if (issues.some(i => i.code === 'danger-walk')) unmet = true;
     const lines = [...resultLines(r, R), ...believeLines(r, R, map)], stays = state.traffic ? leftOnRoutes(map) : [];
@@ -9022,13 +9032,14 @@ function openExport() {
   $('#exRoutes').checked = hasTraffic();   // the sheet shows what the screen shows
   $('#exPlan').disabled = !state.bg; $('#exPlan').checked = !!state.bg && ui.showPlan;
   $('#exChanges').disabled = !before;
+  sendChoices();
   openModal('#expModal');
   updateExportPreview();
 }
 function exportOpts() {
   return { sheet: hasTraffic() ? $('#exSheet').value : 'layout', routes: $('#exRoutes').checked, main: $('#exMain').value, before: $('#exBefore').value || null, title: $('#exTitle').value.trim() || state.name,
     paths: $('#exPaths').checked, zones: $('#exZones').checked, grid: $('#exGrid').checked, guides: guides().length > 0 && $('#exGuides').checked, plan: $('#exPlan').checked, legend: $('#exLegend').checked, clear: $('#exClear').checked, sizes: $('#exSizes').checked, gaps: $('#exGaps').checked, narrow: $('#exNarrow').checked, changes: $('#exChanges').checked,
-    pages: { draw: $('#exPgDraw').checked, plan: $('#exPgPlan').checked, check: $('#exPgCheck').checked, driver: $('#exPgDriver').checked }, a3: $('#exA3').checked, inside: $('#exInside').checked };
+    pages: { draw: $('#exPgDraw').checked, plan: $('#exPgPlan').checked, check: $('#exPgCheck').checked, driver: $('#exPgDriver').checked }, a3: $('#exA3').checked, within: $('#exWithin').checked, inside: $('#exInside').checked };
 }
 let exTimer = null;
 function updateExportPreview() {
@@ -9036,7 +9047,7 @@ function updateExportPreview() {
   exTimer = setTimeout(() => {
     const o = exportOpts(), plan = o.sheet === 'traffic';
     // only what that sheet uses is offered
-    $$('#expModal [data-sheet]').forEach(el => el.classList.toggle('hidden', el.dataset.sheet !== o.sheet || (el.id === 'exRoutesRow' && !hasTraffic()) || (el.id === 'exGuidesRow' && !guides().length)));
+    $$('#expModal [data-sheet]').forEach(el => el.classList.toggle('hidden', el.dataset.sheet !== o.sheet || (el.id === 'exRoutesRow' && !hasTraffic()) || (el.id === 'exGuidesRow' && !guides().length) || (el.id === 'exWithinRow' && (site.at || !(state.places || []).length))));
     $('#exInfo').textContent = '';
     $('#exInsideRow').classList.toggle('hidden', !plan || !insideDrawn().length);
     $('#exChanges').disabled = !o.before || o.before === o.main;
@@ -9207,7 +9218,12 @@ function otherProblems(ev) {
   const n = ev.rulesBroken, far = ev.unreachable.length, lost = ev.lostAreas.map(a => `‘${a.name}’`);
   return [n && `${n} placement rule${n > 1 ? 's are' : ' is'} not met`, far && `${far} object${far > 1 ? 's' : ''} can’t be reached`, lost.length && `${andList(lost)} can’t be reached`].filter(Boolean).join(' and ');
 }
+// what is inside buildings is a choice of the sheet's own, whatever View shows on the screen
 function composeExport(o) {
+  sheetInside = o.sheet !== 'traffic' && !!o.within;
+  try { return composeSheet(o); } finally { sheetInside = null; }
+}
+function composeSheet(o) {
   if (o.sheet === 'traffic') return composeTraffic(o);
   const keys = o.before && o.before !== o.main ? [o.before, o.main] : [o.main];
   const found = keys.map(k => mapIssues(k)), all = found.flat();
@@ -9536,8 +9552,11 @@ function exportWarning(o) {
 /* ---------- misc UI ---------- */
 let toastTimer = null;
 // `act` puts one button in the message: { label, run }
+let toastBy = null;   // [x, y] when a message belongs beside the hand
 function toast(msg, act) {
   const t = $('#toast');
+  toastBy = act?.by || null;
+  t.classList.toggle('by', !!toastBy);
   t.textContent = msg;
   t.classList.toggle('acts', !!act);
   if (act) {
@@ -9627,7 +9646,7 @@ function wire() {
   $('#stats').addEventListener('click', e => { if (e.target.closest('[data-addjob]')) { closePopups(); openSide(4); $('#btnNewJob').click(); } });
   // export / print
   $('#btnExportImg').onclick = openExport;
-  ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exGuides', '#exPlan', '#exLegend', '#exClear', '#exSizes', '#exGaps', '#exNarrow', '#exChanges', '#exSheet', '#exRoutes', '#exPgDraw', '#exPgPlan', '#exPgCheck', '#exPgDriver', '#exInside', '#exA3'].forEach(id => $(id).onchange = updateExportPreview);
+  ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exGuides', '#exPlan', '#exLegend', '#exClear', '#exSizes', '#exGaps', '#exNarrow', '#exChanges', '#exSheet', '#exRoutes', '#exPgDraw', '#exPgPlan', '#exPgCheck', '#exPgDriver', '#exInside', '#exWithin', '#exA3'].forEach(id => $(id).onchange = updateExportPreview);
   $('#exTitle').oninput = updateExportPreview; $('#exTitle').onchange = keepSheetTitle;
   $('#exPng').onclick = downloadPNG;
   $('#exPrint').onclick = printExport;
@@ -11188,6 +11207,10 @@ function floorWords(name, floor) {
 }
 // 'error': it doesn't fit. 'warning': it fits, but needs attention; the figures are still right.
 const errorsOf = issues => issues.filter(i => i.severity === 'error');
+// These do as well standing free. The search still puts them against a wall, and they still snap to one. Tall racking is said, but is no fault
+const STAND_FREE = ['shelf', 'cab', 'cupboard', 'mitre', 'lathe'], STAND_TALL = ['rack', 'timber'];
+const onlyNote = i => i.code === 'wall-side' && i.severity === 'warning';   // said with the figures, and never counted as something to fix
+const standsFree = t => t.placement !== 'attached' && (STAND_FREE.includes(t.libraryKey) || STAND_TALL.includes(t.libraryKey));
 /* By true sizes: two things overlap when they do, not when they share a square. The squares only say which are near enough to look at.
    `bySquares`: as if everything filled its squares, which is how the search sees it (and how it was before true sizes) */
 function checkLayout(posMap = null, bySquares = false) {
@@ -11250,7 +11273,10 @@ function checkLayout(posMap = null, bySquares = false) {
     if (zone) add('zone', [it.id], `${name} is outside its required named area.`, 'error', zoneAt);
     if (t.placement === 'attached' || (t.wall || []).length) {
       const bad = cellsOf(it, 'wall', posMap).filter(([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows && cells[idx(x, y)] !== 2 && cells[idx(x, y)] !== 0);
-      if (bad.length && !againstLine(it, posMap ? posMap[it.id] : it)) add('wall-side', [it.id], `${name}'s wall side is not against a wall.`, 'error', bad);
+      if (bad.length && !againstLine(it, posMap ? posMap[it.id] : it)) {
+        if (!standsFree(t)) add('wall-side', [it.id], `${name}'s wall side is not against a wall.`, 'error', bad);
+        else { issues.offWall = true; if (STAND_TALL.includes(t.libraryKey)) add('wall-side', [it.id], `${name} stands away from any wall. If it is tall, see that it is fixed to the floor.`, 'warning', bad); }
+      }
     }
     for (const [x, y] of mine.access.at) {
       if (x >= 0 && y >= 0 && x < cols && y < rows) {
@@ -11351,17 +11377,20 @@ const STILL_STANDS = ['wall-side', 'floor', 'overlap', 'zone', 'room', 'room-wal
 const stillStands = list => list.length > 0 && list.every(i => STILL_STANDS.includes(i.code));
 function standingP(map, loose = false) {
   const P = buildP(map);
-  if (loose && stillStands(errorsOf(checkLayout(map)))) P.asStands = true;
-  else if (notWhole() && !errorsOf(checkLayout(map)).length && errorsOf(checkLayout(map, true)).length) P.asStands = true;
+  const found = checkLayout(map), wrong = errorsOf(found);
+  if (loose && stillStands(wrong)) P.asStands = true;
+  else if (!wrong.length && found.offWall) P.asStands = true;   // the search would have it against a wall
+  else if (notWhole() && !wrong.length && errorsOf(checkLayout(map, true)).length) P.asStands = true;
   return P;
 }
 // May it stand there, for something put there by hand?
 function fitsHere(id, x, y, r) {
   if (canPlace(id, x, y, r)) return true;
-  if (!notWhole()) return false;
-  const it = instById(id), was = whereIs(it), wrong = bySquares => errorsOf(checkLayout(null, bySquares)).some(i => i.ids.includes(id));
+  const it = instById(id), free = standsFree(typeOf(it));
+  if (!notWhole() && !free) return false;
+  const was = whereIs(it), wrong = bySquares => errorsOf(checkLayout(null, bySquares)).some(i => i.ids.includes(id));
   putAt(it, x, y, r).placed = true;
-  try { return !wrong(false) && wrong(true); } finally { putBack(it, was); }
+  try { return !wrong(false) && (free || wrong(true)); } finally { putBack(it, was); }
 }
 // "At least so far apart" rules by the true gaps, which are never less than those between squares. "Near" rules stay as the search keeps them
 function trueApart(ev, map) {
@@ -14129,6 +14158,7 @@ function openPlace(area) {
   const a = areaOnSite(area);
   if (site.at || !a || !canOpen(a)) return false;
   if (!goesIn(a)) return goBay({ kind: 'area', id: area });
+  if (es.on && !es.auto) setEditing(false);   // inside, it is things that are moved
   const p = placeMade(a);
   return zoomWhile(a, p.storeys[0], () => goFloor({ area, storey: p.storeys[0].id }));
 }
@@ -14140,6 +14170,7 @@ function hopTo(area) {
   const a = areaOnSite(area);
   if (!site.at || !a || !goesIn(a)) return false;
   endZoom();
+  if (es.on && !es.auto) setEditing(false);
   return goFloor({ area, storey: placeMade(a).storeys[0].id });
 }
 const placeName = a => a.name || AREA_KINDS[a.kind].name;
@@ -18829,7 +18860,7 @@ function lookInsideNow() {
   const facts = floors.map(f => onStorey(f, () => {
     const drawn = hasInside(f), ev = drawn || state.instances.some(i => i.placed) ? evalFor(null) : null;
     return { floor: f, drawn, issues: drawn ? trafficIssues(ev) : [], accepted: [],
-      fits: ev ? layoutFaults(ev).filter(i => first(i, placeName(areaOnSite(f.at.area)))).map(i => ({ at: f.at, name: f.name, text: i.text, ids: i.ids, cells: i.cells || [] })) : [] };
+      fits: ev ? layoutFaults(ev).filter(i => !onlyNote(i) && first(i, placeName(areaOnSite(f.at.area)))).map(i => ({ at: f.at, name: f.name, text: i.text, ids: i.ids, cells: i.cells || [] })) : [] };
   }));
   const drawn = facts.filter(f => f.drawn);
   insideLook = { root: siteState(), fits: facts.flatMap(f => f.fits),
@@ -19464,7 +19495,7 @@ function floorPicture(f, full) {
   return withFloor(f.s, () => {
     const { cols, rows } = state.grid, px = Math.max(1, Math.min(16, Math.floor(PIC_MAX / Math.max(cols, rows))));
     const c = document.createElement('canvas'), G = c.getContext('2d'), W = c.width = cols * px, H = c.height = rows * px;
-    const o = { zones: false, walk: true, keep: true, grid: false, plan: false, W, H, traffic: 'faint', narrow: false, danger: false, items: full ? itemsFor(null, false) : [] };
+    const o = { zones: full, walk: true, keep: true, grid: false, plan: false, W, H, traffic: 'faint', narrow: false, danger: false, items: full ? itemsFor(null, false) : [] };
     const routes = state.traffic;
     rotCache.clear();   // shapes are kept by type, and this is another floor's
     if (!full) state.traffic = undefined;
@@ -19483,17 +19514,19 @@ function drawInside(G, px, a) {
   withTurn(G, px, a, () => drawInsideOnly(G, px, a));
   if (a.kind === 'building') drawSiteDoors(G, px, a);
 }
+let sheetInside = null;   // while a sheet is drawn: whether it shows what is inside. On the screen View says
 function drawInsideOnly(G, px, a) {
   const p = !site.at && placeOf(a.id);
   if (!p) return;
   const roofed = a.kind === 'building', box = { x: a.x * px, y: a.y * px, w: a.w * px, h: a.h * px };
-  if (roofed ? ui.showRoofs && !ui.showInside : !ui.showInside) return;
+  const full = sheetInside ?? ui.showInside, roof = sheetInside === null ? ui.showRoofs : !full;
+  if (roofed ? roof && !full : !full) return;
   const was = G.globalAlpha;
   G.save();
   if (a.cut) G.clip(shapePath(px, a)); else { G.beginPath(); G.rect(box.x, box.y, box.w, box.h); G.clip(); }
   G.globalAlpha = roofed ? 1 : 0.8;
-  G.drawImage(floorPicture(p.storeys[0], ui.showInside), ...pictureBox(p.storeys[0], a, box));
-  if (roofed && ui.showRoofs) { G.globalAlpha = 0.35; G.fillStyle = '#475569'; G.fillRect(box.x, box.y, box.w, box.h); }
+  G.drawImage(floorPicture(p.storeys[0], full), ...pictureBox(p.storeys[0], a, box));
+  if (roofed && roof) { G.globalAlpha = 0.35; G.fillStyle = '#475569'; G.fillRect(box.x, box.y, box.w, box.h); }
   G.restore();
   G.globalAlpha = was;
 }
@@ -20056,7 +20089,7 @@ function bandEnd(cancel) {
     ui.bandBays = { key: [...selection].sort().join(), ids: state.zones.filter(z => { const b = bayBoxOf({ kind: 'zone', id: z.id }); return b && b.x >= x0 && b.x + b.w <= x1 && b.y >= y0 && b.y + b.h <= y1; }).map(z => z.id) };
     updateSelTools();
     const c = { x: Math.floor(n.a.x), y: Math.floor(n.a.y) }, z = !selection.size && !editing() && inBounds(c) && state.zones[state.grid.zones[c.y * state.grid.cols + c.x] - 1];
-    if (z && ui.focus?.id !== z.id) toastAct(`${z.name} is locked, so it stays put.`, 'Unlock to move it', () => { if (zoneIndex(z.id)) { setEditing(true); openBayCard(z.id, false, false); } });
+    if (z && ui.focus?.id !== z.id) saysPut(z.name, () => { if (zoneIndex(z.id)) { setEditing(true); openBayCard(z.id, false, false); } });
   }
   if (cancel) { selection = new Set(n.had); ui.selected = n.had[n.had.length - 1] || null; updateSelTools(); }
   render();
@@ -20402,7 +20435,7 @@ function renderFavs() {
   }
   const foot = document.createElement('div');
   foot.className = 'favfoot';
-  foot.innerHTML = `<button type="button" class="btn sm" id="favAdd" title="A thing, set, bay or building someone sent you">Add from a file</button>${favs.length > 1 ? '<button type="button" class="btn sm" id="favFile" title="Every favourite in one file, to use on another computer">All to a file</button>' : ''}`;
+  foot.innerHTML = `<button type="button" class="btn sm" id="favAdd" title="A thing, set, bay or building someone sent you">Add something sent to you</button>${favs.length > 1 ? '<button type="button" class="btn sm" id="favFile" title="Every favourite in one file, to use on another computer">All to a file</button>' : ''}`;
   if (favs.length > 1) foot.lastChild.onclick = favsToFile;
   box.appendChild(foot);
   if ($('#shelfFind').value) filterShelf();
@@ -20492,11 +20525,15 @@ function takeFav(key) {
   if (kept.building) return void takeBuilding(kept);
   const { kinds, ...on } = favOn(kept, cs), f = { ...kept, ...on };
   const entry = undoEntry(), had = new Set(state.types.map(t => t.id)), groups = new Map(), here = kinds.map(kindHere);
+  // the name it was given goes with it: one thing by itself, or one bay
+  const plain = n => n.replace(/ \d+$/, '').toLowerCase(), own = f.things.length === 1 && !f.bays.length && plain(f.name) !== plain(kinds[f.things[0].t].name) ? f.name : '';
+  if (f.bays.length === 1) f.bays = [{ ...f.bays[0], name: f.name.slice(0, 40) }];
+  const named = n => { let k = 1, v = n; while (state.instances.some(i => i.label === v)) v = `${n} ${++k}`; return v; };
   const its = f.things.map(q => {
     const t = here[q.t];
     if (q.group && !groups.has(q.group)) groups.set(q.group, uid());
     t.qty++;
-    const it = { id: uid(), typeId: t.id, x: 0, y: 0, r: 0, placed: false, pinned: false, label: q.label, note: q.note, group: q.group ? groups.get(q.group) : null };
+    const it = { id: uid(), typeId: t.id, x: 0, y: 0, r: 0, placed: false, pinned: false, label: q.label || (own && named(own)), note: q.note, group: q.group ? groups.get(q.group) : null };
     state.instances.push(it);
     return it;
   });
@@ -20802,6 +20839,12 @@ function freeRuns(bar) {
 }
 function placeMessage() {
   const t = $('#toast'), column = [$('#shelf'), $('aside.left')].map(e => e.getBoundingClientRect()).find(r => r.height > 200), floor = $('#canvasWrap').getBoundingClientRect();
+  if (toastBy) {
+    t.style.left = '0px'; t.style.maxWidth = '330px';
+    t.style.left = between(toastBy[0] + 14, 8, innerWidth - t.offsetWidth - 8) + 'px';
+    t.style.bottom = between(innerHeight - toastBy[1] + 14, 8, innerHeight - t.offsetHeight - 8) + 'px';
+    return;
+  }
   const spots = [...freeRuns($('header')), ...freeRuns($('footer'))];
   if (column && !onPhone()) spots.push({ x: column.left + 8, w: column.width - 16, y: 0, h: ($('#shelfMore').getBoundingClientRect().top || column.bottom) - 6, low: true });
   const wide = floor.width - 16;
@@ -21355,9 +21398,9 @@ function wireBay() {
   el.innerHTML = `<div class="bayhead"><input type="text" maxlength="40" aria-label="Name of the bay"><span class="muted"></span><button class="btn sm primary" type="button" data-b="done">Done</button></div><div class="baytools">`
     + tool('edit', 'move', 'Move', 'Move or resize it: unlocks buildings, zones and bays, with this one chosen') + tool('right', 'rotate', 'Turn', 'Turn the bay and what is in it 15 degrees. Or drag its round handle') + tool('angle', 'angle', 'Angle', 'Type the angle of the bay')
     + tool('more', 'copy', 'Copy', 'Another the same: the same size, right beside this one, with the same things in it') + tool('bare', 'plus', 'Empty copy', 'The same size beside this one, with nothing in it')
-    + tool('fav', 'star', 'Favourite', 'Save to favourites: this bay and what is in it, for any project') + tool('del', 'trash', 'Take away', 'Take the bay away. What is in it stays') + '</div>';
+    + tool('fav', 'star', 'Favourite', 'Save to favourites: this bay and what is in it, for any project') + tool('send', 'export', 'Send', 'Send this bay and what is in it to someone') + tool('del', 'trash', 'Take away', 'Take the bay away. What is in it stays') + '</div>';
   document.body.appendChild(el);
-  el.addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) ({ right: () => turnBay((bayShape(bay.id)?.turn || 0) + 15), angle: askBayAngle, edit: () => { const id = bay.id; setEditing(true); openBayCard(id, false, false); }, more: () => anotherBay(), bare: () => anotherBay(true), fav: () => { const id = bay.id; closeBayCard(); saveFav([...bayThings(id), ...bayThings(id, true)], [id]); }, del: removeBay, done: () => { closeBayCard(); if (es.on) setEditing(false); }})[b](); });
+  el.addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) ({ right: () => turnBay((bayShape(bay.id)?.turn || 0) + 15), angle: askBayAngle, edit: () => { const id = bay.id; setEditing(true); openBayCard(id, false, false); }, more: () => anotherBay(), bare: () => anotherBay(true), send: () => { const id = bay.id; closeBayCard(); openShare({ bay: id }); }, fav: () => { const id = bay.id; closeBayCard(); saveFav([...bayThings(id), ...bayThings(id, true)], [id]); }, del: removeBay, done: () => { closeBayCard(); if (es.on) setEditing(false); }})[b](); });
   el.addEventListener('keydown', e => {
     e.stopPropagation();
     if (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName === 'INPUT')) { e.preventDefault(); closeBayCard(); bay.named = e.key === 'Enter'; }
@@ -22392,18 +22435,45 @@ function dropPiece() {
 // turned where it stands, in one go
 function turnHere(deg) { const a = buildingPicked(); if (a) { pickUpBuilding(a); turnBuilding(deg); putDownBuilding(); } }
 
-// Dragged, but locked: it says so, with the way to unlock it. A bay says it for itself (bandEnd in 27e-copying.js)
+// What is locked under the pointer: a building in Layout, any locked zone in Traffic
+function lockedAt(p) {
+  if (editing() || ui.preview || ui.placing || ns.hand) return null;
+  if (ui.mode === 'arrange') return buildingAt([p.x, p.y]);
+  if (ui.mode !== 'traffic' || ui.traffic.tool !== 'select' || ui.traffic.draft) return null;
+  const hit = thingAt(p, false), a = hit && hit.kind === 'area' && areaHere(hit.id);
+  return a && (a.kind === 'building' || !areaLoose(a)) ? a : null;
+}
+// Dragged, but locked: it says so by the hand that dragged it, with the way to unlock it
+function saysPut(name, unlock) {
+  toast(`${name} stays put, so that nobody moves it by accident.`, { label: 'Unlock to move it', run: unlock, by: onPhone() ? null : es.at });
+}
+// a bay says it for itself (bandEnd in 27e-copying.js)
 function sayLocked(e, from) {
-  if (Math.hypot(e.clientX - from.x, e.clientY - from.y) < 8 || editing()) return;
-  let a = null;
-  if (ui.mode === 'arrange') a = ui.band?.on && !selection.size && buildingAt([from.p.x, from.p.y]);
-  else { const hit = !ui.traffic.drag && ui.traffic.tool === 'select' && !ui.traffic.draft && thingAt(from.p, false); a = hit && hit.kind === 'area' && areaHere(hit.id); if (a && areaLoose(a) && a.kind !== 'building') a = null; }
-  if (a) toastAct(`${thingName('area', a)} is locked, so it stays put.`, 'Unlock to move it', () => { if (areaHere(a.id)) editThis(a.id); });
+  if (Math.hypot(e.clientX - from.x, e.clientY - from.y) < 8 || (ui.mode === 'arrange' ? !ui.band?.on || selection.size : ui.traffic.drag)) return;
+  const a = lockedAt(from.p);
+  if (a) saysPut(thingName('area', a), () => { if (areaHere(a.id)) editThis(a.id); });
+}
+// a small padlock by the name of the one under the pointer, so that it is known before the drag
+function drawPadlock(G, px) {
+  const a = es.lock && !editing() && areaHere(es.lock);
+  if (!a) return;
+  const [mx, my] = midOf(a), top = a.turn ? my * px : Math.max(a.y * px, 0) + 12;
+  G.save();
+  G.font = '700 11px Segoe UI, Arial, sans-serif';
+  const x = Math.min(mx * px + G.measureText(planAreaName(a)).width / 2 + 18, (a.x + a.w) * px - 10), y = top;
+  G.beginPath(); G.arc(x, y, 10, 0, 7); G.fillStyle = '#fff'; G.fill(); G.strokeStyle = '#64748b'; G.lineWidth = 1; G.stroke();
+  G.beginPath(); G.arc(x, y - 2, 3, Math.PI, 0); G.strokeStyle = '#334155'; G.lineWidth = 1.8; G.stroke();
+  G.fillStyle = '#334155'; G.fillRect(x - 4.5, y - 2, 9, 7);
+  G.restore();
 }
 function wireEditing() {
   let pressed = null;
+  // the message by the hand is over the floor, so the next press anywhere else puts it away
+  window.addEventListener('pointerdown', e => { if (toastBy && !e.target.closest?.('#toast')) $('#toast').classList.remove('show'); }, true);
+  cv.addEventListener('pointermove', e => { if (e.buttons || !state || e.pointerType === 'touch') return; const id = lockedAt(cellAtF(e))?.id || null; if (id !== es.lock) { es.lock = id; render(); } });
+  cv.addEventListener('pointerleave', () => { if (es.lock) { es.lock = null; render(); } });
   window.addEventListener('pointerdown', e => { pressed = e.target === cv && e.button === 0 && state && !editing() && !ui.preview && !ui.placing && !ui.picking && !ui.bgTool && !ns.hand && !bay.on && !wt.on && !ui.siteDoor ? { x: e.clientX, y: e.clientY, p: cellAtF(e) } : null; }, true);
-  window.addEventListener('pointerup', e => { const from = pressed; pressed = null; if (from) sayLocked(e, from); }, true);
+  window.addEventListener('pointerup', e => { const from = pressed; pressed = null; es.at = [e.clientX, e.clientY]; if (from) sayLocked(e, from); }, true);
   const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); };
   $('#strip [data-tool3=edit]').addEventListener('click', () => (editShown() ? EDIT_ACTS.done() : setEditing(true)));
   $('#selTools').addEventListener('click', e => { const k = e.target.closest('[data-ed]')?.dataset.ed; if (k) EDIT_ACTS[k](); });
@@ -22813,7 +22883,7 @@ function wireBuildingFiles() {
 wireBuildingFiles();
 /* ===================== SHARING ONE THING BETWEEN PEOPLE =====================
    A favourite (a thing, a set, a bay or a whole building) goes to someone else as text to paste or as a .json file, and comes back in by one
-   button, Add from a file. What it is, is said by what is in it: things, sets and bays go as a favourites file with one in it, and a building
+   button, Add something sent to you. What it is, is said by what is in it: things, sets and bays go as a favourites file with one in it, and a building
    as the project file that 28i-building-files.js makes, so versions without this read both.
    Nothing that comes in is kept as it came: it is read, cut down to what this version knows, tried, and only then put in the list. */
 const SHARE_MOST = 1e7, SHARE_LONG = 2e4;   // characters: the most that is read, and where a file is easier to send than text
@@ -22830,7 +22900,7 @@ async function copyWords(text) {
   // where the browser keeps that from a page opened as a file
   const box = document.createElement('textarea');
   box.value = text; box.setAttribute('aria-hidden', 'true'); box.style.cssText = 'position:fixed;left:0;top:0;opacity:0';
-  $('#shareModal .modal').appendChild(box); box.select();
+  $$('.mback').filter(m => !m.classList.contains('hidden')).pop().querySelector('.modal').appendChild(box); box.select();
   let ok = false;
   try { ok = document.execCommand('copy'); } catch (e) {}
   box.remove();
@@ -22925,10 +22995,35 @@ function takeBuilding(f) {
 function carryBuilding(e) { const p = cellAtF(e); buildingTo(p.x - mv.w / 2, p.y - mv.h / 2); }
 
 /* ---------- the two windows ---------- */
-let sharing = null;   // { fav } from the list, or { area } a building on the site
+let sharing = null;   // { fav } from the list, or as packed() takes it
+const whatBay = id => { const its = [...bayThings(id), ...bayThings(id, true)]; return favOf(zoneOf(id).name, its, [id]); };
+// something on the floor, ready to send: { area } a building, { bay } with what is in it, or { ids } of things
+function packed(w) {
+  if (w.area) return { name: placeName(areaOnSite(w.area)), building: buildingProject(w.area) };
+  if (w.bay) return whatBay(w.bay);
+  const its = w.ids.map(instById).filter(Boolean);
+  return favOf(its.length > 1 ? `Set of ${its.length}` : nameOf(its[0]), its, []);
+}
+const HOW_IN = 'press Add something sent to you, at the top of their list of things,';
+const copiedSays = text => `Copied. Paste it into a message. They copy all of it, ${HOW_IN} and paste it there.${text.length > SHARE_LONG ? ' It is long, so sending the file may be easier.' : ''}`;
+const savedSays = `Downloaded. Send them the file. They ${HOW_IN} and choose it.`;
+
+/* ---------- Share, at the top: what is to be sent ---------- */
+let sendList = [];
+function sendChoices() {
+  const its = ui.preview ? [] : selectedItems().filter(i => i.placed), here = !ui.preview, bays = here ? state.zones.filter(z => bayBoxOf({ kind: 'zone', id: z.id })) : [];
+  const buildings = !here ? [] : site.at ? [areaOnSite(site.at.area)].filter(a => a?.kind === 'building') : trafficNow().areas.filter(a => a.kind === 'building');
+  sendList = [...(its.length ? [{ words: its.length > 1 ? `What you chose: ${its.length} things` : `What you chose: ${nameOf(its[0])}`, ids: its.map(i => i.id) }] : []),
+    ...bays.map(z => ({ words: `Bay: ${z.name}, with what is in it`, bay: z.id })), ...buildings.map(a => ({ words: `Building: ${placeName(a)}, with everything inside`, area: a.id })), { words: 'The whole plan', all: true }];
+  const looked = its.length ? 0 : sendList.findIndex(w => (w.area && w.area === ui.building) || (w.bay && w.bay === ui.focus?.id));
+  $('#sendWhat').replaceChildren(...sendList.map((w, k) => new Option(w.words, k)));
+  $('#sendWhat').value = looked >= 0 ? looked : sendList.length - 1;
+  sendPicked();
+}
+function sendPicked() { $('#sendCopy').classList.toggle('hidden', !!sendList[+$('#sendWhat').value]?.all); $('#sendSays').textContent = ''; }
 function openShare(what) {
   sharing = what;
-  const f = what.fav, name = f ? f.name : placeName(areaOnSite(what.area));
+  const f = what.fav, name = f ? f.name : packed(what).name;
   $('#shareModal .mh').firstChild.textContent = `Share ${name}`;
   $('#shName').value = name; $('#shareModal .nameof').classList.toggle('hidden', !f);
   $('#shKeep').classList.toggle('hidden', !!f); $('#shOff').classList.toggle('hidden', !f);
@@ -22937,7 +23032,7 @@ function openShare(what) {
 }
 // the favourite as it is to be sent, under the name in the box
 function sharedNow() {
-  if (!sharing.fav) return { name: placeName(areaOnSite(sharing.area)), building: buildingProject(sharing.area) };
+  if (!sharing.fav) return packed(sharing);
   const f = favs.find(q => q.id === sharing.fav.id), name = $('#shName').value.trim().slice(0, 60);
   if (f && name && name !== f.name) changeFavs(l => l.map(q => (String(q?.id) === f.id ? { ...q, name } : q)));
   return favs.find(q => q.id === sharing.fav.id) || sharing.fav;
@@ -22947,10 +23042,22 @@ function wireSharing() {
   $('#shCopy').onclick = async () => {
     const text = JSON.stringify(shareData(sharedNow()));
     if (!await copyWords(text)) return says('This browser won’t let it be copied. Download the file instead.');
-    says(`Copied. Paste it into a message. They copy all of it, press Add from a file under Favourites, and paste it there.${text.length > SHARE_LONG ? ' It is long, so sending the file may be easier.' : ''}`);
+    says(copiedSays(text));
   };
-  $('#shFile').onclick = () => { const f = sharedNow(); downloadJSON(shareData(f), f.name); says('Downloaded. Send them the file. They press Add from a file under Favourites, and choose it.'); };
-  $('#shKeep').onclick = () => { try { says(keepShared({ list: [{ id: newId(), ...sharedNow() }], bad: 0 })); } catch (e) { says(e.message); } };
+  const sends = t => { $('#sendSays').textContent = t; };
+  $('#sendWhat').onchange = sendPicked;
+  $('#sendCopy').onclick = async () => {
+    const text = JSON.stringify(shareData(packed(sendList[+$('#sendWhat').value])));
+    sends(await copyWords(text) ? copiedSays(text) : 'This browser won’t let it be copied. Download the file instead.');
+  };
+  $('#sendFile').onclick = () => {
+    const w = sendList[+$('#sendWhat').value];
+    if (w.all) { exportJSON(); return sends('Downloaded. Send them the file. They open it with Menu, Open a project file.'); }
+    const f = packed(w);
+    downloadJSON(shareData(f), f.name); sends(savedSays);
+  };
+  $('#shFile').onclick = () => { const f = sharedNow(); downloadJSON(shareData(f), f.name); says(savedSays); };
+  $('#shKeep').onclick = () => { try { says(keepShared({ list: [{ ...sharedNow(), id: newId() }], bad: 0 })); } catch (e) { says(e.message); } };
   $('#shOff').onclick = () => { const f = sharing.fav; closeModals(); changeFavs(l => l.filter(q => String(q?.id) !== f.id)); toast(`${f.name} is off the list. What was put down from it stays.`); };
   $('#shDone').onclick = () => { if (sharing.fav) sharedNow(); closeModals(); };
   $('#shName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#shDone').click(); } });

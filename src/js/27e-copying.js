@@ -196,7 +196,7 @@ function bandEnd(cancel) {
     ui.bandBays = { key: [...selection].sort().join(), ids: state.zones.filter(z => { const b = bayBoxOf({ kind: 'zone', id: z.id }); return b && b.x >= x0 && b.x + b.w <= x1 && b.y >= y0 && b.y + b.h <= y1; }).map(z => z.id) };
     updateSelTools();
     const c = { x: Math.floor(n.a.x), y: Math.floor(n.a.y) }, z = !selection.size && !editing() && inBounds(c) && state.zones[state.grid.zones[c.y * state.grid.cols + c.x] - 1];
-    if (z && ui.focus?.id !== z.id) toastAct(`${z.name} is locked, so it stays put.`, 'Unlock to move it', () => { if (zoneIndex(z.id)) { setEditing(true); openBayCard(z.id, false, false); } });
+    if (z && ui.focus?.id !== z.id) saysPut(z.name, () => { if (zoneIndex(z.id)) { setEditing(true); openBayCard(z.id, false, false); } });
   }
   if (cancel) { selection = new Set(n.had); ui.selected = n.had[n.had.length - 1] || null; updateSelTools(); }
   render();

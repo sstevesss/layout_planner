@@ -110,7 +110,7 @@ function renderFavs() {
   }
   const foot = document.createElement('div');
   foot.className = 'favfoot';
-  foot.innerHTML = `<button type="button" class="btn sm" id="favAdd" title="A thing, set, bay or building someone sent you">Add from a file</button>${favs.length > 1 ? '<button type="button" class="btn sm" id="favFile" title="Every favourite in one file, to use on another computer">All to a file</button>' : ''}`;
+  foot.innerHTML = `<button type="button" class="btn sm" id="favAdd" title="A thing, set, bay or building someone sent you">Add something sent to you</button>${favs.length > 1 ? '<button type="button" class="btn sm" id="favFile" title="Every favourite in one file, to use on another computer">All to a file</button>' : ''}`;
   if (favs.length > 1) foot.lastChild.onclick = favsToFile;
   box.appendChild(foot);
   if ($('#shelfFind').value) filterShelf();
@@ -200,11 +200,15 @@ function takeFav(key) {
   if (kept.building) return void takeBuilding(kept);
   const { kinds, ...on } = favOn(kept, cs), f = { ...kept, ...on };
   const entry = undoEntry(), had = new Set(state.types.map(t => t.id)), groups = new Map(), here = kinds.map(kindHere);
+  // the name it was given goes with it: one thing by itself, or one bay
+  const plain = n => n.replace(/ \d+$/, '').toLowerCase(), own = f.things.length === 1 && !f.bays.length && plain(f.name) !== plain(kinds[f.things[0].t].name) ? f.name : '';
+  if (f.bays.length === 1) f.bays = [{ ...f.bays[0], name: f.name.slice(0, 40) }];
+  const named = n => { let k = 1, v = n; while (state.instances.some(i => i.label === v)) v = `${n} ${++k}`; return v; };
   const its = f.things.map(q => {
     const t = here[q.t];
     if (q.group && !groups.has(q.group)) groups.set(q.group, uid());
     t.qty++;
-    const it = { id: uid(), typeId: t.id, x: 0, y: 0, r: 0, placed: false, pinned: false, label: q.label, note: q.note, group: q.group ? groups.get(q.group) : null };
+    const it = { id: uid(), typeId: t.id, x: 0, y: 0, r: 0, placed: false, pinned: false, label: q.label || (own && named(own)), note: q.note, group: q.group ? groups.get(q.group) : null };
     state.instances.push(it);
     return it;
   });

@@ -150,18 +150,45 @@ function dropPiece() {
 // turned where it stands, in one go
 function turnHere(deg) { const a = buildingPicked(); if (a) { pickUpBuilding(a); turnBuilding(deg); putDownBuilding(); } }
 
-// Dragged, but locked: it says so, with the way to unlock it. A bay says it for itself (bandEnd in 27e-copying.js)
+// What is locked under the pointer: a building in Layout, any locked zone in Traffic
+function lockedAt(p) {
+  if (editing() || ui.preview || ui.placing || ns.hand) return null;
+  if (ui.mode === 'arrange') return buildingAt([p.x, p.y]);
+  if (ui.mode !== 'traffic' || ui.traffic.tool !== 'select' || ui.traffic.draft) return null;
+  const hit = thingAt(p, false), a = hit && hit.kind === 'area' && areaHere(hit.id);
+  return a && (a.kind === 'building' || !areaLoose(a)) ? a : null;
+}
+// Dragged, but locked: it says so by the hand that dragged it, with the way to unlock it
+function saysPut(name, unlock) {
+  toast(`${name} stays put, so that nobody moves it by accident.`, { label: 'Unlock to move it', run: unlock, by: onPhone() ? null : es.at });
+}
+// a bay says it for itself (bandEnd in 27e-copying.js)
 function sayLocked(e, from) {
-  if (Math.hypot(e.clientX - from.x, e.clientY - from.y) < 8 || editing()) return;
-  let a = null;
-  if (ui.mode === 'arrange') a = ui.band?.on && !selection.size && buildingAt([from.p.x, from.p.y]);
-  else { const hit = !ui.traffic.drag && ui.traffic.tool === 'select' && !ui.traffic.draft && thingAt(from.p, false); a = hit && hit.kind === 'area' && areaHere(hit.id); if (a && areaLoose(a) && a.kind !== 'building') a = null; }
-  if (a) toastAct(`${thingName('area', a)} is locked, so it stays put.`, 'Unlock to move it', () => { if (areaHere(a.id)) editThis(a.id); });
+  if (Math.hypot(e.clientX - from.x, e.clientY - from.y) < 8 || (ui.mode === 'arrange' ? !ui.band?.on || selection.size : ui.traffic.drag)) return;
+  const a = lockedAt(from.p);
+  if (a) saysPut(thingName('area', a), () => { if (areaHere(a.id)) editThis(a.id); });
+}
+// a small padlock by the name of the one under the pointer, so that it is known before the drag
+function drawPadlock(G, px) {
+  const a = es.lock && !editing() && areaHere(es.lock);
+  if (!a) return;
+  const [mx, my] = midOf(a), top = a.turn ? my * px : Math.max(a.y * px, 0) + 12;
+  G.save();
+  G.font = '700 11px Segoe UI, Arial, sans-serif';
+  const x = Math.min(mx * px + G.measureText(planAreaName(a)).width / 2 + 18, (a.x + a.w) * px - 10), y = top;
+  G.beginPath(); G.arc(x, y, 10, 0, 7); G.fillStyle = '#fff'; G.fill(); G.strokeStyle = '#64748b'; G.lineWidth = 1; G.stroke();
+  G.beginPath(); G.arc(x, y - 2, 3, Math.PI, 0); G.strokeStyle = '#334155'; G.lineWidth = 1.8; G.stroke();
+  G.fillStyle = '#334155'; G.fillRect(x - 4.5, y - 2, 9, 7);
+  G.restore();
 }
 function wireEditing() {
   let pressed = null;
+  // the message by the hand is over the floor, so the next press anywhere else puts it away
+  window.addEventListener('pointerdown', e => { if (toastBy && !e.target.closest?.('#toast')) $('#toast').classList.remove('show'); }, true);
+  cv.addEventListener('pointermove', e => { if (e.buttons || !state || e.pointerType === 'touch') return; const id = lockedAt(cellAtF(e))?.id || null; if (id !== es.lock) { es.lock = id; render(); } });
+  cv.addEventListener('pointerleave', () => { if (es.lock) { es.lock = null; render(); } });
   window.addEventListener('pointerdown', e => { pressed = e.target === cv && e.button === 0 && state && !editing() && !ui.preview && !ui.placing && !ui.picking && !ui.bgTool && !ns.hand && !bay.on && !wt.on && !ui.siteDoor ? { x: e.clientX, y: e.clientY, p: cellAtF(e) } : null; }, true);
-  window.addEventListener('pointerup', e => { const from = pressed; pressed = null; if (from) sayLocked(e, from); }, true);
+  window.addEventListener('pointerup', e => { const from = pressed; pressed = null; es.at = [e.clientX, e.clientY]; if (from) sayLocked(e, from); }, true);
   const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); };
   $('#strip [data-tool3=edit]').addEventListener('click', () => (editShown() ? EDIT_ACTS.done() : setEditing(true)));
   $('#selTools').addEventListener('click', e => { const k = e.target.closest('[data-ed]')?.dataset.ed; if (k) EDIT_ACTS[k](); });

@@ -381,7 +381,7 @@
           <label title="The biggest empty rectangle of floor"><input type="checkbox" id="optClear"> Largest clear area</label>
           <hr class="places hidden"><div class="ddh places hidden">Places on the site</div>
           <label class="places hidden"><input type="checkbox" id="optRoofs" checked> Roofs</label>
-          <label class="places hidden" title="The objects and routes inside each place"><input type="checkbox" id="optInside"> What is inside</label>
+          <label class="places hidden" title="The objects and routes inside each place"><input type="checkbox" id="optInside" checked> What is inside</label>
           <button type="button" id="viewAll" class="hidden">Show the hidden zones</button>
           <hr><label><input type="checkbox" id="optGrid" checked> Grid</label>
           <label title="Lines to line things up with, drawn with Guide line"><input type="checkbox" id="optGuides" checked> Guide lines</label>
@@ -498,7 +498,7 @@
   <div class="mf"><button class="btn" type="button" id="shOff">Take off the list</button><button class="btn primary" type="button" id="shDone">Done</button></div>
 </div></div>
 <div class="mback hidden" id="addModal"><div class="modal" style="width:440px">
-  <div class="mh">Add from a file<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mh">Add something sent to you<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb"><p class="small muted">A thing, set, bay or building that someone sent you. It goes in your Favourites, and your project stays as it is.</p>
     <div class="sharebtns"><button class="btn" type="button" id="adPick"><svg class="ic"><use href="#i-open"/></svg>Choose a file</button></div>
     <input type="file" id="adFile" accept=".json,application/json" aria-label="File to add" hidden>
@@ -738,7 +738,12 @@
 </div></div>
 <!-- Export / print -->
 <div class="mback hidden" id="expModal"><div class="modal" style="width:1040px">
-  <div class="mh">Share or print <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mh">Share <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="sendrow"><h3>Send to someone who uses this planner</h3>
+    <label for="sendWhat">What are you sending?</label><select id="sendWhat"></select>
+    <button class="btn" type="button" id="sendCopy"><svg class="ic"><use href="#i-copy"/></svg>Copy into a message</button><button class="btn" type="button" id="sendFile"><svg class="ic"><use href="#i-save"/></svg>Download as a file</button>
+    <p id="sendSays" class="small muted" role="status"></p>
+    <h3>Or a picture or printout for anyone</h3></div>
   <div class="mb" style="display:grid;grid-template-columns:250px 1fr;gap:16px">
     <div>
       <div class="label" style="margin-top:0">Title</div><input type="text" id="exTitle" aria-label="Title" style="width:100%">
@@ -757,6 +762,7 @@
       <label class="row hidden" id="exRoutesRow" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exRoutes"> Traffic routes and signs</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exPaths" checked> Walking paths</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exZones" checked> Named areas</label>
+      <label class="row hidden" id="exWithinRow" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exWithin" checked> What is inside buildings</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exGrid" checked> Grid</label>
       <label class="row hidden" id="exGuidesRow" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exGuides"> Guide lines</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exPlan"> Site plan</label>

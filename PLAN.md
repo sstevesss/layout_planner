@@ -642,14 +642,15 @@ Going into a building or a bay changes what is on the screen, **never what is tr
       - Not in this step: a link that carries one thing, a shared library for a whole business, dropping a file straight onto the page, and sharing what is chosen on the floor without making it a favourite first.
     - [ ] e7n. **Round 9 of the testers (31 December): sending things to each other.** Four new people, each with a second computer standing in for someone else. All four sent something across and it arrived whole, and all four took in what they were sent. The words after Copy, on what the other person does, were liked by all who met them. The cut-off message was understood at once.
       - *Expected while working, most weight first:*
-        - [ ] Share, top right, could not send anything but a picture of the whole plan. All four went there first. It should ask what is being sent: what is chosen, a bay or a building, then the whole plan, then a picture or print.
-        - [ ] No Send on a bay's card. The way there was Edit site, the star, then a small arrow with no words (supervisor, lean, neighbour).
-        - [ ] Free-standing shelving and cabinets are an error, on a bay that has just arrived from someone else too (supervisor, in rounds 8 and 9). A quiet note, and only for things that need it, such as tall racking.
-        - [ ] A building is a solid block from the yard and on the printed sheet (supervisor, operations manager). View, What is inside does it, but is off and nobody found it. Show it faintly from the start, with the switch to turn it off. On the sheet it has to be a choice of its own: View switches never change what is printed.
-        - [ ] Going into a building leaves Edit site on (supervisor, operations manager).
-        - [ ] "Workshop is locked" reads as if they had done it (supervisor, operations manager). A small padlock that shows before the drag, and the button to unlock near the hand.
-        - [ ] "Add from a file" for a message (operations manager, neighbour, lean). Call it Add something sent to you.
-        - [ ] A favourite's name is lost once it is on the floor: "Good solid bench" was "Workbench", "Std bay A v1 (Plant A)" was "Std bay A" (neighbour, lean).
+        - [x] Share, top right, could not send anything but a picture of the whole plan. All four went there first. It should ask what is being sent: what is chosen, a bay or a building, then the whole plan, then a picture or print.
+        - [x] No Send on a bay's card. The way there was Edit site, the star, then a small arrow with no words (supervisor, lean, neighbour).
+        - [x] Free-standing shelving and cabinets were an error, on a bay that has just arrived from someone else too (supervisor, in rounds 8 and 9). A quiet note, and only for things that need it, such as tall racking.
+        - [x] A building was a solid block from the yard and on the printed sheet (supervisor, operations manager). View, What is inside does it, but is off and nobody found it. Show it faintly from the start, with the switch to turn it off. On the sheet it has to be a choice of its own: View switches never change what is printed.
+        - [x] Going into a building left Edit site on (supervisor, operations manager).
+        - [x] "Workshop is locked" read as if they had done it (supervisor, operations manager). A small padlock that shows before the drag, and the button to unlock near the hand.
+        - [x] "Add from a file" for a message (operations manager, neighbour, lean). Call it Add something sent to you.
+        - [x] A favourite's name was lost once it is on the floor: "Good solid bench" was "Workbench", "Std bay A v1 (Plant A)" was "Std bay A" (neighbour, lean).
+        - [ ] Left from these: the whole plan goes only as a file, not as text, and the traffic sheet shows buildings from outside (it has its own pages for insides). Bays show no padlock, only the message.
         - [ ] Things can hang over a bay's line with nothing said, and Row can push them out of it (lean).
         - [ ] No gap shown while a bay is dragged, and a copy goes hard against the first (lean, in rounds 8 and 9).
         - [ ] Small: a bench turned most of the way round says -150 degrees; the X on the measuring bar leaves Measure on; round buttons land far from the thing; the hint is cut off at 1280 wide with Safety open; names cut short on small things ("Pi...", "Tool..."); red stripes still unexplained; bringing in a building does not say its name or size; the drawing jumps when the top bar grows to two rows.

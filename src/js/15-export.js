@@ -47,13 +47,14 @@ function openExport() {
   $('#exRoutes').checked = hasTraffic();   // the sheet shows what the screen shows
   $('#exPlan').disabled = !state.bg; $('#exPlan').checked = !!state.bg && ui.showPlan;
   $('#exChanges').disabled = !before;
+  sendChoices();
   openModal('#expModal');
   updateExportPreview();
 }
 function exportOpts() {
   return { sheet: hasTraffic() ? $('#exSheet').value : 'layout', routes: $('#exRoutes').checked, main: $('#exMain').value, before: $('#exBefore').value || null, title: $('#exTitle').value.trim() || state.name,
     paths: $('#exPaths').checked, zones: $('#exZones').checked, grid: $('#exGrid').checked, guides: guides().length > 0 && $('#exGuides').checked, plan: $('#exPlan').checked, legend: $('#exLegend').checked, clear: $('#exClear').checked, sizes: $('#exSizes').checked, gaps: $('#exGaps').checked, narrow: $('#exNarrow').checked, changes: $('#exChanges').checked,
-    pages: { draw: $('#exPgDraw').checked, plan: $('#exPgPlan').checked, check: $('#exPgCheck').checked, driver: $('#exPgDriver').checked }, a3: $('#exA3').checked, inside: $('#exInside').checked };
+    pages: { draw: $('#exPgDraw').checked, plan: $('#exPgPlan').checked, check: $('#exPgCheck').checked, driver: $('#exPgDriver').checked }, a3: $('#exA3').checked, within: $('#exWithin').checked, inside: $('#exInside').checked };
 }
 let exTimer = null;
 function updateExportPreview() {
@@ -61,7 +62,7 @@ function updateExportPreview() {
   exTimer = setTimeout(() => {
     const o = exportOpts(), plan = o.sheet === 'traffic';
     // only what that sheet uses is offered
-    $$('#expModal [data-sheet]').forEach(el => el.classList.toggle('hidden', el.dataset.sheet !== o.sheet || (el.id === 'exRoutesRow' && !hasTraffic()) || (el.id === 'exGuidesRow' && !guides().length)));
+    $$('#expModal [data-sheet]').forEach(el => el.classList.toggle('hidden', el.dataset.sheet !== o.sheet || (el.id === 'exRoutesRow' && !hasTraffic()) || (el.id === 'exGuidesRow' && !guides().length) || (el.id === 'exWithinRow' && (site.at || !(state.places || []).length))));
     $('#exInfo').textContent = '';
     $('#exInsideRow').classList.toggle('hidden', !plan || !insideDrawn().length);
     $('#exChanges').disabled = !o.before || o.before === o.main;
@@ -232,7 +233,12 @@ function otherProblems(ev) {
   const n = ev.rulesBroken, far = ev.unreachable.length, lost = ev.lostAreas.map(a => `‘${a.name}’`);
   return [n && `${n} placement rule${n > 1 ? 's are' : ' is'} not met`, far && `${far} object${far > 1 ? 's' : ''} can’t be reached`, lost.length && `${andList(lost)} can’t be reached`].filter(Boolean).join(' and ');
 }
+// what is inside buildings is a choice of the sheet's own, whatever View shows on the screen
 function composeExport(o) {
+  sheetInside = o.sheet !== 'traffic' && !!o.within;
+  try { return composeSheet(o); } finally { sheetInside = null; }
+}
+function composeSheet(o) {
   if (o.sheet === 'traffic') return composeTraffic(o);
   const keys = o.before && o.before !== o.main ? [o.before, o.main] : [o.main];
   const found = keys.map(k => mapIssues(k)), all = found.flat();

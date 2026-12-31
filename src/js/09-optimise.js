@@ -290,7 +290,7 @@ function resultHead(r, R) {
 function resultCards(R) {
   let unmet = false;
   const cards = R.list.map((r, k) => {
-    const map = resultMap(k), issues = checkLayout(map), n = issues.length, moved = movedCount(map),
+    const map = resultMap(k), issues = checkLayout(map).filter(i => !onlyNote(i)), n = issues.length, moved = movedCount(map),
       L = openSpace(map).largest.area * state.grid.cellSize ** 2;
     if (issues.some(i => i.code === 'danger-walk')) unmet = true;
     const lines = [...resultLines(r, R), ...believeLines(r, R, map)], stays = state.traffic ? leftOnRoutes(map) : [];

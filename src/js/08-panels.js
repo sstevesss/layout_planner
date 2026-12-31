@@ -181,6 +181,8 @@ function renderStatsBase() {
   }
   if (ev.rulesBroken) w.push(`${ev.rulesBroken} placement rule${ev.rulesBroken > 1 ? 's are' : ' is'} not met (see Placement rules).`);
   if (ev.narrow && ev.narrow.length && walkK() > 1) w.push(`Red hatching marks gaps narrower than the ${fmtM(walkK() * state.grid.cellSize)} m minimum walkway.`);
+  const tall = (ev.issues || []).filter(onlyNote);
+  if (tall.length) { w.push(tall.length > 1 ? `${tall.length} racks stand away from any wall. If they are tall, see that they are fixed to the floor.` : tall[0].text); wIds[w.length - 1] = tall.flatMap(i => i.ids); }
   $('#warns').innerHTML = w.map((x, i) => wIds[i] ? `<button type="button" class="click" data-w="${i}" title="Select it on the layout">${esc(x)}<u>Show</u></button>` : `<div>${esc(x)}</div>`).join('');
   $$('#warns [data-w]').forEach(d => d.onclick = () => focusObjects(wIds[+d.dataset.w]));
   updateStrip(ev, measurable, placed, total, w.length);
@@ -219,8 +221,8 @@ function standFree(ids) {
 }
 function renderStats() {
   renderStatsBase();
-  const issues = checkLayout(ui.preview?.map || null);
-  if (!ui.preview) offerFreestanding(issues);
+  const all = checkLayout(ui.preview?.map || null), issues = all.filter(i => !onlyNote(i));
+  if (!ui.preview) offerFreestanding(all);
   // warnings alone count as things to fix, but the figures stay
   const far = brokenRules(ui.preview?.map || null).length;   // placement rules not met are things to fix too
   if (!errorsOf(issues).length) { if (issues.length + far) setCheckButton(issues.length + far + cantReach(ui.lastEval), 0); }

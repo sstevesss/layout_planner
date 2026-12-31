@@ -718,7 +718,7 @@ function lookInsideNow() {
   const facts = floors.map(f => onStorey(f, () => {
     const drawn = hasInside(f), ev = drawn || state.instances.some(i => i.placed) ? evalFor(null) : null;
     return { floor: f, drawn, issues: drawn ? trafficIssues(ev) : [], accepted: [],
-      fits: ev ? layoutFaults(ev).filter(i => first(i, placeName(areaOnSite(f.at.area)))).map(i => ({ at: f.at, name: f.name, text: i.text, ids: i.ids, cells: i.cells || [] })) : [] };
+      fits: ev ? layoutFaults(ev).filter(i => !onlyNote(i) && first(i, placeName(areaOnSite(f.at.area)))).map(i => ({ at: f.at, name: f.name, text: i.text, ids: i.ids, cells: i.cells || [] })) : [] };
   }));
   const drawn = facts.filter(f => f.drawn);
   insideLook = { root: siteState(), fits: facts.flatMap(f => f.fits),

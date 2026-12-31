@@ -184,8 +184,12 @@ def places_roofs_and_insides(t):
     p.evaluate("()=>{endZoom();backToSite();endZoom();}")
     # the colour in the middle of the bench, which is at 8,8 on 0.5 m squares: 2 m in from the corner of the shed
     see = "()=>{const d=devicePixelRatio||1;render();return [...mainG.getImageData(Math.round((10+2.25)*ui.px*d),Math.round((10+2.25)*ui.px*d),1,1).data].slice(0,3);}"
-    roof = p.evaluate(see)
+    through = p.evaluate(see)
     p.click("#btnView")
+    t.ok(p.is_checked("#optInside"), "one can see in to begin with")
+    p.click("#optInside")
+    roof = p.evaluate(see)
+    t.ok(through != roof, f"the bench, faintly, or a roof: {through} {roof}")
     p.click("#optRoofs")
     bare = p.evaluate(see)
     t.ok(min(bare) > 200, f"roof off: plain floor {bare}")

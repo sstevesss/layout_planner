@@ -1,6 +1,6 @@
 /* ===================== SHARING ONE THING BETWEEN PEOPLE =====================
    A favourite (a thing, a set, a bay or a whole building) goes to someone else as text to paste or as a .json file, and comes back in by one
-   button, Add from a file. What it is, is said by what is in it: things, sets and bays go as a favourites file with one in it, and a building
+   button, Add something sent to you. What it is, is said by what is in it: things, sets and bays go as a favourites file with one in it, and a building
    as the project file that 28i-building-files.js makes, so versions without this read both.
    Nothing that comes in is kept as it came: it is read, cut down to what this version knows, tried, and only then put in the list. */
 const SHARE_MOST = 1e7, SHARE_LONG = 2e4;   // characters: the most that is read, and where a file is easier to send than text
@@ -17,7 +17,7 @@ async function copyWords(text) {
   // where the browser keeps that from a page opened as a file
   const box = document.createElement('textarea');
   box.value = text; box.setAttribute('aria-hidden', 'true'); box.style.cssText = 'position:fixed;left:0;top:0;opacity:0';
-  $('#shareModal .modal').appendChild(box); box.select();
+  $$('.mback').filter(m => !m.classList.contains('hidden')).pop().querySelector('.modal').appendChild(box); box.select();
   let ok = false;
   try { ok = document.execCommand('copy'); } catch (e) {}
   box.remove();
@@ -112,10 +112,35 @@ function takeBuilding(f) {
 function carryBuilding(e) { const p = cellAtF(e); buildingTo(p.x - mv.w / 2, p.y - mv.h / 2); }
 
 /* ---------- the two windows ---------- */
-let sharing = null;   // { fav } from the list, or { area } a building on the site
+let sharing = null;   // { fav } from the list, or as packed() takes it
+const whatBay = id => { const its = [...bayThings(id), ...bayThings(id, true)]; return favOf(zoneOf(id).name, its, [id]); };
+// something on the floor, ready to send: { area } a building, { bay } with what is in it, or { ids } of things
+function packed(w) {
+  if (w.area) return { name: placeName(areaOnSite(w.area)), building: buildingProject(w.area) };
+  if (w.bay) return whatBay(w.bay);
+  const its = w.ids.map(instById).filter(Boolean);
+  return favOf(its.length > 1 ? `Set of ${its.length}` : nameOf(its[0]), its, []);
+}
+const HOW_IN = 'press Add something sent to you, at the top of their list of things,';
+const copiedSays = text => `Copied. Paste it into a message. They copy all of it, ${HOW_IN} and paste it there.${text.length > SHARE_LONG ? ' It is long, so sending the file may be easier.' : ''}`;
+const savedSays = `Downloaded. Send them the file. They ${HOW_IN} and choose it.`;
+
+/* ---------- Share, at the top: what is to be sent ---------- */
+let sendList = [];
+function sendChoices() {
+  const its = ui.preview ? [] : selectedItems().filter(i => i.placed), here = !ui.preview, bays = here ? state.zones.filter(z => bayBoxOf({ kind: 'zone', id: z.id })) : [];
+  const buildings = !here ? [] : site.at ? [areaOnSite(site.at.area)].filter(a => a?.kind === 'building') : trafficNow().areas.filter(a => a.kind === 'building');
+  sendList = [...(its.length ? [{ words: its.length > 1 ? `What you chose: ${its.length} things` : `What you chose: ${nameOf(its[0])}`, ids: its.map(i => i.id) }] : []),
+    ...bays.map(z => ({ words: `Bay: ${z.name}, with what is in it`, bay: z.id })), ...buildings.map(a => ({ words: `Building: ${placeName(a)}, with everything inside`, area: a.id })), { words: 'The whole plan', all: true }];
+  const looked = its.length ? 0 : sendList.findIndex(w => (w.area && w.area === ui.building) || (w.bay && w.bay === ui.focus?.id));
+  $('#sendWhat').replaceChildren(...sendList.map((w, k) => new Option(w.words, k)));
+  $('#sendWhat').value = looked >= 0 ? looked : sendList.length - 1;
+  sendPicked();
+}
+function sendPicked() { $('#sendCopy').classList.toggle('hidden', !!sendList[+$('#sendWhat').value]?.all); $('#sendSays').textContent = ''; }
 function openShare(what) {
   sharing = what;
-  const f = what.fav, name = f ? f.name : placeName(areaOnSite(what.area));
+  const f = what.fav, name = f ? f.name : packed(what).name;
   $('#shareModal .mh').firstChild.textContent = `Share ${name}`;
   $('#shName').value = name; $('#shareModal .nameof').classList.toggle('hidden', !f);
   $('#shKeep').classList.toggle('hidden', !!f); $('#shOff').classList.toggle('hidden', !f);
@@ -124,7 +149,7 @@ function openShare(what) {
 }
 // the favourite as it is to be sent, under the name in the box
 function sharedNow() {
-  if (!sharing.fav) return { name: placeName(areaOnSite(sharing.area)), building: buildingProject(sharing.area) };
+  if (!sharing.fav) return packed(sharing);
   const f = favs.find(q => q.id === sharing.fav.id), name = $('#shName').value.trim().slice(0, 60);
   if (f && name && name !== f.name) changeFavs(l => l.map(q => (String(q?.id) === f.id ? { ...q, name } : q)));
   return favs.find(q => q.id === sharing.fav.id) || sharing.fav;
@@ -134,10 +159,22 @@ function wireSharing() {
   $('#shCopy').onclick = async () => {
     const text = JSON.stringify(shareData(sharedNow()));
     if (!await copyWords(text)) return says('This browser won’t let it be copied. Download the file instead.');
-    says(`Copied. Paste it into a message. They copy all of it, press Add from a file under Favourites, and paste it there.${text.length > SHARE_LONG ? ' It is long, so sending the file may be easier.' : ''}`);
+    says(copiedSays(text));
   };
-  $('#shFile').onclick = () => { const f = sharedNow(); downloadJSON(shareData(f), f.name); says('Downloaded. Send them the file. They press Add from a file under Favourites, and choose it.'); };
-  $('#shKeep').onclick = () => { try { says(keepShared({ list: [{ id: newId(), ...sharedNow() }], bad: 0 })); } catch (e) { says(e.message); } };
+  const sends = t => { $('#sendSays').textContent = t; };
+  $('#sendWhat').onchange = sendPicked;
+  $('#sendCopy').onclick = async () => {
+    const text = JSON.stringify(shareData(packed(sendList[+$('#sendWhat').value])));
+    sends(await copyWords(text) ? copiedSays(text) : 'This browser won’t let it be copied. Download the file instead.');
+  };
+  $('#sendFile').onclick = () => {
+    const w = sendList[+$('#sendWhat').value];
+    if (w.all) { exportJSON(); return sends('Downloaded. Send them the file. They open it with Menu, Open a project file.'); }
+    const f = packed(w);
+    downloadJSON(shareData(f), f.name); sends(savedSays);
+  };
+  $('#shFile').onclick = () => { const f = sharedNow(); downloadJSON(shareData(f), f.name); says(savedSays); };
+  $('#shKeep').onclick = () => { try { says(keepShared({ list: [{ ...sharedNow(), id: newId() }], bad: 0 })); } catch (e) { says(e.message); } };
   $('#shOff').onclick = () => { const f = sharing.fav; closeModals(); changeFavs(l => l.filter(q => String(q?.id) !== f.id)); toast(`${f.name} is off the list. What was put down from it stays.`); };
   $('#shDone').onclick = () => { if (sharing.fav) sharedNow(); closeModals(); };
   $('#shName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#shDone').click(); } });

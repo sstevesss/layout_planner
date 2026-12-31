@@ -43,6 +43,10 @@ function floorWords(name, floor) {
 }
 // 'error': it doesn't fit. 'warning': it fits, but needs attention; the figures are still right.
 const errorsOf = issues => issues.filter(i => i.severity === 'error');
+// These do as well standing free. The search still puts them against a wall, and they still snap to one. Tall racking is said, but is no fault
+const STAND_FREE = ['shelf', 'cab', 'cupboard', 'mitre', 'lathe'], STAND_TALL = ['rack', 'timber'];
+const onlyNote = i => i.code === 'wall-side' && i.severity === 'warning';   // said with the figures, and never counted as something to fix
+const standsFree = t => t.placement !== 'attached' && (STAND_FREE.includes(t.libraryKey) || STAND_TALL.includes(t.libraryKey));
 /* By true sizes: two things overlap when they do, not when they share a square. The squares only say which are near enough to look at.
    `bySquares`: as if everything filled its squares, which is how the search sees it (and how it was before true sizes) */
 function checkLayout(posMap = null, bySquares = false) {
@@ -105,7 +109,10 @@ function checkLayout(posMap = null, bySquares = false) {
     if (zone) add('zone', [it.id], `${name} is outside its required named area.`, 'error', zoneAt);
     if (t.placement === 'attached' || (t.wall || []).length) {
       const bad = cellsOf(it, 'wall', posMap).filter(([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows && cells[idx(x, y)] !== 2 && cells[idx(x, y)] !== 0);
-      if (bad.length && !againstLine(it, posMap ? posMap[it.id] : it)) add('wall-side', [it.id], `${name}'s wall side is not against a wall.`, 'error', bad);
+      if (bad.length && !againstLine(it, posMap ? posMap[it.id] : it)) {
+        if (!standsFree(t)) add('wall-side', [it.id], `${name}'s wall side is not against a wall.`, 'error', bad);
+        else { issues.offWall = true; if (STAND_TALL.includes(t.libraryKey)) add('wall-side', [it.id], `${name} stands away from any wall. If it is tall, see that it is fixed to the floor.`, 'warning', bad); }
+      }
     }
     for (const [x, y] of mine.access.at) {
       if (x >= 0 && y >= 0 && x < cols && y < rows) {
@@ -206,17 +213,20 @@ const STILL_STANDS = ['wall-side', 'floor', 'overlap', 'zone', 'room', 'room-wal
 const stillStands = list => list.length > 0 && list.every(i => STILL_STANDS.includes(i.code));
 function standingP(map, loose = false) {
   const P = buildP(map);
-  if (loose && stillStands(errorsOf(checkLayout(map)))) P.asStands = true;
-  else if (notWhole() && !errorsOf(checkLayout(map)).length && errorsOf(checkLayout(map, true)).length) P.asStands = true;
+  const found = checkLayout(map), wrong = errorsOf(found);
+  if (loose && stillStands(wrong)) P.asStands = true;
+  else if (!wrong.length && found.offWall) P.asStands = true;   // the search would have it against a wall
+  else if (notWhole() && !wrong.length && errorsOf(checkLayout(map, true)).length) P.asStands = true;
   return P;
 }
 // May it stand there, for something put there by hand?
 function fitsHere(id, x, y, r) {
   if (canPlace(id, x, y, r)) return true;
-  if (!notWhole()) return false;
-  const it = instById(id), was = whereIs(it), wrong = bySquares => errorsOf(checkLayout(null, bySquares)).some(i => i.ids.includes(id));
+  const it = instById(id), free = standsFree(typeOf(it));
+  if (!notWhole() && !free) return false;
+  const was = whereIs(it), wrong = bySquares => errorsOf(checkLayout(null, bySquares)).some(i => i.ids.includes(id));
   putAt(it, x, y, r).placed = true;
-  try { return !wrong(false) && wrong(true); } finally { putBack(it, was); }
+  try { return !wrong(false) && (free || wrong(true)); } finally { putBack(it, was); }
 }
 // "At least so far apart" rules by the true gaps, which are never less than those between squares. "Near" rules stay as the search keeps them
 function trueApart(ev, map) {

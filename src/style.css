@@ -403,3 +403,5 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 @container (max-width:960px){.new-screen:has(#selTools .b) #btnSnapTo span{display:none}.new-screen:has(#selTools .b) #btnDetails span{display:none}}
 /* sharing one thing (28j-sharing.js) */
 .favfoot{display:flex;flex-wrap:wrap;gap:6px;flex:none}.sharebtns{display:grid;gap:8px;margin:12px 0}.sharebtns .btn{justify-content:flex-start}#adText{width:100%;box-sizing:border-box;resize:vertical;margin-top:4px;font-size:12px}#shSays,#adSays{min-height:2.6em;margin:8px 0 0}#adSays{color:var(--warn-ink,var(--warn))}
+.sendrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 18px 0;flex:none}.sendrow h3{flex-basis:100%;margin:0;font-size:14px}.sendrow select{flex:1 1 220px;min-width:0;max-width:420px}#sendSays{flex-basis:100%;margin:0}#sendSays:empty{display:none}.sendrow h3:last-child{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+#toast.by.acts{pointer-events:none}#toast.by.show button{pointer-events:auto}

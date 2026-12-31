@@ -197,7 +197,7 @@ def round6_bays_by_their_floor_and_together(t):
 def round6_walking_shows_off_the_wall(t):
     p = floor(t, 20, 14)
     p.evaluate("()=>{mk('bench',4,4,0);mk('shelf',12,8,0);state.jobs=[{id:'j1',name:'Fetch',color:'#e11d48',freq:10,loop:false,visible:true,steps:state.instances.map(i=>i.typeId)}];refreshAll();evalNow();}")
-    t.same(p.evaluate(CODES), ["wall-side"], "the shelves stand away from any wall, and that is still said")
+    t.same(p.evaluate(CODES), [], "the shelves stand away from any wall, and that is no fault")
     got = p.evaluate("()=>[ui.lastEval.isDraft||false,measurable(ui.lastEval),+(ui.lastEval.jobs[0].total*state.grid.cellSize).toFixed(1),ui.lastEval.paths.length]")
     t.ok(got[0] is False and got[1] and got[2] > 40 and got[3] == 1, f"the walk is measured and drawn: {got}")
     p.evaluate("()=>{putAtAngle(state.instances[1],4.2,4.1,0);refreshAll();evalNow();}")

@@ -184,7 +184,7 @@ def written_site_list_on_the_screen(t):
 def written_site_list_is_quick(t):
     """Twenty-six buildings do not hold the screen up"""
     p = start(t)
-    took = p.evaluate("""()=>{const r=siteState(),a=r.traffic.areas.find(a=>a.name==='Workshop'),q=placeOf(a.id);
+    took = p.evaluate("""()=>{const r=siteState(),a=r.traffic.areas.find(a=>a.name==='Workshop'),q=placeOf(a.id);q.storeys.forEach(forgetPictures);
       for(let i=0;i<24;i++){const b=structuredClone(a),pl=structuredClone(q);b.id='b'+i;b.name='B'+i;pl.area=b.id;r.traffic.areas.push(b);r.places.push(pl);}
       const t0=performance.now();lookInsideNow();return performance.now()-t0;}""")
     t.ok(p.evaluate("insideDrawn().length") == 26, "all of them are looked into")

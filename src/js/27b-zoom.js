@@ -12,7 +12,7 @@ function floorPicture(f, full) {
   return withFloor(f.s, () => {
     const { cols, rows } = state.grid, px = Math.max(1, Math.min(16, Math.floor(PIC_MAX / Math.max(cols, rows))));
     const c = document.createElement('canvas'), G = c.getContext('2d'), W = c.width = cols * px, H = c.height = rows * px;
-    const o = { zones: false, walk: true, keep: true, grid: false, plan: false, W, H, traffic: 'faint', narrow: false, danger: false, items: full ? itemsFor(null, false) : [] };
+    const o = { zones: full, walk: true, keep: true, grid: false, plan: false, W, H, traffic: 'faint', narrow: false, danger: false, items: full ? itemsFor(null, false) : [] };
     const routes = state.traffic;
     rotCache.clear();   // shapes are kept by type, and this is another floor's
     if (!full) state.traffic = undefined;
@@ -31,17 +31,19 @@ function drawInside(G, px, a) {
   withTurn(G, px, a, () => drawInsideOnly(G, px, a));
   if (a.kind === 'building') drawSiteDoors(G, px, a);
 }
+let sheetInside = null;   // while a sheet is drawn: whether it shows what is inside. On the screen View says
 function drawInsideOnly(G, px, a) {
   const p = !site.at && placeOf(a.id);
   if (!p) return;
   const roofed = a.kind === 'building', box = { x: a.x * px, y: a.y * px, w: a.w * px, h: a.h * px };
-  if (roofed ? ui.showRoofs && !ui.showInside : !ui.showInside) return;
+  const full = sheetInside ?? ui.showInside, roof = sheetInside === null ? ui.showRoofs : !full;
+  if (roofed ? roof && !full : !full) return;
   const was = G.globalAlpha;
   G.save();
   if (a.cut) G.clip(shapePath(px, a)); else { G.beginPath(); G.rect(box.x, box.y, box.w, box.h); G.clip(); }
   G.globalAlpha = roofed ? 1 : 0.8;
-  G.drawImage(floorPicture(p.storeys[0], ui.showInside), ...pictureBox(p.storeys[0], a, box));
-  if (roofed && ui.showRoofs) { G.globalAlpha = 0.35; G.fillStyle = '#475569'; G.fillRect(box.x, box.y, box.w, box.h); }
+  G.drawImage(floorPicture(p.storeys[0], full), ...pictureBox(p.storeys[0], a, box));
+  if (roofed && roof) { G.globalAlpha = 0.35; G.fillStyle = '#475569'; G.fillRect(box.x, box.y, box.w, box.h); }
   G.restore();
   G.globalAlpha = was;
 }

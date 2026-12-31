@@ -184,6 +184,12 @@ function freeRuns(bar) {
 }
 function placeMessage() {
   const t = $('#toast'), column = [$('#shelf'), $('aside.left')].map(e => e.getBoundingClientRect()).find(r => r.height > 200), floor = $('#canvasWrap').getBoundingClientRect();
+  if (toastBy) {
+    t.style.left = '0px'; t.style.maxWidth = '330px';
+    t.style.left = between(toastBy[0] + 14, 8, innerWidth - t.offsetWidth - 8) + 'px';
+    t.style.bottom = between(innerHeight - toastBy[1] + 14, 8, innerHeight - t.offsetHeight - 8) + 'px';
+    return;
+  }
   const spots = [...freeRuns($('header')), ...freeRuns($('footer'))];
   if (column && !onPhone()) spots.push({ x: column.left + 8, w: column.width - 16, y: 0, h: ($('#shelfMore').getBoundingClientRect().top || column.bottom) - 6, low: true });
   const wide = floor.width - 16;

@@ -109,6 +109,7 @@ function openPlace(area) {
   const a = areaOnSite(area);
   if (site.at || !a || !canOpen(a)) return false;
   if (!goesIn(a)) return goBay({ kind: 'area', id: area });
+  if (es.on && !es.auto) setEditing(false);   // inside, it is things that are moved
   const p = placeMade(a);
   return zoomWhile(a, p.storeys[0], () => goFloor({ area, storey: p.storeys[0].id }));
 }
@@ -120,6 +121,7 @@ function hopTo(area) {
   const a = areaOnSite(area);
   if (!site.at || !a || !goesIn(a)) return false;
   endZoom();
+  if (es.on && !es.auto) setEditing(false);
   return goFloor({ area, storey: placeMade(a).storeys[0].id });
 }
 const placeName = a => a.name || AREA_KINDS[a.kind].name;
