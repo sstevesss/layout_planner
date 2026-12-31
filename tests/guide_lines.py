@@ -150,7 +150,7 @@ def guides_are_not_part_of_the_plan(t):
     settle(p)
     p.click('#selTools [data-g="angle"]')
     p.fill("#dlgInput", "37")
-    p.keyboard.press("Enter")
+    p.click("#dlgOk")
     settle(p)
     t.same(p.evaluate("[+lineLong(guides()[0]).toFixed(4),guideTurn(guides()[0])]"), [5, 37], "typed")
     ink = "o=>{const c=document.createElement('canvas');c.width=900;c.height=600;drawScene(c.getContext('2d'),20,{items:itemsFor(null,false),...o});const d=c.getContext('2d').getImageData(0,0,900,600).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]===124&&d[i+1]===58&&d[i+2]===237)n++;return n;}"

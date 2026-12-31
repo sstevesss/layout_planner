@@ -155,7 +155,7 @@ def walls_drawn_moved_and_typed(t):
     t.ok(abs(p.evaluate("wallLong(state.grid.lines[0])") - 6) < 0.001, "a length is typed")
     p.click(":is(#selTools,#nearBar) [data-w=angle]:visible")
     p.fill("#dlgInput", "15")
-    p.keyboard.press("Enter")
+    p.click("#dlgOk")
     settle(p)
     t.ok(abs(p.evaluate("wallDegrees(state.grid.lines[0])") - 15) < 0.06, "and an angle")
     p.click(":is(#selTools,#nearBar) [data-w=thick]:visible")

@@ -34,8 +34,14 @@ function bayName(like) {
 }
 // what goes with a bay: things with their middle in it, but not what is part of a wall. Pinned ones are fixed to the floor
 function bayThings(id, pinned = false) {
-  const k = zoneIndex(id), { cols, zones, cellSize } = state.grid;
-  return state.instances.filter(it => it.placed && !!it.pinned === pinned && typeOf(it).placement !== 'wall' && (([x, y]) => zones[Math.floor(y / cellSize) * cols + Math.floor(x / cellSize)] === k)(middleOf(it)));
+  const k = zoneIndex(id), { cols, zones, cellSize } = state.grid, box = zoneOf(id)?.box;
+  // one at an angle goes by its own outline: its squares only come near it, and things by its edge would be left behind
+  const inside = ([x, y]) => {
+    if (!box) return zones[Math.floor(y / cellSize) * cols + Math.floor(x / cellSize)] === k;
+    const [px, py] = unturned(box, [x / cellSize, y / cellSize]);
+    return px >= box.x - 1e-6 && px <= box.x + box.w + 1e-6 && py >= box.y - 1e-6 && py <= box.y + box.h + 1e-6;
+  };
+  return state.instances.filter(it => it.placed && !!it.pinned === pinned && typeOf(it).placement !== 'wall' && inside(middleOf(it)));
 }
 // where a thing is after so many squares across and down
 const shiftedBy = (it, dx, dy) => { const [x, y] = middleOf(it), cs = state.grid.cellSize; return placeAtAngle(it, x + dx * cs, y + dy * cs, angleOf(it)); };
@@ -300,7 +306,8 @@ function wireBay() {
       }
     }
     // the wheel and its button move the view, and the card goes with it
-    if (bay.id && !el.contains(e.target) && e.button !== 1) closeBayCard();
+    // and a question about the bay, such as its angle, is not a click away from it
+    if (bay.id && !el.contains(e.target) && !e.target.closest?.('#dlgModal') && e.button !== 1) closeBayCard();
     if (!bay.on || e.target !== cv || e.button !== 0 || ns.hand) return;
     if (ui.mode !== 'arrange' || ui.placing || ui.preview) return stopBay();
     e.preventDefault(); e.stopImmediatePropagation();

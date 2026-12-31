@@ -57,7 +57,7 @@ async function deleteZone(i) {
   const z = state.zones[i], users = state.types.filter(t => t.zoneId === z.id);
   const stops = state.jobs.reduce((s, j) => s + j.steps.filter(st => areaId(st) === z.id).length, 0);
   const went = `${stops} job stop${stops > 1 ? 's' : ''} there`;
-  if (!await ask(`Delete area “${z.name}”?` + (users.length ? ` ${users.length} object type${users.length > 1 ? 's' : ''} will be unlinked from it.` : '') + (stops ? ` ${went} will be taken out.` : ''))) return;
+  if (!await ask(`Take away the bay “${z.name}”? What stands in it stays.` + (users.length ? ` ${users.length} object type${users.length > 1 ? 's' : ''} will be unlinked from it.` : '') + (stops ? ` ${went} will be taken out.` : ''))) return;
   pushUndo();
   if (stops) {
     endPicking();
@@ -71,7 +71,8 @@ async function deleteZone(i) {
   if (ui.paintLayer === 'zone') { if (ui.zonePaint === idx) usePaint('cells', 1); else if (ui.zonePaint > idx) ui.zonePaint--; }
   validateLayout();
   refreshAll();
-  if (stops) toast(`‘${z.name}’ deleted, and the ${went} taken out. Undo brings them back.`);
+  const after = undoStack[undoStack.length - 1];
+  toast(stops ? `‘${z.name}’ taken away, and the ${went}. Undo brings them back.` : `‘${z.name}’ taken away. Undo brings it back.`, { label: 'Undo', run: () => { if (undoStack[undoStack.length - 1] === after) undo(); else toast('Something else has changed since. Use Undo at the top'); } });
 }
 function miniPreview(canvas, t) {
   const c = canvas.getContext('2d'), S = 56, dpr = window.devicePixelRatio || 1;

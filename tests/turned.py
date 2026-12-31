@@ -359,3 +359,41 @@ def turned_areas_count_the_same(t):
         a, b = p.evaluate(ACROSS), (p.evaluate(IN), p.evaluate(ACROSS), p.evaluate(OUT))[1]
         t.same([len(a), a], [n, b], f"{name}: the same from both sides")
     t.same(p.errors, [], "no errors")
+
+
+@check
+def turned_bay_keeps_what_is_by_its_edge(t):
+    """Two of round 8's testers: Set angle did nothing, and things by the edge stayed behind as the bay was turned"""
+    from angles import MAKE
+    p = t.page(width=1366, height=768)
+    p.evaluate("()=>{closeModals();const s=blankState();s.grid=makeRectArea(30,16,0.5,0,false);showState(s,true);}")
+    p.evaluate(MAKE)
+    p.evaluate("""()=>{state.zones.push({id:'z1',name:'Bay 1',color:'#0ea5e9'});layBay('z1',{x:8,y:8,w:14,h:12},boxSquares({x:8,y:8,w:14,h:12}));
+      mk('bench',7,7,0);[4.6,6.6,8.6,10.6].forEach(x=>mk('shelf',x,9.75,0));fitZoom();refreshAll();openBayCard('z1',false,false);}""")
+    where = """()=>state.instances.map(i=>{const [x,y]=unturned(state.zones[0].box||bayShape('z1'),middleOf(i).map(v=>v/.5)),b=state.zones[0].box||bayShape('z1');return [+((x-b.x)*.5).toFixed(2),+((y-b.y)*.5).toFixed(2)]})"""
+    was = p.evaluate(where)
+    for deg in range(15, 90, 15):
+        p.click('#bayCard [data-b="right"]')
+        now = p.evaluate(where)
+        t.same([p.evaluate("state.zones[0].box.turn"), p.evaluate("bayThings('z1').length")], [deg, 5], f"all of it is in the bay at {deg} degrees")
+        t.ok(all(abs(a - b) < 0.02 for g, w in zip(now, was) for a, b in zip(g, w)), f"each where it was in the bay at {deg} degrees: {now} {was}")
+    p.click('#bayCard [data-b="right"]')
+    t.same(p.evaluate("[state.zones[0].box||null,bayThings('z1').length]"), [None, 5], "and all the way round")
+    # typed, with the button and not only with Enter
+    for _ in range(6):
+        p.evaluate("undo()")
+    p.evaluate("()=>openBayCard('z1',false,false)")
+    p.click('#bayCard [data-b="angle"]')
+    p.fill("#dlgInput", "20")
+    p.click("#dlgOk")
+    p.wait_for_timeout(150)
+    t.same([p.evaluate("state.zones[0].box&&state.zones[0].box.turn"), p.is_visible("#bayCard")], [20, True], "the Set angle button turns it, and its card stays")
+    p.click('#bayCard [data-b="del"]')
+    t.ok("bay" in p.inner_text("#dlgMsg") and "stays" in p.inner_text("#dlgMsg"), "says what goes and what stays: " + p.inner_text("#dlgMsg"))
+    p.click("#dlgOk")
+    p.wait_for_timeout(400)
+    t.same(p.evaluate("[state.zones.length,state.instances.length]"), [0, 5], "the bay goes, the things stay")
+    p.click("#toast button")
+    p.wait_for_timeout(150)
+    t.same(p.evaluate("[state.zones.length,state.zones[0]?.box?.turn]"), [1, 20], "Undo is right there in the message")
+    t.same(p.errors, [], "no errors")
