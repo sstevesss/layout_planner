@@ -113,7 +113,7 @@ def new_screen_tools(t):
     p = new(t)
     on = "[...document.querySelectorAll('#strip .on')].map(b=>b.textContent.trim())"
     t.same(p.evaluate("[...document.querySelectorAll('#strip .tool')].filter(b=>b.getClientRects().length).map(b=>b.textContent.trim())"),
-           ["Things", "Choose", "Move about", "Edit site", "Room or bay", "Door", "Route or arrow", "Paint floor", "Measure", "Guide line", "Safety"], "the tools, in words")
+           ["Things", "Choose", "Move about", "Edit site", "Walls", "Bay or building", "Door", "Route or arrow", "Paint floor", "Measure", "Guide line", "Safety"], "the tools, in words")
     t.same(p.evaluate(on), ["Choose"], "Choose to begin with")
     wide = p.evaluate("$('#canvasWrap').clientWidth")
     tool(p, "things")
@@ -143,7 +143,9 @@ def new_screen_tools(t):
     t.same(p.evaluate("ui.mode"), "arrange", "Choose ends it")
 
     p.click(TOOL % "room")
-    t.same(p.evaluate("[...document.querySelectorAll('#roomMenu .dd button')].filter(b=>b.getClientRects().length).length"), 6, "Room or bay asks which")
+    t.same(p.evaluate("[...document.querySelectorAll('#roomMenu .dd button')].filter(b=>b.getClientRects().length).length"), 3, "Bay or building asks which")
+    p.keyboard.press("Escape")
+    p.click(TOOL % "wall")
     p.click("#roomWalls")
     a, b = p.evaluate(AT, [1, 1]), p.evaluate(AT, [4, 3])
     before = p.evaluate("state.grid.cells.filter(v=>v===2).length")
@@ -306,7 +308,7 @@ def new_screen_keyboard(t):
     p.keyboard.press("Enter")
     p.focus("#roomBay")
     p.keyboard.press("Escape")
-    t.same([p.is_visible("#roomBay"), p.evaluate("document.activeElement.dataset.tool3")], [False, "room"], "so do the choices of Room or bay")
+    t.same([p.is_visible("#roomBay"), p.evaluate("document.activeElement.dataset.tool3")], [False, "room"], "so do the choices of Bay or building")
 
 
 # what a message lies over that it must not: any button of the bars, the tools, and all of the floor but its edge

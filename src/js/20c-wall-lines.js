@@ -4,7 +4,8 @@
    { square: value }. After any change to the lines, or painting, layWalls() puts the squares right. What must be exact (does a thing stand
    in it, how wide is the gap) goes by the outline: wallAreas() here, for checkLayout and finer().
    Walls painted square by square are still painted squares, and both can be on one floor */
-const LINE_THICK = 0.2, LINE_LEAST = 0.1, LINE_SAME = 1e-3;
+// fence: true on one that is seen through. Nobody and nothing gets through it, as with a wall, so all else goes for both
+const LINE_THICK = 0.2, FENCE_THICK = 0.1, LINE_LEAST = 0.1, LINE_SAME = 1e-3;
 const wallLines = (g = state.grid) => g.lines || [];
 const lineById = id => wallLines().find(l => l.id === id);
 const lineLong = l => Math.hypot(l.b[0] - l.a[0], l.b[1] - l.a[1]);
@@ -71,11 +72,11 @@ function wallAreas() {
 }
 
 /* ---------- saved ---------- */
-const linesSaved = (g = state.grid) => (wallLines(g).length ? { lines: g.lines.map(l => ({ id: l.id, a: l.a.slice(), b: l.b.slice(), t: l.t })), under: { ...g.under } } : {});
+const linesSaved = (g = state.grid) => (wallLines(g).length ? { lines: g.lines.map(l => ({ id: l.id, a: l.a.slice(), b: l.b.slice(), t: l.t, ...(l.fence ? { fence: true } : {}) })), under: { ...g.under } } : {});
 function readLines(g, from) {
   const num = v => Number.isFinite(v) && Math.abs(v) < 1e5, point = p => Array.isArray(p) && p.length === 2 && p.every(num);
   const lines = (Array.isArray(from?.lines) ? from.lines : []).filter(l => l && point(l.a) && point(l.b) && num(l.t) && l.t > 0 && lineLong(l) >= LINE_LEAST).slice(0, 2000)
-    .map(l => ({ id: String(l.id || uid()), a: l.a.slice(), b: l.b.slice(), t: Math.min(5, l.t) }));
+    .map(l => ({ id: String(l.id || uid()), a: l.a.slice(), b: l.b.slice(), t: Math.min(5, l.t), ...(l.fence ? { fence: true } : {}) }));
   if (!lines.length) return;
   g.lines = lines; g.under = {};
   for (const [k, v] of Object.entries(from.under || {})) if (+k >= 0 && +k < g.cells.length && v >= 0 && v <= 4) g.under[+k] = +v;
@@ -131,11 +132,22 @@ function placeInLine(it, f, alt) {
 }
 
 /* ---------- drawing ---------- */
+// a thin line with a post at each end and about every 2.5 m
+function drawFences(px, colour) {
+  const cs = state.grid.cellSize;
+  for (const l of wallLines()) if (l.fence) {
+    const n = lineLong(l), posts = Math.max(1, Math.round(n / 2.5)), r = Math.max(2.5, Math.min(5, l.t / cs * px * 0.9)), at = s => pointAlong(l, s).map(v => v / cs * px);
+    g.strokeStyle = g.fillStyle = colour; g.lineWidth = Math.max(1.5, l.t / cs * px * 0.45);
+    g.beginPath(); g.moveTo(...at(0)); g.lineTo(...at(n)); g.stroke();
+    g.beginPath(); for (let i = 0; i <= posts; i++) { const [x, y] = at(n * i / posts); g.rect(x - r, y - r, 2 * r, 2 * r); } g.fill();
+  }
+}
 function drawWallLines(px, colour = '#4b5563') {
   if (!wallLines().length) return;
   g.fillStyle = colour; g.beginPath();
-  for (const l of wallLines()) { lineOutline(l).forEach(([x, y], i) => (i ? g.lineTo(x * px, y * px) : g.moveTo(x * px, y * px))); g.closePath(); }
+  for (const l of wallLines()) if (!l.fence) { lineOutline(l).forEach(([x, y], i) => (i ? g.lineTo(x * px, y * px) : g.moveTo(x * px, y * px))); g.closePath(); }
   g.fill('nonzero');
+  drawFences(px, colour);
 }
 // is a thing that needs a wall behind it standing along a wall line?
 function againstLine(it, p) {

@@ -436,6 +436,8 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 <symbol id="i-group" viewBox="0 0 48 48"><path d="M6 6H20V20H6Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><path d="M28 28H42V42H28Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M29 8H40V19M8 29V40H19" fill="none" stroke="var(--i-k)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-ungroup" viewBox="0 0 48 48"><path d="M6 6H20V20H6Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><path d="M28 28H42V42H28Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M30 18L40 8M8 40L18 30" fill="none" stroke="var(--i-d)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-camera" viewBox="0 0 48 48"><path d="M5 14H14L18 8H30L34 14H43V40H5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="26" r="9" fill="var(--i-w)"/><circle cx="24" cy="26" r="5" fill="var(--i-a)"/></symbol>
+<symbol id="i-wall" viewBox="0 0 48 48"><path d="M5 9H27V19H5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M30 9H43V19H30Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><path d="M5 22H16V31H5Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><path d="M19 22H43V31H19Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M5 34H27V43H5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M30 34H43V43H30Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/></symbol>
+<symbol id="i-fence" viewBox="0 0 48 48"><path d="M10 8V42M24 8V42M38 8V42" fill="none" stroke="var(--i-a)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17H44M4 31H44" fill="none" stroke="var(--i-b)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-row" viewBox="0 0 48 48"><path d="M8 34L16 14M20 34L28 14M32 34L40 14" fill="none" stroke="var(--i-b)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-snap" viewBox="0 0 48 48"><path d="M13 12V25A11 11 0 0 0 35 25V12" fill="none" stroke="var(--i-b)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 8V9" fill="none" stroke="var(--i-a)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M35 8V9" fill="none" stroke="var(--i-a)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-ruler" viewBox="0 0 48 48"><path d="M5 30L30 5L43 18L18 43Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><path d="M13 25L17 29M20 18L26 24M27 11L31 15" fill="none" stroke="var(--i-w)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -471,11 +473,16 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
   <button class="tool" type="button" data-tool3="choose" title="Pick things on the floor, move them and turn them"><svg class="ic"><use href="#i-select"/></svg><span>Choose</span></button>
   <button class="tool" type="button" data-tool3="hand" title="Drag the floor to see another part of it. Or hold the middle button of the mouse"><svg class="ic"><use href="#i-move"/></svg><span>Move about</span></button>
   <button class="tool" type="button" data-tool3="edit" title="Move, turn and resize buildings, zones and bays. They are locked otherwise"><svg class="ic"><use href="#i-shape"/></svg><span>Edit site</span></button>
-  <div class="menu notraffic" id="roomMenu"><button class="tool" type="button" data-tool3="room" title="A room, a bay or area, or a building" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-floor"/></svg><span>Room or bay</span></button>
+  <div class="menu notraffic" id="wallMenu"><button class="tool" type="button" data-tool3="wall" title="Walls, rooms, pillars and fences" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-wall"/></svg><span>Walls</span></button>
     <div class="dd">
+      <button type="button" id="roomLine"><svg class="ic"><use href="#i-wall"/></svg>Wall: corner by corner</button>
       <button type="button" id="roomWalls"><svg class="ic"><use href="#i-floor"/></svg>Room: drag out its walls</button>
-      <button type="button" id="roomLine"><svg class="ic"><use href="#i-edit"/></svg>Wall: corner by corner, at any angle</button>
       <button type="button" id="roomBlock"><svg class="ic"><use href="#i-body"/></svg>Solid block or pillar</button>
+      <button type="button" id="roomFence"><svg class="ic"><use href="#i-fence"/></svg>Fence: seen through, not walked through</button>
+      <button type="button" id="roomBarrier"><svg class="ic"><use href="#i-route"/></svg>Barrier beside traffic…</button>
+    </div></div>
+  <div class="menu notraffic" id="roomMenu"><button class="tool" type="button" data-tool3="room" title="A bay or area, or a building" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-zone"/></svg><span>Bay or building</span></button>
+    <div class="dd">
       <button type="button" id="roomBay"><svg class="ic"><use href="#i-zone"/></svg>A bay: drag it out, then name it</button>
       <button type="button" id="roomBuilding"><svg class="ic"><use href="#i-new"/></svg>Building, with its own inside…</button>
       <button type="button" id="roomOutside"><svg class="ic"><use href="#i-area"/></svg>Draw what’s outside…</button>
@@ -825,7 +832,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
           <label class="places hidden" title="The objects and routes inside each place"><input type="checkbox" id="optInside"> What is inside</label>
           <button type="button" id="viewAll" class="hidden">Show the hidden zones</button>
           <hr><label><input type="checkbox" id="optGrid" checked> Grid</label>
-          <label title="Lines to line things up with, drawn from Room or bay"><input type="checkbox" id="optGuides" checked> Guide lines</label>
+          <label title="Lines to line things up with, drawn with Guide line"><input type="checkbox" id="optGuides" checked> Guide lines</label>
           <label class="pick">Grid lines <select id="gridDensity"><option value="1">Every square</option><option value="2">Every 2 squares</option><option value="5">Every 5 squares</option></select></label>
           <hr><div class="ddh">Dragging</div>
           <label title="While one object is dragged, the clear gap to the next thing on each side"><input type="checkbox" id="optGaps" checked> Gaps while dragging</label>
@@ -3070,8 +3077,10 @@ const $$ = s => [...document.querySelectorAll(s)];
 const icon = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
 const APP_ID = '5S Layout Planner', FILE_VERSION = 4, LS_KEY = '5s-layout-planner-autosave-v1';
 // A project may carry a whole number `needs`: what a version has to understand to open it and lose nothing. No `needs` is 0.
-// 1: true positions beside the squares (02d-true-place.js). 2: things at any angle (02e-angles.js). 3: turned buildings (24d-turned.js). 4: any area turned. 5: buildings of other shapes (24f-shapes.js). Raise UNDERSTANDS with whatever starts to write a higher number
-const UNDERSTANDS = 5, NEWER_SAYS = 'Made with a newer version. Update to open it.';
+// 1: true positions beside the squares (02d-true-place.js). 2: things at any angle (02e-angles.js). 3: turned buildings (24d-turned.js). 4: any area turned. 6: fences (20c-wall-lines.js). 5: buildings of other shapes (24f-shapes.js). Raise UNDERSTANDS with whatever starts to write a higher number
+// for whatever watches sizes: once the page has settled, not in the middle of it, or the browser complains of a loop
+const onceDrawn = fn => { let due = 0; return () => { due = due || requestAnimationFrame(() => { due = 0; fn(); }); }; };
+const UNDERSTANDS = 6, NEWER_SAYS = 'Made with a newer version. Update to open it.';
 const tooNew = n => n !== undefined && n !== null && !(+n <= UNDERSTANDS);
 const newerThanThis = o => !!o && (tooNew(o.needs) || (Array.isArray(o.places) ? o.places : []).some(p => (Array.isArray(p?.storeys) ? p.storeys : []).some(f => tooNew(f?.floor?.needs))));
 const EFFORT = {
@@ -3942,7 +3951,8 @@ function tiltedOn(on, x, y, draw) {
    The first time a project is saved with something at an angle in it, it is also kept as it was, for going back to an earlier version */
 const OLDER_PREFIX = '5s-layout-older-';
 const outlined = o => { const all = (o.traffic && o.traffic.areas) || [], turned = all.filter(a => a.turn); return all.some(a => a.cut) ? 5 : turned.some(a => !SOLID_KINDS.includes(a.kind)) ? 4 : turned.length || (o.zones || []).some(z => z.box) ? 3 : 0; };
-const needsOf = o => Math.max(outlined(o), ...(o.snapshots || []).map(s => (s.kept ? outlined(s.kept) : 0)), ...(o.instances || []).map(i => (i.m ? (i.m.a ? 2 : 1) : 0)), ...(o.snapshots || []).flatMap(s => Object.values(s.pos || {}).map(p => (p.m ? (p.m.a ? 2 : 1) : 0))), ...(o.places || []).flatMap(p => p.storeys.map(f => needsOf(f.floor))));
+const fenced = g => ((g && g.lines) || []).some(l => l.fence) ? 6 : 0;
+const needsOf = o => Math.max(fenced(o.grid), outlined(o), ...(o.snapshots || []).map(s => (s.kept ? Math.max(fenced(s.kept), outlined(s.kept)) : 0)), ...(o.instances || []).map(i => (i.m ? (i.m.a ? 2 : 1) : 0)), ...(o.snapshots || []).flatMap(s => Object.values(s.pos || {}).map(p => (p.m ? (p.m.a ? 2 : 1) : 0))), ...(o.places || []).flatMap(p => p.storeys.map(f => needsOf(f.floor))));
 function keepOlder(id, before, data) {
   if (!(data.needs >= 2) || !before || before.bad || before.newer || (before.data.needs || 0) >= data.needs || !objectsIn(before.data) || readKey(OLDER_PREFIX + id) !== null) return;
   try { localStorage.setItem(OLDER_PREFIX + id, JSON.stringify(before.data)); } catch (e) {}   // no room: the project itself comes first
@@ -9517,7 +9527,7 @@ function wire() {
   $$('[data-danger]').forEach(b => b.onclick = () => { const [dx, dy] = b.dataset.danger.split(',').map(Number); toggleDangerSide(dx, dy); });
   $('#edDangerAll').onclick = dangerAllRound;
   $('#btnNewZone').onclick = addZone;
-  { const seen = new ResizeObserver(rulerRoom); for (const b of ['footer', '#toolbar', '#selTools', '#pickBar', '#previewBanner', '#scoreStrip', '#trafficStrip']) if ($(b)) seen.observe($(b)); }
+  { const seen = new ResizeObserver(onceDrawn(rulerRoom)); for (const b of ['footer', '#toolbar', '#selTools', '#pickBar', '#previewBanner', '#scoreStrip', '#trafficStrip']) if ($(b)) seen.observe($(b)); }
   $('#btnNewArea').onclick = () => { $('#naCS').value = String(state.grid.cellSize); openModal('#areaModal'); floorNote(); };
   $('#naCS').onchange = floorNote;
   $('#naCreate').onclick = () => {
@@ -11754,7 +11764,8 @@ function drawAreasAcross(faint) {
    { square: value }. After any change to the lines, or painting, layWalls() puts the squares right. What must be exact (does a thing stand
    in it, how wide is the gap) goes by the outline: wallAreas() here, for checkLayout and finer().
    Walls painted square by square are still painted squares, and both can be on one floor */
-const LINE_THICK = 0.2, LINE_LEAST = 0.1, LINE_SAME = 1e-3;
+// fence: true on one that is seen through. Nobody and nothing gets through it, as with a wall, so all else goes for both
+const LINE_THICK = 0.2, FENCE_THICK = 0.1, LINE_LEAST = 0.1, LINE_SAME = 1e-3;
 const wallLines = (g = state.grid) => g.lines || [];
 const lineById = id => wallLines().find(l => l.id === id);
 const lineLong = l => Math.hypot(l.b[0] - l.a[0], l.b[1] - l.a[1]);
@@ -11821,11 +11832,11 @@ function wallAreas() {
 }
 
 /* ---------- saved ---------- */
-const linesSaved = (g = state.grid) => (wallLines(g).length ? { lines: g.lines.map(l => ({ id: l.id, a: l.a.slice(), b: l.b.slice(), t: l.t })), under: { ...g.under } } : {});
+const linesSaved = (g = state.grid) => (wallLines(g).length ? { lines: g.lines.map(l => ({ id: l.id, a: l.a.slice(), b: l.b.slice(), t: l.t, ...(l.fence ? { fence: true } : {}) })), under: { ...g.under } } : {});
 function readLines(g, from) {
   const num = v => Number.isFinite(v) && Math.abs(v) < 1e5, point = p => Array.isArray(p) && p.length === 2 && p.every(num);
   const lines = (Array.isArray(from?.lines) ? from.lines : []).filter(l => l && point(l.a) && point(l.b) && num(l.t) && l.t > 0 && lineLong(l) >= LINE_LEAST).slice(0, 2000)
-    .map(l => ({ id: String(l.id || uid()), a: l.a.slice(), b: l.b.slice(), t: Math.min(5, l.t) }));
+    .map(l => ({ id: String(l.id || uid()), a: l.a.slice(), b: l.b.slice(), t: Math.min(5, l.t), ...(l.fence ? { fence: true } : {}) }));
   if (!lines.length) return;
   g.lines = lines; g.under = {};
   for (const [k, v] of Object.entries(from.under || {})) if (+k >= 0 && +k < g.cells.length && v >= 0 && v <= 4) g.under[+k] = +v;
@@ -11881,11 +11892,22 @@ function placeInLine(it, f, alt) {
 }
 
 /* ---------- drawing ---------- */
+// a thin line with a post at each end and about every 2.5 m
+function drawFences(px, colour) {
+  const cs = state.grid.cellSize;
+  for (const l of wallLines()) if (l.fence) {
+    const n = lineLong(l), posts = Math.max(1, Math.round(n / 2.5)), r = Math.max(2.5, Math.min(5, l.t / cs * px * 0.9)), at = s => pointAlong(l, s).map(v => v / cs * px);
+    g.strokeStyle = g.fillStyle = colour; g.lineWidth = Math.max(1.5, l.t / cs * px * 0.45);
+    g.beginPath(); g.moveTo(...at(0)); g.lineTo(...at(n)); g.stroke();
+    g.beginPath(); for (let i = 0; i <= posts; i++) { const [x, y] = at(n * i / posts); g.rect(x - r, y - r, 2 * r, 2 * r); } g.fill();
+  }
+}
 function drawWallLines(px, colour = '#4b5563') {
   if (!wallLines().length) return;
   g.fillStyle = colour; g.beginPath();
-  for (const l of wallLines()) { lineOutline(l).forEach(([x, y], i) => (i ? g.lineTo(x * px, y * px) : g.moveTo(x * px, y * px))); g.closePath(); }
+  for (const l of wallLines()) if (!l.fence) { lineOutline(l).forEach(([x, y], i) => (i ? g.lineTo(x * px, y * px) : g.moveTo(x * px, y * px))); g.closePath(); }
   g.fill('nonzero');
+  drawFences(px, colour);
 }
 // is a thing that needs a wall behind it standing along a wall line?
 function againstLine(it, p) {
@@ -12023,7 +12045,7 @@ function splitWall(l, s) {
   const n = lineLong(l), doors = doorsIn(l).map(d => ({ ...d, half: halfOpening(d.it) }));
   for (const d of doors) if (Math.abs(s - d.s) < d.half - 1e-6) s = s < d.s ? d.s - d.half : d.s + d.half;
   if (s < WALL_SHORT || n - s < WALL_SHORT || doors.some(d => Math.abs(s - d.s) < d.half - 1e-6)) return null;
-  const p = pointAlong(l, s).map(v => Math.round(v * 1e6) / 1e6), more = { id: uid(), a: p.slice(), b: l.b.slice(), t: l.t };
+  const p = pointAlong(l, s).map(v => Math.round(v * 1e6) / 1e6), more = { id: uid(), a: p.slice(), b: l.b.slice(), t: l.t, ...(l.fence ? { fence: true } : {}) };
   l.b = p;
   state.grid.lines = wallLines().flatMap(o => (o === l ? [l, more] : [o]));
   return more;
@@ -12043,7 +12065,7 @@ function straighten(l, e) {
     for (const q of wallLines()) if (q !== w) for (const end of ['a', 'b']) if (passingAt(q[end], q).includes(w)) far.push({ q, end, s: from(alongLine(w, q[end]).s) });
   }
   const line = { a: A.slice(), b: B.slice() }, n = lineLong(line), flip = e === 'a';   // l keeps its own direction
-  l.a = flip ? B.slice() : A.slice(); l.b = flip ? A.slice() : B.slice(); l.t = n2 > n1 ? o.t : l.t;
+  l.a = flip ? B.slice() : A.slice(); l.b = flip ? A.slice() : B.slice(); if (n2 > n1) { l.t = o.t; if (o.fence) l.fence = true; else delete l.fence; }
   state.grid.lines = wallLines().filter(w => w !== o);
   for (const f of far) {
     const s = f.s * n / (n1 + n2);
@@ -17411,10 +17433,15 @@ function truckFor(a, t = trafficNow()) {
   const reach = t.routes.filter(r => TRUCK_LONG[r.vehicle] && routeSquares(r).some(([x, y]) => besideArea(a, x, y)));
   return reach.map(r => r.vehicle).sort((p, q) => TRUCK_LONG[q] - TRUCK_LONG[p])[0] || 'rigid';
 }
-// squares nobody can see through: walls, buildings, obstacles and anything marked too tall. A window can be seen through
+// squares nobody can see through: walls, buildings, obstacles and anything marked too tall. A window or a fence can be seen through
 function sightBlocks(t) {
   const { cols, cells } = state.grid, out = new Uint8Array(cells.length);
   for (let k = 0; k < cells.length; k++) if (cells[k] === 2) out[k] = 1;
+  const fences = wallLines().filter(l => l.fence);
+  if (fences.length) {
+    const solid = new Set(wallLines().filter(l => !l.fence).flatMap(l => outlineSquares(lineOutline(l), state.grid)));
+    for (const l of fences) for (const k of outlineSquares(lineOutline(l), state.grid)) if (!solid.has(k) && floorUnder(k) !== 2) out[k] = 0;
+  }
   for (const o of itemsFor(null, false)) if (o.t.libraryKey === 'window') for (const [dx, dy] of o.ro.cells) if (onDrawingSquare(o.x + dx, o.y + dy)) out[(o.y + dy) * cols + o.x + dx] = 0;
   for (const a of t.areas) if (SOLID_KINDS.includes(a.kind) || (a.tall && TALL_KINDS.includes(a.kind))) for (const [x, y] of areaSquares(a)) out[y * cols + x] = 1;
   return out;
@@ -19423,7 +19450,7 @@ function wireGettingAround() {
 const zoomStep = v => (v < 4 ? Math.round(v * 4) / 4 : Math.round(v));
 wireGettingAround();
 window.addEventListener('dragstart', e => { if (!e.target.closest?.('input,textarea')) e.preventDefault(); });   // nothing here is dragged the browser's own way
-new ResizeObserver(() => { if (state) roomRound(); }).observe($('#canvasWrap'));
+new ResizeObserver(onceDrawn(() => { if (state) roomRound(); })).observe($('#canvasWrap'));
 /* ===================== THE LIST BESIDE THE FLOOR =====================
    Always in sight while laying out. Drag a thing onto the floor and it is there, where it was let go. A click picks it up
    instead, and the next click on the floor puts it down. Enter puts it in a free spot, ready for the arrow keys.
@@ -20122,7 +20149,7 @@ const LAY_TOOLS = {
     const sheds = site.at || state.grid.cells.includes(2) ? [] : fullTraffic(state.traffic).areas.filter(a => a.kind === 'building');
     if (sheds.length === 1) return startSiteDoor(sheds[0].id);
     if (sheds.length) { openSide('t3'); setTool('select'); return toast('Click the building the door is for, then Add a door in the panel'); }
-    if (!state.grid.cells.includes(2)) return toast('A door goes in a wall, and there are no walls yet. Room or bay draws some.');
+    if (!state.grid.cells.includes(2)) return toast('A door goes in a wall, and there are no walls yet. Walls draws some.');
     takeFromShelf('pedestrian');
     toast('Now click a wall. Wider doors are at the top of Things. Esc puts it back.');
   },
@@ -20142,7 +20169,8 @@ function drawStrip() {
   // choosing any tool puts the hand away
   if (ns.hand && ns.tool !== tool) { ns.tool = tool; return setHand(false); }
   ns.tool = tool;
-  $('#roomMenu > button').classList.toggle('on', bay.on || (wt.on && !wt.guide));
+  $('#roomMenu > button').classList.toggle('on', bay.on);
+  $('#wallMenu > button').classList.toggle('on', wt.on && !wt.guide);
   const on = { hand: ns.hand, door: !ns.hand && door, choose: !ns.hand && !editShown() && !door && !bay.on && !wt.on && (tool === 'select' || tool === 'arrange'), paint: !ns.hand && tool === 'paint', measure: !ns.hand && tool === 'measure', guide: !ns.hand && wt.on && wt.guide };
   for (const [k, is] of Object.entries(on)) { const b = $(`#strip [data-tool3=${k}]`); b.classList.toggle('on', is); b.setAttribute('aria-pressed', is); }
   editMarks();
@@ -20225,14 +20253,16 @@ function startNewScreen() {
     drawStrip();
     if (k === 'things' && !e.detail && document.body.classList.contains('ns-list')) $('#shelfFind').focus();
   });
-  // Room or bay. The strip can scroll, so its choices are placed on the page and not in it
-  $('#roomMenu > button').addEventListener('click', e => {
+  // Walls, and Bay or building. The strip can scroll, so their choices are placed on the page and not in it
+  for (const id of ['#wallMenu', '#roomMenu']) $(id + ' > button').addEventListener('click', e => {
     setHand(false);
     $('#roomBuilding').classList.toggle('hidden', !!site.at);
     $('#roomOutside').classList.toggle('hidden', !canGoOutside());
-    const r = e.currentTarget.getBoundingClientRect(), s = $('#roomMenu .dd').style;
+    const r = e.currentTarget.getBoundingClientRect(), s = $(id + ' .dd').style;
     s.left = (onPhone() ? 8 : r.right + 8) + 'px'; s.top = onPhone() ? 'auto' : r.top + 'px'; s.bottom = onPhone() ? innerHeight - r.top + 8 + 'px' : 'auto';
   });
+  // a barrier is part of the traffic plan, as a route is
+  $('#roomBarrier').addEventListener('click', () => { goTraffic(2); setTool('barrier'); trafficPanelFor('barrier'); });
   $('#roomBuilding').addEventListener('click', () => askBuilding('add'));
   $('#roomOutside').addEventListener('click', () => askBuilding('outside'));
   $$('#trafficTools button').forEach(b => b.addEventListener('click', () => { setHand(false); trafficPanelFor(b.dataset.tool); }));
@@ -20428,12 +20458,12 @@ function wireNearBar() {
   el.addEventListener('wheel', e => { e.preventDefault(); nb.hold = null; w.dispatchEvent(new WheelEvent('wheel', e)); }, { passive: false });
   w.addEventListener('scroll', nearBar, { passive: true });
   for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, nearBar);
-  const size = new ResizeObserver(nearBar);
+  const size = new ResizeObserver(onceDrawn(nearBar));
   size.observe(w); size.observe(cv);
 }
 wireNearBar();
 /* ===================== A BAY: DRAG IT OUT, NAME IT, ANOTHER THE SAME =====================
-   Room or bay, then A bay: a box dragged on the floor becomes a named area, the same kind that is painted
+   Bay or building, then A bay: a box dragged on the floor becomes a named area, the same kind that is painted
    in the Floor panel. A small card below it has its name, and makes another the same size beside it. Clicking a bay's name
    on the drawing opens the card again. While it is open the bay itself can be dragged, and its corners and sides pulled.
    What stands in it goes with it when it is moved, and is copied with it. Doors, windows and pinned things stay. */
@@ -20780,11 +20810,12 @@ function wireBay() {
 wireBay();
 /* ===================== DRAWING AND CHANGING WALLS =====================
    Corners, angles, rooms and solid blocks are in 28h-wall-shape.js.
-   Room or bay > Wall: drag from one end to the other, or click corner after corner. Ends catch on other walls and on the
+   Walls > Wall or Fence: drag from one end to the other, or click corner after corner. Ends catch on other walls and on the
    grid, or go anywhere with Alt held or Snap off. A wall is chosen with a click. Once chosen it can be dragged, by its middle or by an end,
    so that no wall is shifted by accident on the way to something else. Its doors and windows go with it, and so do walls joined to it. */
 // box: 'room' or 'block' while one is dragged out. first, n: where this line of walls began, and how many it has. corner: the one chosen
-const wt = { on: false, from: null, to: null, drag: null, down: null, box: null, first: null, n: 0, corner: null };
+const wt = { on: false, from: null, to: null, drag: null, down: null, box: null, first: null, n: 0, corner: null, fence: false };
+const wallThick = () => (wt.fence ? FENCE_THICK : ui.wallThick || LINE_THICK);
 const WALL_SHORT = 0.3;
 const wallPicked = () => (ui.mode === 'arrange' && !ui.preview && !ui.placing && ui.wall ? lineById(ui.wall) : null);
 const metresAt = e => { const f = cellAtF(e), cs = state.grid.cellSize; return [f.x * cs, f.y * cs]; };
@@ -20826,11 +20857,11 @@ function wallUnder(at) {
 }
 
 /* ---------- the tool ---------- */
-function startWall() {
+function startWall(fence = false) {
   if (ui.preview) exitPreview();
   if (ui.placing) stopPlacing();
   setMode('arrange'); deselect();
-  Object.assign(wt, { on: true, from: null, to: null, guide: false, ref: 0, box: null, first: null, n: 0, corner: null }); ui.guide = null;
+  Object.assign(wt, { on: true, from: null, to: null, guide: false, ref: 0, box: null, first: null, n: 0, corner: null, fence }); ui.guide = null;
   paintedToLines();   // so that a new wall can join one painted in an earlier version
   cv.style.cursor = 'crosshair'; updateSelTools(); drawStrip(); render();
 }
@@ -20839,9 +20870,9 @@ function stopWall() {
   Object.assign(wt, { on: false, from: null, to: null, down: null, guide: false, ref: 0, box: null, first: null, n: 0 });
   cv.style.cursor = 'default'; updateSelTools(); drawStrip(); render();
 }
-function addWallLine(a, b, t = ui.wallThick || LINE_THICK) {
+function addWallLine(a, b, t = wallThick()) {
   pushUndo();
-  const g = state.grid, l = { id: uid(), a: a.slice(), b: b.slice(), t };
+  const g = state.grid, l = { id: uid(), a: a.slice(), b: b.slice(), t, ...(wt.fence ? { fence: true } : {}) };
   g.lines = [...wallLines(g), l]; layWalls();
   floorInside(l); layWalls();
   ui.wall = l.id;
@@ -20970,7 +21001,7 @@ const WALL_ACTS = {
     const l = wallPicked(), m = metresTyped(await dialog({ title: 'Thickness of the wall', msg: 'Thickness in metres:', input: true, value: fmtM(l.t), okText: 'Set thickness' }));
     if (!m || !lineById(l.id) || m === l.t) return;
     if (m < 0.05 || m > 5) return toast('A wall is from 0.05 to 5 m thick');
-    pushUndo(); l.t = ui.wallThick = m; wallsChanged();
+    pushUndo(); l.t = m; if (!l.fence) ui.wallThick = m; wallsChanged();
   },
   delete() {
     const l = wallPicked(), doors = doorsIn(l);
@@ -20986,12 +21017,12 @@ const WALL_ACTS = {
 const wallDegrees = l => { const d = ((lineAngle(l) % 180) + 180) % 180; return Math.round((d > 179.99 ? 0 : d) * 10) / 10; };
 function wallBar(el) {
   if (guideBar(el)) return true;
-  if (wt.on && !ui.wall) return void (el.innerHTML = `<span class="hint">${wt.box === 'room' ? 'Drag a box on the floor. Its edge becomes the walls. Esc stops.' : wt.box ? 'Drag a box the size of the block or pillar. Esc stops.' : 'Click each corner, and the first one again to close it. Or drag a single wall. Esc stops.'}</span>`);
+  if (wt.on && !ui.wall) return void (el.innerHTML = `<span class="hint">${wt.box === 'room' ? 'Drag a box on the floor. Its edge becomes the walls. Esc stops.' : wt.box ? 'Drag a box the size of the block or pillar. Esc stops.' : `Click each corner, and the first one again to close it. Or drag a single ${wt.fence ? 'fence' : 'wall'}. Esc stops.`}</span>`);
   const l = wallPicked();
   if (!l) return false;
   const b = (a, i, words, tip) => `<button class="b" type="button" data-w="${a}" title="${tip}">${icon(i)}<span>${words}</span></button>`;
-  el.innerHTML = `<span class="name">${l.t > 1 || (l.t >= 0.4 && l.t * 3 > lineLong(l)) ? 'Block' : 'Wall'}</span>` + b('length', 'ruler', `${fmtM(wallLong(l))} m long`, 'Type its length, measured between the walls it joins') + b('thick', 'shape', `${fmtM(l.t)} m thick`, 'Type its thickness') +
-    b('angle', 'rotate', `${wallDegrees(l)}°`, 'Type its angle on the page. To set it from another wall, click the angle between them') + (cornerPicked() ? b('uncorner', 'minus', 'Remove corner', 'Make one straight wall of the two that meet here (Delete, or right-click a corner)') : b('corner', 'plus', 'Add corner', 'Put a corner in the middle. Or right-click the wall where it goes')) + b('delete', 'trash', 'Take away', 'Remove this wall (Delete). Undo brings it back') + b('deselect', 'x', wt.on ? 'Finish' : 'Deselect', wt.on ? 'Stop drawing walls (Esc)' : 'Select nothing (Esc)');
+  el.innerHTML = `<span class="name">${l.fence ? 'Fence' : l.t > 1 || (l.t >= 0.4 && l.t * 3 > lineLong(l)) ? 'Block' : 'Wall'}</span>` + b('length', 'ruler', `${fmtM(wallLong(l))} m long`, 'Type its length, measured between the walls it joins') + b('thick', 'shape', `${fmtM(l.t)} m thick`, 'Type its thickness') +
+    b('angle', 'rotate', `${wallDegrees(l)}°`, 'Type its angle on the page. To set it from another wall, click the angle between them') + (cornerPicked() ? b('uncorner', 'minus', 'Remove corner', 'Make one straight wall of the two that meet here (Delete, or right-click a corner)') : b('corner', 'plus', 'Add corner', 'Put a corner in the middle. Or right-click the wall where it goes')) + b('kind', l.fence ? 'wall' : 'fence', l.fence ? 'Make it a wall' : 'Make it a fence', l.fence ? 'Nobody sees through a wall' : 'A fence is seen through, not walked through') + b('delete', 'trash', 'Take away', 'Remove this wall (Delete). Undo brings it back') + b('deselect', 'x', wt.on ? 'Finish' : 'Deselect', wt.on ? 'Stop drawing walls (Esc)' : 'Select nothing (Esc)');
   return true;
 }
 
@@ -21029,7 +21060,7 @@ function drawWallMarks(px) {
   } else if (wt.on && wt.to) {
     if (wt.from && wt.box) drawBox(px, says);
     else if (wt.from) {
-      const t = { a: wt.from, b: wt.to.at, t: ui.wallThick || LINE_THICK }, n = lineLong(t);
+      const t = { a: wt.from, b: wt.to.at, t: wallThick() }, n = lineLong(t);
       if (n > 1e-6) { g.globalAlpha = 0.6; g.fillStyle = '#2563eb'; g.beginPath(); lineStrip(t, 0, n, t.t, cs).forEach(([x, y], i) => (i ? g.lineTo(x * px, y * px) : g.moveTo(x * px, y * px))); g.fill(); g.globalAlpha = 1; const angles = wallAngles(t); says(t.a, t.b, angles.some(a => a.at === t.a) ? wallWords(t) : `${wallWords(t)}, ${wallDegrees(t)}°`); drawAngles(px, angles); }
       dot(wt.from, 4, true);
     }
@@ -21169,7 +21200,8 @@ function wireWalls() {
   }, true);
   $('#strip').addEventListener('click', e => { if (e.target.closest('[data-tool3]')) stopWall(); }, true);
   $('#selTools').addEventListener('click', e => { const a = e.target.closest('[data-w]')?.dataset.w; if (!a) return; if (a === 'deselect' && wt.on) { ui.wall = null; return stopWall(); } if (wallPicked()) WALL_ACTS[a](); });
-  $('#roomLine').addEventListener('click', () => { startWall(); });
+  $('#roomLine').addEventListener('click', () => startWall());
+  $('#roomFence').addEventListener('click', () => startWall(true));
 }
 wireWalls();
 /* ===================== GUIDE LINES =====================
@@ -21793,6 +21825,8 @@ async function typeAngle(a) {
   if (a.keep === 'a') changeWall(l, 'b', keep, end); else changeWall(l, 'a', end, keep);
 }
 WALL_ACTS.corner = () => addCorner(wallPicked());
+// a wall made a fence, or a fence a wall: as thick as such a one is
+WALL_ACTS.kind = () => { const l = wallPicked(); pushUndo(); if (l.fence) { delete l.fence; l.t = LINE_THICK; } else { l.fence = true; l.t = FENCE_THICK; } wallsChanged(); };
 WALL_ACTS.uncorner = () => { const c = cornerPicked(); if (c) removeCorner(c.l, c.k); };
 
 /* ---------- drawn over the floor ---------- */
@@ -21841,7 +21875,7 @@ function wallBoxDone(a, b) {
   let made;
   if (block) made = [{ id: uid(), ...boxAsBlock(a, b) }];
   else {
-    const P = [a, [b[0], a[1]], b, [a[0], b[1]]], t = ui.wallThick || LINE_THICK;
+    const P = [a, [b[0], a[1]], b, [a[0], b[1]]], t = wallThick();
     // a side that a wall runs along already is that wall
     const there = (p, q) => wallLines().some(o => [p, q].every(v => { const { s, side, n } = alongLine(o, v); return Math.abs(side) <= o.t / 2 + LINE_SAME && s >= -LINE_SAME && s <= n + LINE_SAME; }));
     made = P.map((p, i) => [p, P[(i + 1) % 4]]).filter(([p, q]) => !there(p, q)).map(([p, q]) => ({ id: uid(), a: p.slice(), b: q.slice(), t }));
@@ -21854,7 +21888,7 @@ function wallBoxDone(a, b) {
   wallsChanged();
 }
 function drawBox(px, says) {
-  const cs = state.grid.cellSize, a = wt.from, b = wt.to.at, [x, y, w, h] = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])].map(v => v / cs * px), t = ui.wallThick || LINE_THICK, block = wt.box === 'block';
+  const cs = state.grid.cellSize, a = wt.from, b = wt.to.at, [x, y, w, h] = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])].map(v => v / cs * px), t = wallThick(), block = wt.box === 'block';
   g.globalAlpha = 0.6; g.fillStyle = g.strokeStyle = '#2563eb';
   if (block) g.fillRect(x, y, w, h); else { g.lineWidth = Math.max(2, t / cs * px); g.strokeRect(x, y, w, h); }
   g.globalAlpha = 1;

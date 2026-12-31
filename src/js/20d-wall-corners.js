@@ -76,7 +76,7 @@ function splitWall(l, s) {
   const n = lineLong(l), doors = doorsIn(l).map(d => ({ ...d, half: halfOpening(d.it) }));
   for (const d of doors) if (Math.abs(s - d.s) < d.half - 1e-6) s = s < d.s ? d.s - d.half : d.s + d.half;
   if (s < WALL_SHORT || n - s < WALL_SHORT || doors.some(d => Math.abs(s - d.s) < d.half - 1e-6)) return null;
-  const p = pointAlong(l, s).map(v => Math.round(v * 1e6) / 1e6), more = { id: uid(), a: p.slice(), b: l.b.slice(), t: l.t };
+  const p = pointAlong(l, s).map(v => Math.round(v * 1e6) / 1e6), more = { id: uid(), a: p.slice(), b: l.b.slice(), t: l.t, ...(l.fence ? { fence: true } : {}) };
   l.b = p;
   state.grid.lines = wallLines().flatMap(o => (o === l ? [l, more] : [o]));
   return more;
@@ -96,7 +96,7 @@ function straighten(l, e) {
     for (const q of wallLines()) if (q !== w) for (const end of ['a', 'b']) if (passingAt(q[end], q).includes(w)) far.push({ q, end, s: from(alongLine(w, q[end]).s) });
   }
   const line = { a: A.slice(), b: B.slice() }, n = lineLong(line), flip = e === 'a';   // l keeps its own direction
-  l.a = flip ? B.slice() : A.slice(); l.b = flip ? A.slice() : B.slice(); l.t = n2 > n1 ? o.t : l.t;
+  l.a = flip ? B.slice() : A.slice(); l.b = flip ? A.slice() : B.slice(); if (n2 > n1) { l.t = o.t; if (o.fence) l.fence = true; else delete l.fence; }
   state.grid.lines = wallLines().filter(w => w !== o);
   for (const f of far) {
     const s = f.s * n / (n1 + n2);

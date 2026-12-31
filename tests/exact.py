@@ -148,7 +148,7 @@ def true_place_what_this_version_understands_opens(t):
     kept = entry(newer_data(t, "This year", needs=1))
     p = tab(t, profile(t, {NEWER_KEY: kept}))
     t.same([p.evaluate("state.name"), p.evaluate("state.instances.length>0")], ["This year", True], "a number this version knows opens as usual")
-    t.same(p.evaluate("[0,1,2,null,undefined,3,4,6,5.5,'6','x',NaN,1e9].map(tooNew)"), [False] * 7 + [True] * 6, "anything else in its place is not guessed at")
+    t.same(p.evaluate("[0,1,2,null,undefined,3,4,7,6.5,'7','x',NaN,1e9].map(tooNew)"), [False] * 7 + [True] * 6, "anything else in its place is not guessed at")
     t.same(p.evaluate("()=>'needs' in serializeProject()"), False, "and it is not written yet")
 
 

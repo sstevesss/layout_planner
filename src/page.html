@@ -22,11 +22,16 @@
   <button class="tool" type="button" data-tool3="choose" title="Pick things on the floor, move them and turn them"><svg class="ic"><use href="#i-select"/></svg><span>Choose</span></button>
   <button class="tool" type="button" data-tool3="hand" title="Drag the floor to see another part of it. Or hold the middle button of the mouse"><svg class="ic"><use href="#i-move"/></svg><span>Move about</span></button>
   <button class="tool" type="button" data-tool3="edit" title="Move, turn and resize buildings, zones and bays. They are locked otherwise"><svg class="ic"><use href="#i-shape"/></svg><span>Edit site</span></button>
-  <div class="menu notraffic" id="roomMenu"><button class="tool" type="button" data-tool3="room" title="A room, a bay or area, or a building" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-floor"/></svg><span>Room or bay</span></button>
+  <div class="menu notraffic" id="wallMenu"><button class="tool" type="button" data-tool3="wall" title="Walls, rooms, pillars and fences" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-wall"/></svg><span>Walls</span></button>
     <div class="dd">
+      <button type="button" id="roomLine"><svg class="ic"><use href="#i-wall"/></svg>Wall: corner by corner</button>
       <button type="button" id="roomWalls"><svg class="ic"><use href="#i-floor"/></svg>Room: drag out its walls</button>
-      <button type="button" id="roomLine"><svg class="ic"><use href="#i-edit"/></svg>Wall: corner by corner, at any angle</button>
       <button type="button" id="roomBlock"><svg class="ic"><use href="#i-body"/></svg>Solid block or pillar</button>
+      <button type="button" id="roomFence"><svg class="ic"><use href="#i-fence"/></svg>Fence: seen through, not walked through</button>
+      <button type="button" id="roomBarrier"><svg class="ic"><use href="#i-route"/></svg>Barrier beside traffic…</button>
+    </div></div>
+  <div class="menu notraffic" id="roomMenu"><button class="tool" type="button" data-tool3="room" title="A bay or area, or a building" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-zone"/></svg><span>Bay or building</span></button>
+    <div class="dd">
       <button type="button" id="roomBay"><svg class="ic"><use href="#i-zone"/></svg>A bay: drag it out, then name it</button>
       <button type="button" id="roomBuilding"><svg class="ic"><use href="#i-new"/></svg>Building, with its own inside…</button>
       <button type="button" id="roomOutside"><svg class="ic"><use href="#i-area"/></svg>Draw what’s outside…</button>
@@ -376,7 +381,7 @@
           <label class="places hidden" title="The objects and routes inside each place"><input type="checkbox" id="optInside"> What is inside</label>
           <button type="button" id="viewAll" class="hidden">Show the hidden zones</button>
           <hr><label><input type="checkbox" id="optGrid" checked> Grid</label>
-          <label title="Lines to line things up with, drawn from Room or bay"><input type="checkbox" id="optGuides" checked> Guide lines</label>
+          <label title="Lines to line things up with, drawn with Guide line"><input type="checkbox" id="optGuides" checked> Guide lines</label>
           <label class="pick">Grid lines <select id="gridDensity"><option value="1">Every square</option><option value="2">Every 2 squares</option><option value="5">Every 5 squares</option></select></label>
           <hr><div class="ddh">Dragging</div>
           <label title="While one object is dragged, the clear gap to the next thing on each side"><input type="checkbox" id="optGaps" checked> Gaps while dragging</label>

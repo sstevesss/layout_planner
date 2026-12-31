@@ -1,10 +1,11 @@
 /* ===================== DRAWING AND CHANGING WALLS =====================
    Corners, angles, rooms and solid blocks are in 28h-wall-shape.js.
-   Room or bay > Wall: drag from one end to the other, or click corner after corner. Ends catch on other walls and on the
+   Walls > Wall or Fence: drag from one end to the other, or click corner after corner. Ends catch on other walls and on the
    grid, or go anywhere with Alt held or Snap off. A wall is chosen with a click. Once chosen it can be dragged, by its middle or by an end,
    so that no wall is shifted by accident on the way to something else. Its doors and windows go with it, and so do walls joined to it. */
 // box: 'room' or 'block' while one is dragged out. first, n: where this line of walls began, and how many it has. corner: the one chosen
-const wt = { on: false, from: null, to: null, drag: null, down: null, box: null, first: null, n: 0, corner: null };
+const wt = { on: false, from: null, to: null, drag: null, down: null, box: null, first: null, n: 0, corner: null, fence: false };
+const wallThick = () => (wt.fence ? FENCE_THICK : ui.wallThick || LINE_THICK);
 const WALL_SHORT = 0.3;
 const wallPicked = () => (ui.mode === 'arrange' && !ui.preview && !ui.placing && ui.wall ? lineById(ui.wall) : null);
 const metresAt = e => { const f = cellAtF(e), cs = state.grid.cellSize; return [f.x * cs, f.y * cs]; };
@@ -46,11 +47,11 @@ function wallUnder(at) {
 }
 
 /* ---------- the tool ---------- */
-function startWall() {
+function startWall(fence = false) {
   if (ui.preview) exitPreview();
   if (ui.placing) stopPlacing();
   setMode('arrange'); deselect();
-  Object.assign(wt, { on: true, from: null, to: null, guide: false, ref: 0, box: null, first: null, n: 0, corner: null }); ui.guide = null;
+  Object.assign(wt, { on: true, from: null, to: null, guide: false, ref: 0, box: null, first: null, n: 0, corner: null, fence }); ui.guide = null;
   paintedToLines();   // so that a new wall can join one painted in an earlier version
   cv.style.cursor = 'crosshair'; updateSelTools(); drawStrip(); render();
 }
@@ -59,9 +60,9 @@ function stopWall() {
   Object.assign(wt, { on: false, from: null, to: null, down: null, guide: false, ref: 0, box: null, first: null, n: 0 });
   cv.style.cursor = 'default'; updateSelTools(); drawStrip(); render();
 }
-function addWallLine(a, b, t = ui.wallThick || LINE_THICK) {
+function addWallLine(a, b, t = wallThick()) {
   pushUndo();
-  const g = state.grid, l = { id: uid(), a: a.slice(), b: b.slice(), t };
+  const g = state.grid, l = { id: uid(), a: a.slice(), b: b.slice(), t, ...(wt.fence ? { fence: true } : {}) };
   g.lines = [...wallLines(g), l]; layWalls();
   floorInside(l); layWalls();
   ui.wall = l.id;
@@ -190,7 +191,7 @@ const WALL_ACTS = {
     const l = wallPicked(), m = metresTyped(await dialog({ title: 'Thickness of the wall', msg: 'Thickness in metres:', input: true, value: fmtM(l.t), okText: 'Set thickness' }));
     if (!m || !lineById(l.id) || m === l.t) return;
     if (m < 0.05 || m > 5) return toast('A wall is from 0.05 to 5 m thick');
-    pushUndo(); l.t = ui.wallThick = m; wallsChanged();
+    pushUndo(); l.t = m; if (!l.fence) ui.wallThick = m; wallsChanged();
   },
   delete() {
     const l = wallPicked(), doors = doorsIn(l);
@@ -206,12 +207,12 @@ const WALL_ACTS = {
 const wallDegrees = l => { const d = ((lineAngle(l) % 180) + 180) % 180; return Math.round((d > 179.99 ? 0 : d) * 10) / 10; };
 function wallBar(el) {
   if (guideBar(el)) return true;
-  if (wt.on && !ui.wall) return void (el.innerHTML = `<span class="hint">${wt.box === 'room' ? 'Drag a box on the floor. Its edge becomes the walls. Esc stops.' : wt.box ? 'Drag a box the size of the block or pillar. Esc stops.' : 'Click each corner, and the first one again to close it. Or drag a single wall. Esc stops.'}</span>`);
+  if (wt.on && !ui.wall) return void (el.innerHTML = `<span class="hint">${wt.box === 'room' ? 'Drag a box on the floor. Its edge becomes the walls. Esc stops.' : wt.box ? 'Drag a box the size of the block or pillar. Esc stops.' : `Click each corner, and the first one again to close it. Or drag a single ${wt.fence ? 'fence' : 'wall'}. Esc stops.`}</span>`);
   const l = wallPicked();
   if (!l) return false;
   const b = (a, i, words, tip) => `<button class="b" type="button" data-w="${a}" title="${tip}">${icon(i)}<span>${words}</span></button>`;
-  el.innerHTML = `<span class="name">${l.t > 1 || (l.t >= 0.4 && l.t * 3 > lineLong(l)) ? 'Block' : 'Wall'}</span>` + b('length', 'ruler', `${fmtM(wallLong(l))} m long`, 'Type its length, measured between the walls it joins') + b('thick', 'shape', `${fmtM(l.t)} m thick`, 'Type its thickness') +
-    b('angle', 'rotate', `${wallDegrees(l)}°`, 'Type its angle on the page. To set it from another wall, click the angle between them') + (cornerPicked() ? b('uncorner', 'minus', 'Remove corner', 'Make one straight wall of the two that meet here (Delete, or right-click a corner)') : b('corner', 'plus', 'Add corner', 'Put a corner in the middle. Or right-click the wall where it goes')) + b('delete', 'trash', 'Take away', 'Remove this wall (Delete). Undo brings it back') + b('deselect', 'x', wt.on ? 'Finish' : 'Deselect', wt.on ? 'Stop drawing walls (Esc)' : 'Select nothing (Esc)');
+  el.innerHTML = `<span class="name">${l.fence ? 'Fence' : l.t > 1 || (l.t >= 0.4 && l.t * 3 > lineLong(l)) ? 'Block' : 'Wall'}</span>` + b('length', 'ruler', `${fmtM(wallLong(l))} m long`, 'Type its length, measured between the walls it joins') + b('thick', 'shape', `${fmtM(l.t)} m thick`, 'Type its thickness') +
+    b('angle', 'rotate', `${wallDegrees(l)}°`, 'Type its angle on the page. To set it from another wall, click the angle between them') + (cornerPicked() ? b('uncorner', 'minus', 'Remove corner', 'Make one straight wall of the two that meet here (Delete, or right-click a corner)') : b('corner', 'plus', 'Add corner', 'Put a corner in the middle. Or right-click the wall where it goes')) + b('kind', l.fence ? 'wall' : 'fence', l.fence ? 'Make it a wall' : 'Make it a fence', l.fence ? 'Nobody sees through a wall' : 'A fence is seen through, not walked through') + b('delete', 'trash', 'Take away', 'Remove this wall (Delete). Undo brings it back') + b('deselect', 'x', wt.on ? 'Finish' : 'Deselect', wt.on ? 'Stop drawing walls (Esc)' : 'Select nothing (Esc)');
   return true;
 }
 
@@ -249,7 +250,7 @@ function drawWallMarks(px) {
   } else if (wt.on && wt.to) {
     if (wt.from && wt.box) drawBox(px, says);
     else if (wt.from) {
-      const t = { a: wt.from, b: wt.to.at, t: ui.wallThick || LINE_THICK }, n = lineLong(t);
+      const t = { a: wt.from, b: wt.to.at, t: wallThick() }, n = lineLong(t);
       if (n > 1e-6) { g.globalAlpha = 0.6; g.fillStyle = '#2563eb'; g.beginPath(); lineStrip(t, 0, n, t.t, cs).forEach(([x, y], i) => (i ? g.lineTo(x * px, y * px) : g.moveTo(x * px, y * px))); g.fill(); g.globalAlpha = 1; const angles = wallAngles(t); says(t.a, t.b, angles.some(a => a.at === t.a) ? wallWords(t) : `${wallWords(t)}, ${wallDegrees(t)}°`); drawAngles(px, angles); }
       dot(wt.from, 4, true);
     }
@@ -389,6 +390,7 @@ function wireWalls() {
   }, true);
   $('#strip').addEventListener('click', e => { if (e.target.closest('[data-tool3]')) stopWall(); }, true);
   $('#selTools').addEventListener('click', e => { const a = e.target.closest('[data-w]')?.dataset.w; if (!a) return; if (a === 'deselect' && wt.on) { ui.wall = null; return stopWall(); } if (wallPicked()) WALL_ACTS[a](); });
-  $('#roomLine').addEventListener('click', () => { startWall(); });
+  $('#roomLine').addEventListener('click', () => startWall());
+  $('#roomFence').addEventListener('click', () => startWall(true));
 }
 wireWalls();

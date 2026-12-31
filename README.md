@@ -11,7 +11,8 @@ Download `index.html` and open it in a web browser. There is nothing to install,
 The floor fills the screen. The tools are down the left side, and everything can be undone.
 
 - **Things** opens the list of benches, racking, bins, doors and more. Drag one onto the floor, or make your own.
-- **Room or bay** draws rooms, walls, named bays and whole buildings. Trace a picture of a plan from **Menu > Floor and site plan**.
+- **Walls** draws walls, rooms, pillars and fences, corner by corner. Click one to see its length and angles.
+- **Bay or building** draws named bays and whole buildings. Trace a picture of a plan from **Menu > Floor and site plan**.
 - **Edit site** unlocks buildings, zones and bays so they can be moved, turned and resized. They are locked the rest of the time. A new site starts unlocked.
 - The faint tint on the floor is the space your objects need. Floor without it is free.
 - **Layout** and **Traffic**, at the top, are two views of the same plan. Traffic has routes, walkways, crossings, areas and signs.

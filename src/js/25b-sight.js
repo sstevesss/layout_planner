@@ -23,10 +23,15 @@ function truckFor(a, t = trafficNow()) {
   const reach = t.routes.filter(r => TRUCK_LONG[r.vehicle] && routeSquares(r).some(([x, y]) => besideArea(a, x, y)));
   return reach.map(r => r.vehicle).sort((p, q) => TRUCK_LONG[q] - TRUCK_LONG[p])[0] || 'rigid';
 }
-// squares nobody can see through: walls, buildings, obstacles and anything marked too tall. A window can be seen through
+// squares nobody can see through: walls, buildings, obstacles and anything marked too tall. A window or a fence can be seen through
 function sightBlocks(t) {
   const { cols, cells } = state.grid, out = new Uint8Array(cells.length);
   for (let k = 0; k < cells.length; k++) if (cells[k] === 2) out[k] = 1;
+  const fences = wallLines().filter(l => l.fence);
+  if (fences.length) {
+    const solid = new Set(wallLines().filter(l => !l.fence).flatMap(l => outlineSquares(lineOutline(l), state.grid)));
+    for (const l of fences) for (const k of outlineSquares(lineOutline(l), state.grid)) if (!solid.has(k) && floorUnder(k) !== 2) out[k] = 0;
+  }
   for (const o of itemsFor(null, false)) if (o.t.libraryKey === 'window') for (const [dx, dy] of o.ro.cells) if (onDrawingSquare(o.x + dx, o.y + dy)) out[(o.y + dy) * cols + o.x + dx] = 0;
   for (const a of t.areas) if (SOLID_KINDS.includes(a.kind) || (a.tall && TALL_KINDS.includes(a.kind))) for (const [x, y] of areaSquares(a)) out[y * cols + x] = 1;
   return out;

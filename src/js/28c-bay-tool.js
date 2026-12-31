@@ -1,5 +1,5 @@
 /* ===================== A BAY: DRAG IT OUT, NAME IT, ANOTHER THE SAME =====================
-   Room or bay, then A bay: a box dragged on the floor becomes a named area, the same kind that is painted
+   Bay or building, then A bay: a box dragged on the floor becomes a named area, the same kind that is painted
    in the Floor panel. A small card below it has its name, and makes another the same size beside it. Clicking a bay's name
    on the drawing opens the card again. While it is open the bay itself can be dragged, and its corners and sides pulled.
    What stands in it goes with it when it is moved, and is copied with it. Doors, windows and pinned things stay. */

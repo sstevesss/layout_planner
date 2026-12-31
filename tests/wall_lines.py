@@ -114,7 +114,7 @@ def walls_are_walked_round_and_doors_walked_through(t):
 @check
 def walls_drawn_moved_and_typed(t):
     p, at = new_screen(t)
-    p.click("#roomMenu > button")
+    p.click("#wallMenu > button")
     p.click("#roomLine")
     drag(p, at(3, 2), at(11, 5))
     drag(p, at(11.05, 5.05), at(9, 9))
@@ -227,7 +227,7 @@ PLUS = "()=>{const q=plusAt(wallPicked()),r=cv.getBoundingClientRect();return [r
 
 
 def pick_tool(p, which):
-    p.click("#roomMenu > button")
+    p.click("#wallMenu > button")
     p.click(which)
 
 
@@ -353,3 +353,29 @@ def walls_are_there_after_a_reload(t):
     p.reload()
     settle(p, 900)
     t.same(p.evaluate("[state.name,wallLines().length]"), ["Mine", 2], "the project opens again with its walls")
+
+
+@check
+def fences_are_walls_that_are_seen_through(t):
+    p, at = new_screen(t)
+    pick_tool(p, "#roomFence")
+    drag(p, at(3, 4), at(11, 4))
+    p.keyboard.press("Escape")
+    p.keyboard.press("Escape")
+    t.same(p.evaluate("wallLines().map(l=>[l.fence,l.t])"), [[True, 0.1]], "a fence is drawn as a wall is")
+    look = "()=>{const k=Math.floor(4/state.grid.cellSize)*state.grid.cols+Math.floor(6/state.grid.cellSize);return [state.grid.cells[k],sightBlocks(trafficNow())[k]]}"
+    t.same(p.evaluate(look), [2, 0], "nothing gets through it, and a driver sees through it")
+    t.same(p.evaluate("()=>{const o=JSON.parse(JSON.stringify(serializeProject()));return [o.needs,deserialize(o).grid.lines[0].fence]}"), [6, True], "it is saved, and the file says what it needs")
+    p.mouse.click(*at(5, 4))
+    settle(p)
+    t.ok("Fence" in p.inner_text("#selTools"), p.inner_text("#selTools"))
+    drag(p, p.evaluate(PLUS), at(7, 7))
+    t.same(p.evaluate("wallLines().map(l=>l.fence)"), [True, True], "with a corner in it, both parts are fence")
+    p.click("#selTools [data-w=kind]")
+    settle(p)
+    t.same(p.evaluate("[wallPicked().fence,wallPicked().t]"), [None, 0.2], "a part can be made a wall")
+    t.same(p.evaluate("()=>{state.grid.lines.forEach(l=>delete l.fence);return serializeProject().needs||0}"), 0, "without a fence the file is as it was")
+    p.keyboard.press("Escape")
+    pick_tool(p, "#roomBarrier")
+    t.same(p.evaluate("[ui.mode,ui.traffic.tool]"), ["traffic", "barrier"], "a barrier is drawn on the traffic plan")
+    t.same(p.errors, [], "no errors")

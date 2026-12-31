@@ -103,7 +103,7 @@ const LAY_TOOLS = {
     const sheds = site.at || state.grid.cells.includes(2) ? [] : fullTraffic(state.traffic).areas.filter(a => a.kind === 'building');
     if (sheds.length === 1) return startSiteDoor(sheds[0].id);
     if (sheds.length) { openSide('t3'); setTool('select'); return toast('Click the building the door is for, then Add a door in the panel'); }
-    if (!state.grid.cells.includes(2)) return toast('A door goes in a wall, and there are no walls yet. Room or bay draws some.');
+    if (!state.grid.cells.includes(2)) return toast('A door goes in a wall, and there are no walls yet. Walls draws some.');
     takeFromShelf('pedestrian');
     toast('Now click a wall. Wider doors are at the top of Things. Esc puts it back.');
   },
@@ -123,7 +123,8 @@ function drawStrip() {
   // choosing any tool puts the hand away
   if (ns.hand && ns.tool !== tool) { ns.tool = tool; return setHand(false); }
   ns.tool = tool;
-  $('#roomMenu > button').classList.toggle('on', bay.on || (wt.on && !wt.guide));
+  $('#roomMenu > button').classList.toggle('on', bay.on);
+  $('#wallMenu > button').classList.toggle('on', wt.on && !wt.guide);
   const on = { hand: ns.hand, door: !ns.hand && door, choose: !ns.hand && !editShown() && !door && !bay.on && !wt.on && (tool === 'select' || tool === 'arrange'), paint: !ns.hand && tool === 'paint', measure: !ns.hand && tool === 'measure', guide: !ns.hand && wt.on && wt.guide };
   for (const [k, is] of Object.entries(on)) { const b = $(`#strip [data-tool3=${k}]`); b.classList.toggle('on', is); b.setAttribute('aria-pressed', is); }
   editMarks();
@@ -206,14 +207,16 @@ function startNewScreen() {
     drawStrip();
     if (k === 'things' && !e.detail && document.body.classList.contains('ns-list')) $('#shelfFind').focus();
   });
-  // Room or bay. The strip can scroll, so its choices are placed on the page and not in it
-  $('#roomMenu > button').addEventListener('click', e => {
+  // Walls, and Bay or building. The strip can scroll, so their choices are placed on the page and not in it
+  for (const id of ['#wallMenu', '#roomMenu']) $(id + ' > button').addEventListener('click', e => {
     setHand(false);
     $('#roomBuilding').classList.toggle('hidden', !!site.at);
     $('#roomOutside').classList.toggle('hidden', !canGoOutside());
-    const r = e.currentTarget.getBoundingClientRect(), s = $('#roomMenu .dd').style;
+    const r = e.currentTarget.getBoundingClientRect(), s = $(id + ' .dd').style;
     s.left = (onPhone() ? 8 : r.right + 8) + 'px'; s.top = onPhone() ? 'auto' : r.top + 'px'; s.bottom = onPhone() ? innerHeight - r.top + 8 + 'px' : 'auto';
   });
+  // a barrier is part of the traffic plan, as a route is
+  $('#roomBarrier').addEventListener('click', () => { goTraffic(2); setTool('barrier'); trafficPanelFor('barrier'); });
   $('#roomBuilding').addEventListener('click', () => askBuilding('add'));
   $('#roomOutside').addEventListener('click', () => askBuilding('outside'));
   $$('#trafficTools button').forEach(b => b.addEventListener('click', () => { setHand(false); trafficPanelFor(b.dataset.tool); }));

@@ -56,6 +56,8 @@ async function typeAngle(a) {
   if (a.keep === 'a') changeWall(l, 'b', keep, end); else changeWall(l, 'a', end, keep);
 }
 WALL_ACTS.corner = () => addCorner(wallPicked());
+// a wall made a fence, or a fence a wall: as thick as such a one is
+WALL_ACTS.kind = () => { const l = wallPicked(); pushUndo(); if (l.fence) { delete l.fence; l.t = LINE_THICK; } else { l.fence = true; l.t = FENCE_THICK; } wallsChanged(); };
 WALL_ACTS.uncorner = () => { const c = cornerPicked(); if (c) removeCorner(c.l, c.k); };
 
 /* ---------- drawn over the floor ---------- */
@@ -104,7 +106,7 @@ function wallBoxDone(a, b) {
   let made;
   if (block) made = [{ id: uid(), ...boxAsBlock(a, b) }];
   else {
-    const P = [a, [b[0], a[1]], b, [a[0], b[1]]], t = ui.wallThick || LINE_THICK;
+    const P = [a, [b[0], a[1]], b, [a[0], b[1]]], t = wallThick();
     // a side that a wall runs along already is that wall
     const there = (p, q) => wallLines().some(o => [p, q].every(v => { const { s, side, n } = alongLine(o, v); return Math.abs(side) <= o.t / 2 + LINE_SAME && s >= -LINE_SAME && s <= n + LINE_SAME; }));
     made = P.map((p, i) => [p, P[(i + 1) % 4]]).filter(([p, q]) => !there(p, q)).map(([p, q]) => ({ id: uid(), a: p.slice(), b: q.slice(), t }));
@@ -117,7 +119,7 @@ function wallBoxDone(a, b) {
   wallsChanged();
 }
 function drawBox(px, says) {
-  const cs = state.grid.cellSize, a = wt.from, b = wt.to.at, [x, y, w, h] = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])].map(v => v / cs * px), t = ui.wallThick || LINE_THICK, block = wt.box === 'block';
+  const cs = state.grid.cellSize, a = wt.from, b = wt.to.at, [x, y, w, h] = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])].map(v => v / cs * px), t = wallThick(), block = wt.box === 'block';
   g.globalAlpha = 0.6; g.fillStyle = g.strokeStyle = '#2563eb';
   if (block) g.fillRect(x, y, w, h); else { g.lineWidth = Math.max(2, t / cs * px); g.strokeRect(x, y, w, h); }
   g.globalAlpha = 1;

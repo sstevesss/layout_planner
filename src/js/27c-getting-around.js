@@ -54,4 +54,4 @@ function wireGettingAround() {
 const zoomStep = v => (v < 4 ? Math.round(v * 4) / 4 : Math.round(v));
 wireGettingAround();
 window.addEventListener('dragstart', e => { if (!e.target.closest?.('input,textarea')) e.preventDefault(); });   // nothing here is dragged the browser's own way
-new ResizeObserver(() => { if (state) roomRound(); }).observe($('#canvasWrap'));
+new ResizeObserver(onceDrawn(() => { if (state) roomRound(); })).observe($('#canvasWrap'));

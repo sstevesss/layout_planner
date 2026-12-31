@@ -156,7 +156,7 @@ function wireNearBar() {
   el.addEventListener('wheel', e => { e.preventDefault(); nb.hold = null; w.dispatchEvent(new WheelEvent('wheel', e)); }, { passive: false });
   w.addEventListener('scroll', nearBar, { passive: true });
   for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, nearBar);
-  const size = new ResizeObserver(nearBar);
+  const size = new ResizeObserver(onceDrawn(nearBar));
   size.observe(w); size.observe(cv);
 }
 wireNearBar();
