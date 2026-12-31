@@ -498,6 +498,13 @@
     <p id="shSays" class="small muted" role="status"></p></div>
   <div class="mf"><button class="btn" type="button" id="shOff">Take off the list</button><button class="btn primary" type="button" id="shDone">Done</button></div>
 </div></div>
+<div class="mback hidden" id="cmpModal"><div class="modal" style="width:1000px">
+  <div class="mh">Sheet for the boss<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mb"><label for="cmpWhy"><b>Which would you use, and why?</b> It goes on the sheet. Leave it empty to write on the paper.</label>
+    <textarea id="cmpWhy" rows="2" maxlength="600"></textarea>
+    <canvas id="cmpPrev" role="img" aria-label="The sheet as it will print"></canvas></div>
+  <div class="mf"><button class="btn" type="button" id="cmpPrint"><svg class="ic"><use href="#i-print"/></svg>Print</button><button class="btn primary" type="button" id="cmpPng"><svg class="ic"><use href="#i-save"/></svg>Download picture</button></div>
+</div></div>
 <div class="mback hidden" id="addModal"><div class="modal" style="width:440px">
   <div class="mh">Add something sent to you<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb"><p class="small muted">A thing, set, bay or building that someone sent you. It goes in your Favourites, and your project stays as it is.</p>

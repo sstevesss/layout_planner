@@ -177,3 +177,38 @@ def compare_with_a_saved_layout(t):
     t.ok(now > was + 5, f"more fits with the bin in the corner than in the middle: {was} {now}")
     t.same(p.evaluate("middleOf(state.instances[0])"), [3.5, 3.5], "and the floor is as it was")
     t.same(p.errors, [], "no errors")
+
+
+@check
+def compare_sheet_for_the_boss(t):
+    p = floor(t, 30, 16)
+    p.evaluate(TWO)
+    a = p.evaluate(BAY, ["Bay 1", 3, 3, 9, 7, 0])
+    p.evaluate(BAY, ["Bay 2", 16, 3, 10, 8, 20])
+    p.evaluate("()=>{mk('bench',4.2,5,270);mk('roller',7.5,15,180);mk('cab',11.4,8,90);refreshAll();saveSnapshot('Before',true);}")
+    p.evaluate("a=>openCompare(a)", a)
+    p.click("#cmpSheet")
+    pic = "()=>{const w=[],o=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(s,...r){w.push(String(s));return o.call(this,s,...r)};let c;try{c=composeCompare()}finally{CanvasRenderingContext2D.prototype.fillText=o}return [c.toDataURL(),w.join(' | '),c.width,c.height]}"
+    img, said, w, h = p.evaluate(pic)
+    for x in ("Bay 1 and Bay 2", "Straight way in", "Clear floor", "Walk to a bench", "The difference", "Which would you use, and why?", "are not checked", "1 m to walk round it"):
+        t.ok(x in said, "on the sheet: " + x)
+    t.ok("safe" not in said.lower() and "complian" not in said.lower() and "winner" not in said.lower(), "nothing claimed")
+    t.ok(p.evaluate("()=>$('#cmpPrev').width") == w and w / h > 1.1, f"shown, and wider than tall: {w} x {h}")
+    p.fill("#cmpWhy", "Bay 1. The door is right there <b>and</b> the bench is close.")
+    t.ok("<b>and</b>" in p.evaluate(pic)[1], "their own words, as typed")
+    view = "()=>{ui.showInside=!ui.showInside;ui.showZones=!ui.showZones;ui.showAccess=!ui.showAccess;}"
+    was = p.evaluate(pic)[0]
+    p.evaluate(view)
+    t.ok(p.evaluate(pic)[0] == was, "View does not change it")
+    p.evaluate(view)
+    p.evaluate("()=>{window.printed=0;window.print=()=>{window.printed++};}")
+    p.click("#cmpPrint")
+    p.wait_for_function("window.printed===1")
+    t.ok(p.evaluate("$('#printImg').src.length>1000"), "it prints")
+    p.keyboard.press("Escape")
+    p.select_option("#cmpWith", index=1)
+    p.wait_for_timeout(120)
+    p.click("#cmpSheet")
+    t.same(p.input_value("#cmpWhy"), "", "another pair has its own reason")
+    t.ok("as saved in" in p.evaluate(pic)[1], "and a saved layout is named")
+    t.same(p.errors, [], "no errors")

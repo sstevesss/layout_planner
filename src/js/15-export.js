@@ -369,7 +369,9 @@ function buildLegend(panels, jobsDiffer, narrow = true) {
 function downloadPNG() {
   const o = exportOpts(), name = ($('#exTitle').value || state.name || 'Layout').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_');
   if (o.sheet === 'traffic') return downloadPlan(name);
-  const c = composeExport(o);
+  savePicture(composeExport(o), name);
+}
+function savePicture(c, name) {
   c.toBlob(b => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(b);
@@ -381,8 +383,11 @@ function downloadPNG() {
 }
 function printExport() {
   if (exportOpts().sheet === 'traffic') return printPlan();
+  printPicture(composeExport(exportOpts()));
+}
+function printPicture(c) {
   clearPrintPages();
-  const c = composeExport(exportOpts()), img = $('#printImg');
+  const img = $('#printImg');
   img.onload = () => { img.onload = null; setTimeout(() => window.print(), 50); };
   img.src = c.toDataURL('image/png');
 }

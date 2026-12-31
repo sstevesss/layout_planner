@@ -115,7 +115,7 @@ function measureBay(id, { map = null, size = null, machine = null, round = 1 } =
   const ways = openWays(m), wayFrom = ways.map(w => sums(m, k => w[k]));
   // the whole width of a spot open, one way or another: which
   const wayOf = r => { const w = r[2] - r[0], h = r[3] - r[1]; return [[r[0], r[1], r[2], r[1] + 1, w], [r[2] - 1, r[1], r[2], r[3], h], [r[0], r[3] - 1, r[2], r[3], w], [r[0], r[1], r[0] + 1, r[3], h]].findIndex((e, d) => wayFrom[d](...e.slice(0, 4)) === e[4]); };
-  const res = { id, name: zoneOf(id).name, w: box.w * m.cs, h: box.h * m.cs, area, clear, round, fit: null, spot: null };
+  const res = { id, cs: m.cs, name: zoneOf(id).name, w: box.w * m.cs, h: box.h * m.cs, area, clear, round, fit: null, spot: null };
   let best = null;
   { // the biggest spot: the largest rectangle with nothing in it. Of two as big, one that can be driven out of
     const high = new Int32Array(nw + 1);
