@@ -640,6 +640,25 @@ Going into a building or a bay changes what is on the screen, **never what is tr
       - A building can be kept with the star (operations manager, round 8).
       - Found on the way: colours and ids in any project file went into the page as they were, so a file made to do harm could run code. They are cleaned on opening now (`opened_files_run_no_code`).
       - Not in this step: a link that carries one thing, a shared library for a whole business, dropping a file straight onto the page, and sharing what is chosen on the floor without making it a favourite first.
+    - [ ] e7n. **Round 9 of the testers (31 December): sending things to each other.** Four new people, each with a second computer standing in for someone else. All four sent something across and it arrived whole, and all four took in what they were sent. The words after Copy, on what the other person does, were liked by all who met them. The cut-off message was understood at once.
+      - *Expected while working, most weight first:*
+        - [ ] Share, top right, could not send anything but a picture of the whole plan. All four went there first. It should ask what is being sent: what is chosen, a bay or a building, then the whole plan, then a picture or print.
+        - [ ] No Send on a bay's card. The way there was Edit site, the star, then a small arrow with no words (supervisor, lean, neighbour).
+        - [ ] Free-standing shelving and cabinets are an error, on a bay that has just arrived from someone else too (supervisor, in rounds 8 and 9). A quiet note, and only for things that need it, such as tall racking.
+        - [ ] A building is a solid block from the yard and on the printed sheet (supervisor, operations manager). View, What is inside does it, but is off and nobody found it. Show it faintly from the start, with the switch to turn it off. On the sheet it has to be a choice of its own: View switches never change what is printed.
+        - [ ] Going into a building leaves Edit site on (supervisor, operations manager).
+        - [ ] "Workshop is locked" reads as if they had done it (supervisor, operations manager). A small padlock that shows before the drag, and the button to unlock near the hand.
+        - [ ] "Add from a file" for a message (operations manager, neighbour, lean). Call it Add something sent to you.
+        - [ ] A favourite's name is lost once it is on the floor: "Good solid bench" was "Workbench", "Std bay A v1 (Plant A)" was "Std bay A" (neighbour, lean).
+        - [ ] Things can hang over a bay's line with nothing said, and Row can push them out of it (lean).
+        - [ ] No gap shown while a bay is dragged, and a copy goes hard against the first (lean, in rounds 8 and 9).
+        - [ ] Small: a bench turned most of the way round says -150 degrees; the X on the measuring bar leaves Measure on; round buttons land far from the thing; the hint is cut off at 1280 wide with Safety open; names cut short on small things ("Pi...", "Tool..."); red stripes still unexplained; bringing in a building does not say its name or size; the drawing jumps when the top bar grows to two rows.
+      - *Said because they were asked:*
+        - Comparing two bays (the supervisor's first complaint): the biggest machine that fits with about 1 m to walk round it, whether it can drive in and out, clear floor, and how far it is from the job to the bench and tools.
+        - Locking is right, as apprentices drag anything.
+        - Before something is added, show its name, picture, size and what is in it, in the same window with no extra click. Nice to have.
+        - Boss's sheet: insides drawn on the site page, a page for each building as an extra (operations manager).
+        - Lean: version, who and when on a shared bay; what changed between two versions; repeat a bay so many times with a set gap; update the other copies.
     - [ ] e7g. Later, for looks: walkways and paths as smooth curves with a few points to pull, instead of brush strokes. A first job for idea agents, some who know the app and some who do not
     - [ ] e7c. Left: Measure and gaps go by the squares of a slanted wall, not its face; a bench turns to match a crooked wall when dragged up to it; routes and what a driver can see stop at its squares; copy and paste of a wall; on a phone, a wall is not tried yet
     - [x] e7d. (Built 30 Dec, `28e-guides.js`; a bench now turns to match a crooked wall too. Left: try it on a phone; several things together do not snap to one) **Guide lines (owner, 30 December):** a compass-like tool. Draw a line, starting from a thing's corner, side or middle if wanted, so that its angle is counted from that thing. From its far end draw the next at any angle to the first, and so on. Things then snap to the lines and turn to match them
