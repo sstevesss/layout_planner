@@ -424,3 +424,28 @@ def paths_go_with_a_building(t):
     settle(p, 500)
     t.same(p.evaluate("walkPaths()[0].pts"), pts, "and there on going in again")
     t.same(p.errors, [], "no errors")
+
+
+@check
+def paths_corner_button_shows_what_it_does(t):
+    """Asked for by the owner: a small green path, sharp or bent, beside the corner that was clicked"""
+    p = floor(t, 30, 20)
+    p.evaluate("()=>{state.grid.paths=[{id:'w',pts:[[3,14.5],[12,14.5],[12,6],[23,6]],w:1.2}];layWalls();markBase();refreshAll();}")
+    left, top, z = p.evaluate("()=>{const c=mainG.canvas.getBoundingClientRect();return [c.left,c.top,c.width/state.grid.cols/state.grid.cellSize]}")
+    at = lambda x, y: (left + x * z, top + y * z)
+    p.mouse.click(*at(7, 14.5))
+    p.wait_for_timeout(250)
+    for x, y in ((12, 14.5), (12, 6)):
+        p.mouse.click(*at(x, y))
+        p.wait_for_timeout(300)
+        b = p.locator(".arc [data-k=sharp]").bounding_box()
+        cx, cy = at(x, y)
+        far = ((b["x"] + b["width"] / 2 - cx) ** 2 + (b["y"] + b["height"] / 2 - cy) ** 2) ** 0.5
+        t.ok(far < 150, f"it is by the corner clicked, {far:.0f} points off")
+        icon = lambda: p.eval_on_selector(".arc [data-k=sharp] use", "e=>e.getAttribute('href')")
+        t.same(icon(), "#i-waysharp", "a round corner offers a sharp one")
+        p.locator(".arc [data-k=sharp]").click()
+        p.wait_for_timeout(250)
+        t.same(icon(), "#i-waybend", "and a sharp one a bend")
+    t.same(p.evaluate("state.grid.paths[0].sharp.slice().sort()"), [1, 2], "both are sharp now")
+    t.same(p.errors, [], "no errors")

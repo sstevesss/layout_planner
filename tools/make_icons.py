@@ -21,6 +21,11 @@ def o(x, y, r, c):
     return f'<circle cx="{x}" cy="{y}" r="{r}" fill="var(--i-{c})"/>'
 
 
+# a piece of walkway, edged as on the floor
+def way(d, j):
+    return "".join(f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linejoin="{j}"/>' for c, w in (("#2f8f4e", 15), ("#a9ecc0", 8.5)))
+
+
 INK = '<path d="M24 19V28M24 35V35.2" fill="none" stroke="#2b2416" stroke-width="5" stroke-linecap="round"/>'
 OURS = {
     "floor": s("M25 41H7V7H41V41H37", "b", 6) + f("M16 16H25V22H16Z", "a") + f("M29 27H32V32H29Z", "c"),
@@ -53,6 +58,8 @@ OURS = {
     "shape": f("M7 7H25V21H41V41H7Z", "b") + s("M37 5V15M32 10H42", "c", 5),
     "door": s("M4 40H13M35 40H44", "k", 6) + s("M15 38V10", "a", 6) + s("M15 10A28 28 0 0 1 35 36", "b", 3.5),
     "gate": s("M4 24H12M36 24H44", "b", 5) + s("M12 14V34M36 14V34", "a", 6) + s("M14 32L30 42", "k", 4),
+    "waysharp": way("M14 45V14H45", "miter"),
+    "waybend": way("M14 45V34A20 20 0 0 1 34 14H45", "round"),
     "route": s("M17 37H30A6.5 6.5 0 0 0 30 24H18A6.5 6.5 0 0 1 18 11H30", "b", 4.5) + o(10, 37, 6, "a") + o(38, 11, 6, "c"),
     "learn": f("M24 8L44 18L24 28L4 18Z", "b") + f("M13 28L24 33.5L35 28V36L24 41L13 36Z", "a"),
     "area": f("M24 5C33 5 39 11 39 19C39 29 24 43 24 43S9 29 9 19C9 11 15 5 24 5Z", "d") + o(24, 19, 6, "w"),

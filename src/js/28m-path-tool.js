@@ -250,7 +250,7 @@ function pathBends(p) {
 function pathActs(p) {
   const i = pathPointAt(p), { on, one, make } = pathBends(p), all = one ? '' : 's';
   return [['width', 'ruler', `${fmtM(p.w)} m wide`, 'Type how wide it is'],
-    ...(on.length ? [['sharp', make ? 'angle' : 'route', `${make ? 'Sharp' : 'Round'} corner${all}`, make ? 'Turn sharply here, with no bend' : 'Bend gently, as far as there is room']] : []),
+    ...(on.length ? [['sharp', make ? 'waysharp' : 'waybend', `${make ? 'Sharp' : 'Round'} corner${all}`, make ? 'Turn sharply here, with no bend' : 'Bend gently, as far as there is room']] : []),
     ...(i !== null && p.pts.length > 2 ? [['unpoint', 'minus', 'Remove point', 'Take this point away (Delete, or right-click a point)']] : []),
     ['delete', 'trash', 'Remove', 'Take this walkway away. Undo brings it back']];
 }
@@ -258,7 +258,9 @@ const nearPathActs = () => (pathTool.drag ? [] : pathActs(pathPicked()).map(a =>
 function nearPathShapes(px) {
   const p = pathPicked(), k = px / state.grid.cellSize, runs = pathRuns(p), on = q => q.map(v => v * k), dot = (q, r = 10) => boxRound(q[0] * k, q[1] * k, q[0] * k, q[1] * k, r), i = pathPointAt(p);
   const beside = runs.map(r => dot([(r.a[0] + r.b[0]) / 2, (r.a[1] + r.b[1]) / 2], p.w / 2 * k + 14));
-  return { own: [...runs.map(r => ({ a: on(r.a), b: on(r.b), r: p.w / 2 * k + 3 })), ...p.pts.map(q => dot(q)), ...pathTool.labels.map(b => boxRound(b.x, b.y, b.x + b.w, b.y + b.h, 3))], by: [...(i !== null ? [dot(p.pts[i], p.w / 2 * k + 8)] : []), ...beside, ...p.pts.map(q => dot(q, p.w / 2 * k + 14))] };
+  // the buttons come up by the point that was clicked, even where they lie over some of the walkway
+  const by = i !== null ? [dot(p.pts[i], p.w / 2 * k + 8), dot(p.pts[i], p.w / 2 * k + 40)] : [...beside, ...p.pts.map(q => dot(q, p.w / 2 * k + 14))];
+  return { own: [...runs.map(r => ({ a: on(r.a), b: on(r.b), r: p.w / 2 * k + 3 })), ...p.pts.map(q => dot(q)), ...pathTool.labels.map(b => boxRound(b.x, b.y, b.x + b.w, b.y + b.h, 3))], by };
 }
 function pathBar(el) {
   const b = ([a, i, words, tip]) => `<button class="b" type="button" data-k="${a}" title="${tip}">${icon(i)}<span>${words}</span></button>`;
