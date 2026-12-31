@@ -3,7 +3,7 @@
    out like any single thing. Once down, each is a thing of its own: changing the favourite later does not touch what was put down.
    They belong to this browser and not to a project, so a file carries them to another computer.
    One is kept in metres from its middle, with the grid it was made on: { id, name, cs, from: [x, y], types, things: [{ t, m, deg, label, note, group }],
-   bays: [{ name, color, box } or { name, color, at, squares }] }. FAVS_KEY and these names must stay: people have saved work in them. */
+   bays: [{ name, color, box } or { name, color, at, squares }] }. A whole building is { id, name, building }, a project file with that one building in it (28i-building-files.js). FAVS_KEY and these names must stay: people have saved work in them. */
 const FAVS_KEY = '5s-layout-favourites', FAVS_MOST = 60;
 let favs = [];
 const favById = k => favs.find(f => 'fav:' + f.id === k);
@@ -12,17 +12,30 @@ const favById = k => favs.find(f => 'fav:' + f.id === k);
 const favNumber = v => Number.isFinite(v) && Math.abs(v) < 1e4;
 const favColour = (c, or) => (/^#[0-9a-f]{3,8}$/i.test(c) ? c : or);
 // one as it was saved, or null when it can't be read. The kinds are read the way a project's are
+const favBuilt = new Map();   // buildings that have been read, as reading one takes a while
+function readBuildingFav(o) {
+  const id = String(o.id || uid()).replace(MARKUP, ''), name = String(o.name || 'Building').slice(0, 60), key = JSON.stringify(o.building);
+  if (favBuilt.get(id)?.key !== key) {
+    const b = buildingsIn(o.building)[0];
+    if (!b) return null;
+    const line = b.area.w ? areaOutline(b.area) : [[0, 0], [b.W, 0], [b.W, b.D], [0, b.D]], mid = [0, 1].map(k => (Math.min(...line.map(q => q[k])) + Math.max(...line.map(q => q[k]))) / 2);
+    favBuilt.set(id, { key, W: b.W, D: b.D, shape: line.map(q => q.map((v, k) => v - mid[k])) });
+  }
+  const { W, D, shape } = favBuilt.get(id);
+  return { id, name, building: o.building, W, D, shape };
+}
 function readFav(o) {
   try {
+    if (o?.building) return readBuildingFav(o);
     if (!o || !(o.cs > 0 && o.cs <= 10) || !Array.isArray(o.things) || !Array.isArray(o.types) || !Array.isArray(o.from) || !o.from.every(favNumber)) return null;
     const types = deserialize({ app: APP_ID, grid: { cols: 1, rows: 1, cellSize: o.cs, data: ['1'] }, types: o.types.map((t, k) => ({ ...t, id: 'k' + k, qty: 0, zoneId: null })) }).types;
     if (types.length !== o.types.length) return null;
-    types.forEach((t, k) => { t.color = favColour(t.color, '#4f86c6'); t.id = String(o.types[k].id || uid()); });
+    types.forEach((t, k) => { t.color = favColour(t.color, '#4f86c6'); t.id = String(o.types[k].id || uid()).replace(MARKUP, ''); });
     const things = o.things.filter(q => q && types[q.t] && Array.isArray(q.m) && q.m.length === 2 && q.m.every(favNumber) && favNumber(q.deg)).map(q => ({ t: q.t, m: q.m, deg: q.deg, label: String(q.label || ''), note: String(q.note || ''), group: q.group ? String(q.group) : null }));
     const bays = (Array.isArray(o.bays) ? o.bays : []).filter(b => b && (b.box ? ['x', 'y', 'w', 'h'].every(k => favNumber(b.box[k])) && b.box.w > 0 && b.box.h > 0 : Array.isArray(b.at) && b.at.every(favNumber) && Array.isArray(b.squares) && b.squares.length < 5e4 && b.squares.every(q => Array.isArray(q) && q.every(Number.isInteger))))
       .map(b => ({ name: String(b.name || 'Bay').slice(0, 40), color: favColour(b.color, ZONE_COLOURS[0]), ...(b.box ? { box: { x: b.box.x, y: b.box.y, w: b.box.w, h: b.box.h, turn: cleanTurn(+b.box.turn || 0) } } : { at: b.at, squares: b.squares }) }));
     if (!things.length && !bays.length) return null;
-    return { id: String(o.id || uid()), name: String(o.name || 'Favourite').slice(0, 60), cs: o.cs, from: o.from, types, things, bays };
+    return { id: String(o.id || uid()).replace(MARKUP, ''), name: String(o.name || 'Favourite').slice(0, 60), cs: o.cs, from: o.from, types, things, bays };
   } catch (e) { return null; }
 }
 let favsRaw = [];   // as they are kept: one that can't be read here is put back as it was, never lost
@@ -58,12 +71,18 @@ async function saveFav(items, bayIds) {
   made.name = name.trim().slice(0, 60) || one;
   if (changeFavs(list => [...list, made])) toast(`${made.name} is under Favourites, first in the list of things. Drag it out in any project.`);
 }
-const favWords = f => andList([f.things.length && `${f.things.length} thing${f.things.length > 1 ? 's' : ''}`, f.bays.length && (f.bays.length > 1 ? `${f.bays.length} bays` : 'a bay')].filter(Boolean));
+const favWords = f => (f.building ? `${fmtM(f.W)} × ${fmtM(f.D)} m building` : andList([f.things.length && `${f.things.length} thing${f.things.length > 1 ? 's' : ''}`, f.bays.length && (f.bays.length > 1 ? `${f.bays.length} bays` : 'a bay')].filter(Boolean)));
 
 /* ---------- in the list ---------- */
 function favPicture(canvas, f) {
   const c = canvas.getContext('2d'), S = 56, dpr = window.devicePixelRatio || 1;
   canvas.width = canvas.height = S * dpr; c.setTransform(dpr, 0, 0, dpr, S / 2 * dpr, S / 2 * dpr);
+  if (f.building) {
+    const s = (S / 2 - 4) / Math.max(...f.shape.flat().map(Math.abs));
+    c.beginPath(); f.shape.forEach(([x, y], k) => c[k ? 'lineTo' : 'moveTo'](x * s, y * s)); c.closePath();
+    c.fillStyle = '#cbd5e1'; c.fill(); c.strokeStyle = '#475569'; c.lineWidth = 3; c.stroke();
+    return;
+  }
   const size = t => { if (t.size) return [t.size.w, t.size.d]; const xs = t.cells.map(q => q[0]), ys = t.cells.map(q => q[1]); return [(Math.max(...xs) - Math.min(...xs) + 1) * f.cs, (Math.max(...ys) - Math.min(...ys) + 1) * f.cs]; };
   const boxes = f.bays.map(b => (b.box ? { ...b.box, color: b.color } : { x: b.at[0], y: b.at[1], w: (Math.max(...b.squares.map(q => q[0])) + 1) * f.cs, h: (Math.max(...b.squares.map(q => q[1])) + 1) * f.cs, color: b.color, turn: 0 }));
   const things = f.things.map(q => { const [w, h] = size(f.types[q.t]); return { x: q.m[0] - w / 2, y: q.m[1] - h / 2, w, h, turn: q.deg, color: f.types[q.t].color, solid: true }; });
@@ -81,23 +100,20 @@ function renderFavs() {
   box.replaceChildren();
   const h = document.createElement('h3');
   h.textContent = h.dataset.g = 'Favourites'; box.appendChild(h);
-  if (!favs.length) { const p = document.createElement('p'); p.className = 'small muted favnone'; p.textContent = 'Choose some things or a bay, then press the star, to use them again in any project.'; box.appendChild(p); }
+  if (!favs.length) { const p = document.createElement('p'); p.className = 'small muted favnone'; p.textContent = 'Choose some things or a bay, then press the star, to use them again in any project. Or add one that someone sent you.'; box.appendChild(p); }
   for (const f of favs) {
     const row = document.createElement('div');
     row.className = 'favrow';
-    row.innerHTML = `<button type="button" class="shelfitem" data-k="fav:${esc(f.id)}" title="${esc(f.name)}: ${favWords(f)}. Drag it onto the floor"><canvas aria-hidden="true"></canvas><span>${esc(f.name)}</span><small>${favWords(f)}</small></button><button type="button" class="iconbtn" data-fav="${esc(f.id)}" title="Rename or take off the list" aria-label="Rename ${esc(f.name)} or take it off the list">${icon('edit')}</button>`;
+    row.innerHTML = `<button type="button" class="shelfitem" data-k="fav:${esc(f.id)}" title="${esc(f.name)}: ${favWords(f)}. Drag it onto the floor"><canvas aria-hidden="true"></canvas><span>${esc(f.name)}</span><small>${favWords(f)}</small></button><button type="button" class="iconbtn" data-fav="${esc(f.id)}" title="Share, rename or take off the list" aria-label="Share ${esc(f.name)}, rename it or take it off the list">${icon('export')}</button>`;
     favPicture(row.querySelector('canvas'), f);
     box.appendChild(row);
   }
-  if (favs.length) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.id = 'favFile'; b.textContent = 'Favourites to a file'; b.title = 'To use them on another computer. There, choose Menu, Open a project file'; b.onclick = favsToFile; box.appendChild(b); }
+  const foot = document.createElement('div');
+  foot.className = 'favfoot';
+  foot.innerHTML = `<button type="button" class="btn sm" id="favAdd" title="A thing, set, bay or building someone sent you">Add from a file</button>${favs.length > 1 ? '<button type="button" class="btn sm" id="favFile" title="Every favourite in one file, to use on another computer">All to a file</button>' : ''}`;
+  if (favs.length > 1) foot.lastChild.onclick = favsToFile;
+  box.appendChild(foot);
   if ($('#shelfFind').value) filterShelf();
-}
-async function editFav(id) {
-  const f = favs.find(q => q.id === id);
-  if (!f) return;
-  const v = await dialog({ title: 'Favourite', msg: 'Name:', input: true, value: f.name, okText: 'Set name', otherText: 'Take off the list' });
-  if (v === 'other') { changeFavs(list => list.filter(q => q.id !== id)); return toast(`${f.name} is off the list. What was put down from it stays.`); }
-  if (typeof v === 'string' && v.trim()) changeFavs(list => list.map(q => (q.id === id ? { ...q, name: v.trim().slice(0, 60) } : q)));
 }
 
 /* ---------- to a file and back ---------- */
@@ -112,12 +128,7 @@ function downloadJSON(data, name) {
 // `needs` is past anything a version without favourites knows, so that it says so and does not call the file damaged
 const favsToFile = () => { readFavs(); downloadJSON({ app: APP_ID, kind: 'favourites', needs: 99, list: favsRaw }, 'Favourites'); };
 const isFavFile = o => !!o && o.app === APP_ID && o.kind === 'favourites';
-function favsFromFile(o) {
-  const had = new Set(favs.map(f => f.id)), all = Array.isArray(o.list) ? o.list : [], good = all.filter(q => readFav(q)), room = Math.max(0, FAVS_MOST - favs.length), add = good.filter(q => !had.has(String(q.id))).slice(0, room);
-  if (!good.length) return toast('There are no favourites in that file that can be read');
-  if (!add.length) return toast(room ? 'Those favourites are in the list already' : 'The list of favourites is full. Take some off it first.');
-  if (changeFavs(list => [...list, ...add])) toast(`${add.length} favourite${add.length > 1 ? 's' : ''} added to the list of things`);
-}
+function favsFromFile(o) { try { toast(keepShared(whatCame(o))); } catch (e) { toast(e.message); } }
 
 /* ---------- on a floor with squares of another size ---------- */
 const boundsOf = list => { const xs = list.map(q => q[0]), ys = list.map(q => q[1]); return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs) + 1, h: Math.max(...ys) - Math.min(...ys) + 1 }; };
@@ -186,6 +197,7 @@ function favOn(f, cs) {
 function takeFav(key) {
   const kept = favById(key), cs = state.grid.cellSize;
   if (!kept) return null;
+  if (kept.building) return void takeBuilding(kept);
   const { kinds, ...on } = favOn(kept, cs), f = { ...kept, ...on };
   const entry = undoEntry(), had = new Set(state.types.map(t => t.id)), groups = new Map(), here = kinds.map(kindHere);
   const its = f.things.map(q => {
@@ -308,7 +320,7 @@ function dropFavAnywhere(p) {
 }
 function wireFavs() {
   readFavs(); renderFavs();
-  $('#shelfList').addEventListener('click', e => { const b = e.target.closest('[data-fav]'); if (b) editFav(b.dataset.fav); });
+  $('#shelfList').addEventListener('click', e => { const b = e.target.closest('[data-fav]'); const f = b && favs.find(q => q.id === b.dataset.fav); if (f) openShare({ fav: f }); });
   window.addEventListener('storage', e => { if (e.key === FAVS_KEY) { readFavs(); renderFavs(); } });
 }
 wireFavs();

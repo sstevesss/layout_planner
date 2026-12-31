@@ -43,7 +43,8 @@ def building_file_goes_to_another_site(t):
     wid = p.evaluate(AREA, "Workshop")
     was, size = p.evaluate(INSIDE, wid), [q for q in p.evaluate(SITE) if q[0] == "Workshop"][0]
     p.evaluate("id=>{goLayout();setMode('arrange');setEditing(false);deselect();ui.building=id;updateSelTools();}", wid)
-    path = saved(p, lambda: p.click('#selTools [data-b="file"]'))
+    path = saved(p, lambda: (p.click('#selTools [data-b="file"]'), p.click("#shFile")))
+    p.click("#shDone")
     p.evaluate("id=>openPlace(id)", wid)
     settle(p, 600)
     p.evaluate("()=>{$('#menuBuilding').closest('.menu').classList.add('open');}")

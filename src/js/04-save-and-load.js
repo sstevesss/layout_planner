@@ -56,10 +56,29 @@ function serialize(...a) {
   return o;
 }
 
+// A file may come from anyone. Colours and ids go into the page as they are, so they hold nothing that could be read as part of it.
+// Everything people type is made safe where it is shown
+const ID_KEYS = new Set(['id', 'typeId', 'zoneId', 'group', 'a', 'b', 'area', 'from', 'steps', 'leftOut']), MARKUP = /[<>"'&`]/g;
+const colourOK = v => typeof v === 'string' && /^#[0-9a-f]{3,8}$/i.test(v);
+function unclean(v, k) {
+  if (k === 'data' || k === 'zoneData' || v === null || v === undefined) return false;
+  if (k === 'color') return !colourOK(v);
+  if (typeof v === 'string') return ID_KEYS.has(k) && v.search(MARKUP) >= 0;
+  if (typeof v !== 'object') return false;
+  if (Array.isArray(v)) return v.some(x => unclean(x, k));
+  for (const q in v) if (q.search(MARKUP) >= 0 || unclean(v[q], q)) return true;
+  return false;
+}
+function cleaned(v, k) {
+  if (typeof v === 'string') return ID_KEYS.has(k) ? v.replace(MARKUP, '') : v;
+  if (Array.isArray(v)) return v.map(x => cleaned(x, k));
+  if (!v || typeof v !== 'object') return v;
+  return Object.fromEntries(Object.entries(v).filter(([q, x]) => q !== 'color' || colourOK(x)).map(([q, x]) => [q.replace(MARKUP, ''), cleaned(x, q)]));
+}
 function deserializeBase(o) {
   if (!o || o.app !== APP_ID || !o.grid || !Array.isArray(o.grid.data)) throw new Error('That isn’t a Layout Planner project file.');
   const cols = +o.grid.cols, rows = +o.grid.rows;
-  if (!(cols > 0 && rows > 0) || o.grid.data.length !== rows) throw new Error('The floor in this file is damaged, so it can’t be opened.');
+  if (!(cols > 0 && rows > 0 && cols * rows <= 4e6) || o.grid.data.length !== rows) throw new Error('The floor in this file is damaged, so it can’t be opened.');
   const cells = new Uint8Array(cols * rows), zl = new Uint8Array(cols * rows);
   o.grid.data.forEach((s, y) => { for (let x = 0; x < cols; x++) { const v = +s[x]; cells[y * cols + x] = v >= 0 && v <= 4 ? v : 0; } });
   const zones = (Array.isArray(o.zones) ? o.zones : []).slice(0, MAX_ZONES).map((z, k) => ({ id: String(z.id || uid()), name: String(z.name || 'Zone ' + (k + 1)), color: z.color || ZONE_COLOURS[k % ZONE_COLOURS.length], ...readBox(z.box) }));
@@ -88,12 +107,13 @@ function deserializeBase(o) {
   if (Array.isArray(st.leftOut) && st.leftOut.length) s.settings.leftOut = st.leftOut.map(String);
   s.settings.uiMode = st.uiMode === 'simple' ? 'simple' : 'advanced';   // pre-v5 files were built with everything visible
   const sp = o.sitePlan;
-  s.bg = sp && +sp.w > 0 && +sp.h > 0 ? { src: sp.src || null, x: +sp.x || 0, y: +sp.y || 0, w: +sp.w, h: +sp.h, mpp: +sp.mpp || 0.01, opacity: Math.min(1, Math.max(0.05, +sp.opacity || 0.6)), show: sp.show !== false } : null;
+  s.bg = sp && +sp.w > 0 && +sp.h > 0 ? { src: /^data:image\//i.test(sp.src) ? sp.src : null, x: +sp.x || 0, y: +sp.y || 0, w: +sp.w, h: +sp.h, mpp: +sp.mpp || 0.01, opacity: Math.min(1, Math.max(0.05, +sp.opacity || 0.6)), show: sp.show !== false } : null;
   return s;
 }
 function deserialize(o) {
   // before anything else is looked at: what is in it may not be what this version expects
   if (o && o.app === APP_ID && newerThanThis(o)) throw Object.assign(new Error(NEWER_SAYS), { newer: true });
+  if (unclean(o)) o = cleaned(o);
   // Preserve specific-instance steps while allowing the legacy parser to handle all older fields.
   const source = clone(o),
     refs = source.jobs?.map(j => j.steps.slice()) || [];

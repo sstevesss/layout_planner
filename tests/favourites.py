@@ -98,13 +98,15 @@ def favourites_go_to_other_projects_and_files(t):
     t.same(p.evaluate("[state.instances.filter(i=>i.placed).length,errorsOf(checkLayout()).filter(i=>i.code!=='wall-side').length]"), [4, 0], "Enter puts it in a free spot")
     # renamed, taken off, and back from a file
     p.click("#favList [data-fav]")
-    save(p, "Welding")
+    p.fill("#shName", "Welding")
+    p.keyboard.press("Enter")
+    settle(p)
     t.same(p.evaluate("favs.map(f=>f.name)"), ["Welding"], "renamed")
     with p.expect_download() as d:
-        p.click("#favFile")
+        p.evaluate("favsToFile()")
     path = d.value.path()
     p.click("#favList [data-fav]")
-    p.click("#dlgOther")
+    p.click("#shOff")
     settle(p)
     t.same(p.evaluate("[favs.length,state.instances.filter(i=>i.placed).length]"), [0, 4], "off the list, and what was put down stays")
     p.set_input_files("#fileInput", path)

@@ -486,6 +486,26 @@
   </div>
   <div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="button" id="bdOk">Add building</button></div>
 </div></div>
+<div class="mback hidden" id="shareModal"><div class="modal" style="width:440px">
+  <div class="mh">Share<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mb"><div class="form nameof"><label for="shName">Name</label><input id="shName" type="text" maxlength="60" autocomplete="off"></div>
+    <div class="sharebtns">
+      <button class="btn" type="button" id="shKeep"><svg class="ic"><use href="#i-star"/></svg>Keep in Favourites</button>
+      <button class="btn" type="button" id="shCopy"><svg class="ic"><use href="#i-copy"/></svg>Copy, to paste into a message</button>
+      <button class="btn" type="button" id="shFile"><svg class="ic"><use href="#i-save"/></svg>Download as a file</button>
+    </div>
+    <p id="shSays" class="small muted" role="status"></p></div>
+  <div class="mf"><button class="btn" type="button" id="shOff">Take off the list</button><button class="btn primary" type="button" id="shDone">Done</button></div>
+</div></div>
+<div class="mback hidden" id="addModal"><div class="modal" style="width:440px">
+  <div class="mh">Add from a file<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mb"><p class="small muted">A thing, set, bay or building that someone sent you. It goes in your Favourites, and your project stays as it is.</p>
+    <div class="sharebtns"><button class="btn" type="button" id="adPick"><svg class="ic"><use href="#i-open"/></svg>Choose a file</button></div>
+    <input type="file" id="adFile" accept=".json,application/json" aria-label="File to add" hidden>
+    <label for="adText">Or paste what you were sent</label><textarea id="adText" rows="4" spellcheck="false"></textarea>
+    <p id="adSays" class="small addwrong" role="alert"></p></div>
+  <div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="button" id="adOk">Add</button></div>
+</div></div>
 <div class="mback hidden" id="bringModal"><div class="modal" style="width:440px">
   <div class="mh">Bring in a building<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb"><div class="form">

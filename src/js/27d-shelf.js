@@ -46,7 +46,7 @@ function filterShelf() {
   });
   $$('#shelfList h3').forEach(h => h.classList.toggle('hidden', !seen.has(h.dataset.g)));
   if (!words.length) $('#favList h3')?.classList.remove('hidden');
-  $$('#favList .favnone, #favFile').forEach(x => x.classList.toggle('hidden', words.length > 0));
+  $$('#favList .favnone, #favList .favfoot').forEach(x => x.classList.toggle('hidden', words.length > 0));
   $('#shelfNone').classList.toggle('hidden', !!seen.size);
 }
 
@@ -135,16 +135,18 @@ function wireShelf() {
       chip.replaceChildren(s.b.querySelector('canvas').cloneNode());
       chip.firstChild.getContext('2d').drawImage(s.b.querySelector('canvas'), 0, 0);
     }
-    if (!ui.placing) return;   // Esc
+    if (!ui.placing && !mv.fresh) return;   // Esc
     const over = overFloor(e);
     chip.classList.toggle('hidden', over);
     chip.style.transform = `translate(${e.clientX - 28}px,${e.clientY - 28}px)`;
+    if (mv.fresh) { if (over) carryBuilding(e); return; }
     if (over) carryTo(e); else if (ui.placing.hasPos) { ui.placing.hasPos = false; render(); }
   }, true);   // before the floor's own
   const done = e => {
     const s = shelfPress;
     if (!s || e.pointerId !== s.id) return;
     shelfPress = null; chip.classList.add('hidden');
+    if (s.on && mv.fresh) { if (e.type === 'pointercancel' || !overFloor(e)) return stopMoving(); carryBuilding(e); return putDownBuilding(); }
     if (!s.on || !ui.placing) return;
     if (e.type === 'pointercancel' || !overFloor(e)) return stopPlacing();
     carryTo(e);

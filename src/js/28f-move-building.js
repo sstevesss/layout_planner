@@ -56,7 +56,12 @@ function turnBuilding(deg) {
   if (mv.turn === (a.turn || 0) && Math.hypot(mv.x - a.x, mv.y - a.y) < 1) { mv.x = a.x; mv.y = a.y; updateSelTools(); return render(); }
   buildingTo(mv.x, mv.y);
 }
-function stopMoving() { if (mv.fresh) dropFresh(); mv.id = null; mv.down = mv.part = null; cv.style.cursor = 'default'; updateSelTools(); render(); }
+function stopMoving() {
+  const lock = mv.fresh?.wasEdit === false;   // one from the list, not put down after all
+  if (mv.fresh) dropFresh();
+  mv.id = null; mv.down = mv.part = null; cv.style.cursor = 'default'; updateSelTools(); render();
+  if (lock) setEditing(false);
+}
 function putDownBuilding() {
   if (mv.fresh) return putDownFresh();
   const a = moving(), { x, y, turn } = mv, how = a && turn !== (a.turn || 0) ? (a.x === x && a.y === y ? 'turned' : 'moved and turned') : a && (a.w !== mv.w || a.h !== mv.h) ? 'resized' : 'moved';
@@ -89,7 +94,7 @@ const BUILDING_ACTS = {
   open() { const a = buildingPicked(); ui.building = null; openPlace(a.id); },
   move() { editThis(ui.building); },
   name() { nameBuilding(buildingPicked()); },
-  file() { saveBuilding(ui.building); },
+  file() { openShare({ area: ui.building }); },
   deselect() { ui.building = null; updateSelTools(); render(); },
 };
 function buildingBar(el) {
@@ -98,7 +103,7 @@ function buildingBar(el) {
   if (going) {
     const over = buildingOver(movedAs());   // said, never stopped
     el.innerHTML = `<span class="name">${esc(placeName(a))}</span><span class="hint">${movedWords()}${over.length ? `. On ${esc(listed(over))}` : ''}</span>` + `<span class="hint"><kbd>Esc</kbd> ${mv.fresh ? 'leaves it out' : 'leaves it where it was'}</span>`;
-  } else el.innerHTML = `<span class="name">${esc(placeName(a))}</span><span class="hint">${fmtM(a.w * cs)} × ${fmtM(a.h * cs)} m${a.turn ? ' · ' + tiltWords(a.turn) : ''}</span>` + b('open', 'open', 'Go in', 'See and plan the inside. Or double-click it') + b('move', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen') + b('name', 'edit', 'Name', 'Change its name') + b('file', 'save', 'Save as a file', 'This building and everything inside it, to bring into another site') + b('deselect', 'x', 'Deselect', 'Select nothing (Esc)');
+  } else el.innerHTML = `<span class="name">${esc(placeName(a))}</span><span class="hint">${fmtM(a.w * cs)} × ${fmtM(a.h * cs)} m${a.turn ? ' · ' + tiltWords(a.turn) : ''}</span>` + b('open', 'open', 'Go in', 'See and plan the inside. Or double-click it') + b('move', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen') + b('name', 'edit', 'Name', 'Change its name') + b('file', 'export', 'Keep or share', 'This building and everything inside it: keep it in Favourites, or send it to someone') + b('deselect', 'x', 'Deselect', 'Select nothing (Esc)');
   return true;
 }
 function drawBuildingMarks(G, px) {

@@ -401,3 +401,5 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 /* the bottom bar where it is short of room: words on two lines, so that every button and the size can be read */
 .new-screen #selTools .hint.dims{flex:none;white-space:nowrap}@container (max-width:1100px) and (min-width:781px){.new-screen #selTools:not(.measuring) .b{padding:2px 4px;line-height:1.1}.new-screen #selTools:not(.measuring) .b span{white-space:normal;width:max-content;max-width:46px;min-width:min-content;text-align:center}}
 @container (max-width:960px){.new-screen:has(#selTools .b) #btnSnapTo span{display:none}.new-screen:has(#selTools .b) #btnDetails span{display:none}}
+/* sharing one thing (28j-sharing.js) */
+.favfoot{display:flex;flex-wrap:wrap;gap:6px;flex:none}.sharebtns{display:grid;gap:8px;margin:12px 0}.sharebtns .btn{justify-content:flex-start}#adText{width:100%;box-sizing:border-box;resize:vertical;margin-top:4px;font-size:12px}#shSays,#adSays{min-height:2.6em;margin:8px 0 0}#adSays{color:var(--warn-ink,var(--warn))}
