@@ -117,6 +117,17 @@ Only the people at work can say (to be asked in R7): which machines come in, and
 
 Not found by anyone: a guide to comparing two repair bays, an Australian design guide for heavy equipment workshops, a study of beginners drawing floors to scale. For these the supervisors at work are the best source there is.
 
+#### How many clicks away is it? (asked for by the owner, 1 January 2027; a later pass)
+
+The owner could not find the sheet for the boss: it is behind a bay, then Compare, then the bottom of a panel, and nothing on the main screen hints at it.
+
+- [ ] List every feature with the fewest clicks to it from the plain screen with nothing chosen and no menu open, and the same on a phone. Count scrolling, and having to draw or choose something first, on their own.
+- [ ] Beside each, how often a supervisor would want it, and whether anything on the way hints that it is there. Clicks alone mislead: three plain steps beat one hidden behind a sign nobody knows.
+- [ ] What is wanted often and is far or unhinted moves up; what is wanted seldom may go deeper, so that the main screen stays calm.
+- [ ] Testers are asked to find things, not told where they are, and the first place they look is written down. That place is where it should be, or where it should point from.
+- [ ] Known already: offer the sheet for the boss from Share as well; Draw a walkway is under Paint floor; the example with a yard is only in the menu.
+- Goes after today's work has settled, and before the next round of testers. R3 (fixed places, words on buttons) feeds it.
+
 ### Phase 1: Make it safe to change (built)
 - Put the original v8.1 in the repo untouched, as the reference copy.
 - Split the code into modules: optimiser, project data, checks, drawing, panels, tutorials.
