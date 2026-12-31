@@ -175,7 +175,7 @@ def areas_middle_moves_and_blocked_areas_are_said(t):
         got = measure(p)
         t.same([got["jobs"][0], got["lost"]], [None, [["Car bay", full]]], what)
         t.ok("No walkable path" in p.inner_text(".jobdist") and words in p.inner_text(".jobdist"), f"{what}: the job says {p.inner_text('.jobdist')!r}")
-        t.ok("to fix" in p.inner_text("#warnBtn"), f"{what}: counted as something to fix {p.inner_text('#warnBtn')!r}")
+        t.ok("to look at" in p.inner_text("#warnBtn"), f"{what}: counted as something to fix {p.inner_text('#warnBtn')!r}")
         p.click("#warnBtn")
         t.ok(words in p.inner_text("#reviewList"), f"{what}: the check list says so {p.inner_text('#reviewList')!r}")
         p.click("#reviewList button.d-where")

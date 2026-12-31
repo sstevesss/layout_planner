@@ -137,7 +137,9 @@ function wire() {
     if (ui.preview) exitPreview(true);
     closeModals(); fitZoom(); refreshAll();
     goStep(1);
-    toast(`Floor created: ${sizeText(across * cs, down * cs)}. Now paint in pillars and walkways.`);
+    const next = ns.on && trafficView();   // a traffic plan goes on to its own tools
+    if (next) { toTrafficTools(); fitZoom(); }
+    toast(`Floor created: ${sizeText(across * cs, down * cs)}. Now ${next ? 'draw the areas and routes, with the tools on the left' : 'paint in pillars and walkways'}.`);
   };
   $('#btnResize').onclick = () => {
     const nc = Math.max(5, Math.min(220, +$('#rsCols').value | 0)), nr = Math.max(5, Math.min(220, +$('#rsRows').value | 0));

@@ -38,7 +38,7 @@ def newcomer_objects_that_clash_stay_visible(t):
             t.same(sorted(drawn), ["ia", "ib"], "both are drawn when they clash")
             white = p.evaluate("()=>{const c=document.querySelector('#grid'),k=c.width/c.getBoundingClientRect().width,x=17.5*ui.px*k,y=12.5*ui.px*k;return [...c.getContext('2d').getImageData(x,y,1,1).data].slice(0,3)}")
             t.ok(min(white) < 200, f"the bench's own corner is painted, not bare floor (it is {white})")
-            t.ok("1 to fix" in p.inner_text("#warnBtn"), "and it is still counted as something to fix")
+            t.ok("1 to look at" in p.inner_text("#warnBtn"), "and it is still counted as something to fix")
 
 
 @check

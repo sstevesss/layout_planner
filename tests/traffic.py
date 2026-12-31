@@ -189,7 +189,7 @@ def traffic_walking_paths_across_a_route(t):
 def traffic_draw_with_the_mouse(t):
     p = build(t, [["Cage", 2, 2, 1]], [["Cage", 4, 4]])
     p.click("#btnTraffic")
-    t.same([p.evaluate("ui.mode"), p.is_visible("#trafficPanel"), p.is_visible("#steps"), p.is_visible("#modeSeg"), p.is_visible("#stepTitle")], ["traffic", True, True, False, False], "the panel takes the step panel's place")
+    t.same([p.evaluate("ui.mode"), p.is_visible("#trafficPanel"), p.is_visible("#strip [data-tool3=paint]"), p.is_visible("#trafficTools")], ["traffic", True, False, True], "the traffic tools take the place of the layout ones, beside the panel that was open")
     p.click("#trafficTools [data-tool=route]")
 
     def at(x, y, dx=0, dy=0):
@@ -287,7 +287,7 @@ def traffic_draw_with_the_mouse(t):
     t.same("barriers" in plan(p), False, "deleted")
 
     # objects stay put
-    p.click("#trafficTools [data-tool=select]")
+    p.click("#strip [data-tool3=choose]")
     where = p.evaluate("[state.instances[0].x,state.instances[0].y]")
     drag(at(7, 7), at(12, 12))
     p.keyboard.press("ArrowRight")
@@ -296,7 +296,7 @@ def traffic_draw_with_the_mouse(t):
     t.same([p.evaluate("[state.instances[0].x,state.instances[0].y]"), p.evaluate("ui.mode"), p.evaluate("ui.selected")], [where, "traffic", None], "objects can't be dragged or moved by accident")
     p.wait_for_timeout(400)   # the arrow key also scrolls the floor, and the browser takes a moment over it
     p.click("#btnLayout")
-    t.same([p.evaluate("ui.mode"), p.is_visible("#stepTitle"), p.is_visible("#modeSeg")], ["arrange", True, True], "Back to layout")
+    t.same([p.evaluate("ui.mode"), p.is_visible("#strip [data-tool3=paint]")], ["arrange", True], "Back to layout")
     drag(at(7, 7), at(12, 7))
     t.same(p.evaluate("state.instances[0].x"), where[0] + 5, "and objects drag again")
     p.click("#btnTraffic")

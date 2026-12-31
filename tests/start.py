@@ -9,9 +9,7 @@ def check(fn):
     return fn
 
 
-STEPS = "()=>[...document.querySelectorAll('#steps .sl')].map(e=>e.textContent)"
-LAYOUT = ["Floor", "Objects", "Current layout", "Jobs", "Improve", "Share"]
-TRAFFIC = ["Site", "Routes", "Areas", "Signs", "Written plan", "Share"]
+TRAFFIC = ["Floor and site plan", "Routes and walkways", "Areas", "Signs", "Written plan", "Print or share"]   # what each panel is called
 SHOWN = "id=>!document.querySelector(id).classList.contains('hidden')"
 
 
@@ -27,13 +25,21 @@ def start_question(t):
     t.ok(p.is_visible("#wqTraffic"), "back to the question")
     p.click("#wqTraffic")
     t.ok(p.is_visible("#wtMeasure") and not p.is_visible("#wcMeasure"), "ways to start a traffic plan")
-    t.same(p.evaluate(STEPS), TRAFFIC, "with the steps of a traffic plan")
     p.click("#wtMeasure")
     t.same([p.input_value(i) for i in ("#naL", "#naW", "#naCS")], ["60", "40", "1"], "the size of a site, in metre squares")
     p.click("#naCreate")
-    t.same(p.evaluate("[ui.view,ui.tstep,state.grid.cellSize,ui.mode]"), ["traffic", 1, 1, "arrange"], "and still planning the traffic")
-    p.click("#navNext")
-    t.same(p.evaluate("[ui.tstep,ui.mode]"), [2, "traffic"], "Next goes to the routes")
+    p.wait_for_timeout(300)
+    TOOLS = "[ui.view,ui.tstep,ui.mode,ns.side,$('#trafficTools').getClientRects().length>0]"
+    t.same([p.evaluate(TOOLS), p.evaluate("state.grid.cellSize")], [["traffic", 2, "traffic", None, True], 1], "straight on to the traffic tools")
+    # back to the floor, and on again: by closing its panel, or by Traffic
+    for way in ("#sideClose", "#btnTraffic"):
+        p.click("header .menu > button")
+        p.click("header [data-side='1']")
+        p.wait_for_timeout(150)
+        t.same(p.evaluate("[ui.tstep,ns.side]"), [1, "step"], "the floor panel")
+        p.click(way)
+        p.wait_for_timeout(300)
+        t.same(p.evaluate(TOOLS), ["traffic", 2, "traffic", None, True], f"{way} goes on to the traffic tools")
 
 
 @check
@@ -43,16 +49,15 @@ def start_steps_and_switch(t):
     p.wait_for_function("state.instances.length>3")
     p.evaluate("()=>{closeModals();goStep(4);}")
     p.click("#btnTraffic")
-    t.same([p.evaluate(STEPS), p.evaluate("ui.tstep")], [TRAFFIC, 2], "traffic steps")
+    t.same([p.evaluate("ui.tstep"), p.is_visible("#trafficTools"), p.is_visible("#strip [data-tool3=paint]")], [2, True, False], "the traffic tools are in the strip")
     for n, title in enumerate(TRAFFIC, 1):
-        p.click(f"#steps [data-step='{n}']")
-        t.same(p.inner_text("#stepTitle" if n == 1 else "#tpTitle"), title, f"step {n}")
-        t.same(p.get_attribute(f"#steps [data-step='{n}']", "aria-current"), "step", f"step {n} marked")
-        t.same(p.is_visible("#navNext"), n != 6, f"step {n}: Next")
-    t.ok(p.is_visible("#tpPrint"), "print at the end")
-    t.ok(not p.is_visible("#tpInfo"), "without the other steps' boxes")
-    p.click("#navBack")
-    t.ok(p.is_visible("#tpInfo") and not p.is_visible("#tpPrint"), "Back")
+        p.evaluate("n=>openSide('t'+n)", n)
+        t.same(p.inner_text("#sideTitle"), title, f"panel {n}")
+    t.ok(p.is_visible("#tpPrint"), "print in the last")
+    t.ok(not p.is_visible("#tpInfo"), "without the other panels' boxes")
+    p.click("header .menu > button")
+    p.click("header [data-side=t5]")
+    t.ok(p.is_visible("#tpInfo") and not p.is_visible("#tpPrint"), "the written plan, from the Menu")
     t.ok(p.is_visible("#trafficStrip") and not p.is_visible("#scoreStrip"), "figures for the traffic plan")
     p.evaluate("()=>{state.traffic={routes:[{id:'r',name:'In',vehicle:'van',width:3,pts:[[3,3],[30,3]]}]};refreshAll();}")
     t.same([p.inner_text("#tmRoutes"), "to look at" in p.inner_text("#tmLook")], ["1", True], "kept up to date")
@@ -60,7 +65,7 @@ def start_steps_and_switch(t):
     t.same(p.is_visible("#tpLook"), True, "and the list opens")
     p.click("#btnLayout")
     t.ok(p.is_visible("#scoreStrip") and not p.is_visible("#trafficStrip"), "layout figures again")
-    t.same([p.evaluate(STEPS), p.evaluate("[ui.step,ui.mode]"), p.inner_text("#stepTitle")], [LAYOUT, [1, "arrange"], "Floor"], "back to the layout")
+    t.same([p.evaluate("ui.mode"), p.is_visible("#strip [data-tool3=paint]"), p.is_visible("#trafficTools")], ["arrange", True, False], "back to the layout")
 
 
 @check

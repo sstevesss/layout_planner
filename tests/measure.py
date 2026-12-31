@@ -131,7 +131,7 @@ def measure_touch(t):
 def measure_real_size_and_keep_apart(t):
     p = build(t, [["Cage", 2, 2, 1], ["Charger", 2, 2, 1]], [["Cage", 0, 0], ["Charger", 6, 0]])
     p.evaluate("()=>{state.types[0].size={w:.8,d:.8};refreshAll();}")
-    p.click("#modeSeg [data-mode=measure]")
+    p.click("#strip [data-tool3=measure]")
     p.mouse.click(*at(p, 0, 0))
     p.mouse.click(*at(p, 6, 0))
     t.same(words(p), "Cage to Charger: 2.1 m apart", "a thing smaller than its squares, from its own edge")
@@ -140,7 +140,7 @@ def measure_real_size_and_keep_apart(t):
     p.click("#dlgOk")
     settle(p)
     t.same(p.evaluate("state.rules.map(r=>[r.kind,r.dist])"), [["apart", 3]], "an ordinary 'at least' rule")
-    t.same(p.inner_text("#warnBtn").strip(), "1 to fix", "counted while it is broken")
+    t.same(p.inner_text("#warnBtn").strip(), "1 to look at", "counted while it is broken")
     p.click("#warnBtn")
     t.ok("Cage and Charger are 2.1 m apart. Keep at least 3 m apart." in p.inner_text("#reviewList"), "the check list says so")
     p.click("#reviewModal .mh [data-close]")
@@ -232,11 +232,11 @@ def delete_means_delete(t):
     p.evaluate("""()=>{const ids=state.instances.map(i=>'@'+i.id);state.jobs=[{id:'j1',name:'One',color:'#e11d48',freq:1,loop:false,visible:true,steps:[ids[1],ids[2]]},
       {id:'j2',name:'Two',color:'#2563eb',freq:1,loop:false,visible:true,steps:[ids[2],ids[1]]}];refreshAll();setMode('arrange');}""")
     p.mouse.click(*at(p, 4, 0))
-    p.click("#selTools [data-a=delete]")
+    p.click("#nearBar [data-a=delete]")
     t.ok("2 jobs stop there." in p.inner_text("#dlgModal"), "says which jobs lose it")
     p.click("#dlgCancel")
     t.same(p.evaluate(n), 3, "Cancel keeps it")
-    p.click("#selTools [data-a=delete]")
+    p.click("#nearBar [data-a=delete]")
     p.click("#dlgOk")
     t.same(p.evaluate(n), 2, "and goes when confirmed")
 

@@ -65,7 +65,7 @@ def traffic_site_areas_by_mouse(t):
     p.select_option("#tpAreaKind", "nogo")
     a = plan(p)["areas"][0]
     t.same([a["kind"], "how" in a, p.is_visible("#tpArea_how")], ["nogo", False, False], "another kind shows only what fits it")
-    p.click("#selTools [data-t=delete]")
+    p.click("#nearBar [data-t=delete]")
     t.same(plan(p), None, "deleted")
     p.keyboard.press("Control+z")
     t.same(len(plan(p)["areas"]), 1, "and back")
@@ -105,7 +105,7 @@ def traffic_site_touch(t):
     a = plan(p)["areas"][0]
     t.same([a["kind"], a["w"] > 8, a["h"] > 6], ["parkcar", True, True], "the kind chosen above the floor, drawn by tapping")
     for tool in ("select", "area", "walkway", "sign"):
-        p.tap(f"#trafficTools [data-tool={tool}]")
+        p.tap("#strip [data-tool3=choose]" if tool == "select" else f"#trafficTools [data-tool={tool}]")
         over = p.evaluate("()=>[document.documentElement.scrollWidth-innerWidth,$('#toolbar').scrollWidth-$('#toolbar').clientWidth]")
         t.ok(max(over) <= 0, f"{tool}: nothing sideways on a phone {over}")
 
@@ -305,6 +305,7 @@ def driver_sees_the_load(t):
     goods = {"id": "g", "kind": "goods", "x": 50, "y": 10, "w": 6, "h": 36}
     t.same(p.evaluate(SIGHT, [goods]), [], "low goods can be seen over")
     p.evaluate("selectThing('area','g')")
+    p.evaluate("openSide('t3')")
     p.check("#tpArea_tall")
     t.same(p.evaluate("trafficIssues().some(i=>i.key==='sight:load')"), True, "ticked too tall to see over, they block the view")
     t.same(p.evaluate("()=>{const a=trafficSaved(deserialize(JSON.parse(JSON.stringify(serialize())))).areas;return [a[0].truck,a[2].tall];}"), ["semi", True], "both are saved")
@@ -391,6 +392,7 @@ def accepted_with_a_reason(t):
     p = t.page()
     p.evaluate(RULES, {"routes": [{}], "green": [[10, 22, 60, 23]]})
     n = p.evaluate("safetyNotes().length")
+    p.evaluate("openSide('safe')")
     p.click("#safeDock [data-accept='beside:r0']")
     p.click("#safeDock form [type=submit]")
     t.same(p.evaluate("trafficNow().accepted.length"), 0, "it needs a reason")
@@ -406,6 +408,7 @@ def accepted_with_a_reason(t):
     p.mouse.up()
     p.wait_for_timeout(100)
     t.same(p.evaluate("safetyNotes().length"), n - 1, "off the list")
+    p.evaluate("openSide('t2')")
     p.click("#tpLook [data-fold=accepted] summary")
     t.ok("Moving <b>next month</b> (Site manager" in p.inner_text("#tpLook [data-fold=accepted]"), "still there with its reason, as typed")
     t.ok("Reason: Moving" in p.evaluate("acceptedLines()[0]"), "and in the printed plan")
@@ -417,6 +420,7 @@ def accepted_with_a_reason(t):
     t.same([p.evaluate("trafficNow().accepted.length"), p.evaluate("safetyNotes().length")], [0, n], "put back by hand")
     p.click("#btnUndo")
     t.same(p.evaluate("trafficNow().accepted.length"), 1, "Undo")
+    p.evaluate("openSide('safe')")
     p.click("#safeDock [data-all]")
     t.ok("Blind corners" in p.inner_text("#safeDock"), "what was not checked is listed")
 
@@ -449,14 +453,17 @@ def placing_a_driver_zone_shows_the_view(t):
 def safety_is_an_add_on_with_hard_rules(t):
     p = t.page()
     p.evaluate(RULES, {"routes": [{}], "areas": [{"kind": "peopleonly", "name": "Office", "x": 30, "y": 14, "w": 10, "h": 12}]})
+    p.evaluate("openSide('t2')")
     t.ok(p.is_visible("#tpLook [data-accept='through:r0']") and "Office" not in p.inner_text("#safeDock"), "a route through a people area is in the main list")
     t.ok(p.evaluate("acceptIssue('through:r0','Closed to people at night','Yard manager')"), "a reason can be given")
     got = p.inner_text("#tpLook > .tpissue")
     t.ok("goes through ‘Office’" in got and "Closed to people at night" in got, f"and the line stays, with it: {got}")
     t.same(p.evaluate("()=>[SAFETY_CHECKS,HARD_RULES].flat().length===new Set([...SAFETY_CHECKS,...HARD_RULES]).size"), True, "nothing is both")
+    p.evaluate("openSide('safe')")
     p.click("#safeDock [data-all]")
     p.click("#safeDock [data-add=area][data-kind=driver]")
     t.same(p.evaluate("[ui.traffic.tool,ui.traffic.area]"), ["area", "driver"], "add a driver safety zone")
+    p.evaluate("openSide('safe')")
     p.click("#safeDock [data-all]")
     p.click("#safeDock [data-add=barrier]")
     t.same(p.evaluate("ui.traffic.tool"), "barrier", "and a barrier")

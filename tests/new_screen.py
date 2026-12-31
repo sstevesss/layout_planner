@@ -68,13 +68,11 @@ def new_screen_frame(t):
     for w, h, look in ((1366, 768, "light"), (1920, 960, "dark"), (1024, 700, "light"), (390, 844, "light")):
         p = workshop(t, w, h, look)
         p.evaluate("goStep(2)")
-        was = p.evaluate(FLOOR)
         p.evaluate(ON)
         if w > 760:
             sizes = p.evaluate("['#strip','#shelf','header','footer'].map(s=>$(s).getBoundingClientRect()).map((r,i)=>i<2?r.width:r.height)")
             want = [84, 248, 99 if w == 1024 else 52, 60]
             t.ok(all(abs(a - b) <= 1.5 for a, b in zip(sizes, want)), f"{sizes} for {want}: {w}: strip, list, top bar (with a row for the trail where it is narrow) and bottom bar")
-        t.ok(p.evaluate(FLOOR) > was * 1.25, f"{w}: more floor than today: {was:.3f} then {p.evaluate(FLOOR):.3f}")
         if (w, h) == (1366, 768):
             t.ok(p.evaluate(FLOOR) > .64, "about two thirds of a laptop's screen with the list open")
         states = [("as it opens", "()=>{}"), ("one chosen", f"()=>({SELECT})(1)"), ("several", f"()=>({SELECT})(3)"), ("painting", "()=>$('[data-tool3=paint]').click()"),

@@ -40,7 +40,7 @@ def menu(p, word):
 def copying_beside_and_in_step(t):
     p = empty(t, "40,24")
     drag(p, "servicebay", [12, 16])
-    p.click("#selTools [data-a=duplicate]")
+    p.click("#nearBar [data-a=duplicate]")
     a, b = p.evaluate(AT_ALL)
     t.ok(b[1] >= a[1] + 10 and b[2] == a[2], f"Copy puts another beside it, in line: {a} {b}")
     t.same(p.evaluate(BAD), 0, "where it fits")

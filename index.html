@@ -9555,7 +9555,9 @@ function wire() {
     if (ui.preview) exitPreview(true);
     closeModals(); fitZoom(); refreshAll();
     goStep(1);
-    toast(`Floor created: ${sizeText(across * cs, down * cs)}. Now paint in pillars and walkways.`);
+    const next = ns.on && trafficView();   // a traffic plan goes on to its own tools
+    if (next) { toTrafficTools(); fitZoom(); }
+    toast(`Floor created: ${sizeText(across * cs, down * cs)}. Now ${next ? 'draw the areas and routes, with the tools on the left' : 'paint in pillars and walkways'}.`);
   };
   $('#btnResize').onclick = () => {
     const nc = Math.max(5, Math.min(220, +$('#rsCols').value | 0)), nr = Math.max(5, Math.min(220, +$('#rsRows').value | 0));
@@ -18811,7 +18813,7 @@ function wireViews() {
   $('#wtPlan').onclick = () => { closeModals(); goTraffic(1); $('#planFile').click(); };
   $('#wtLayout').onclick = () => { closeModals(); ui.wantView = 'traffic'; openProjects(); };
   $('#btnLayout').onclick = goLayout;
-  $('#btnTraffic').onclick = () => { if (!trafficView()) goTraffic(projectEmpty() ? 1 : 2); };
+  $('#btnTraffic').onclick = () => { if (!trafficView()) goTraffic(projectEmpty() ? 1 : 2); else if (ns.on && ui.tstep === 1) toTrafficTools(); };
   $('#menuTraffic').onclick = () => { closeMenus(); if (trafficView()) goLayout(); else $('#btnTraffic').click(); };
   $$('#trafficPanel [data-pick]').forEach(b => (b.onclick = () => setTool(b.dataset.pick)));
 }
@@ -19737,13 +19739,16 @@ function openSide(step, focus = true) {
   });
   if (focus && !dlgOpen()) $('#sideClose').focus({ preventScroll: true });
 }
+// the floor panel of a traffic plan uses the layout's tools. From there to the traffic ones
+function toTrafficTools() { ui.tstep = 2; closeSide(); goTraffic(2); }
 function closeSide() {
   if (!ns.side) return;
   const held = $('aside.left').contains(document.activeElement);
   keepFit(() => {
     ns.side = null;
     // painting goes on without the panel. Anything else a step had going, such as clicking a job's stops, ends with it
-    if (!trafficView() && ui.mode !== 'paint' && !ui.bgTool) goStep(2);
+    if (ui.mode === 'paint' || ui.bgTool) return;
+    if (!trafficView()) goStep(2); else if (ui.tstep === 1) goTraffic(2);
   });
   if (held) (ns.from?.isConnected && ns.from.getClientRects().length ? ns.from : $('#strip .tool')).focus({ preventScroll: true });
   ns.from = null;
@@ -19764,7 +19769,7 @@ function drawFrame() {
 const LAY_TOOLS = {
   things() {
     if (ui.mode === 'traffic') return keepFit(() => { goLayout(); ns.side = null; ns.list = true; });
-    if (ns.side) { closeSide(); ns.list = true; return keepFit(() => {}); }
+    if (ns.side) { if (trafficView()) goLayout(); closeSide(); ns.list = true; return keepFit(() => {}); }
     keepFit(() => (ns.list = !ns.list));
   },
   choose() { if (editShown() && !es.auto) setEditing(false); if (ui.placing) stopPlacing(); if (ui.mode === 'traffic') setTool('select'); else setMode('arrange'); },

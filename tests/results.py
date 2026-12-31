@@ -77,7 +77,7 @@ def zone_over_walkway_is_reported_and_figures_stay(t):
         said = f"{name}'s exclusion zone covers"
         t.ok("No modelled conflicts found" in review(old, True) and old.evaluate("document.querySelector('#v8IssueCount').textContent") == "No geometric conflicts", f"{kind}: v8.1 reports nothing wrong")
         t.ok(said in review(new), f"{kind}: the check list names it")
-        t.same(new.inner_text("#warnBtn").strip(), "1 to fix", f"{kind}: the check button counts it")
+        t.same(new.inner_text("#warnBtn").strip(), "1 to look at", f"{kind}: the check button counts it")
         t.ok(new.evaluate("document.querySelector('#warnBtn').classList.contains('warnOn')"), f"{kind}: the button is amber")
         t.ok(new.inner_text("#mWalk").endswith(" m") and " m" in new.inner_text("#mClear"), f"{kind}: walking and clear area stay")
         t.ok(new.evaluate("ui.currentTotal>0&&ui.lastEval.paths.length>0&&!ui.lastEval.isDraft"), f"{kind}: not a rough draft")
@@ -114,7 +114,7 @@ def zone_wording_and_drafts(t):
     t.ok(p.evaluate("errorsOf(checkLayout()).length>0"), "the benches overlap")
     t.same(p.inner_text("#mWalk"), "After fixes", "figures held back for a real fault")
     n = p.evaluate("checkLayout().length")
-    t.same(p.inner_text("#warnBtn").strip(), f"{n} to fix", "the button counts both kinds")
+    t.same(p.inner_text("#warnBtn").strip(), f"{n} to look at", "the button counts both kinds")
     t.ok(f"ROUGH DRAFT · {n} things to fix" in sheet(p), "the picture is a rough draft")
 
 

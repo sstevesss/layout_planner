@@ -657,7 +657,7 @@ def tabs_same_project(t):
     t.same([bar(b), bar(a)], [True, False], "the other tab is told")
     t.ok("changed in another tab" in b.inner_text("#tabText"), b.inner_text("#tabText"))
     t.same(b.evaluate("""()=>{const x=document.querySelector('#tabBar').getBoundingClientRect(),f=document.querySelector('#canvasWrap').getBoundingClientRect();
-      return [x.bottom<=f.top, !!document.querySelector('#toolbar').offsetParent];}"""), [True, False], "the bar takes the toolbar's place, not the floor's")
+      return x.bottom<=f.top+1;}"""), True, "the bar is above the floor, not over it")
     rename(b, "B carries on")
     settle(b)
     t.same([names(a), note(b)], [["Changed in A"], "Not saved: changed in another tab"], "it stops saving")

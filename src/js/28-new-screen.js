@@ -99,13 +99,16 @@ function openSide(step, focus = true) {
   });
   if (focus && !dlgOpen()) $('#sideClose').focus({ preventScroll: true });
 }
+// the floor panel of a traffic plan uses the layout's tools. From there to the traffic ones
+function toTrafficTools() { ui.tstep = 2; closeSide(); goTraffic(2); }
 function closeSide() {
   if (!ns.side) return;
   const held = $('aside.left').contains(document.activeElement);
   keepFit(() => {
     ns.side = null;
     // painting goes on without the panel. Anything else a step had going, such as clicking a job's stops, ends with it
-    if (!trafficView() && ui.mode !== 'paint' && !ui.bgTool) goStep(2);
+    if (ui.mode === 'paint' || ui.bgTool) return;
+    if (!trafficView()) goStep(2); else if (ui.tstep === 1) goTraffic(2);
   });
   if (held) (ns.from?.isConnected && ns.from.getClientRects().length ? ns.from : $('#strip .tool')).focus({ preventScroll: true });
   ns.from = null;
@@ -126,7 +129,7 @@ function drawFrame() {
 const LAY_TOOLS = {
   things() {
     if (ui.mode === 'traffic') return keepFit(() => { goLayout(); ns.side = null; ns.list = true; });
-    if (ns.side) { closeSide(); ns.list = true; return keepFit(() => {}); }
+    if (ns.side) { if (trafficView()) goLayout(); closeSide(); ns.list = true; return keepFit(() => {}); }
     keepFit(() => (ns.list = !ns.list));
   },
   choose() { if (editShown() && !es.auto) setEditing(false); if (ui.placing) stopPlacing(); if (ui.mode === 'traffic') setTool('select'); else setMode('arrange'); },

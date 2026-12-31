@@ -16,7 +16,7 @@ def check(fn):
 
 def start(t, **kw):
     p = t.page(**kw)
-    p.evaluate("async()=>{await loadExample('yard');closeModals();enterTraffic();}")
+    p.evaluate("async()=>{await loadExample('yard');closeModals();enterTraffic();openSide('t5');}")
     settle(p)
     return p
 
@@ -71,7 +71,7 @@ def written_groups_typing_and_undo(t):
     p.evaluate("flushSave()")
     p.reload()
     settle(p, 500)
-    p.evaluate("closeModals();enterTraffic()")
+    p.evaluate("closeModals();enterTraffic();openSide('t5')")
     t.same([p.input_value("#tpInfo_notes"), p.input_value("#tpInfo_business")], ["Line one\nLine two", "A business"], "after a reload")
 
 
@@ -208,6 +208,7 @@ def printed_pages(t):
 def printed_pages_chosen_and_printed(t):
     p = start(t)
     p.evaluate(PLAN)
+    p.evaluate("openSide('t6')")
     p.click("#tpPrint")
     settle(p, 400)
     total = p.evaluate("ui.lastExport.pages.length")

@@ -254,8 +254,8 @@ def inside_counts_what_does_not_fit(t):
     p.evaluate("()=>{closeModals();openPlace('shed');endZoom();}")
     put("Press", 9, 8)
     p.evaluate("()=>{backToSite();endZoom();}")
-    p.wait_for_function("$('#warnBtn').textContent.includes('to fix')")
-    t.same([words(), p.evaluate("$('#warnBtn').classList.contains('warnOn')")], ["1 to fix", True], "two things overlap in the shed: counted on the site")
+    p.wait_for_function("$('#warnBtn').textContent.includes('to look at')")
+    t.same([words(), p.evaluate("$('#warnBtn').classList.contains('warnOn')")], ["1 to look at", True], "two things overlap in the shed: counted on the site")
     t.ok("inside Shed" in p.get_attribute("#warnBtn", "title"), "the button says where")
     p.click("#warnBtn")
     said = p.inner_text("#reviewList")
@@ -264,7 +264,7 @@ def inside_counts_what_does_not_fit(t):
     p.evaluate("endZoom()")
     settle(p, 200)
     t.same(p.evaluate("[site.at&&site.at.area,ui.view,['Bench','Press'].includes(instById(ui.selected)?.typeId),ui.pointed.length>0,$('#reviewModal').classList.contains('hidden')]"), ["shed", "layout", True, True, True], "in it goes, with the thing chosen and the squares marked")
-    t.same(words(), "1 to fix", "the shed says the same")
+    t.same(words(), "1 to look at", "the shed says the same")
     p.evaluate("()=>{state.instances.find(i=>i.typeId==='Press').x+=10;refreshAll();backToSite();endZoom();}")
     p.wait_for_function("$('#warnBtn').textContent.includes('Everything fits')")
     # a zone through the doorway is said on both floors, but is one thing to fix
@@ -275,7 +275,7 @@ def inside_counts_what_does_not_fit(t):
     put("Crusher", 7, 19, 3)
     settle(p, 400)
     t.same(p.evaluate("[checkLayout().map(i=>i.text),fitsInside().map(i=>i.text)]"), [["Trolley, in Shed, is inside Crusher's exclusion zone."], ["Roller door opens into the exclusion zone of Crusher, out on the site."]], "the trolley in the zone is said once, from the site")
-    t.same(words(), "2 to fix", "that and the door")
+    t.same(words(), "2 to look at", "that and the door")
     # looking closer at a bay of the site
     p.evaluate("()=>{goBay({kind:'area',id:'bay'});endZoom();bayStatus();}")
     t.same(p.inner_text("#bayNote"), "Nothing to look at here, 2 elsewhere", "a bay of the site")

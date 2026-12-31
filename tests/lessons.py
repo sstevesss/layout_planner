@@ -39,7 +39,7 @@ ITEM = """name=>state.instances.filter(i=>i.placed&&typeById(i.typeId).name===na
 
 
 class Lesson:
-    def __init__(self, t, course, project="workshop", new=False):
+    def __init__(self, t, course, project="workshop", new=True):
         self.t, self.course, self.n, self.new = t, course, 0, new
         p = self.p = t.page(width=1366, height=768) if new else t.page()
         if new:
@@ -215,7 +215,7 @@ class Lesson:
         self.next()
 
 
-def lesson_space(t, restore=True, new=False):
+def lesson_space(t, restore=True, new=True):
     L = Lesson(t, "space", new=new)
     p = L.p
     L.step("Lesson 1 · Make more usable space")
@@ -286,7 +286,7 @@ def lesson_space(t, restore=True, new=False):
     L.finish("Lesson complete", restore)
 
 
-def lesson_walk(t, restore=False, new=False):
+def lesson_walk(t, restore=False, new=True):
     L = Lesson(t, "walk", "storage", new=new)
     p = L.p
     L.step("Lesson 2 · Cut the walking")
@@ -321,7 +321,7 @@ def lesson_walk(t, restore=False, new=False):
     L.finish("Lesson complete", restore)
 
 
-def lesson_building(t, restore=True, new=False):
+def lesson_building(t, restore=True, new=True):
     L = Lesson(t, "building", new=new)
     p = L.p
     L.step("Lesson 3 · Doors and windows")
@@ -366,7 +366,7 @@ def lesson_building(t, restore=True, new=False):
     L.finish("Practice complete", restore)
 
 
-def lesson_draft(t, restore=False, new=False):
+def lesson_draft(t, restore=False, new=True):
     L = Lesson(t, "draft", new=new)
     p = L.p
     L.step("Lesson 4 · Rough drafts and groups")
@@ -419,7 +419,7 @@ def lesson_draft(t, restore=False, new=False):
     L.finish("Practice complete", restore)
 
 
-def lesson_areas(t, restore=True, new=False):
+def lesson_areas(t, restore=True, new=True):
     L = Lesson(t, "areas", new=new)
     p = L.p
     L.step("Lesson 5 · Named areas and rules")
@@ -473,7 +473,7 @@ def plan_picture(path):
             "buffer": b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 0, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")}
 
 
-def lesson_plan(t, restore=False, new=False):
+def lesson_plan(t, restore=False, new=True):
     L = Lesson(t, "plan", new=new)
     p = L.p
     L.step("Lesson 6 · Trace a site plan")
@@ -509,7 +509,7 @@ def lesson_plan(t, restore=False, new=False):
     L.finish("Practice complete", restore)
 
 
-# the same on the new screen, each ending the other way
+# the same, each ending the other way
 def new_lesson_space(t):
     lesson_space(t, False, True)
 

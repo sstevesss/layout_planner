@@ -243,7 +243,7 @@ function wireViews() {
   $('#wtPlan').onclick = () => { closeModals(); goTraffic(1); $('#planFile').click(); };
   $('#wtLayout').onclick = () => { closeModals(); ui.wantView = 'traffic'; openProjects(); };
   $('#btnLayout').onclick = goLayout;
-  $('#btnTraffic').onclick = () => { if (!trafficView()) goTraffic(projectEmpty() ? 1 : 2); };
+  $('#btnTraffic').onclick = () => { if (!trafficView()) goTraffic(projectEmpty() ? 1 : 2); else if (ns.on && ui.tstep === 1) toTrafficTools(); };
   $('#menuTraffic').onclick = () => { closeMenus(); if (trafficView()) goLayout(); else $('#btnTraffic').click(); };
   $$('#trafficPanel [data-pick]').forEach(b => (b.onclick = () => setTool(b.dataset.pick)));
 }
