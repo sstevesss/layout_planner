@@ -584,6 +584,30 @@ Going into a building or a bay changes what is on the screen, **never what is tr
       - The floor follows the walls of a closed room. Brushes stay for floor, keep clear and walkways
       - Walls painted in earlier versions open as they were. Straight ones become lines when clicked; a lump stays, and one click takes it away
     - [x] e7f. Walls have a button of their own (asked for by the owner, 31 December): wall, room, solid block, fence, barrier. A fence is a wall line that is seen through (`fence: true`; saved files with one say `needs: 6`). A barrier stays the traffic plan's own, and the button goes there, so that there is one of each. Left: a gate in the library for fences
+    - [ ] e7h. Testers, round 7 (31 December): supervisor, operations manager, lean specialist, neighbour; all new to the app, all finished every job, all would use it again. The supervisor's list leads. "Confirmed" was seen again by us, the rest is as reported
+      - Walls, first:
+        - [ ] A drawn 15 m wall says 14.8 m: it is measured between the faces, and nothing says so. Say inside or outside, let either be typed, and take a typed length while drawing (supervisor)
+        - [ ] A room drawn on to another gets no floor, as the ring closes through part of a wall. Things in it are "outside the floor" (neighbour, confirmed)
+        - [ ] Dragging a wall out bends a room built on to it: walls in one line should go together (neighbour, confirmed)
+        - [ ] A fence a wall is dragged over is hidden and joined to it without a word (neighbour)
+        - [ ] Red "too narrow" hatching beside slanted walls, outside the room too (supervisor and lean specialist, confirmed)
+        - [ ] Columns: Copy, and the tool ready for the next one (supervisor)
+        - [ ] Deselect is cut off in the wall bar at 1366 wide (supervisor, confirmed)
+      - What is handed to others:
+        - [ ] Bays are missing from "Inside" pages (operations manager, confirmed)
+        - [ ] A yard fenced at 80 x 50 m prints as 78 x 49 m (confirmed)
+        - [ ] Cut-off names on the floor and in print; "5S layout", "ROUGH DRAFT" and "floor used 0%" on a yard sheet; fences are not in the key
+      - Getting about:
+        - [ ] Escape, right after closing a bay's name with Enter, leaves the building without a word (operations manager)
+        - [ ] Tools and panel change when going between Layout and Traffic, and adding a building goes to Traffic (supervisor and operations manager)
+        - [ ] A double click on a building with Walkway in hand paints its roof (operations manager)
+      - Warnings and figures:
+        - [ ] A route that starts at a marked way in "runs off the floor"; "runs into a wall" does not say where; what is said differs after a reload
+        - [ ] One thing clipped by a wall takes away the whole walking figure and every line (lean specialist)
+        - [ ] Save current: ask for a name; Enter saves a second copy. No way from "Jobs measured 0/0" to adding a job
+        - [ ] Sizes are said to be rounded up, but are drawn and kept true
+      - Wished for: two buildings that touch made one; an overhead crane with its travel; a place where work waits; walking and trolley moves told apart; a short pack for owners; a turning circle
+      - **Quick menus.** Expected while working: Copy on a column (supervisor), Join on two buildings that touch (operations manager). Nothing else. Asked: all four find Turn, Copy, Take away right for a thing. All four would use or like one on walls, with length, a corner or a door, and Take away; a route wants width or direction and one-way or two-way. Four buttons at most, and never over the corners: two testers saw it cover floor they were using
     - [ ] e7g. Later, for looks: walkways and paths as smooth curves with a few points to pull, instead of brush strokes. A first job for idea agents, some who know the app and some who do not
     - [ ] e7c. Left: Measure and gaps go by the squares of a slanted wall, not its face; a bench turns to match a crooked wall when dragged up to it; routes and what a driver can see stop at its squares; copy and paste of a wall; on a phone, a wall is not tried yet
     - [x] e7d. (Built 30 Dec, `28e-guides.js`; a bench now turns to match a crooked wall too. Left: try it on a phone; several things together do not snap to one) **Guide lines (owner, 30 December):** a compass-like tool. Draw a line, starting from a thing's corner, side or middle if wanted, so that its angle is counted from that thing. From its far end draw the next at any angle to the first, and so on. Things then snap to the lines and turn to match them
