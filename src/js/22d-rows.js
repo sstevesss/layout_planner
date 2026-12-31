@@ -54,6 +54,8 @@ function openRow() {
   $('#rowAngle').value = round2(row.angle); $('#rowGap').value = round2(row.gap);
   $('#rowWay').innerHTML = `<option value="0">Left to right</option><option value="90">Top to bottom</option>` + (own ? `<option value="${row.way}">As it runs now</option>` : '');
   $('#rowWay').value = own ? String(row.way) : Math.abs(row.way) < 0.5 ? '0' : '90';
+  // four to start with, or as many as its bay has room for
+  if (its.length < 2) for (let n = 4; n > 2 && rowTyped()?.bay?.over; n--) $('#rowN').value = n - 1;
   rowNote();
   openModal('#rowModal');
   const at = its.length > 1 ? $('#rowAngle') : $('#rowN');
@@ -69,16 +71,18 @@ function rowTyped() {
   // a row that would run off the edge is moved in, when there is room for it at all
   const slide = (lo, hi, far) => (lo < -1e-6 ? -lo : hi > far + 1e-6 ? far - hi : 0), by = [slide(x0, x1, cols), slide(y0, y1, rows)], moved = by.some(Boolean);
   if (moved) places = places.map(([i, p]) => { const at = putAt({ ...i, placed: true, m: undefined }, p.x, p.y, p.r, p.m || null), [x, y] = middleOf(at); return [i, placeAtAngle(i, x + by[0] * cs, y + by[1] * cs, angle)]; });
-  return { more, places, moved, off: x1 - x0 > cols + 1e-6 || y1 - y0 > rows + 1e-6, w: (x1 - x0) * cs, h: (y1 - y0) * cs };
+  const inBay = rowInBay(places, row.its.length);
+  if (inBay) places = inBay.places;
+  return { more, places, moved: moved && !inBay?.moved, bay: inBay, off: x1 - x0 > cols + 1e-6 || y1 - y0 > rows + 1e-6, w: (x1 - x0) * cs, h: (y1 - y0) * cs };
 }
 function rowNote() {
   const z = rowTyped(), least = ui.row.its.length;
-  $('#rowSay').textContent = !z ? `Type how many (${Math.max(2, least)} or more), an angle and a gap in metres.` : z.off ? 'That is longer than the drawing. Try fewer, a smaller gap or the other way.' : `Takes ${sizeText(Math.round(z.w * 100) / 100, Math.round(z.h * 100) / 100)} of floor. ${z.moved ? 'It is moved in from the edge of the drawing to fit.' : 'The first one stays where it is.'}`;
-  $('#rowSave').disabled = !z || z.off;
+  $('#rowSay').textContent = !z ? `Type how many (${Math.max(2, least)} or more), an angle and a gap in metres.` : z.off ? 'That is longer than the drawing. Try fewer, a smaller gap or the other way.' : z.bay?.over ? `That is longer than ${z.bay.name}, the bay ${least > 1 ? 'they are' : 'it is'} in. Try fewer, a smaller gap or the other way.` : `Takes ${sizeText(Math.round(z.w * 100) / 100, Math.round(z.h * 100) / 100)} of floor. ${z.bay?.moved ? `It is moved to stay inside ${z.bay.name}.` : z.moved ? 'It is moved in from the edge of the drawing to fit.' : 'The first one stays where it is.'}`;
+  $('#rowSave').disabled = !z || z.off || !!z.bay?.over;
 }
 function saveRow() {
   const z = rowTyped();
-  if (!z || z.off) return;
+  if (!z || z.off || z.bay?.over) return;
   if (state.settings.strictDrops) {
     const was = state.instances.length;
     state.instances.push(...z.more);

@@ -33,24 +33,26 @@ function bayName(like) {
   return stem + n;
 }
 // what goes with a bay: things with their middle in it, but not what is part of a wall. Pinned ones are fixed to the floor
-function bayThings(id, pinned = false) {
-  const k = zoneIndex(id), { cols, zones, cellSize } = state.grid, box = zoneOf(id)?.box;
+const bayThings = (id, pinned = false) => state.instances.filter(it => it.placed && !!it.pinned === pinned && typeOf(it).placement !== 'wall' && bayHolds(id, middleOf(it)));
+// is a point, in metres, in the bay?
+function bayHolds(id, [x, y]) {
+  const { cols, zones, cellSize } = state.grid, box = zoneOf(id)?.box;
+  if (!box) return zones[Math.floor(y / cellSize) * cols + Math.floor(x / cellSize)] === zoneIndex(id);
   // one at an angle goes by its own outline: its squares only come near it, and things by its edge would be left behind
-  const inside = ([x, y]) => {
-    if (!box) return zones[Math.floor(y / cellSize) * cols + Math.floor(x / cellSize)] === k;
-    const [px, py] = unturned(box, [x / cellSize, y / cellSize]);
-    return px >= box.x - 1e-6 && px <= box.x + box.w + 1e-6 && py >= box.y - 1e-6 && py <= box.y + box.h + 1e-6;
-  };
-  return state.instances.filter(it => it.placed && !!it.pinned === pinned && typeOf(it).placement !== 'wall' && inside(middleOf(it)));
+  const [px, py] = unturned(box, [x / cellSize, y / cellSize]);
+  return px >= box.x - 1e-6 && px <= box.x + box.w + 1e-6 && py >= box.y - 1e-6 && py <= box.y + box.h + 1e-6;
 }
+// the bay a thing belongs to
+const bayOf = it => state.zones.find(z => bayHolds(z.id, middleOf(it))) || null;
 // where a thing is after so many squares across and down
 const shiftedBy = (it, dx, dy) => { const [x, y] = middleOf(it), cs = state.grid.cellSize; return placeAtAngle(it, x + dx * cs, y + dy * cs, angleOf(it)); };
-function addBay(squares, name, things = [], by = null, box = null) {
+function addBay(squares, name, things = [], by = null, box = null, of = null) {
   if (state.zones.length >= MAX_ZONES) return toast('That’s the maximum number of named areas');
   pushUndo();
   const k = state.zones.length, z = { id: uid(), name, color: ZONE_COLOURS[k % ZONE_COLOURS.length] };
   state.zones.push(z);
   layBay(z.id, box, squares);
+  if (of) { bayCopies.set(z.id, of); if (bayApart.has(of)) bayApart.set(z.id, bayApart.get(of)); }
   const groups = new Map();
   for (const it of things) {
     if (it.group && !groups.has(it.group)) groups.set(it.group, uid());
@@ -64,31 +66,35 @@ function addBay(squares, name, things = [], by = null, box = null) {
   refreshAll();
   openBayCard(z.id, true);
 }
+// The box from one point of the floor to another, each on the nearest line of the grid: the size that was dragged, not every square touched.
+// One that comes to nothing across or down is the row of squares it was drawn in
+function bayLines(a, b) {
+  const [across, down] = [0, 1].map(k => { const p = Math.round(a[k]), q = Math.round(b[k]), most = [state.grid.cols, state.grid.rows][k]; return p !== q ? [Math.min(p, q), Math.abs(p - q)] : [between(Math.floor((a[k] + b[k]) / 2), 0, most - 1), 1]; });
+  return { x: across[0], y: down[0], w: across[1], h: down[1] };
+}
 function bayDrawn(a, b, exact = null) {
-  const box = boxOf(a, b), squares = [];
+  const box = bayLines(a, b), squares = [];
   for (let y = box.y; y < box.y + box.h; y++) for (let x = box.x; x < box.x + box.w; x++) if (bayFree(x, y)) squares.push([x, y]);
   stopBay();
   if (exact && !plainBox(exact) && boxFits(exact)) return addBay(boxSquares(exact), bayName(), [], null, exact);
   if (!squares.length) return toast('There is no free floor in that box. Walls and other bays are left as they are.');
   addBay(squares, bayName());
 }
-// the same shape on the first side with room for all of it: right, left, below, above
+// the same shape on the first side with room for all of it: right, left, below, above, the way it is turned. As far off as the last copy was set
 function anotherBay(empty = false) {
-  const ref = { kind: 'zone', id: bay.id }, b = bayBoxOf(ref), k = zoneIndex(bay.id), { cols, zones } = state.grid, own = [];
+  const id = bay.id, s = bayShape(id), b = s || bayBoxOf({ kind: 'zone', id }), cs = state.grid.cellSize, own = s ? [] : baySquares(id), want = (bayApart.get(id) || 0) / cs;
   if (!b) return closeBayCard();
-  const box = zoneOf(bay.id).box, had = () => (empty ? [] : [...bayThings(bay.id), ...bayThings(bay.id, true)]);
-  if (box) {   // beside it the way it is turned
-    const ways = [[box.w, 0], [-box.w, 0], [0, box.h], [0, -box.h]].map(p => turnPoint(p, [0, 0], box.turn || 0)), by = ways.find(([dx, dy]) => boxFits({ ...box, x: box.x + dx, y: box.y + dy }));
-    if (!by) return toast('There is no room beside this bay for another the same. Drag one out where it goes.');
-    keepBayName();
-    const to = tidyBox({ ...box, x: box.x + by[0], y: box.y + by[1] });
-    return addBay(boxSquares(to), bayName(zoneOf(bay.id).name), had(), by, to);
-  }
-  for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) if (zones[y * cols + x] === k) own.push([x, y]);
-  const side = [[b.w, 0], [-b.w, 0], [0, b.h], [0, -b.h]].find(([dx, dy]) => own.every(([x, y]) => bayFree(x + dx, y + dy)));
-  if (!side) return toast('There is no room beside this bay for another the same. Drag one out where it goes.');
+  const sideWith = gap => [[b.w + gap, 0], [-b.w - gap, 0], [0, b.h + gap], [0, -b.h - gap]].map(p => {
+    const by = turnPoint(p, [0, 0], b.turn || 0);
+    if (!s) return own.every(([x, y]) => bayFree(x + by[0], y + by[1])) && { by, squares: own.map(([x, y]) => [x + by[0], y + by[1]]) };
+    const to = tidyBox({ ...s, x: s.x + by[0], y: s.y + by[1] }), squares = boxSquares(to);
+    return (plainBox(to) ? squares.every(([x, y]) => bayFree(x, y)) : !bayStop(to)) && { by, squares, to };
+  }).find(Boolean);
+  const first = sideWith(want), at = first || (want && sideWith(0));
+  if (!at) return toast('There is no room beside this bay for another the same. Drag one out where it goes.');
   keepBayName();
-  addBay(own.map(([x, y]) => [x + side[0], y + side[1]]), bayName(state.zones[k - 1].name), had(), side);
+  addBay(at.squares, bayName(zoneOf(id).name), empty ? [] : [...bayThings(id), ...bayThings(id, true)], at.by, at.to || null, id);
+  if (!first) toast(`There is no room for the ${fmtSize(want * cs)} m gap, so this copy is right beside the first`);
 }
 
 /* ---------- moved or stretched while its card is open ---------- */
@@ -149,19 +155,22 @@ function bayAngle(deg, b, free) {
   return cleanTurn(like !== undefined && Math.abs(like) <= TURN_NEAR ? deg + like : Math.round(deg / TURN_STEP) * TURN_STEP);
 }
 // the bay goes to box q, with what stands in it when it is moved or turned
-function bayTo(b, s, q, taking, free) {
+// `say`: only exactly there will do, and this puts what is in the way into words
+function bayTo(b, s, q, taking, free, say = null) {
   const { cols, cells, zones } = state.grid, k = zoneIndex(bay.id), deg = (q.turn || 0) - (b.turn || 0);
   q = tidyBox(q);
   if (!q.turn && !free) q = { ...q, x: Math.round(q.x), y: Math.round(q.y) };   // a quarter turn about the middle can end between squares
   if (!deg && ['x', 'y', 'w', 'h'].every(v => Math.abs(q[v] - b[v]) < 1e-6)) return false;
   let to;
-  if (plainBox(q)) {
+  const why = say && s ? bayStop(q, bay.id) : '';
+  if (say && s) to = why ? null : boxSquares(q);
+  else if (plainBox(q)) {
     const isFree = ([x, y]) => bayFree(x, y) || (inBounds({ x, y }) && cells[y * cols + x] !== 2 && zones[y * cols + x] === k);
     const all = s ? boxSquares(q) : baySquares(bay.id).map(([x, y]) => [x + q.x - b.x, y + q.y - b.y]);
     to = all.filter(isFree);
     if (!to.length || ((taking || b.turn) && to.length < all.length)) to = null;
   } else if (boxFits(q, new Set([k]))) to = boxSquares(q);
-  if (!to) { toast(`The bay does not fit there${deg ? ' at that angle' : ''}: a wall, another bay or the edge is in the way`); return false; }
+  if (!to) { toast(say ? say(why || 'a wall, another bay or the edge is in the way') : `The bay does not fit there${deg ? ' at that angle' : ''}: a wall, another bay or the edge is in the way`); return false; }
   keepBayName();
   const its = taking ? bayThings(bay.id) : [], fixed = taking ? bayThings(bay.id, true).length : 0, places = its.map(it => [it, goneWith(it, b, q, deg)]);
   pushUndo();
@@ -205,6 +214,7 @@ function baysGo(dx, dy) {
 // corners to take hold of, drawn last
 function drawBayGrips() {
   const h = bay.grip, q = bay.to;
+  if (g === mainG) drawBayGaps(h, q);
   if (h && !h.x && !h.y && q && g === mainG && (q.x !== h.b.x || q.y !== h.b.y || h.turning)) { const its = bayThings(bay.id); if (its.length) drawPlaces({ places: its.map(it => [it, goneWith(it, h.b, q, (q.turn || 0) - (h.b.turn || 0))]), ok: true }); }
   const b = bay.id && !h && g === mainG && bayLoose() && bayShape(bay.id);
   if (!b) return;
@@ -221,12 +231,14 @@ function openBayCard(id, fresh = false, typing = true) {
   const input = bay.el.querySelector('input');
   input.value = state.zones[zoneIndex(id) - 1].name;
   bay.el.classList.remove('hidden');
+  fillBayBoxes(true);
   placeBayCard();
   if (typing) { input.focus({ preventScroll: true }); input.select(); }
   render();
 }
 function closeBayCard() {
   if (!bay.id) return;
+  keepBayTyped();
   keepBayName();
   bay.id = null;
   if (bay.el.contains(document.activeElement)) document.activeElement.blur();   // or it takes the next key, such as Ctrl+Z
@@ -246,7 +258,9 @@ function placeBayCard() {
   if (!bay.id) return;
   const box = zoneOf(bay.id)?.box, b = ui.mode === 'arrange' && !ui.preview && (box ? areaRound(box) : bayBoxOf({ kind: 'zone', id: bay.id }));
   if (!b) { bay.id = null; bay.el.classList.add('hidden'); return; }   // taken back with Undo, or another view
-  bay.el.querySelector('span').textContent = boxWords(box || b);
+  const s = bayShape(bay.id);
+  bay.el.querySelector('.muted').textContent = !s ? boxWords(b) : s.turn ? tiltWords(s.turn) : '';
+  fillBayBoxes();
   bay.el.querySelector('[data-b="bare"]').classList.toggle('hidden', !bayThings(bay.id).length && !bayThings(bay.id, true).length);
   bay.el.querySelector('[data-b="edit"]').classList.toggle('hidden', bayLoose());
   const v = $('#canvasWrap').getBoundingClientRect(), r = cv.getBoundingClientRect(), w = bay.el.offsetWidth, h = bay.el.offsetHeight;
@@ -269,12 +283,13 @@ function wireBay() {
   const el = bay.el = document.createElement('div');
   el.id = 'bayCard'; el.className = 'plate hidden'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'This bay'); keepLabelsIn(el);
   const tool = (k, i, words, tip) => `<button class="b" type="button" data-b="${k}" aria-description="${tip}">${icon(i)}<span>${words}</span><i class="tip" aria-hidden="true">${tip}</i></button>`;
-  el.innerHTML = `<div class="bayhead"><input type="text" maxlength="40" aria-label="Name of the bay"><span class="muted"></span><button class="btn sm primary" type="button" data-b="done">Done</button></div><div class="baytools">`
+  el.innerHTML = `<div class="bayhead"><input type="text" maxlength="40" aria-label="Name of the bay"><span class="baysize"><input type="text" inputmode="decimal" maxlength="7" data-n="w" aria-label="Width of the bay in metres" title="Width: type another"> × <input type="text" inputmode="decimal" maxlength="7" data-n="h" aria-label="Depth of the bay in metres" title="Depth: type another"> m</span><span class="muted"></span><span class="baygap">Gap to <b></b> <input type="text" inputmode="decimal" maxlength="7" data-n="gap" aria-label="Gap to the bay it was copied from, in metres" title="This copy and what is in it move. The next copy gets the same gap"> m</span><button class="btn sm primary" type="button" data-b="done">Done</button></div><div class="baytools">`
     + tool('edit', 'move', 'Move', 'Move or resize it: unlocks buildings, zones and bays, with this one chosen') + tool('right', 'rotate', 'Turn', 'Turn the bay and what is in it 15 degrees. Or drag its round handle') + tool('angle', 'angle', 'Angle', 'Type the angle of the bay')
     + tool('more', 'copy', 'Copy', 'Another the same: the same size, right beside this one, with the same things in it') + tool('bare', 'plus', 'Empty copy', 'The same size beside this one, with nothing in it')
     + tool('fav', 'star', 'Favourite', 'Save to favourites: this bay and what is in it, for any project') + tool('send', 'export', 'Send', 'Send this bay and what is in it to someone') + tool('compare', 'ruler', 'Compare', 'Put its figures beside another bay’s: what fits, the way in, the walks') + tool('del', 'trash', 'Take away', 'Take the bay away. What is in it stays') + '</div>';
   document.body.appendChild(el);
-  el.addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) ({ right: () => turnBay((bayShape(bay.id)?.turn || 0) + 15), angle: askBayAngle, edit: () => { const id = bay.id; setEditing(true); openBayCard(id, false, false); }, more: () => anotherBay(), bare: () => anotherBay(true), compare: () => { const id = bay.id; closeBayCard(); openCompare(id); }, send: () => { const id = bay.id; closeBayCard(); openShare({ bay: id }); }, fav: () => { const id = bay.id; closeBayCard(); saveFav([...bayThings(id), ...bayThings(id, true)], [id]); }, del: removeBay, done: () => { closeBayCard(); if (es.on) setEditing(false); }})[b](); });
+  wireBayBoxes(el);
+  el.addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) keepBayTyped(); if (b) ({ right: () => turnBay((bayShape(bay.id)?.turn || 0) + 15), angle: askBayAngle, edit: () => { const id = bay.id; setEditing(true); openBayCard(id, false, false); }, more: () => anotherBay(), bare: () => anotherBay(true), compare: () => { const id = bay.id; closeBayCard(); openCompare(id); }, send: () => { const id = bay.id; closeBayCard(); openShare({ bay: id }); }, fav: () => { const id = bay.id; closeBayCard(); saveFav([...bayThings(id), ...bayThings(id, true)], [id]); }, del: removeBay, done: () => { closeBayCard(); if (es.on) setEditing(false); }})[b](); });
   el.addEventListener('keydown', e => {
     e.stopPropagation();
     if (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName === 'INPUT')) { e.preventDefault(); closeBayCard(); bay.named = e.key === 'Enter'; }
@@ -283,7 +298,7 @@ function wireBay() {
   $('#roomBay').addEventListener('click', () => { startBay(); });
 
   // the box: taken before anything else on the floor sees the mouse
-  const at = e => { const f = cellAtF(e); return squareAt([f.x, f.y]); };
+  const at = e => { const f = cellAtF(e); return [between(f.x, 0, state.grid.cols), between(f.y, 0, state.grid.rows)]; };
   const band = q => { ui.band = { on: true, a: { x: q.x, y: q.y }, b: { x: q.x + q.w, y: q.y + q.h }, turn: q.turn, words: boxWords(q) }; render(); };
   // with Snap off or Alt held the box is exactly the one drawn
   const show = (b, e) => {
@@ -292,11 +307,12 @@ function wireBay() {
     if (!bay.exactFrom) bay.exactFrom = on;
     const a = bay.exactFrom, w = Math.abs(on[0] - a[0]), h = Math.abs(on[1] - a[1]);
     bay.exact = freely(e.altKey) && Math.min(w, h) * m >= BAY_LEAST ? tidyBox({ x: Math.min(a[0], on[0]), y: Math.min(a[1], on[1]), w, h }) : null;
-    band(bay.exact || boxOf(bay.from, b));
+    band(bay.exact || bayLines(bay.from, b));
   };
   const showGrip = q => { bay.to = q; band(q); };
   window.addEventListener('pointerdown', e => {
     bay.had = !!(bay.id || selection.size || ui.selected || ui.wall || ui.guide || ui.building);
+    if (bay.id && !el.contains(e.target)) keepBayTyped();   // before the bay is taken hold of as it was
     if (bay.id && e.target === cv && e.button === 0 && !ns.hand) {
       const h = bayGrip(cellAtF(e));
       if (h) {
@@ -335,7 +351,7 @@ function wireBay() {
     if (!bay.from) return;
     e.stopImmediatePropagation();
     const a = bay.from, b = bay.to;
-    if (a[0] === b[0] && a[1] === b[1] && !bay.exact) { bay.from = ui.band = null; render(); return toast('Hold the button down and drag across the floor'); }
+    if (Math.hypot(a[0] - b[0], a[1] - b[1]) * ui.px < 5 && !bay.exact) { bay.from = ui.band = null; render(); return toast('Hold the button down and drag across the floor'); }
     bayDrawn(a, b, bay.exact);
   }, true);
   window.addEventListener('pointercancel', () => { if (bay.from || bay.grip) { bay.grip = null; bay.from = ui.band = null; render(); } }, true);

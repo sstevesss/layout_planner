@@ -68,8 +68,11 @@ function coveredWords(was) {
   const over = [...(walk ? [`${size(walk)} of green walkway`] : []), ...[...areas].filter(([z]) => state.zones[z - 1]).map(([z, n]) => `${size(n)} of the area ‘${state.zones[z - 1].name}’`)];
   return over.length ? `This covered ${andList(over)}. Undo brings it back.` : '';
 }
-function ghostFor(id, c, r) {
-  const ro = getRots(typeById(instById(id).typeId))[r];
+// Where it would stand with the pointer in square c. `f` is exactly where the pointer is: then its middle is as near that as the grid lets it be,
+// also for one an even number of squares long, whose middle is on a line
+function ghostFor(id, c, r, f = null) {
+  const t = typeById(instById(id).typeId), ro = getRots(t)[r];
+  if (f && t.placement !== 'wall') return { x: Math.round(f.x - ro.w / 2), y: Math.round(f.y - ro.h / 2) };
   return { x: c.x - Math.floor((ro.w - 1) / 2), y: c.y - Math.floor((ro.h - 1) / 2) };
 }
 /* ---------- staying on the drawing ---------- */
@@ -154,7 +157,7 @@ cv.addEventListener('pointerdown', e => {
   if (ui.placing) {
     // Touch has no hover, so put the ghost where the finger lands first
     if (ui.placing.set) favTo(ui.placing, cellAtF(e), e.altKey);
-    else if (e.pointerType && e.pointerType !== 'mouse') { const p = ui.placing, gp = snapDraft(p.id, ghostFor(p.id, c, p.r).x, ghostFor(p.id, c, p.r).y, p.r); if (gp.r !== undefined) p.r = gp.r; Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r), { hasPos: true, cell: c }); p.ok = fitsHere(p.id, p.x, p.y, p.r); }
+    else if (e.pointerType && e.pointerType !== 'mouse') { const p = ui.placing, on = ghostFor(p.id, c, p.r, cellAtF(e)), gp = snapDraft(p.id, on.x, on.y, p.r); if (gp.r !== undefined) p.r = gp.r; Object.assign(p, onDrawing(instById(p.id), gp.x, gp.y, p.r), { hasPos: true, cell: c }); p.ok = fitsHere(p.id, p.x, p.y, p.r); }
     dropPlacing(); return;
   }
   if (ui.mode === 'paint') {
@@ -212,7 +215,7 @@ window.addEventListener('pointermove', e => {
   } else if (ui.placing && e.target === cv && freePlacing(ui.placing, cellAtF(e), e.altKey)) {
     placingCursor(ui.placing); render();
   } else if (ui.placing && e.target === cv) {
-    const p = ui.placing, gp0=ghostFor(p.id,c,p.r),gsnap=snapDraft(p.id,gp0.x,gp0.y,p.r,e.altKey);p.r=gsnap.r;
+    const p = ui.placing, gp0=ghostFor(p.id,c,p.r,p.at=cellAtF(e)),gsnap=snapDraft(p.id,gp0.x,gp0.y,p.r,e.altKey);p.r=gsnap.r;
     const gpos = onDrawing(instById(p.id), gsnap.x, gsnap.y, p.r);
     if (gpos.x !== p.x || gpos.y !== p.y || !p.hasPos) { p.x = gpos.x; p.y = gpos.y; p.hasPos = true; p.ok = fitsHere(p.id, p.x, p.y, p.r); p.cell = c; placingCursor(p); render(); }
   } else if (ui.mode === 'arrange' && e.target === cv && !ui.preview) {
