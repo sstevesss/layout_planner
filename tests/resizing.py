@@ -19,6 +19,7 @@ def pick(p, k=0):
 
 def pull(p, hx, hy, by, drop=True):
     """Take hold of a handle (left, middle or right; top, middle or bottom) and move it by so many squares."""
+    p.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")   # what is under the floor may have changed height: it settles a frame later
     h = p.evaluate("([hx,hy])=>{const h=handlesOf(instById(ui.selected)).find(h=>h.hx===hx&&h.hy===hy);return h&&[h.x/ui.px,h.y/ui.px]}", [hx, hy])
     a, b = p.evaluate(AT, h), p.evaluate(AT, [h[0] + by[0], h[1] + by[1]])
     p.mouse.move(*a)

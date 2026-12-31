@@ -390,7 +390,7 @@ body.new-screen{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto
    The one thing allowed over the floor. The bar at the bottom leaves out what is here */
 #nearBar{position:fixed;z-index:25;display:flex;gap:2px;padding:4px;border-radius:12px;box-shadow:var(--lift)}#nearBar .b{height:34px;padding:0 9px;white-space:nowrap}
 
-.new-screen.ns-near #selTools :is([data-a=rotate],[data-a=duplicate],[data-a=delete],[data-t=delete],[data-t=turnArea]){display:none}
+.new-screen.ns-near #selTools :is([data-a=rotate],[data-a=duplicate],[data-a=delete],[data-t=delete],[data-t=turnArea],[data-w=length],[data-w=corner],[data-w=uncorner],[data-w=detach],[data-w=copy],[data-w=delete]){display:none}
 
 /* dragging across the bars marks no words: marked words were then dragged instead of the thing */
 header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:none;user-select:none}input,textarea{-webkit-user-select:text;user-select:text}
@@ -438,6 +438,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 <symbol id="i-camera" viewBox="0 0 48 48"><path d="M5 14H14L18 8H30L34 14H43V40H5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="26" r="9" fill="var(--i-w)"/><circle cx="24" cy="26" r="5" fill="var(--i-a)"/></symbol>
 <symbol id="i-wall" viewBox="0 0 48 48"><path d="M5 9H27V19H5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M30 9H43V19H30Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><path d="M5 22H16V31H5Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><path d="M19 22H43V31H19Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M5 34H27V43H5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M30 34H43V43H30Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-fence" viewBox="0 0 48 48"><path d="M10 8V42M24 8V42M38 8V42" fill="none" stroke="var(--i-a)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17H44M4 31H44" fill="none" stroke="var(--i-b)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-detach" viewBox="0 0 48 48"><path d="M4 15H18V6" fill="none" stroke="var(--i-b)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 33H30V42" fill="none" stroke="var(--i-a)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 28L28 20" fill="none" stroke="var(--i-d)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-row" viewBox="0 0 48 48"><path d="M8 34L16 14M20 34L28 14M32 34L40 14" fill="none" stroke="var(--i-b)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-snap" viewBox="0 0 48 48"><path d="M13 12V25A11 11 0 0 0 35 25V12" fill="none" stroke="var(--i-b)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 8V9" fill="none" stroke="var(--i-a)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M35 8V9" fill="none" stroke="var(--i-a)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-ruler" viewBox="0 0 48 48"><path d="M5 30L30 5L43 18L18 43Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><path d="M13 25L17 29M20 18L26 24M27 11L31 15" fill="none" stroke="var(--i-w)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -1036,7 +1037,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
     </ul>
     <h3>Floor</h3>
     <ul>
-      <li><b>From measurements…</b> makes a walled rectangle. Click a wall to pull it or its corners about. Pillars are drawn with Solid block, and floor is painted. <b>Fill rect</b> and <b>Outline rect</b> are the fastest tools.</li>
+      <li><b>From measurements…</b> makes a walled rectangle. Click a wall to pull it or its corners about. Drop a corner on another to join them. To take a wall off again, click the wall, click the corner and choose <b>Detach</b>, or hold <kbd>Ctrl</kbd> and drag it away. Pillars are drawn with Solid block, and floor is painted. <b>Fill rect</b> and <b>Outline rect</b> are the fastest tools.</li>
       <li><b>Add a door</b> and <b>Add a window</b> put an object into the wall: add it, then click a wall. Don’t paint doors.</li>
       <li>For sizes such as 6.2 × 4.1 m, <b>From measurements…</b> offers the square size that draws them exactly. Very small squares make finding layouts slower.</li>
       <li><b>Green walkway</b> marks pedestrian routes. The walkway setting decides how hard paths stick to them: Off (shown only), Prefer, or Must (forklift yards). Advanced has six levels, a minimum walkway width and diagonal walking.</li>
@@ -4576,7 +4577,7 @@ function exportJSON() {
   const a = document.createElement('a');
   const d = new Date(), stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
   a.href = URL.createObjectURL(blob);
-  a.download = (state.name || '5S layout').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') + '_' + stamp + '.json';
+  a.download = (state.name || 'Layout').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') + '_' + stamp + '.json';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   toast('Saved ' + a.download);
@@ -4993,27 +4994,39 @@ function drawShape(t, ro, x, y, o = {}) {
     g.stroke();
   }
   if (o.label !== false) {
-    const fs = Math.max(9, Math.min(13, mp * 0.75));
-    g.font = `600 ${fs}px Segoe UI, Arial, sans-serif`;
+    let fs = Math.max(9, Math.min(13, mp * 0.75)), two = null;
+    const font = () => g.font = `600 ${fs}px Segoe UI, Arial, sans-serif`;
+    font();
     const wpx = w * px - 4, hpx = h * px;
     // a numbered name keeps its number however little room there is
     const base = o.name || t.name, num = o.num || '';
     let label = base + num;
     const vertical = g.measureText(label).width > wpx && hpx > wpx * 1.5;
     const room = vertical ? hpx - 4 : wpx;
+    // too long for its room: on two lines if they go in, else written a little smaller, and only then cut short
+    const deep = vertical ? wpx : hpx - 4, breaks = [...label.matchAll(/ /g)].map(m => [label.slice(0, m.index), label.slice(m.index + 1)]), wide = p => Math.max(...p.map(s => g.measureText(s).width));
+    for (const full = fs; NAME_FIT.on && g.measureText(label).width > room && !two && fs >= 8; fs--) {
+      font();
+      const best = breaks.sort((p, q) => wide(p) - wide(q))[0];
+      if (best && fs * 2.2 <= deep && wide(best) <= room) two = best;
+      if (two || g.measureText(label).width <= room) break;
+      if (fs - 1 < 8) { fs = full; font(); break; }
+    }
     label = base;
-    while (label.length > 1 && g.measureText(label + num).width > room) label = label.slice(0, -1);
-    if (label.length < base.length && label.length > 2) label = label.slice(0, -1) + '…';
+    while (!two && label.length > 1 && g.measureText(label + num).width > room) label = label.slice(0, -1);
+    if (!two && label.length < base.length && label.length > 2) label = label.slice(0, -1) + '…';
     label += num;
-    if (num && g.measureText(label).width > room) label = num.trim();
+    if (!two && num && g.measureText(label).width > room) label = num.trim();
     if (fs <= (vertical ? wpx : hpx) + 2 && label.length) {
       g.fillStyle = textOn(t.color); g.textAlign = 'center'; g.textBaseline = 'middle';
       g.save(); g.translate((x + (x0 + x1) / 2) * px, (y + (y0 + y1) / 2) * px);
       if (vertical) g.rotate(-Math.PI / 2);
-      g.fillText(label, 0, 1); g.restore();
+      if (two) two.forEach((s, i) => g.fillText(s, 0, 1 + (i - 0.5) * fs * 1.1)); else g.fillText(label, 0, 1);
+      g.restore();
     }
   }
 }
+const NAME_FIT = { on: true };   // off only where a check compares with v8.1, which cut every long name short
 let tilting = false;   // while something at an angle is drawn (atTilt in 02e-angles.js)
 // the ones that are on the drawing, for a thing at x, y
 function onFloor(list, x, y) {
@@ -6029,7 +6042,7 @@ function setMode(m) {
   // the last measurement stays until it is cleared or the tool is left
   if (m !== 'measure') ui.measure = null;
   else { ui.measure = ui.measure || {}; ui.selected = null; ui.placing = null; ui.hoverId = null; selection.clear(); }
-  if (m === 'traffic') { ui.measure = null; ui.selected = null; ui.placing = null; ui.hoverId = null; selection.clear(); }
+  if (m === 'traffic') { ui.measure = null; ui.selected = ui.wall = ui.guide = null; ui.placing = null; ui.hoverId = null; selection.clear(); }
   trafficShown(m === 'traffic');
   updateSelTools(); updatePaintBadge(); render();
   if (ns.ready) queueMicrotask(drawStrip);
@@ -8359,6 +8372,28 @@ function smoothWalk(ev, w, by) {
   back.long = back.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - back[i - 1][0], p[1] - back[i - 1][1]) : 0), 0);
   return back;
 }
+// The tip between a slanted wall and the next one, or the edge of the squares beside it, is narrow whatever is done: not worth saying.
+// Takes out each small patch that touches one. A gap between it and a thing is longer than that
+function notBySlant(list, W, by) {
+  const { cells } = state.grid, cols = W / by, inWall = k => cells[Math.floor(Math.floor(k / W) / by) * cols + Math.floor(k % W / by)] === 2;
+  const slant = wallLines().filter(lineCrooked), most = 1.3 / state.grid.cellSize * by;
+  if (!wallLines().length || !list.length) return list;
+  const wall = new Set(slant.flatMap(l => fineIn({ polys: [lineOutline(l)] }, by).map(([x, y]) => y * W + x))), left = new Set(list), keep = [];
+  for (const k0 of list) {
+    if (!left.delete(k0)) continue;
+    const patch = [k0];
+    let touches = false, x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
+    for (let i = 0; i < patch.length; i++) {
+      const k = patch[i], x = k % W, y = (k - x) / W;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const q = k + dy * W + dx; if (left.delete(q)) patch.push(q); }
+      for (let dy = -2; dy <= 2 && !touches; dy++) for (let dx = -2; dx <= 2; dx++) if (wall.has(k + dy * W + dx)) touches = true;
+    }
+    // nor is what is left of a square beside a wall that takes only part of it
+    if (!patch.every(inWall) && (!touches || x1 - x0 > most || y1 - y0 > most)) keep.push(...patch);
+  }
+  return keep;
+}
 // core.evaluate, with the walking and the open floor on fine squares
 function figures(P) {
   const ev = core.evaluate(P), by = FINE.on ? fineBy(P) : 1;
@@ -8370,6 +8405,7 @@ function figures(P) {
   // the grid squares a good part of which these are, and the boxes they truly make, in grid squares
   const onGrid = list => { const n = new Map(); for (const c of list) { const k = Math.floor(Math.floor(c / (cols * by)) / by) * cols + Math.floor(c % (cols * by) / by); n.set(k, (n.get(k) || 0) + 1); } return [...n].filter(([, m]) => m * 4 >= sq).map(([k]) => k); };
   const boxes = list => boxesOf(list.map(c => [c % (cols * by), Math.floor(c / (cols * by))])).map(b => b.map(v => v / by));
+  f.narrow = notBySlant(f.narrow, cols * by, by); f.walkNarrow = notBySlant(f.walkNarrow, cols * by, by);
   const s = f.space, jobs = [...new Set(f.jobs)];
   f.fine = by;
   jobs.forEach(j => {
@@ -8955,7 +8991,7 @@ function sheetPanel(key, o) {
     return {
       key, map, ev, run, bb, jobsLeftOut: !!o.noComparison && had, bw: bb.x1 - bb.x0 + 1, bh: bb.y1 - bb.y0 + 1, cs: state.grid.cellSize, jobs: state.jobs, types: state.types, zones: state.zones,
       total: measurable(ev) ? ev.total : null, jobsKey: jobsKey(), sizes: o.sizes ? sizeRows(map) : null,
-      walk: hasWalkCells(), offdash: hasWalkCells() && walkLevel() > 0, narrow: walkK() > 1 || hasWalkCells(), narrowM: walkK() * state.grid.cellSize,
+      fences: wallLines().some(l => l.fence), walk: hasWalkCells(), offdash: hasWalkCells() && walkLevel() > 0, narrow: walkK() > 1 || hasWalkCells(), narrowM: walkK() * state.grid.cellSize,
       danger: state.types.some(t => t.qty > 0 && (t.danger || []).length), room: state.types.some(t => t.qty > 0 && t.clear), used: drawn.length
     };
   });
@@ -9001,7 +9037,7 @@ function composeExportBase(o) {
   const k = walkK();
   const hw = panels[0].ev.hasWalk, lvl = walkLevel();
   // how walking is measured is only said where walking is
-  G.fillText(`5S layout · ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} · 1 grid square = ${cs} m · walkways ≥ ${fmtM(k * cs)} m${!noWalkWords() ? ` · ${state.settings.diagonal ? 'diagonal walking' : 'grid walking'}${hw ? ' · walkway rule: ' + WALK_LEVELS[lvl].name : ''}` : ''}`, M, 68, W * 0.55);
+  G.fillText(`Layout · ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} · 1 grid square = ${cs} m · walkways ≥ ${fmtM(k * cs)} m${!noWalkWords() ? ` · ${state.settings.diagonal ? 'diagonal walking' : 'grid walking'}${hw ? ' · walkway rule: ' + WALK_LEVELS[lvl].name : ''}` : ''}`, M, 68, W * 0.55);
   const onPct = ev => ev.total > 0 ? Math.round((1 - ev.offTotal / ev.total) * 100) + '%' : '–';
   const spaceHead = resolveGoal() === 'space' || panels.some(p => p.total == null);
   if (two && !o.noComparison) {
@@ -9037,7 +9073,7 @@ function composeExportBase(o) {
     let st = p.total != null ? `${fmtM(p.total * cs)} m walking per shift` : p.jobsLeftOut ? 'Walking figures left out: see the foot of the sheet' : state.jobs.length ? 'Walking not measurable (unplaced or blocked objects)' : noWalkWords() ? '' : 'No jobs';
     if (p.total != null && pe.hasWalk) st += ` · ${onPct(pe)} on walkways (${fmtM(pe.offTotal * cs)} m off)`;
     if (p.total != null && pe.dangTotal > 1e-9) st += ` · ${fmtM(pe.dangTotal * cs)} m through exclusion zones`;
-    let st2 = `Largest clear area ${L.area ? `${fmtM(L.w * cs)} × ${fmtM(L.h * cs)} m (${fmtM(L.area * a2)} m²)` : '–'} · gaps too narrow to use ${fmtM(pe.space.dead * a2)} m² · floor used ${Math.round(pe.space.usedPct * 100)}%`;
+    let st2 = `Largest clear area ${L.area ? `${fmtM(L.w * cs)} × ${fmtM(L.h * cs)} m (${fmtM(L.area * a2)} m²)` : '–'} · gaps too narrow to use ${fmtM(pe.space.dead * a2)} m²` + (pe.space.usedPct >= 0.005 ? ` · floor used ${Math.round(pe.space.usedPct * 100)}%` : '');
     if (pe.rulesBroken) st2 += ` · ${pe.rulesBroken} rule${pe.rulesBroken > 1 ? 's' : ''} not met`;
     // the figures go by whole squares. What only shares a square with something, at its true size or angle, does fit
     // Room to work and reach are counted on their own
@@ -9061,7 +9097,7 @@ function composeExportBase(o) {
   if (legend) { legend.draw(G, M, y + 8, W - 2 * M); y += legend.h + 16; }
   for (const t of tables) { drawSizeTable(G, M, y + 4, W - 2 * M, t.rows, t.head, o.gaps); y += t.h; }
   G.fillStyle = '#9ca3af'; G.font = '11px Segoe UI, Arial, sans-serif'; G.textAlign = 'left';
-  G.fillText('Generated with the 5S Layout Planner.' + (noWalkWords() ? '' : ' Walking distances follow walkable paths between working spaces and round the things in the way, weighted by job frequency.'), M, H - 14);
+  G.fillText('Made with the Layout Planner.' + (noWalkWords() ? '' : ' Walking distances follow walkable paths between working spaces and round the things in the way, weighted by job frequency.'), M, H - 14);
   return c;
 }
 // The "What changed" list, in two columns. Long lines wrap rather than being squeezed
@@ -9127,7 +9163,7 @@ function composeExport(o) {
   G.font = 'bold 15px Arial';
   G.fillText(
     issues.length
-      ? `ROUGH DRAFT · ${issues.length} thing${issues.length > 1 ? 's' : ''} to fix${state.jobs.length ? ', so the walking figures are left out' : ''}.`
+      ? `Draft · ${issues.length} thing${issues.length > 1 ? 's' : ''} to fix${state.jobs.length ? ', so the walking figures are left out' : ''}.`
       : [other && other + '.', warning].filter(Boolean).join(' ') || (changed ? stale : `Everything ${aside ? 'shown ' : ''}fits on the drawing. Check real sizes and site rules.`),
     24,
     base.height + 27,
@@ -9160,6 +9196,7 @@ function buildLegend(panels, jobsDiffer, narrow = true) {
   });
   const zones = order(p => p.zones), any = k => panels.some(p => p[k]);
   const key = [['wall', 'Wall / blocked'], ['clear', 'Keep clear'], ['wallside', 'Against-wall edge']];
+  if (panels.some(p => p.fences)) key.splice(1, 0, ['fence', 'Fence']);
   const hw = any('walk'), anyDanger = any('danger');
   if (hw) key.push(['walk', 'Green walkway']);
   if (anyDanger) key.push(['danger', 'Exclusion zone']);
@@ -9207,7 +9244,8 @@ function buildLegend(panels, jobsDiffer, narrow = true) {
     if (zones.length) i++;
     key.forEach(([kd, label]) => {
       const yy = y + 30 + (i++) * RH;
-      if (kd === 'wall') { G.fillStyle = '#4b5563'; G.fillRect(cx[2], yy - 7, 14, 14); }
+      if (kd === 'fence') fenceMark(G, cx[2], yy, 14);
+      else if (kd === 'wall') { G.fillStyle = '#4b5563'; G.fillRect(cx[2], yy - 7, 14, 14); }
       else if (kd === 'clear' || kd === 'narrow') { G.fillStyle = patternFor(G, kd); G.fillRect(cx[2], yy - 7, 14, 14); G.strokeStyle = '#d1d5db'; G.lineWidth = 1; G.strokeRect(cx[2] + 0.5, yy - 6.5, 13, 13); }
       else if (kd === 'wallside') { G.fillStyle = '#e07a5f'; G.fillRect(cx[2], yy - 4, 14, 10); G.fillStyle = '#111827'; G.fillRect(cx[2], yy - 7, 14, 4); }
       else if (kd === 'walk') { G.fillStyle = '#bbf7d0'; G.fillRect(cx[2], yy - 7, 14, 14); G.strokeStyle = '#16a34a'; G.lineWidth = 1.5; G.strokeRect(cx[2] + 0.75, yy - 6.25, 12.5, 12.5); }
@@ -9222,7 +9260,7 @@ function buildLegend(panels, jobsDiffer, narrow = true) {
   return { h, draw };
 }
 function downloadPNG() {
-  const o = exportOpts(), name = ($('#exTitle').value || state.name || '5S layout').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_');
+  const o = exportOpts(), name = ($('#exTitle').value || state.name || 'Layout').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_');
   if (o.sheet === 'traffic') return downloadPlan(name);
   const c = composeExport(o);
   c.toBlob(b => {
@@ -9253,7 +9291,18 @@ function roomBox() {
   const { cols, cells } = state.grid;
   let x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
   cells.forEach((v, i) => { if (!FLOORISH(v)) return; const x = i % cols, y = (i - x) / cols; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
-  return x1 < 0 ? null : { x0, y0, x1, y1 };
+  if (x1 < 0) return null;
+  // a wall line takes only part of a square: the floor goes on to its face, and to the middle of a fence
+  const cs = state.grid.cellSize, r = { x0, y0, x1, y1 };
+  for (const l of wallLines()) {
+    const up = Math.abs(l.a[0] - l.b[0]) < 1e-6, k = up ? 0 : 1, j = 1 - k, at = l.a[k] / cs, half = (l.fence ? 0 : l.t) / 2 / cs, lo = up ? 'x0' : 'y0', hi = up ? 'x1' : 'y1';
+    const from = Math.min(l.a[j], l.b[j]) / cs, to = Math.max(l.a[j], l.b[j]) / cs, [c, d] = up ? [y0, y1 + 1] : [x0, x1 + 1];
+    if (!up && Math.abs(l.a[1] - l.b[1]) > 1e-6 || to <= c || from >= d) continue;
+    const was = { x0, y0, x1, y1 }, face0 = at + half, face1 = at - half;
+    if (face0 < was[lo] && face0 > was[lo] - 1.001) r[lo] = Math.min(r[lo], face0);
+    if (face1 > was[hi] + 1 && face1 < was[hi] + 2.001) r[hi] = Math.max(r[hi], face1 - 1);
+  }
+  return r;
 }
 // one row for each kind of object: its size, how many are drawn, and how many are put aside
 function sizeRows(map) {
@@ -11767,6 +11816,8 @@ function drawAreasAcross(faint) {
 // fence: true on one that is seen through. Nobody and nothing gets through it, as with a wall, so all else goes for both
 const LINE_THICK = 0.2, FENCE_THICK = 0.1, LINE_LEAST = 0.1, LINE_SAME = 1e-3;
 const wallLines = (g = state.grid) => g.lines || [];
+// not square to the page
+const lineCrooked = l => Math.abs(((lineAngle(l) % 90) + 135) % 90 - 45) > 0.05;
 const lineById = id => wallLines().find(l => l.id === id);
 const lineLong = l => Math.hypot(l.b[0] - l.a[0], l.b[1] - l.a[1]);
 const lineAngle = l => Math.atan2(l.b[1] - l.a[1], l.b[0] - l.a[0]) * 180 / Math.PI;
@@ -11902,6 +11953,8 @@ function drawFences(px, colour) {
     g.beginPath(); for (let i = 0; i <= posts; i++) { const [x, y] = at(n * i / posts); g.rect(x - r, y - r, 2 * r, 2 * r); } g.fill();
   }
 }
+// how one looks in a key
+function fenceMark(G, x, y, w) { G.fillStyle = '#4b5563'; G.fillRect(x, y - 1, w, 2); for (const at of [0, w / 2, w]) G.fillRect(x + at - 2.5, y - 2.5, 5, 5); }
 function drawWallLines(px, colour = '#4b5563') {
   if (!wallLines().length) return;
   g.fillStyle = colour; g.beginPath();
@@ -11985,21 +12038,27 @@ function joinedWalls(l) {
   }
   return [...out];
 }
-// The shortest way round from one end of a wall back to the other, by walls that share ends: the corners in order. Null when it is open
+// The shortest way round from one end of a wall back to the other, along other walls: the corners in order, and the parts of walls between
+// them. A wall that ends part way along another turns there, so a room built on to another is closed by a part of its wall. Null when open
 function wallLoop(l) {
-  const goal = spotKey(l.a), came = new Map([[spotKey(l.b), { p: l.b, w: l }]]), next = [l.b];
+  // the places along each wall where one can turn: its ends, and where others end on it
+  const stops = new Map(wallLines().filter(o => o !== l).map(o => [o, [{ s: 0, p: o.a }, { s: lineLong(o), p: o.b }]]));
+  for (const w of wallLines()) for (const k of ['a', 'b']) for (const o of passingAt(w[k], w)) if (stops.has(o)) stops.get(o).push({ s: alongLine(o, w[k]).s, p: w[k] });
+  const at = new Map();
+  for (const [o, list] of stops) { list.sort((p, q) => p.s - q.s); list.forEach((e, i) => { const k = spotKey(e.p); if (!at.has(k)) at.set(k, []); at.get(k).push({ o, list, i }); }); }
+  const goal = spotKey(l.a), came = new Map([[spotKey(l.b), { p: l.b }]]), next = [spotKey(l.b)];
   while (next.length) {
-    const p = next.shift();
-    for (const { o, k } of meetingAt(p, l)) {
-      const q = o[k === 'a' ? 'b' : 'a'], key = spotKey(q);
-      if (came.has(key)) continue;
-      came.set(key, { p: q, w: o, from: spotKey(p) });
+    const from = next.shift(), here = came.get(from).p;
+    for (const { o, list, i } of at.get(from) || []) for (const e of [list[i - 1], list[i + 1]]) {
+      const key = e && spotKey(e.p);
+      if (!e || came.has(key)) continue;
+      came.set(key, { p: e.p, from, part: { w: o, a: here.slice(), b: e.p.slice(), shared: list.length > 2 } });
       if (key === goal) {
-        const pts = [], walls = [l];
-        for (let at = key; at; at = came.get(at).from) { const c = came.get(at); pts.push(c.p.slice()); if (c.from) walls.push(c.w); }
-        return pts.length > 2 ? { pts, walls } : null;
+        const pts = [], parts = [{ w: l, a: l.a.slice(), b: l.b.slice(), shared: false }];
+        for (let k = key; k; k = came.get(k).from) { const c = came.get(k); pts.push(c.p.slice()); if (c.part) parts.push(c.part); }
+        return pts.length > 2 ? { pts, parts } : null;
       }
-      next.push(q);
+      next.push(key);
     }
   }
   return null;
@@ -12011,13 +12070,14 @@ function inShape(P, x, y) {
 }
 
 /* ---------- the floor goes with the walls round it ---------- */
-// what a room's walls hold just now: { pts, strips, out }. `out`: past every one of them there is no floor, so they are the edge of it
+// what a room's walls hold just now: { pts, strips, out }. `out`: past every one of them there is no floor, so they are the edge of it.
+// A wall it has in common with another room does not count, but that must then stay where it is (`common`)
 function roomNow(l) {
   const loop = wallLoop(l);
   if (!loop) return null;
-  const cs = state.grid.cellSize;
-  const out = loop.walls.every(w => [0.2, 0.5, 0.8].filter(k => { const f = floorSides(w, lineLong(w) * k); return f[0] && f[1]; }).length === 0);
-  return { pts: loop.pts.map(p => p.map(v => v / cs)), strips: loop.walls.map(w => lineStrip(w, -w.t / 2, lineLong(w) + w.t / 2, w.t, cs)), out };
+  const cs = state.grid.cellSize, all = p => [0.2, 0.5, 0.8].every(k => { const s = alongLine(p.w, [p.a[0] + (p.b[0] - p.a[0]) * k, p.a[1] + (p.b[1] - p.a[1]) * k]).s, f = floorSides(p.w, s); return !(f[0] && f[1]); });
+  return { pts: loop.pts.map(p => p.map(v => v / cs)), strips: loop.parts.map(p => lineStrip(p, -p.w.t / 2, lineLong(p) + p.w.t / 2, p.w.t, cs)), out: loop.parts.every(p => p.shared || all(p)),
+    common: JSON.stringify(loop.parts.filter(p => p.shared).map(p => [p.w.id, p.w.a, p.w.b]).sort()) };
 }
 // a square is the room's when any of it shows inside the walls
 const roomHolds = (r, x, y) => [[0.5, 0.5], [0.02, 0.02], [0.98, 0.02], [0.02, 0.98], [0.98, 0.98]].some(([dx, dy]) => inShape(r.pts, x + dx, y + dy)) || r.strips.some(P => inShape(P, x + 0.5, y + 0.5));
@@ -12029,14 +12089,25 @@ function squaresRound(r, fn) {
 // The walls round a room have changed: `was` and `is` from roomNow. What it gained becomes floor, and what is outside now is no longer floor
 function roomFloor(was, is) {
   squaresRound(is, (x, y, k) => { if (floorUnder(k) === 0 && roomHolds(is, x, y)) setUnder(k, 1); });
-  if (was && was.out) squaresRound(was, (x, y, k) => { if (floorUnder(k) !== 0 && floorUnder(k) !== 2 && roomHolds(was, x, y) && !roomHolds(is, x, y)) setUnder(k, 0); });
+  if (was && was.out && was.common === is.common) squaresRound(was, (x, y, k) => { if (floorUnder(k) !== 0 && floorUnder(k) !== 2 && roomHolds(was, x, y) && !roomHolds(is, x, y)) setUnder(k, 0); });
 }
 // a ring of walls just drawn on bare ground gets a floor. One drawn on floor has it already
 function floorInside(l) {
   const r = roomNow(l);
   let bare = true;
-  if (r) squaresRound(r, (x, y, k) => { if (inShape(r.pts, x + 0.5, y + 0.5) && floorUnder(k) !== 0) bare = false; });
+  if (r) squaresRound(r, (x, y, k) => { if (inShape(r.pts, x + 0.5, y + 0.5) && state.grid.cells[k] !== 2 && floorUnder(k) !== 0) bare = false; });
   if (r && bare) roomFloor(null, r);
+  else if (r) floorLeftOver(r);
+}
+// Drawn on floor that was there: a bit of it may be left outside, as past a corner that is cut off. Said, with one click to be rid of it
+function floorLeftOver(r) {
+  const g = state.grid, seen = new Uint8Array(g.cells.length), left = [], held = new Set();
+  let inside = 0;
+  squaresRound(r, (x, y, k) => { if (g.cells[k] !== 2 && inShape(r.pts, x + 0.5, y + 0.5)) { held.add(k); inside++; } });
+  for (let k = 0; k < g.cells.length; k++) if (g.cells[k] && g.cells[k] !== 2 && !held.has(k)) left.push(k);
+  if (!left.length || left.length > inside / 4 || state.instances.some(i => i.placed && cellsOf(i).some(([x, y]) => left.includes(y * g.cols + x)))) return;
+  const was = state, edge = new Set(left.flatMap(k => [-1, 0, 1].flatMap(j => [-1, 0, 1].map(i => k + j * g.cols + i))));
+  setTimeout(() => toastAct('There is floor left outside these walls.', 'Take it away', () => { if (state !== was) return; pushUndo(); for (const k of left) if (state.grid.cells[k] !== 2) state.grid.cells[k] = 0; for (const [k, v] of Object.entries(state.grid.under || {})) if (v === 1 && edge.has(+k) && !roomHolds(r, k % g.cols, Math.floor(k / g.cols))) state.grid.under[k] = 0; wallsChanged(); }), 0);
 }
 
 /* ---------- a corner more, a corner less ---------- */
@@ -12073,6 +12144,31 @@ function straighten(l, e) {
     else { const [x, y] = pointAlong(line, n > 2 * f.half ? between(s, f.half, n - f.half) : n / 2); putAtAngle(f.d.it, x, y, lineAngle(line) + f.turn, true); }
   }
   return '';
+}
+
+/* ---------- lengths ---------- */
+/* How long each face of a wall is, as a tape would have it: { faces: [n, m], inner }. The first face is on the side (u1, -u0) of a wall going
+   along u. inner: which of them is inside, 0 or 1, when it goes round a room and they differ; else null */
+function wallSizes(l) {
+  // a fence counts as a line: nobody measures to the face of its wire
+  const thick = o => (o.fence ? 0 : o.t), n = lineLong(l), u = [(l.b[0] - l.a[0]) / n, (l.b[1] - l.a[1]) / n], faces = [n, n];
+  for (const e of ['a', 'b']) {
+    const d = e === 'a' ? u : [-u[0], -u[1]], met = meetingAt(l[e], l);
+    if (!met.length) {   // against the middle of another wall: up to its face
+      const o = passingAt(l[e], l)[0], turn = o && Math.abs(Math.sin((lineAngle(o) - lineAngle(l)) * Math.PI / 180));
+      if (o && turn > 0.2) { faces[0] -= thick(o) / 2 / turn; faces[1] -= thick(o) / 2 / turn; }
+      continue;
+    }
+    [[u[1], -u[0]], [-u[1], u[0]]].forEach((N, side) => {
+      // the next wall round from this one, on this side
+      const next = met.map(({ o, k }) => { const far = o[k === 'a' ? 'b' : 'a'], m = lineLong(o), v = [(far[0] - l[e][0]) / m, (far[1] - l[e][1]) / m]; return { o, phi: (Math.atan2(v[0] * N[0] + v[1] * N[1], v[0] * d[0] + v[1] * d[1]) + 2 * Math.PI) % (2 * Math.PI) }; }).sort((p, q) => p.phi - q.phi)[0];
+      const sin = Math.sin(next.phi), most = 4 * Math.max(l.t, next.o.t);
+      if (Math.abs(sin) > 0.05) faces[side] -= between((thick(next.o) / 2 + thick(l) / 2 * Math.cos(next.phi)) / sin, -most, most);
+    });
+  }
+  const loop = Math.abs(faces[0] - faces[1]) > 0.005 && wallLoop(l), off = l.t / 2 + 0.05;
+  const inner = loop ? (inShape(loop.pts, (l.a[0] + l.b[0]) / 2 + u[1] * off, (l.a[1] + l.b[1]) / 2 - u[0] * off) ? 0 : 1) : null;
+  return { faces: faces.map(v => Math.max(0, v)), inner };
 }
 
 /* ---------- angles ---------- */
@@ -14291,8 +14387,8 @@ function addBuilding(L, W, storeys, name) {
   return true;
 }
 function showBuilding(id) {
-  // moved about in Traffic, then back to the layout it was added from once it is let go
-  ui.backTo = !trafficView() ? id : null;
+  // in the layout it stays in the layout, unlocked and chosen
+  if (!trafficView()) { setMode('arrange'); if (!editing()) setEditing(true); selection.clear(); ui.selected = ui.wall = null; ui.building = id; return refreshAll(); }
   goTraffic(3);
   Object.assign(ui.traffic, { tool: 'select', draft: null, sel: { kind: 'area', id } });
   refreshAll();
@@ -16859,6 +16955,9 @@ function trafficDown(e) {
   const u = ui.traffic, p = cellAtF(e), touch = e.pointerType === 'touch';
   u.keys = false;
   if (drawingTool()) return placeAt(p, e.altKey);
+  // a roof is not painted: twice on it goes inside (27b-zoom.js)
+  const roof = u.tool === 'walkway' && !u.rub && buildingAt([p.x, p.y]);
+  if (roof) return toast(`That is ${roof.name || 'a building'}. Double-click it to go inside and paint there`);
   if (u.tool === 'area' || u.tool === 'walkway') {
     const at = squareAt([p.x, p.y]);
     u.cursor = at;
@@ -16874,10 +16973,7 @@ function trafficDown(e) {
   // with the crossing or sign tool, one already there is picked up rather than covered
   if (u.tool !== 'select' && !(hit && hit.kind === u.tool)) return placeAt(p, e.altKey);
   if (!hit) {
-    const back = ui.backTo && u.sel?.id === ui.backTo;
-    ui.backTo = null;
     if (u.sel || u.look) selectThing(null);
-    if (back) keepFit(() => { goLayout(); ns.side = null; });
     return;
   }
   const o = trafficNow()[KIND_LISTS[hit.kind]].find(x => x.id === hit.id);
@@ -18487,7 +18583,7 @@ function drawPlan(G, t, bb, px, zoom, x, y, o, items, areas, extra) {
   const within = (side, down) => { G.save(); G.beginPath(); G.rect(-side, -down, bw * px + 2 * side, bh * px + 2 * down); G.clip(); G.translate(-bb.x0 * px, -bb.y0 * px); };
   within(0, 0);
   const quiet = items.map(i => ({ ...i, t: { ...i.t, color: '#d9dce1' }, ro: { ...i.ro, room: [], danger: [], roomEdges: [], dangerEdges: [] } }));
-  drawObjects(G, px, { items: quiet, grid: o.grid, plan: o.plan, zones: false, paths: false });
+  drawObjects(G, px, { items: quiet, grid: o.grid, plan: o.plan, zones: true, paths: false });   // bays with their names, so that a page can say which one
   drawOpenings(G, px, { items });
   G.restore();
   within(32, 20);
@@ -18531,6 +18627,7 @@ function keyEntries(t, issues) {
   if (t.barriers.length) key.push(['Barrier', 'barrier']);
   if (hasWalkCells()) key.push(['Green walkway (people)', 'walk']);
   key.push(['Wall / blocked', 'wall']);
+  if (wallLines().some(l => l.fence)) key.push(['Fence', 'fence']);
   if (state.grid.cells.includes(3)) key.push(['Keep clear', 'clear']);
   for (const k of Object.keys(AREA_KINDS)) if (t.areas.some(a => a.kind === k)) key.push([AREA_KINDS[k].name, 'area', k]);
   for (const type of Object.keys(SIGN_TYPES)) {
@@ -18556,6 +18653,7 @@ function keyMark(G, kind, arg, sx, y) {
   } else if (kind === 'issue') {
     G.save(); G.translate(sx + 20, y); G.scale(1.4, 1.4); issueMark(G, 0, 0, 1); G.restore();
   } else if (kind === 'area') areaSwatch(G, arg, sx, y);
+  else if (kind === 'fence') fenceMark(G, sx + 4, y, 32);
   else {
     G.fillStyle = kind === 'walk' ? '#bbf7d0' : kind === 'wall' ? '#4b5563' : patternFor(G, 'clear');
     G.fillRect(sx + 9, y - 11, 22, 22);
@@ -19021,6 +19119,8 @@ function goTraffic(n) {
   viewChanged();
 }
 function goLayout() {
+  // a panel that came by itself with a traffic tool goes with it, and the list of things is back
+  if (ns.byTool) { ns.byTool = false; if (ns.side === 'step') ns.side = null; }
   ui.view = 'layout';
   keepView('layout');
   goStep(ui.step);
@@ -19378,7 +19478,7 @@ function wireZoom() {
   for (const [id, key] of [['optRoofs', 'showRoofs'], ['optInside', 'showInside']]) $('#' + id).onchange = e => { ui[key] = e.target.checked; render(); };
   // a double click goes into a building, or looks closer at a bay
   cv.addEventListener('dblclick', e => {
-    if (e.defaultPrevented || bayBox() || ui.preview || ui.picking || ui.placing || ui.bgTool || !['arrange', 'traffic'].includes(ui.mode) || (ui.mode === 'traffic' && ui.traffic.tool !== 'select')) return;
+    if (e.defaultPrevented || bayBox() || ui.preview || ui.picking || ui.placing || ui.bgTool || !['arrange', 'traffic'].includes(ui.mode) || (ui.mode === 'traffic' && ui.traffic.tool !== 'select' && !(ui.traffic.tool === 'walkway' && buildingAt([cellAt(e).x + 0.5, cellAt(e).y + 0.5])))) return;
     const p = cellAt(e);
     if (ui.mode === 'arrange' && state.instances.some(i => i.placed && cellsOf(i).some(([x, y]) => x === p.x && y === p.y))) return;
     const bay = bayAt(p.x, p.y), a = !site.at && trafficNow().areas.filter(b => goesIn(b) && inArea(b, p.x, p.y)).sort((b, c) => b.w * b.h - c.w * c.h)[0];
@@ -20091,6 +20191,7 @@ function keepFit(change) {
 }
 // `step`: a step of the layout, 't' and a step of the traffic plan, or 'safe'
 function openSide(step, focus = true) {
+  ns.byTool = false;
   if (!ns.side) ns.from = opener();
   keepFit(() => {
     ns.side = step === 'safe' ? 'safe' : 'step';
@@ -20103,6 +20204,7 @@ function openSide(step, focus = true) {
 // the floor panel of a traffic plan uses the layout's tools. From there to the traffic ones
 function toTrafficTools() { ui.tstep = 2; closeSide(); goTraffic(2); }
 function closeSide() {
+  ns.byTool = false;
   if (!ns.side) return;
   const held = $('aside.left').contains(document.activeElement);
   keepFit(() => {
@@ -20161,7 +20263,7 @@ const LAY_TOOLS = {
 };
 // what is drawn next is chosen in the panel. On a phone the bar has the kinds, and the floor needs the room
 const TRAFFIC_PANELS = { route: 't2', crossing: 't2', walkway: 't2', area: 't3', sign: 't4', barrier: 't4' };
-function trafficPanelFor(tool) { if (TRAFFIC_PANELS[tool] && !onPhone()) openSide(TRAFFIC_PANELS[tool], false); }
+function trafficPanelFor(tool) { if (TRAFFIC_PANELS[tool] && !onPhone()) { const had = ns.side; openSide(TRAFFIC_PANELS[tool], false); if (!had) ns.byTool = true; } }
 function drawStrip() {
   if (!state) return;
   if ($('#toast').classList.contains('show')) placeMessage();
@@ -20318,12 +20420,12 @@ function nearActs() {
       ['t', 'delete', 'trash', 'Take away', 'Remove it from the plan. Undo brings it back']];
   }
   const its = ui.mode === 'arrange' ? chosen() : [];
-  if (!its.length) return [];
+  if (!its.length) return ui.mode === 'arrange' ? nearWallActs() : [];
   const turns = its.some(i => getRots(typeOf(i)).length > 1);   // a square one looks the same whichever way it is turned
   return selActs(its).filter(([a]) => (a === 'rotate' && turns) || (a === 'row' && its.length > 1) || a === 'duplicate' || a === 'delete')
     .map(([a, i, words, tip]) => ['a', a, i, a === 'delete' ? 'Take away' : words, tip]);
 }
-const nearKey = () => ui.mode + ':' + (ui.mode === 'traffic' ? ui.traffic.sel?.id : chosen().map(i => i.id).join());
+const nearKey = () => ui.mode + ':' + (ui.mode === 'traffic' ? ui.traffic.sel?.id : chosen().map(i => i.id).join() || ui.wall);
 
 /* ---------- where it goes. Everything here is in points on the drawing ---------- */
 const boxRound = (x0, y0, x1, y1, by = 0) => ({ x0: x0 - by, y0: y0 - by, x1: x1 + by, y1: y1 + by });
@@ -20362,6 +20464,7 @@ function nearShapes() {
     if (b && (typeOf(last).access.length || (ro.room || []).length)) round.push([boxRound(b.x0, b.y1, b.x0 + 170, b.y1 + 36), 2]);
     // clear of how it will stand once turned, so that Turn can be pressed again without moving the mouse
     if (all.length === 1) round.push([boxOf(picked[0], (picked[0].r + 1) % getRots(typeOf(picked[0])).length), 0.8]);
+  } else if (ui.mode !== 'traffic') { const w = nearWallShapes(px); own.push(...w.own); by.push(...w.by);
   } else {
     const t = trafficNow(), sel = ui.traffic.sel, spots = signSpots(t.signs, px), size = signSize(px) / 2 + 6;
     const add = (kind, o, shapes, beside, much) => { if (o.id === sel.id && kind === sel.kind) { own.push(...shapes); by.push(...beside); } else if (much) round.push(...shapes.map(s => [s, much])); };
@@ -20450,7 +20553,7 @@ function wireNearBar() {
     if (!b) return;
     const r = el.getBoundingClientRect();
     nb.hold = e.detail && (d.a === 'rotate' || d.n || d.t === 'turnArea') ? { x: r.left, y: r.top } : null;
-    if (d.a) SEL_ACTIONS[d.a](); else if (d.t) TRAFFIC_ACTS[d.t](); else $('#tpTurnBtn').click();
+    if (d.w) { if (wallPicked()) WALL_ACTS[d.w](); } else if (d.a) SEL_ACTIONS[d.a](); else if (d.t) TRAFFIC_ACTS[d.t](); else $('#tpTurnBtn').click();
     nearBar();
   });
   el.addEventListener('pointerleave', () => { if (nb.hold) { nb.hold = null; nearBar(); } });
@@ -20731,7 +20834,7 @@ function wireBay() {
   el.addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) ({ right: () => turnBay((bayShape(bay.id)?.turn || 0) + 15), angle: askBayAngle, edit: () => { const id = bay.id; setEditing(true); openBayCard(id, false, false); }, more: () => anotherBay(), bare: () => anotherBay(true), del: removeBay, done: closeBayCard })[b](); });
   el.addEventListener('keydown', e => {
     e.stopPropagation();
-    if (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName === 'INPUT')) { e.preventDefault(); closeBayCard(); }
+    if (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName === 'INPUT')) { e.preventDefault(); closeBayCard(); bay.named = e.key === 'Enter'; }
   });
   $('#roomBay').addEventListener('click', () => { startBay(); });
 
@@ -20791,6 +20894,9 @@ function wireBay() {
     bayDrawn(a, b, bay.exact);
   }, true);
   window.addEventListener('pointercancel', () => { if (bay.from || bay.grip) { bay.grip = null; bay.from = ui.band = null; render(); } }, true);
+  // Enter and then Escape is one habit for being done with the name: it is not a way out of the building
+  window.addEventListener('keydown', e => { if (bay.named && !bay.id) { bay.named = false; if (e.key === 'Escape' && [document.body, cv].includes(document.activeElement)) { e.preventDefault(); e.stopImmediatePropagation(); } } }, true);
+  window.addEventListener('pointerdown', () => { bay.named = false; }, true);
   window.addEventListener('keydown', e => { if (bay.on && e.key === 'Escape') { e.stopImmediatePropagation(); stopBay(); } }, true);
   // a bay chosen by its floor has nothing in it to type in
   window.addEventListener('keydown', e => { if (bay.id && e.key === 'Escape' && !bay.grip && [document.body, cv].includes(document.activeElement)) { e.preventDefault(); e.stopImmediatePropagation(); closeBayCard(); } }, true);
@@ -20814,7 +20920,7 @@ wireBay();
    grid, or go anywhere with Alt held or Snap off. A wall is chosen with a click. Once chosen it can be dragged, by its middle or by an end,
    so that no wall is shifted by accident on the way to something else. Its doors and windows go with it, and so do walls joined to it. */
 // box: 'room' or 'block' while one is dragged out. first, n: where this line of walls began, and how many it has. corner: the one chosen
-const wt = { on: false, from: null, to: null, drag: null, down: null, box: null, first: null, n: 0, corner: null, fence: false };
+const wt = { on: false, from: null, to: null, drag: null, down: null, box: null, first: null, n: 0, corner: null, fence: false, typed: '', way: null };
 const wallThick = () => (wt.fence ? FENCE_THICK : ui.wallThick || LINE_THICK);
 const WALL_SHORT = 0.3;
 const wallPicked = () => (ui.mode === 'arrange' && !ui.preview && !ui.placing && ui.wall ? lineById(ui.wall) : null);
@@ -20836,17 +20942,8 @@ function wallAtPoint([x, y]) {
   for (const l of wallLines()) { const { s, side, n } = alongLine(l, [x, y]), d = Math.hypot(Math.max(0, -s, s - n), Math.max(0, Math.abs(side) - l.t / 2)); if (d <= near && (!best || d < best.d)) best = { l, d }; }
   return best && best.l;
 }
-// Its length as a tape would have it: between the faces of the walls it meets, or end to end where it meets none
-function wallLong(l) {
-  const [p, q, r, s] = lineOutline(l), cs = state.grid.cellSize, joined = e => wallLines().some(o => o !== l && (sameEnd(o.a, l[e]) || sameEnd(o.b, l[e])));
-  let n = joined('a') || joined('b') ? Math.min(Math.hypot(p[0] - q[0], p[1] - q[1]), Math.hypot(r[0] - s[0], r[1] - s[1])) * cs : lineLong(l);
-  for (const e of ['a', 'b']) if (!joined(e)) for (const o of wallLines()) {
-    if (o === l) continue;
-    const { s: at, side, n: long } = alongLine(o, l[e]), turn = Math.abs(Math.sin((lineAngle(o) - lineAngle(l)) * Math.PI / 180));
-    if (Math.abs(side) <= o.t / 2 && at > 0 && at < long && turn > 0.2) { n -= o.t / 2 / turn; break; }
-  }
-  return Math.max(0, n);
-}
+// Its length as a tape would have it, between the faces of the walls it meets; `face`: along that one (wallSizes)
+const wallLong = (l, face) => { const { faces, inner } = wallSizes(l); return faces[face ?? inner ?? (faces[0] <= faces[1] ? 0 : 1)]; };
 const wallWords = l => `${fmtM(wallLong(l))} m`;
 
 // the wall under the pointer, painted ones included. Those become lines first
@@ -20861,7 +20958,7 @@ function startWall(fence = false) {
   if (ui.preview) exitPreview();
   if (ui.placing) stopPlacing();
   setMode('arrange'); deselect();
-  Object.assign(wt, { on: true, from: null, to: null, guide: false, ref: 0, box: null, first: null, n: 0, corner: null, fence }); ui.guide = null;
+  Object.assign(wt, { on: true, from: null, to: null, guide: false, ref: 0, box: null, first: null, n: 0, corner: null, fence, typed: '' }); ui.guide = null;
   paintedToLines();   // so that a new wall can join one painted in an earlier version
   cv.style.cursor = 'crosshair'; updateSelTools(); drawStrip(); render();
 }
@@ -20880,6 +20977,28 @@ function addWallLine(a, b, t = wallThick()) {
   return l;
 }
 function wallsChanged() { layWalls(); markBase(); refreshAll(); updateSelTools(); }
+// a length typed while drawing: that far from the last corner, the way the pointer is
+function typedPoint(p) {
+  const m = metresTyped(wt.typed), n = wt.from && Math.hypot(p.at[0] - wt.from[0], p.at[1] - wt.from[1]);
+  if (n > 1e-6) wt.way = [0, 1].map(k => (p.at[k] - wt.from[k]) / n);
+  return m && wt.from && wt.way ? { at: onFloorOf(wt.from.map((v, k) => Math.round((v + wt.way[k] * m) * 1e6) / 1e6)) } : p;
+}
+function typedLength(e) {
+  if (!wt.on || !wt.from || wt.box || wt.guide || e.ctrlKey || e.metaKey || e.altKey) return false;
+  if (/^[0-9.,]$/.test(e.key)) wt.typed += e.key; else if (e.key === 'Backspace' && wt.typed) wt.typed = wt.typed.slice(0, -1);
+  else if (e.key === 'Enter' && metresTyped(wt.typed) && wt.way) { wallCorner(typedPoint(wt.to || { at: wt.from }).at); wt.to = null; }
+  else return false;
+  if (wt.to && wt.from) wt.to = typedPoint(wt.to);
+  render();
+  return true;
+}
+// the next corner of a line of walls
+function wallCorner(p) {
+  if (drawnTo(p)) { wt.n++; wt.from = wt.n > 1 && sameEnd(p, wt.first) ? null : p; } else if (wt.n) wt.from = null;
+  wt.typed = ''; wt.way = null;
+  if (!wt.from) wt.to = wt.down = null;
+  updateSelTools(); render();
+}
 function drawnTo(b) {
   if (Math.hypot(b[0] - wt.from[0], b[1] - wt.from[1]) < WALL_SHORT) return false;
   addWallLine(wt.from, b);
@@ -20913,21 +21032,38 @@ function bringAlong(h) {
     refreshAll();
   });
 }
-function wallGrip(l, part) {
+// two walls one on top of the other for a good part of their length
+function lyingOver(l, o) {
+  const p = alongLine(l, o.a), q = alongLine(l, o.b), near = (l.t + o.t) / 2 - 1e-6;
+  return Math.abs(p.side) < near && Math.abs(q.side) < near && Math.min(p.n, Math.max(p.s, q.s)) - Math.max(0, Math.min(p.s, q.s)) > Math.min(1, lineLong(o) / 2);
+}
+// alone: what is joined to it stays where it is, so it comes away from them
+function wallGrip(l, part, alone) {
   const ends = [];
-  for (const o of wallLines()) if (o !== l) for (const k of ['a', 'b']) {
+  for (const o of alone ? [] : wallLines()) if (o !== l) for (const k of ['a', 'b']) {
     if (['a', 'b'].some(e => (part === e || part === 'all') && sameEnd(l[e], o[k]))) ends.push({ o, k, was: o[k].slice() });
     else { const { s, side, n } = alongLine(l, o[k]); if (Math.abs(side) <= l.t / 2 + LINE_SAME && s > LINE_SAME && s < n - LINE_SAME) ends.push({ o, k, was: o[k].slice(), s: part === 'a' ? n - s : s }); }
   }
+  // a whole wall moved takes those in one line with it along, and what is joined to them: a room built on to the side stays square
+  const line = [];
+  if (part === 'all') for (let list = ends.filter(e => e.s === undefined).map(e => ({ e, via: sameEnd(l.a, e.was) ? 'a' : 'b' })); list.length;) {
+    const { e, via } = list.shift(), far = e.k === 'a' ? 'b' : 'a', has = (o, k) => ends.some(q => q.o === o && q.k === k);
+    if (Math.abs(Math.sin((lineAngle(e.o) - lineAngle(l)) * Math.PI / 180)) > 0.02 || has(e.o, far)) continue;
+    line.push(e.o); ends.push({ o: e.o, k: far, was: e.o[far].slice(), via });
+    for (const { o, k } of meetingAt(e.o[far], e.o)) if (o !== l && !has(o, k)) { const q = { o, k, was: o[k].slice(), via }; ends.push(q); list.push({ e: q, via }); }
+    for (const o of wallLines()) if (o !== l) for (const k of ['a', 'b']) if (!has(o, k) && passingAt(o[k], o).includes(e.o)) ends.push({ o, k, was: o[k].slice(), via });
+  }
+  const over = part === 'all' ? new Set(wallLines().filter(o => o !== l && lyingOver(l, o))) : null;
   // the doors of every wall that changes
   const all = [...new Set([l, ...ends.map(e => e.o)])];
-  return { l, part, a: l.a.slice(), b: l.b.slice(), t: l.t, ends, was: part === 'all' ? null : roomNow(l), bare: new Set(wallLines().filter(nowhereFloor)), room: [0.25, 0.5, 0.75].map(k => roomSide(l, lineLong(l) * k)), by: all.flatMap(o => standingBy(o).map(q => ({ ...q, fromB: o === l ? part === 'a' : ends.some(e => e.o === o && e.k === 'a') }))), doors: all.map(o => ({ o, list: doorsIn(o), fromB: o === l ? part === 'a' : ends.some(e => e.o === o && e.k === 'a') })) };
+  return { l, alone, over, line: line.map(o => ({ o, was: roomNow(o) })), part, a: l.a.slice(), b: l.b.slice(), t: l.t, ends, was: part === 'all' ? null : roomNow(l), bare: new Set(wallLines().filter(nowhereFloor)), room: [0.25, 0.5, 0.75].map(k => roomSide(l, lineLong(l) * k)), by: all.flatMap(o => standingBy(o).map(q => ({ ...q, fromB: o === l ? part === 'a' : ends.some(e => e.o === o && e.k === 'a') }))), doors: all.map(o => ({ o, list: doorsIn(o), fromB: o === l ? part === 'a' : ends.some(e => e.o === o && e.k === 'a') })) };
 }
 function wallGripTo(h, a, b) {
   const { l } = h, by = [a[0] - h.a[0], a[1] - h.a[1]];
   l.a = a; l.b = b;
   for (const e of h.ends) {
-    if (e.s !== undefined) e.o[e.k] = h.part === 'all' ? [e.was[0] + by[0], e.was[1] + by[1]] : pointAlong(l, h.part === 'a' ? lineLong(l) - e.s : e.s);
+    if (e.via) { const [to, at] = e.via === 'a' ? [a, h.a] : [b, h.b]; e.o[e.k] = [0, 1].map(k => Math.round((e.was[k] + to[k] - at[k]) * 1e6) / 1e6); }
+    else if (e.s !== undefined) e.o[e.k] = h.part === 'all' ? [e.was[0] + by[0], e.was[1] + by[1]] : pointAlong(l, h.part === 'a' ? lineLong(l) - e.s : e.s);
     else { const from = sameEnd(h.a, e.was) ? a : b; e.o[e.k] = from.slice(); }
   }
   h.doors.forEach(d => { if (lineLong(d.o) >= LINE_LEAST) doorsWith(d.o, d.list, d.fromB); });
@@ -20938,7 +21074,7 @@ function wallSlid(h, by) {
   const n = Math.hypot(h.b[0] - h.a[0], h.b[1] - h.a[1]) || 1, u = [(h.b[0] - h.a[0]) / n, (h.b[1] - h.a[1]) / n], flat = Math.abs(u[0]) < 1e-6 || Math.abs(u[1]) < 1e-6, step = flat ? state.grid.cellSize : 0.1;
   const off = Math.round((by[1] * u[0] - by[0] * u[1]) / step) * step, from = [h.a[0] - u[1] * off, h.a[1] + u[0] * off];
   const ends = [h.a, h.b].map(p => {
-    const e = h.ends.find(q => q.s === undefined && sameEnd(q.was, p));
+    const e = h.ends.find(q => q.s === undefined && !q.via && sameEnd(q.was, p) && !h.line.some(w => w.o === q.o));
     if (!e) return null;
     const far = e.k === 'a' ? e.o.b : e.o.a, v = [far[0] - p[0], far[1] - p[1]], cross = u[0] * v[1] - u[1] * v[0];
     if (Math.abs(cross) < 0.1 * Math.hypot(...v)) return null;
@@ -20957,9 +21093,13 @@ function wallGripDone(h) {
     return [[o[k][0] + x[0], o[k][1] + x[1]], [was[0] + e[0] + x[0], was[1] + e[1] + x[1]], [was[0] + e[0] - x[0], was[1] + e[1] - x[1]], [o[k][0] - x[0], o[k][1] - x[1]]];
   });
   const is = h.was && roomNow(l);
-  if (is) { roomFloor(h.was, is); layWalls(); }
+  if (h.alone) layWalls();   // taken off the others: the floor stays as it was
+  else if (is) { roomFloor(h.was, is); layWalls(); }
   else if (pulledIn) floorBehind([[a, b, l.a, l.b, out], ...strips.map(s => [a, b, l.a, l.b, out, s])]);
   else floorBehind([...(h.bare.has(l) ? [] : [[h.a, h.b, h.l.a, h.l.b]]), ...h.ends.filter(e => !h.bare.has(e.o)).map(({ o, k, was }) => { const far = k === 'a' ? o.b : o.a; return [was, far, o[k], far]; })]);
+  for (const { o, was } of h.line) { const r = was && roomNow(o); if (r) { roomFloor(was, r); layWalls(); } }
+  const hid = h.over && wallLines().find(o => o !== l && !h.over.has(o) && lyingOver(l, o)), now = state;
+  if (hid) setTimeout(() => toastAct(`There is a ${hid.fence ? 'fence' : 'wall'} under this one now.`, 'Take it away', () => { if (state !== now || !lineById(hid.id)) return; pushUndo(); state.grid.lines = wallLines().filter(o => o !== hid); wallsChanged(); }), 0);
   bringAlong(h);
 }
 // a drag given up: a corner it had made goes too
@@ -20979,15 +21119,15 @@ function changeWall(l, part, a, b) {
 }
 const metresTyped = v => { const n = parseFloat(String(v || '').replace(',', '.')); return n > 0 ? n : null; };
 const WALL_ACTS = {
-  async length() {
-    const l = wallPicked(), was = wallLong(l), m0 = metresTyped(await dialog({ title: 'Length of the wall', msg: 'Length in metres, between the walls it joins. The end that is joined to another wall stays where it is:', input: true, value: fmtM(was), okText: 'Set length' }));
+  async length(face) {
+    const l = wallPicked(), { inner } = wallSizes(l), side = face ?? inner ?? undefined, was = wallLong(l, side), m0 = metresTyped(await dialog({ title: inner === null ? 'Length of the wall' : side === inner ? 'Length inside the walls' : 'Length outside the walls', msg: 'Length in metres, as a tape would have it. The end that is joined to another wall stays where it is:', input: true, value: fmtM(was), okText: 'Set length' }));
     if (!m0 || !lineById(l.id) || fmtM(m0) === fmtM(was)) return;
     if (m0 < LINE_LEAST) return toast('A wall is at least 0.1 m long');
     const joined = p => wallLines().some(o => o !== l && (sameEnd(o.a, p) || sameEnd(o.b, p))), first = joined(l.b) && !joined(l.a);
     const to = n => first ? [pointAlong(l0, lineLong(l0) - n), l0.b.slice()] : [l0.a.slice(), pointAlong(l0, n)], l0 = { a: l.a.slice(), b: l.b.slice() }, h = wallGrip(l, first ? 'a' : 'b');
     // a wall joined at a slant swings as this one grows, and the corner with it: try, measure, and put right what is left
     let m = m0 + lineLong(l) - was;
-    for (let i = 0; i < 12; i++) { wallGripTo(h, ...to(m)); const off = m0 - wallLong(l); if (Math.abs(off) < 1e-5) break; m = Math.max(LINE_LEAST, m + off); }
+    for (let i = 0; i < 12; i++) { wallGripTo(h, ...to(m)); const off = m0 - wallLong(l, side); if (Math.abs(off) < 1e-5) break; m = Math.max(LINE_LEAST, m + off); }
     wallGripBack(h);
     changeWall(l, first ? 'a' : 'b', ...to(m));
   },
@@ -21017,12 +21157,12 @@ const WALL_ACTS = {
 const wallDegrees = l => { const d = ((lineAngle(l) % 180) + 180) % 180; return Math.round((d > 179.99 ? 0 : d) * 10) / 10; };
 function wallBar(el) {
   if (guideBar(el)) return true;
-  if (wt.on && !ui.wall) return void (el.innerHTML = `<span class="hint">${wt.box === 'room' ? 'Drag a box on the floor. Its edge becomes the walls. Esc stops.' : wt.box ? 'Drag a box the size of the block or pillar. Esc stops.' : `Click each corner, and the first one again to close it. Or drag a single ${wt.fence ? 'fence' : 'wall'}. Esc stops.`}</span>`);
+  if (wt.on && !ui.wall) return void (el.innerHTML = `<span class="hint">${wt.box === 'room' ? 'Drag a box on the floor. Its edge becomes the walls. Esc stops.' : wt.box ? 'Drag a box the size of the block or pillar. Esc stops.' : `Click each corner, and the first one again to close it. Or drag a single ${wt.fence ? 'fence' : 'wall'}. Type a number for an exact length. Esc stops.`}</span>`);
   const l = wallPicked();
   if (!l) return false;
   const b = (a, i, words, tip) => `<button class="b" type="button" data-w="${a}" title="${tip}">${icon(i)}<span>${words}</span></button>`;
-  el.innerHTML = `<span class="name">${l.fence ? 'Fence' : l.t > 1 || (l.t >= 0.4 && l.t * 3 > lineLong(l)) ? 'Block' : 'Wall'}</span>` + b('length', 'ruler', `${fmtM(wallLong(l))} m long`, 'Type its length, measured between the walls it joins') + b('thick', 'shape', `${fmtM(l.t)} m thick`, 'Type its thickness') +
-    b('angle', 'rotate', `${wallDegrees(l)}°`, 'Type its angle on the page. To set it from another wall, click the angle between them') + (cornerPicked() ? b('uncorner', 'minus', 'Remove corner', 'Make one straight wall of the two that meet here (Delete, or right-click a corner)') : b('corner', 'plus', 'Add corner', 'Put a corner in the middle. Or right-click the wall where it goes')) + b('kind', l.fence ? 'wall' : 'fence', l.fence ? 'Make it a wall' : 'Make it a fence', l.fence ? 'Nobody sees through a wall' : 'A fence is seen through, not walked through') + b('delete', 'trash', 'Take away', 'Remove this wall (Delete). Undo brings it back') + b('deselect', 'x', wt.on ? 'Finish' : 'Deselect', wt.on ? 'Stop drawing walls (Esc)' : 'Select nothing (Esc)');
+  el.innerHTML = `<span class="name">${l.fence ? 'Fence' : wallIsBlock(l) ? 'Block' : 'Wall'}</span>` + (wallIsBlock(l) ? b('copy', 'copy', 'Copy', 'Another the same, beside it') : '') + b('length', 'ruler', `${fmtM(wallLong(l))} m long`, 'Type its length, measured between the walls it joins') + b('thick', 'shape', `${fmtM(l.t)} m thick`, 'Type its thickness') +
+    b('angle', 'rotate', `${wallDegrees(l)}°`, 'Type its angle on the page. To set it from another wall, click the angle between them') + (wallIsBlock(l) ? '' : cornerPicked() && joinedAt(cornerPicked()) ? b('uncorner', 'minus', 'Remove corner', 'Make one straight wall of the two that meet here (Delete, or right-click a corner)') + b('detach', 'detach', 'Detach', DETACH_TIP) : b('corner', 'plus', 'Add corner', 'Put a corner in the middle. Or right-click the wall where it goes')) + (wallIsBlock(l) ? '' : b('kind', l.fence ? 'wall' : 'fence', l.fence ? 'Make it a wall' : 'Make it a fence', l.fence ? 'Nobody sees through a wall' : 'A fence is seen through, not walked through')) + b('delete', 'trash', 'Take away', 'Remove this wall (Delete). Undo brings it back') + b('deselect', 'x', wt.on ? 'Finish' : 'Deselect', wt.on ? 'Stop drawing walls (Esc)' : 'Select nothing (Esc)');
   return true;
 }
 
@@ -21031,10 +21171,14 @@ function drawWallMarks(px) {
   const cs = state.grid.cellSize, at = p => p.map(v => v / cs * px), l = wallPicked();
   const dot = (p, r, full) => { g.beginPath(); g.arc(...at(p), r, 0, Math.PI * 2); g.fillStyle = full ? '#2563eb' : '#fff'; g.fill(); g.strokeStyle = '#2563eb'; g.lineWidth = 2; g.stroke(); };
   wallLabels = [];
-  const says = (a, b, words, act) => {
-    const [x, y] = at([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]), n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, off = 16;
+  // side: which face it is about, 0 or 1. Left out, above the wall or right of it
+  const says = (a, b, words, act, side) => {
+    const [x, y] = at([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]), n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, off = 16 + (side === undefined || !l ? 0 : l.t / 2 / cs * px * 0.6);
     g.font = '600 12px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const w = g.measureText(words).width + 12, X = x + (b[1] - a[1]) / n * (off + w / 4), Y = y - Math.abs(b[0] - a[0]) / n * off;
+    const w = g.measureText(words).width + 12; let X = x + (b[1] - a[1]) / n * (side === undefined ? off + w / 4 : off + w / 2 - 8) * (side === 1 ? -1 : 1), Y = y - (side === undefined ? Math.abs(b[0] - a[0]) : (b[0] - a[0])) / n * off * (side === 1 ? -1 : 1);
+    // no room on that side of the drawing: over the other length, or under it
+    const g0 = state.grid;
+    if (side !== undefined && (X - w / 2 < 0 || X + w / 2 > g0.cols * px || Y < 10 || Y > g0.rows * px - 10)) { X = 2 * x - X; Y = 2 * y - Y + (Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) ? 24 * Math.sign(y - Y || 1) : -24 * Math.sign(b[1] - a[1])); }
     g.fillStyle = '#1e3a8a'; g.beginPath(); g.roundRect(X - w / 2, Y - 10, w, 20, 5); g.fill(); g.fillStyle = '#fff'; g.fillText(words, X, Y);
     if (act) wallLabels.push({ x: X - w / 2, y: Y - 10, w, h: 20, act });
   };
@@ -21045,7 +21189,11 @@ function drawWallMarks(px) {
     const held = wt.drag && wt.drag.moved && wt.drag.h;
     // while a corner is moved, how long each wall it changes is
     if (held) held.ends.forEach(e => says(e.o.a, e.o.b, wallWords(e.o)));
-    dot(l.a, 5.5); dot(l.b, 5.5); says(l.a, l.b, wallWords(l), held || wt.on ? null : () => WALL_ACTS.length());
+    dot(l.a, 5.5); dot(l.b, 5.5);
+    const { faces, inner } = wallSizes(l), far = Math.hypot(...[0, 1].map(k => (l.a[k] - l.b[k]) / cs * px));
+    // round a room: how long it is inside, and outside
+    if (inner !== null && far > 90) [0, 1].forEach(k => says(l.a, l.b, `${fmtM(faces[k])} m ${k === inner ? 'inside' : 'outside'}`, held || wt.on ? null : () => WALL_ACTS.length(k), k));
+    else says(l.a, l.b, wallWords(l), held || wt.on ? null : () => WALL_ACTS.length());
     if (!wt.on) drawWallShape(px, l, !!held);
   }
   const line = guidePicked();
@@ -21061,7 +21209,7 @@ function drawWallMarks(px) {
     if (wt.from && wt.box) drawBox(px, says);
     else if (wt.from) {
       const t = { a: wt.from, b: wt.to.at, t: wallThick() }, n = lineLong(t);
-      if (n > 1e-6) { g.globalAlpha = 0.6; g.fillStyle = '#2563eb'; g.beginPath(); lineStrip(t, 0, n, t.t, cs).forEach(([x, y], i) => (i ? g.lineTo(x * px, y * px) : g.moveTo(x * px, y * px))); g.fill(); g.globalAlpha = 1; const angles = wallAngles(t); says(t.a, t.b, angles.some(a => a.at === t.a) ? wallWords(t) : `${wallWords(t)}, ${wallDegrees(t)}°`); drawAngles(px, angles); }
+      if (n > 1e-6) { g.globalAlpha = 0.6; g.fillStyle = '#2563eb'; g.beginPath(); lineStrip(t, 0, n, t.t, cs).forEach(([x, y], i) => (i ? g.lineTo(x * px, y * px) : g.moveTo(x * px, y * px))); g.fill(); g.globalAlpha = 1; const angles = wallAngles(t); if (wt.typed) says(t.a, t.b, `${wt.typed} m, then Enter`); else says(t.a, t.b, angles.some(a => a.at === t.a) ? wallWords(t) : `${wallWords(t)}, ${wallDegrees(t)}°`); drawAngles(px, angles); }
       dot(wt.from, 4, true);
     }
     dot(wt.to.at, 5, !!wt.to.on);
@@ -21079,13 +21227,12 @@ function wireWalls() {
       if (!free()) return stopWall();
       stop(e); cv.setPointerCapture?.(e.pointerId);
       if (wt.guide) return guideDown(e);
-      const p = wallPoint(onFloorOf(metresAt(e)), e.altKey, [], wt.from || [0, 0]).at;
+      const p = typedPoint(wallPoint(onFloorOf(metresAt(e)), e.altKey, [], wt.from || [0, 0])).at;
       ui.wall = null;
       if (wt.box) { wt.from = p; wt.to = { at: p }; wt.down = [e.clientX, e.clientY]; updateSelTools(); return render(); }
       if (!wt.from) { wt.from = wt.first = p; wt.n = 0; }
       // back at the first corner, or the last one again: that is all of it
-      else if (drawnTo(p)) { wt.n++; wt.from = wt.n > 1 && sameEnd(p, wt.first) ? null : p; if (!wt.from) { wt.to = null; wt.down = null; updateSelTools(); return render(); } }
-      else if (wt.n) { wt.from = wt.to = wt.down = null; return render(); }
+      else { wallCorner(p); if (!wt.from) return; }
       wt.down = [e.clientX, e.clientY]; wt.to = { at: p };
       updateSelTools(); return render();
     }
@@ -21109,13 +21256,13 @@ function wireWalls() {
     if (!hit || hit !== l) { if (ui.wall) { ui.wall = null; updateSelTools(); render(); } return; }
     stop(e); cv.setPointerCapture?.(e.pointerId);
     document.activeElement?.blur?.();
-    wt.drag = { h: wallGrip(l, end || 'all'), at, from: [e.clientX, e.clientY], moved: false };
+    wt.drag = { h: wallGrip(l, end || 'all', e.ctrlKey || e.metaKey), at, from: [e.clientX, e.clientY], moved: false };
   }, true);
   window.addEventListener('pointermove', e => {
     if (wt.on && (e.target === cv || wt.down)) {
       if (!free()) return;
       e.stopImmediatePropagation();
-      wt.to = wt.guide ? guideNext(e) : wallPoint(onFloorOf(metresAt(e)), e.altKey, [], wt.from || [0, 0]); cv.style.cursor = 'crosshair';
+      wt.to = wt.guide ? guideNext(e) : typedPoint(wallPoint(onFloorOf(metresAt(e)), e.altKey, [], wt.from || [0, 0])); cv.style.cursor = 'crosshair';
       return render();
     }
     if (guideMoved(e)) return e.stopImmediatePropagation();
@@ -21187,10 +21334,11 @@ function wireWalls() {
   window.addEventListener('pointercancel', () => { if (wt.drag) { wallDragBack(); render(); } guideBack(); wt.down = null; }, true);
   window.addEventListener('keydown', e => {
     if (modalOpen() || dlgOpen() || $('.menu.open') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+    if (typedLength(e)) return stop(e);
     if (e.key === 'Escape') {
       if (guideBack()) return stop(e);
       if (wt.drag) { stop(e); wallDragBack(); return render(); }
-      if (wt.on) { stop(e); if (wt.from) { wt.from = null; return render(); } return stopWall(); }
+      if (wt.on) { stop(e); if (wt.typed) { wt.typed = ''; return render(); } if (wt.from) { wt.from = null; return render(); } return stopWall(); }
       if (guidePicked()) { stop(e); return GUIDE_ACTS.deselect(); }
       if (cornerPicked()) { stop(e); wt.corner = null; updateSelTools(); return render(); }
       if (wallPicked()) { stop(e); return WALL_ACTS.deselect(); }
@@ -21200,6 +21348,11 @@ function wireWalls() {
   }, true);
   $('#strip').addEventListener('click', e => { if (e.target.closest('[data-tool3]')) stopWall(); }, true);
   $('#selTools').addEventListener('click', e => { const a = e.target.closest('[data-w]')?.dataset.w; if (!a) return; if (a === 'deselect' && wt.on) { ui.wall = null; return stopWall(); } if (wallPicked()) WALL_ACTS[a](); });
+  document.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey) || modalOpen() || dlgOpen() || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || !wallPicked()) return;
+    if (e.key.toLowerCase() === 'c') { stop(e); wt.copied = ui.wall; toast('Copied. Ctrl+V puts another beside it'); }
+    else if (e.key.toLowerCase() === 'v' && lineById(wt.copied)) { stop(e); WALL_ACTS.copy(lineById(wt.copied)); wt.copied = ui.wall; }
+  }, true);
   $('#roomLine').addEventListener('click', () => startWall());
   $('#roomFence').addEventListener('click', () => startWall(true));
 }
@@ -21779,7 +21932,9 @@ function plusAt(l) {
   const cs = state.grid.cellSize, n = lineLong(l);
   if (n / cs * ui.px < 56 || n < 2 * WALL_SHORT) return null;
   const far = PLUS_OFF / ui.px + l.t / 2 / cs, flat = Math.abs(l.b[0] - l.a[0]), up = (l.b[1] - l.a[1]) / n, over = flat / n;
-  return [(l.a[0] + l.b[0]) / 2 / cs - up * far, (l.a[1] + l.b[1]) / 2 / cs + over * far];
+  // clear of a length on that side
+  const on = wallSizes(l).inner !== null && n / cs * ui.px > 90 ? (24 + 34 * flat / n) / ui.px : 0, u = [(l.b[0] - l.a[0]) / n, up];
+  return [(l.a[0] + l.b[0]) / 2 / cs - up * far + u[0] * on, (l.a[1] + l.b[1]) / 2 / cs + over * far + u[1] * on];
 }
 // the corner of the chosen wall, or of any joined to it, near a point in metres: { l, k }
 function cornerNear(at, touch) {
@@ -21827,6 +21982,44 @@ async function typeAngle(a) {
 WALL_ACTS.corner = () => addCorner(wallPicked());
 // a wall made a fence, or a fence a wall: as thick as such a one is
 WALL_ACTS.kind = () => { const l = wallPicked(); pushUndo(); if (l.fence) { delete l.fence; l.t = LINE_THICK; } else { l.fence = true; l.t = FENCE_THICK; } wallsChanged(); };
+WALL_ACTS.door = () => { WALL_ACTS.deselect(); LAY_TOOLS.door(); };
+// another the same, beside it
+WALL_ACTS.copy = (l = wallPicked()) => {
+  const g = state.grid, [x0, y0, x1, y1] = polyRound(lineOutline(l)).map(v => v * g.cellSize), size = [g.cols, g.rows].map(v => v * g.cellSize), w = x1 - x0 + 1, h = y1 - y0 + 1;
+  const by = [[w, 0], [0, h], [-w, 0], [0, -h]].find(([x, y]) => x0 + x >= 0 && y0 + y >= 0 && x1 + x <= size[0] && y1 + y <= size[1]);
+  if (!by) return toast('There is no room on the drawing for another');
+  const o = { ...l, id: uid(), a: [l.a[0] + by[0], l.a[1] + by[1]], b: [l.b[0] + by[0], l.b[1] + by[1]] };
+  pushUndo(); g.lines = [...wallLines(), o]; ui.wall = o.id; wt.corner = null; wallsChanged();
+};
+const wallIsBlock = l => !l.fence && (l.t > 1 || (l.t >= 0.4 && l.t * 3 > lineLong(l)));
+// the few that go beside it (28b-near-bar.js)
+function nearWallActs() {
+  const l = !wt.on && !wt.drag && wallPicked();
+  if (!l) return [];
+  return [...(wallIsBlock(l) ? [['w', 'copy', 'copy', 'Copy', 'Another the same, beside it']] : [['w', 'length', 'ruler', `${fmtM(wallLong(l))} m long`, 'Type its length'],
+    ...(cornerPicked() && joinedAt(cornerPicked()) ? [...(meetingAt(l[cornerPicked().k], l).length ? [['w', 'uncorner', 'minus', 'Remove corner', 'Make one straight wall of the two that meet here']] : []), ['w', 'detach', 'detach', 'Detach', DETACH_TIP]]
+      : [['w', 'corner', 'plus', 'Add corner', 'Put a corner in the middle'], ['w', 'door', 'door', 'Add a door', 'Then click where in the wall it goes']])]),
+    ['w', 'delete', 'trash', 'Take away', 'Remove it. Undo brings it back']];
+}
+function nearWallShapes(px) {
+  const l = wallPicked(), cs = state.grid.cellSize, k = px / cs, dot = p => boxRound(p[0] * k, p[1] * k, p[0] * k, p[1] * k, 9), p = plusAt(l);
+  const own = [{ a: l.a.map(v => v * k), b: l.b.map(v => v * k), r: l.t / 2 * k + 4 }, ...joinedWalls(l).flatMap(o => [dot(o.a), dot(o.b)]), ...wallLabels.map(b => boxRound(b.x, b.y, b.x + b.w, b.y + b.h, 3)), ...(p ? [boxRound(p[0] * px, p[1] * px, p[0] * px, p[1] * px, 11)] : [])];
+  const x = (l.a[0] + l.b[0]) / 2 * k, y = (l.a[1] + l.b[1]) / 2 * k;
+  return { own, by: [boxRound(x, y, x, y, 34), dot(l.a), dot(l.b), boxRound(x, y, x, y, 80)] };
+}
+const DETACH_TIP = 'Take this wall off the others here. Or hold Ctrl and drag a wall or its end';
+const joinedAt = ({ l, k }) => meetingAt(l[k], l).length + passingAt(l[k], l).length > 0;
+// the end of this wall comes away from what it is joined to: a small gap, and it is free to drag. Dropped on a corner it joins again
+WALL_ACTS.detach = () => {
+  const c = cornerPicked();
+  if (!c || !joinedAt(c)) return toast('Click a corner where walls join first');
+  const { l, k } = c, n = lineLong(l), thick = Math.max(...[...meetingAt(l[k], l).map(m => m.o), ...passingAt(l[k], l)].map(o => o.t)), gap = Math.min(thick / 2 + 0.4, n - WALL_SHORT);
+  if (gap < 0.05) return toast('This wall is too short to take off here. Hold Ctrl and drag it away');
+  const entry = undoEntry(), h = wallGrip(l, k, true), to = pointAlong(l, k === 'a' ? gap : n - gap);
+  wallGripTo(h, k === 'a' ? to : h.a.slice(), k === 'b' ? to : h.b.slice());
+  pushUndoEntry(entry); wallGripDone(h); pickCorner(l, k); wallsChanged();
+  toast('Detached. Drag its end where you want it, or back on to a corner to join it again');
+};
 WALL_ACTS.uncorner = () => { const c = cornerPicked(); if (c) removeCorner(c.l, c.k); };
 
 /* ---------- drawn over the floor ---------- */
@@ -21883,7 +22076,8 @@ function wallBoxDone(a, b) {
   if (!made.length) { undoStack.pop(); updateUndoBtns(); return toast('There are walls all round that already'); }
   state.grid.lines = [...wallLines(), ...made]; layWalls();
   if (!block) { floorInside(made[0]); layWalls(); }
-  stopWall();
+  // pillars come by the row: the tool stays for the next one
+  if (!block) stopWall();
   ui.wall = made[0].id;
   wallsChanged();
 }

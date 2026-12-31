@@ -106,6 +106,28 @@ function smoothWalk(ev, w, by) {
   back.long = back.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - back[i - 1][0], p[1] - back[i - 1][1]) : 0), 0);
   return back;
 }
+// The tip between a slanted wall and the next one, or the edge of the squares beside it, is narrow whatever is done: not worth saying.
+// Takes out each small patch that touches one. A gap between it and a thing is longer than that
+function notBySlant(list, W, by) {
+  const { cells } = state.grid, cols = W / by, inWall = k => cells[Math.floor(Math.floor(k / W) / by) * cols + Math.floor(k % W / by)] === 2;
+  const slant = wallLines().filter(lineCrooked), most = 1.3 / state.grid.cellSize * by;
+  if (!wallLines().length || !list.length) return list;
+  const wall = new Set(slant.flatMap(l => fineIn({ polys: [lineOutline(l)] }, by).map(([x, y]) => y * W + x))), left = new Set(list), keep = [];
+  for (const k0 of list) {
+    if (!left.delete(k0)) continue;
+    const patch = [k0];
+    let touches = false, x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
+    for (let i = 0; i < patch.length; i++) {
+      const k = patch[i], x = k % W, y = (k - x) / W;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const q = k + dy * W + dx; if (left.delete(q)) patch.push(q); }
+      for (let dy = -2; dy <= 2 && !touches; dy++) for (let dx = -2; dx <= 2; dx++) if (wall.has(k + dy * W + dx)) touches = true;
+    }
+    // nor is what is left of a square beside a wall that takes only part of it
+    if (!patch.every(inWall) && (!touches || x1 - x0 > most || y1 - y0 > most)) keep.push(...patch);
+  }
+  return keep;
+}
 // core.evaluate, with the walking and the open floor on fine squares
 function figures(P) {
   const ev = core.evaluate(P), by = FINE.on ? fineBy(P) : 1;
@@ -117,6 +139,7 @@ function figures(P) {
   // the grid squares a good part of which these are, and the boxes they truly make, in grid squares
   const onGrid = list => { const n = new Map(); for (const c of list) { const k = Math.floor(Math.floor(c / (cols * by)) / by) * cols + Math.floor(c % (cols * by) / by); n.set(k, (n.get(k) || 0) + 1); } return [...n].filter(([, m]) => m * 4 >= sq).map(([k]) => k); };
   const boxes = list => boxesOf(list.map(c => [c % (cols * by), Math.floor(c / (cols * by))])).map(b => b.map(v => v / by));
+  f.narrow = notBySlant(f.narrow, cols * by, by); f.walkNarrow = notBySlant(f.walkNarrow, cols * by, by);
   const s = f.space, jobs = [...new Set(f.jobs)];
   f.fine = by;
   jobs.forEach(j => {

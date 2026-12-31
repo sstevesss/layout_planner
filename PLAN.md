@@ -586,21 +586,23 @@ Going into a building or a bay changes what is on the screen, **never what is tr
     - [x] e7f. Walls have a button of their own (asked for by the owner, 31 December): wall, room, solid block, fence, barrier. A fence is a wall line that is seen through (`fence: true`; saved files with one say `needs: 6`). A barrier stays the traffic plan's own, and the button goes there, so that there is one of each. Left: a gate in the library for fences
     - [ ] e7h. Testers, round 7 (31 December): supervisor, operations manager, lean specialist, neighbour; all new to the app, all finished every job, all would use it again. The supervisor's list leads. "Confirmed" was seen again by us, the rest is as reported
       - Walls, first:
-        - [ ] A drawn 15 m wall says 14.8 m: it is measured between the faces, and nothing says so. Say inside or outside, let either be typed, and take a typed length while drawing (supervisor)
-        - [ ] A room drawn on to another gets no floor, as the ring closes through part of a wall. Things in it are "outside the floor" (neighbour, confirmed)
-        - [ ] Dragging a wall out bends a room built on to it: walls in one line should go together (neighbour, confirmed)
-        - [ ] A fence a wall is dragged over is hidden and joined to it without a word (neighbour)
-        - [ ] Red "too narrow" hatching beside slanted walls, outside the room too (supervisor and lean specialist, confirmed)
-        - [ ] Columns: Copy, and the tool ready for the next one (supervisor)
-        - [ ] Deselect is cut off in the wall bar at 1366 wide (supervisor, confirmed)
+        - [x] A drawn 15 m wall says 14.8 m: it is measured between the faces, and nothing says so. Say inside or outside, let either be typed, and take a typed length while drawing (supervisor). Both are said and either can be typed; a number typed while drawing sets the length
+        - [x] A room drawn on to another gets no floor, as the ring closes through part of a wall. Things in it are "outside the floor" (neighbour, confirmed)
+        - [x] Dragging a wall out bends a room built on to it: walls in one line should go together (neighbour, confirmed)
+        - [x] A fence a wall is dragged over is hidden and joined to it without a word (neighbour). It is said, with one click to take it away
+        - [x] Red "too narrow" hatching beside slanted walls, outside the room too (supervisor and lean specialist, confirmed)
+        - [x] Columns: Copy, and the tool ready for the next one (supervisor)
+        - [x] Deselect is cut off in the wall bar at 1366 wide (supervisor, confirmed)
+        - [x] Walls that are joined come apart (the owner, 31 December): choose the wall, click the corner, Detach. Or hold Ctrl and drag it or its end. Only the chosen one moves
+        - [ ] Beside a slanted wall on floor that was there, white steps of half squares show outside it
       - What is handed to others:
-        - [ ] Bays are missing from "Inside" pages (operations manager, confirmed)
-        - [ ] A yard fenced at 80 x 50 m prints as 78 x 49 m (confirmed)
-        - [ ] Cut-off names on the floor and in print; "5S layout", "ROUGH DRAFT" and "floor used 0%" on a yard sheet; fences are not in the key
+        - [x] Bays are missing from "Inside" pages (operations manager, confirmed)
+        - [x] A yard fenced at 80 x 50 m prints as 78 x 49 m (confirmed)
+        - [x] Cut-off names on the floor and in print; "5S layout", "ROUGH DRAFT" and "floor used 0%" on a yard sheet; fences are not in the key. Names go on two lines or a little smaller first; a long single word on a small thing is still cut
       - Getting about:
-        - [ ] Escape, right after closing a bay's name with Enter, leaves the building without a word (operations manager)
-        - [ ] Tools and panel change when going between Layout and Traffic, and adding a building goes to Traffic (supervisor and operations manager)
-        - [ ] A double click on a building with Walkway in hand paints its roof (operations manager)
+        - [x] Escape, right after closing a bay's name with Enter, leaves the building without a word (operations manager)
+        - [x] Tools and panel change when going between Layout and Traffic, and adding a building goes to Traffic (supervisor and operations manager). Adding a building stays in Layout, and the Things list comes back. Going into a building from Traffic still has the traffic tools
+        - [x] A double click on a building with Walkway in hand paints its roof (operations manager)
       - Warnings and figures:
         - [ ] A route that starts at a marked way in "runs off the floor"; "runs into a wall" does not say where; what is said differs after a reload
         - [ ] One thing clipped by a wall takes away the whole walking figure and every line (lean specialist)
@@ -608,6 +610,20 @@ Going into a building or a bay changes what is on the screen, **never what is tr
         - [ ] Sizes are said to be rounded up, but are drawn and kept true
       - Wished for: two buildings that touch made one; an overhead crane with its travel; a place where work waits; walking and trolley moves told apart; a short pack for owners; a turning circle
       - **Quick menus.** Expected while working: Copy on a column (supervisor), Join on two buildings that touch (operations manager). Nothing else. Asked: all four find Turn, Copy, Take away right for a thing. All four would use or like one on walls, with length, a corner or a door, and Take away; a route wants width or direction and one-way or two-way. Four buttons at most, and never over the corners: two testers saw it cover floor they were using
+    - [ ] e7i. **A building as a file (owner, 31 December).** Save one building with everything inside it, then bring that file into any site and drag it into place, contents and all. For working on a building by itself, handing it to someone else to edit, or trying a build that does not exist yet on the real site
+      - Save: a button on a chosen building, and in the Menu while inside one. The file has the outline with its cut pieces, every storey, walls, doors and windows, things, bays, jobs, inside routes and signs, and the saved layouts of its floors
+      - Open by itself: the file opens as a project of its own, so it is edited with the ordinary tools and saved again as a building
+      - Bring in: Bay or building, From a file. It comes in the hand like a thing out of the list, is put down with a click, and is then chosen and unlocked in Edit site. One Undo takes it all away
+      - Try a build: put it in place of a building that is there. The old one is kept in a saved layout, so that the two can be compared (goes with options A and B of a whole site, e7e)
+      - To settle: a project that is one floor with walls and no site should come in as a building too. Everything gets new ids, so the same file can come in twice. Squares of another size inside are kept. A name already on the site gets a number
+      - What reaches through a door is worked out again on the new site, by "One plan, many views": exclusion zones, routes that carry on inside, what is outside the door. Site routes to a building that is replaced are named when they no longer reach a door
+      - Old files stay as they are. A building file says what it is and what it needs, so an older version refuses it plainly and does not open half of it
+    - [ ] e7j. **Favourites: sets of things and whole bays (owner, 31 December).** Drag a box round some things, or choose a bay, and Save to favourites under a name. It is then in the Things list with a small picture, and is dragged out like any single thing, with its spacing, angles and names kept. So the same bay can be set up the same in every workshop
+      - A set keeps the things, their sizes and room round them, their places to each other, and the bay round them with its name and colour if there is one. Single things of people's own go in the same list
+      - Dropped, it is one move and one Undo. Then each thing is a thing of its own; choosing the bay takes them all, as now. It turns as one while it is held
+      - One that needs a wall says so if it has none where it lands. Nothing is blocked
+      - Copies are independent: changing the favourite does not shift what is already placed. Offer "Bring the other copies up to date" later, asked for each time (goes with "change one bay and give it to the others", e7e)
+      - To settle: jobs inside a set (kept when all their stops are in it?). Favourites belong to the browser, not to one project, so they need a file to carry them to another computer: the same save and bring-in parts as e7i, built once for both
     - [ ] e7g. Later, for looks: walkways and paths as smooth curves with a few points to pull, instead of brush strokes. A first job for idea agents, some who know the app and some who do not
     - [ ] e7c. Left: Measure and gaps go by the squares of a slanted wall, not its face; a bench turns to match a crooked wall when dragged up to it; routes and what a driver can see stop at its squares; copy and paste of a wall; on a phone, a wall is not tried yet
     - [x] e7d. (Built 30 Dec, `28e-guides.js`; a bench now turns to match a crooked wall too. Left: try it on a phone; several things together do not snap to one) **Guide lines (owner, 30 December):** a compass-like tool. Draw a line, starting from a thing's corner, side or middle if wanted, so that its angle is counted from that thing. From its far end draw the next at any angle to the first, and so on. Things then snap to the lines and turn to match them

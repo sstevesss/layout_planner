@@ -433,7 +433,7 @@ def only_compared_with_what_was_chosen(t):
     share(p)
     t.same(compare(p)[1], "Saved: Current state (before)", "a Before they saved is compared")
     t.ok(p.inner_text("#exWarn").startswith("The ‘Before’ has") and "rough draft" in p.inner_text("#exWarn"), "says the Before has things to fix: " + p.inner_text("#exWarn"))
-    t.ok(any(w.startswith("ROUGH DRAFT") for w in p.evaluate(WORDS, {})), "as the sheet does")
+    t.ok(any(w.startswith("Draft") for w in p.evaluate(WORDS, {})), "as the sheet does")
     p.select_option("#exBefore", "")
     settle(p, 200)
     t.same(p.inner_text("#exWarn"), "", "without it, no warning")

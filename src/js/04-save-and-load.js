@@ -209,7 +209,7 @@ function exportJSON() {
   const a = document.createElement('a');
   const d = new Date(), stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
   a.href = URL.createObjectURL(blob);
-  a.download = (state.name || '5S layout').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') + '_' + stamp + '.json';
+  a.download = (state.name || 'Layout').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') + '_' + stamp + '.json';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   toast('Saved ' + a.download);

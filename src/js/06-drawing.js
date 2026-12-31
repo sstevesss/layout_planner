@@ -246,27 +246,39 @@ function drawShape(t, ro, x, y, o = {}) {
     g.stroke();
   }
   if (o.label !== false) {
-    const fs = Math.max(9, Math.min(13, mp * 0.75));
-    g.font = `600 ${fs}px Segoe UI, Arial, sans-serif`;
+    let fs = Math.max(9, Math.min(13, mp * 0.75)), two = null;
+    const font = () => g.font = `600 ${fs}px Segoe UI, Arial, sans-serif`;
+    font();
     const wpx = w * px - 4, hpx = h * px;
     // a numbered name keeps its number however little room there is
     const base = o.name || t.name, num = o.num || '';
     let label = base + num;
     const vertical = g.measureText(label).width > wpx && hpx > wpx * 1.5;
     const room = vertical ? hpx - 4 : wpx;
+    // too long for its room: on two lines if they go in, else written a little smaller, and only then cut short
+    const deep = vertical ? wpx : hpx - 4, breaks = [...label.matchAll(/ /g)].map(m => [label.slice(0, m.index), label.slice(m.index + 1)]), wide = p => Math.max(...p.map(s => g.measureText(s).width));
+    for (const full = fs; NAME_FIT.on && g.measureText(label).width > room && !two && fs >= 8; fs--) {
+      font();
+      const best = breaks.sort((p, q) => wide(p) - wide(q))[0];
+      if (best && fs * 2.2 <= deep && wide(best) <= room) two = best;
+      if (two || g.measureText(label).width <= room) break;
+      if (fs - 1 < 8) { fs = full; font(); break; }
+    }
     label = base;
-    while (label.length > 1 && g.measureText(label + num).width > room) label = label.slice(0, -1);
-    if (label.length < base.length && label.length > 2) label = label.slice(0, -1) + '…';
+    while (!two && label.length > 1 && g.measureText(label + num).width > room) label = label.slice(0, -1);
+    if (!two && label.length < base.length && label.length > 2) label = label.slice(0, -1) + '…';
     label += num;
-    if (num && g.measureText(label).width > room) label = num.trim();
+    if (!two && num && g.measureText(label).width > room) label = num.trim();
     if (fs <= (vertical ? wpx : hpx) + 2 && label.length) {
       g.fillStyle = textOn(t.color); g.textAlign = 'center'; g.textBaseline = 'middle';
       g.save(); g.translate((x + (x0 + x1) / 2) * px, (y + (y0 + y1) / 2) * px);
       if (vertical) g.rotate(-Math.PI / 2);
-      g.fillText(label, 0, 1); g.restore();
+      if (two) two.forEach((s, i) => g.fillText(s, 0, 1 + (i - 0.5) * fs * 1.1)); else g.fillText(label, 0, 1);
+      g.restore();
     }
   }
 }
+const NAME_FIT = { on: true };   // off only where a check compares with v8.1, which cut every long name short
 let tilting = false;   // while something at an angle is drawn (atTilt in 02e-angles.js)
 // the ones that are on the drawing, for a thing at x, y
 function onFloor(list, x, y) {

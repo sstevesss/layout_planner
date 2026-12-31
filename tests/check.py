@@ -209,7 +209,14 @@ def run_one(name):
         for p in t.pages:
             t.ok(not p.errors, f"no errors in the page: {p.errors[:2]}")
             if not p.is_closed():
-                why = p.evaluate(OPENS_AGAIN)
+                p.wait_for_load_state()   # a check may end while its page is still reloading
+                try:
+                    why = p.evaluate(OPENS_AGAIN)
+                except Exception as e:
+                    if 'context was destroyed' not in str(e):
+                        raise
+                    p.wait_for_load_state()
+                    why = p.evaluate(OPENS_AGAIN)
                 if why:
                     t.ok(False, f"the project on the screen opens again after a reload: {why}")
         browser.close()

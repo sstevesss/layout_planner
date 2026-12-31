@@ -45,6 +45,7 @@ function keepFit(change) {
 }
 // `step`: a step of the layout, 't' and a step of the traffic plan, or 'safe'
 function openSide(step, focus = true) {
+  ns.byTool = false;
   if (!ns.side) ns.from = opener();
   keepFit(() => {
     ns.side = step === 'safe' ? 'safe' : 'step';
@@ -57,6 +58,7 @@ function openSide(step, focus = true) {
 // the floor panel of a traffic plan uses the layout's tools. From there to the traffic ones
 function toTrafficTools() { ui.tstep = 2; closeSide(); goTraffic(2); }
 function closeSide() {
+  ns.byTool = false;
   if (!ns.side) return;
   const held = $('aside.left').contains(document.activeElement);
   keepFit(() => {
@@ -115,7 +117,7 @@ const LAY_TOOLS = {
 };
 // what is drawn next is chosen in the panel. On a phone the bar has the kinds, and the floor needs the room
 const TRAFFIC_PANELS = { route: 't2', crossing: 't2', walkway: 't2', area: 't3', sign: 't4', barrier: 't4' };
-function trafficPanelFor(tool) { if (TRAFFIC_PANELS[tool] && !onPhone()) openSide(TRAFFIC_PANELS[tool], false); }
+function trafficPanelFor(tool) { if (TRAFFIC_PANELS[tool] && !onPhone()) { const had = ns.side; openSide(TRAFFIC_PANELS[tool], false); if (!had) ns.byTool = true; } }
 function drawStrip() {
   if (!state) return;
   if ($('#toast').classList.contains('show')) placeMessage();

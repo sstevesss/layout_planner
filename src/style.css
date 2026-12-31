@@ -380,7 +380,7 @@ body.new-screen{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto
    The one thing allowed over the floor. The bar at the bottom leaves out what is here */
 #nearBar{position:fixed;z-index:25;display:flex;gap:2px;padding:4px;border-radius:12px;box-shadow:var(--lift)}#nearBar .b{height:34px;padding:0 9px;white-space:nowrap}
 
-.new-screen.ns-near #selTools :is([data-a=rotate],[data-a=duplicate],[data-a=delete],[data-t=delete],[data-t=turnArea]){display:none}
+.new-screen.ns-near #selTools :is([data-a=rotate],[data-a=duplicate],[data-a=delete],[data-t=delete],[data-t=turnArea],[data-w=length],[data-w=corner],[data-w=uncorner],[data-w=detach],[data-w=copy],[data-w=delete]){display:none}
 
 /* dragging across the bars marks no words: marked words were then dragged instead of the thing */
 header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:none;user-select:none}input,textarea{-webkit-user-select:text;user-select:text}

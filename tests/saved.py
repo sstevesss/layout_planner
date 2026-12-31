@@ -437,8 +437,8 @@ def saved_rough_sheet_does_not_say_no_jobs(t):
     put = "()=>{const [a,b]=state.instances.filter(i=>i.placed&&typeOf(i).placement!=='wall');Object.assign(a,{x:b.x,y:b.y});refreshAll();}"
     p.evaluate(put)
     words = p.evaluate(said)
-    t.ok(any("ROUGH DRAFT" in w for w in words), "it is a rough draft")
+    t.ok(any("Draft" in w for w in words), "it is a rough draft")
     t.ok("No jobs" not in words and any(w.startswith("Walking figures left out") for w in words), f"says they are left out: {words[:6]}")
     p.evaluate("()=>{state.jobs=[];refreshAll();}")
     words = p.evaluate(said)
-    t.ok(not any("alking" in w for w in words) and any(w.startswith("ROUGH DRAFT") for w in words), f"and with no jobs there is no talk of walking: {words[:6]}")
+    t.ok(not any("alking" in w for w in words) and any(w.startswith("Draft") for w in words), f"and with no jobs there is no talk of walking: {words[:6]}")

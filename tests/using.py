@@ -603,7 +603,7 @@ NEW_WORDS = """text=>{const f=CanvasRenderingContext2D.prototype.fillText,say={
 "No modelled geometric conflicts. Verify real dimensions and site requirements.":"Everything fits on the drawing. Check real sizes and site rules.",
 "Planning aid only. Not a safety certification. Staged objects are not on the floor.":"A planning aid, not a safety check. Objects that are put aside are not shown."};
 CanvasRenderingContext2D.prototype.fillText=function(s,...r){const d=/^DRAFT \u00b7 (\\d+) unresolved/.exec(s);
-  if(d)s=`ROUGH DRAFT \u00b7 ${d[1]} thing${d[1]>1?'s':''} to fix, so the walking figures are left out.`;
+  if(d)s=`Draft \u00b7 ${d[1]} thing${d[1]>1?'s':''} to fix, so the walking figures are left out.`;
   return f.call(this,say[s]||s,...r);};textOn=(0,eval)("("+text+")");}"""
 NO_SYMBOLS = """()=>{window.symbols=[];const f=CanvasRenderingContext2D.prototype.fillText;
 CanvasRenderingContext2D.prototype.fillText=function(s,x,y,...r){
@@ -647,7 +647,7 @@ def download_picture(p, before, name):
 # Five things on the sheet are worded differently on purpose (the last: which clear area the headline means). For the comparison only, they are drawn in v8.1's
 # words, and what was put back is noted, so everything else must still match to the pixel
 OLD_WORDS = """()=>{window.reworded=new Set();const now=new Date(),date=now.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
-  const swaps=[[date,now.toLocaleDateString(),'date'],['Largest clear area \u25b2','Clear area \u25b2','same'],['Largest clear area \u25bc','Clear area \u25bc','same'],['1 grid square =','1 grid cell =','grid square'],['gaps too narrow to use','dead space'],['between working spaces and round the things in the way','between operator spaces','working spaces'],['Same walking','Walking \u25bc 0%','same'],['Same largest clear area','Clear area \u25b2 0%','same']];
+  const swaps=[['Layout \u00b7 ','5S layout \u00b7 ','name'],['Made with the Layout Planner.','Generated with the 5S Layout Planner.','made with'],[date,now.toLocaleDateString(),'date'],['Largest clear area \u25b2','Clear area \u25b2','same'],['Largest clear area \u25bc','Clear area \u25bc','same'],['1 grid square =','1 grid cell =','grid square'],['gaps too narrow to use','dead space'],['between working spaces and round the things in the way','between operator spaces','working spaces'],['Same walking','Walking \u25bc 0%','same'],['Same largest clear area','Clear area \u25b2 0%','same']];
   const C=CanvasRenderingContext2D.prototype,back=s=>{s=String(s);for(const [a,b,name] of swaps)if(s.includes(a)){s=s.split(a).join(b);reworded.add(name||a);}return s;};
   for(const f of ['fillText','measureText']){const was=C[f];C[f]=function(s,...r){return was.call(this,back(s),...r);};}}"""
 
@@ -661,6 +661,7 @@ def compare_exports(t, cases, openings=None):
     new.evaluate(OLD_WORDS)
     new.evaluate("()=>{noWalkWords=()=>false;}")   # new on purpose, and checked in saved.py: with no jobs, no words about walking
     new.evaluate("()=>{core.TRIP.apart=true;}")   # and walking counted leg by leg, as v8.1 did
+    new.evaluate("()=>{NAME_FIT.on=false;}")   # long names on two lines are new on purpose (wall_lines.py has the printed pages)
     new.evaluate("()=>{FINE.on=false;}")   # and measured on the grid, as v8.1 did
     for kind, before in cases:
         name = f"{kind}{'-openings' if openings else ''}{'-before-after' if before else ''}"
@@ -670,7 +671,7 @@ def compare_exports(t, cases, openings=None):
             settle(p, 300)
             pics.append(download_picture(p, before, f"{name}-{who}.png"))
         said = new.evaluate("()=>{const s=[...reworded];reworded.clear();return s.sort();}")
-        t.same(said, ["date", "gaps too narrow to use", "grid square", *(["same"] if before else []), "working spaces"], f"{name}: the new words are on it")
+        t.same(said, ["date", "gaps too narrow to use", "grid square", "made with", "name", *(["same"] if before else []), "working spaces"], f"{name}: the new words are on it")
         size = png_size(pics[1])
         t.ok(size and size[0] >= 1100 and 500 <= size[1] <= 4000 and len(pics[1]) > 20000, f"{name}: a PNG of sensible size, {size}, {len(pics[1])} bytes")
         d = new.evaluate(DIFF, [base64.b64encode(x).decode() for x in pics])

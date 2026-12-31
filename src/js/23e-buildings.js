@@ -39,8 +39,8 @@ function addBuilding(L, W, storeys, name) {
   return true;
 }
 function showBuilding(id) {
-  // moved about in Traffic, then back to the layout it was added from once it is let go
-  ui.backTo = !trafficView() ? id : null;
+  // in the layout it stays in the layout, unlocked and chosen
+  if (!trafficView()) { setMode('arrange'); if (!editing()) setEditing(true); selection.clear(); ui.selected = ui.wall = null; ui.building = id; return refreshAll(); }
   goTraffic(3);
   Object.assign(ui.traffic, { tool: 'select', draft: null, sel: { kind: 'area', id } });
   refreshAll();

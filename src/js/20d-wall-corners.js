@@ -16,21 +16,27 @@ function joinedWalls(l) {
   }
   return [...out];
 }
-// The shortest way round from one end of a wall back to the other, by walls that share ends: the corners in order. Null when it is open
+// The shortest way round from one end of a wall back to the other, along other walls: the corners in order, and the parts of walls between
+// them. A wall that ends part way along another turns there, so a room built on to another is closed by a part of its wall. Null when open
 function wallLoop(l) {
-  const goal = spotKey(l.a), came = new Map([[spotKey(l.b), { p: l.b, w: l }]]), next = [l.b];
+  // the places along each wall where one can turn: its ends, and where others end on it
+  const stops = new Map(wallLines().filter(o => o !== l).map(o => [o, [{ s: 0, p: o.a }, { s: lineLong(o), p: o.b }]]));
+  for (const w of wallLines()) for (const k of ['a', 'b']) for (const o of passingAt(w[k], w)) if (stops.has(o)) stops.get(o).push({ s: alongLine(o, w[k]).s, p: w[k] });
+  const at = new Map();
+  for (const [o, list] of stops) { list.sort((p, q) => p.s - q.s); list.forEach((e, i) => { const k = spotKey(e.p); if (!at.has(k)) at.set(k, []); at.get(k).push({ o, list, i }); }); }
+  const goal = spotKey(l.a), came = new Map([[spotKey(l.b), { p: l.b }]]), next = [spotKey(l.b)];
   while (next.length) {
-    const p = next.shift();
-    for (const { o, k } of meetingAt(p, l)) {
-      const q = o[k === 'a' ? 'b' : 'a'], key = spotKey(q);
-      if (came.has(key)) continue;
-      came.set(key, { p: q, w: o, from: spotKey(p) });
+    const from = next.shift(), here = came.get(from).p;
+    for (const { o, list, i } of at.get(from) || []) for (const e of [list[i - 1], list[i + 1]]) {
+      const key = e && spotKey(e.p);
+      if (!e || came.has(key)) continue;
+      came.set(key, { p: e.p, from, part: { w: o, a: here.slice(), b: e.p.slice(), shared: list.length > 2 } });
       if (key === goal) {
-        const pts = [], walls = [l];
-        for (let at = key; at; at = came.get(at).from) { const c = came.get(at); pts.push(c.p.slice()); if (c.from) walls.push(c.w); }
-        return pts.length > 2 ? { pts, walls } : null;
+        const pts = [], parts = [{ w: l, a: l.a.slice(), b: l.b.slice(), shared: false }];
+        for (let k = key; k; k = came.get(k).from) { const c = came.get(k); pts.push(c.p.slice()); if (c.part) parts.push(c.part); }
+        return pts.length > 2 ? { pts, parts } : null;
       }
-      next.push(q);
+      next.push(key);
     }
   }
   return null;
@@ -42,13 +48,14 @@ function inShape(P, x, y) {
 }
 
 /* ---------- the floor goes with the walls round it ---------- */
-// what a room's walls hold just now: { pts, strips, out }. `out`: past every one of them there is no floor, so they are the edge of it
+// what a room's walls hold just now: { pts, strips, out }. `out`: past every one of them there is no floor, so they are the edge of it.
+// A wall it has in common with another room does not count, but that must then stay where it is (`common`)
 function roomNow(l) {
   const loop = wallLoop(l);
   if (!loop) return null;
-  const cs = state.grid.cellSize;
-  const out = loop.walls.every(w => [0.2, 0.5, 0.8].filter(k => { const f = floorSides(w, lineLong(w) * k); return f[0] && f[1]; }).length === 0);
-  return { pts: loop.pts.map(p => p.map(v => v / cs)), strips: loop.walls.map(w => lineStrip(w, -w.t / 2, lineLong(w) + w.t / 2, w.t, cs)), out };
+  const cs = state.grid.cellSize, all = p => [0.2, 0.5, 0.8].every(k => { const s = alongLine(p.w, [p.a[0] + (p.b[0] - p.a[0]) * k, p.a[1] + (p.b[1] - p.a[1]) * k]).s, f = floorSides(p.w, s); return !(f[0] && f[1]); });
+  return { pts: loop.pts.map(p => p.map(v => v / cs)), strips: loop.parts.map(p => lineStrip(p, -p.w.t / 2, lineLong(p) + p.w.t / 2, p.w.t, cs)), out: loop.parts.every(p => p.shared || all(p)),
+    common: JSON.stringify(loop.parts.filter(p => p.shared).map(p => [p.w.id, p.w.a, p.w.b]).sort()) };
 }
 // a square is the room's when any of it shows inside the walls
 const roomHolds = (r, x, y) => [[0.5, 0.5], [0.02, 0.02], [0.98, 0.02], [0.02, 0.98], [0.98, 0.98]].some(([dx, dy]) => inShape(r.pts, x + dx, y + dy)) || r.strips.some(P => inShape(P, x + 0.5, y + 0.5));
@@ -60,14 +67,25 @@ function squaresRound(r, fn) {
 // The walls round a room have changed: `was` and `is` from roomNow. What it gained becomes floor, and what is outside now is no longer floor
 function roomFloor(was, is) {
   squaresRound(is, (x, y, k) => { if (floorUnder(k) === 0 && roomHolds(is, x, y)) setUnder(k, 1); });
-  if (was && was.out) squaresRound(was, (x, y, k) => { if (floorUnder(k) !== 0 && floorUnder(k) !== 2 && roomHolds(was, x, y) && !roomHolds(is, x, y)) setUnder(k, 0); });
+  if (was && was.out && was.common === is.common) squaresRound(was, (x, y, k) => { if (floorUnder(k) !== 0 && floorUnder(k) !== 2 && roomHolds(was, x, y) && !roomHolds(is, x, y)) setUnder(k, 0); });
 }
 // a ring of walls just drawn on bare ground gets a floor. One drawn on floor has it already
 function floorInside(l) {
   const r = roomNow(l);
   let bare = true;
-  if (r) squaresRound(r, (x, y, k) => { if (inShape(r.pts, x + 0.5, y + 0.5) && floorUnder(k) !== 0) bare = false; });
+  if (r) squaresRound(r, (x, y, k) => { if (inShape(r.pts, x + 0.5, y + 0.5) && state.grid.cells[k] !== 2 && floorUnder(k) !== 0) bare = false; });
   if (r && bare) roomFloor(null, r);
+  else if (r) floorLeftOver(r);
+}
+// Drawn on floor that was there: a bit of it may be left outside, as past a corner that is cut off. Said, with one click to be rid of it
+function floorLeftOver(r) {
+  const g = state.grid, seen = new Uint8Array(g.cells.length), left = [], held = new Set();
+  let inside = 0;
+  squaresRound(r, (x, y, k) => { if (g.cells[k] !== 2 && inShape(r.pts, x + 0.5, y + 0.5)) { held.add(k); inside++; } });
+  for (let k = 0; k < g.cells.length; k++) if (g.cells[k] && g.cells[k] !== 2 && !held.has(k)) left.push(k);
+  if (!left.length || left.length > inside / 4 || state.instances.some(i => i.placed && cellsOf(i).some(([x, y]) => left.includes(y * g.cols + x)))) return;
+  const was = state, edge = new Set(left.flatMap(k => [-1, 0, 1].flatMap(j => [-1, 0, 1].map(i => k + j * g.cols + i))));
+  setTimeout(() => toastAct('There is floor left outside these walls.', 'Take it away', () => { if (state !== was) return; pushUndo(); for (const k of left) if (state.grid.cells[k] !== 2) state.grid.cells[k] = 0; for (const [k, v] of Object.entries(state.grid.under || {})) if (v === 1 && edge.has(+k) && !roomHolds(r, k % g.cols, Math.floor(k / g.cols))) state.grid.under[k] = 0; wallsChanged(); }), 0);
 }
 
 /* ---------- a corner more, a corner less ---------- */
@@ -104,6 +122,31 @@ function straighten(l, e) {
     else { const [x, y] = pointAlong(line, n > 2 * f.half ? between(s, f.half, n - f.half) : n / 2); putAtAngle(f.d.it, x, y, lineAngle(line) + f.turn, true); }
   }
   return '';
+}
+
+/* ---------- lengths ---------- */
+/* How long each face of a wall is, as a tape would have it: { faces: [n, m], inner }. The first face is on the side (u1, -u0) of a wall going
+   along u. inner: which of them is inside, 0 or 1, when it goes round a room and they differ; else null */
+function wallSizes(l) {
+  // a fence counts as a line: nobody measures to the face of its wire
+  const thick = o => (o.fence ? 0 : o.t), n = lineLong(l), u = [(l.b[0] - l.a[0]) / n, (l.b[1] - l.a[1]) / n], faces = [n, n];
+  for (const e of ['a', 'b']) {
+    const d = e === 'a' ? u : [-u[0], -u[1]], met = meetingAt(l[e], l);
+    if (!met.length) {   // against the middle of another wall: up to its face
+      const o = passingAt(l[e], l)[0], turn = o && Math.abs(Math.sin((lineAngle(o) - lineAngle(l)) * Math.PI / 180));
+      if (o && turn > 0.2) { faces[0] -= thick(o) / 2 / turn; faces[1] -= thick(o) / 2 / turn; }
+      continue;
+    }
+    [[u[1], -u[0]], [-u[1], u[0]]].forEach((N, side) => {
+      // the next wall round from this one, on this side
+      const next = met.map(({ o, k }) => { const far = o[k === 'a' ? 'b' : 'a'], m = lineLong(o), v = [(far[0] - l[e][0]) / m, (far[1] - l[e][1]) / m]; return { o, phi: (Math.atan2(v[0] * N[0] + v[1] * N[1], v[0] * d[0] + v[1] * d[1]) + 2 * Math.PI) % (2 * Math.PI) }; }).sort((p, q) => p.phi - q.phi)[0];
+      const sin = Math.sin(next.phi), most = 4 * Math.max(l.t, next.o.t);
+      if (Math.abs(sin) > 0.05) faces[side] -= between((thick(next.o) / 2 + thick(l) / 2 * Math.cos(next.phi)) / sin, -most, most);
+    });
+  }
+  const loop = Math.abs(faces[0] - faces[1]) > 0.005 && wallLoop(l), off = l.t / 2 + 0.05;
+  const inner = loop ? (inShape(loop.pts, (l.a[0] + l.b[0]) / 2 + u[1] * off, (l.a[1] + l.b[1]) / 2 - u[0] * off) ? 0 : 1) : null;
+  return { faces: faces.map(v => Math.max(0, v)), inner };
 }
 
 /* ---------- angles ---------- */

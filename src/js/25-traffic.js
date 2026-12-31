@@ -995,6 +995,9 @@ function trafficDown(e) {
   const u = ui.traffic, p = cellAtF(e), touch = e.pointerType === 'touch';
   u.keys = false;
   if (drawingTool()) return placeAt(p, e.altKey);
+  // a roof is not painted: twice on it goes inside (27b-zoom.js)
+  const roof = u.tool === 'walkway' && !u.rub && buildingAt([p.x, p.y]);
+  if (roof) return toast(`That is ${roof.name || 'a building'}. Double-click it to go inside and paint there`);
   if (u.tool === 'area' || u.tool === 'walkway') {
     const at = squareAt([p.x, p.y]);
     u.cursor = at;
@@ -1010,10 +1013,7 @@ function trafficDown(e) {
   // with the crossing or sign tool, one already there is picked up rather than covered
   if (u.tool !== 'select' && !(hit && hit.kind === u.tool)) return placeAt(p, e.altKey);
   if (!hit) {
-    const back = ui.backTo && u.sel?.id === ui.backTo;
-    ui.backTo = null;
     if (u.sel || u.look) selectThing(null);
-    if (back) keepFit(() => { goLayout(); ns.side = null; });
     return;
   }
   const o = trafficNow()[KIND_LISTS[hit.kind]].find(x => x.id === hit.id);

@@ -92,7 +92,7 @@ function sheetPanel(key, o) {
     return {
       key, map, ev, run, bb, jobsLeftOut: !!o.noComparison && had, bw: bb.x1 - bb.x0 + 1, bh: bb.y1 - bb.y0 + 1, cs: state.grid.cellSize, jobs: state.jobs, types: state.types, zones: state.zones,
       total: measurable(ev) ? ev.total : null, jobsKey: jobsKey(), sizes: o.sizes ? sizeRows(map) : null,
-      walk: hasWalkCells(), offdash: hasWalkCells() && walkLevel() > 0, narrow: walkK() > 1 || hasWalkCells(), narrowM: walkK() * state.grid.cellSize,
+      fences: wallLines().some(l => l.fence), walk: hasWalkCells(), offdash: hasWalkCells() && walkLevel() > 0, narrow: walkK() > 1 || hasWalkCells(), narrowM: walkK() * state.grid.cellSize,
       danger: state.types.some(t => t.qty > 0 && (t.danger || []).length), room: state.types.some(t => t.qty > 0 && t.clear), used: drawn.length
     };
   });
@@ -138,7 +138,7 @@ function composeExportBase(o) {
   const k = walkK();
   const hw = panels[0].ev.hasWalk, lvl = walkLevel();
   // how walking is measured is only said where walking is
-  G.fillText(`5S layout · ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} · 1 grid square = ${cs} m · walkways ≥ ${fmtM(k * cs)} m${!noWalkWords() ? ` · ${state.settings.diagonal ? 'diagonal walking' : 'grid walking'}${hw ? ' · walkway rule: ' + WALK_LEVELS[lvl].name : ''}` : ''}`, M, 68, W * 0.55);
+  G.fillText(`Layout · ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} · 1 grid square = ${cs} m · walkways ≥ ${fmtM(k * cs)} m${!noWalkWords() ? ` · ${state.settings.diagonal ? 'diagonal walking' : 'grid walking'}${hw ? ' · walkway rule: ' + WALK_LEVELS[lvl].name : ''}` : ''}`, M, 68, W * 0.55);
   const onPct = ev => ev.total > 0 ? Math.round((1 - ev.offTotal / ev.total) * 100) + '%' : '–';
   const spaceHead = resolveGoal() === 'space' || panels.some(p => p.total == null);
   if (two && !o.noComparison) {
@@ -174,7 +174,7 @@ function composeExportBase(o) {
     let st = p.total != null ? `${fmtM(p.total * cs)} m walking per shift` : p.jobsLeftOut ? 'Walking figures left out: see the foot of the sheet' : state.jobs.length ? 'Walking not measurable (unplaced or blocked objects)' : noWalkWords() ? '' : 'No jobs';
     if (p.total != null && pe.hasWalk) st += ` · ${onPct(pe)} on walkways (${fmtM(pe.offTotal * cs)} m off)`;
     if (p.total != null && pe.dangTotal > 1e-9) st += ` · ${fmtM(pe.dangTotal * cs)} m through exclusion zones`;
-    let st2 = `Largest clear area ${L.area ? `${fmtM(L.w * cs)} × ${fmtM(L.h * cs)} m (${fmtM(L.area * a2)} m²)` : '–'} · gaps too narrow to use ${fmtM(pe.space.dead * a2)} m² · floor used ${Math.round(pe.space.usedPct * 100)}%`;
+    let st2 = `Largest clear area ${L.area ? `${fmtM(L.w * cs)} × ${fmtM(L.h * cs)} m (${fmtM(L.area * a2)} m²)` : '–'} · gaps too narrow to use ${fmtM(pe.space.dead * a2)} m²` + (pe.space.usedPct >= 0.005 ? ` · floor used ${Math.round(pe.space.usedPct * 100)}%` : '');
     if (pe.rulesBroken) st2 += ` · ${pe.rulesBroken} rule${pe.rulesBroken > 1 ? 's' : ''} not met`;
     // the figures go by whole squares. What only shares a square with something, at its true size or angle, does fit
     // Room to work and reach are counted on their own
@@ -198,7 +198,7 @@ function composeExportBase(o) {
   if (legend) { legend.draw(G, M, y + 8, W - 2 * M); y += legend.h + 16; }
   for (const t of tables) { drawSizeTable(G, M, y + 4, W - 2 * M, t.rows, t.head, o.gaps); y += t.h; }
   G.fillStyle = '#9ca3af'; G.font = '11px Segoe UI, Arial, sans-serif'; G.textAlign = 'left';
-  G.fillText('Generated with the 5S Layout Planner.' + (noWalkWords() ? '' : ' Walking distances follow walkable paths between working spaces and round the things in the way, weighted by job frequency.'), M, H - 14);
+  G.fillText('Made with the Layout Planner.' + (noWalkWords() ? '' : ' Walking distances follow walkable paths between working spaces and round the things in the way, weighted by job frequency.'), M, H - 14);
   return c;
 }
 // The "What changed" list, in two columns. Long lines wrap rather than being squeezed
@@ -264,7 +264,7 @@ function composeExport(o) {
   G.font = 'bold 15px Arial';
   G.fillText(
     issues.length
-      ? `ROUGH DRAFT · ${issues.length} thing${issues.length > 1 ? 's' : ''} to fix${state.jobs.length ? ', so the walking figures are left out' : ''}.`
+      ? `Draft · ${issues.length} thing${issues.length > 1 ? 's' : ''} to fix${state.jobs.length ? ', so the walking figures are left out' : ''}.`
       : [other && other + '.', warning].filter(Boolean).join(' ') || (changed ? stale : `Everything ${aside ? 'shown ' : ''}fits on the drawing. Check real sizes and site rules.`),
     24,
     base.height + 27,
@@ -297,6 +297,7 @@ function buildLegend(panels, jobsDiffer, narrow = true) {
   });
   const zones = order(p => p.zones), any = k => panels.some(p => p[k]);
   const key = [['wall', 'Wall / blocked'], ['clear', 'Keep clear'], ['wallside', 'Against-wall edge']];
+  if (panels.some(p => p.fences)) key.splice(1, 0, ['fence', 'Fence']);
   const hw = any('walk'), anyDanger = any('danger');
   if (hw) key.push(['walk', 'Green walkway']);
   if (anyDanger) key.push(['danger', 'Exclusion zone']);
@@ -344,7 +345,8 @@ function buildLegend(panels, jobsDiffer, narrow = true) {
     if (zones.length) i++;
     key.forEach(([kd, label]) => {
       const yy = y + 30 + (i++) * RH;
-      if (kd === 'wall') { G.fillStyle = '#4b5563'; G.fillRect(cx[2], yy - 7, 14, 14); }
+      if (kd === 'fence') fenceMark(G, cx[2], yy, 14);
+      else if (kd === 'wall') { G.fillStyle = '#4b5563'; G.fillRect(cx[2], yy - 7, 14, 14); }
       else if (kd === 'clear' || kd === 'narrow') { G.fillStyle = patternFor(G, kd); G.fillRect(cx[2], yy - 7, 14, 14); G.strokeStyle = '#d1d5db'; G.lineWidth = 1; G.strokeRect(cx[2] + 0.5, yy - 6.5, 13, 13); }
       else if (kd === 'wallside') { G.fillStyle = '#e07a5f'; G.fillRect(cx[2], yy - 4, 14, 10); G.fillStyle = '#111827'; G.fillRect(cx[2], yy - 7, 14, 4); }
       else if (kd === 'walk') { G.fillStyle = '#bbf7d0'; G.fillRect(cx[2], yy - 7, 14, 14); G.strokeStyle = '#16a34a'; G.lineWidth = 1.5; G.strokeRect(cx[2] + 0.75, yy - 6.25, 12.5, 12.5); }
@@ -359,7 +361,7 @@ function buildLegend(panels, jobsDiffer, narrow = true) {
   return { h, draw };
 }
 function downloadPNG() {
-  const o = exportOpts(), name = ($('#exTitle').value || state.name || '5S layout').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_');
+  const o = exportOpts(), name = ($('#exTitle').value || state.name || 'Layout').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_');
   if (o.sheet === 'traffic') return downloadPlan(name);
   const c = composeExport(o);
   c.toBlob(b => {
@@ -390,7 +392,18 @@ function roomBox() {
   const { cols, cells } = state.grid;
   let x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
   cells.forEach((v, i) => { if (!FLOORISH(v)) return; const x = i % cols, y = (i - x) / cols; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
-  return x1 < 0 ? null : { x0, y0, x1, y1 };
+  if (x1 < 0) return null;
+  // a wall line takes only part of a square: the floor goes on to its face, and to the middle of a fence
+  const cs = state.grid.cellSize, r = { x0, y0, x1, y1 };
+  for (const l of wallLines()) {
+    const up = Math.abs(l.a[0] - l.b[0]) < 1e-6, k = up ? 0 : 1, j = 1 - k, at = l.a[k] / cs, half = (l.fence ? 0 : l.t) / 2 / cs, lo = up ? 'x0' : 'y0', hi = up ? 'x1' : 'y1';
+    const from = Math.min(l.a[j], l.b[j]) / cs, to = Math.max(l.a[j], l.b[j]) / cs, [c, d] = up ? [y0, y1 + 1] : [x0, x1 + 1];
+    if (!up && Math.abs(l.a[1] - l.b[1]) > 1e-6 || to <= c || from >= d) continue;
+    const was = { x0, y0, x1, y1 }, face0 = at + half, face1 = at - half;
+    if (face0 < was[lo] && face0 > was[lo] - 1.001) r[lo] = Math.min(r[lo], face0);
+    if (face1 > was[hi] + 1 && face1 < was[hi] + 2.001) r[hi] = Math.max(r[hi], face1 - 1);
+  }
+  return r;
 }
 // one row for each kind of object: its size, how many are drawn, and how many are put aside
 function sizeRows(map) {

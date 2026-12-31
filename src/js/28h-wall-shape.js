@@ -10,7 +10,9 @@ function plusAt(l) {
   const cs = state.grid.cellSize, n = lineLong(l);
   if (n / cs * ui.px < 56 || n < 2 * WALL_SHORT) return null;
   const far = PLUS_OFF / ui.px + l.t / 2 / cs, flat = Math.abs(l.b[0] - l.a[0]), up = (l.b[1] - l.a[1]) / n, over = flat / n;
-  return [(l.a[0] + l.b[0]) / 2 / cs - up * far, (l.a[1] + l.b[1]) / 2 / cs + over * far];
+  // clear of a length on that side
+  const on = wallSizes(l).inner !== null && n / cs * ui.px > 90 ? (24 + 34 * flat / n) / ui.px : 0, u = [(l.b[0] - l.a[0]) / n, up];
+  return [(l.a[0] + l.b[0]) / 2 / cs - up * far + u[0] * on, (l.a[1] + l.b[1]) / 2 / cs + over * far + u[1] * on];
 }
 // the corner of the chosen wall, or of any joined to it, near a point in metres: { l, k }
 function cornerNear(at, touch) {
@@ -58,6 +60,44 @@ async function typeAngle(a) {
 WALL_ACTS.corner = () => addCorner(wallPicked());
 // a wall made a fence, or a fence a wall: as thick as such a one is
 WALL_ACTS.kind = () => { const l = wallPicked(); pushUndo(); if (l.fence) { delete l.fence; l.t = LINE_THICK; } else { l.fence = true; l.t = FENCE_THICK; } wallsChanged(); };
+WALL_ACTS.door = () => { WALL_ACTS.deselect(); LAY_TOOLS.door(); };
+// another the same, beside it
+WALL_ACTS.copy = (l = wallPicked()) => {
+  const g = state.grid, [x0, y0, x1, y1] = polyRound(lineOutline(l)).map(v => v * g.cellSize), size = [g.cols, g.rows].map(v => v * g.cellSize), w = x1 - x0 + 1, h = y1 - y0 + 1;
+  const by = [[w, 0], [0, h], [-w, 0], [0, -h]].find(([x, y]) => x0 + x >= 0 && y0 + y >= 0 && x1 + x <= size[0] && y1 + y <= size[1]);
+  if (!by) return toast('There is no room on the drawing for another');
+  const o = { ...l, id: uid(), a: [l.a[0] + by[0], l.a[1] + by[1]], b: [l.b[0] + by[0], l.b[1] + by[1]] };
+  pushUndo(); g.lines = [...wallLines(), o]; ui.wall = o.id; wt.corner = null; wallsChanged();
+};
+const wallIsBlock = l => !l.fence && (l.t > 1 || (l.t >= 0.4 && l.t * 3 > lineLong(l)));
+// the few that go beside it (28b-near-bar.js)
+function nearWallActs() {
+  const l = !wt.on && !wt.drag && wallPicked();
+  if (!l) return [];
+  return [...(wallIsBlock(l) ? [['w', 'copy', 'copy', 'Copy', 'Another the same, beside it']] : [['w', 'length', 'ruler', `${fmtM(wallLong(l))} m long`, 'Type its length'],
+    ...(cornerPicked() && joinedAt(cornerPicked()) ? [...(meetingAt(l[cornerPicked().k], l).length ? [['w', 'uncorner', 'minus', 'Remove corner', 'Make one straight wall of the two that meet here']] : []), ['w', 'detach', 'detach', 'Detach', DETACH_TIP]]
+      : [['w', 'corner', 'plus', 'Add corner', 'Put a corner in the middle'], ['w', 'door', 'door', 'Add a door', 'Then click where in the wall it goes']])]),
+    ['w', 'delete', 'trash', 'Take away', 'Remove it. Undo brings it back']];
+}
+function nearWallShapes(px) {
+  const l = wallPicked(), cs = state.grid.cellSize, k = px / cs, dot = p => boxRound(p[0] * k, p[1] * k, p[0] * k, p[1] * k, 9), p = plusAt(l);
+  const own = [{ a: l.a.map(v => v * k), b: l.b.map(v => v * k), r: l.t / 2 * k + 4 }, ...joinedWalls(l).flatMap(o => [dot(o.a), dot(o.b)]), ...wallLabels.map(b => boxRound(b.x, b.y, b.x + b.w, b.y + b.h, 3)), ...(p ? [boxRound(p[0] * px, p[1] * px, p[0] * px, p[1] * px, 11)] : [])];
+  const x = (l.a[0] + l.b[0]) / 2 * k, y = (l.a[1] + l.b[1]) / 2 * k;
+  return { own, by: [boxRound(x, y, x, y, 34), dot(l.a), dot(l.b), boxRound(x, y, x, y, 80)] };
+}
+const DETACH_TIP = 'Take this wall off the others here. Or hold Ctrl and drag a wall or its end';
+const joinedAt = ({ l, k }) => meetingAt(l[k], l).length + passingAt(l[k], l).length > 0;
+// the end of this wall comes away from what it is joined to: a small gap, and it is free to drag. Dropped on a corner it joins again
+WALL_ACTS.detach = () => {
+  const c = cornerPicked();
+  if (!c || !joinedAt(c)) return toast('Click a corner where walls join first');
+  const { l, k } = c, n = lineLong(l), thick = Math.max(...[...meetingAt(l[k], l).map(m => m.o), ...passingAt(l[k], l)].map(o => o.t)), gap = Math.min(thick / 2 + 0.4, n - WALL_SHORT);
+  if (gap < 0.05) return toast('This wall is too short to take off here. Hold Ctrl and drag it away');
+  const entry = undoEntry(), h = wallGrip(l, k, true), to = pointAlong(l, k === 'a' ? gap : n - gap);
+  wallGripTo(h, k === 'a' ? to : h.a.slice(), k === 'b' ? to : h.b.slice());
+  pushUndoEntry(entry); wallGripDone(h); pickCorner(l, k); wallsChanged();
+  toast('Detached. Drag its end where you want it, or back on to a corner to join it again');
+};
 WALL_ACTS.uncorner = () => { const c = cornerPicked(); if (c) removeCorner(c.l, c.k); };
 
 /* ---------- drawn over the floor ---------- */
@@ -114,7 +154,8 @@ function wallBoxDone(a, b) {
   if (!made.length) { undoStack.pop(); updateUndoBtns(); return toast('There are walls all round that already'); }
   state.grid.lines = [...wallLines(), ...made]; layWalls();
   if (!block) { floorInside(made[0]); layWalls(); }
-  stopWall();
+  // pillars come by the row: the tool stays for the next one
+  if (!block) stopWall();
   ui.wall = made[0].id;
   wallsChanged();
 }

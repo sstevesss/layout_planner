@@ -4,6 +4,7 @@
 """
 import hashlib, re
 
+from tryout4 import settle
 from dragging import AT
 from screens import CONTRAST, LOAD as LOAD_AGAIN, NAMES, SELECT, SIDEWAYS, workshop
 
@@ -462,4 +463,38 @@ def new_screen_trail_on_the_site(t):
     t.same(p.evaluate("ui.focus"), None, "and Site comes back out")
     p.evaluate("()=>{endZoom();trafficEdit().areas.find(a=>a.name==='Store shed').name='Paint shed';trafficChanged();}")
     p.wait_for_function("[...document.querySelector('#bayGo').options].some(o=>o.text==='Paint shed')")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def new_screen_layout_and_traffic_keep_steady(t):
+    """Round 7 of the testers: tools and panels changed by themselves, and Escape left the building."""
+    p = new(t)
+    p.evaluate("()=>{const s=blankState();s.grid=makeRectArea(40,30,1,2,false);showState(s,true);goLayout();closeSide();addBuilding(12,8,1,'Shed');}")
+    settle(p, 300)
+    t.same(p.evaluate("[ui.mode,buildingPicked()?.name,editing()]"), ["arrange", "Shed", True], "a building added in the layout is chosen there, unlocked")
+    tool(p, "route")
+    settle(p)
+    p.click("#btnLayout") if p.locator("#btnLayout").count() else p.evaluate("goLayout()")
+    settle(p)
+    t.same([p.evaluate("[ui.mode,ns.side]"), p.is_visible("#shelf")], [["arrange", None], True], "back in the layout, the list of things is there again")
+    middle = p.evaluate("(a=>{const r=cv.getBoundingClientRect();return [r.left+(a.x+a.w/2)*ui.px,r.top+(a.y+a.h/2)*ui.px]})(trafficNow().areas[0])")
+    p.evaluate("()=>{setEditing(false);goTraffic(2);setTool('walkway');}")
+    settle(p)
+    p.mouse.dblclick(*middle)
+    settle(p, 900)
+    t.same(p.evaluate("[!!site.at,siteState().grid.cells.includes(4)||[...siteState().grid.cells].filter(v=>v>1&&v!==2).length]"), [True, 0], "two clicks on a roof with Walkway in hand go inside, and paint nothing")
+    p.evaluate("()=>{endZoom();goLayout();closeSide();}")
+    p.click(TOOL % "room")
+    p.click("#roomBay")
+    x, y = p.evaluate("()=>{for(let y=1;y<state.grid.rows-3;y++)for(let x=1;x<state.grid.cols-3;x++)if([0,1,2].every(i=>[0,1,2].every(j=>bayFree(x+i,y+j))))return [x,y];}")
+    a, b = p.evaluate(AT, [x, y]), p.evaluate(AT, [x + 2, y + 2])
+    p.mouse.move(*a); p.mouse.down(); p.mouse.move(*b, steps=4); p.mouse.up()
+    p.keyboard.press("Enter")
+    p.keyboard.press("Escape")
+    settle(p)
+    t.same(p.evaluate("!!site.at"), True, "Escape after naming a bay stays in the building")
+    p.keyboard.press("Escape")
+    settle(p, 900)
+    t.same(p.evaluate("!!site.at"), False, "and the next one leaves it")
     t.same(p.errors, [], "no errors")

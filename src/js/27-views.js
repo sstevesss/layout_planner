@@ -32,6 +32,8 @@ function goTraffic(n) {
   viewChanged();
 }
 function goLayout() {
+  // a panel that came by itself with a traffic tool goes with it, and the list of things is back
+  if (ns.byTool) { ns.byTool = false; if (ns.side === 'step') ns.side = null; }
   ui.view = 'layout';
   keepView('layout');
   goStep(ui.step);

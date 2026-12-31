@@ -428,7 +428,7 @@ function setMode(m) {
   // the last measurement stays until it is cleared or the tool is left
   if (m !== 'measure') ui.measure = null;
   else { ui.measure = ui.measure || {}; ui.selected = null; ui.placing = null; ui.hoverId = null; selection.clear(); }
-  if (m === 'traffic') { ui.measure = null; ui.selected = null; ui.placing = null; ui.hoverId = null; selection.clear(); }
+  if (m === 'traffic') { ui.measure = null; ui.selected = ui.wall = ui.guide = null; ui.placing = null; ui.hoverId = null; selection.clear(); }
   trafficShown(m === 'traffic');
   updateSelTools(); updatePaintBadge(); render();
   if (ns.ready) queueMicrotask(drawStrip);

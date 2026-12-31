@@ -267,7 +267,7 @@ function wireBay() {
   el.addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) ({ right: () => turnBay((bayShape(bay.id)?.turn || 0) + 15), angle: askBayAngle, edit: () => { const id = bay.id; setEditing(true); openBayCard(id, false, false); }, more: () => anotherBay(), bare: () => anotherBay(true), del: removeBay, done: closeBayCard })[b](); });
   el.addEventListener('keydown', e => {
     e.stopPropagation();
-    if (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName === 'INPUT')) { e.preventDefault(); closeBayCard(); }
+    if (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName === 'INPUT')) { e.preventDefault(); closeBayCard(); bay.named = e.key === 'Enter'; }
   });
   $('#roomBay').addEventListener('click', () => { startBay(); });
 
@@ -327,6 +327,9 @@ function wireBay() {
     bayDrawn(a, b, bay.exact);
   }, true);
   window.addEventListener('pointercancel', () => { if (bay.from || bay.grip) { bay.grip = null; bay.from = ui.band = null; render(); } }, true);
+  // Enter and then Escape is one habit for being done with the name: it is not a way out of the building
+  window.addEventListener('keydown', e => { if (bay.named && !bay.id) { bay.named = false; if (e.key === 'Escape' && [document.body, cv].includes(document.activeElement)) { e.preventDefault(); e.stopImmediatePropagation(); } } }, true);
+  window.addEventListener('pointerdown', () => { bay.named = false; }, true);
   window.addEventListener('keydown', e => { if (bay.on && e.key === 'Escape') { e.stopImmediatePropagation(); stopBay(); } }, true);
   // a bay chosen by its floor has nothing in it to type in
   window.addEventListener('keydown', e => { if (bay.id && e.key === 'Escape' && !bay.grip && [document.body, cv].includes(document.activeElement)) { e.preventDefault(); e.stopImmediatePropagation(); closeBayCard(); } }, true);

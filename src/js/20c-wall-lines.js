@@ -7,6 +7,8 @@
 // fence: true on one that is seen through. Nobody and nothing gets through it, as with a wall, so all else goes for both
 const LINE_THICK = 0.2, FENCE_THICK = 0.1, LINE_LEAST = 0.1, LINE_SAME = 1e-3;
 const wallLines = (g = state.grid) => g.lines || [];
+// not square to the page
+const lineCrooked = l => Math.abs(((lineAngle(l) % 90) + 135) % 90 - 45) > 0.05;
 const lineById = id => wallLines().find(l => l.id === id);
 const lineLong = l => Math.hypot(l.b[0] - l.a[0], l.b[1] - l.a[1]);
 const lineAngle = l => Math.atan2(l.b[1] - l.a[1], l.b[0] - l.a[0]) * 180 / Math.PI;
@@ -142,6 +144,8 @@ function drawFences(px, colour) {
     g.beginPath(); for (let i = 0; i <= posts; i++) { const [x, y] = at(n * i / posts); g.rect(x - r, y - r, 2 * r, 2 * r); } g.fill();
   }
 }
+// how one looks in a key
+function fenceMark(G, x, y, w) { G.fillStyle = '#4b5563'; G.fillRect(x, y - 1, w, 2); for (const at of [0, w / 2, w]) G.fillRect(x + at - 2.5, y - 2.5, 5, 5); }
 function drawWallLines(px, colour = '#4b5563') {
   if (!wallLines().length) return;
   g.fillStyle = colour; g.beginPath();

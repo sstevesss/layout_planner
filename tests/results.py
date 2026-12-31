@@ -90,7 +90,7 @@ def zone_over_walkway_is_reported_and_figures_stay(t):
     p = example(t, step=3)
     text = sheet(p)
     t.ok("1 exclusion zone covers a walkway or keep-clear area." in text, "the picture's bottom line says so")
-    t.ok("m walking per shift" in text and "ROUGH DRAFT" not in text and "Everything fits" not in text, "and it keeps the walking figures")
+    t.ok("m walking per shift" in text and "Draft" not in text and "Everything fits" not in text, "and it keeps the walking figures")
     bin = inst(p, "Waste bin")
     click_cell(p, *bin["grab"])
     p.keyboard.press("ArrowLeft")   # so there is a saved layout to compare with that differs
@@ -115,7 +115,7 @@ def zone_wording_and_drafts(t):
     t.same(p.inner_text("#mWalk"), "After fixes", "figures held back for a real fault")
     n = p.evaluate("checkLayout().length")
     t.same(p.inner_text("#warnBtn").strip(), f"{n} to look at", "the button counts both kinds")
-    t.ok(f"ROUGH DRAFT · {n} things to fix" in sheet(p), "the picture is a rough draft")
+    t.ok(f"Draft · {n} things to fix" in sheet(p), "the picture is a rough draft")
 
 
 def ten_searches(t, path, kind):

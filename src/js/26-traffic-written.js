@@ -599,7 +599,7 @@ function drawPlan(G, t, bb, px, zoom, x, y, o, items, areas, extra) {
   const within = (side, down) => { G.save(); G.beginPath(); G.rect(-side, -down, bw * px + 2 * side, bh * px + 2 * down); G.clip(); G.translate(-bb.x0 * px, -bb.y0 * px); };
   within(0, 0);
   const quiet = items.map(i => ({ ...i, t: { ...i.t, color: '#d9dce1' }, ro: { ...i.ro, room: [], danger: [], roomEdges: [], dangerEdges: [] } }));
-  drawObjects(G, px, { items: quiet, grid: o.grid, plan: o.plan, zones: false, paths: false });
+  drawObjects(G, px, { items: quiet, grid: o.grid, plan: o.plan, zones: true, paths: false });   // bays with their names, so that a page can say which one
   drawOpenings(G, px, { items });
   G.restore();
   within(32, 20);
@@ -643,6 +643,7 @@ function keyEntries(t, issues) {
   if (t.barriers.length) key.push(['Barrier', 'barrier']);
   if (hasWalkCells()) key.push(['Green walkway (people)', 'walk']);
   key.push(['Wall / blocked', 'wall']);
+  if (wallLines().some(l => l.fence)) key.push(['Fence', 'fence']);
   if (state.grid.cells.includes(3)) key.push(['Keep clear', 'clear']);
   for (const k of Object.keys(AREA_KINDS)) if (t.areas.some(a => a.kind === k)) key.push([AREA_KINDS[k].name, 'area', k]);
   for (const type of Object.keys(SIGN_TYPES)) {
@@ -668,6 +669,7 @@ function keyMark(G, kind, arg, sx, y) {
   } else if (kind === 'issue') {
     G.save(); G.translate(sx + 20, y); G.scale(1.4, 1.4); issueMark(G, 0, 0, 1); G.restore();
   } else if (kind === 'area') areaSwatch(G, arg, sx, y);
+  else if (kind === 'fence') fenceMark(G, sx + 4, y, 32);
   else {
     G.fillStyle = kind === 'walk' ? '#bbf7d0' : kind === 'wall' ? '#4b5563' : patternFor(G, 'clear');
     G.fillRect(sx + 9, y - 11, 22, 22);
