@@ -281,3 +281,69 @@ def paths_are_taken_whole_by_the_rubber(t):
     p.evaluate("()=>{const g=state.grid;for(let x=6;x<14;x++)setCell(x,5);afterPaint();state.grid.paths=[];wallsChanged();}")
     t.same(p.evaluate(WALKED), 8, "painted green on top, those squares stay when the line goes")
     t.same(p.errors, [], "no errors")
+
+
+@check
+def paths_corners_are_parts_of_a_circle(t):
+    p = floor(t, 16, 10)
+    p.evaluate(LAY, [[[[3, 3], [9, 3], [9, 7]], 1]])
+    # 1.5 m to the middle line, so about 7.5, 4.5: from 1 m to 2 m of that is walkway. d along the slant is d / 1.4142 across and up
+    on = lambda d: p.evaluate(IN, [7.5 + d / math.sqrt(2), 4.5 - d / math.sqrt(2)])
+    t.same([on(d) for d in (0.98, 1.02, 1.98, 2.02)], [False, True, True, False], "a metre wide all the way round")
+    t.same([p.evaluate(COLOUR, [7.5 + d / math.sqrt(2), 4.5 - d / math.sqrt(2)]) for d in (0.95, 1.5, 2.05)], [WHITE, GREEN, WHITE], "and drawn so")
+    radii = "[...pathCorners(walkPaths()[0]).values()].map(q=>Math.round(q.r*1000)/1000)"
+    for pts, w, r, why in (
+        ([[3, 3], [9, 3], [9, 7]], 2, [3], "wider bends wider"),
+        ([[3, 3], [4.2, 3], [4.2, 7]], 1, [1.2], "a short run at an end is all there is room for"),
+        ([[3, 3], [6, 3], [6, 4.6], [9, 4.6]], 1, [0.8, 0.8], "one between two corners is shared"),
+        ([[3, 3], [6, 3], [6, 3.8], [9, 3.8]], 1, [0, 0], "less than half a width and the inner side would fold: then it is square"),
+        ([[3, 3], [9, 3], [3, 3.5]], 1, [0], "nor is there a bend straight back"),
+        ([[3, 3], [6, 3], [9, 3]], 1, [], "straight on is no corner"),
+    ):
+        p.evaluate(LAY, [[pts, w]])
+        t.same(p.evaluate(radii), r, why)
+    p.evaluate(LAY, [[[[3, 3], [9, 3], [9, 7]], 1, {"sharp": [1]}]])
+    t.same([p.evaluate(IN, q) for q in ([9.45, 2.55], [8.45, 3.55], [9.55, 2.5])], [True, False, False], "a sharp one is square")
+    # a loop has a corner where it closes
+    p.evaluate(LAY, [[[[3, 3], [9, 3], [9, 8], [3, 8], [3, 3]], 1]])
+    t.same([p.evaluate(IN, q) for q in ([2.55, 2.55], [3.45, 3.45], [6, 3], [3, 5])], [False, True, True, True], "round there too")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def paths_corners_are_made_sharp_and_round(t):
+    p, at = new_screen(t)
+    draw_path(p, at, (2, 3), (7, 3), (7, 7), (12, 7))
+    p.mouse.click(*at(7, 7))
+    settle(p)
+    t.same(p.evaluate("[...document.querySelectorAll('#nearBar button')].map(b=>b.dataset.k)"), ["width", "sharp", "unpoint", "delete"], "four buttons at most")
+    p.click(NEAR % "sharp")
+    settle(p)
+    t.same(p.evaluate("walkPaths()[0].sharp"), [2], "the corner chosen, not the other")
+    t.ok("Round corner" in p.inner_text("#selTools").replace("\n", " "), p.inner_text("#selTools"))
+    drag(p, at(4.5, 3), at(4.5, 5))
+    t.same(p.evaluate("walkPaths()[0].sharp"), [3], "a point put in before it: it is still the same corner")
+    t.same(p.evaluate("()=>JSON.stringify(deserialize(JSON.parse(JSON.stringify(serializeProject()))).grid.paths)===JSON.stringify(state.grid.paths)"), True, "it is saved")
+    p.mouse.click(*at(4.5, 5), button="right")
+    settle(p)
+    t.same(p.evaluate("walkPaths()[0].sharp"), [2], "and taken out again")
+    p.keyboard.press("Escape")
+    p.mouse.click(*at(5, 3))
+    settle(p)
+    p.click(NEAR % "sharp")
+    settle(p)
+    t.same(p.evaluate("walkPaths()[0].sharp"), [1, 2], "with no corner chosen, all of them")
+    p.click(NEAR % "sharp")
+    settle(p)
+    t.same(p.evaluate("walkPaths()[0].sharp||null"), None, "and round again")
+    p.keyboard.press("Control+z")
+    settle(p)
+    t.same(p.evaluate("walkPaths()[0].sharp"), [1, 2], "one step each")
+    draw_path(p, at, (9, 1), (13, 1), (13, 4), (9, 4), (9, 1), end=None)
+    t.same(p.evaluate("[wt.on,pathLoops(walkPaths()[1])]"), [False, True], "a click on the first point closes a loop")
+    drag(p, at(9, 1), at(8, 1))
+    t.same(p.evaluate("walkPaths()[1].pts"), [[8, 1], [13, 1], [13, 4], [9, 4], [8, 1]], "which stays closed")
+    p.mouse.click(*at(8, 1), button="right")
+    settle(p)
+    t.same(p.evaluate("walkPaths()[1].pts"), [[13, 1], [13, 4], [9, 4], [13, 1]], "also when that corner goes")
+    t.same(p.errors, [], "no errors")

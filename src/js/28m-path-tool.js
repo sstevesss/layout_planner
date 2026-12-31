@@ -111,17 +111,18 @@ const onPath = (p, at) => { const e = 3 / ui.px * state.grid.cellSize; return pa
 const pathAtPoint = at => (ui.showWalk ? walkPaths().findLast(p => onPath(p, at)) || null : null);
 // a loop has its first point twice
 function setPathPoint(p, i, at) { const n = p.pts.length - 1, loop = pathLoops(p); p.pts[i] = at.slice(); if (loop && !i) p.pts[n] = at.slice(); if (loop && i === n) p.pts[0] = at.slice(); }
-const putPathPoint = (p, i, at) => p.pts.splice(i, 0, at.slice());
+const putPathPoint = (p, i, at) => { const rows = pathRows(p); rows.splice(i, 0, { at: at.slice() }); setPathRows(p, rows); };
 function takePathPoint(p, i) {
   if (p.pts.length < 3) return toast('A walkway needs two points. Remove takes all of it away');
   pushUndo();
-  if (pathLoops(p)) { const n = p.pts.length - 1; p.pts = [...p.pts.slice(i % n + 1, n), ...p.pts.slice(0, i % n)]; if (p.pts.length > 2) p.pts.push(p.pts[0].slice()); }
-  else p.pts.splice(i, 1);
+  const rows = pathRows(p), n = rows.length - 1;
+  if (pathLoops(p)) { const left = [...rows.slice(i % n + 1, n), ...rows.slice(0, i % n)]; setPathRows(p, left.length > 2 ? [...left, { at: left[0].at.slice() }] : left); }
+  else { rows.splice(i, 1); setPathRows(p, rows); }
   pathTool.at = null;
   wallsChanged();
 }
 function newPathPoint(p, i, at) { pushUndo(); putPathPoint(p, i, at); pathTool.at = i; wallsChanged(); }
-const pathAsIt = p => ({ ...p, pts: p.pts.map(q => q.slice()) });
+const pathAsIt = p => ({ ...p, pts: p.pts.map(q => q.slice()), sharp: p.sharp && p.sharp.slice() });
 
 function pathHeld(e) {
   const p = pathPicked(), at = metresAt(e);
@@ -225,6 +226,12 @@ const PATH_ACTS = {
     if (m < PATH_THIN || m > PATH_BROAD) return toast(`A walkway is from ${PATH_THIN} to ${PATH_BROAD} m wide`);
     pushUndo(); p.w = pathTool.wide = m; wallsChanged();
   },
+  // the corner chosen, or all of them
+  sharp() {
+    const p = pathPicked(), { on, make } = pathBends(p), rows = pathRows(p);
+    if (!on.length) return;
+    pushUndo(); on.forEach(i => { rows[i].sharp = make; }); setPathRows(p, rows); wallsChanged();
+  },
   unpoint() { const p = pathPicked(), i = pathPointAt(p); if (i !== null) takePathPoint(p, i); },
   delete() {
     const p = pathPicked();
@@ -234,10 +241,16 @@ const PATH_ACTS = {
   },
   deselect() { ui.wall = null; pathTool.at = null; updateSelTools(); render(); },
 };
+// which corners a click makes sharp, or round
+function pathBends(p) {
+  const all = [...pathCorners(p).keys()].filter(i => !(i && i === p.pts.length - 1)), i = pathPointAt(p), on = i !== null && all.includes(i) ? [i] : all;
+  return { on, one: on.length === 1, make: on.some(k => !(p.sharp || []).includes(k)) };
+}
 // [action, icon, words, tooltip], four at most
 function pathActs(p) {
-  const i = pathPointAt(p);
+  const i = pathPointAt(p), { on, one, make } = pathBends(p), all = one ? '' : 's';
   return [['width', 'ruler', `${fmtM(p.w)} m wide`, 'Type how wide it is'],
+    ...(on.length ? [['sharp', make ? 'angle' : 'route', `${make ? 'Sharp' : 'Round'} corner${all}`, make ? 'Turn sharply here, with no bend' : 'Bend gently, as far as there is room']] : []),
     ...(i !== null && p.pts.length > 2 ? [['unpoint', 'minus', 'Remove point', 'Take this point away (Delete, or right-click a point)']] : []),
     ['delete', 'trash', 'Remove', 'Take this walkway away. Undo brings it back']];
 }
@@ -265,11 +278,11 @@ function pathBar(el) {
 function pathSides(p) {
   const h = p.w / 2, corners = pathCorners(p), runs = pathRuns(p, corners), loop = pathLoops(p), n = p.pts.length - 1;
   return [-1, 1].map(k => {
-    const line = [], in_ = q => (q && q.side === k && q.turn < 2.4 ? h * Math.tan(q.turn / 2) : 0);   // on the inner side two runs are cut where they cross
+    const line = [], in_ = q => (q && !q.r && q.side === k && q.turn < 2.4 ? h * Math.tan(q.turn / 2) : 0);   // on the inner side two runs are cut where they cross
     runs.forEach((r, i) => {
       const q = corners.get(i + 1), at = s => [r.a[0] + r.u[0] * s - r.u[1] * h * k, r.a[1] + r.u[1] * s + r.u[0] * h * k];
       line.push(at(Math.min(r.long, in_(corners.get(i)))), at(Math.max(0, r.long - in_(q))));
-      if (q && (i + 1 < n || loop)) line.push(...cornerSide(q, k, h));
+      if (q && (i + 1 < n || loop)) line.push(...(q.r ? cornerArc(q, k * h) : cornerSide(q, k, h)));
     });
     return line;
   });
