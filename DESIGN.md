@@ -23,13 +23,13 @@ Workshop staff, many of them older, few at ease with software. They come to it n
 3. **Easy to find and concise come before fewest clicks.** One click more is fine if it makes a thing easier to find or a menu tighter. Four is not: what sits that deep is moved. (owner)
 4. **Useful before beautiful.** Sleek and modern is wanted, and is got by order, space and restraint, never by hiding, thinning or fading what people need. (owner, craft)
 5. **Warn, do not block, and say what to do about it.** (owner)
-6. **Nobody ever has to wonder whether their work is gone.** Say where a thing went. If a list is empty only because of where they stand, say that, and where the rest is. (evidence)
+6. **Nobody ever has to wonder whether their work is gone.** Say where a thing went. If a list is empty only because of where they stand, say that, and where the rest is. Anything made (a project, version, bay or building) gets a name, and a date where it helps, so that two can be told apart. (evidence)
 
 ## Where things go
 
 7. **One menu answers one question**, such as "what can I add?" or "what can I do with this?", and is named so that people guess what is in it. If an item does not answer the question, it lives elsewhere. (owner)
-8. **One home for each thing**, in plain sight, where people look first. A second way in only where people were seen to look and miss. (evidence)
-9. **For each button added to a bar, one leaves or moves deeper**, chosen by how often it is wanted. Nothing is removed from the app without the owner's yes. (owner)
+8. **One home for each thing**, in plain sight, where people look first. A second way in only where people were seen to look and miss. Doors are one: they are in Things and with the walls. (evidence)
+9. **For each button added to a bar, one leaves or moves deeper**, chosen by how often it is wanted. What people come for, such as a thing's size, is never what gets pushed out. Nothing is removed from the app without the owner's yes. (owner)
 10. **The same verb, the same place.** Move, turn, copy, take away, name and size sit alike for a thing, a bay, a wall, a walkway and a route, and do not shift with the width of the screen. (evidence)
 11. **Answer where the eye is.** What is done to a thing is beside it. A change far from what was clicked is easily missed. (evidence)
 12. **Nothing only behind a right click, double click, key or hover.** (owner)
@@ -38,7 +38,7 @@ Workshop staff, many of them older, few at ease with software. They come to it n
 
 ## Words and pictures
 
-15. **Words on buttons.** Only close, undo, redo, plus, minus and the bin may go without. A tooltip does not count as a word. (evidence)
+15. **Words on buttons.** Only close, undo, redo, plus, minus and the bin may go without. A tooltip does not count as a word. A number or name that can be pressed looks as if it can. (evidence)
 16. **Plain words, as said on a workshop floor**, a verb first for what a button does. The same word for the same thing everywhere. (owner)
 17. **Grey what will work later and say what it needs. Hide what never can.** If more is grey than not, show a shorter set. (evidence is thin)
 18. **Say what just happened**, shortly, and offer Undo where it matters. An error says what to do next. (craft)

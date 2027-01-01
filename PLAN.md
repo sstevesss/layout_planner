@@ -57,10 +57,10 @@ The owner's words in short: nobody should click through several menus for everyd
 
 The app counts as an **alpha** (the owner, 1 January 2027): having to learn a thing again is no argument against moving it. Beta starts when the owner is happy and coworkers test it in earnest; their feedback shapes 1.0. See `DESIGN.md`.
 
-1. [ ] **The map.** Every feature and every way to it: where it is, clicks from the plain screen (and from a thing, bay, wall, walkway, route or building chosen), scrolling and typing counted apart, at 1366 wide and on a phone. Also what is offered in more than one place, and what nothing hints at. Made by going through the running app, not from the code alone.
+1. [x] **The map.** Every feature and every way to it: where it is, clicks from the plain screen (and from a thing, bay, wall, walkway, route or building chosen), scrolling and typing counted apart, at 1366 wide and on a phone. Also what is offered in more than one place, and what nothing hints at. Made by going through the running app, not from the code alone.
    - [x] In the repo since 1 January 2027: `docs/app-model.md`, `docs/features.json`, `tests/model.py`. Left: a check that finds a new button missing from it, and bring it up to date after the menus move.
    - **A model of the app for future agents** (asked for by the owner): what the app is made of, how the parts relate, the names in the code for each, where each is kept and which functions to go through; and every feature tied to its code and its checks (`features.json`). Goes into the repo with a line in CLAUDE.md that points to it, and a check in `tests/` that fails when it names something that is gone or a new button is missing from it.
-2. [ ] **How often each is wanted**, in four: all the time, every session, now and then, seldom. Our judgement from the try-outs; the owner corrects it.
+2. [x] **How often each is wanted**, in four: all the time, every session, now and then, seldom. Our judgement from the try-outs; the owner corrects it.
    - [x] **Research into good interface design** for beginners and older people. No study covers layout tools, and most pages were read as digests, so these are good guides and not proof. What it adds to the rules below:
      - Words on buttons; only a few icons (close, undo, plus, minus, bin) do without. A tooltip does not count.
      - The same verb (move, turn, copy, take away, name, size) sits in the same place for a thing, bay, wall and route, at any width.
@@ -73,13 +73,13 @@ The app counts as an **alpha** (the owner, 1 January 2027): having to learn a th
      - [ ] Before building, or as soon as people are back: five people, ten jobs, pictures on paper, "where would you press first?". What two of five miss is done again.
    - [x] **`DESIGN.md`**: the design principles agents and people go by from now on, with how firm each is. Its rules marked "proposed" (softer icons, the sets of sizes) wait for the owner.
    - [ ] Check every box for a size or an angle against `DESIGN.md` rule 30: does it take `3.5 m`, `3,5` and `3500 mm`, and say how it was read?
-3. [ ] **Three looks at it, apart from each other**: a workshop supervisor, a designer of simple tools, and someone with fresh eyes who gets only the list of features and sorts it into groups without seeing our menus. Kept apart: what they expected and did not find, and ideas given because they were asked. Then each sees the others' and answers once.
+3. [x] **Three looks at it, apart from each other**: a workshop supervisor, a designer of simple tools, and someone with fresh eyes who gets only the list of features and sorts it into groups without seeing our menus. Kept apart: what they expected and did not find, and ideas given because they were asked. Then each sees the others' and answers once.
    - [ ] **What can be cut** (asked by the owner, 1 January 2027). To be settled by the owner with the proposal. A saved plan that uses an old thing still opens and shows it.
      - Superseded: painting green walkways (in Layout and in Traffic) by drawn walkways; "Named areas" by bays; the before and after steps in "Things on the plan" by Saved layouts and Share; "Drawing size" in squares by floors in metres.
      - Folded into one: "near", "apart", "keep within", "keep away" and "keep apart" (three tools for one wish); the rest of Paint floor, once a floor's outline and a keep clear area can be drawn by corners (not yet, so it stays till then).
      - Second doors to one thing: most of "Floor and site plan" (wall, door, walkway, outside), "Print" and "Save a project file" in Saved layouts, Snap in View, Barrier in Walls, Pin in the Name window.
      - Perhaps not needed: Simple and Advanced, once what is seldom used has its own place.
-4. [ ] **One proposal**, by these rules:
+4. [x] **One proposal** (waits for the owner's choice), by these rules:
    - **Easy to find and concise come before fewest clicks** (the owner's rule, 1 January 2027). One click more is fine if it makes a thing easier to find or a menu tighter. Several more is not: what sits four clicks away is hardly ever easy to find either, so it is moved, not excused.
    - All the time: in sight, or one click from the thing itself. Every session: two at most. Never through two menus.
    - One home for each thing. A second way in only where people looked for it.
@@ -87,7 +87,11 @@ The app counts as an **alpha** (the owner, 1 January 2027): having to learn a th
    - For every button added to a bar, one goes, or moves deeper. What is seldom used leaves the bars.
    - Nothing only behind a right click, a double click or a key. Four at most in the small bar. Places stay steady.
    - Nothing is taken out of the app without the owner's yes.
-5. [ ] **Before and after pictures** of the main screen, each bar and each menu, with the clicks for the twenty commonest jobs before and after. The owner chooses before anything is built.
+   - **In short:** "Menu" goes. In its place: Projects; Save version with its list; Help; Print or share. Tools on the left: Choose, Things, Walls and doors, Bay, Walkway, Buildings, Floor, Measure (Traffic: Route, Area, Walkway, Crossing, Sign, Barrier, Written plan, Measure), each ready as soon as it is pressed, with its panel beside it. Beside what is chosen: its name and size, which can be pressed, and four words with Remove last; the rest under More. The bottom bar never changes: Check (one list), Snap, Show, zoom, Fit. All 159 features have a home.
+   - **Costs:** a row, notes, angle, pin, favourite, figures, and a bay's near or apart, send and compare each take one click more.
+   - [ ] **To settle before building:** if "Move about" goes, dragging bare floor has to move the view, yet today it draws a box round several things. Try both on people.
+   - [ ] A building that does not fit offers the fix in one button. A walkway is drawn click by click, like a wall.
+5. [x] **Before and after pictures** (a mockup that can be pressed; waits for the owner's choice) of the main screen, each bar and each menu, with the clicks for the twenty commonest jobs before and after. The owner chooses before anything is built.
 
 ### Next up: research the foundations (asked for by the owner, 1 January 2027)
 
