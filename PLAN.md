@@ -68,6 +68,7 @@ The owner's words in short: nobody should click through several menus for everyd
      - Judge by: done or not, first place looked, wrong openings, scrolling, distance from the thing. Clicks come last.
      - All moves in one go, before people get used to it; each command keeps its picture and word.
      - [ ] Before building, or as soon as people are back: five people, ten jobs, pictures on paper, "where would you press first?". What two of five miss is done again.
+   - [x] **`DESIGN.md`**: the design principles agents and people go by from now on, with how firm each is. Its rules marked "proposed" (softer icons, the sets of sizes) wait for the owner.
 3. [ ] **Three looks at it, apart from each other**: a workshop supervisor, a designer of simple tools, and someone with fresh eyes who gets only the list of features and sorts it into groups without seeing our menus. Kept apart: what they expected and did not find, and ideas given because they were asked. Then each sees the others' and answers once.
 4. [ ] **One proposal**, by these rules:
    - **Easy to find and concise come before fewest clicks** (the owner's rule, 1 January 2027). One click more is fine if it makes a thing easier to find or a menu tighter. Several more is not: what sits four clicks away is hardly ever easy to find either, so it is moved, not excused.

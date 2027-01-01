@@ -53,6 +53,8 @@ People have saved work that depends on these:
 
 ## Design rules
 
+**Read `DESIGN.md` before adding or changing anything a person sees**, and give it to any agent that designs, builds or reviews the interface (not to one asked for fresh eyes). The ones broken most easily:
+
 - Colours and shadows are CSS variables at the top of `src/style.css`, with light and dark values. Use them; do not hard-code interface colours.
 - Nothing covers the floor, except the small bar beside what is chosen (four buttons at most).
 - Warn, do not block. Buildings and zones move only in Edit site, so nobody shifts one by accident.
