@@ -8,11 +8,16 @@ const VEHICLES = {
   trailer: { name: 'Vehicle with a trailer', group: 'Road vehicles', one: 3.5, two: 6, colour: '#155e75' },
   van: { name: 'Delivery van', group: 'Road vehicles', one: 3.5, two: 5.5, colour: '#1d4ed8' },
   rigid: { name: 'Rigid truck', group: 'Road vehicles', one: 4, two: 7, colour: '#4338ca', heavy: true },
+  mediumrigid: { name: 'Medium rigid truck', group: 'Road vehicles', one: 4, two: 7, colour: '#3730a3', heavy: true },
+  heavyrigid: { name: 'Heavy rigid truck', group: 'Road vehicles', one: 4, two: 7, colour: '#312e81', heavy: true },
   cranetruck: { name: 'Truck with a crane', group: 'Road vehicles', one: 4, two: 7, colour: '#be185d', heavy: true },
   semi: { name: 'Semi-trailer', group: 'Road vehicles', one: 4.5, two: 8, colour: '#6d28d9', heavy: true },
   lowloader: { name: 'Low loader (float)', group: 'Road vehicles', one: 5, two: 9, colour: '#86198f', heavy: true },
   container: { name: 'Container truck', group: 'Road vehicles', one: 4.5, two: 8, colour: '#5b21b6', heavy: true },
-  roadtrain: { name: 'B-double or road train', group: 'Road vehicles', one: 5, two: 9, colour: '#4c1d95', heavy: true },
+  // `roadtrain` was "B-double or road train", always 26 m. It stays 26 m, so it is the B-double, and real road trains have keys of their own
+  roadtrain: { name: 'B-double', group: 'Road vehicles', one: 5, two: 9, colour: '#4c1d95', heavy: true },
+  roadtrain2: { name: 'Road train, two trailers', group: 'Road vehicles', one: 5, two: 9, colour: '#581c87', heavy: true },
+  roadtrain3: { name: 'Road train, three trailers', group: 'Road vehicles', one: 5, two: 9, colour: '#701a75', heavy: true },
   waste: { name: 'Waste truck', group: 'Road vehicles', one: 4, two: 7, colour: '#4d7c0f', heavy: true },
   fuel: { name: 'Fuel or service truck', group: 'Road vehicles', one: 4, two: 7, colour: '#9f1239', heavy: true },
   emergency: { name: 'Emergency vehicle', group: 'Road vehicles', one: 4, two: 7, colour: '#b91c1c', heavy: true },
@@ -35,6 +40,9 @@ const VEHICLES = {
   plant: { name: 'Other mobile plant', group: 'Other', one: 4, two: 7, colour: '#44403c', plant: true },
   other: { name: 'Other', group: 'Other', one: 3, two: 4.5, colour: '#475569' }
 };
+// Kinds a version before them would turn into "Other", or drop: a plan with one asks for a version that knows them (needsOf)
+const LATER_VEHICLES = ['mediumrigid', 'heavyrigid', 'roadtrain2', 'roadtrain3'];
+const laterVehicles = t => !!t && [...(t.routes || []), ...(t.fleet || [])].map(q => q.vehicle).concat((t.areas || []).map(a => a.truck)).some(k => LATER_VEHICLES.includes(k));
 // `marker` ones are points on the plan, not road signs
 const SIGN_TYPES = { stop: 'Stop', giveway: 'Give way', speed: 'Speed limit', noentry: 'No entry', nopeds: 'No pedestrians', oneway: 'One way',
   horn: 'Sound horn', mirror: 'Mirror', loading: 'Loading area', parking: 'Vehicle parking',

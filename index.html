@@ -3192,10 +3192,10 @@ const $$ = s => [...document.querySelectorAll(s)];
 const icon = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
 const APP_ID = '5S Layout Planner', FILE_VERSION = 4, LS_KEY = '5s-layout-planner-autosave-v1';
 // A project may carry a whole number `needs`: what a version has to understand to open it and lose nothing. No `needs` is 0.
-// 1: true positions beside the squares (02d-true-place.js). 2: things at any angle (02e-angles.js). 3: turned buildings (24d-turned.js). 4: any area turned. 6: fences (20c-wall-lines.js). 7: walkways as lines (20e-paths.js). 5: buildings of other shapes (24f-shapes.js). Raise UNDERSTANDS with whatever starts to write a higher number
+// 1: true positions beside the squares (02d-true-place.js). 2: things at any angle (02e-angles.js). 3: turned buildings (24d-turned.js). 4: any area turned. 6: fences (20c-wall-lines.js). 7: walkways as lines (20e-paths.js). 5: buildings of other shapes (24f-shapes.js). 8: kinds of truck added in January 2027 (24b-traffic-data.js). Raise UNDERSTANDS with whatever starts to write a higher number
 // for whatever watches sizes: once the page has settled, not in the middle of it, or the browser complains of a loop
 const onceDrawn = fn => { let due = 0; return () => { due = due || requestAnimationFrame(() => { due = 0; fn(); }); }; };
-const UNDERSTANDS = 7, NEWER_SAYS = 'Made with a newer version. Update to open it.';
+const UNDERSTANDS = 8, NEWER_SAYS = 'Made with a newer version. Update to open it.';
 const tooNew = n => n !== undefined && n !== null && !(+n <= UNDERSTANDS);
 const newerThanThis = o => !!o && (tooNew(o.needs) || (Array.isArray(o.places) ? o.places : []).some(p => (Array.isArray(p?.storeys) ? p.storeys : []).some(f => tooNew(f?.floor?.needs))));
 const EFFORT = {
@@ -4072,7 +4072,7 @@ function tiltedOn(on, x, y, draw) {
 /* ---------- a copy from before ----------
    The first time a project is saved with something at an angle in it, it is also kept as it was, for going back to an earlier version */
 const OLDER_PREFIX = '5s-layout-older-';
-const outlined = o => { const all = (o.traffic && o.traffic.areas) || [], turned = all.filter(a => a.turn); return all.some(a => a.cut) ? 5 : turned.some(a => !SOLID_KINDS.includes(a.kind)) ? 4 : turned.length || (o.zones || []).some(z => z.box) ? 3 : 0; };
+const outlined = o => { if (laterVehicles(o.traffic)) return 8; const all = (o.traffic && o.traffic.areas) || [], turned = all.filter(a => a.turn); return all.some(a => a.cut) ? 5 : turned.some(a => !SOLID_KINDS.includes(a.kind)) ? 4 : turned.length || (o.zones || []).some(z => z.box) ? 3 : 0; };
 const fenced = g => (g && g.paths && g.paths.length ? 7 : ((g && g.lines) || []).some(l => l.fence) ? 6 : 0);
 const needsOf = o => Math.max(fenced(o.grid), outlined(o), ...(o.snapshots || []).map(s => (s.kept ? Math.max(fenced(s.kept), outlined(s.kept)) : 0)), ...(o.instances || []).map(i => (i.m ? (i.m.a ? 2 : 1) : 0)), ...(o.snapshots || []).flatMap(s => Object.values(s.pos || {}).map(p => (p.m ? (p.m.a ? 2 : 1) : 0))), ...(o.places || []).flatMap(p => p.storeys.map(f => needsOf(f.floor))));
 function keepOlder(id, before, data) {
@@ -16162,11 +16162,16 @@ const VEHICLES = {
   trailer: { name: 'Vehicle with a trailer', group: 'Road vehicles', one: 3.5, two: 6, colour: '#155e75' },
   van: { name: 'Delivery van', group: 'Road vehicles', one: 3.5, two: 5.5, colour: '#1d4ed8' },
   rigid: { name: 'Rigid truck', group: 'Road vehicles', one: 4, two: 7, colour: '#4338ca', heavy: true },
+  mediumrigid: { name: 'Medium rigid truck', group: 'Road vehicles', one: 4, two: 7, colour: '#3730a3', heavy: true },
+  heavyrigid: { name: 'Heavy rigid truck', group: 'Road vehicles', one: 4, two: 7, colour: '#312e81', heavy: true },
   cranetruck: { name: 'Truck with a crane', group: 'Road vehicles', one: 4, two: 7, colour: '#be185d', heavy: true },
   semi: { name: 'Semi-trailer', group: 'Road vehicles', one: 4.5, two: 8, colour: '#6d28d9', heavy: true },
   lowloader: { name: 'Low loader (float)', group: 'Road vehicles', one: 5, two: 9, colour: '#86198f', heavy: true },
   container: { name: 'Container truck', group: 'Road vehicles', one: 4.5, two: 8, colour: '#5b21b6', heavy: true },
-  roadtrain: { name: 'B-double or road train', group: 'Road vehicles', one: 5, two: 9, colour: '#4c1d95', heavy: true },
+  // `roadtrain` was "B-double or road train", always 26 m. It stays 26 m, so it is the B-double, and real road trains have keys of their own
+  roadtrain: { name: 'B-double', group: 'Road vehicles', one: 5, two: 9, colour: '#4c1d95', heavy: true },
+  roadtrain2: { name: 'Road train, two trailers', group: 'Road vehicles', one: 5, two: 9, colour: '#581c87', heavy: true },
+  roadtrain3: { name: 'Road train, three trailers', group: 'Road vehicles', one: 5, two: 9, colour: '#701a75', heavy: true },
   waste: { name: 'Waste truck', group: 'Road vehicles', one: 4, two: 7, colour: '#4d7c0f', heavy: true },
   fuel: { name: 'Fuel or service truck', group: 'Road vehicles', one: 4, two: 7, colour: '#9f1239', heavy: true },
   emergency: { name: 'Emergency vehicle', group: 'Road vehicles', one: 4, two: 7, colour: '#b91c1c', heavy: true },
@@ -16189,6 +16194,9 @@ const VEHICLES = {
   plant: { name: 'Other mobile plant', group: 'Other', one: 4, two: 7, colour: '#44403c', plant: true },
   other: { name: 'Other', group: 'Other', one: 3, two: 4.5, colour: '#475569' }
 };
+// Kinds a version before them would turn into "Other", or drop: a plan with one asks for a version that knows them (needsOf)
+const LATER_VEHICLES = ['mediumrigid', 'heavyrigid', 'roadtrain2', 'roadtrain3'];
+const laterVehicles = t => !!t && [...(t.routes || []), ...(t.fleet || [])].map(q => q.vehicle).concat((t.areas || []).map(a => a.truck)).some(k => LATER_VEHICLES.includes(k));
 // `marker` ones are points on the plan, not road signs
 const SIGN_TYPES = { stop: 'Stop', giveway: 'Give way', speed: 'Speed limit', noentry: 'No entry', nopeds: 'No pedestrians', oneway: 'One way',
   horn: 'Sound horn', mirror: 'Mirror', loading: 'Loading area', parking: 'Vehicle parking',
@@ -18335,8 +18343,9 @@ function solidCells() {
 }
 
 /* ---------- the driver has to see the load ---------- */
-// Example truck lengths in metres, to check against the real one. 2.5 m wide
-const TRUCK_LONG = { van: 6, service: 6, rigid: 10, cranetruck: 10, semi: 19, container: 19, lowloader: 19, roadtrain: 26, waste: 10, fuel: 10, trailer: 12 };
+// Example truck lengths in metres, to check against the real one. 2.5 m wide. Medium and heavy rigid, semi, B-double and road trains are
+// the classes of AS 2890.2:2018. A plain rigid truck is between two of them and stays as it was, for plans already drawn
+const TRUCK_LONG = { van: 6, service: 6, rigid: 10, mediumrigid: 8.8, heavyrigid: 12.5, cranetruck: 10, semi: 20, container: 20, lowloader: 19, roadtrain: 26, roadtrain2: 36.5, roadtrain3: 53.5, waste: 10, fuel: 10, trailer: 12 };
 const TRUCK_WIDE = 2.5;
 const isLoading = a => a.kind === 'loading' || a.kind === 'dock';
 // the truck a loading area is for: the one chosen, or the longest on a route that reaches it, or a rigid truck
