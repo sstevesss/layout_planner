@@ -83,6 +83,7 @@ function nearShapes() {
       if (o.id !== sel.id) round.push(...segs.map(({ a, b }) => [{ a: a.map(v => v * px), b: b.map(v => v * px), r: 8 }, 1.5]));   // the middle, with its name and arrows, most of all
     }
   }
+  for (const o of ui.wishTags || []) round.push([boxRound(o.x, o.y, o.x + o.w, o.y + o.h), 3]);   // the words on the near and apart lines
   // what a message has just pointed to
   if (ui.pointed) round.push(...ui.pointed.slice(0, 80).map(([x, y]) => [boxRound(x * px, y * px, (x + 1) * px, (y + 1) * px), 5]));
   return { own, by, round };

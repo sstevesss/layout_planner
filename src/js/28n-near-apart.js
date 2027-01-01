@@ -97,6 +97,7 @@ const wishPicking = () => !!na.from && !!state && ui.mode === na.mode && !!wishE
 function pickWish(ref) {
   closeModals();
   na.about = null;
+  $('#toast').classList.remove('show');   // it would lie over what to do next
   if (ui.preview) exitPreview();
   if (ui.placing) stopPlacing();
   closeBayCard();
@@ -194,8 +195,8 @@ function listWishes(ref) {
   const list = ref ? wishesAbout(new Set([ref])) : wishes();
   na.about = ref;
   const two = ref ? '' : `<div class="row wishadd"><select data-wish="a" aria-label="One place"><option value="">One place…</option>${wishOptions()}</select><span>and</span><select data-wish="b" aria-label="The other place"><option value="">The other…</option>${wishOptions()}</select><button class="btn" type="button" data-wish="pair">${icon('plus')}Add</button></div>`;
-  wishWindow(ref ? `${wishName(ref)}: near or apart` : 'Near and apart', (list.length ? `<ul class="wishlist">${list.map(w => `<li><div><b>${esc(ref ? wishName(w.a === ref ? w.b : w.a) : `${wishName(w.a)} and ${wishName(w.b)}`)}</b><span>${esc(cap(wishWords(w)))}</span></div><button class="btn sm" type="button" data-wish="edit:${esc(w.id)}">Change</button><button class="iconbtn" type="button" data-wish="drop:${esc(w.id)}" title="Take away" aria-label="Take away">${icon('trash')}</button></li>`).join('')}</ul>` : '<p class="muted">Say which places should be near each other or kept apart, and why. Nothing is moved for you.</p>') +
-    (tooManyMust(list) ? `<p class="small muted">${WISH_MANY}</p>` : '') + two,
+  wishWindow(ref ? `${wishName(ref)}: near or apart` : 'Near and apart', (list.length ? `<ul class="wishlist">${list.map(w => `<li><div><b>${esc(ref ? wishName(w.a === ref ? w.b : w.a) : `${wishName(w.a)} and ${wishName(w.b)}`)}</b><span>${esc(cap(wishWords(w)))}</span>${wishSaid(w)}</div><button class="btn sm" type="button" data-wish="edit:${esc(w.id)}">Change</button><button class="iconbtn" type="button" data-wish="drop:${esc(w.id)}" title="Take away" aria-label="Take away">${icon('trash')}</button></li>`).join('')}</ul>` : '<p class="muted">Say which places should be near each other or kept apart, and why. Nothing is moved for you.</p>') +
+    (list.length ? `<p class="small muted">${wishGuide()}</p>` : '') + (tooManyMust(list) ? `<p class="small muted">${WISH_MANY}</p>` : '') + two,
     (ref ? `<button class="btn" type="button" data-wish="more">${icon('plus')}Another for ${esc(wishName(ref))}</button><button class="btn" type="button" data-wish="all">See all</button><div class="spacer"></div>` : '') + '<button class="btn primary" type="button" data-wish="close">Done</button>');
 }
 function wishClick(e) {
@@ -224,6 +225,153 @@ function wishClick(e) {
     if (!a || !b || a === b) toast('Choose two different places'); else askWish(a, b);
   }
 }
+/* ---------- is it so? ----------
+   Near is measured as people walk, round walls and things and through doors, on the same fine squares as the jobs. Apart is measured straight,
+   edge to edge, as sparks and noise do not walk; a wall between the two keeps them apart as well, however close they are.
+   Nobody knows a distance in metres that is right everywhere, so far and close go by the size of the floor, and every list says so */
+const WISH_PART = 1 / 3, wishSeen = new WeakMap();
+const wishFar = () => { const r = roomBox(), g = state.grid; return (r ? Math.max(r.x1 - r.x0, r.y1 - r.y0) + 1 : Math.max(g.cols, g.rows)) * g.cellSize * WISH_PART; };
+const wishGuide = () => `Far and close go by the size of this floor: a third of its longer side, ${fmtM(wishFar())} m here. That is a guide for comparing, not a rule.`;
+// the outlines of an end, in squares. Empty when it is put aside
+function endPolys(ref, items) {
+  const o = wishEnd(ref), kind = refKind(ref);
+  if (!o) return [];
+  if (kind === 'area') return areaPolys(o);
+  if (kind === 'zone') return o.box ? [areaOutline(o.box)] : boxesOf(baySquares(o.id)).map(b => boxPoly(b));
+  const s = endShape({ id: o.id }, items);
+  return s ? s.polys || s.boxes.map(polyOfBox) : [];
+}
+// Is there a wall all the way between? Asked of the shortest way and of the way from middle to middle. An open doorway and a fence are no wall
+function wallsBetween(A, B, way, items, ends) {
+  const cs = state.grid.cellSize, { cols } = state.grid, mid = L => { const q = polyRound(L.flat()); return { x: (q[0] + q[2]) / 2, y: (q[1] + q[3]) / 2 }; };
+  const walls = wallLines().filter(l => !l.fence).map(lineOutline).concat(trafficNow().areas.filter(a => SOLID_KINDS.includes(a.kind) && !ends.includes(areaRef(a.id))).flatMap(areaPolys));
+  const doors = items.filter(o => isDoor(o.t)).flatMap(o => { const on = lineOf(o.it, o); return on ? [lineStrip(on.l, on.s - on.half, on.s + on.half, on.l.t + 0.02, cs)] : endPolys(thingRef(o.it.id), items); });
+  const stops = ({ x, y }) => (inBounds({ x: Math.floor(x), y: Math.floor(y) }) && floorUnder(Math.floor(y) * cols + Math.floor(x)) === 2 || (walls.length > 0 && fromPolys(walls, x, y) < 1e-6)) && !(doors.length && fromPolys(doors, x, y) < 1e-6);
+  return [[way.a, way.b], [mid(A), mid(B)]].every(([p, q]) => {
+    const n = Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) * cs / 0.05);
+    for (let i = 1; i < n; i++) if (stops({ x: p.x + (q.x - p.x) * i / n, y: p.y + (q.y - p.y) * i / n })) return true;
+    return false;
+  });
+}
+// where someone can stand at an end: places for a walker on the squares `ev` was worked out on
+function standsAtEnd(ref, polys, ev) {
+  const { cols, rows } = ev.ctx, { valid, k } = ev.wm, by = ev.fine || 1, i = refKind(ref) === 'thing' ? ev.P.ids.indexOf(refId(ref)) : -1, out = new Set();
+  const cells = i >= 0 && ev.ctx.PL[i] ? ev.ctx.standCells(i, []) : fineIn({ polys }, by).filter(([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows).map(([x, y]) => y * cols + x);
+  const take = far => { for (const c of cells) { const x = c % cols, y = (c - x) / cols; for (let b = Math.max(0, y - k + 1 - far); b <= Math.min(rows - 1, y + far); b++) for (let a = Math.max(0, x - k + 1 - far); a <= Math.min(cols - 1, x + far); a++) if (valid[b * cols + a]) out.add(b * cols + a); } };
+  take(0);
+  if (!out.size && i < 0) take(Math.ceil(0.5 / state.grid.cellSize * by));   // an area with no floor of its own, such as a building: right beside it
+  return out;
+}
+// The shortest walk between two sets of places, as a line in squares with its length in `long`. Null when there is no way
+function wayOnFoot(ev, from, to) {
+  const { cols, rows } = ev.ctx, wm = ev.wm, { valid, wO, wD, diag, k } = wm, N = cols * rows, far = new Int32Array(N).fill(2147483647), back = new Int32Array(N).fill(-1);
+  let most = 1;
+  for (let p = 0; p < N; p++) if (valid[p]) most = Math.max(most, wO[p], wD[p]);
+  const turn = Array.from({ length: most + 1 }, () => []);   // what is so far away, by its distance
+  let left = from.size, end = -1;
+  for (const p of from) { far[p] = 0; turn[0].push(p); }
+  for (let d = 0; left && end < 0; d++) {
+    const now = turn[d % (most + 1)];
+    for (let n = 0; n < now.length; n++) {
+      const p = now[n];
+      left--;
+      if (far[p] !== d) continue;
+      if (to.has(p)) { end = p; break; }
+      const x = p % cols, y = (p - x) / cols, L = x > 0 && valid[p - 1], R = x < cols - 1 && valid[p + 1], U = y > 0 && valid[p - cols], D = y < rows - 1 && valid[p + cols];
+      const go = (q, w) => { if (d + w < far[q]) { far[q] = d + w; back[q] = p; turn[(d + w) % (most + 1)].push(q); left++; } };
+      if (L) go(p - 1, wO[p - 1]); if (R) go(p + 1, wO[p + 1]); if (U) go(p - cols, wO[p - cols]); if (D) go(p + cols, wO[p + cols]);
+      if (diag) for (const [ok, q] of [[L && U, p - cols - 1], [R && U, p - cols + 1], [L && D, p + cols - 1], [R && D, p + cols + 1]]) if (ok && valid[q]) go(q, wD[q]);
+    }
+    now.length = 0;
+  }
+  if (end < 0) return null;
+  const pts = [];
+  for (let p = end; p >= 0; p = back[p]) pts.push([p % cols + k / 2, Math.floor(p / cols) + k / 2, wm.inD[p] ? 2 : wm.hasWalk && !wm.onW[p] ? 1 : 0]);
+  return smoothWalk(ev, pts.reverse(), ev.fine || 1);
+}
+/* { met, words, line } for a wish as things stand in `ev` and `items`; met is null when there is nothing to say. Null before anything is worked out.
+   Worked out once for each evaluation, and only when it is to be shown */
+function wishState(w, ev = ui.lastEval, items = measureItems()) {
+  if (!ev || !ev.wm || !wishEnd(w.a) || !wishEnd(w.b)) return null;
+  if (!wishSeen.has(ev)) wishSeen.set(ev, new Map());
+  const had = wishSeen.get(ev), key = [w.a, w.b, w.want].join();
+  if (!had.has(key)) had.set(key, wishNow(w, ev, items));
+  return had.get(key);
+}
+function wishNow(w, ev, items) {
+  const A = endPolys(w.a, items), B = endPolys(w.b, items), cs = state.grid.cellSize, far = wishFar();
+  if (!A.length || !B.length) return { met: null, words: `${wishName(A.length ? w.b : w.a)} is not on the floor now`, line: null };
+  const way = shortestOutline(A, B), gap = Math.max(0, way.d) * cs, straight = [[way.a.x, way.a.y], [way.b.x, way.b.y]];
+  if (w.want === 'any') return { met: null, words: `${fmtM(gap)} m apart`, line: straight };
+  if (w.want === 'apart') {
+    const wall = gap > 0.01 && wallsBetween(A, B, way, items, [w.a, w.b]), met = wall || gap >= far;
+    return { met, line: straight, words: gap <= 0.01 ? 'Not yet: they are right together' : `${met ? 'Met' : 'Not yet'}: ${fmtM(gap)} m apart${wall ? ', with a wall between' : met ? '' : ', close for this floor'}` };
+  }
+  if (way.d <= 1e-6 && (refKind(w.a) !== 'thing' || refKind(w.b) !== 'thing')) return { met: true, words: 'Met: one is in the other, or right beside it', line: refKind(w.a) === 'thing' ? [straight[0], straight[0]] : [straight[1], straight[1]] };
+  const walk = wayOnFoot(ev, standsAtEnd(w.a, A, ev), standsAtEnd(w.b, B, ev));
+  if (!walk) return { met: false, words: 'Not yet: there is no way on foot between them', line: straight };
+  const long = walk.long * cs, met = long <= far;
+  return { met, words: `${met ? 'Met' : 'Not yet'}: ${long < 0.05 ? 'right beside each other' : `${fmtM(long)} m on foot`}${met ? '' : ', far for this floor'}`, line: walk.length > 1 ? walk : straight };
+}
+function wishSaid(w) {
+  const s = wishState(w);
+  return s ? `<span class="${s.met === null ? 'muted' : s.met ? 'good' : 'amber'}">${esc(s.words)}</span>` : '';
+}
+
+/* ---------- seeing it: for what is chosen, and for all of them with the View switch ---------- */
+const WISH_INK = { met: '#2f7540', not: '#8a5206', none: '#62666f' };   // on the floor, which is light in either look
+function wishesShown() {
+  if (!wishes().length || pulling() || ui.traffic.drag?.moved || ui.placing || na.from) return [];
+  if (ui.showNear) return wishes();
+  if (ui.preview) return [];
+  return wishesAbout(new Set(ui.mode === 'traffic' ? (ui.traffic.sel?.kind === 'area' ? [areaRef(ui.traffic.sel.id)] : []) : bay.id ? [zoneRef(bay.id)] : ui.mode === 'arrange' ? chosen().slice(0, 2).map(i => thingRef(i.id)) : []));
+}
+function drawWishes() {
+  const list = wishesShown();
+  ui.wishTags = [];
+  if (!list.length) return;
+  const px = ui.px, items = measureItems(), v = $('#canvasWrap').getBoundingClientRect(), r = cv.getBoundingClientRect(), W = Math.min(state.grid.cols * px, v.right - r.left), H = Math.min(state.grid.rows * px, v.bottom - r.top), X = Math.max(0, v.left - r.left), Y = Math.max(0, v.top - r.top);
+  const all = list.map(w => ({ w, s: wishState(w, ui.lastEval, items) })).filter(o => o.s && o.s.line);
+  g.save();
+  g.lineCap = g.lineJoin = 'round';
+  for (const { w, s } of all) {
+    const P = s.line.map(p => [p[0] * px, p[1] * px]), ink = WISH_INK[s.met === null ? 'none' : s.met ? 'met' : 'not'], trace = () => { g.beginPath(); P.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
+    g.setLineDash([]); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 6; trace();
+    // near is a line of steps, apart a plain one with a bar at each end
+    g.strokeStyle = ink; g.lineWidth = 2.5; g.setLineDash(w.want === 'apart' ? [] : [1, 7]); if (w.want !== 'apart') g.lineWidth = 4; trace(); g.setLineDash([]);
+    for (const [p, q] of [[P[0], P[1]], [P[P.length - 1], P[P.length - 2]]]) {
+      const n = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, x = (q[1] - p[1]) / n * 7, y = -(q[0] - p[0]) / n * 7;
+      g.beginPath();
+      if (w.want === 'apart') { g.lineWidth = 2.5; g.moveTo(p[0] - x, p[1] - y); g.lineTo(p[0] + x, p[1] + y); g.stroke(); } else { g.fillStyle = ink; g.arc(p[0], p[1], 4.5, 0, 7); g.fill(); }
+    }
+  }
+  // what the words should stay off: things, with the sizes written by the one chosen
+  const over = state.instances.filter(i => i.placed).map(i => { const [a, b, c, d] = roundOfItem(i), up = selection.has(i.id) ? 42 : 0; return { x: a * px - up / 3, y: b * px - up, w: (c - a) * px + up, h: (d - b) * px + up * 1.7 }; });
+  // the words, by the middle of each line or the nearest part of it in view, and off each other
+  for (const { w, s } of all) {
+    const ink = WISH_INK[s.met === null ? 'none' : s.met ? 'met' : 'not'], head = cap(wishWords(w)), P = s.line.map(p => [p[0] * px, p[1] * px]), on = [];
+    P.forEach((p, i) => { if (i) for (let n = Math.max(1, Math.ceil(Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) / 12)), k = 0; k <= n; k++) on.push([P[i - 1][0] + (p[0] - P[i - 1][0]) * k / n, P[i - 1][1] + (p[1] - P[i - 1][1]) * k / n]); });
+    const half = on.length / 2, seen = on.map((p, i) => [Math.abs(i - half), p]).filter(([, [x, y]]) => x >= X && y >= Y && x <= W && y <= H).sort((a, b) => a[0] - b[0]);
+    if (!seen.length) continue;
+    g.font = '600 12.5px system-ui, sans-serif';
+    const first = g.measureText(head).width;
+    g.font = '12.5px system-ui, sans-serif';
+    const w2 = Math.max(first, g.measureText(s.words).width) + 18, h = 38, hits = (q, o, by) => q.x < o.x + o.w + by && o.x < q.x + w2 + by && q.y < o.y + o.h + by && o.y < q.y + h + by;
+    // over as few things as can be, close to the middle, and never over the words of another
+    let best = null;
+    for (const [off, [mx, my]] of seen.filter((_, i) => i % 3 === 0).slice(0, 24)) for (const [x, y] of [[mx - w2 / 2, my + 10], [mx - w2 / 2, my - h - 10], [mx + 12, my - h / 2], [mx - w2 - 12, my - h / 2], [mx - w2 / 2, my + 54], [mx - w2 / 2, my - h - 54]]) {
+      const q = { x: between(x, X + 3, Math.max(X + 3, W - w2 - 3)), y: between(y, Y + 3, Math.max(Y + 3, H - h - 3)) };
+      const cost = off * 0.15 + Math.hypot(q.x - x, q.y - y) / 20 + 4 * over.filter(o => hits(q, o, 2)).length + 100 * ui.wishTags.filter(o => hits(q, o, 4)).length + (y > my + 50 || y < my - h - 50 ? 2 : 0);
+      if (!best || cost < best.cost - 1e-9) best = { ...q, cost };
+    }
+    const { x, y } = best;
+    ui.wishTags.push({ id: w.id, x, y, w: w2, h, words: [head, s.words] });
+    g.fillStyle = '#fff'; g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath(); g.roundRect(x, y, w2, h, 9); g.fill(); g.stroke();
+    g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#22252b'; g.font = '600 12.5px system-ui, sans-serif'; g.fillText(head, x + 9, y + 12);
+    g.fillStyle = ink; g.font = '12.5px system-ui, sans-serif'; g.fillText(s.words, x + 9, y + 27);
+  }
+  g.restore();
+}
 function wireWishes() {
   const el = na.el = document.createElement('div');
   el.className = 'mback hidden'; el.id = 'nearModal';
@@ -231,6 +379,7 @@ function wireWishes() {
   document.body.appendChild(el);
   el.addEventListener('click', wishClick);
   el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'wishOwn') { e.preventDefault(); saveWish(); } });
+  $('#optNear').onchange = e => { ui.showNear = e.target.checked; render(); if (ui.showNear && !wishes().length) toast('Nothing has been said yet about what should be near or apart', { label: 'Say one', run: () => listWishes('') }); };
   $('#nearList').onclick = () => { closeMenus(); listWishes(''); };
   // the click on the other place: nothing else on the floor sees it
   const mine = e => wishPicking() && e.target === cv && !ns.hand && !e.button;

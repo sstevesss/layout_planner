@@ -778,6 +778,7 @@ function render() {
   drawPointed();
   drawWas();
   drawMeasure();
+  drawWishes();
   drawTrafficMarks();
   drawAreaBox();
   nearBar();

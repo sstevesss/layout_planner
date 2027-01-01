@@ -167,3 +167,54 @@ def wish_said_from_lists_bays_and_areas(t):
     p.evaluate("()=>{selectThing('area','ld');pickWish('area:ld')}")
     p.keyboard.press("Escape")
     t.same(p.evaluate("[na.from,ui.traffic.sel.id]"), [None, "ld"], "Esc stops, and it is still chosen")
+
+
+# a room of 20 x 10 m with a wall down the middle that has a gap at the bottom, and a thing each side of the wall
+WALLED = """()=>{closeModals();const s=blankState();s.grid=makeRectArea(20,10,.5,2,true);showState(s,true);const g=state.grid,r=roomBox();
+  const x=r.x0+20;for(let y=r.y0;y<=r.y1-3;y++)g.cells[y*g.cols+x]=2;
+  const put=(key,x,y)=>{const t=libType(LIBRARY.find(q=>q.key===key),1,1,1,key,.5);t.access=[];state.types.push(t);const i={id:uid(),typeId:t.id,x,y,r:0,placed:true,pinned:false};state.instances.push(i);return thingRef(i.id)};
+  const a=put('bench',x-3,r.y0+1),b=put('table',x+2,r.y0+1),c=put('bin',x-3,r.y0+5);markBase();refreshAll();evalNow();window.W={a,b,c,x};return [a,b,c]}"""
+SAY = "([a,b,want])=>{const s=wishNow({a,b,want,why:[]},ui.lastEval,measureItems());return [s.met,s.words]}"
+
+
+@check
+def wish_near_on_foot_and_apart_straight(t):
+    p = t.page()
+    a, b, c = p.evaluate(WALLED)
+    settle(p)
+    met, words = p.evaluate(SAY, [a, b, "must"])
+    long = p.evaluate("()=>wishNow({a:W.a,b:W.b,want:'must',why:[]},ui.lastEval,measureItems()).line.long*state.grid.cellSize")
+    t.ok(met is False and 13 < long < 19 and "on foot, far for this floor" in words, f"near goes round the wall: {words}, {long:.1f}")
+    t.same(p.evaluate(SAY, [a, c, "must"])[0], True, "near on the same side")
+    t.same(p.evaluate(SAY, [a, b, "apart"]), [True, "Met: 1.5 m apart, with a wall between"], "a wall keeps them apart, however close")
+    t.same(p.evaluate(SAY, [a, c, "apart"]), [False, "Not yet: 1 m apart, close for this floor"], "nothing between")
+    # a doorway right between them is no wall
+    p.evaluate("()=>{const g=state.grid,r=roomBox();for(let y=r.y0;y<r.y0+5;y++)g.cells[y*g.cols+W.x]=1;markBase();refreshAll();evalNow()}")
+    t.same([p.evaluate(SAY, [a, b, "apart"])[0], p.evaluate(SAY, [a, b, "must"])[0]], [False, True], "with the wall opened it is the other way about")
+    p.evaluate("()=>{const g=state.grid,r=roomBox();for(let y=r.y0;y<=r.y1;y++)g.cells[y*g.cols+W.x]=2;markBase();refreshAll();evalNow()}")
+    t.ok("no way on foot" in p.evaluate(SAY, [a, b, "better"])[1], "shut off altogether")
+    p.evaluate("()=>{instById(refId(W.b)).placed=false;refreshAll();evalNow()}")
+    got = p.evaluate(SAY, [a, b, "must"])
+    t.ok(got[0] is None and "not on the floor" in got[1], "put aside: nothing to say yet")
+
+
+@check
+def wish_seen_when_asked_for(t):
+    p, (a, b, s) = wished(t)
+    tags = "()=>(render(),ui.wishTags.map(q=>q.words))"
+    t.same(p.evaluate(tags), [], "nothing until asked for")
+    p.evaluate("id=>{pick([id]);updateSelTools()}", a)
+    got = p.evaluate(tags)
+    t.ok(len(got) == 1 and got[0][0] == "Must be near, fetched all day" and "on foot" in got[0][1], f"the chosen thing's own, in words: {got}")
+    p.evaluate("deselect()")
+    p.evaluate("()=>{$('#optNear').click()}")
+    t.same(len(p.evaluate(tags)), 2, "all of them with the switch")
+    t.same(p.evaluate("()=>{const [q,o]=ui.wishTags;return q.x<o.x+o.w&&o.x<q.x+q.w&&q.y<o.y+o.h&&o.y<q.y+q.h}"), False, "words off each other")
+    p.reload()
+    p.wait_for_function("typeof state==='object'&&!!state")
+    t.same(p.evaluate("ui.showNear"), True, "the switch is remembered")
+    p.evaluate("()=>{closeModals();listWishes('')}")
+    t.ok("a guide for comparing, not a rule" in p.inner_text("#nearModal"), "how far is far is said")
+    p.evaluate("()=>{state.wishes=Array.from({length:4},(_,i)=>({...state.wishes[0],id:'m'+i}));listWishes('')}")
+    t.ok("Most of these say must" in p.inner_text("#nearModal"), "a hint when most are must")
+    p.evaluate("()=>{closeModals();state.wishes=[];delete state.wishes}")
