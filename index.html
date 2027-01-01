@@ -422,6 +422,10 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 /* sharing one thing (28j-sharing.js) */
 .favfoot{display:flex;flex-wrap:wrap;gap:6px;flex:none}.sharebtns{display:grid;gap:8px;margin:12px 0}.sharebtns .btn{justify-content:flex-start}#adText{width:100%;box-sizing:border-box;resize:vertical;margin-top:4px;font-size:12px}#shSays,#adSays{min-height:2.6em;margin:8px 0 0}#adSays{color:var(--warn-ink,var(--warn))}
 .sendrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 18px 0;flex:none}.sendrow h3{flex-basis:100%;margin:0;font-size:14px}.sendrow select{flex:1 1 220px;min-width:0;max-width:420px}#sendSays{flex-basis:100%;margin:0}#sendSays:empty{display:none}.sendrow h3:last-child{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+/* send feedback (28o-feedback.js) */
+#feedModal fieldset{border:0;margin:0 0 18px;padding:0;min-width:0}#feedModal legend,.fbhead{display:block;padding:0;margin:0 0 7px;font-weight:650}#feedModal textarea{display:block;width:100%;box-sizing:border-box;resize:vertical;font:inherit}#feedModal .mb>div>p:first-child{margin-top:0}
+.fbpicks{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.fbpicks label{display:flex;align-items:center;gap:7px;padding:6px 11px 6px 9px;border:1px solid var(--line);border-radius:10px;cursor:pointer}.fbpicks label:hover{background:var(--chip)}.fbpicks label:has(:checked){border-color:var(--on);box-shadow:inset 0 0 0 1px var(--on)}.fbpicks input{margin:0}@media (pointer:coarse){.fbpicks label{min-height:40px;box-sizing:border-box}}
+#feedModal .mf{flex-wrap:wrap}
 #toast.by.acts{pointer-events:none}#toast.by.show button{pointer-events:auto}
 #cmpDock{display:none}.new-screen.ns-cmp aside.left>:not(.phead,#cmpDock){display:none!important}.new-screen.ns-cmp #cmpDock{display:block;overflow:auto;padding:12px 16px}
 .cmpq{display:block;margin:10px 0 4px}.cmpq:first-child{margin-top:0}#cmpDock select{width:100%}.cmpnums{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px}.cmpnums input{width:64px}
@@ -512,6 +516,7 @@ body.new-screen:has(#selTools.measuring){grid-template-rows:auto auto minmax(120
 <symbol id="i-print" viewBox="0 0 48 48"><path d="M13 5H35V13H13Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/><path d="M5 19H43V35H38V29H10V35H5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M16 35H32V43H16Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-save" viewBox="0 0 48 48"><path d="M6 6H34L42 14V42H6Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M16 8H30V15H16Z" fill="var(--i-w)" stroke="var(--i-w)" stroke-width="3" stroke-linejoin="round"/><path d="M14 27H34V40H14Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-open" viewBox="0 0 48 48"><path d="M5 9H18L22 14H40V18H5Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/><path d="M5 24H43L39 41H8Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/></symbol>
+<symbol id="i-mail" viewBox="0 0 48 48"><path d="M5 10H43V39H5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M7 13L24 27L41 13" fill="none" stroke="var(--i-w)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-image" viewBox="0 0 48 48"><path d="M5 8H43V40H5Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/><circle cx="16" cy="18" r="4.5" fill="var(--i-a)"/><path d="M10 36L20 25L27 31L32 27L39 36Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-bolt" viewBox="0 0 48 48"><path d="M27 4L9 27H21L19 44L39 19H26Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-warn" viewBox="0 0 48 48"><path d="M24 7L43 41H5Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><path d="M24 19V28M24 35V35.2" fill="none" stroke="#2b2416" stroke-width="5" stroke-linecap="round"/></symbol>
@@ -608,6 +613,7 @@ body.new-screen:has(#selTools.measuring){grid-template-rows:auto auto minmax(120
         <button type="button" id="btnTutMenu"><svg class="ic"><use href="#i-learn"/></svg>Lessons</button>
         <button type="button" id="btnWelcome"><svg class="ic"><use href="#i-info"/></svg>Welcome screen</button>
         <button type="button" id="menuHelp"><svg class="ic"><use href="#i-help"/></svg>How everything works</button>
+        <button type="button" id="menuFeedback"><svg class="ic"><use href="#i-mail"/></svg>Send feedback…</button>
         <hr><div class="ddh">Settings shown</div>
         <div class="seg wide" id="uiModeSeg" title="Simple hides the fine-tuning. Anything you already set still counts"><button type="button" data-ui="simple">Simple</button><button type="button" data-ui="advanced">Advanced</button></div>
         <div class="ddh">Look</div>
@@ -1024,6 +1030,16 @@ body.new-screen:has(#selTools.measuring){grid-template-rows:auto auto minmax(120
     </div>
     <p id="shSays" class="small muted" role="status"></p></div>
   <div class="mf"><button class="btn" type="button" id="shOff">Take off the list</button><button class="btn primary" type="button" id="shDone">Done</button></div>
+</div></div>
+<div class="mback hidden" id="feedModal"><div class="modal" style="width:620px">
+  <div class="mh">Send feedback<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mb">
+    <div id="fbPage">
+      <p class="muted">Answer what you like and skip the rest. It makes an email for you to look over and send yourself. Nothing is sent from here.</p>
+      <div id="fbAsks"></div>
+      <label for="fbMore" class="fbhead">Anything else?</label><textarea id="fbMore" rows="3" placeholder="Good, bad, missing or confusing"></textarea>
+    </div></div>
+  <div class="mf"><button class="btn" type="button" id="fbClear">Clear answers</button><button class="btn primary" type="button" data-close>Done</button></div>
 </div></div>
 <div class="mback hidden" id="cmpModal"><div class="modal" style="width:1000px">
   <div class="mh">Sheet for the boss<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
@@ -25406,6 +25422,71 @@ function wireWishes() {
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && wishPicking() && !modalOpen()) { e.preventDefault(); e.stopImmediatePropagation(); stopWish(); } }, true);
 }
 wireWishes();
+/* ===================== SEND FEEDBACK =====================
+   Menu, Send feedback: a few questions, then an email ready to send. Nothing is sent from here and no address is kept here: the person puts in
+   the one they were given. To ask something else, change FEEDBACK_ASKS and its date; an answer stays with its question's `id`, so give a new
+   question a new one. `picks` are the easy choices, any number of them, or one only with `one`. */
+const FEEDBACK_ASKS = {
+  date: '1 January 2027',
+  list: [
+    { id: 'trying', ask: 'What were you trying to do, and where did you get stuck?', one: true, picks: ['It went well', 'I got there in the end', 'I gave up'], words: 'Such as: put the hoist beside the door, but it kept jumping away' },
+    { id: 'machines', ask: 'Which machines come in, and with what fitted?', picks: ['Excavator', 'Loader or backhoe', 'Skid steer', 'Forklift or telehandler', 'Truck', 'Trailer', 'Ute or van'], words: 'Such as: excavators with the rock breaker still on' },
+    { id: 'apart', ask: 'What must never stand side by side?', picks: ['Hot work and fuel or gas', 'Battery charging and sparks', 'Clean work and dusty work', 'People and moving machines'], words: 'Anything else that must be kept apart' },
+    { id: 'blocks', ask: 'What blocks a bay most?', picks: ['A machine waiting for parts', 'Pallets and deliveries', 'Tools and stands left out', 'Parked vehicles', 'Hoses and leads', 'Scrap and rubbish'], words: 'What it is, and how long it stays' },
+    { id: 'boss', ask: 'What does the boss ask before saying yes?', picks: ['What it costs', 'How long it takes', 'Is it safe', 'What work stops meanwhile', 'What it saves'], words: 'In their words, if you remember' }
+  ]
+};
+const FEEDBACK_KEY = '5s-layout-feedback', FEEDBACK_LONG = 4000;   // sessionStorage: what was typed, for this tab only
+let fbGiven = { picks: {}, words: {}, more: '' };
+
+function readFeedback() {
+  try {
+    const o = JSON.parse(sessionStorage.getItem(FEEDBACK_KEY)) || {}, text = v => (typeof v === 'string' ? v.slice(0, FEEDBACK_LONG) : '');
+    for (const q of FEEDBACK_ASKS.list) {
+      fbGiven.picks[q.id] = q.picks.filter(c => Array.isArray(o.picks?.[q.id]) && o.picks[q.id].includes(c));
+      fbGiven.words[q.id] = text(o.words?.[q.id]);
+    }
+    fbGiven.more = text(o.more);
+  } catch (e) {}
+}
+// what is in the window, kept as it is typed so that shutting it loses nothing
+function keepFeedback() {
+  $$('#fbAsks fieldset').forEach(f => {
+    fbGiven.picks[f.dataset.ask] = [...f.querySelectorAll('input:checked')].map(i => i.value);
+    fbGiven.words[f.dataset.ask] = f.querySelector('textarea').value;
+  });
+  fbGiven.more = $('#fbMore').value;
+  try { sessionStorage.setItem(FEEDBACK_KEY, JSON.stringify(fbGiven)); } catch (e) {}
+}
+function showFeedbackAsks() {
+  $('#fbAsks').innerHTML = FEEDBACK_ASKS.list.map(q => `<fieldset data-ask="${q.id}"><legend>${esc(q.ask)}</legend>
+    <div class="fbpicks">${q.picks.map(c => `<label><input type="checkbox" value="${esc(c)}"${(fbGiven.picks[q.id] || []).includes(c) ? ' checked' : ''}>${esc(c)}</label>`).join('')}</div>
+    <textarea rows="2" maxlength="${FEEDBACK_LONG}" aria-label="${esc(q.ask)} In your words" placeholder="${esc(q.words)}"></textarea></fieldset>`).join('');
+  $$('#fbAsks fieldset').forEach(f => { f.querySelector('textarea').value = fbGiven.words[f.dataset.ask] || ''; });
+  $('#fbMore').value = fbGiven.more;
+}
+function openFeedback() {
+  showFeedbackAsks();
+  openModal('#feedModal');
+  $('#feedModal .mb').scrollTop = 0;
+}
+
+function wireFeedback() {
+  readFeedback();
+  $('#menuFeedback').addEventListener('click', openFeedback);
+  $('#fbMore').maxLength = FEEDBACK_LONG;
+  $('#fbPage').addEventListener('input', e => {
+    const f = e.target.closest('fieldset'), q = f && FEEDBACK_ASKS.list.find(a => a.id === f.dataset.ask);
+    if (q?.one && e.target.checked) f.querySelectorAll('input').forEach(i => { i.checked = i === e.target; });
+    keepFeedback();
+  });
+  $('#fbClear').onclick = async () => {
+    if (!await ask('Clear everything you ticked and typed here?', { title: 'Clear your answers?', okText: 'Clear' })) return;
+    fbGiven = { picks: {}, words: {}, more: '' };
+    showFeedbackAsks(); keepFeedback();
+  };
+}
+wireFeedback();
 /* ---------- start ---------- */
 function boot() {
   wire();

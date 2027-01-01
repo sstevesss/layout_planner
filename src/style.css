@@ -412,6 +412,10 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 /* sharing one thing (28j-sharing.js) */
 .favfoot{display:flex;flex-wrap:wrap;gap:6px;flex:none}.sharebtns{display:grid;gap:8px;margin:12px 0}.sharebtns .btn{justify-content:flex-start}#adText{width:100%;box-sizing:border-box;resize:vertical;margin-top:4px;font-size:12px}#shSays,#adSays{min-height:2.6em;margin:8px 0 0}#adSays{color:var(--warn-ink,var(--warn))}
 .sendrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 18px 0;flex:none}.sendrow h3{flex-basis:100%;margin:0;font-size:14px}.sendrow select{flex:1 1 220px;min-width:0;max-width:420px}#sendSays{flex-basis:100%;margin:0}#sendSays:empty{display:none}.sendrow h3:last-child{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+/* send feedback (28o-feedback.js) */
+#feedModal fieldset{border:0;margin:0 0 18px;padding:0;min-width:0}#feedModal legend,.fbhead{display:block;padding:0;margin:0 0 7px;font-weight:650}#feedModal textarea{display:block;width:100%;box-sizing:border-box;resize:vertical;font:inherit}#feedModal .mb>div>p:first-child{margin-top:0}
+.fbpicks{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.fbpicks label{display:flex;align-items:center;gap:7px;padding:6px 11px 6px 9px;border:1px solid var(--line);border-radius:10px;cursor:pointer}.fbpicks label:hover{background:var(--chip)}.fbpicks label:has(:checked){border-color:var(--on);box-shadow:inset 0 0 0 1px var(--on)}.fbpicks input{margin:0}@media (pointer:coarse){.fbpicks label{min-height:40px;box-sizing:border-box}}
+#feedModal .mf{flex-wrap:wrap}
 #toast.by.acts{pointer-events:none}#toast.by.show button{pointer-events:auto}
 #cmpDock{display:none}.new-screen.ns-cmp aside.left>:not(.phead,#cmpDock){display:none!important}.new-screen.ns-cmp #cmpDock{display:block;overflow:auto;padding:12px 16px}
 .cmpq{display:block;margin:10px 0 4px}.cmpq:first-child{margin-top:0}#cmpDock select{width:100%}.cmpnums{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px}.cmpnums input{width:64px}

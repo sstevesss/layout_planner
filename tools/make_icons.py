@@ -51,6 +51,7 @@ OURS = {
     "print": f("M13 5H35V13H13Z", "e") + f("M5 19H43V35H38V29H10V35H5Z", "b") + f("M16 35H32V43H16Z", "e"),
     "save": f("M6 6H34L42 14V42H6Z", "b") + f("M16 8H30V15H16Z", "w") + f("M14 27H34V40H14Z", "e"),
     "open": f("M5 9H18L22 14H40V18H5Z", "e") + f("M5 24H43L39 41H8Z", "a"),
+    "mail": f("M5 10H43V39H5Z", "b") + s("M7 13L24 27L41 13", "w", 4),
     "image": f("M5 8H43V40H5Z", "e") + o(16, 18, 4.5, "a") + f("M10 36L20 25L27 31L32 27L39 36Z", "b"),
     "bolt": f("M27 4L9 27H21L19 44L39 19H26Z", "a"),
     "warn": f("M24 7L43 41H5Z", "a") + INK,
