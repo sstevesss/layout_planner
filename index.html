@@ -398,7 +398,7 @@ body.new-screen{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto
 #nearBar.arc{display:block;padding:0;background:none;border-color:transparent;box-shadow:none;pointer-events:none}#nearBar.arc .b{position:absolute;pointer-events:auto;width:36px;height:36px;padding:0;justify-content:center;border-radius:50%;background:var(--panel);border:1px solid var(--line);box-shadow:var(--lift)}#nearBar.arc .b:hover,#nearBar.arc .b:focus-visible{background:var(--plate);border-color:var(--on);z-index:3}
 :is(#nearBar.arc .b span,#bayCard .b .tip){position:absolute;pointer-events:none;opacity:0;padding:3px 8px;border-radius:7px;background:var(--ink);color:var(--panel);font-size:12.5px;line-height:1.35;white-space:nowrap;z-index:2;top:calc(100% + 5px);left:50%;transform:translateX(-50%)}#nearBar.arc .b:is(:hover,:focus-visible) span,#bayCard .b:is(:hover,:focus-visible) .tip{opacity:1}#nearBar.arc .b span::after{content:attr(data-tip);content:attr(data-tip) / "";display:block;width:max-content;max-width:190px;white-space:normal;font-size:11.5px;opacity:.8}#nearBar.arc[data-side=up] .b span{top:auto;bottom:calc(100% + 5px)}#nearBar.arc[data-side=right] .b span{top:50%;left:calc(100% + 6px);transform:translateY(-50%)}#nearBar.arc[data-side=left] .b span{top:50%;left:auto;right:calc(100% + 6px);transform:translateY(-50%)}
 
-.new-screen.ns-near #selTools :is([data-a=rotate],[data-a=duplicate],[data-a=delete],[data-t=delete],[data-t=turnArea],[data-w=length],[data-w=corner],[data-w=uncorner],[data-w=detach],[data-w=copy],[data-w=delete]){display:none}
+.new-screen.ns-near #selTools :is([data-a=rotate],[data-a=duplicate],[data-a=row],[data-a=delete],[data-t=delete],[data-t=turnArea],[data-w=length],[data-w=corner],[data-w=uncorner],[data-w=detach],[data-w=copy],[data-w=delete]){display:none}
 
 /* dragging across the bars marks no words: marked words were then dragged instead of the thing */
 header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:none;user-select:none}input,textarea{-webkit-user-select:text;user-select:text}
@@ -435,7 +435,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 .bar-lean :is(#ruler,#btnScore,#btnView span,#btnSnapTo span,#zoomFit span,#btnDetails span){display:none!important}.bar-quiet footer>:is(#scoreStrip,#trafficStrip){display:none!important}.bar-lean #selTools :is(.hint,#mSay){font-size:12px;line-height:1.25}
 .bar-slim footer>:is(#zoomIn,#zoomOut,#btnSnapTo){display:none}.bar-slim #selTools .name{max-width:84px}
 .bar-bare #selTools .b:not([data-hold],[data-ed=done]) span{display:none}
-.bar-least footer>:is(#zoomFit,.menu){display:none}.bar-least #selTools:has(.b) .name,.bar-least #selTools:has(.b) .dims{display:none}.new-screen.bar-least #selTools:not(.measuring) .b{flex:1 1 24px;min-width:24px;padding:0;overflow:hidden}
+.bar-least footer>:is(#zoomFit,.menu){display:none}.bar-least #selTools:has(.b) .name,.bar-least #selTools:has(.b) .dims{display:none}.new-screen.bar-least #selTools [data-a=size]{display:none}.new-screen.bar-least #selTools:not(.measuring) .b{flex:1 1 24px;min-width:24px;padding:0;overflow:hidden}
 .new-screen.bar-least #selTools.measuring{gap:2px 4px;grid-template-columns:max-content minmax(60px,1fr)}.new-screen.bar-least #selTools.measuring .mpick select{width:88px}
 }
 /* a phone */
@@ -466,6 +466,14 @@ body.new-screen:has(#selTools.measuring){grid-template-rows:auto auto minmax(120
 .wishlist{list-style:none;margin:0 0 10px;padding:0}.wishlist li{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}.wishlist li>div{flex:1;min-width:0}.wishlist span{display:block;font-size:13px}
 .wishadd{margin-top:12px}.wishadd select{flex:1 1 140px}#selTools select[data-wish]{max-width:190px}
 @media (max-width:520px){.wishpick{grid-template-columns:1fr}.wishpick .btn{min-height:52px}#nearModal .mf{flex-wrap:wrap}}
+/* what can't be used keeps its place, grey, and its name can still be read */
+:is(#nearBar,#selTools) .b[aria-disabled=true]{cursor:default;color:var(--soft)}:is(#nearBar,#selTools) .b[aria-disabled=true] .ic{opacity:.35;filter:grayscale(1)}:is(#nearBar,#selTools) .b[aria-disabled=true]:hover{background:var(--panel)}
+#selTools .what{display:flex;align-items:center;gap:2px;min-width:0}
+/* as wide for one thing as for another, so the buttons after it stay put */
+@container (min-width:600px){.new-screen #selTools .what{width:164px}.new-screen #selTools .what>*{flex:none}.new-screen #selTools .what>.name{flex:0 1 auto;min-width:0}}
+@container (min-width:960px){.new-screen #selTools .what{width:232px}}
+/* on a phone there is only room for what can be used */
+@container (max-width:440px){#selTools .b[aria-disabled=true]{display:none}}
 </style>
 </head>
 <body class="new-screen simple">
@@ -5942,6 +5950,19 @@ function groupOffWalls(d, to) {
   const [dx, dy] = offWalls(free.map(it => ({ it, x: it.x + to.x - held.x, y: it.y + to.y - held.y, r: it === held ? d.r : it.r })));
   return dx || dy ? dragTarget(d, to.x + dx, to.y + dy) : to;
 }
+// A drag from squares to squares, with the pointer at f. One turned with R since it was picked up keeps its middle where it was
+function dragSquares(d, f, alt) {
+  const it = instById(d.id), t = typeOf(it), c = { x: Math.floor(f.x), y: Math.floor(f.y) }, mid = r => { const b = trueShape(t, getRots(t)[r]).box; return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; };
+  const [a, b] = mid(it.r), [p, q] = mid(d.r);
+  // a door turns as it moves, so it is held by its middle
+  const inWall = t.placement === 'wall', held = inWall ? ghostFor(d.id, c, d.r) : { x: f.x - d.offX + a - p, y: f.y - d.offY + b - q };
+  const snapped = snapDraft(d.id, held.x, held.y, d.r, alt); d.r = snapped.r; const to = dragTarget(d, snapped.x, snapped.y), { x: nx, y: ny } = alt ? to : groupOffWalls(d, to);
+  // drawn right under the pointer; x and y are the squares it will land on
+  if (inWall) { d.atX = nx; d.atY = ny; } else { const [mx, my] = dragStep(d, held.x, held.y); d.atX = it.x + mx; d.atY = it.y + my; }
+  if (nx !== d.x || ny !== d.y || !d.fresh) { d.x = nx; d.y = ny; d.ok = dragFits(d, nx, ny); d.fresh = true; }
+  cv.style.cursor = dropCursor(d.ok, 'grabbing');
+  render();
+}
 // what the pointer shows while something is being put down: refused only when View says only drops that fit
 const dropCursor = (ok, going) => !ok && state.settings.strictDrops ? 'not-allowed' : going;
 function placingCursor(p) {
@@ -6005,16 +6026,7 @@ window.addEventListener('pointermove', e => {
     if (d.moved && freeDrag(d, cellAtF(e), e.altKey)) {
       cv.style.cursor = dropCursor(d.ok, 'grabbing');
       render();
-    } else if (d.moved) {
-      // a door turns as it moves, so it is held by its middle
-      const f = cellAtF(e), inWall = typeOf(instById(d.id)).placement === 'wall', held = inWall ? ghostFor(d.id, c, d.r) : { x: f.x - d.offX, y: f.y - d.offY };
-      const snapped = snapDraft(d.id,held.x,held.y,d.r,e.altKey); d.r=snapped.r; const to = dragTarget(d, snapped.x, snapped.y), { x: nx, y: ny } = e.altKey ? to : groupOffWalls(d, to);
-      // drawn right under the pointer; x and y are the squares it will land on
-      if (inWall) { d.atX = nx; d.atY = ny; } else { const it = instById(d.id), [mx, my] = dragStep(d, held.x, held.y); d.atX = it.x + mx; d.atY = it.y + my; }
-      if (nx !== d.x || ny !== d.y || !d.fresh) { d.x = nx; d.y = ny; d.ok = dragFits(d, nx, ny); d.fresh = true; }
-      cv.style.cursor = dropCursor(d.ok, 'grabbing');
-      render();
-    }
+    } else if (d.moved) dragSquares(d, cellAtF(e), e.altKey);
   } else if (ui.placing && e.target === cv && freePlacing(ui.placing, cellAtF(e), e.altKey)) {
     placingCursor(ui.placing); render();
   } else if (ui.placing && e.target === cv) {
@@ -6112,45 +6124,6 @@ function dropPlacing() {
   sayOpenings([it]);
 }
 function stopPlacing() { ui.placing = null; backOnShelf(); cv.style.cursor = ui.mode === 'paint' ? 'crosshair' : 'default'; renderPlaceNote(); updateSelTools(); render(); }
-// the nearest place it may stand with turn r, no further off than its own length
-function nearbySpot(it, at, r, ok = (x, y) => canPlace(it.id, x, y, r)) {
-  const ro = getRots(typeOf(it))[r], far = Math.max(ro.w, ro.h), spots = [];
-  for (let dy = -far; dy <= far; dy++) for (let dx = -far; dx <= far; dx++) spots.push([dx * dx + dy * dy, dx, dy]);
-  const s = spots.sort((a, b) => a[0] - b[0]).find(([, dx, dy]) => ok(at.x + dx, at.y + dy));
-  return s ? { x: at.x + s[1], y: at.y + s[2] } : null;
-}
-function rotateSelected() {
-  const items = selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean);
-  if (!items.length) return;
-  if (items.length > 1 && items.every(canTurn)) return quarterTogether(items);
-  const turns = [];
-  let shut = 0;
-  const inWall = (it, x, y, r) => getRots(typeOf(it))[r].cells.some(([dx, dy]) => state.grid.cells[(y + dy) * state.grid.cols + x + dx] === 2);
-  for (const it of items) {
-    // a door or window in a wall line opens to the other side; one at an angle turns about its middle
-    if (it.placed && lineOf(it)) { turns.push([it, null, 180]); continue; }
-    if (it.placed && tiltOf(it)) { turns.push([it, null]); continue; }
-    const nr = (it.r + 1) % getRots(typeOf(it)).length;
-    if (nr === it.r || (it.placed && !fitsDrawing(it, nr))) continue;
-    // a turn near the edge slides the object back onto the drawing
-    let at = it.placed ? onDrawing(it, it.x, it.y, nr) : { x: it.x, y: it.y };
-    // it was fine where it stood: move it over just enough that turning does not push it into a wall or another object
-    if (it.placed && items.length === 1 && !(typeOf(it).wall || []).length && !byHand(it) && !canPlace(it.id, at.x, at.y, nr) && canPlace(it.id, it.x, it.y, it.r)) at = nearbySpot(it, at, nr) || at;
-    // never through a wall, whatever else is wrong with where it stands
-    if (it.placed && !byHand(it) && inWall(it, at.x, at.y, nr) && !inWall(it, it.x, it.y, it.r)) {
-      const free = items.length === 1 && (nearbySpot(it, at, nr) || nearbySpot(it, at, nr, (x, y) => { const p = onDrawing(it, x, y, nr); return p.x === x && p.y === y && !inWall(it, x, y, nr); }));
-      if (!free) { shut++; continue; }
-      at = free;
-    }
-    if (!state.settings.strictDrops || fitsHere(it.id, at.x, at.y, nr)) turns.push([it, { ...at, r: nr }]);
-  }
-  if (shut) toast(items.length > 1 ? `${shut > 1 ? shut + ' of them have' : 'One of them has'} no room to turn beside the wall` : 'There is no room to turn it here. Move it off the wall first');
-  if (!turns.length) return;
-  pushUndo();
-  turns.forEach(([it, to, by = 90]) => (to ? putAt(it, to.x, to.y, to.r) : putAtAngle(it, ...middleOf(it), angleOf(it) + by)));
-  refreshAll();
-}
-
 function togglePin() {
   const items = selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean);
   if (!items.length) return;
@@ -6192,25 +6165,29 @@ function selectAll() {
   updateSelTools();
   render();
 }
-// what can be done with these: [action, icon, words, tooltip, on]
-function selActs(its) {
-  const one = its.length === 1, pinned = its.every(i => i.pinned), grouped = its.some(i => i.group);
+// what can be done with these: [action, icon, words, tooltip, on, why not]. With `all`, also what can't be done with these, each in its place
+function selActs(its, all = false) {
+  const one = its.length === 1, alone = what => !one && `Choose one thing by itself to ${what}`, pinned = its.every(i => i.pinned), grouped = its.some(i => i.group);
   return [
-    ['rotate', 'rotate', 'Turn', 'Turn a quarter (R)'],
+    ['rotate', 'rotate', 'Turn', 'Turn a quarter (R)', false, all && noTurn(its)],
     ['pin', 'pin', pinned ? 'Pinned' : 'Pin', pinned ? 'Pinned: it stays here when looking for better layouts. Click to unpin (P)' : 'Keep it here when looking for better layouts (P)', pinned],
     ['duplicate', 'copy', 'Copy', 'Make another beside it (Ctrl+D)'],
-    canRow(its) && ['row', 'row', 'Row…', one ? 'Make a row of these: how many, at what angle and how far apart' : 'Stand these in a row: the angle and the gap between them'],
-    one && ['edit', 'edit', 'Edit', 'Change its size, shape and working space'],
-    one && ['details', 'info', 'Name', 'Give this one its own name and notes'],
-    one && ['measure', 'ruler', 'Distance to…', 'Measure from this object to another'],
-    its.length < 3 && ['near', 'near', 'Near or apart', one ? 'Say what this should be near, or kept apart from, and why' : 'Say whether these two should be near each other or kept apart, and why'],
-    !one && !grouped && ['group', 'group', 'Group', 'Keep these together when you drag one of them'],
-    grouped && ['ungroup', 'ungroup', 'Ungroup', 'Let these move separately again'],
+    ['row', 'row', 'Row…', one ? 'Make a row of these: how many, at what angle and how far apart' : 'Stand these in a row: the angle and the gap between them', false, !canRow(its) && 'Only things that stand on the floor and can be turned go in a row'],
+    ['edit', 'edit', 'Edit', 'Change its size, shape and working space', false, alone('change its size and shape')],
+    ['details', 'info', 'Name', 'Give this one its own name and notes', false, alone('name it')],
+    ['measure', 'ruler', 'Distance to…', 'Measure from this object to another', false, alone('measure from it')],
+    ['near', 'near', 'Near or apart', one ? 'Say what this should be near, or kept apart from, and why' : 'Say whether these two should be near each other or kept apart, and why', false, its.length > 2 && 'Choose one or two things to say this'],
+    grouped ? ['ungroup', 'ungroup', 'Ungroup', 'Let these move separately again'] : ['group', 'group', 'Group', 'Keep these together when you drag one of them', false, one && 'Choose two or more things to group them. Drag a box round them'],
     ['favourite', 'star', 'Favourite', one ? 'Save to favourites: keep it in the list of things, with its size and name, for any project' : 'Save to favourites: keep these as a set in the list of things, for any project'],
     ['aside', 'aside', 'Put aside', 'Take it off the floor but keep it in your project (B)'],
     ['delete', 'trash', 'Delete', 'Remove from the project (Delete). Undo brings it back'],
     ['deselect', 'x', 'Deselect', 'Select nothing (Esc, or click empty floor)'],
-  ].filter(Boolean);
+  ].filter(a => all || !a[5]);
+}
+// why a quarter turn does nothing for these, or false
+function noTurn(its) {
+  if (its.some(i => lineOf(i) || tiltOf(i) || getRots(typeOf(i)).length > 1) || its.length > 1 && its.some(canTurn)) return false;
+  return its.some(canTurn) ? 'It is square. Use its round handle to turn it' : 'This can’t be turned';
 }
 function updateSelTools() {
   const el = $('#selTools'), hint = t => { el.innerHTML = `<span class="hint">${t}</span>`; }, idle = t => { el.innerHTML = `<span class="hint idle">${t}</span>`; };
@@ -6231,15 +6208,16 @@ function updateSelTools() {
   if (ui.wall || ui.guide || ui.building) { ui.wall = ui.guide = ui.building = null; render(); }
   const one = its.length === 1, ids = new Set(its.map(i => i.id)), n = checkLayout().filter(x => !onlyNote(x) && x.ids.some(id => ids.has(id))).length;
   const held = el.contains(document.activeElement) && document.activeElement.dataset.a;
-  el.innerHTML = `<span class="name">${esc(one ? nameOf(its[0]).replace(SIZE_END, '') : its.length + ' objects' + (baysBoxed().length ? ` and ${baysBoxed().length} ${baysBoxed().length > 1 ? 'bays' : 'bay'}` : ''))}</span>` +
+  el.innerHTML = `<span class="what"><span class="name">${esc(one ? nameOf(its[0]).replace(SIZE_END, '') : its.length + ' objects' + (baysBoxed().length ? ` and ${baysBoxed().length} ${baysBoxed().length > 1 ? 'bays' : 'bay'}` : ''))}</span>` +
     (one && canResize(its[0]) ? `<button class="size" data-a="size" type="button" title="Type an exact size${canTurn(its[0]) ? ' or angle' : ''}" aria-label="Size: ${floorSize(typeOf(its[0]), its[0], getRots(typeOf(its[0]))[its[0].r])}${tiltOf(its[0]) ? ', at ' + angleWords(angleOf(its[0])) : ''}">${floorSize(typeOf(its[0]), its[0], getRots(typeOf(its[0]))[its[0].r])}${tiltOf(its[0]) ? ' · ' + tiltWords(angleOf(its[0])) : ''}</button>` : '') +
-    (n ? `<button class="flag" data-a="review" type="button" title="See what needs attention">${icon('warn')}${n}</button>` : '') +
-    selActs(its).map(([a, i, words, tip, on]) => `<button class="b" type="button" data-a="${a}" title="${tip}" aria-label="${words}"${a === 'pin' ? ` aria-pressed="${!!on}"` : ''}>${icon(i)}<span>${words}</span></button>`).join('');
+    (n ? `<button class="flag" data-a="review" type="button" title="See what needs attention">${icon('warn')}${n}</button>` : '') + '</span>' +
+    selActs(its, true).map(([a, i, words, tip, on, no]) => `<button class="b" type="button" data-a="${a}" title="${no || tip}" aria-label="${words}"${no ? ' aria-disabled="true"' : ''}${a === 'pin' ? ` aria-pressed="${!!on}"` : ''}>${icon(i)}<span>${words}</span></button>`).join('');
   if (held) el.querySelector(`[data-a="${held}"]`)?.focus();
 }
 $('#selTools').addEventListener('click', e => {
-  const a = e.target.closest('[data-a]')?.dataset.a;
-  if (a === 'review') openReview();
+  const b = e.target.closest('[data-a]'), a = b?.dataset.a;
+  if (b?.getAttribute('aria-disabled')) toast(b.title);   // grey: it says why
+  else if (a === 'review') openReview();
   else if (a) SEL_ACTIONS[a]();
 });
 function deselect() { ui.selected = null; selection.clear(); updateSelTools(); render(); }
@@ -10060,7 +10038,7 @@ function wire() {
     if (k === 'escape') { if (ui.turning) turnCancel(); else if (ui.resize) resizeCancel(); else if (ui.drag) { ui.drag = null; cv.style.cursor = 'default'; render(); } else if (ui.bgTool) setBgTool(null); else if (ui.placing) stopPlacing(); else if (ui.preview) exitPreview(); else if (ui.selected || selection.size || ui.mode !== 'arrange') deselect(); else goUp(); }
     else if (k === 'r') {
       if (ui.drag && ui.drag.moved && ui.drag.places) turnHeld();
-      else if (ui.drag && ui.drag.moved) { const n = getRots(typeById(instById(ui.drag.id).typeId)).length; ui.drag.r = (ui.drag.r + 1) % n; Object.assign(ui.drag, dragTarget(ui.drag, ui.drag.x, ui.drag.y)); ui.drag.ok = dragFits(ui.drag, ui.drag.x, ui.drag.y); render(); }
+      else if (ui.drag && ui.drag.moved) { const n = getRots(typeById(instById(ui.drag.id).typeId)).length; ui.drag.r = (ui.drag.r + 1) % n; if (typeOf(instById(ui.drag.id)).placement !== 'wall' && ui.drag.f) { ui.drag.fresh = false; return dragSquares(ui.drag, ui.drag.f, ui.drag.alt); } Object.assign(ui.drag, dragTarget(ui.drag, ui.drag.x, ui.drag.y)); ui.drag.ok = dragFits(ui.drag, ui.drag.x, ui.drag.y); render(); }
       else if (ui.placing) turnPlacing();
       else if (ui.selected) rotateSelected();
     }
@@ -14053,10 +14031,12 @@ function turnEnd() {
   ui.turning = null; cv.style.cursor = 'default';
   if (!it || z.deg === z.from) return render();
   if (state.settings.strictDrops && !z.ok) { render(); return toast('It doesn’t fit there at that angle, and View is set to only allow drops that fit'); }
+  const before = amissWith(new Set(z.ids));
   pushUndo();
   z.places.forEach(([i, p]) => putPlace(i, p));
   ui.lastMoved = Date.now();
   refreshAll();
+  sayTurned(z.places.map(([i]) => i), before);
 }
 function turnCancel() { ui.turning = null; cv.style.cursor = 'default'; render(); }
 // Every angle is said one way, on the drawing, on the bar and where it is typed: from 0 up to 360, clockwise. Never below 0
@@ -14085,7 +14065,9 @@ function drawTurnHandle(h) {
 }
 function drawTurning() {
   const z = ui.turning;
-  if (z) drawPlaces({ id: z.id, places: z.places, ok: z.ok });
+  if (!z) return;
+  drawPlaces({ id: z.id, places: z.places, ok: z.ok });
+  drawPivot(g, z.at[0] * PX, z.at[1] * PX);
 }
 
 /* ---------- the switch and the key ---------- */
@@ -14227,19 +14209,6 @@ function turnTogether() {
 }
 const roundAll = its => { const all = its.map(roundOfItem); return [0, 1].map(k => Math.min(...all.map(b => b[k]))).concat([2, 3].map(k => Math.max(...all.map(b => b[k])))); };
 const turnedAbout = (its, at, by) => { const cs = state.grid.cellSize; return its.map(i => { const m = turnPoint(middleOf(i).map(v => v / cs), at, by); return [i, placeAtAngle(i, m[0] * cs, m[1] * cs, angleOf(i) + by)]; }); };
-// Turn, for several: a quarter, about a corner of the grid so that what is on the grid stays on it
-function quarterTogether(its) {
-  const [a, b, c, d] = roundAll(its), { cols, rows } = state.grid, at = [Math.round((a + c) / 2), Math.round((b + d) / 2)];
-  const [x0, y0, x1, y1] = [at[0] - (d - at[1]), at[1] + (a - at[0]), at[0] + (at[1] - b), at[1] + (c - at[0])];
-  if (x1 - x0 > cols || y1 - y0 > rows) return toast('There is no room on the drawing to turn them all together');
-  const slide = (lo, hi, far) => (lo < 0 ? Math.ceil(-lo) : hi > far ? -Math.ceil(hi - far) : 0), by = [slide(x0, x1, cols), slide(y0, y1, rows)], cs = state.grid.cellSize;
-  const places = turnedAbout(its, at, 90).map(([i, p]) => { const was = { ...i, m: undefined }; putAt(was, p.x, p.y, p.r, p.m || null); const m = middleOf(was); return [i, placeAtAngle(i, m[0] + by[0] * cs, m[1] + by[1] * cs, angleOf(was))]; });
-  if (state.settings.strictDrops && !placesFit(places)) return toast('They don’t fit that way round, and View is set to only allow drops that fit');
-  pushUndo();
-  places.forEach(([i, p]) => putPlace(i, p));
-  ui.lastMoved = Date.now();
-  refreshAll();
-}
 
 /* ---------- a typed distance ---------- */
 // Which end of the measurement moves: the one it was measured from, if it can
@@ -14262,6 +14231,102 @@ async function setDistance() {
   putPlace(now, place);
   ui.lastMoved = Date.now();
   refreshAll(); updateSelTools();
+}
+/* ===================== A QUARTER TURN, WHERE IT SITS =====================
+   Turn and R turn a thing about its own middle, and several about the middle of them all, exactly: nothing is pulled onto the grid. It is only
+   moved, and no further than it has to be, to stay on the drawing and out of a wall it was clear of, and then that is said. Anything else
+   in its way is said and left to the person. Pressed again it goes on from where it first stood, so four presses bring it back exactly. */
+let turnedLast = null;   // { ids, from: the things as they stood, at: what they turn about, in squares, by: degrees so far, now: how they were left }
+const standsAs = i => { const t = typeOf(i); return [i.id, i.x, i.y, i.r, i.m ? [i.m.x, i.m.y, i.m.a || 0] : 0, t.rev || 0, t.size || 0, state.grid.cellSize]; };
+const asStood = i => ({ ...i, m: i.m ? { ...i.m } : undefined });
+const centreOf = its => { const [a, b, c, d] = roundAll(its); return [(a + c) / 2, (b + d) / 2]; };
+
+// the squares of a thing at a place that are in a wall, or where there is no floor
+function offFloorAt(i, p) {
+  const t = typeOf(i), { cols, rows } = state.grid, cells = solidCells(), lines = wallAreas();
+  const body = takenUp({ t, ro: shapeOf(i, p), x: p.x, y: p.y, off: offSquares(i, t, p) }, wallStops(null)).body;
+  return body.at.filter(([x, y]) => {
+    if (x < 0 || y < 0 || x >= cols || y >= rows) return false;
+    const k = y * cols + x;
+    return !cells[k] || (cells[k] === 2 && (!lines || !lines.has(k) || meetIn(body, lines.get(k), x, y)));
+  });
+}
+const shiftPlaces = (places, by) => { const cs = state.grid.cellSize; return by[0] || by[1] ? places.map(([i, p]) => { const q = { ...i, ...p, m: p.m, placed: true }, [x, y] = middleOf(q); return [i, placeAtAngle(i, x + by[0] * cs, y + by[1] * cs, angleOf(q))]; }) : places; };
+// The least these can all move to have none of `keep` (ids) in a wall or off the floor: [dx, dy] in squares, or null. Never through a wall
+function outOfWalls(places, keep) {
+  const held = places.filter(([i]) => keep.has(i.id)), ok = by => shiftPlaces(held, by).every(([i, p]) => !offFloorAt(i, p).length);
+  if (!held.length || ok([0, 0])) return [0, 0];
+  const { cols, rows } = state.grid, cells = solidCells(), all = places.map(([i, p]) => roundAt(i, p)), [x0, y0, x1, y1] = [0, 1].map(k => Math.min(...all.map(b => b[k]))).concat([2, 3].map(k => Math.max(...all.map(b => b[k]))));
+  const far = Math.max(x1 - x0, y1 - y0) / 2 + 1, mids = held.map(([i, p]) => middleOf({ ...i, ...p, m: p.m, placed: true }).map(v => v / state.grid.cellSize));
+  // a side of them on a line of the grid, where painted walls end
+  const steps = (lo, hi, most) => { const out = new Set([0]); for (const v of held.flatMap(([i, p]) => { const b = roundAt(i, p); return most === cols ? [b[0], b[2]] : [b[1], b[3]]; })) for (let n = Math.ceil(v - far); n <= v + far; n++) out.add(Math.round((n - v) * 1e6) / 1e6); return [...out].filter(s => lo + s >= -1e-6 && hi + s <= most + 1e-6); };
+  const ys = steps(y0, y1, rows), tries = steps(x0, x1, cols).flatMap(x => ys.map(y => [Math.hypot(x, y), x, y])).filter(q => q[0] <= far).sort((a, b) => a[0] - b[0]);
+  const through = by => mids.some(([x, y]) => { const n = Math.ceil(Math.hypot(...by) * 4); for (let k = 0; k <= n; k++) { const X = Math.floor(x + by[0] * k / n), Y = Math.floor(y + by[1] * k / n); if (cells[Y * cols + X] === 2) return true; } return false; });
+  const clear = tries.find(([, x, y]) => !through([x, y]) && ok([x, y]));
+  if (!clear) return null;
+  // a wall that is a line has its side anywhere: back to where it just touches
+  let lo = 0, hi = 1;
+  for (let n = 0; n < 12; n++) { const s = (lo + hi) / 2; if (ok([clear[1] * s, clear[2] * s])) hi = s; else lo = s; }
+  return (hi > 0.998 ? 1 : hi) === 1 ? [clear[1], clear[2]] : [clear[1] * hi, clear[2] * hi];
+}
+// what is wrong with these now that was not before, in words
+const amissWith = ids => errorsOf(checkLayout()).filter(e => e.ids.some(id => ids.has(id))).map(e => e.text);
+function sayTurned(its, before, moved = '') {
+  const more = amissWith(new Set(its.map(i => i.id))).filter(w => !before.includes(w));
+  if (moved || more.length) toast([moved, more[0], more.length > 1 && `${more.length - 1} more to look at.`].filter(Boolean).join(' '));
+}
+
+// The point things turn about, marked while the round handle is pulled: a cross, so as not to look like a handle. x, y in points
+function drawPivot(G, x, y) {
+  G.save(); G.setLineDash([]); G.globalAlpha = 1; G.lineCap = 'round';
+  for (const [wide, colour] of [[6, '#fff'], [2.5, '#2e5eaa']]) { G.lineWidth = wide; G.strokeStyle = colour; G.beginPath(); G.moveTo(x - 8, y); G.lineTo(x + 8, y); G.moveTo(x, y - 8); G.lineTo(x, y + 8); G.stroke(); }
+  G.restore();
+}
+
+function rotateSelected() {
+  const chose = (selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean)), loose = chose.filter(i => !i.placed), on = chose.filter(i => i.placed);
+  // doors and windows belong to their wall: with other things chosen too, they stay in it
+  const able = on.filter(canTurn), its = able.length ? able : on.filter(i => typeOf(i).rotate !== false || lineOf(i)), stay = on.length - its.length;
+  if (!its.length) {
+    const aside = loose.filter(i => getRots(typeOf(i)).length > 1);
+    if (aside.length) { pushUndo(); aside.forEach(i => putAt(i, i.x, i.y, (i.r + 1) % getRots(typeOf(i)).length)); refreshAll(); }
+    else if (on.length) toast(`${on.length > 1 ? 'These' : nameOf(on[0])} can’t be turned`);
+    return;
+  }
+  if (its.length === 1 && !lineOf(its[0]) && !tiltOf(its[0]) && getRots(typeOf(its[0])).length < 2) return;   // a square looks the same
+  const ids = its.map(i => i.id), now = l => JSON.stringify(l.map(standsAs)), again = turnedLast && turnedLast.ids.join() === ids.join() && turnedLast.now === now(its) ? turnedLast : null;
+  const from = again ? again.from : its.map(asStood), at = again ? again.at : its.length > 1 ? centreOf(from) : null, by = (again ? again.by : 0) + 90, { cols, rows } = state.grid;
+  const live = l => l.map(([i, p]) => [instById(i.id), p]), back = by % 360 === 0;
+  let places, say = '';
+  if (!able.length) {   // one in a wall: to open to its other side, or the next way round on the squares of a painted wall
+    places = from.map(i => {
+      if (lineOf(i)) return [i, placeAtAngle(i, ...middleOf(i), angleOf(i) + by * 2)];
+      if (tiltOf(i)) return [i, placeAtAngle(i, ...middleOf(i), angleOf(i) + by)];
+      const rots = getRots(typeOf(i)), r = (i.r + by / 90) % rots.length, a = rots[i.r], b = rots[r];
+      return [i, fitsDrawing(i, r) ? { ...onDrawing(i, Math.floor(i.x + (a.w - b.w) / 2), Math.floor(i.y + (a.h - b.h) / 2), r), r } : { x: i.x, y: i.y, r: i.r }];
+    });
+  } else if (back) places = from.map(i => [i, { x: i.x, y: i.y, r: i.r, ...(i.m ? { m: i.m } : {}) }]);
+  else {
+    places = at ? turnedAbout(from, at, by) : from.map(i => [i, placeAtAngle(i, ...middleOf(i), angleOf(i) + by)]);
+    const all = places.map(([i, p]) => roundAt(i, p)), edge = [[0, cols], [1, rows]].map(([k, most]) => { const lo = Math.min(...all.map(b => b[k])), hi = Math.max(...all.map(b => b[k + 2])); return hi - lo > most + 1e-6 ? null : lo < -1e-6 ? -lo : hi > most + 1e-6 ? most - hi : 0; });
+    if (edge.includes(null)) return toast(its.length > 1 ? 'There is no room on the drawing to turn them all together' : 'There is no room on the drawing to turn it. Make the drawing bigger first');
+    places = shiftPlaces(places, edge);
+    // in no wall it was clear of before
+    const keep = new Set(from.filter(i => !byHand(i) && !offFloorAt(i, i).length).map(i => i.id)), off = outOfWalls(places, keep) || [0, 0], far = [edge[0] + off[0], edge[1] + off[1]];
+    places = shiftPlaces(places, off);
+    const m = Math.hypot(...far) * state.grid.cellSize;
+    if (m > 0.005) say = `Turned, and moved ${fmtM(Math.round(m * 100) / 100)} m to ${off[0] || off[1] ? 'keep clear of the wall' : 'stay on the drawing'}.`;
+  }
+  places = live(places);
+  if (state.settings.strictDrops && !placesFit(places)) return toast(`${its.length > 1 ? 'They don’t' : 'It doesn’t'} fit that way round, and View is set to only allow drops that fit`);
+  const before = amissWith(new Set(ids));
+  pushUndo();
+  places.forEach(([i, p]) => putPlace(i, p));
+  turnedLast = { ids, from, at, by: by % 360, now: now(places.map(([i]) => i)) };
+  ui.lastMoved = Date.now();
+  refreshAll();
+  if (stay) say = [say, `${stay > 1 ? `${stay} of them can’t` : 'One of them can’t'} be turned with the rest, and stayed.`].filter(Boolean).join(' ');
+  sayTurned(places.map(([i]) => i), before, say);
 }
 /* ---------- projects: each one is kept on its own in this browser ---------- */
 // INDEX_KEY: a short list of the projects, made again from the entries whenever the two disagree.
@@ -16433,11 +16498,13 @@ const areasTouch = (a, b) => (a.cut || b.cut ? areaPolys(a).some(p => areaPolys(
 function byArea(a, [px, py], m) { const [x, y] = unturned(a, [px, py]); if (a.cut) return partsOf(a).some(([l, t, w, h]) => x >= a.x + l - m && x <= a.x + l + w + m && y >= a.y + t - m && y <= a.y + t + h + m); return x >= a.x - m && x <= a.x + a.w + m && y >= a.y - m && y <= a.y + a.h + m; }
 // is a square in an area, or beside it?
 const besideArea = (a, x, y) => (a.turn || a.cut ? byArea(a, [x + 0.5, y + 0.5], 0.75) : x >= a.x - 1 && y >= a.y - 1 && x <= a.x + a.w && y <= a.y + a.h);
+// A box w by h turned a quarter can end half way between squares. It goes one way when it stands and back when it lies, so that turning on does not creep
+const onSquare = (v, w, h) => (w > h && Math.abs(v - Math.floor(v) - 0.5) < 1e-6 ? Math.floor(v) : Math.round(v));
 // moved so that what is turned a quarter lies on the grid like anything else
 function onGridTurned(a) {
-  if (!a.turn || a.turn % 90) return a;
+  if (a.turn % 90) return a;
   const r = areaRound(a);
-  return { ...a, x: a.x + Math.round(r.x) - r.x, y: a.y + Math.round(r.y) - r.y };
+  return { ...a, x: a.x + onSquare(r.x, r.w, r.h) - r.x, y: a.y + onSquare(r.y, r.w, r.h) - r.y };
 }
 // draw something of an area as if it were not turned
 function withTurn(G, px, a, fn) {
@@ -17763,7 +17830,7 @@ function turnedTo(o, was, deg, done = false) {
   if (done && !placeOf(o.id) && !o.cut) {   // the inside of an earlier version's bay has a way up
     q = { turn: 0, ...tidyBox(q) };
     if (q.turn) q.turn = cleanTurn(q.turn > 90 ? q.turn - 180 : q.turn < -90 ? q.turn + 180 : q.turn);
-    else { q.x = Math.round(q.x); q.y = Math.round(q.y); }
+    else { q.x = onSquare(q.x, q.w, q.h); q.y = onSquare(q.y, q.w, q.h); }
   } else if (done) q = onGridTurned(q);
   const r = areaRound(q);
   if (r.w > cols + 0.01 || r.h > rows + 0.01) return false;
@@ -18040,6 +18107,7 @@ function drawTrafficMarks() {
     if (areaLoose(o) && !(!areaCorners(o))) cornersOf(o).forEach(([x, y]) => dot(x, y, 6));
     const k = areaTurns(o) && bayKnob(o);
     if (k) { dot(...k, 7); dot(...k, 1); }
+    if (u.drag?.part === 'turn' && u.drag.moved) drawPivot(g, ...midOf(o).map(v => v * px));
     if (k && u.drag?.part === 'turn' && u.drag.moved) textPlate(g, tiltWords(o.turn || 0), k[0] * px, k[1] * px - 18, 12);
   } else if (o) {
     g.strokeStyle = '#2e5eaa'; g.lineWidth = 3;
@@ -21656,27 +21724,30 @@ function startNewScreen() {
 /* ===================== TURN, COPY AND TAKE AWAY, BESIDE THE THING =====================
    What is chosen has a few symbols on part of a circle right beside it, each with its name on hover (a row with words where there is no hovering). It is the one thing allowed over the floor, so it keeps
    off what is chosen, its handles and, where there is room, whatever stands round it. It goes with the thing as the view moves
-   and is away while anything is dragged. The buttons run the same actions as the bar along the bottom, which leaves these three
+   and is away while anything is dragged. The buttons run the same actions as the bar along the bottom, which leaves these
    out only while they are here (body.ns-near). With no place for it, they are along the bottom again. */
 const nb = { el: null, key: '', spot: '', hold: null, due: 0 };
 const NB_GAP = 18, NB_EDGE = 6;
 
-// what goes with the things chosen: [data name, action, icon, words, tooltip]
+// what goes with the things chosen: [data name, action, icon, words, tooltip, why not]. Each keeps its place from one thing to the next: what can't
+// be used is grey and says why. Four at most
 function nearActs() {
   if (!state || ui.preview || ui.placing || ui.picking || ui.bgTool || na.from) return [];
   if (ui.mode === 'traffic') {
     const o = selThing();
     if (!o || ui.traffic.draft) return [];
-    return [...(ui.traffic.sel.kind === 'area' && goesIn(o) && !site.at ? [['t', 'goIn', 'open', 'Go in', 'See and plan the inside. Or double-click it']] : []), ...(ui.traffic.sel.kind === 'area' && !areaLoose(o) ? [['t', 'editThis', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen']] : []), ...(areaTurns(o) ? [['t', 'turnArea', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter']] : []), ...(ui.traffic.sel.kind === 'sign' && o.type === 'oneway' ? [['n', 'arrow', 'rotate', 'Turn', 'Turn the arrow']] : []),
+    const { kind } = ui.traffic.sel;
+    return [...(kind === 'area' ? [...nearGoIn('t', 'goIn', o), !areaLoose(o) ? ['t', 'editThis', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen'] : ['t', 'turnArea', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter', !areaTurns(o) && 'A building is turned in Edit site']] : []),
+      ...(kind === 'sign' ? [['n', 'arrow', 'rotate', 'Turn', 'Turn the arrow', o.type !== 'oneway' && 'Only a one-way arrow can be turned']] : []),
       ['t', 'delete', 'trash', 'Take away', 'Remove it from the plan. Undo brings it back']];
   }
   const its = ui.mode === 'arrange' ? chosen() : [];
-  if (!its.length && buildingPicked() && !editing() && !moving()) return [...(goesIn(buildingPicked()) && !site.at ? [['b', 'open', 'open', 'Go in', 'See and plan the inside. Or double-click it']] : []), ['b', 'move', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen']];
+  if (!its.length && buildingPicked() && !editing() && !moving()) return [...nearGoIn('b', 'open', buildingPicked()), ['b', 'move', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen']];
   if (!its.length) return ui.mode === 'arrange' ? nearWallActs() : [];
-  const turns = its.some(i => getRots(typeOf(i)).length > 1);   // a square one looks the same whichever way it is turned
-  return selActs(its).filter(([a]) => (a === 'rotate' && turns) || (a === 'row' && its.length > 1) || a === 'duplicate' || a === 'delete')
-    .map(([a, i, words, tip]) => ['a', a, i, a === 'delete' ? 'Take away' : words, tip]);
+  return selActs(its, true).filter(([a]) => ['rotate', 'duplicate', 'row', 'delete'].includes(a)).map(([a, i, words, tip, , no]) => ['a', a, i, a === 'delete' ? 'Take away' : words, tip, no]);
 }
+// inside a building there is nothing further to go into, so there it is left out for all of them
+const nearGoIn = (d, a, o) => (site.at ? [] : [[d, a, 'open', 'Go in', 'See and plan the inside. Or double-click it', !goesIn(o) && 'There is no inside to plan here']]);
 const nearKey = () => ui.mode + ':' + (ui.mode === 'traffic' ? ui.traffic.sel?.id : chosen().map(i => i.id).join() || ui.wall || ui.building);
 
 /* ---------- where it goes. Everything here is in points on the drawing ---------- */
@@ -21805,7 +21876,7 @@ function placeNear() {
   // away while something is dragged, and while the button is still down on something just chosen
   if (ui.resize || ui.turning || ui.band?.on || held && (held.moved || key !== nb.key)) return hideNear(true);
   if (key !== nb.key) { nb.key = key; nb.spot = ''; nb.hold = null; }
-  const html = acts.map(([d, a, i, words, tip]) => `<button class="b" type="button" data-${d}="${a}" aria-description="${tip}">${icon(i)}<span data-tip="${tip}">${words}</span></button>`).join('');
+  const html = acts.map(([d, a, i, words, tip, no]) => `<button class="b" type="button" data-${d}="${a}" aria-description="${no || tip}"${no ? ' aria-disabled="true"' : ''}>${icon(i)}<span data-tip="${no || tip}">${words}</span></button>`).join('');
   if (nb.html !== html) {
     const was = el.contains(document.activeElement) && document.activeElement.textContent;
     el.innerHTML = nb.html = html;
@@ -21843,6 +21914,7 @@ function wireNearBar() {
   el.addEventListener('click', e => {
     const b = e.target.closest('button'), d = b?.dataset;
     if (!b) return;
+    if (b.getAttribute('aria-disabled')) return toast(b.getAttribute('aria-description'));
     const r = el.getBoundingClientRect();
     nb.hold = e.detail && (d.a === 'rotate' || d.n || d.t === 'turnArea') ? { x: r.left, y: r.top } : null;
     if (d.w) { if (wallPicked()) WALL_ACTS[d.w](); } else if (d.k) PATH_ACTS[d.k](); else if (d.a) SEL_ACTIONS[d.a](); else if (d.b) { if (buildingPicked()) BUILDING_ACTS[d.b](); } else if (d.t) TRAFFIC_ACTS[d.t](); else $('#tpTurnBtn').click();
@@ -22028,7 +22100,7 @@ function bayAngle(deg, b, free) {
 function bayTo(b, s, q, taking, free, say = null) {
   const { cols, cells, zones } = state.grid, k = zoneIndex(bay.id), deg = (q.turn || 0) - (b.turn || 0);
   q = tidyBox(q);
-  if (!q.turn && !free) q = { ...q, x: Math.round(q.x), y: Math.round(q.y) };   // a quarter turn about the middle can end between squares
+  if (!q.turn && !free) q = { ...q, x: onSquare(q.x, q.w, q.h), y: onSquare(q.y, q.w, q.h) };   // a quarter turn about the middle can end between squares
   if (!deg && ['x', 'y', 'w', 'h'].every(v => Math.abs(q[v] - b[v]) < 1e-6)) return false;
   let to;
   const why = say && s ? bayStop(q, bay.id) : '';
@@ -22085,6 +22157,7 @@ function drawBayGrips() {
   const h = bay.grip, q = bay.to;
   if (g === mainG) drawBayGaps(h, q);
   if (h && !h.x && !h.y && q && g === mainG && (q.x !== h.b.x || q.y !== h.b.y || h.turning)) { const its = bayThings(bay.id); if (its.length) drawPlaces({ places: its.map(it => [it, goneWith(it, h.b, q, (q.turn || 0) - (h.b.turn || 0))]), ok: true }); }
+  if (h?.turning && g === mainG) drawPivot(g, ...midOf(h.b).map(v => v * PX));
   const b = bay.id && !h && g === mainG && bayLoose() && bayShape(bay.id);
   if (!b) return;
   g.save(); g.fillStyle = '#fff'; g.strokeStyle = '#2e5eaa'; g.lineWidth = 2;
@@ -23014,7 +23087,7 @@ function drawBuildingMarks(G, px) {
     const to = movedAs(), bad = buildingOver(to).length > 0;
     G.setLineDash([6, 4]); G.strokeStyle = '#64748b'; G.lineWidth = 1.5; if (!mv.fresh) strokeShape(G, px, a); G.setLineDash([]);
     G.globalAlpha = 0.65; drawArea(G, px, to); if (to.w === a.w && to.h === a.h) drawInside(G, px, to); drawAreaName(G, px, to); G.globalAlpha = 1;
-    G.strokeStyle = bad ? '#d97706' : '#2563eb'; G.lineWidth = 2.5; strokeShape(G, px, to);
+    G.strokeStyle = bad ? '#d97706' : '#2563eb'; G.lineWidth = 2.5; strokeShape(G, px, to); if (mv.part === 'turn') drawPivot(G, ...midOf(to).map(v => v * px));
   }
   G.restore();
 }
@@ -23390,7 +23463,7 @@ function nearWallActs() {
   const l = !wt.on && !wt.drag && wallPicked();
   if (!l) return [];
   return [...(wallIsBlock(l) ? [['w', 'copy', 'copy', 'Copy', 'Another the same, beside it']] : [['w', 'length', 'ruler', `${fmtM(wallLong(l))} m long`, 'Type its length'],
-    ...(cornerPicked() && joinedAt(cornerPicked()) ? [...(meetingAt(l[cornerPicked().k], l).length ? [['w', 'uncorner', 'minus', 'Remove corner', 'Make one straight wall of the two that meet here']] : []), ['w', 'detach', 'detach', 'Detach', DETACH_TIP]]
+    ...(cornerPicked() && joinedAt(cornerPicked()) ? [['w', 'uncorner', 'minus', 'Remove corner', 'Make one straight wall of the two that meet here', !meetingAt(l[cornerPicked().k], l).length && 'No other wall ends here, so there is no corner to remove'], ['w', 'detach', 'detach', 'Detach', DETACH_TIP]]
       : [['w', 'corner', 'plus', 'Add corner', 'Put a corner in the middle'], l.fence ? ['w', 'door', 'gate', 'Add a gate', 'Then click where in the fence it goes'] : ['w', 'door', 'door', 'Add a door', 'Then click where in the wall it goes']])]),
     ['w', 'delete', 'trash', 'Take away', 'Remove it. Undo brings it back']];
 }
@@ -24813,12 +24886,12 @@ function pathBends(p) {
   const all = [...pathCorners(p).keys()].filter(i => !(i && i === p.pts.length - 1)), i = pathPointAt(p), on = i !== null && all.includes(i) ? [i] : all;
   return { on, one: on.length === 1, make: on.some(k => !(p.sharp || []).includes(k)) };
 }
-// [action, icon, words, tooltip], four at most
+// [action, icon, words, tooltip, why not], four at most
 function pathActs(p) {
   const i = pathPointAt(p), { on, one, make } = pathBends(p), all = one ? '' : 's';
   return [['width', 'ruler', `${fmtM(p.w)} m wide`, 'Type how wide it is'],
-    ...(on.length ? [['sharp', make ? 'waysharp' : 'waybend', `${make ? 'Sharp' : 'Round'} corner${all}`, make ? 'Turn sharply here, with no bend' : 'Bend gently, as far as there is room']] : []),
-    ...(i !== null && p.pts.length > 2 ? [['unpoint', 'minus', 'Remove point', 'Take this point away (Delete, or right-click a point)']] : []),
+    ['sharp', make ? 'waysharp' : 'waybend', `${make ? 'Sharp' : 'Round'} corner${all}`, make ? 'Turn sharply here, with no bend' : 'Bend gently, as far as there is room', !on.length && 'A straight walkway has no corners'],
+    ['unpoint', 'minus', 'Remove point', 'Take this point away (Delete, or right-click a point)', p.pts.length < 3 ? 'A walkway needs its two ends' : i === null && 'Click one of its points first'],
     ['delete', 'trash', 'Remove', 'Take this walkway away. Undo brings it back']];
 }
 const nearPathActs = () => (pathTool.drag ? [] : pathActs(pathPicked()).map(a => ['k', ...a]));
@@ -24830,7 +24903,7 @@ function nearPathShapes(px) {
   return { own: [...runs.map(r => ({ a: on(r.a), b: on(r.b), r: p.w / 2 * k + 3 })), ...p.pts.map(q => dot(q)), ...pathTool.labels.map(b => boxRound(b.x, b.y, b.x + b.w, b.y + b.h, 3))], by };
 }
 function pathBar(el) {
-  const b = ([a, i, words, tip]) => `<button class="b" type="button" data-k="${a}" title="${tip}">${icon(i)}<span>${words}</span></button>`;
+  const b = ([a, i, words, tip, no]) => `<button class="b" type="button" data-k="${a}" title="${no || tip}"${no ? ' aria-disabled="true"' : ''}>${icon(i)}<span>${words}</span></button>`;
   if (pathDrawing()) {
     const n = pathTool.pts.length;
     el.innerHTML = `<span class="name">Walkway</span><span class="hint">${n ? `Click each turn. ${n > 1 ? 'Double-click or Done to finish.' : 'Type a number for an exact length.'}` : 'Click where it starts, then each turn.'} Esc leaves.</span>` + (n > 1 ? b(['done', 'check', 'Done', 'Finish the walkway here (Enter)']) : '');
@@ -24918,7 +24991,7 @@ function wirePaths() {
     const run = pathRuns(p).map((r, i) => ({ i, d: Math.abs(alongLine(r, at).side), ...alongLine(r, at) })).filter(r => r.s > 0 && r.s < r.n).sort((q, r) => q.d - r.d)[0];
     if (run) newPathPoint(p, run.i + 1, pointAlong(pathRuns(p)[run.i], run.s));
   }, true);
-  $('#selTools').addEventListener('click', e => { const k = e.target.closest('[data-k]')?.dataset.k; if (k && (pathDrawing() || pathPicked())) PATH_ACTS[k](); });
+  $('#selTools').addEventListener('click', e => { const on = e.target.closest('[data-k]'), k = on?.dataset.k; if (on?.getAttribute('aria-disabled')) toast(on.title); else if (k && (pathDrawing() || pathPicked())) PATH_ACTS[k](); });
   $('#drawPath').addEventListener('click', startPath);
 }
 wirePaths();

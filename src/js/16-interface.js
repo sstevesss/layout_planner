@@ -229,7 +229,7 @@ function wire() {
     if (k === 'escape') { if (ui.turning) turnCancel(); else if (ui.resize) resizeCancel(); else if (ui.drag) { ui.drag = null; cv.style.cursor = 'default'; render(); } else if (ui.bgTool) setBgTool(null); else if (ui.placing) stopPlacing(); else if (ui.preview) exitPreview(); else if (ui.selected || selection.size || ui.mode !== 'arrange') deselect(); else goUp(); }
     else if (k === 'r') {
       if (ui.drag && ui.drag.moved && ui.drag.places) turnHeld();
-      else if (ui.drag && ui.drag.moved) { const n = getRots(typeById(instById(ui.drag.id).typeId)).length; ui.drag.r = (ui.drag.r + 1) % n; Object.assign(ui.drag, dragTarget(ui.drag, ui.drag.x, ui.drag.y)); ui.drag.ok = dragFits(ui.drag, ui.drag.x, ui.drag.y); render(); }
+      else if (ui.drag && ui.drag.moved) { const n = getRots(typeById(instById(ui.drag.id).typeId)).length; ui.drag.r = (ui.drag.r + 1) % n; if (typeOf(instById(ui.drag.id)).placement !== 'wall' && ui.drag.f) { ui.drag.fresh = false; return dragSquares(ui.drag, ui.drag.f, ui.drag.alt); } Object.assign(ui.drag, dragTarget(ui.drag, ui.drag.x, ui.drag.y)); ui.drag.ok = dragFits(ui.drag, ui.drag.x, ui.drag.y); render(); }
       else if (ui.placing) turnPlacing();
       else if (ui.selected) rotateSelected();
     }

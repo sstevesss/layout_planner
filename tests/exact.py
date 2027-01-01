@@ -228,7 +228,7 @@ NOT_THINGS = {
     ("10-object-editor.js", "span"): "the left and right edge of a shape", ("19-lessons.js", "p"): "confetti",
     ("25-traffic.js", "o"): TRAFFIC, ("25-traffic.js", "live"): TRAFFIC, ("25-traffic.js", "q"): TRAFFIC, ("24b-traffic-data.js", "o"): TRAFFIC,
     ("24b-traffic-data.js", "a"): TRAFFIC,
-    ("07-canvas-pointer.js", "{ ...at }"): "a spot to turn to, given to putAt after", ("14-saved-layouts.js", "{ ...i }"): "a saved layout, read as a project is",
+    ("22e-turn-here.js", "{ ...onDrawing }"): "a spot to turn to, given to putAt after", ("14-saved-layouts.js", "{ ...i }"): "a saved layout, read as a project is",
     ("13b-fine-walking.js", "q"): "a place in the problem being measured, never on the floor",
     ("04-save-and-load.js", "o.grid"): "the floor of a file being written", ("28d-wall-tool.js", "wt"): "the wall tool",
     ("27g-favourites.js", "p"): "a set still held", ("27g-favourites.js", "b.box"): "a bay of a set, in metres", ("28i-building-files.js", "{ ...clone(a) }"): "a building", ("28i-building-files.js", "{ ...rest }"): "a building", ("28i-building-files.js", "{ ...a }"): "a building", ("28i-building-files.js", "{ ...made.a }"): "a building",
@@ -347,7 +347,7 @@ def true_place_when_moved(t):
       placeReason(it().id,1,1,1);whyHere(it().id,1,1,0);dragFits({id:it().id,x:9,y:9,r:1},9,9);out.tried=raw()===a;
       nudge(3,-1);nudge(-1,0);out.nudged=off();commitDraftDrag({id:it().id,x:12,y:10,r:0});out.dragged=off();
       for(let k=0;k<40;k++)nudge(k%2?1:-1,0);out.tidy=raw().length<90;
-      rotateSelected();out.turned=[off(),!!it().m];undo();out.back=off();
+      rotateSelected();{const a=middleOf(it());out.turned=!!it().m&&it().r===1&&(rotateSelected(),rotateSelected(),rotateSelected(),it().r===0)&&Math.hypot(...middleOf(it()).map((v,k)=>v-a[k]))<1e-4;}undo();undo();undo();undo();out.back=off();
       pick([it().id]);setItemSize(it(),4,2,it().x,it().y);out.resized=[off(),!!it().m];return out;}""")
-    t.same(got, {"tried": True, "nudged": OFF, "dragged": OFF, "tidy": True, "turned": [None, False], "back": OFF, "resized": [None, False]},
-           "whole squares carry it along, trying a spot leaves it alone, and a turn or another size drops it")
+    t.same(got, {"tried": True, "nudged": OFF, "dragged": OFF, "tidy": True, "turned": True, "back": OFF, "resized": [None, False]},
+           "whole squares carry it along, trying a spot leaves it alone, a turn is about its own middle, and another size drops it")

@@ -163,7 +163,7 @@ function bayAngle(deg, b, free) {
 function bayTo(b, s, q, taking, free, say = null) {
   const { cols, cells, zones } = state.grid, k = zoneIndex(bay.id), deg = (q.turn || 0) - (b.turn || 0);
   q = tidyBox(q);
-  if (!q.turn && !free) q = { ...q, x: Math.round(q.x), y: Math.round(q.y) };   // a quarter turn about the middle can end between squares
+  if (!q.turn && !free) q = { ...q, x: onSquare(q.x, q.w, q.h), y: onSquare(q.y, q.w, q.h) };   // a quarter turn about the middle can end between squares
   if (!deg && ['x', 'y', 'w', 'h'].every(v => Math.abs(q[v] - b[v]) < 1e-6)) return false;
   let to;
   const why = say && s ? bayStop(q, bay.id) : '';
@@ -220,6 +220,7 @@ function drawBayGrips() {
   const h = bay.grip, q = bay.to;
   if (g === mainG) drawBayGaps(h, q);
   if (h && !h.x && !h.y && q && g === mainG && (q.x !== h.b.x || q.y !== h.b.y || h.turning)) { const its = bayThings(bay.id); if (its.length) drawPlaces({ places: its.map(it => [it, goneWith(it, h.b, q, (q.turn || 0) - (h.b.turn || 0))]), ok: true }); }
+  if (h?.turning && g === mainG) drawPivot(g, ...midOf(h.b).map(v => v * PX));
   const b = bay.id && !h && g === mainG && bayLoose() && bayShape(bay.id);
   if (!b) return;
   g.save(); g.fillStyle = '#fff'; g.strokeStyle = '#2e5eaa'; g.lineWidth = 2;

@@ -185,10 +185,12 @@ function turnEnd() {
   ui.turning = null; cv.style.cursor = 'default';
   if (!it || z.deg === z.from) return render();
   if (state.settings.strictDrops && !z.ok) { render(); return toast('It doesn’t fit there at that angle, and View is set to only allow drops that fit'); }
+  const before = amissWith(new Set(z.ids));
   pushUndo();
   z.places.forEach(([i, p]) => putPlace(i, p));
   ui.lastMoved = Date.now();
   refreshAll();
+  sayTurned(z.places.map(([i]) => i), before);
 }
 function turnCancel() { ui.turning = null; cv.style.cursor = 'default'; render(); }
 // Every angle is said one way, on the drawing, on the bar and where it is typed: from 0 up to 360, clockwise. Never below 0
@@ -217,7 +219,9 @@ function drawTurnHandle(h) {
 }
 function drawTurning() {
   const z = ui.turning;
-  if (z) drawPlaces({ id: z.id, places: z.places, ok: z.ok });
+  if (!z) return;
+  drawPlaces({ id: z.id, places: z.places, ok: z.ok });
+  drawPivot(g, z.at[0] * PX, z.at[1] * PX);
 }
 
 /* ---------- the switch and the key ---------- */

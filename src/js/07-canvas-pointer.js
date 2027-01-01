@@ -139,6 +139,19 @@ function groupOffWalls(d, to) {
   const [dx, dy] = offWalls(free.map(it => ({ it, x: it.x + to.x - held.x, y: it.y + to.y - held.y, r: it === held ? d.r : it.r })));
   return dx || dy ? dragTarget(d, to.x + dx, to.y + dy) : to;
 }
+// A drag from squares to squares, with the pointer at f. One turned with R since it was picked up keeps its middle where it was
+function dragSquares(d, f, alt) {
+  const it = instById(d.id), t = typeOf(it), c = { x: Math.floor(f.x), y: Math.floor(f.y) }, mid = r => { const b = trueShape(t, getRots(t)[r]).box; return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; };
+  const [a, b] = mid(it.r), [p, q] = mid(d.r);
+  // a door turns as it moves, so it is held by its middle
+  const inWall = t.placement === 'wall', held = inWall ? ghostFor(d.id, c, d.r) : { x: f.x - d.offX + a - p, y: f.y - d.offY + b - q };
+  const snapped = snapDraft(d.id, held.x, held.y, d.r, alt); d.r = snapped.r; const to = dragTarget(d, snapped.x, snapped.y), { x: nx, y: ny } = alt ? to : groupOffWalls(d, to);
+  // drawn right under the pointer; x and y are the squares it will land on
+  if (inWall) { d.atX = nx; d.atY = ny; } else { const [mx, my] = dragStep(d, held.x, held.y); d.atX = it.x + mx; d.atY = it.y + my; }
+  if (nx !== d.x || ny !== d.y || !d.fresh) { d.x = nx; d.y = ny; d.ok = dragFits(d, nx, ny); d.fresh = true; }
+  cv.style.cursor = dropCursor(d.ok, 'grabbing');
+  render();
+}
 // what the pointer shows while something is being put down: refused only when View says only drops that fit
 const dropCursor = (ok, going) => !ok && state.settings.strictDrops ? 'not-allowed' : going;
 function placingCursor(p) {
@@ -202,16 +215,7 @@ window.addEventListener('pointermove', e => {
     if (d.moved && freeDrag(d, cellAtF(e), e.altKey)) {
       cv.style.cursor = dropCursor(d.ok, 'grabbing');
       render();
-    } else if (d.moved) {
-      // a door turns as it moves, so it is held by its middle
-      const f = cellAtF(e), inWall = typeOf(instById(d.id)).placement === 'wall', held = inWall ? ghostFor(d.id, c, d.r) : { x: f.x - d.offX, y: f.y - d.offY };
-      const snapped = snapDraft(d.id,held.x,held.y,d.r,e.altKey); d.r=snapped.r; const to = dragTarget(d, snapped.x, snapped.y), { x: nx, y: ny } = e.altKey ? to : groupOffWalls(d, to);
-      // drawn right under the pointer; x and y are the squares it will land on
-      if (inWall) { d.atX = nx; d.atY = ny; } else { const it = instById(d.id), [mx, my] = dragStep(d, held.x, held.y); d.atX = it.x + mx; d.atY = it.y + my; }
-      if (nx !== d.x || ny !== d.y || !d.fresh) { d.x = nx; d.y = ny; d.ok = dragFits(d, nx, ny); d.fresh = true; }
-      cv.style.cursor = dropCursor(d.ok, 'grabbing');
-      render();
-    }
+    } else if (d.moved) dragSquares(d, cellAtF(e), e.altKey);
   } else if (ui.placing && e.target === cv && freePlacing(ui.placing, cellAtF(e), e.altKey)) {
     placingCursor(ui.placing); render();
   } else if (ui.placing && e.target === cv) {
@@ -309,45 +313,6 @@ function dropPlacing() {
   sayOpenings([it]);
 }
 function stopPlacing() { ui.placing = null; backOnShelf(); cv.style.cursor = ui.mode === 'paint' ? 'crosshair' : 'default'; renderPlaceNote(); updateSelTools(); render(); }
-// the nearest place it may stand with turn r, no further off than its own length
-function nearbySpot(it, at, r, ok = (x, y) => canPlace(it.id, x, y, r)) {
-  const ro = getRots(typeOf(it))[r], far = Math.max(ro.w, ro.h), spots = [];
-  for (let dy = -far; dy <= far; dy++) for (let dx = -far; dx <= far; dx++) spots.push([dx * dx + dy * dy, dx, dy]);
-  const s = spots.sort((a, b) => a[0] - b[0]).find(([, dx, dy]) => ok(at.x + dx, at.y + dy));
-  return s ? { x: at.x + s[1], y: at.y + s[2] } : null;
-}
-function rotateSelected() {
-  const items = selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean);
-  if (!items.length) return;
-  if (items.length > 1 && items.every(canTurn)) return quarterTogether(items);
-  const turns = [];
-  let shut = 0;
-  const inWall = (it, x, y, r) => getRots(typeOf(it))[r].cells.some(([dx, dy]) => state.grid.cells[(y + dy) * state.grid.cols + x + dx] === 2);
-  for (const it of items) {
-    // a door or window in a wall line opens to the other side; one at an angle turns about its middle
-    if (it.placed && lineOf(it)) { turns.push([it, null, 180]); continue; }
-    if (it.placed && tiltOf(it)) { turns.push([it, null]); continue; }
-    const nr = (it.r + 1) % getRots(typeOf(it)).length;
-    if (nr === it.r || (it.placed && !fitsDrawing(it, nr))) continue;
-    // a turn near the edge slides the object back onto the drawing
-    let at = it.placed ? onDrawing(it, it.x, it.y, nr) : { x: it.x, y: it.y };
-    // it was fine where it stood: move it over just enough that turning does not push it into a wall or another object
-    if (it.placed && items.length === 1 && !(typeOf(it).wall || []).length && !byHand(it) && !canPlace(it.id, at.x, at.y, nr) && canPlace(it.id, it.x, it.y, it.r)) at = nearbySpot(it, at, nr) || at;
-    // never through a wall, whatever else is wrong with where it stands
-    if (it.placed && !byHand(it) && inWall(it, at.x, at.y, nr) && !inWall(it, it.x, it.y, it.r)) {
-      const free = items.length === 1 && (nearbySpot(it, at, nr) || nearbySpot(it, at, nr, (x, y) => { const p = onDrawing(it, x, y, nr); return p.x === x && p.y === y && !inWall(it, x, y, nr); }));
-      if (!free) { shut++; continue; }
-      at = free;
-    }
-    if (!state.settings.strictDrops || fitsHere(it.id, at.x, at.y, nr)) turns.push([it, { ...at, r: nr }]);
-  }
-  if (shut) toast(items.length > 1 ? `${shut > 1 ? shut + ' of them have' : 'One of them has'} no room to turn beside the wall` : 'There is no room to turn it here. Move it off the wall first');
-  if (!turns.length) return;
-  pushUndo();
-  turns.forEach(([it, to, by = 90]) => (to ? putAt(it, to.x, to.y, to.r) : putAtAngle(it, ...middleOf(it), angleOf(it) + by)));
-  refreshAll();
-}
-
 function togglePin() {
   const items = selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean);
   if (!items.length) return;
@@ -389,25 +354,29 @@ function selectAll() {
   updateSelTools();
   render();
 }
-// what can be done with these: [action, icon, words, tooltip, on]
-function selActs(its) {
-  const one = its.length === 1, pinned = its.every(i => i.pinned), grouped = its.some(i => i.group);
+// what can be done with these: [action, icon, words, tooltip, on, why not]. With `all`, also what can't be done with these, each in its place
+function selActs(its, all = false) {
+  const one = its.length === 1, alone = what => !one && `Choose one thing by itself to ${what}`, pinned = its.every(i => i.pinned), grouped = its.some(i => i.group);
   return [
-    ['rotate', 'rotate', 'Turn', 'Turn a quarter (R)'],
+    ['rotate', 'rotate', 'Turn', 'Turn a quarter (R)', false, all && noTurn(its)],
     ['pin', 'pin', pinned ? 'Pinned' : 'Pin', pinned ? 'Pinned: it stays here when looking for better layouts. Click to unpin (P)' : 'Keep it here when looking for better layouts (P)', pinned],
     ['duplicate', 'copy', 'Copy', 'Make another beside it (Ctrl+D)'],
-    canRow(its) && ['row', 'row', 'Row…', one ? 'Make a row of these: how many, at what angle and how far apart' : 'Stand these in a row: the angle and the gap between them'],
-    one && ['edit', 'edit', 'Edit', 'Change its size, shape and working space'],
-    one && ['details', 'info', 'Name', 'Give this one its own name and notes'],
-    one && ['measure', 'ruler', 'Distance to…', 'Measure from this object to another'],
-    its.length < 3 && ['near', 'near', 'Near or apart', one ? 'Say what this should be near, or kept apart from, and why' : 'Say whether these two should be near each other or kept apart, and why'],
-    !one && !grouped && ['group', 'group', 'Group', 'Keep these together when you drag one of them'],
-    grouped && ['ungroup', 'ungroup', 'Ungroup', 'Let these move separately again'],
+    ['row', 'row', 'Row…', one ? 'Make a row of these: how many, at what angle and how far apart' : 'Stand these in a row: the angle and the gap between them', false, !canRow(its) && 'Only things that stand on the floor and can be turned go in a row'],
+    ['edit', 'edit', 'Edit', 'Change its size, shape and working space', false, alone('change its size and shape')],
+    ['details', 'info', 'Name', 'Give this one its own name and notes', false, alone('name it')],
+    ['measure', 'ruler', 'Distance to…', 'Measure from this object to another', false, alone('measure from it')],
+    ['near', 'near', 'Near or apart', one ? 'Say what this should be near, or kept apart from, and why' : 'Say whether these two should be near each other or kept apart, and why', false, its.length > 2 && 'Choose one or two things to say this'],
+    grouped ? ['ungroup', 'ungroup', 'Ungroup', 'Let these move separately again'] : ['group', 'group', 'Group', 'Keep these together when you drag one of them', false, one && 'Choose two or more things to group them. Drag a box round them'],
     ['favourite', 'star', 'Favourite', one ? 'Save to favourites: keep it in the list of things, with its size and name, for any project' : 'Save to favourites: keep these as a set in the list of things, for any project'],
     ['aside', 'aside', 'Put aside', 'Take it off the floor but keep it in your project (B)'],
     ['delete', 'trash', 'Delete', 'Remove from the project (Delete). Undo brings it back'],
     ['deselect', 'x', 'Deselect', 'Select nothing (Esc, or click empty floor)'],
-  ].filter(Boolean);
+  ].filter(a => all || !a[5]);
+}
+// why a quarter turn does nothing for these, or false
+function noTurn(its) {
+  if (its.some(i => lineOf(i) || tiltOf(i) || getRots(typeOf(i)).length > 1) || its.length > 1 && its.some(canTurn)) return false;
+  return its.some(canTurn) ? 'It is square. Use its round handle to turn it' : 'This can’t be turned';
 }
 function updateSelTools() {
   const el = $('#selTools'), hint = t => { el.innerHTML = `<span class="hint">${t}</span>`; }, idle = t => { el.innerHTML = `<span class="hint idle">${t}</span>`; };
@@ -428,15 +397,16 @@ function updateSelTools() {
   if (ui.wall || ui.guide || ui.building) { ui.wall = ui.guide = ui.building = null; render(); }
   const one = its.length === 1, ids = new Set(its.map(i => i.id)), n = checkLayout().filter(x => !onlyNote(x) && x.ids.some(id => ids.has(id))).length;
   const held = el.contains(document.activeElement) && document.activeElement.dataset.a;
-  el.innerHTML = `<span class="name">${esc(one ? nameOf(its[0]).replace(SIZE_END, '') : its.length + ' objects' + (baysBoxed().length ? ` and ${baysBoxed().length} ${baysBoxed().length > 1 ? 'bays' : 'bay'}` : ''))}</span>` +
+  el.innerHTML = `<span class="what"><span class="name">${esc(one ? nameOf(its[0]).replace(SIZE_END, '') : its.length + ' objects' + (baysBoxed().length ? ` and ${baysBoxed().length} ${baysBoxed().length > 1 ? 'bays' : 'bay'}` : ''))}</span>` +
     (one && canResize(its[0]) ? `<button class="size" data-a="size" type="button" title="Type an exact size${canTurn(its[0]) ? ' or angle' : ''}" aria-label="Size: ${floorSize(typeOf(its[0]), its[0], getRots(typeOf(its[0]))[its[0].r])}${tiltOf(its[0]) ? ', at ' + angleWords(angleOf(its[0])) : ''}">${floorSize(typeOf(its[0]), its[0], getRots(typeOf(its[0]))[its[0].r])}${tiltOf(its[0]) ? ' · ' + tiltWords(angleOf(its[0])) : ''}</button>` : '') +
-    (n ? `<button class="flag" data-a="review" type="button" title="See what needs attention">${icon('warn')}${n}</button>` : '') +
-    selActs(its).map(([a, i, words, tip, on]) => `<button class="b" type="button" data-a="${a}" title="${tip}" aria-label="${words}"${a === 'pin' ? ` aria-pressed="${!!on}"` : ''}>${icon(i)}<span>${words}</span></button>`).join('');
+    (n ? `<button class="flag" data-a="review" type="button" title="See what needs attention">${icon('warn')}${n}</button>` : '') + '</span>' +
+    selActs(its, true).map(([a, i, words, tip, on, no]) => `<button class="b" type="button" data-a="${a}" title="${no || tip}" aria-label="${words}"${no ? ' aria-disabled="true"' : ''}${a === 'pin' ? ` aria-pressed="${!!on}"` : ''}>${icon(i)}<span>${words}</span></button>`).join('');
   if (held) el.querySelector(`[data-a="${held}"]`)?.focus();
 }
 $('#selTools').addEventListener('click', e => {
-  const a = e.target.closest('[data-a]')?.dataset.a;
-  if (a === 'review') openReview();
+  const b = e.target.closest('[data-a]'), a = b?.dataset.a;
+  if (b?.getAttribute('aria-disabled')) toast(b.title);   // grey: it says why
+  else if (a === 'review') openReview();
   else if (a) SEL_ACTIONS[a]();
 });
 function deselect() { ui.selected = null; selection.clear(); updateSelTools(); render(); }

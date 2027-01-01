@@ -118,19 +118,6 @@ function turnTogether() {
 }
 const roundAll = its => { const all = its.map(roundOfItem); return [0, 1].map(k => Math.min(...all.map(b => b[k]))).concat([2, 3].map(k => Math.max(...all.map(b => b[k])))); };
 const turnedAbout = (its, at, by) => { const cs = state.grid.cellSize; return its.map(i => { const m = turnPoint(middleOf(i).map(v => v / cs), at, by); return [i, placeAtAngle(i, m[0] * cs, m[1] * cs, angleOf(i) + by)]; }); };
-// Turn, for several: a quarter, about a corner of the grid so that what is on the grid stays on it
-function quarterTogether(its) {
-  const [a, b, c, d] = roundAll(its), { cols, rows } = state.grid, at = [Math.round((a + c) / 2), Math.round((b + d) / 2)];
-  const [x0, y0, x1, y1] = [at[0] - (d - at[1]), at[1] + (a - at[0]), at[0] + (at[1] - b), at[1] + (c - at[0])];
-  if (x1 - x0 > cols || y1 - y0 > rows) return toast('There is no room on the drawing to turn them all together');
-  const slide = (lo, hi, far) => (lo < 0 ? Math.ceil(-lo) : hi > far ? -Math.ceil(hi - far) : 0), by = [slide(x0, x1, cols), slide(y0, y1, rows)], cs = state.grid.cellSize;
-  const places = turnedAbout(its, at, 90).map(([i, p]) => { const was = { ...i, m: undefined }; putAt(was, p.x, p.y, p.r, p.m || null); const m = middleOf(was); return [i, placeAtAngle(i, m[0] + by[0] * cs, m[1] + by[1] * cs, angleOf(was))]; });
-  if (state.settings.strictDrops && !placesFit(places)) return toast('They don’t fit that way round, and View is set to only allow drops that fit');
-  pushUndo();
-  places.forEach(([i, p]) => putPlace(i, p));
-  ui.lastMoved = Date.now();
-  refreshAll();
-}
 
 /* ---------- a typed distance ---------- */
 // Which end of the measurement moves: the one it was measured from, if it can

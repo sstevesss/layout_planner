@@ -24,11 +24,13 @@ const areasTouch = (a, b) => (a.cut || b.cut ? areaPolys(a).some(p => areaPolys(
 function byArea(a, [px, py], m) { const [x, y] = unturned(a, [px, py]); if (a.cut) return partsOf(a).some(([l, t, w, h]) => x >= a.x + l - m && x <= a.x + l + w + m && y >= a.y + t - m && y <= a.y + t + h + m); return x >= a.x - m && x <= a.x + a.w + m && y >= a.y - m && y <= a.y + a.h + m; }
 // is a square in an area, or beside it?
 const besideArea = (a, x, y) => (a.turn || a.cut ? byArea(a, [x + 0.5, y + 0.5], 0.75) : x >= a.x - 1 && y >= a.y - 1 && x <= a.x + a.w && y <= a.y + a.h);
+// A box w by h turned a quarter can end half way between squares. It goes one way when it stands and back when it lies, so that turning on does not creep
+const onSquare = (v, w, h) => (w > h && Math.abs(v - Math.floor(v) - 0.5) < 1e-6 ? Math.floor(v) : Math.round(v));
 // moved so that what is turned a quarter lies on the grid like anything else
 function onGridTurned(a) {
-  if (!a.turn || a.turn % 90) return a;
+  if (a.turn % 90) return a;
   const r = areaRound(a);
-  return { ...a, x: a.x + Math.round(r.x) - r.x, y: a.y + Math.round(r.y) - r.y };
+  return { ...a, x: a.x + onSquare(r.x, r.w, r.h) - r.x, y: a.y + onSquare(r.y, r.w, r.h) - r.y };
 }
 // draw something of an area as if it were not turned
 function withTurn(G, px, a, fn) {

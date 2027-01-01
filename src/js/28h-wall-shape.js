@@ -76,7 +76,7 @@ function nearWallActs() {
   const l = !wt.on && !wt.drag && wallPicked();
   if (!l) return [];
   return [...(wallIsBlock(l) ? [['w', 'copy', 'copy', 'Copy', 'Another the same, beside it']] : [['w', 'length', 'ruler', `${fmtM(wallLong(l))} m long`, 'Type its length'],
-    ...(cornerPicked() && joinedAt(cornerPicked()) ? [...(meetingAt(l[cornerPicked().k], l).length ? [['w', 'uncorner', 'minus', 'Remove corner', 'Make one straight wall of the two that meet here']] : []), ['w', 'detach', 'detach', 'Detach', DETACH_TIP]]
+    ...(cornerPicked() && joinedAt(cornerPicked()) ? [['w', 'uncorner', 'minus', 'Remove corner', 'Make one straight wall of the two that meet here', !meetingAt(l[cornerPicked().k], l).length && 'No other wall ends here, so there is no corner to remove'], ['w', 'detach', 'detach', 'Detach', DETACH_TIP]]
       : [['w', 'corner', 'plus', 'Add corner', 'Put a corner in the middle'], l.fence ? ['w', 'door', 'gate', 'Add a gate', 'Then click where in the fence it goes'] : ['w', 'door', 'door', 'Add a door', 'Then click where in the wall it goes']])]),
     ['w', 'delete', 'trash', 'Take away', 'Remove it. Undo brings it back']];
 }

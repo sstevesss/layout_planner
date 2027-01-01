@@ -51,10 +51,10 @@ def near_bar_beside_the_thing(t):
     p = benches(t)
     t.ok(not p.is_visible("#nearBar"), "nothing chosen, no bar")
     click(p, [11, 11])
-    t.same(p.evaluate(WORDS), ["Turn", "Copy", "Take away"], "three actions, in words")
+    t.same(p.evaluate(WORDS), ["Turn", "Copy", "Row…", "Take away"], "four actions, in words")
     t.same([p.evaluate(WRONG), p.evaluate(NEIGHBOURS)], [[], []], "beside it, over nothing")
     below = p.evaluate(BELOW)
-    t.ok(not {"Turn", "Copy", "Delete"} & set(below) and {"Pin", "Edit", "Put aside", "Deselect"} <= set(below), f"the bar at the bottom has the rest: {below}")
+    t.ok(not {"Turn", "Copy", "Row…", "Delete"} & set(below) and {"Pin", "Edit", "Put aside", "Deselect"} <= set(below), f"the bar at the bottom has the rest: {below}")
     # the same actions, one step of undo each
     n = p.evaluate("undoStack.length")
     p.click("#nearBar [data-a=rotate]")
@@ -166,7 +166,9 @@ def near_bar_traffic(t):
         for n in range(p.evaluate(f"trafficNow().{many}.length")):
             p.evaluate(f"n=>selectThing('{kind}',trafficNow().{many}[n].id)", n)
             settle(p, 40)
-            t.same([p.evaluate(WORDS), p.evaluate(WRONG)], [(["Go in"] if p.evaluate("ui.traffic.sel.kind === 'area' && goesIn(selThing())") else []) + (["Move or turn", "Take away"] if p.evaluate("ui.traffic.sel.kind === 'area'") else ["Take away"]), []], f"{kind} {n + 1}")
+            t.same([p.evaluate(WORDS), p.evaluate(WRONG)], [{"area": ["Go in", "Move or turn", "Take away"], "sign": ["Turn", "Take away"]}.get(kind, ["Take away"]), []], f"{kind} {n + 1}")
+            if kind == "area":
+                t.same(p.evaluate("!$('#nearBar [data-t=goIn]').getAttribute('aria-disabled')===goesIn(selThing())"), True, f"{kind} {n + 1}: Go in is grey where there is no inside")
             t.ok("Delete" not in p.evaluate(BELOW), f"{kind} {n + 1}: not at the bottom as well")
     p.evaluate("()=>{trafficEdit().signs[4].type='oneway';selectThing('sign',trafficNow().signs[4].id);}")
     settle(p)
@@ -195,8 +197,8 @@ def near_bar_by_keyboard(t):
     t.same(p.evaluate("document.activeElement.textContent.trim()"), "Take away", "Tab gets to it, just before the bar at the bottom")
     t.ok(p.evaluate("(s=>s.outlineStyle!=='none'&&parseFloat(s.outlineWidth)>0)(getComputedStyle(document.activeElement))"), "with a ring round it")
     t.same(p.evaluate("[$('#nearBar').getAttribute('role'),!!$('#nearBar').getAttribute('aria-label')]"), ["toolbar", True], "it has a name")
-    p.keyboard.press("Shift+Tab")
-    p.keyboard.press("Shift+Tab")
+    for _ in range(3):
+        p.keyboard.press("Shift+Tab")
     p.keyboard.press("Enter")
     settle(p)
     t.same([p.evaluate("state.instances[0].r"), p.evaluate("document.activeElement.textContent.trim()")], [1, "Turn"], "Enter turns it, and the focus stays")
@@ -326,5 +328,44 @@ def near_bar_words_on_a_touch_screen(t):
     settle(p, 250)
     t.ok(p.evaluate("matchMedia('(hover:none)').matches"), "nothing to hover with")
     click(p, [11, 11])
-    t.same(p.evaluate("[$('#nearBar').classList.contains('arc'),...[...$('#nearBar').children].map(b=>getComputedStyle(b.querySelector('span')).opacity)]"), [False, "1", "1", "1"], "a row with its words showing")
+    t.same(p.evaluate("[$('#nearBar').classList.contains('arc'),...[...$('#nearBar').children].map(b=>getComputedStyle(b.querySelector('span')).opacity)]"), [False, "1", "1", "1", "1"], "a row with its words showing")
     t.same(p.evaluate(WRONG), [], "and it is in the right place")
+
+
+PLACES = "s=>[...document.querySelectorAll(s+' .b')].filter(b=>b.getClientRects().length).map(b=>b.textContent.trim().replace('Ungroup','Group'))"
+LEFTS = "()=>[...document.querySelectorAll('#selTools .b')].filter(b=>b.getClientRects().length).map(b=>Math.round(b.getBoundingClientRect().left))"
+
+
+@check
+def near_bar_buttons_keep_their_places(t):
+    """The same buttons in the same order whatever is chosen. What can't be used is grey and says why, and does nothing"""
+    p = benches(t)
+    p.evaluate("""()=>{const add=(id,w,h,x,y,o={})=>{const ty={id,name:o.name||id,color:'#64748b',qty:1,cells:rectCells(w,h),access:[],wall:[],danger:[],rev:0,rotate:true,...o};state.types.push(ty);syncInstances(ty,false);
+      Object.assign(state.instances.find(i=>i.typeId===id),{x,y,placed:true});};
+      add('box',2,2,4,15);add('fixed',3,1,16,16,{rotate:false,name:'A very long name for one thing that is fixed'});refreshAll();}""")
+    settle(p)
+    choose = "l=>{pick(l.map(k=>state.instances[k].id));updateSelTools();render();}"
+    grey = "s=>[...document.querySelectorAll(s+' .b[aria-disabled]')].filter(b=>b.getClientRects().length).map(b=>b.textContent.trim())"
+    seen = []
+    for who, near, below in (([0], [], ["Group"]), ([2], ["Turn"], ["Group"]), ([3], ["Turn", "Row…"], ["Group"]), ([0, 1], [], ["Edit", "Name", "Distance to…"]), ([0, 3], ["Row…"], ["Edit", "Name", "Distance to…"])):
+        p.evaluate(choose, who)
+        settle(p)
+        t.same(p.evaluate(PLACES, "#nearBar"), ["Turn", "Copy", "Row…", "Take away"], f"{who}: the same four beside it")
+        t.same([p.evaluate(grey, "#nearBar"), p.evaluate(grey, "#selTools")], [near, below], f"{who}: what is grey")
+        seen.append([p.evaluate(PLACES, "#selTools"), p.evaluate(LEFTS)])
+    t.ok(all(s == seen[0] for s in seen), f"and along the bottom each stays where it was: {seen}")
+    # a grey one says why, on hover and when pressed
+    p.evaluate(choose, [2])
+    settle(p)
+    n, raw = p.evaluate("undoStack.length"), p.evaluate("JSON.stringify(state.instances)")
+    p.hover("#nearBar [data-a=rotate]")
+    settle(p)
+    t.same(p.evaluate(LABEL + "($('#nearBar [data-a=rotate]'))")["seen"], True, "its name shows")
+    t.ok("square" in p.evaluate("$('#nearBar [data-a=rotate] span').dataset.tip"), "with the reason")
+    p.click("#nearBar [data-a=rotate]", force=True)
+    t.ok("square" in p.text_content("#toast"), p.text_content("#toast"))
+    p.click("#selTools [data-a=group]", force=True)
+    t.ok("two or more" in p.text_content("#toast"), p.text_content("#toast"))
+    t.same([p.evaluate("undoStack.length"), p.evaluate("JSON.stringify(state.instances)")], [n, raw], "and nothing is changed")
+    # the right-click menu has only what can be done
+    t.same(p.evaluate("menuItems(chosen()).filter(Boolean).map(m=>m[1]).filter(w=>/^Group|^Ungroup/.test(w))"), [], "the menu leaves it out")
