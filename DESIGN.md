@@ -63,6 +63,14 @@ Workshop staff, many of them older, few at ease with software. They come to it n
 | Corners | 6 small, 10 usual, 16 large, and round |
 | Shadow | `--shadow` for what rests, `--lift` for what floats |
 
+## How it behaves
+
+28. **Work the way people already know** from their phone and everyday programs, unless there is a good reason not to. What they expect is right until try-outs show otherwise. (evidence)
+29. **Let the app carry the hard part.** Some of planning is simply complicated; the app should take that on, not the person. Simple never means leaving out what they need to decide. (craft)
+30. **Take what people type as they write it**: `3.5`, `3.5 m`, `3,5` or `3500 mm`. Say how it was understood. (craft)
+31. **Answer at once**, within about 0.4 seconds; if it takes longer, show that it is working. Progress shown is real, never made up. (craft)
+32. **Make the end feel good.** People remember the high point and the finish: for us, the plan that fits and the sheet for the boss. (craft)
+
 ## Before you build
 
 - Which real job is this for, and how often is it wanted: all the time, every session, now and then, seldom?
@@ -74,8 +82,10 @@ Workshop staff, many of them older, few at ease with software. They come to it n
 
 ## How to judge it
 
+**Good looks hide faults**: people forgive, and overlook, more in something handsome. So when comparing structures, give them the same finish, and judge the finish by itself.
+
 In this order: did they get it done; was the first place they looked the right one; how many wrong places did they open; how far did they scroll and travel; was there anything they had to know; and last, how many clicks. Agents in try-outs are a hint, people on the floor are the proof. Keep what someone **expected** while working apart from ideas they gave **because they were asked**.
 
 ## Where this comes from
 
-The owner's decisions; our try-outs; Refactoring UI (Wathan and Schoger); Figma's UI design principles; UX Design Institute's UX principles; Nielsen Norman Group on hidden menus, noticing changes and usability; WCAG 2.2; studies of older people using touch screens and icons. All in our own words. We part from them where they hide secondary actions until hover or fade text: that does not suit the people above.
+The owner's decisions; our try-outs; Refactoring UI (Wathan and Schoger); Figma's UI design principles; UX Design Institute's UX principles; Laws of UX (Yablonski); Nielsen Norman Group on hidden menus, noticing changes and usability; WCAG 2.2; studies of older people using touch screens and icons. All in our own words. We part from them where they hide secondary actions until hover or fade text: that does not suit the people above.
