@@ -5,6 +5,7 @@
 import json, pathlib, tempfile
 
 from using import SAVED, STEP, by_id, click_cell, example, inst, menu, select, settle, undo
+from common import more
 
 CHECKS = []
 
@@ -42,7 +43,7 @@ def box(p, name, w, d):
 
 def new_floor(p, length, width, cs, create=True):
     p.evaluate("n=>openSide(n)", 1)
-    p.click("#btnNewArea2")
+    p.click("#btnNewArea")
     p.select_option("#naCS", cs)
     p.fill("#naL", str(length))
     p.fill("#naW", str(width))
@@ -234,7 +235,7 @@ def size_survives_save_open_reload_copy_and_edit_one(t):
     t.same(p.evaluate(TYPES), want, "still there after a reload")
     p.evaluate("n=>openSide(n)", 3)
     select(p, "Workbench", 0)
-    p.click("#selTools [data-a=edit]")
+    more(p, "[data-a=edit]")
     p.click("#dlgOk")
     p.fill("#edName", "Just this one")
     p.click("#edSave")

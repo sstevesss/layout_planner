@@ -157,13 +157,6 @@ function cutOff(map) {
   return out;
 }
 
-// The button above the floor must not say everything fits when a bay can't be driven to, today or in an option
-function sayNoWayIn() {
-  const cut = cutOff(ui.preview ? ui.preview.map : null), b = $('#warnBtn');
-  if (!cut || !cut.length || b.classList.contains('warnOn')) return;
-  b.innerHTML = `${icon('info')}Fits · no way to drive to ${cut.length}`;
-  if (!ui.preview) b.dataset.opens = 'review';
-}
 const noWayIn = () => (cutOff(null) || []).map(i => ({ ids: [i.id], severity: 'warning', text: `There is no clear way to drive to ${nameOf(i)} from a door.` }));
 
 /* ---------- what an option says about itself ---------- */

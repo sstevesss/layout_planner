@@ -93,7 +93,8 @@ def measure_keyboard_clear_and_leave(t):
     p = build(t, [["Cage", 2, 2, 1], ["Charger", 2, 2, 1]], [["Cage", 0, 0], ["Charger", 6, 0]])
     cage, charger = ids(p, "Cage")[0], ids(p, "Charger")[0]
     p.mouse.click(*at(p, 0, 0))
-    p.focus("#selTools [data-a=measure]")
+    p.click("#nearBar [data-m=more]")
+    p.focus("#morePanel [data-a=measure]")
     p.keyboard.press("Enter")
     t.same([p.evaluate("ui.mode"), p.evaluate("document.activeElement.id"), p.input_value("#mFrom")], ["measure", "mTo", cage], "Distance to… starts from the selected object")
     p.keyboard.press("C")
@@ -119,8 +120,11 @@ def measure_keyboard_clear_and_leave(t):
 def measure_touch(t):
     p = build(t, [["Cage", 2, 2, 1], ["Charger", 2, 2, 1]], [["Cage", 0, 0], ["Charger", 8, 0]], width=390, height=780, has_touch=True, is_mobile=True)
     p.tap("#strip [data-tool3=measure]")
+    p.tap("#measDistance")
+    settle(p, 400)
     p.locator("#canvasWrap").scroll_into_view_if_needed()
     p.touchscreen.tap(*at(p, 0, 0))
+    settle(p)
     p.touchscreen.tap(*at(p, 9, 1))
     t.same(words(p), "Cage to Charger: 3 m apart", "two taps")
     over = p.evaluate("()=>document.documentElement.scrollWidth-innerWidth")
@@ -136,14 +140,14 @@ def measure_real_size_and_keep_apart(t):
     p.mouse.click(*at(p, 6, 0))
     t.same(words(p), "Cage to Charger: 2.1 m apart", "a thing smaller than its squares, from its own edge")
     p.click("#selTools [data-a=keep]")
-    p.fill("#dlgInput", "3")
-    p.click("#dlgOk")
+    p.fill("#wishFar", "3")
+    p.click("#nearModal [data-wish=save]")
     settle(p)
     t.same(p.evaluate("state.rules.map(r=>[r.kind,r.dist])"), [["apart", 3]], "an ordinary 'at least' rule")
     t.same(p.inner_text("#warnBtn").strip(), "1 to look at", "counted while it is broken")
     p.click("#warnBtn")
     t.ok("Cage and Charger are 2.1 m apart. Keep at least 3 m apart." in p.inner_text("#reviewList"), "the check list says so")
-    p.click("#reviewModal .mh [data-close]")
+    p.click("#warnBtn")
     t.same(p.evaluate("deserialize(JSON.parse(JSON.stringify(serialize()))).rules.map(r=>r.keep)"), [True], "kept in the project file")
     p.evaluate("id=>{instById(id).x+=4;refreshAll();}", ids(p, "Charger")[0])
     settle(p)
@@ -164,7 +168,9 @@ def measure_gaps_while_dragging(t):
     p.mouse.up()
     t.same(p.evaluate("ui.dragGaps.length"), 0, "gone when let go")
     p.click("footer .menu > button")
+    p.click("#btnView")
     p.click("#optGaps")
+    p.click("#btnView")
     p.keyboard.press("Escape")
     p.mouse.move(*at(p, 4, 3))
     p.mouse.down()
@@ -198,7 +204,7 @@ def problem_named_and_pointed_to(t):
 def problem_paint_over_walkway_and_area(t):
     p = build(t, [["Skip", 2, 2, 1]], [])
     p.evaluate("""()=>{const g=state.grid;for(let x=2;x<14;x++)g.cells[6*g.cols+x]=4;state.zones=[{id:'z',name:'Wash bay',color:'#22c55e'},{id:'y',name:'Stores',color:'#a855f7'}];
-      for(let x=2;x<6;x++)g.zones[9*g.cols+x]=1;refreshAll();goStep(1);usePaint('cells',3);ui.paintShape='brush';ui.brush=1;}""")
+      for(let x=2;x<6;x++)g.zones[9*g.cols+x]=1;refreshAll();goStep(1);usePaint(3);ui.paintShape='brush';ui.brush=1;}""")
 
     def stroke(a, b):
         p.mouse.move(*at(p, *a))
@@ -209,8 +215,6 @@ def problem_paint_over_walkway_and_area(t):
         return p.inner_text("#toast") if p.evaluate("document.querySelector('#toast').classList.contains('show')") else ""
 
     t.same(stroke((0, 4), (11, 4)), "This covered 3 m² of green walkway. Undo brings it back.", "walls of paint across the walkway")
-    p.evaluate("()=>{document.querySelector('#toast').classList.remove('show');usePaint('zone',2);}")
-    t.same(stroke((0, 7), (3, 7)), "This covered 1 m² of the area ‘Wash bay’. Undo brings it back.", "one area painted over another")
 
 
 @check
@@ -270,7 +274,7 @@ BEST_ONE = """()=>{const P0=buildP(),out={best:Infinity};const jobsum=ev=>ev.wto
 BOXES = [["Door", 1, 1, 1], ["Bench", 3, 2, 1], ["Saw", 2, 2, 1], ["Rack", 4, 1, 1], ["Bin", 1, 1, 1]]
 SPOTS = [["Door", 0, 9], ["Bench", 9, 0], ["Saw", 9, 7], ["Rack", 0, 0], ["Bin", 4, 4]]
 JOB = """()=>{const id=n=>state.types.find(t=>t.name===n).id;state.instances.find(i=>typeOf(i).name==='Door').pinned=true;
-  state.jobs=[{id:'j',name:'Cut',color:'#e11d48',freq:8,loop:true,visible:true,steps:['Door','Rack','Saw','Bench'].map(id)}];state.settings.walkwayLevel=0;refreshAll();ui.askedBefore=true;openSide(5);}"""
+  state.jobs=[{id:'j',name:'Cut',color:'#e11d48',freq:8,loop:true,visible:true,steps:['Door','Rack','Saw','Bench'].map(id)}];state.settings.walkwayLevel=0;refreshAll();openSide(5);}"""
 
 
 def few(p, limit):
@@ -324,7 +328,7 @@ def few_limits_words_and_marks(t):
 @check
 def few_nothing_better_fixes_and_cancel(t):
     p = build(t, [["Bench", 2, 2, 1]], [["Bench", 0, 0]], L=4, W=3)
-    p.evaluate("()=>{ui.askedBefore=true;openSide(5);}")
+    p.evaluate("()=>{openSide(5);}")
     few(p, 1)
     t.ok("Nothing better found by moving 1 thing." in p.inner_text("#results"), "a tidy floor: nothing to move")
     # two things on top of each other: one move is enough, and is preferred

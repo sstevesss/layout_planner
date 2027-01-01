@@ -9,6 +9,7 @@ Their pictures are kept in the folder named by USING_OUT, or layout-planner-expo
 """
 import base64, os, pathlib, struct, sys, tempfile, time, zlib
 from concurrent.futures import ProcessPoolExecutor
+from common import more
 
 CHECKS = []
 OUT = pathlib.Path(os.environ.get("USING_OUT") or pathlib.Path(tempfile.gettempdir()) / "layout-planner-exports")
@@ -30,7 +31,7 @@ def settle(p, ms=150):
 
 
 def menu(p, item):
-    p.click(".menu:has(#btnImport) > button")
+    p.click(f".menu:has({item}) > button")
     p.click(item)
 
 
@@ -157,7 +158,7 @@ def group_two_and_drag(t):
     click_cell(p, *b["grab"], shift=True)
     settle(p)
     t.same(sorted(p.evaluate("[...selection]")), sorted([a["id"], b["id"]]), "shift-click selects two")
-    p.click("#selTools [data-a=group]")
+    more(p, "[data-a=group]")
     settle(p)
     ga, gb = by_id(p, a["id"])["group"], by_id(p, b["id"])["group"]
     t.ok(ga and ga == gb, f"Group gives both the same group: {ga} {gb}")
@@ -194,9 +195,8 @@ def drag_onto_put_aside_and_piles(t):
         t.same(p.evaluate(SAVED), before, f"step {step}: one Undo returns it to the floor")
     # a pile: drop one bin on another, then double-click it
     a, b = inst(p, "Waste bin", 0), inst(p, "Spill kit", 0)
-    p.click("footer .menu > button")
-    p.uncheck("#snap")
-    p.click("footer .menu > button")
+    if p.get_attribute("#btnSnapTo", "aria-pressed") == "true":
+        p.click("#btnSnapTo")
     drag_cells(p, a["grab"], b["grab"])
     t.same([by_id(p, a["id"])["x"], by_id(p, a["id"])["y"]], [b["x"], b["y"]], "a draft allows one thing on top of another")
     p.mouse.dblclick(*xy(p, *b["grab"]))
@@ -216,7 +216,7 @@ def paint_and_undo(t):
     cells = "()=>Array.from(state.grid.cells)"
     cols = p.evaluate("state.grid.cols")
     at = lambda grid, x, y: grid[y * cols + x]
-    for value, name, start in ((1, "floor", 0), (3, "keep clear", 2), (4, "walkway", 4)):
+    for value, name, start in ((1, "floor", 0), (3, "keep clear", 2)):
         p.click(f'#paintTypes button[data-v="{value}"]')
         for shape in ("brush", "fill"):
             p.click(f"#paintShapes button[data-s={shape}]")
@@ -250,7 +250,7 @@ def toolbar_actions(t):
     p = t.page()
     example(p)
     start = p.evaluate(SAVED)
-    press = lambda a: (p.click(f":is(#selTools,#nearBar) [data-a={a}]"), settle(p))
+    press = lambda a: (p.click(f"#nearBar [data-a={a}]") if a in ("rotate", "duplicate", "delete") else more(p, f"[data-a={a}]"), settle(p))
     a = select(p, "Workbench")
     press("rotate")
     t.same(by_id(p, a["id"])["r"], (a["r"] + 1) % a["turns"], "Turn")
@@ -258,7 +258,7 @@ def toolbar_actions(t):
     select(p, "Workbench")
     press("pin")
     t.same(by_id(p, a["id"])["pinned"], True, "Pin")
-    t.same(p.get_attribute("#selTools [data-a=pin]", "aria-pressed"), "true", "Pin shows as on")
+    t.same(p.get_attribute("#morePanel [data-a=pin]", "aria-pressed"), "true", "Pin shows as on")
     press("pin")
     t.same(by_id(p, a["id"])["pinned"], False, "Unpin")
     n = count(p)
@@ -273,7 +273,7 @@ def toolbar_actions(t):
     p.click("#saveMeta")
     settle(p)
     t.same(p.evaluate("id=>[instById(id).label,instById(id).note]", a["id"]), ["Bench by the door", "Vice on the left"], "Name")
-    t.same(p.locator("#selTools .name").inner_text(), "Bench by the door", "the new name shows in the toolbar")
+    t.same(p.locator("#nearBar .cname").inner_text(), "Bench by the door", "the new name shows in the toolbar")
     b = inst(p, "Waste bin")
     click_cell(p, *b["grab"], shift=True)
     settle(p)
@@ -301,11 +301,12 @@ def toolbar_actions(t):
     a = select(p, "Workbench")
     for _ in range(30):
         p.keyboard.press("Shift+ArrowUp")
-        if p.locator("#selTools [data-a=review]").count():
+        if p.locator("#nearBar .cflag").count():
             break
     settle(p)
-    press("review")
-    t.ok(p.locator("#reviewModal").is_visible() and p.locator("#reviewList .d-issue").count() > 0, "the flag opens the list of things to fix")
+    p.click("#nearBar .cflag")
+    settle(p)
+    t.ok(p.locator("#checkPop").is_visible() and p.locator("#reviewList .d-issue").count() > 0, "the flag opens the list of things to fix")
     t.ok(len(start["instances"]) == n, "object count unchanged by the whole run")
 
 
@@ -416,7 +417,7 @@ def edit_just_one_of_several(t):
     example(p)
     before = p.evaluate(SAVED)
     a = select(p, "Workbench", 1)
-    p.click("#selTools [data-a=edit]")
+    more(p, "[data-a=edit]")
     p.click("#dlgOk")
     p.fill("#edName", "Low bench")
     p.click("#edSave")
@@ -477,13 +478,13 @@ def save_and_open_a_project_file(t):
     p = t.page()
     example(p)
     select(p, "Workbench")
-    p.click("#selTools [data-a=details]")
+    more(p, "[data-a=details]")
     p.fill("#instanceName", "Named bench")
     p.fill("#instanceNote", "A note")
     p.click("#saveMeta")
     b = inst(p, "Waste bin")
     click_cell(p, *b["grab"], shift=True)
-    p.click("#selTools [data-a=group]")
+    more(p, "[data-a=group]")
     p.fill("#projName", "Bay for the file test")
     p.press("#projName", "Tab")
     settle(p)
@@ -569,8 +570,8 @@ def view_switches_and_look(t):
         p.evaluate("n=>toStep(n)", 3)
     settle(p, 400)
     t.same(p.evaluate("errorsOf(checkLayout()).length"), 0, "the layout used here has no conflicts (they hide the paths)")
-    p.click("footer .menu > button")
-    for box, what in (("#optPaths", "Walking paths"), ("#optZones", "Named areas"), ("#optPlan", "Site plan picture"),
+    p.click("#btnView")
+    for box, what in (("#optPaths", "Walking paths"), ("#optZones", "Bays"), ("#optPlan", "Site plan picture"),
                       ("#optAccess", "Operator spaces"), ("#optClear", "Largest clear area"), ("#optGrid", "Grid")):
         was = shot()
         p.click(box)
@@ -580,17 +581,19 @@ def view_switches_and_look(t):
     was = shot()
     p.select_option("#gridDensity", "5")
     t.ok(changed(was, shot()) > 2000, "View > Grid lines changes the drawing")
-    p.click("footer .menu > button")
+    p.click("#btnView")
 
     bright = "()=>getComputedStyle(document.body).backgroundColor"
     first = p.evaluate(bright)
-    menu(p, "#lookSeg [data-look=dark]")
+    p.click("#btnView")
+    p.click("#lookSeg [data-look=dark]")
     dark = p.evaluate(bright)
     p.reload()
     settle(p, 600)
     t.same([p.evaluate("document.documentElement.dataset.look"), p.evaluate(bright)], ["dark", dark], "dark survives a reload")
     p.keyboard.press("Escape")
-    menu(p, "#lookSeg [data-look=light]")
+    p.click("#btnView")
+    p.click("#lookSeg [data-look=light]")
     p.reload()
     settle(p, 600)
     t.same([p.evaluate("document.documentElement.dataset.look"), p.evaluate(bright)], ["light", first], "light survives a reload")

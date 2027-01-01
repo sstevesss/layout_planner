@@ -24,7 +24,7 @@ def empty(t, size="30,20", **how):
 
 
 def tile(p, key):
-    b = p.locator(f".shelfitem[data-k={key}]")
+    b = p.locator(f"#shelfList .shelfitem[data-k={key}]")
     b.scroll_into_view_if_needed()
     q = b.bounding_box()
     return [q["x"] + q["width"] / 2, q["y"] + q["height"] / 2]
@@ -81,7 +81,7 @@ def shelf_let_go_elsewhere(t):
     p.keyboard.press("Escape")
     p.mouse.up()
     t.same(p.evaluate(now), was, "Esc puts it back")
-    p.click(".shelfitem[data-k=bench]")
+    p.click("#shelfList .shelfitem[data-k=bench]")
     p.evaluate("()=>{setMode('paint');refreshAll();}")
     p.evaluate("()=>{setMode('arrange');stopPlacing();}")
     t.same(p.evaluate(now), was, "doing something else puts it back too")
@@ -101,13 +101,13 @@ def shelf_doors_click_and_keys(t):
     t.same(p.evaluate("[!!ui.placing,state.instances.filter(i=>i.placed).length]"), [True, 1], "let go in the open it stays in hand")
     p.mouse.click(*p.evaluate(AT, [36, wall + .5]))
     t.same(p.evaluate("[!!ui.placing,!!carried,state.instances.filter(i=>i.placed).length]"), [False, False, 2], "and the next click on a wall puts it in")
-    p.click(".shelfitem[data-k=table]")
+    p.click("#shelfList .shelfitem[data-k=table]")
     p.mouse.move(*p.evaluate(AT, [20, 20]))
     p.mouse.click(*p.evaluate(AT, [20, 20]))
     t.same(p.evaluate("state.instances.filter(i=>typeOf(i).name==='Table').map(i=>i.placed)"), [True], "click, then click the floor, does the same")
     p.focus("#shelfFind")
     p.keyboard.type("pack")
-    t.same(p.evaluate("$$('.shelfitem:not(.hidden)').map(b=>b.dataset.k)"), ["packbench"], "typing finds it")
+    t.same(p.evaluate("$$('#shelfList .shelfitem:not(.hidden)').map(b=>b.dataset.k)"), ["packbench"], "typing finds it")
     p.keyboard.press("Enter")
     p.keyboard.press("Enter")
     t.same(p.evaluate("state.instances.filter(i=>i.placed&&typeOf(i).name==='Packing bench').length"), 1, "and with the keyboard alone it goes on the floor")

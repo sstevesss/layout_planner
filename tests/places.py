@@ -25,7 +25,7 @@ def places_open_and_come_back(t):
     p.evaluate(SITE)
     p.evaluate("()=>{ui.traffic.sel={kind:'area',id:'shed'};renderTraffic();}")
     p.evaluate("openSide('t3')")
-    p.click("#tpOpen")
+    p.click("#nearBar [data-t=goIn]")
     t.same(p.evaluate(WHERE), ["shed", 0.5, 0], "the shed is open, on finer squares, with a way back")
     t.same(p.inner_text("#placeWhere"), "Shed", "it says where you are")
     # 30 x 20 m outside with a 0.5 m wall all round

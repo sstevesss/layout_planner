@@ -48,10 +48,10 @@ function focusItem(id) {
   setMode('arrange');
   ui.selected = id;
   selection = new Set([id]);
-  renderZones();
+  
   if (!it.placed) {
     if ($('#stage').offsetParent) $('#stage').scrollIntoView({ block: 'nearest' });
-    else toast(`${nameOf(it)} is under Put aside, in the Menu, Things on the plan.`);
+    else toast(`${nameOf(it)} is under Things, On this plan.`);
   } else {
     const r = getRots(typeOf(it))[it.r];
     showSpot((it.x + r.w / 2) * ui.px, (it.y + r.h / 2) * ui.px);
@@ -237,7 +237,7 @@ async function askDelete() {
   const what = items.length === 1 ? nameOf(items[0]) : `${items.length} objects`, use = usedBy(items);
   const says = [
     use.jobs && `${use.jobs} job${use.jobs > 1 ? 's stop' : ' stops'} there.`,
-    use.rules && `${use.rules} placement rule${use.rules > 1 ? 's are' : ' is'} about ${items.length === 1 ? 'it' : 'them'}.`,
+    use.rules && `${use.rules} distance${use.rules > 1 ? 's' : ''} to keep ${use.rules > 1 ? 'are' : 'is'} about ${items.length === 1 ? 'it' : 'them'}.`,
   ].filter(Boolean);
   const ids = items.map(i => i.id);
   if (says.length && !await ask(`${says.join(' ')} Delete ${what}?`, { title: `Delete ${what}?`, okText: 'Delete', danger: true })) return;
@@ -313,7 +313,7 @@ function renderStage() {
 // Why something can't be reached, with the width actually in use (chosen or not) and where it is set
 function noWayWords(name) {
   const w = walkK() > 1 ? ` at least ${fmtM(walkK() * state.grid.cellSize)} m wide` : '';
-  return `${name} can’t be reached: there is no way to it${w}.` + (w ? ' The walkway width is set with the floor, under Walking, once Advanced is chosen in the Menu.' : '') +
+  return `${name} can’t be reached: there is no way to it${w}.` + (w ? ' How narrow a way people use is under Measure, Jobs.' : '') +
     (state.instances.some(i => i.placed && isDoor(typeOf(i)) && !typeOf(i).passage) ? ' A roller door is not counted as a way in on foot: add a pedestrian door, or tick “people can walk through” when you edit it.' : '');
 }
 // the objects and work areas nobody can get to
@@ -333,17 +333,28 @@ function layoutFaults(ev, map = null) {
   }
   return out.concat(brokenRules(map));
 }
-function openReview() {
+// The list behind the button at the bottom left: what stops the plan working, softer notes, then one safety idea (25d-safety.js)
+function openCheck() { drawCheck(); showMenu('#checkMenu'); }
+const openReview = openCheck;
+function drawCheck() {
+  const traffic = trafficView();
+  $('#reviewList').classList.toggle('hidden', traffic); $('#warns').classList.toggle('hidden', traffic); $('#tpLook').classList.toggle('hidden', !traffic);
+  if (traffic) renderLook(); else drawReview();
+  renderSafety();
+}
+function drawReview() {
   const seen = looking();
   // nothing in the list can be acted on while looking at a saved layout
-  if (seen) return inLayout(seen, () => { openReview(); $$('#reviewList button').forEach(b => b.remove()); });
+  if (seen) return inLayout(seen, () => { drawReview(); $$('#reviewList button').forEach(b => b.remove()); });
   reviewIssues = layoutFaults(ui.current, ui.preview ? ui.preview.map : null);
   if (!ui.preview) reviewIssues.push(...noWayIn());
   const el = $('#reviewList');
   el.innerHTML = '';
+  const waits = ui.preview ? 0 : state.instances.filter(i => !i.placed).length, shut = ui.preview ? 0 : shutRoutes().length;
+  const line = (words, label, run) => { const d = document.createElement('div'), b = document.createElement('button'); d.className = 'd-issue row'; d.append(words); b.type = 'button'; b.className = 'btn sm'; b.textContent = label; b.onclick = () => { closeMenus(); run(); }; d.append(b); return d; };
   if (!ui.preview) offerFreestanding(reviewIssues, el);
   const inside = !ui.preview && fitsInside().length > 0;
-  if (!reviewIssues.length)
+  if (!reviewIssues.length && !shut)
     el.innerHTML = inside ? '<p>Nothing to fix out on the site.</p>' : '<p><b>Everything fits.</b> This checks the drawing only, not safety. Check real sizes, access and site rules yourself.</p>';
   for (const issue of reviewIssues) {
     const d = document.createElement('div');
@@ -357,7 +368,7 @@ function openReview() {
       show.className = 'd-where';
       show.textContent = issue.text;
       show.title = 'Show the squares on the drawing';
-      show.onclick = () => { hideModal('reviewModal'); if (issue.ids.length) focusItem(issue.ids[0]); pointAt(issue.cells); };
+      show.onclick = () => { closeMenus(); if (issue.ids.length) focusItem(issue.ids[0]); pointAt(issue.cells); };
       text.textContent = '';
       text.appendChild(show);
     }
@@ -366,9 +377,9 @@ function openReview() {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'btn sm';
-      b.textContent = 'Show ' + nameOf(instById(id));
+      b.textContent = issue.ids.length > 1 ? 'Show ' + nameOf(instById(id)) : 'Show'; b.setAttribute('aria-label', 'Show ' + nameOf(instById(id)));
       b.onclick = () => {
-        hideModal('reviewModal');
+        closeMenus();
         focusItem(id);
         pointAt(issue.cells);
       };
@@ -379,30 +390,31 @@ function openReview() {
     if (id) {
       const its = nameOf(instById(id));
       for (const [label, action] of [
-        ['Edit ' + its, () => editScope(id)],
+        ['Edit', () => editScope(id)],
         [
-          'Put aside ' + its,
+          'Put aside',
           () => {
-            hideModal('reviewModal');
+            closeMenus();
             focusItem(id);
             const name = nameOf(instById(id));
             removeSelected();
-            toast(`${name} is put aside, listed in the Menu, Things on the plan. Undo brings it back.`);
+            toast(`${name} is put aside. It is under Things, On this plan.`);
           },
         ],
       ]) {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'btn sm';
-        b.textContent = label;
-        b.onclick = () => { hideModal('reviewModal'); action(); };
+        b.textContent = issue.ids.length > 1 ? `${label} ${its}` : label; b.setAttribute('aria-label', `${label} ${its}`);
+        b.onclick = () => { closeMenus(); action(); };
         row.appendChild(b);
       }
     }
     el.appendChild(d);
   }
+  if (shut) el.append(line(`${shut > 1 ? `${shut} vehicle routes are` : 'A vehicle route is'} blocked.`, 'See it in Traffic', () => { goTraffic(2); openCheck(); }));
+  if (waits) el.append(line(`${waits} ${waits > 1 ? 'things are' : 'thing is'} not on the floor.`, 'Show', () => { showWaiting(); openSide(3, false); }));
   if (inside) insideFits(el);
-  openModal('#reviewModal');
 }
 // The squares a message is about, outlined until something changes or the floor is clicked
 function pointAt(cells) {

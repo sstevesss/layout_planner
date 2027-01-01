@@ -2,6 +2,7 @@
 import math
 from angles import MAKE, floor, put
 from tryout4 import settle
+from common import row, more, typed, resize
 
 CHECKS = []
 
@@ -19,8 +20,8 @@ def new_screen(t, w=16, d=10):
     p = floor(t, w, d)
     p.evaluate("()=>{fitZoom();}")
     settle(p, 300)
-    x, y, m = p.evaluate("()=>{const r=cv.getBoundingClientRect();return [r.left,r.top,ui.px/state.grid.cellSize]}")
-    return p, lambda a, b: (x + a * m, y + b * m)
+    # asked each time: the floor moves when a panel opens beside it
+    return p, lambda a, b: p.evaluate("([a,b])=>{const r=cv.getBoundingClientRect(),m=ui.px/state.grid.cellSize;return [r.left+a*m,r.top+b*m]}", [a, b])
 
 
 def drag(p, a, b, key=None):
@@ -114,8 +115,7 @@ def walls_are_walked_round_and_doors_walked_through(t):
 @check
 def walls_drawn_moved_and_typed(t):
     p, at = new_screen(t)
-    p.click("#wallMenu > button")
-    p.click("#roomLine")
+    row(p, "#roomLine")
     drag(p, at(3, 2), at(11, 5))
     drag(p, at(11.05, 5.05), at(9, 9))
     for c in ((3, 2), (2, 7), (5, 8)):   # corner after corner, by clicks
@@ -148,24 +148,18 @@ def walls_drawn_moved_and_typed(t):
     drag(p, at(3, 2), at(3.52, 1.23), key="Alt")
     a = p.evaluate(ends)
     t.ok(math.dist(a[0][0], [3.52, 1.23]) < 0.03 and a[2][0] == a[0][0], f"an end goes anywhere with Alt, and the wall joined there with it: {a[0][0]}")
-    p.click(":is(#selTools,#nearBar) [data-w=length]:visible")
-    p.fill("#dlgInput", "6")
-    p.keyboard.press("Enter")
+    resize(p, "6")
     settle(p)
     t.ok(abs(p.evaluate("wallLong(state.grid.lines[0])") - 6) < 0.001, "a length is typed")
-    p.click(":is(#selTools,#nearBar) [data-w=angle]:visible")
-    p.fill("#dlgInput", "15")
-    p.click("#dlgOk")
+    typed(p, "Angle", "15")
     settle(p)
     t.ok(abs(p.evaluate("wallDegrees(state.grid.lines[0])") - 15) < 0.06, "and an angle")
-    p.click(":is(#selTools,#nearBar) [data-w=thick]:visible")
-    p.fill("#dlgInput", "0,3")
-    p.keyboard.press("Enter")
+    typed(p, "Thickness", "0,3")
     settle(p)
     t.same(p.evaluate("state.grid.lines[0].t"), 0.3, "and a thickness")
-    p.keyboard.press("Delete")
+    p.click("#nearBar [data-w=delete]")
     settle(p)
-    t.same(p.evaluate("[state.grid.lines.length,state.instances.filter(i=>i.placed).length]"), [3, 0], "Delete takes it away, and its door waits under Put aside")
+    t.same(p.evaluate("[state.grid.lines.length,state.instances.filter(i=>i.placed).length]"), [3, 0], "Remove takes it away, and its door waits under Put aside")
     t.same(p.errors, [], "no errors")
 
 
@@ -211,7 +205,7 @@ def walls_painted_become_lines_when_clicked(t):
     p.mouse.click(*at(w, mid))
     settle(p)
     t.ok("6 m long" in p.inner_text("#nearBar"), "as a tape inside the room has it: " + p.inner_text("#nearBar"))
-    t.ok("Wall" in p.inner_text("#selTools") and p.evaluate("wallLines().length") == 4, "a click on a painted wall chooses it")
+    t.ok("Wall" in p.inner_text("#nearBar") and p.evaluate("wallLines().length") == 4, "a click on a painted wall chooses it")
     drag(p, at(w, mid), at(w + 2, mid))
     got = p.evaluate(floor_)
     t.ok(abs(got - was - 2 * 6) < 0.6, f"pulled out 2 m, the room is 12 m² bigger: {was} to {got}")
@@ -226,15 +220,10 @@ ENDS = "wallLines().map(l=>[l.a,l.b])"
 PLUS = "()=>{const q=plusAt(wallPicked()),r=cv.getBoundingClientRect();return [r.left+q[0]*ui.px,r.top+q[1]*ui.px]}"
 
 
-def pick_tool(p, which):
-    p.click("#wallMenu > button")
-    p.click(which)
-
-
 @check
 def walls_have_corners_and_angles(t):
     p, at = new_screen(t)
-    pick_tool(p, "#roomWalls")
+    row(p, "#roomWalls")
     drag(p, at(3, 2), at(11, 8))
     room = [[[3, 2], [11, 2]], [[11, 2], [11, 8]], [[11, 8], [3, 8]], [[3, 8], [3, 2]]]
     t.same([p.evaluate(ENDS), p.evaluate("wt.on")], [room, False], "a room dragged out is four walls joined at the corners")
@@ -254,10 +243,10 @@ def walls_have_corners_and_angles(t):
     t.same(p.evaluate(ENDS), room, "one Undo takes it back")
     p.mouse.click(*at(5, 2))
     settle(p)
-    p.click(":is(#selTools,#nearBar) [data-w=corner]:visible")
+    p.click("#nearBar [data-w=corner]")
     settle(p)
     t.same([p.evaluate("wallLines().length"), p.evaluate("!!cornerPicked()")], [5, True], "Add corner does the same, and it is chosen")
-    p.click(":is(#selTools,#nearBar) [data-w=uncorner]:visible")
+    p.click("#nearBar [data-w=uncorner]")
     settle(p)
     t.same([p.evaluate("wallLines().length"), p.evaluate("state.instances.every(i=>i.placed&&!!lineOf(i))")], [4, True], "Remove corner makes one wall again, door and all")
     # right click: on the wall puts one in, on a corner takes it out
@@ -303,16 +292,15 @@ def wall_angle_typed_at_a_corner_and_at_a_t(t):
 @check
 def walls_drawn_corner_by_corner_close(t):
     p, at = new_screen(t)
-    pick_tool(p, "#roomLine")
+    row(p, "#roomLine")
     for c in ((3, 2), (9, 2), (11, 6), (3, 8), (3, 2)):
         p.mouse.click(*at(*c))
         settle(p, 80)
     t.same([p.evaluate("wallLines().length"), p.evaluate("wt.from")], [4, None], "a click on the first corner closes it")
     p.keyboard.press("Escape")
-    pick_tool(p, "#roomBlock")
+    row(p, "#roomBlock")
     drag(p, at(13, 4), at(14, 6))
     t.same(p.evaluate("(l=>[l.t,lineLong(l)])(wallLines().at(-1))"), [1, 2], "a solid block is as big as it was dragged")
-    t.ok("Block" in p.inner_text("#selTools"), p.inner_text("#selTools"))
     t.same(p.evaluate("[...document.querySelectorAll('#paintTypes button')].map(b=>b.dataset.v).includes('2')"), False, "walls are not painted any more")
     t.same(p.errors, [], "no errors")
 
@@ -358,7 +346,7 @@ def walls_are_there_after_a_reload(t):
 @check
 def fences_are_walls_that_are_seen_through(t):
     p, at = new_screen(t)
-    pick_tool(p, "#roomFence")
+    row(p, "#roomFence")
     drag(p, at(3, 4), at(11, 4))
     p.keyboard.press("Escape")
     p.keyboard.press("Escape")
@@ -368,20 +356,17 @@ def fences_are_walls_that_are_seen_through(t):
     t.same(p.evaluate("()=>{const o=JSON.parse(JSON.stringify(serializeProject()));return [o.needs,deserialize(o).grid.lines[0].fence]}"), [6, True], "it is saved, and the file says what it needs")
     p.mouse.click(*at(5, 4))
     settle(p)
-    t.ok("Fence" in p.inner_text("#selTools"), p.inner_text("#selTools"))
+    t.ok("Fence" in p.inner_text("#nearBar"), p.inner_text("#nearBar"))
     drag(p, p.evaluate(PLUS), at(7, 7))
     t.same(p.evaluate("wallLines().map(l=>l.fence)"), [True, True], "with a corner in it, both parts are fence")
-    p.click(":is(#selTools,#nearBar) [data-w=kind]:visible")
+    more(p, "[data-w=kind]")
     settle(p)
     t.same(p.evaluate("[wallPicked().fence,wallPicked().t]"), [None, 0.2], "a part can be made a wall")
     t.same(p.evaluate("()=>{state.grid.lines.forEach(l=>delete l.fence);return serializeProject().needs||0}"), 0, "without a fence the file is as it was")
-    p.keyboard.press("Escape")
-    pick_tool(p, "#roomBarrier")
-    t.same(p.evaluate("[ui.mode,ui.traffic.tool]"), ["traffic", "barrier"], "a barrier is drawn on the traffic plan")
     t.same(p.errors, [], "no errors")
 
 
-NEAR = ":is(#selTools,#nearBar) [data-w=%s]:visible"
+NEAR = "#nearBar [data-w=%s]"
 WAY = "wallLines().map(l=>[l.a,l.b])"
 
 
@@ -389,7 +374,7 @@ WAY = "wallLines().map(l=>[l.a,l.b])"
 def walls_come_apart_with_detach_or_ctrl(t):
     """The owner, 31 December: dropping corners together joins walls, and there was no way to part them. The one that is chosen comes off."""
     p, at = new_screen(t)
-    pick_tool(p, "#roomWalls")
+    row(p, "#roomWalls")
     drag(p, at(3, 2), at(11, 8))
     was, floor_was = p.evaluate(WAY), p.evaluate("state.grid.cells.filter(v=>v===1).length")
     p.mouse.click(*at(7, 2))
@@ -397,11 +382,11 @@ def walls_come_apart_with_detach_or_ctrl(t):
     mine = p.evaluate("wallLines().findIndex(l=>l.id===ui.wall)")
     p.mouse.click(*at(11, 2))
     settle(p)
-    t.ok(p.locator("#nearBar button").count() <= 4, "four buttons at most")
+    t.ok(p.locator("#nearBar .crow button").count() <= 4, "four buttons at most")
     p.click(NEAR % "detach")
     settle(p)
     now = p.evaluate(WAY)
-    t.same(p.evaluate("[...document.querySelectorAll('#nearBar button')].map(b=>b.dataset.w)"), ["length", "corner", "door", "delete"], "a second click by habit does not take the wall away")
+    t.same(p.evaluate("[...document.querySelectorAll('#nearBar .crow button')].map(b=>b.dataset.w)"), ["door", "corner", None, "delete"], "a second click by habit does not take the wall away")
     t.same([w for i, w in enumerate(now) if i != mine], [w for i, w in enumerate(was) if i != mine], "the others stay where they were")
     t.same([now[mine][0], now[mine][1][0] < 10.8, now[mine][1][1]], [[3, 2], True, 2], "the chosen one is off, and still in line")
     t.ok(p.evaluate("state.grid.cells.filter(v=>v===1).length") >= floor_was, "the floor stays")
@@ -425,7 +410,7 @@ def walls_come_apart_with_detach_or_ctrl(t):
 @check
 def walls_say_inside_and_outside(t):
     p, at = new_screen(t)
-    pick_tool(p, "#roomLine")
+    row(p, "#roomLine")
     p.mouse.click(*at(3, 2))
     p.mouse.move(*at(5, 2))
     p.keyboard.type("8")
@@ -459,7 +444,7 @@ def walls_of_a_room_built_on_go_together(t):
     settle(p, 300)
     x, y, m = p.evaluate("()=>{const r=cv.getBoundingClientRect();return [r.left,r.top,ui.px/state.grid.cellSize]}")
     at = lambda a, b: (x + a * m, y + b * m)
-    pick_tool(p, "#roomWalls")
+    row(p, "#roomWalls")
     drag(p, at(6.75, 2.5), at(9.75, 4.25))
     t.same(p.evaluate("state.grid.cells[Math.floor(3.3/.5)*state.grid.cols+Math.floor(8.3/.5)]"), 1, "a room drawn on to another has a floor")
     p.keyboard.press("Escape")
@@ -468,7 +453,7 @@ def walls_of_a_room_built_on_go_together(t):
     drag(p, at(9.75, 6.5), at(10.75, 6.5))
     t.same(p.evaluate("wallLines().every(l=>l.a[0]===l.b[0]||l.a[1]===l.b[1])"), True, "pulled out, both rooms stay square")
     t.same(p.evaluate("(e=>[e.narrow.length,(e.walkNarrow||[]).length])(evalFor(null))"), [0, 0], "no hatching beside a thin wall")
-    pick_tool(p, "#roomBlock")
+    row(p, "#roomBlock")
     drag(p, at(5.5, 5.5), at(6, 6))
     t.same(p.evaluate("[wt.on,!!wt.box]"), [True, True], "the tool stays for the next pillar")
     p.keyboard.press("Escape")

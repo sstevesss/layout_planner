@@ -68,7 +68,7 @@ function feedbackText() {
   FEEDBACK_ASKS.list.forEach((q, i) => out.push(`${i + 1}. ${q.ask}`, `Ticked: ${(fbGiven.picks[q.id] || []).join('; ') || 'none'}`, ...feedbackSaid(fbGiven.words[q.id]), ''));
   out.push(`${FEEDBACK_ASKS.list.length + 1}. Anything else?`, ...feedbackSaid(fbGiven.more), '',
     'About the app', `Version: ${UNDERSTANDS}, build ${feedbackBuild()}`, `Browser: ${feedbackBrowser()}`, `Screen: ${screen.width} by ${screen.height}, window ${innerWidth} by ${innerHeight}`,
-    `View: ${trafficView() ? 'Traffic' : 'Layout'}, ${site.at ? 'inside a building' : 'the whole plan'}, ${state.settings.uiMode === 'advanced' ? 'advanced' : 'simple'} settings`);
+    `View: ${trafficView() ? 'Traffic' : 'Layout'}, ${site.at ? 'inside a building' : 'the whole plan'}`);
   return out.join('\n');
 }
 

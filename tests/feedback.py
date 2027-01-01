@@ -16,7 +16,7 @@ def check(fn):
 
 
 def opened(p):
-    p.click("header .menu>button")
+    p.click("#helpMenu > button")
     p.click("#menuFeedback")
 
 

@@ -58,7 +58,7 @@ The owner's words in short: nobody should click through several menus for everyd
 The app counts as an **alpha** (the owner, 1 January 2027): having to learn a thing again is no argument against moving it. Beta starts when the owner is happy and coworkers test it in earnest; their feedback shapes 1.0. See `DESIGN.md`.
 
 1. [x] **The map.** Every feature and every way to it: where it is, clicks from the plain screen (and from a thing, bay, wall, walkway, route or building chosen), scrolling and typing counted apart, at 1366 wide and on a phone. Also what is offered in more than one place, and what nothing hints at. Made by going through the running app, not from the code alone.
-   - [x] In the repo since 1 January 2027: `docs/app-model.md`, `docs/features.json`, `tests/model.py`. Left: a check that finds a new button missing from it, and bring it up to date after the menus move.
+   - [x] In the repo since 1 January 2027: `docs/app-model.md`, `docs/features.json`, `tests/model.py`. Brought up to date after the menus moved. Left: a check that finds a new button missing from it, and the clicks on a phone counted again.
    - **A model of the app for future agents** (asked for by the owner): what the app is made of, how the parts relate, the names in the code for each, where each is kept and which functions to go through; and every feature tied to its code and its checks (`features.json`). Goes into the repo with a line in CLAUDE.md that points to it, and a check in `tests/` that fails when it names something that is gone or a new button is missing from it.
 2. [x] **How often each is wanted**, in four: all the time, every session, now and then, seldom. Our judgement from the try-outs; the owner corrects it.
    - [x] **Research into good interface design** for beginners and older people. No study covers layout tools, and most pages were read as digests, so these are good guides and not proof. What it adds to the rules below:
@@ -71,15 +71,15 @@ The app counts as an **alpha** (the owner, 1 January 2027): having to learn a th
      - Judge by: done or not, first place looked, wrong openings, scrolling, distance from the thing. Clicks come last.
      - All moves in one go, before people get used to it; each command keeps its picture and word.
      - [ ] Before building, or as soon as people are back: five people, ten jobs, pictures on paper, "where would you press first?". What two of five miss is done again.
-   - [x] **`DESIGN.md`**: the design principles agents and people go by from now on, with how firm each is. Its rules marked "proposed" (softer icons, the sets of sizes) wait for the owner.
+   - [x] **`DESIGN.md`**: the design principles agents and people go by from now on, with how firm each is. Its two proposed rules (softer icons, the sets of sizes) were accepted with the new look.
    - [ ] Check every box for a size or an angle against `DESIGN.md` rule 30: does it take `3.5 m`, `3,5` and `3500 mm`, and say how it was read?
 3. [x] **Three looks at it, apart from each other**: a workshop supervisor, a designer of simple tools, and someone with fresh eyes who gets only the list of features and sorts it into groups without seeing our menus. Kept apart: what they expected and did not find, and ideas given because they were asked. Then each sees the others' and answers once.
-   - [ ] **What can be cut** (asked by the owner, 1 January 2027). To be settled by the owner with the proposal. A saved plan that uses an old thing still opens and shows it.
+   - [x] **What can be cut** (asked by the owner, 1 January 2027). Agreed with the proposal and built. A saved plan that uses an old thing still opens and shows it.
      - Superseded: painting green walkways (in Layout and in Traffic) by drawn walkways; "Named areas" by bays; the before and after steps in "Things on the plan" by Saved layouts and Share; "Drawing size" in squares by floors in metres.
      - Folded into one: "near", "apart", "keep within", "keep away" and "keep apart" (three tools for one wish); the rest of Paint floor, once a floor's outline and a keep clear area can be drawn by corners (not yet, so it stays till then).
      - Second doors to one thing: most of "Floor and site plan" (wall, door, walkway, outside), "Print" and "Save a project file" in Saved layouts, Snap in View, Barrier in Walls, Pin in the Name window.
      - Perhaps not needed: Simple and Advanced, once what is seldom used has its own place.
-4. [x] **One proposal** (waits for the owner's choice), by these rules:
+4. [x] **One proposal**, by these rules:
    - **Easy to find and concise come before fewest clicks** (the owner's rule, 1 January 2027). One click more is fine if it makes a thing easier to find or a menu tighter. Several more is not: what sits four clicks away is hardly ever easy to find either, so it is moved, not excused.
    - All the time: in sight, or one click from the thing itself. Every session: two at most. Never through two menus.
    - One home for each thing. A second way in only where people looked for it.
@@ -89,9 +89,19 @@ The app counts as an **alpha** (the owner, 1 January 2027): having to learn a th
    - Nothing is taken out of the app without the owner's yes.
    - **In short:** "Menu" goes. In its place: Projects; Save version with its list; Help; Print or share. Tools on the left: Choose, Things, Walls and doors, Bay, Walkway, Buildings, Floor, Measure (Traffic: Route, Area, Walkway, Crossing, Sign, Barrier, Written plan, Measure), each ready as soon as it is pressed, with its panel beside it. Beside what is chosen: its name and size, which can be pressed, and four words with Remove last; the rest under More. The bottom bar never changes: Check (one list), Snap, Show, zoom, Fit. All 159 features have a home.
    - **Costs:** a row, notes, angle, pin, favourite, figures, and a bay's near or apart, send and compare each take one click more.
-   - [ ] **To settle before building:** if "Move about" goes, dragging bare floor has to move the view, yet today it draws a box round several things. Try both on people.
-   - [ ] A building that does not fit offers the fix in one button. A walkway is drawn click by click, like a wall.
-5. [x] **Before and after pictures** (a mockup that can be pressed; waits for the owner's choice) of the main screen, each bar and each menu, with the clicks for the twenty commonest jobs before and after. The owner chooses before anything is built.
+   - [ ] **Dragging bare floor** still draws a box round several things, and a hand button beside the zoom moves the view (the strip's "Move about" is gone). Watch coworkers: if they drag bare floor to move the view, swap the two.
+   - [x] A building that does not fit has the fix in the same window. A walkway is drawn click by click, like a wall.
+5. [x] **Before and after pictures** (a mockup that can be pressed; the owner chose both, 1 January 2027: "way better") of the main screen, each bar and each menu, with the clicks for the twenty commonest jobs before and after. The owner chooses before anything is built.
+6. [x] **Built: the new menus and the new look.** **Desktop first** (the owner): a phone keeps working, no more.
+   - Costs, as agreed: a row, notes, angle, pin, favourite, figures, and a bay's near or apart, send and compare take one click more.
+   - A walkway's card has its width as the number to press, not as a word, so that sharp or round corners keep their place.
+   - Plans with painted walkways, named areas or the older kinds of distance still open, show and count them.
+   - Left:
+     - [ ] New things get names that can be told apart (Workbench 2).
+     - [ ] Versions while in a building or on the site: say whose they are, and never look empty only because of where you stand.
+     - [ ] On a phone: which tools come first in the strip.
+     - [ ] "Drag something from the list" shows also when no list is open.
+     - [ ] The trail at the top starts with an arrow when there is no site before it.
 
 ### Next up: research the foundations (asked for by the owner, 1 January 2027)
 
@@ -248,6 +258,41 @@ The owner could not find the sheet for the boss: it is behind a bay, then Compar
 - [ ] Testers are asked to find things, not told where they are, and the first place they look is written down. That place is where it should be, or where it should point from.
 - [ ] Known already: offer the sheet for the boss from Share as well; Draw a walkway is under Paint floor; the example with a yard is only in the menu.
 - Goes after today's work has settled, and before the next round of testers. R3 (fixed places, words on buttons) feeds it.
+
+#### Written plan moves to Print or share (the owner's idea, 1 January 2027)
+
+- [ ] **Next, after markup.** Take **Written plan** off the strip in Traffic and put it with **Print or share**. Its details are only printed with the traffic plan and help answer the checklist; the app's own warnings never read them. Not folded into the safety strip: the vehicle list and sign-in steps are not safety alone. Its ways in from elsewhere (lessons, the start of a traffic plan, the checklist, lines that say what is missing) must follow it, and the wording says what it is for: the page that prints with the drawing.
+  - The owner: make people aware of it before they share, very easy to see, and plainly optional. So it stands at the top of the Share window, filled in or not, tagged **Optional**, with one line on why it is worth doing and how much of it is done. Nothing waits for it: sharing works without opening it.
+
+#### A file ending of our own (asked by the owner, 1 January 2027)
+
+- [ ] For when coworkers start testing: project files named with an ending of their own (`.layout`, say), the same JSON inside, so that they are easy to spot and nobody opens one as text. Old `.json` files must always open. Try first whether the mail filter at work lets the ending through. A double click cannot open one in a web page; an installed version of the page could. Until then: `.json`, with a clear name.
+
+#### A proper set of examples to browse (asked for by the owner, 1 January 2027)
+
+Today there are five: workshop bay, forklift yard, storage area, a site and a warehouse, as names in a menu. The owner wants a wide range, from a small bay to a sprawling site, kept and browsed the way the owner's monotile sculptor does it.
+
+What that one does well, to borrow:
+- One **New** window to start from anything: plain, a ready-made design, a file, or one of the latest. Every design is a **picture with a name and a few words**, not a name in a list.
+- Starting something new never asks and never loses anything: what was open is kept, and Undo brings it back. A design opened only to look at does not fill the list; it is kept once it is changed.
+- **My designs** has pictures too: open, rename, duplicate, delete with Undo, save versions, back up all in one file.
+- The ready-made ones are made by a script (`tools/make_starters.py`), pictures and all, so they can be made again when the app changes.
+
+To build:
+- [x] **The first whole site: "Large equipment dealer, with traffic"** (under Projects, 1 January 2027, `27h-example-dealer.js`). 14 buildings with insides, yards, fences, parking and truck routes on 702 by 392 m, in squares of 1 m. Traced from a survey photo in true metres: the scale was tried against the registered areas of five lots (within 0.03% in length), and each roof edge against the photo (to the nearest metre). What is inside, and where doors are, is made up. No names and no photo in it.
+  - Learnt: a map's own metres are not metres on the ground. Ours were 0.26% too long north to south until the shape of the earth was counted in. Anything that takes a scale from a map (the aerial photo idea, OpenStreetMap) must do the same.
+  - Left: buildings on a site stand on whole squares, so on a large site their edges are only to the nearest metre. A new site made in the app can be 220 squares each way at most; this one is larger because it is written in code.
+- [ ] A **New** window: an empty floor, trace a plan, or an example, in groups by size (a bay, a building, a yard, a whole site), each with a picture, its size and one line on what it shows.
+- [ ] The same pictures on your own projects.
+- [ ] **Small**: a welding bay, a wash bay, a tyre and service bay, a tool store, a service bay for one big machine with its laydown space.
+- [ ] **Medium**: a fabrication workshop, a workshop of several service bays round a shared aisle, a parts warehouse with goods in and out, a hire or service yard.
+- [ ] **Large**: a sprawling site of several buildings: workshop, warehouse, wash and fuel, parking, gates, its traffic routes, signs and crossings, and **a two-storey office with a lab on the top floor**. Everything properly laid out inside: stairs that line up, a way to every room and door, lab benches with room to work, sinks, a fume cupboard on an outside wall, chemicals stored apart, and a second way out.
+- [ ] Each one good enough to copy from: nothing to look at in its checks, unless it is a messy "before" on purpose, which says so and comes with its tidied "after".
+- [ ] Walls as lines, areas at true sizes and some at an angle: none of it painted squares, so that the examples show what the app does now. Sizes from the research notes above, said to be examples and never rules. No business names.
+- [ ] Made by a script with their pictures. A check opens every one, goes into every building and storey, and finds nothing wrong. Mind the size of the page and how long the big one takes to open.
+- [ ] The optimiser's stored results stay tied to the three old ones, kept for the checks even where the new ones replace them in the window.
+- Needs things the library does not have yet: lab bench, fume cupboard, sink, desks, meeting table, toilets, kitchen. They are worth having anyway.
+- Goes after the new menus have settled. Bays people can keep and share are in Favourites already; whether good example bays should be offered there too is worth trying.
 
 ### Phase 1: Make it safe to change (built)
 - Put the original v8.1 in the repo untouched, as the reference copy.
@@ -612,6 +657,7 @@ The app is first of all a comfortable place to lay out a workshop, yard or works
 - [ ] Experiment: bring in a floor plan or a fire escape plan (a picture), set the scale from a known length, and have the walls and openings found. The person checks and corrects before it becomes the floor. Escape plans are not always to scale, so check a second length as well. The picture never leaves the computer
   - One plan for each building on a site, and for each storey, each with its own scale: open the building and bring it in there. A plan of the whole site gives the yard and the outlines of the buildings
 - [ ] Experiment: start a site from an address or coordinates, with the building outlines taken from OpenStreetMap at true scale. First find out whether a few real industrial sites are drawn well enough to use, and read its rules on use and credit. It needs internet and sends the address to an outside service, so it is optional and says so; the rest of the app stays offline
+  - [ ] **The state's own aerial photos (the owner's idea, 1 January 2027).** The NSW Government's map viewer (SDT Explorer) opens without a login. Looked at for an industrial area: photos at about 7 cm a pixel, so sheds, fences and parked machines are plain to see; a browser may fetch the pictures and the lot boundaries directly. No building outlines found in the open services: those would be traced, or come from OpenStreetMap. Could be: type an address, the photo lies under the site at true scale with the lot boundary on it, then draw the buildings over it. NSW only; needs the internet and sends the place to an outside service. **First: may we?** The services say © Department of Customer Service and the terms for use in another app were not found. Works today by hand: a screenshot into Trace a floor plan, with the scale set from a known length.
   - The person's own browser asks the map service and draws the outlines, so there is no server to run. Test first: does the free service accept requests from the published page and from a copy opened as a file, and do work networks block it
 - [ ] Bays in line with doors: first as help while dragging by hand, then in the search
 

@@ -23,7 +23,7 @@ def deselect_every_way(t):
     before = p.evaluate(ALL)
     for n in (1, 3):
         p.evaluate(pick, n)
-        p.click("#selTools [data-a=deselect]")
+        p.evaluate("deselect()")
         t.ok(p.evaluate(none), f"the button, with {n} selected")
         p.evaluate(pick, n)
         p.keyboard.press("Escape")
@@ -46,7 +46,7 @@ def zone_switches(t):
     p.evaluate("""async()=>{await loadExample('workshop');const w=typeOf(state.instances.find(i=>i.placed&&typeOf(i).name==='Workbench'));w.clear={front:1};w.rev=(w.rev||0)+1;refreshAll();
       evalNow();ui.selected=null;selection.clear();goStep(3);}""")
     p.wait_for_timeout(300)
-    first, figures = p.evaluate(PIXELS), p.inner_text("#scoreStrip")
+    first, figures = p.evaluate(PIXELS), p.inner_text("#checkMenu")
     saved, sheet = p.evaluate(ALL), "()=>composeExport({main:'current',before:null,title:'x',legend:true,grid:true,zones:true,paths:true}).toDataURL()"
     printed = p.evaluate(sheet)
     p.click("#btnView")
@@ -55,13 +55,13 @@ def zone_switches(t):
         t.ok(p.evaluate(PIXELS) != first, f"{box} changes the drawing")
         t.same(p.evaluate(sheet) == printed, True, f"{box} leaves the sheet alone")
         shown = box in ("optAccess", "optRoom")
-        t.same(p.inner_text("#btnView").strip(), "View" if shown else "View · 1 hidden", f"{box}: View says so")
+        t.same(p.inner_text("#btnView").strip(), "Show" if shown else "Show: 1 hidden", f"{box}: View says so")
         p.click("#" + box)
         t.ok(p.evaluate(PIXELS) == first, f"{box} and back")
     for box in ("optWalk", "optDanger", "optKeep"):
         p.click("#" + box)
-    t.same(p.inner_text("#btnView").strip(), "View · 3 hidden", "counts them")
-    t.same(p.inner_text("#scoreStrip"), figures, "the figures are the same")
+    t.same(p.inner_text("#btnView").strip(), "Show: 3 hidden", "counts them")
+    t.same(p.inner_text("#checkMenu"), figures, "the figures are the same")
     # painting shows what is painted
     hidden = p.evaluate(PIXELS)
     p.evaluate("setMode('paint')")
@@ -79,11 +79,11 @@ def zone_switches(t):
     p.click("#btnView")
     p.click("#viewAll")
     t.same(p.evaluate("[ui.showWalk,ui.showDanger,ui.showKeep,hiddenZones().length]"), [True, True, True, 0], "Show the hidden zones")
-    t.same(p.inner_text("#btnView").strip(), "View", "and View is plain again")
+    t.same(p.inner_text("#btnView").strip(), "Show", "and it is plain again")
     t.ok("showWalk" not in saved and "optWalk" not in saved, "not in the project")
 
 
-GARAGE = """()=>{state.types=[];state.instances=[];state.jobs=[];state.rules=[];state.zones=[];state.snapshots=[];state.grid=makeRectArea(6.2,4.1,.1,4,true);rotCache.clear();ui.selected=null;ui.askedBefore=true;
+GARAGE = """()=>{state.types=[];state.instances=[];state.jobs=[];state.rules=[];state.zones=[];state.snapshots=[];state.grid=makeRectArea(6.2,4.1,.1,4,true);rotCache.clear();ui.selected=null;
   for(const [k,w,d,n] of [['tablesaw',1,.8],['bench',1.8,.7],['bandsaw'],['drill'],['planer',1,.6],['extractor',.6,.6],['bicycle',0,0,2],['ext'],['chest']]){
     const q=LIBRARY.find(q=>q.key===k),t=libType(q,w||q.w,d||q.d,n||1,q.name);state.types.push(t);syncInstances(t);}refreshAll();goStep(2);}"""
 
@@ -153,7 +153,7 @@ def what_the_second_garage_found(t):
 @check
 def new_things_keep_off_vehicle_routes(t):
     p = t.page()
-    p.evaluate("""()=>{state.types=[];state.instances=[];state.jobs=[];state.rules=[];state.zones=[];state.snapshots=[];state.grid=makeRectArea(10,8,.5,2,true);rotCache.clear();ui.askedBefore=true;
+    p.evaluate("""()=>{state.types=[];state.instances=[];state.jobs=[];state.rules=[];state.zones=[];state.snapshots=[];state.grid=makeRectArea(10,8,.5,2,true);rotCache.clear();
       state.traffic={routes:[{id:'r1',name:'In',vehicle:'forklift',width:3,twoWay:false,pts:[[4,5],[21,5]]}]};refreshAll();goStep(2);}""")
     add = """([key,n])=>{const q=LIBRARY.find(q=>q.key===key),t=libType(q,q.w,q.d,n,q.name);state.types.push(t);syncInstances(t);refreshAll();
       return [state.instances.filter(i=>i.placed).length,leftOnRoutes(Object.fromEntries(state.instances.filter(i=>i.placed).map(i=>[i.id,i]))).length];}"""

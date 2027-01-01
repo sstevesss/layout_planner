@@ -278,7 +278,7 @@ function resultLines(r, R) {
   }
   state.types.forEach((t, ti) => { if (t.fill && r.fill[ti] != null) lines.push(`Fits <b>${r.fill[ti]} × ${esc(t.name)}</b> <span class="muted">(you asked for ${t.qty})</span>`); });
   if (r.outside) lines.push(`<span class="amber">${r.outside} object${r.outside > 1 ? 's' : ''} outside preferred area</span>`);
-  if (r.broken) lines.push(`<span class="bad">${r.broken} placement rule${r.broken > 1 ? 's' : ''} not met</span>`);
+  if (r.broken) lines.push(`<span class="bad">${r.broken} distance${r.broken > 1 ? 's' : ''} not kept</span>`);
   return lines;
 }
 function resultHead(r, R) {
@@ -378,7 +378,7 @@ function applyResultBase(i) {
   ui.preview = null; $('#previewBanner').classList.add('hidden');
   ui.lastApplied = Date.now();
   validateLayout(); renderResults(); refreshAll();
-  toast(`Option ${i + 1} is now your layout` + (saved ? ``+ `. The old one is in Saved layouts as “${saved.name}”.` : '') + ' · Ctrl+Z to undo');
+  toast(`Option ${i + 1} is now your layout` + (saved ? ``+ `. The old one is kept as “${saved.name}”.` : '') + ' · Ctrl+Z to undo');
 }
 function applyResult(i) {
   if (!ui.results) return;

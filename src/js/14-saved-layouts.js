@@ -103,7 +103,6 @@ function inLayout(sn, fn) {
   const s = openedFor(sn).state, live = state, was = inside;
   s.name = live.name;
   s.snapshots = live === s ? s.snapshots : live.snapshots;
-  s.settings.uiMode = live.settings.uiMode;
   // a layout with no traffic plan of its own shows the present one, which restoring it would keep
   if (!sn.kept.traffic) s.traffic = scaledTraffic(live.traffic, live.grid.cellSize / s.grid.cellSize);
   if (!sn.kept.wishes && live !== s) s.wishes = wishesFor(s);
@@ -242,13 +241,13 @@ function differences(A, B) {
   const zoneOf = (d, o, z) => areas(d, o, i => d.zoneCells[i] === d.zones.indexOf(z) + 1);
   for (const z of B.zones) {
     const was = A.zones.find(x => x.id === z.id), b = zoneOf(B, ob, z);
-    if (!was) { lines.push(`Named area added: ${z.name} (${m(b.area)} m²)`); continue; }
+    if (!was) { lines.push(`Bay added: ${z.name} (${m(b.area)} m²)`); continue; }
     const a = zoneOf(A, oa, was);
-    if (was.name !== z.name) lines.push(`Named area ${was.name} is now ${z.name}`);
-    if (differs(a.area, b.area)) lines.push(`Named area ${z.name}: ${m(a.area)} → ${m(b.area)} m²`);
-    else if (moved(a, b)) lines.push(`Named area ${z.name}: moved`);
+    if (was.name !== z.name) lines.push(`Bay ${was.name} is now ${z.name}`);
+    if (differs(a.area, b.area)) lines.push(`Bay ${z.name}: ${m(a.area)} → ${m(b.area)} m²`);
+    else if (moved(a, b)) lines.push(`Bay ${z.name}: moved`);
   }
-  for (const z of A.zones) if (!B.zones.some(x => x.id === z.id)) lines.push(`Named area taken away: ${z.name}`);
+  for (const z of A.zones) if (!B.zones.some(x => x.id === z.id)) lines.push(`Bay taken away: ${z.name}`);
 
   const added = [], gone = [], resized = [], renamed = [], shifted = [], turned = [];
   let far = 0;   // how far the last one moved: said when it is the only one
@@ -309,7 +308,7 @@ function differences(A, B) {
     }
   }
   if (['info', 'fleet', 'people', 'answers'].some(k => JSON.stringify(A.traffic[k] || null) !== JSON.stringify(B.traffic[k] || null))) lines.push('Traffic plan details changed (written plan or checklist)');
-  if (A.rules !== B.rules) lines.push('Placement rules changed');
+  if (A.rules !== B.rules) lines.push('Distances to keep changed');
   if (A.wishes !== B.wishes) lines.push('Near or apart wishes changed');
   if (A.walk !== B.walk) lines.push('Walking settings changed (walkway width, walkway rule or diagonal walking)');
   return lines.length ? lines : ['Nothing has changed.'];
@@ -318,7 +317,7 @@ function differences(A, B) {
 function bayDifferences(A, B, { ref, ids }) {
   const only = d => ({ ...d, objs: new Map([...d.objs].filter(([id]) => ids.has(id))), cells: [], kinds: {}, jobs: new Map(), rules: '', wishes: '', walk: '', traffic: {} }), name = bayBoxOf(ref)?.name || '';
   const nothing = 'Nothing has changed.', all = differences(A, B).filter(l => l !== nothing);
-  const mine = differences(only(A), only(B)).filter(l => l !== nothing && !/^(Room|Grid squares): /.test(l) && (!/^Named area /.test(l) || ref.kind === 'zone' && l.includes(name)));
+  const mine = differences(only(A), only(B)).filter(l => l !== nothing && !/^(Room|Grid squares): /.test(l) && (!/^Bay /.test(l) || ref.kind === 'zone' && l.includes(name)));
   const more = all.some(l => !mine.includes(l));
   return [...(mine.length ? mine : ['Nothing in this bay has changed.']), ...(more ? ['There are other changes on the plan that are not listed here.'] : [])];
 }
@@ -342,15 +341,21 @@ function changeLines(from, to, part = null) {
 const toastAct = (msg, label, run) => toast(msg, { label, run });
 async function renameLayout(id) {
   const sn = state.snapshots.find(x => x.id === id); if (!sn) return;
-  const name = await dialog({ title: 'Rename saved layout', msg: 'Name', input: true, value: sn.name, okText: 'Rename' });
+  const name = await dialog({ title: 'Rename version', msg: 'Name', input: true, value: sn.name, okText: 'Rename' });
   if (name === null || !state.snapshots.includes(sn)) return;
   sn.name = name.trim() || sn.name;
   refreshAll();
 }
+function nextVersion() {
+  const had = new Set(state.snapshots.map(s => s.name.toLowerCase()));
+  let n = state.snapshots.length + 1;
+  while (had.has('version ' + n)) n++;
+  return 'Version ' + n;
+}
 function saveSnapshotBase(name, silent) {
   const pos = currentMap();
   if (!Object.keys(pos).length && !hasTraffic()) { if (!silent) toast('Place some objects first'); return null; }
-  const sn = { id: uid(), name: name || 'Layout ' + (state.snapshots.length + 1), created: new Date().toISOString(), pos, kept: packNow() };
+  const sn = { id: uid(), name: name || nextVersion(), created: new Date().toISOString(), pos, kept: packNow() };
   state.snapshots.push(sn);
   return sn;
 }
@@ -361,7 +366,7 @@ function saveSnapshot(name, silent) {
     if (silent) autosave();
     else {
       refreshAll();
-      toastAct(`Saved as “${r.name}”, under Saved layouts. It keeps the floor, objects and jobs as they are now${!site.at && (state.places || []).length ? ', and where the buildings are, but not what is inside them' : ''}.`, 'Rename', () => renameLayout(r.id));
+      toastAct(`Saved as “${r.name}”. It keeps the floor, objects and jobs as they are now${!site.at && (state.places || []).length ? ', and where the buildings are, but not what is inside them' : ''}.`, 'Rename', () => renameLayout(r.id));
     }
   }
   return r;
@@ -377,8 +382,9 @@ function figuresFor(sn) {
   }));
 }
 function renderSnapshots() {
-  const el = $('#snapList'); if (!el) return;
-  if (!state.snapshots.length) { el.innerHTML = '<div class="empty">No saved layouts yet.</div>'; return; }
+  const el = $('#snapList'), b = $('#versCount'), words = state.snapshots.length + ' saved'; if (!el) return;
+  if (b.textContent !== words) b.textContent = words;
+  if (!state.snapshots.length) { el.innerHTML = '<div class="empty">Nothing saved yet. Press Save version to keep the plan as it is now, then go back to it or compare with it at any time.</div>'; return; }
   const curK = mapKey(currentMap()), focus = document.activeElement;
   if (focus && focus.dataset && focus.dataset.snapname) return;   // don't redraw while typing a name
   const now = state.snapshots.some(sn => sn.kept) ? nowKey() : null, jobsNow = jobsKey(), noJobs = !usableJobs().length;
@@ -407,15 +413,23 @@ function renderSnapshots() {
       <div class="small muted" style="margin-top:3px">${val}<span class="muted">${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>${isCur ? ' · <span class="good">same as current</span>' : ''}${snapExtra(st)}${st.invalid ? ` · <span class="amber">${st.invalid} no longer fit</span>` : ''}</div>` +
       notes.map(n => `<div class="small amber">${n}</div>`).join('') +
       (sn.kept ? '' : '<div class="small muted"><b>Positions only.</b> Saved by an earlier version: it keeps where things stood, not the floor or jobs.</div>') +
-      `<div class="row acts"><button class="btn sm" data-a="view" title="Look at this layout">${icon('eye')}Look</button><button class="btn sm" data-a="restore" title="Make this the current layout">Restore</button><button class="iconbtn" data-a="del" title="Delete this saved layout" aria-label="Delete this saved layout">${icon('trash')}</button></div>`;
+      `<div class="row acts"><button class="btn sm" data-a="view" title="Look at this layout">${icon('eye')}Look</button><button class="btn sm" data-a="restore" title="Put the plan back to this. What is on the screen is kept as a version first">Use</button><button class="btn sm" data-a="compare" title="This one and the plan as it is now, side by side">Compare</button><button class="iconbtn" data-a="del" title="Delete this saved layout" aria-label="Delete this saved layout">${icon('trash')}</button></div>`;
     const inp = row.querySelector('input');
     inp.onchange = () => { sn.name = inp.value.trim() || 'Saved layout'; autosave(); renderSnapshots(); };
     inp.onkeydown = e => { if (e.key === 'Enter') inp.blur(); };
-    row.querySelector('[data-a=view]').onclick = () => previewSnapshot(sn.id);
-    row.querySelector('[data-a=restore]').onclick = () => restoreSnapshot(sn.id);
+    row.querySelector('[data-a=view]').onclick = () => { closeMenus(); previewSnapshot(sn.id); };
+    row.querySelector('[data-a=restore]').onclick = () => { closeMenus(); restoreSnapshot(sn.id); };
+    row.querySelector('[data-a=compare]').onclick = () => { closeMenus(); compareWithNow(sn); };
     row.querySelector('[data-a=del]').onclick = () => deleteSnapshot(sn.id);
     el.appendChild(row);
   });
+}
+// the sheet with that one beside the plan as it is now
+function compareWithNow(sn) {
+  if (ui.preview) exitPreview();
+  openExport();
+  const b = $('#exBefore'), key = 'snap:' + sn.id;
+  if ([...b.options].some(o => o.value === key)) { b.value = key; b.dispatchEvent(new Event('change')); }
 }
 function snapExtra(st) {
   const cs = st.cs || state.grid.cellSize, bits = [];
@@ -426,7 +440,7 @@ function snapExtra(st) {
 }
 async function deleteSnapshot(id) {
   const sn = state.snapshots.find(x => x.id === id); if (!sn) return;
-  if (!await ask(`Delete saved layout “${sn.name}”?`, { okText: 'Delete', danger: true })) return;
+  if (!await ask(`Delete version “${sn.name}”?`, { okText: 'Delete', danger: true })) return;
   const at = state.snapshots.indexOf(sn), project = proj.id;
   if (at < 0) return;
   if (ui.preview && ui.preview.id === sn.id) exitPreview();
@@ -467,7 +481,7 @@ function renderBanner() {
   if (!sn) return;
   $('#previewText').innerHTML = previewWords(sn); $('#previewText').title = $('#previewText').textContent;
   const st = ui.snapStats[sn.id] || {}, key = 'snap:' + sn.id;
-  const notes = [sn.kept && st.jobs !== jobsKey() && (st.jobCount || usableJobs().length) && JOBS_DIFFER, state.bg && sn.kept && 'The site plan picture is not kept with a saved layout.'].filter(Boolean);
+  const notes = [sn.kept && st.jobs !== jobsKey() && (st.jobCount || usableJobs().length) && JOBS_DIFFER, state.bg && sn.kept && 'The site plan picture is not kept with a version.'].filter(Boolean);
   $('#pvChanges').innerHTML = `<b>“${esc(sn.name)}”, saved ${whenText(sn.created)}. Changed since then:</b><ul>${changeLines(key, 'current').map(l => `<li>${esc(l)}</li>`).join('')}</ul>` + notes.map(n => `<div class="amber">${n}</div>`).join('');
 }
 async function restoreSnapshot(id) {
@@ -482,7 +496,7 @@ async function restoreSnapshot(id) {
     if (answer === 'other') return moveBack(sn);
   }
   if (!whole) return restorePositions(sn);
-  pushUndo();
+  pushUndo(); keepNow(sn);
   const s = openKept(sn.kept, sn.pos), was = state.grid, bg = state.bg;
   const k = was.cellSize / s.grid.cellSize;
   s.name = state.name;
@@ -498,14 +512,18 @@ async function restoreSnapshot(id) {
 }
 // move what is still here back to where it stood. Things added since stay where they are
 function moveBack(sn) {
-  pushUndo();
+  pushUndo(); keepNow(sn);
   const had = new Set(sn.kept.instances.map(i => i.id));
   state.instances.forEach(it => { const p = sn.pos[it.id]; if (p) { it.placed = true; putAt(it, p.x, p.y, p.r, p.m || null); } else if (had.has(it.id)) { it.placed = false; it.pinned = false; } });
   refreshAll();
   toast(`Things are back where they were in “${sn.name}” · Ctrl+Z to undo`);
 }
+// What is on the screen is kept as a version before another takes its place, unless it is one already
+function keepNow(sn) {
+  if (Object.keys(currentMap()).length && !state.snapshots.some(x => sameAsNow(x))) saveSnapshot(`Before using ${sn.name}`.slice(0, 60), true);
+}
 function restorePositions(sn) {
-  pushUndo();
+  pushUndo(); keepNow(sn);
   state.instances.forEach(it => { const p = sn.pos[it.id]; if (p) { it.placed = true; putAt(it, p.x, p.y, p.r, p.m || null); } else { it.placed = false; it.pinned = false; } });
   ui.preview = null; $('#previewBanner').classList.add('hidden');
   const n = validateLayout();

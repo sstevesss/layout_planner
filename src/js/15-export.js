@@ -310,7 +310,7 @@ function changeBlock(heading, lines, w, M) {
 // Problems that don't stop the figures, but make "Everything fits" wrong
 function otherProblems(ev) {
   const n = ev.rulesBroken, far = ev.unreachable.length, lost = ev.lostAreas.map(a => `‘${a.name}’`);
-  return [n && `${n} placement rule${n > 1 ? 's are' : ' is'} not met`, far && `${far} object${far > 1 ? 's' : ''} can’t be reached`, lost.length && `${andList(lost)} can’t be reached`].filter(Boolean).join(' and ');
+  return [n && `${n} distance${n > 1 ? 's' : ''} not kept`, far && `${far} object${far > 1 ? 's' : ''} can’t be reached`, lost.length && `${andList(lost)} can’t be reached`].filter(Boolean).join(' and ');
 }
 // what is inside buildings is a choice of the sheet's own, whatever View shows on the screen
 function composeExport(o) {
@@ -481,7 +481,7 @@ function printPicture(c) {
 const FLOORISH = v => v === 1 || v === 3 || v === 4;
 // a ‘Before’ the person saved themselves: not one the planner or an example saved for them
 const autoSaved = sn => /^Before optimise/.test(sn.name);
-const ownBefore = sn => /before/i.test(sn.name) && !autoSaved(sn) && sn.name !== 'Current state (before 5S)';
+const ownBefore = sn => /before|^version \d+$/i.test(sn.name) && !autoSaved(sn) && sn.name !== 'Current state (before 5S)';
 const whenText = iso => { const d = new Date(iso); return `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`; };
 
 // inside the walls: the box round everything that is floor

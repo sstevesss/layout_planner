@@ -39,7 +39,7 @@ const WHY = {
   floor: 'part of it is not on open floor',
   overlap: 'it overlaps another object',
   wall: 'its wall side isn’t flush against a wall',
-  zone: 'it has to stay inside its named area',
+  zone: 'it has to stay inside its bay',
   access: 'it would block a working space',
   danger: 'an exclusion zone is in the way',
   room: 'there is not the space to keep clear around it'
@@ -51,8 +51,8 @@ let state = null;
 let lastStarterMessage = '', starterFor = '';
 const STARTER_LIMIT = 5;
 const ui = {
-  mode: 'paint', paintLayer: 'cells', paintVal: 1, zonePaint: 0, paintShape: 'brush', brush: 1, px: 16,
-  showPaths: true, showZones: true, showAccess: false, showSpaces: true, showRoom: false, showWalk: true, showKeep: true, showDanger: true, showNarrow: true, showGrid: true, showGuides: true, showNear: false,
+  mode: 'paint', paintVal: 1, paintShape: 'brush', brush: 1, px: 16,
+  showPaths: false, showZones: true, showAccess: false, showSpaces: true, showRoom: false, showWalk: true, showKeep: true, showDanger: true, showNarrow: true, showGrid: true, showGuides: true, showNear: false,
   showPlan: true, selected: null, hoverId: null, drag: null, placing: null, painting: null, rect: null,
   preview: null, results: null, worker: null, lastEval: null, baseVer: 0,
   bgTool: null, calPts: [], calMouse: null, bgDrag: null, bgImg: null, bgSrc: null, snapStats: {}, currentTotal: null,

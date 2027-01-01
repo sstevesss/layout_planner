@@ -36,16 +36,17 @@ def yard(t, path="index.html", kind="yard"):
 
 
 def figures(p):
-    return p.evaluate("""()=>{evalNow();const e=ui.lastEval;return {total:e.total,off:e.offTotal,dang:e.dangTotal,clear:e.space.largest,dead:e.space.dead,walk:document.querySelector('#mWalk').textContent,
-      area:document.querySelector('#mClear').textContent,placed:document.querySelector('#mPlaced').textContent};}""")
+    return p.evaluate("""()=>{evalNow();const e=ui.lastEval;return {total:e.total,off:e.offTotal,dang:e.dangTotal,clear:e.space.largest,dead:e.space.dead,says:document.querySelector('#scorePop').textContent.replace(' (preview)','')};}""")
 
 
 def row(p, k=0):
+    if not p.is_visible("#snapList") and not p.is_visible("#dlgModal"):
+        p.evaluate("openVersions()")
     return p.locator("#snapList .snap").nth(k)
 
 
 def look(p, k=0):
-    p.evaluate("openSide(5)")
+    p.evaluate("openVersions()")
     row(p, k).locator("[data-a=view]").click()
     settle(p, 200)
 
@@ -79,9 +80,9 @@ def saved_before_stays_as_it_was(t):
             p.evaluate("()=>saveSnapshot('Current state (before)',true)")
             snap = p.evaluate("state.snapshots.at(-1).id")
         else:
-            p.click("#btnSaveBefore")
+            p.click("#btnSnap")
             said = p.inner_text("#toast")
-            t.ok("Saved as “Current state (before)”" in said and "Saved layouts" in said and "keeps the floor, objects and jobs as they are now" in said, "the message says what was kept: " + said)
+            t.ok("Saved as “Version 1”" in said and "keeps the floor, objects and jobs as they are now" in said, "the message says what was kept: " + said)
             then, sheet, names = figures(p), p.evaluate(DRAWING, "current"), p.evaluate(PROJECT)
             listed = row(p).locator(".small").first.text_content()
         if path == OLD:   # v8.1 has other tools: paint the same squares directly
@@ -121,14 +122,14 @@ def saved_before_stays_as_it_was(t):
         p.click("#btnExportImg")
         p.wait_for_selector("#exPng", state="visible")
         settle(p, 300)
-        t.same(p.evaluate("document.querySelector('#exBefore').selectedOptions[0].textContent"), "Saved: Current state (before)", "the Before is offered")
+        t.same(p.evaluate("document.querySelector('#exBefore').selectedOptions[0].textContent"), "Saved: Version 1", "the version is offered")
         words = p.evaluate(WORDS, {})
-        for w in ("WHAT CHANGED (Before → After)", "The jobs differ, so the walking totals aren’t like for like."):
+        for w in ("WHAT CHANGED (Version 1 → ", "The jobs differ, so the walking totals aren’t like for like."):
             t.ok(any(w in s for s in words), f"the sheet says {w!r}")
         t.ok(any(w.startswith("• Added: Baler") for w in words) and not any(re.match(r"Walking [▼▲]", w) for w in words), "lists the baler and gives no percentage")
-        t.ok(any(w.startswith("SIZES AND NUMBERS (Before:") for w in words), "sizes for both sides")
+        t.ok(any(w.startswith("SIZES AND NUMBERS (Version 1") for w in words), "sizes for both sides")
         p.uncheck("#exChanges")
-        t.ok("WHAT CHANGED (Before → After)" not in p.evaluate(WORDS, {}), "the list can be switched off")
+        t.ok("WHAT CHANGED (Version 1 → " not in p.evaluate(WORDS, {}), "the list can be switched off")
         p.check("#exChanges")
         p.click("#expModal .mf [data-close]")
         # restore: ask first, everything back in one step
@@ -165,10 +166,10 @@ def saved_before_stays_as_it_was(t):
 def saved_positions_only_restore_as_before(t):
     """When only positions differ nothing is asked."""
     p = yard(t)
-    p.click("#btnSaveBefore")
+    p.click("#btnSnap")
     was = p.evaluate(PROJECT)
     p.evaluate("()=>{const i=state.instances.find(i=>i.placed&&!i.pinned);pushUndo();i.x+=1;refreshAll();}")
-    p.evaluate("openSide(5)")
+    p.evaluate("openVersions()")
     row(p).locator("[data-a=restore]").click()
     settle(p)
     t.ok(not p.is_visible("#dlgOk"), "no question")
@@ -188,21 +189,19 @@ def saved_undo_never_touches_saved_layouts(t):
         t.same(left, 1, "undo to the start keeps it")
         p.evaluate("redo()")
         t.same(p.evaluate("state.snapshots.length"), 1, "redo doesn't double it")
-        p.evaluate("openSide(5)")
+        p.evaluate("openVersions()")
         steps = p.evaluate("undoStack.length")
         row(p).locator("input").fill("Agreed")
         row(p).locator("input").press("Enter")
         t.same(p.evaluate("[state.snapshots[0].name,undoStack.length]"), ["Agreed", steps], "renaming is not an undo step")
         p.click("#btnSnap")
-        p.fill("#dlgInput", "Draft two")
-        p.keyboard.press("Enter")
-        t.same(p.evaluate("state.snapshots.map(s=>s.name)"), ["Agreed", "Draft two"], "a name is asked for, and Enter saves once")
+        t.same(p.evaluate("state.snapshots.map(s=>s.name)"), ["Agreed", "Version 2"], "saved at once, with a name of its own")
         p.locator("#toast button", has_text="Rename").click()
         p.fill("#dlgInput", "Second")
         p.click("#dlgOk")
         t.same(p.evaluate("state.snapshots.map(s=>s.name)"), ["Agreed", "Second"], "the message's Rename button")
         row(p).locator("[data-a=del]").click()
-        t.ok("Delete saved layout “Agreed”?" in p.inner_text("#dlgMsg"), "asks first")
+        t.ok("Delete version “Agreed”?" in p.inner_text("#dlgMsg"), "asks first")
         p.click("#dlgOk")
         settle(p)
         t.same(p.evaluate("[state.snapshots.map(s=>s.name),undoStack.length]"), [["Second"], steps], "deleted, and not an undo step")
@@ -237,7 +236,7 @@ def saved_old_saves_open_and_files_go_back(t):
     want = json.loads(text)["snapshots"]
     p = t.page()
     p.evaluate("s=>loadState(deserialize(JSON.parse(s)),{fit:true})", text)
-    p.evaluate("openSide(5)")
+    p.evaluate("openVersions()")
     settle(p, 200)
     t.same(p.evaluate("state.snapshots.map(s=>[s.id,s.name,s.created,s.pos,s.v8meta,!!s.kept])"), [[s["id"], s["name"], s["created"], s["pos"], s["v8meta"], False] for s in want], "nothing lost")
     said = row(p).inner_text()
@@ -258,7 +257,7 @@ def saved_old_saves_open_and_files_go_back(t):
 @check
 def saved_damaged_data_falls_back(t):
     p = yard(t)
-    p.click("#btnSaveBefore")
+    p.click("#btnSnap")
     text = p.evaluate("JSON.stringify(serialize())")
     breaks = {
         "floor cut short": "k.f=k.f.slice(0,3)", "floor a huge run": "k.f='~1zzzzzzzz.'", "no types": "delete k.types", "types not a list": "k.types=7",
@@ -271,7 +270,7 @@ def saved_damaged_data_falls_back(t):
         if what == "bad turn":
             t.same(got["kept"], False, what)
             continue
-        t.same(got, {"kept": False, "name": "Current state (before)", "objects": json.loads(text) and len(json.loads(text)["instances"])}, f"{what}: the project opens, that layout is positions only")
+        t.same(got, {"kept": False, "name": "Version 1", "objects": json.loads(text) and len(json.loads(text)["instances"])}, f"{what}: the project opens, that layout is positions only")
     t.ok(p.evaluate("s=>!!deserialize(JSON.parse(s)).snapshots[0].kept", text), "an undamaged one is kept")
 
 
@@ -297,7 +296,7 @@ def saved_twenty_on_the_largest_floor(t):
         # v8meta is as earlier versions wrote it, and is most of the size: what is new has to stay small
         t.ok(got["kept"] < 40_000 and got["all"] < 4_900_000, f"{cs} m: 20 saved layouts fit: {got}")
         p.evaluate("()=>{refreshAll();saveNow();}")
-        t.same(p.inner_text("#stSave").split(" at ")[0], "Saved in this browser", f"{cs} m: the browser holds it")
+        t.same(p.inner_text("#stSave").split(" at ")[0], "Saved", f"{cs} m: the browser holds it")
     print(f"     note: 20 saved layouts, characters stored: {sizes}", flush=True)
     # no room left: say so, and lose nothing
     p.evaluate("""()=>{let n=0;for(const size of [1e6,1e5,1e4,1e3,100]){const s='x'.repeat(size);try{for(;;)localStorage.setItem('fill'+(n++),s);}catch(e){}}}""")
@@ -373,7 +372,7 @@ def saved_change_list_other_kinds(t):
       state.zones.push({id:'z',name:'Wet bay',color:'#0ea5e9'});for(let k=0;k<8;k++)state.grid.zones[state.grid.cols*3+3+k]=state.zones.length;refreshAll();
       return changeLines('snap:'+state.snapshots[0].id,'current');}""")
     text = "\n".join(lines)
-    for words in ("Named area added: Wet bay (2 m²)", "Turned: Big one", "is now Big one", "Jobs changed:", "how often", "Jobs taken away:", "Placement rules changed", "Walking settings changed"):
+    for words in ("Bay added: Wet bay (2 m²)", "Turned: Big one", "is now Big one", "Jobs changed:", "how often", "Jobs taken away:", "Distances to keep changed", "Walking settings changed"):
         t.ok(words in text, f"says {words!r}: {text}")
     # a new floor with other squares, compared and restored
     p.evaluate("()=>{pushUndo();resizeTypes(0.25);state.grid=makeRectArea(9,7,0.25,1,true);state.instances.forEach(i=>i.placed=false);refreshAll();evalNow();}")
@@ -395,9 +394,9 @@ def saved_change_list_other_kinds(t):
 @check
 def saved_two_tabs(t):
     a = yard(t)
-    a.click("#btnSaveBefore")
+    a.click("#btnSnap")
     # wait for the save itself: it can take longer than any set time on a busy computer
-    a.wait_for_function("Object.entries(localStorage).some(([k,v])=>k.startsWith('5s-layout-project-')&&v.includes('Current state (before)'))", timeout=20000)
+    a.wait_for_function("Object.entries(localStorage).some(([k,v])=>k.startsWith('5s-layout-project-')&&v.includes('Version 1'))", timeout=20000)
     b = a.context.new_page()
     b.errors = []
     b.on("pageerror", lambda e: b.errors.append(str(e)))
@@ -407,9 +406,7 @@ def saved_two_tabs(t):
     t.same(b.evaluate("!!state.snapshots[0].kept"), True, "the other tab reads it whole")
     b.wait_for_timeout(900)
     t.ok(not a.is_visible("#tabBar") and not b.is_visible("#tabBar"), "opening it twice is no change")
-    b.evaluate("openSide(5)")
     b.click("#btnSnap")
-    b.click("#dlgOk")
     a.wait_for_selector("#tabBar", state="visible", timeout=20000)
     t.ok(a.is_visible("#tabBar"), "saving a layout in one tab warns the other")
     a.click("#tabUse")
@@ -426,7 +423,7 @@ def saved_layout_in_a_lesson(t):
     p.evaluate("()=>saveSnapshot('Mine',false)")
     p.evaluate("()=>{tutStart('space');}")
     p.evaluate("()=>{openSide(3);const q=LIBRARY.find(q=>q.key==='bench'),ty=libType(q,2,1,1,'Bench');state.types.push(ty);syncInstances(ty,false);Object.assign(state.instances.at(-1),{x:8,y:8,placed:true});refreshAll();}")
-    p.click("#btnSaveBefore")
+    p.click("#btnSnap")
     t.same(p.evaluate("state.snapshots.map(s=>!!s.kept)"), [True], "the lesson's Before keeps everything")
     p.evaluate("tutEnd(true)")
     t.same(p.evaluate("state.snapshots.map(s=>[s.name,!!s.kept])"), [["Mine", True]], "your own project comes back with its layouts")

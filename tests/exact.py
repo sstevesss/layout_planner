@@ -54,7 +54,7 @@ def true_place_newer_project_is_left_alone(t):
         t.same([p.evaluate("state.name"), p.evaluate("state.instances.length")], ["Untitled work area", 0], f"{what}: an empty floor opens instead")
         rename(p, "Mine")
         settle(p)
-        t.ok(note(p).startswith("Saved in this browser at"), f"{what}: work here is saved: {note(p)}")
+        t.ok(note(p).startswith("Saved at"), f"{what}: work here is saved: {note(p)}")
         row = next(r for r in open_list(p) if r["name"] == "From next year")
         t.ok(SAYS in row["text"] and row["buttons"] == ["Delete"], f"{what}: the list says so and offers no Open or Copy: {row}")
         p.evaluate("()=>{openProject('newer');}")
@@ -226,7 +226,7 @@ NOT_THINGS = {
     ("16-interface.js", "ui.drag"): "a drag under way", ("28m-small-screens.js", "p"): "a thing in the hand", ("15-export.js", "{ ...box }"): "a bay's box", ("27d-shelf.js", "p"): "a thing in the hand",
     ("22b-resize.js", "h"): "a handle, in pixels", ("22c-free-place.js", "d"): "a drag under way", ("22c-free-place.js", "p"): "a thing in the hand",
     ("10-object-editor.js", "span"): "the left and right edge of a shape", ("19-lessons.js", "p"): "confetti",
-    ("25-traffic.js", "o"): TRAFFIC, ("25-traffic.js", "live"): TRAFFIC, ("25-traffic.js", "q"): TRAFFIC, ("24b-traffic-data.js", "o"): TRAFFIC,
+    ("25-traffic.js", "o"): TRAFFIC, ("25-traffic.js", "live"): TRAFFIC, ("25-traffic.js", "q"): TRAFFIC, ("25-traffic.js", "{ ...clone(o) }"): TRAFFIC, ("24b-traffic-data.js", "o"): TRAFFIC,
     ("24b-traffic-data.js", "a"): TRAFFIC,
     ("22e-turn-here.js", "{ ...onDrawing }"): "a spot to turn to, given to putAt after", ("14-saved-layouts.js", "{ ...i }"): "a saved layout, read as a project is",
     ("13b-fine-walking.js", "q"): "a place in the problem being measured, never on the floor",
@@ -240,7 +240,7 @@ NOT_THINGS = {
     ("20c-wall-lines.js", "{ ...it }"): "a copy to try a place in a wall with", ("22c-free-place.js", "{ ...it }"): "the same",
     ("26-traffic-written.js", "f"): "how far down a printed page",
     ("04-save-and-load.js", "i"): "words and true place, onto a copy to be saved or a thing being read",
-    ("16b-measure.js", "rule"): "a rule about distance", ("18-library.js", "doorPreset"): "an entry in the library",
+    ("18-library.js", "doorPreset"): "an entry in the library",
 }
 # whatever the file: a kind of thing, the open project, how something looks, the tools
 NEVER_THINGS = r"t|proj|spot\.style|c\.style|box\.style|ui\.traffic|ui\.traffic\.next|ui\.picking\.box|document\.createElement.*|new Error.*|sheetPanel.*|putAt\(.*"

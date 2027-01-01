@@ -2,6 +2,7 @@
 from edit_site import site
 from places import PUT
 from turned import ACROSS, CODES, IN, MK, OUT, TURN, pull
+from common import more
 
 CHECKS = []
 
@@ -42,11 +43,11 @@ def shapes_the_arithmetic_holds(t):
 def shapes_made_by_hand(t):
     p = site(t)
     pull(p, (14, 14), (14, 14))
-    p.click('#selTools [data-ed="cut"]')
+    more(p, "[data-ed=cut]")
     t.ok("take out" in p.inner_text("#selTools"), "it says what to do: " + p.inner_text("#selTools"))
     pull(p, (20, 18), (30, 26))
     t.same(p.evaluate(SHED), [12, 12, 16, 12, [[8, 6, 8, 6]]], "a corner cut out makes an L")
-    p.click('#selTools [data-ed="add"]')
+    more(p, "[data-ed=add]")
     pull(p, (12, 12), (16, 8))
     t.same(p.evaluate(SHED), [12, 8, 16, 16, [[4, 0, 12, 4], [8, 10, 8, 6]]], "a piece added makes it bigger")
     p.keyboard.press("Control+z")
@@ -54,7 +55,7 @@ def shapes_made_by_hand(t):
     p.evaluate("()=>{ui.building='shed';updateSelTools();}")
     # what can't be is said, and nothing changes
     for kind, a, b, word in (("add", (32, 30), (36, 34), "touch"), ("cut", (10, 10), (30, 26), "nothing"), ("cut", (15, 10), (17, 26), "in two"), ("cut", (22, 20), (26, 23), "nothing there"), ("add", (13, 13), (16, 16), "already")):
-        p.click(f'#selTools [data-ed="{kind}"]')
+        more(p, f"[data-ed={kind}]")
         pull(p, a, b)
         t.ok(word in said(p), f"{kind} {a}: {said(p)}")
         t.same(p.evaluate(SHED), [12, 12, 16, 12, [[8, 6, 8, 6]]], "and it is as it was")
@@ -169,11 +170,11 @@ def shapes_with_an_inside_take_it_along(t):
         pull(p, a, b)
         t.same([p.evaluate(TRUE), p.evaluate(DOORS), p.evaluate(PRESS)], [[0, 0], doors, [[18, 18], [18, 18]]], what + ": walls and doors go with it, and the press stays, in the saved layout too")
         seen.append(p.evaluate(ALL))
-    p.click('#selTools [data-ed="cut"]')
+    more(p, "[data-ed=cut]")
     pull(p, (24, 9), (33, 20))
     t.same([p.evaluate(TRUE), p.evaluate(DOORS), p.evaluate(PRESS)], [[0, 0], [["left", [6, 18]], ["right", [33, 22.5]]], [[18, 18], [18, 18]]], "a corner cut out: the door slides along to where there is wall")
     seen.append(p.evaluate(ALL))
-    p.click('#selTools [data-ed="add"]')
+    more(p, "[data-ed=add]")
     pull(p, (2, 14), (6, 26))
     t.same([p.evaluate(TRUE), p.evaluate(DOORS)[0], p.evaluate(PRESS)[0]], [[0, 0], ["left", [2, 18]], [18, 18]], "a piece added over a door: the door goes to the new outside wall")
     seen.append(p.evaluate(ALL))

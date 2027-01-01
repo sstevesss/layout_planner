@@ -147,10 +147,10 @@ def gates_are_saved_and_older_versions_can_show_them(t):
 def gates_angles_are_said_one_way(t):
     p = floor(t, 24, 14)
     p.evaluate("()=>{mk('bench',10,7,210);refreshAll();pick([state.instances[0].id]);updateSelTools();}")
-    words = p.inner_text("#selTools .size")
+    words = p.inner_text("#nearBar .csize, #nearBar .csaid")
     t.ok("210°" in words and "\u2212" not in words, "on the bar: " + words)
-    p.evaluate("openSize()")
-    t.same(p.input_value("#szAngle"), "210", "and as it is typed")
+    p.click("#nearBar [data-m=more]")
+    t.same(p.input_value("#morePanel [data-n='2']"), "210", "and as it is typed")
     t.same(p.evaluate("[-150,-6,0,359.9,360,15.3].map(tiltWords)"), ["210°", "354°", "0°", "0°", "0°", "15.5°"], "never below 0, nor 360")
     t.same(p.errors, [], "no errors")
 
@@ -198,7 +198,7 @@ def gates_red_stripes_say_what_they_are(t):
     p.evaluate("()=>{pick([state.instances[0].id]);updateSelTools();render();}")
     p.mouse.move(*metres(p, 12, 6))
     settle(p)
-    t.ok("Red stripes" in p.evaluate("cv.title") and p.is_visible("#selTools .size"), "with something chosen its buttons stay, and the words come up by the pointer")
+    t.ok("Red stripes" in p.inner_text("#selTools") and p.is_visible("#nearBar .csize, #nearBar .csaid"), "with something chosen its card stays, and the line says so as well")
     p.evaluate("()=>{deselect();state.traffic={areas:[{id:'n',kind:'nogo',x:4,y:4,w:8,h:6}]};refreshAll();}")
     p.mouse.move(*metres(p, 3.3, 3.3))
     p.mouse.move(*metres(p, 3.6, 3.6))
@@ -211,6 +211,7 @@ def gates_red_stripes_say_what_they_are(t):
 def gates_and_walls_are_found_by_name(t):
     p = floor(t, 24, 14)
     seen = "()=>$$('#shelfList :is(.shelfitem,.shelftool):not(.hidden)').map(b=>b.dataset.k||b.dataset.start)"
+    p.evaluate("()=>{if(!ns.list)LAY_TOOLS.things()}")
     p.fill("#shelfFind", "gate")
     t.same(p.evaluate(seen), ["gate", "vehicleGate"], "gates")
     p.fill("#shelfFind", "wall")
@@ -221,6 +222,7 @@ def gates_and_walls_are_found_by_name(t):
     settle(p)
     t.same(p.evaluate("[wt.on,wt.fence]"), [True, True], "a click starts the tool")
     p.keyboard.press("Escape")
+    p.evaluate("()=>{closeSide();if(!ns.list)LAY_TOOLS.things()}")
     p.fill("#shelfFind", "")
     t.ok(p.locator(".shelftool:visible").count() == 0, "with nothing typed the list is as ever")
     t.same(p.errors, [], "no errors")

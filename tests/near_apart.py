@@ -3,6 +3,7 @@
     python tests/check.py wish
 """
 from dragging import AT, floor
+from common import more
 
 CHECKS = []
 # two benches (the first at 10,10, the other at 24,14), a store and a bay, and two wishes
@@ -109,7 +110,7 @@ def wish_said_by_clicking(t):
     n = p.evaluate("undoStack.length")
     p.mouse.click(*p.evaluate(AT, [11, 11]))
     settle(p)
-    p.click("#selTools [data-a=near]")
+    more(p, "[data-a=near]")
     settle(p)
     t.ok("click the other place" in p.inner_text("#selTools") and not p.is_visible("#nearBar"), "says what to do")
     p.mouse.click(*p.evaluate(AT, [20, 3]))
@@ -123,7 +124,7 @@ def wish_said_by_clicking(t):
     press(p, "why:sparks"); press(p, "save")
     t.same([p.evaluate(WANTS), p.evaluate("undoStack.length"), p.evaluate("ui.mode"), p.evaluate("bay.id")], [[["apart", "sparks"]], n + 1, "arrange", None], "said in clicks alone, one undo step")
     # again on the same thing: what there is, to change or take away
-    p.click("#selTools [data-a=near]")
+    more(p, "[data-a=near]")
     settle(p)
     p.click('#nearModal [data-wish^="edit:"]')
     press(p, "want:better")
@@ -142,7 +143,7 @@ def wish_said_from_lists_bays_and_areas(t):
     p, (a, b, s) = wished(t)
     p.evaluate("()=>{delete state.wishes;state.traffic=cleanTraffic({areas:[{id:'ld',kind:'loading',name:'Goods in',x:20,y:2,w:6,h:4}]},state.grid.cols,state.grid.rows);refreshAll()}")
     p.evaluate("openBayCard('wash',false,false)")
-    p.click("#bayCard [data-b=near]")
+    more(p, "[data-y=near]")
     settle(p)
     p.select_option("#selTools select[data-wish]", "thing:" + b)
     settle(p)
@@ -156,7 +157,8 @@ def wish_said_from_lists_bays_and_areas(t):
     # from the traffic plan, and the other way round: the same pair is changed, not said twice
     p.evaluate("()=>{goTraffic(3);selectThing('area','ld')}")
     settle(p)
-    p.click("#selTools [data-t=near]")
+    p.click("#nearBar [data-m=more]")
+    p.click("#trafficPanel [data-t=near]")
     settle(p)
     press(p, "more")
     t.same(p.evaluate("[wishPicking(),ui.mode]"), [True, "traffic"], "picking on the traffic plan")

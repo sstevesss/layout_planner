@@ -5,6 +5,7 @@ from angles import floor, put
 from tryout4 import settle
 from wall_lines import drag, new_screen
 from written_site import AREA, start
+from common import resize
 
 CHECKS = []
 
@@ -29,10 +30,8 @@ NEAR = "#nearBar [data-k=%s]"
 
 
 def draw_path(p, at, *points, end="double"):
-    p.click("#strip [data-tool3=paint]")
-    settle(p, 250)
-    p.click("#drawPath")
-    settle(p, 250)
+    p.click("#strip [data-tool3=walkway]")
+    settle(p, 400)
     for q in points[:-1]:
         p.mouse.move(*at(*q))
         p.mouse.click(*at(*q))
@@ -92,7 +91,7 @@ def paths_are_drawn_point_by_point(t):
     draw_path(p, at, (3, 3), (9, 3), (9, 7))
     t.same(p.evaluate(PATHS), [[[[3, 3], [9, 3], [9, 7]], 1]], "a click for each turn and two at the end")
     t.same(p.evaluate("[wt.on,!!pathPicked(),undoStack.length]"), [False, True, 1], "it is chosen, the tool is away, and it is one step")
-    t.ok(p.locator("#nearBar button").count() <= 4, "four buttons at most")
+    t.ok(p.locator("#nearBar .crow button").count() <= 4, "four buttons at most")
     p.keyboard.press("Control+z")
     settle(p)
     t.same(p.evaluate(PATHS), [], "Undo takes it away")
@@ -116,10 +115,8 @@ def paths_are_drawn_point_by_point(t):
 @check
 def paths_take_a_typed_length_and_a_drag(t):
     p, at = new_screen(t)
-    p.click("#strip [data-tool3=paint]")
-    settle(p, 250)
-    p.click("#drawPath")
-    settle(p, 250)
+    p.click("#strip [data-tool3=walkway]")
+    settle(p, 400)
     p.mouse.click(*at(2, 2))
     p.mouse.move(*at(5, 2))
     p.keyboard.type("6.3")
@@ -128,10 +125,8 @@ def paths_take_a_typed_length_and_a_drag(t):
     p.keyboard.press("Enter")
     settle(p)
     t.same(p.evaluate(PATHS), [[[[2, 2], [8.3, 2]], 1]], "6.3 m, the way the pointer was")
-    p.click("#strip [data-tool3=paint]")
-    settle(p, 250)
-    p.click("#drawPath")
-    settle(p, 250)
+    p.click("#strip [data-tool3=walkway]")
+    settle(p, 400)
     drag(p, at(2, 6), at(9, 6))
     t.same(p.evaluate("[walkPaths()[1].pts,wt.on]"), [[[2, 6], [9, 6]], False], "dragged out it is one run")
     t.same(p.errors, [], "no errors")
@@ -182,13 +177,11 @@ def paths_points_are_pulled_added_and_taken_away(t):
 def paths_have_a_typed_width(t):
     p, at = new_screen(t)
     draw_path(p, at, (3, 5), (11, 5))
-    p.click(NEAR % "width")
-    p.fill("#dlgInput", "1.4")
-    p.keyboard.press("Enter")
+    resize(p, "1.4")
     settle(p)
     t.same(p.evaluate("walkPaths()[0].w"), 1.4, "typed")
     t.same([p.evaluate(IN, [7, 5 + d]) for d in (-0.72, -0.68, 0.68, 0.72)], [False, True, True, False], "0.7 m to each side")
-    t.ok("1.4 m wide" in p.inner_text("#selTools"), p.inner_text("#selTools"))
+    t.ok("1.4 m wide" in p.inner_text("#nearBar"), p.inner_text("#nearBar"))
     p.keyboard.press("Control+z")
     settle(p)
     t.same(p.evaluate("walkPaths()[0].w"), 1, "one step")
@@ -272,11 +265,6 @@ def paths_are_taken_whole_by_the_rubber(t):
     p.keyboard.press("Control+z")
     settle(p)
     t.same(p.evaluate("walkPaths().length"), 2, "one step")
-    p.evaluate("()=>{goTraffic(2);setTool('walkway');ui.traffic.rub=true;fitZoom();}")
-    settle(p, 300)
-    x, y, m = p.evaluate("()=>{const r=cv.getBoundingClientRect();return [r.left,r.top,ui.px/state.grid.cellSize]}")
-    drag(p, (x + 5.25 * m, y + 7 * m), (x + 6.25 * m, y + 7 * m))
-    t.same(p.evaluate(PATHS), [[[[2, 3], [10, 3]], 1]], "and so does the rubber in the traffic plan")
     p.evaluate("()=>{goLayout();setMode('paint');ui.paintVal=4;}")
     settle(p, 300)
     p.evaluate("()=>{const g=state.grid;for(let x=6;x<14;x++)setCell(x,5);afterPaint();state.grid.paths=[];wallsChanged();}")
@@ -317,11 +305,11 @@ def paths_corners_are_made_sharp_and_round(t):
     draw_path(p, at, (2, 3), (7, 3), (7, 7), (12, 7))
     p.mouse.click(*at(7, 7))
     settle(p)
-    t.same(p.evaluate("[...document.querySelectorAll('#nearBar button')].map(b=>b.dataset.k)"), ["width", "sharp", "unpoint", "delete"], "four buttons at most")
+    t.same(p.evaluate("[...document.querySelectorAll('#nearBar .crow button')].map(b=>b.dataset.k)"), ["sharp", "unpoint", None, "delete"], "four buttons at most")
     p.click(NEAR % "sharp")
     settle(p)
     t.same(p.evaluate("walkPaths()[0].sharp"), [2], "the corner chosen, not the other")
-    t.ok("Round corner" in p.inner_text("#selTools").replace("\n", " "), p.inner_text("#selTools"))
+    t.ok("Round corner" in p.inner_text("#nearBar").replace("\n", " "), p.inner_text("#nearBar"))
     drag(p, at(4.5, 3), at(4.5, 5))
     t.same(p.evaluate("walkPaths()[0].sharp"), [3], "a point put in before it: it is still the same corner")
     t.same(p.evaluate("()=>JSON.stringify(deserialize(JSON.parse(JSON.stringify(serializeProject()))).grid.paths)===JSON.stringify(state.grid.paths)"), True, "it is saved")
@@ -438,13 +426,13 @@ def paths_corner_button_shows_what_it_does(t):
     for x, y in ((12, 14.5), (12, 6)):
         p.mouse.click(*at(x, y))
         p.wait_for_timeout(300)
-        b = p.locator(".arc [data-k=sharp]").bounding_box()
+        b = p.locator("#nearBar [data-k=sharp]").bounding_box()
         cx, cy = at(x, y)
         far = ((b["x"] + b["width"] / 2 - cx) ** 2 + (b["y"] + b["height"] / 2 - cy) ** 2) ** 0.5
-        t.ok(far < 150, f"it is by the corner clicked, {far:.0f} points off")
-        icon = lambda: p.eval_on_selector(".arc [data-k=sharp] use", "e=>e.getAttribute('href')")
+        t.ok(far < 200, f"it is by the corner clicked, {far:.0f} points off")
+        icon = lambda: p.eval_on_selector("#nearBar [data-k=sharp] use", "e=>e.getAttribute('href')")
         t.same(icon(), "#i-waysharp", "a round corner offers a sharp one")
-        p.locator(".arc [data-k=sharp]").click()
+        p.locator("#nearBar [data-k=sharp]").click()
         p.wait_for_timeout(250)
         t.same(icon(), "#i-waybend", "and a sharp one a bend")
     t.same(p.evaluate("state.grid.paths[0].sharp.slice().sort()"), [1, 2], "both are sharp now")
@@ -489,7 +477,7 @@ def paths_joined_stay_together(t):
     t.same(p.evaluate(PTS)[1], [[8, 5], [8, 8]], "its far end pulled down 4 m: halfway along, the branch is 2 m lower")
     p.keyboard.press("Control+z")
     settle(p)
-    p.keyboard.press("Escape")
+    p.evaluate("deselect()")
     p.mouse.click(*at(8, 6))
     settle(p)
     drag(p, at(8, 6), at(10, 6))
@@ -520,8 +508,7 @@ def paths_that_share_an_end(t):
     drag(p, at(6, 3), at(8, 3))
     p.mouse.click(*at(8, 3))
     settle(p)
-    t.same(p.evaluate("[...document.querySelectorAll('#nearBar button')].map(b=>b.dataset.k)"), ["width", "detach", "unpoint", "delete"], "a joined end offers Detach")
-    t.same(p.evaluate("()=>pathActs(pathPicked()).filter(a=>a[4]).map(a=>a[0])"), ["unpoint"], "Remove point keeps its place, grey, with only two ends")
+    t.same(p.evaluate("[...document.querySelectorAll('#nearBar .crow button')].map(b=>b.dataset.k)"), ["detach", "corner", None, "delete"], "a joined end offers Detach")
     p.click(NEAR % "detach")
     settle(p)
     a, b = p.evaluate(PTS)

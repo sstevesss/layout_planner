@@ -144,7 +144,6 @@ async function loadExample(kind) {
   const build = EXAMPLES[kind] || exampleWorkshop;
   if (!await makeRoom()) return;
   const { s, messy } = build();
-  s.settings.uiMode = state.settings.uiMode;
   showState(s, true);
   // Deliberately naive "current" layout so the optimiser has something to beat
   const put = (name, k, x, y, r = 0) => { const t = state.types.find(t => t.name === name); const it = state.instances.filter(i => i.typeId === t.id)[k]; putAt(it, x, y, r).placed = true; };
@@ -155,6 +154,6 @@ async function loadExample(kind) {
   if (before) before.came = true;
   refreshAll();
   flushSave();
-  toast('Example loaded with a messy layout, also kept under Saved layouts. Click Find better layouts, apply one, then Share a before-and-after picture.');
+  toast('Example loaded with a messy layout, kept as a version too. Try tidying it up, then compare.');
   goStep(5);
 }

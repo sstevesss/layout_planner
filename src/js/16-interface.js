@@ -63,7 +63,7 @@ function closePopups() {
 }
 let figuresFrom = null;
 function wire() {
-  $$('#paintTypes button').forEach(b => b.onclick = () => usePaint('cells', +b.dataset.v));
+  $$('#paintTypes button').forEach(b => b.onclick = () => usePaint(+b.dataset.v));
   $$('#paintShapes button').forEach(b => b.onclick = () => { ui.paintShape = b.dataset.s; $$('#paintShapes button').forEach(x => x.classList.toggle('on', x === b)); setMode('paint'); });
   $('#paintTypes button[data-v="1"]').classList.add('on'); $('#paintShapes button[data-s="brush"]').classList.add('on');
   $('#brushSize').onchange = e => ui.brush = +e.target.value;
@@ -86,12 +86,8 @@ function wire() {
   $('#btnPlanFit').onclick = fitCanvasToPlan;
   $('#btnPlanDel').onclick = async () => { if (!await ask('Remove the site plan image? Your painted area stays.')) return; pushUndo(); state.bg = null; setBgImage(); setBgTool(null); refreshAll(); };
   // rules and saved layouts
-  $('#btnNewRule').onclick = addRule;
-  $('#btnSnap').onclick = async () => {
-    if (!Object.keys(currentMap()).length && !hasTraffic()) return toast('Place some objects first');
-    const name = await dialog({ title: 'Save this layout', msg: 'Name, such as Before or Agreed:', input: true, value: 'Layout ' + (state.snapshots.length + 1), okText: 'Save' });
-    if (name !== null && name !== undefined && name !== false) saveSnapshot(String(name).trim().slice(0, 60) || null, false);
-  };
+  // one press keeps it. What to call it comes after, if at all
+  $('#btnSnap').onclick = () => saveSnapshot(null, false);
   $('#stats').addEventListener('click', e => { if (e.target.closest('[data-addjob]')) { closePopups(); openSide(4); $('#btnNewJob').click(); } });
   // export / print
   $('#btnExportImg').onclick = openExport;
@@ -128,8 +124,7 @@ function wire() {
   $('#optClear').onchange = e => { ui.showClear = e.target.checked; render(); };
   $$('[data-danger]').forEach(b => b.onclick = () => { const [dx, dy] = b.dataset.danger.split(',').map(Number); toggleDangerSide(dx, dy); });
   $('#edDangerAll').onclick = dangerAllRound;
-  $('#btnNewZone').onclick = addZone;
-  { const seen = new ResizeObserver(onceDrawn(rulerRoom)); for (const b of ['footer', '#toolbar', '#selTools', '#pickBar', '#previewBanner', '#scoreStrip', '#trafficStrip']) if ($(b)) seen.observe($(b)); }
+  { const seen = new ResizeObserver(onceDrawn(rulerRoom)); for (const b of ['footer', '#toolbar', '#selTools', '#pickBar', '#previewBanner']) if ($(b)) seen.observe($(b)); }
   new MutationObserver(rulerRoom).observe($('#selTools'), { childList: true });   // other buttons, as wide as before: the bar itself has not changed size
   $('#btnNewArea').onclick = () => { $('#naCS').value = String(state.grid.cellSize); openModal('#areaModal'); $('#naName').value = ''; $$('.naname').forEach(e => e.classList.toggle('hidden', !unnamed())); floorNote(); if (unnamed()) $('#naName').focus(); };
   $('#naCS').onchange = floorNote;
@@ -156,13 +151,15 @@ function wire() {
     toast(`Floor created: ${sizeText(across * cs, down * cs)}. Now ${next ? 'draw the areas and routes, with the tools on the left' : 'draw in pillars and walkways'}.`);
   };
   $('#btnResize').onclick = () => {
-    const nc = Math.max(5, Math.min(220, +$('#rsCols').value | 0)), nr = Math.max(5, Math.min(220, +$('#rsRows').value | 0));
+    const cs = state.grid.cellSize, squares = id => between(Math.round(+$(id).value / cs) || 0, 5, MAX_SQUARES), nc = squares('#rsCols'), nr = squares('#rsRows');
+    renderAreaInfo();
     if (nc === state.grid.cols && nr === state.grid.rows) return;
     pushUndo(); resizeGrid(nc, nr);
   };
   $('#btnNewObj').onclick = () => { editorInstance = null; openEditor(null); };
   $('#btnPlaceAll').onclick = () => {
     const todo = state.instances.filter(i => !i.placed);
+    lastStarterMessage = '';
     if (!todo.length) return toast('Everything is already placed');
     pushUndo();
     const con = t => ((t.wall || []).length || (t.zoneId && t.zoneStrict)) ? 1 : 0;
@@ -180,7 +177,6 @@ function wire() {
   $('#placeByHand').onclick = placeByHand;
   $('#placeRoom').onclick = makeRoomNow;
   $('#placeNoteClose').onclick = () => { ui.addNote = null; renderPlaceNote(); };
-  $('#mPlacedBtn').onclick = showWaiting;
   $('#pvExit').onclick = () => exitPreview();
   $$('[data-close]').forEach(b => b.onclick = closeModals);
   $$('.mback').forEach(m => m.addEventListener('mousedown', e => { if (e.target === m && m.id !== 'objModal' && m.id !== 'dlgModal') closeModals(); }));
@@ -241,8 +237,9 @@ function wire() {
   // say whether the figures pop-up is open, and remember which button opened it
   new MutationObserver(() => {
     const open = !$('#scorePop').classList.contains('hidden');
+    if (state) render();
     $('#btnScore').setAttribute('aria-expanded', open);
-    if (open) figuresFrom = document.activeElement?.closest('#warnBtn,#btnScore') || $('#btnScore');
+    if (open) figuresFrom = document.activeElement?.closest('#btnScore') || $('#btnScore');
   }).observe($('#scorePop'), { attributes: true, attributeFilter: ['class'] });
   wireDrafts();
   wireTraffic();
@@ -255,7 +252,7 @@ const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'sho
 // Zones that are switched off, so that View can say so
 const hiddenZones = () => ['optZones', 'optSpaces', 'optWalk', 'optKeep', 'optDanger', 'optNarrow', 'optRoutes', 'optSigns'].filter(id => !ui[VIEW_BOXES[id]]);
 function showHidden() {
-  const n = hiddenZones().length, words = n ? `View · ${n} hidden` : 'View', b = $('#btnView');
+  const n = hiddenZones().length, words = n ? `Show: ${n} hidden` : 'Show', b = $('#btnView');
   if (b.lastElementChild.textContent === words) return;
   b.lastElementChild.textContent = words;
   b.setAttribute('aria-label', words);

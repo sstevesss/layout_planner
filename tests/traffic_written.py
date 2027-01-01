@@ -16,7 +16,7 @@ def check(fn):
 
 def start(t, **kw):
     p = t.page(**kw)
-    p.evaluate("async()=>{await loadExample('yard');closeModals();enterTraffic();openSide('t5');}")
+    p.evaluate("async()=>{await loadExample('yard');closeModals();goTraffic(2);openSide('t5');}")
     settle(p)
     return p
 
@@ -71,7 +71,7 @@ def written_groups_typing_and_undo(t):
     p.evaluate("flushSave()")
     p.reload()
     settle(p, 500)
-    p.evaluate("closeModals();enterTraffic();openSide('t5')")
+    p.evaluate("closeModals();goTraffic(2);openSide('t5')")
     t.same([p.input_value("#tpInfo_notes"), p.input_value("#tpInfo_business")], ["Line one\nLine two", "A business"], "after a reload")
 
 

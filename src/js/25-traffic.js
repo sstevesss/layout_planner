@@ -690,7 +690,6 @@ const TRAFFIC_TOOLS = {
   select: 'Click anything drawn to change or move it.',
   route: 'Click along the way the vehicle goes. Enter or double-click ends it.',
   area: 'Drag a box on the floor, or click two opposite corners.',
-  walkway: 'Drag where people walk.',
   crossing: 'Click a vehicle route where people cross it.',
   sign: 'Click the floor to put it there.',
   barrier: 'Click along the barrier. Enter or double-click ends it.'
@@ -722,8 +721,8 @@ function trafficShown(on) {
   if (!on) Object.assign(t, { tool: 'select', sel: null, draft: null, cursor: null, drag: null, look: null, keys: false });
   document.body.classList.toggle('traffic', on);
   $('#trafficPanel').classList.toggle('hidden', !on);
-  $('#trafficTools').classList.toggle('hidden', !on);
-  if (on || ui.view === 'traffic' && ui.tstep !== 1) ui.view = on ? 'traffic' : 'layout';
+  if (on) ns.lent = false;
+  if (on || ui.view === 'traffic' && ui.tstep !== 1 && !ns.lent) ui.view = on ? 'traffic' : 'layout';
   if (on) renderTraffic();
 }
 function setTool(tool) {
@@ -733,7 +732,6 @@ function setTool(tool) {
   // what is about to be drawn must be visible
   if (tool === 'route' || tool === 'crossing') showSwitch('#optRoutes');
   if (tool === 'sign' || tool === 'barrier' || tool === 'area') showSwitch('#optSigns');
-  if (tool === 'walkway') showSwitch('#optWalk');
   cv.style.cursor = tool === 'select' ? 'default' : 'crosshair';
   trafficChanged();
   $('#trafficPanel .pbody').scrollTop = 0;
@@ -781,7 +779,6 @@ function finishDraft() {
   const d = ui.traffic.draft;
   if (!d) return;
   if (d.kind === 'area') return addArea(d.a, d.b);
-  if (d.kind === 'walk') { walkStroke(d.a, squareAt(ui.traffic.cursor)); ui.traffic.draft = null; return walkDone(); }
   if (d.pts.length < 2) return toast('Click at least two points, then finish.');
   if (!room(d.kind)) return;
   pushUndo();
@@ -810,36 +807,6 @@ function addArea(a, b) {
   $('#trafficPanel .pbody').scrollTop = 0;
 }
 
-/* ---------- green walkways, painted without leaving the plan ---------- */
-const walkBrush = () => ui.traffic.brush || Math.max(1, Math.round(1 / state.grid.cellSize));
-// Paints or rubs out from square a to square b. Only plain floor is painted, and not under objects
-function walkStroke(a, b) {
-  const { cols, rows, cells } = state.grid, u = ui.traffic, s = u.stroke || (u.stroke = {}), n = walkBrush(), o = Math.floor((n - 1) / 2);
-  const under = new Set(state.instances.filter(i => i.placed && typeOf(i).placement !== 'wall').flatMap(i => cellsOf(i).map(([x, y]) => y * cols + x)));
-  const found = new Set(), steps = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
-  for (let k = 0; k <= steps; k++) {
-    const x = Math.round(a[0] + (b[0] - a[0]) * (steps && k / steps)) - o, y = Math.round(a[1] + (b[1] - a[1]) * (steps && k / steps)) - o;
-    for (let dy = 0; dy < n; dy++) for (let dx = 0; dx < n; dx++) {
-      if (x + dx < 0 || y + dy < 0 || x + dx >= cols || y + dy >= rows) continue;
-      const at = (y + dy) * cols + x + dx;
-      if (!u.rub && under.has(at)) s.skipped = true;
-      else if (cells[at] === (u.rub ? 4 : 1) || (!u.rub && pathlessFloor(at, cells[at]) === 1)) found.add(at);
-    }
-  }
-  if (!found.size) return;
-  if (!s.changed) { pushUndo(); s.changed = true; }
-  for (const at of found) { state.grid.cells[at] = u.rub ? 1 : 4; paintedOver(at); }
-  markBase(); render();
-}
-function walkDone() {
-  const u = ui.traffic, s = u.stroke || {};
-  u.stroke = null;
-  const gone = s.changed && u.rub ? rubPaths() : 0;   // one that is a line goes as a whole
-  if (s.changed) refreshAll();
-  else trafficChanged();
-  if (gone) toast(`${gone > 1 ? `${gone} walkways` : 'Walkway'} taken away. Undo brings ${gone > 1 ? 'them' : 'it'} back`);
-  if (s.skipped) toast('No walkway is painted under objects. Move them first if people walk there.');
-}
 function addCrossings(list) {
   pushUndo();
   const t = trafficEdit();
@@ -1038,18 +1005,13 @@ function trafficDown(e) {
   const u = ui.traffic, p = cellAtF(e), touch = e.pointerType === 'touch';
   u.keys = false;
   if (drawingTool()) return placeAt(p, e.altKey);
-  // a roof is not painted: twice on it goes inside (27b-zoom.js)
-  const roof = u.tool === 'walkway' && !u.rub && buildingAt([p.x, p.y]);
-  if (roof) return toast(`That is ${roof.name || 'a building'}. Double-click it to go inside and paint there`);
-  if (u.tool === 'area' || u.tool === 'walkway') {
+  if (u.tool === 'area') {
     const at = squareAt([p.x, p.y]);
     u.cursor = at;
     // a second click ends a box begun with a click
     if (u.draft && u.draft.kind === 'area') { u.draft.b = at; return finishDraft(); }
-    u.draft = null;
-    if (u.tool === 'area') u.draft = { kind: 'area', a: at, b: at };
-    u.drag = { part: u.tool === 'area' ? 'box' : 'paint', last: at };
-    if (u.tool === 'walkway') { u.stroke = {}; walkStroke(at, at); }
+    u.draft = { kind: 'area', a: at, b: at };
+    u.drag = { part: 'box', last: at };
     return trafficChanged();
   }
   const hit = thingAt(p, touch);
@@ -1057,6 +1019,7 @@ function trafficDown(e) {
   if (u.tool !== 'select' && !(hit && hit.kind === u.tool)) return placeAt(p, e.altKey);
   if (!hit) {
     if (u.sel || u.look) selectThing(null);
+    lendPath(metresAt(e));
     return;
   }
   const o = trafficNow()[KIND_LISTS[hit.kind]].find(x => x.id === hit.id);
@@ -1110,11 +1073,10 @@ function dragTo(d, p, free) {
 window.addEventListener('pointermove', e => {
   if (!state || ui.mode !== 'traffic') return;
   const u = ui.traffic, d = u.drag, p = cellAtF(e);
-  if (d && (d.part === 'box' || d.part === 'paint')) {
+  if (d && d.part === 'box') {
     const at = squareAt([p.x, p.y]);
     if (samePoint(at, d.last)) return;
-    if (d.part === 'box') u.draft.b = at;
-    else walkStroke(d.last, at);
+    u.draft.b = at;
     d.last = u.cursor = at;
     render();
   } else if (d) {
@@ -1136,7 +1098,7 @@ window.addEventListener('pointermove', e => {
   } else if (u.draft && u.draft.pts && e.target === cv) {
     u.cursor = snapPoint(p, u.draft.pts[u.draft.pts.length - 1], e.altKey);
     render();
-  } else if ((u.tool === 'walkway' || u.tool === 'area') && e.target === cv && e.pointerType === 'mouse') {
+  } else if (u.tool === 'area' && e.target === cv && e.pointerType === 'mouse') {
     const at = squareAt([p.x, p.y]);
     if (samePoint(at, u.cursor)) return;
     u.cursor = at;
@@ -1148,7 +1110,6 @@ function dragEnd() {
   const u = ui.traffic, d = u.drag;
   if (!d) return;
   u.drag = null;
-  if (d.part === 'paint') return walkDone();
   // a box dragged out is done; a click waits for the opposite corner
   if (d.part === 'box') return void (u.draft && !samePoint(u.draft.a, u.draft.b) ? finishDraft() : trafficChanged());
   if (d.moved && d.part === 'turn') { const o = selThing(); if (o) turnedTo(o, d.was, o.turn || 0, true); }
@@ -1194,12 +1155,12 @@ function trafficKeydown(e) {
     if (u.draft) undoDraftPoint();
     else if (u.sel && u.sel.pt !== undefined && selThing()?.pts?.length > 2) removePoint();
     else if (u.sel) deleteSelected();
-  } else if (k === ' ' && (u.tool === 'area' || u.tool === 'walkway') && !button) {
-    // Space starts a box or a stretch of walkway, and Space again ends it
+  } else if (k === ' ' && u.tool === 'area' && !button) {
+    // Space starts a box, and Space again ends it
     const at = squareAt(u.cursor || [state.grid.cols / 2, state.grid.rows / 2]);
     u.keys = true; u.cursor = at;
     if (u.draft) { if (u.draft.kind === 'area') u.draft.b = at; finishDraft(); }
-    else { u.draft = u.tool === 'area' ? { kind: 'area', a: at, b: at } : { kind: 'walk', a: at }; trafficChanged(); }
+    else { u.draft = { kind: 'area', a: at, b: at }; trafficChanged(); }
   } else if (k === ' ' && u.tool !== 'select' && !button) {
     // drawing from the keyboard: arrows move the mark, Space puts a point there
     const at = u.cursor || [half(state.grid.cols / 2), half(state.grid.rows / 2)];
@@ -1209,7 +1170,7 @@ function trafficKeydown(e) {
     const at = u.cursor || [half(state.grid.cols / 2), half(state.grid.rows / 2)];
     u.keys = true;
     u.cursor = [Math.max(0, Math.min(state.grid.cols, at[0] + by[0])), Math.max(0, Math.min(state.grid.rows, at[1] + by[1]))];
-    if (u.tool === 'area' || u.tool === 'walkway') u.cursor = squareAt(u.cursor);
+    if (u.tool === 'area') u.cursor = squareAt(u.cursor);
     if (u.draft && u.draft.kind === 'area') u.draft.b = u.cursor;
     render();
   } else if (by && u.sel) nudgeThing(by[0], by[1]);
@@ -1297,12 +1258,10 @@ function drawTrafficMarks() {
     }
     u.draft.pts.forEach(([x, y]) => dot(x, y, 4.5));
   }
-  if ((u.tool === 'walkway' || u.tool === 'area') && u.cursor) {
-    // the squares that would be taken, and the line of a walkway begun from the keyboard
-    const n = u.tool === 'walkway' ? walkBrush() : 1, o = Math.floor((n - 1) / 2), [cx, cy] = u.cursor;
+  if (u.tool === 'area' && u.cursor) {
+    const [cx, cy] = u.cursor;   // the square it would begin in
     g.strokeStyle = '#111827'; g.lineWidth = 1.5;
-    g.strokeRect((cx - o) * px, (cy - o) * px, n * px, n * px);
-    if (u.draft && u.draft.kind === 'walk') { g.setLineDash([6, 4]); polyline(g, [u.draft.a, u.cursor].map(([x, y]) => [x + 0.5, y + 0.5]), px); g.stroke(); g.setLineDash([]); }
+    g.strokeRect(cx * px, cy * px, px, px);
   } else if (u.tool !== 'select' && u.cursor && (u.draft || u.keys)) {
     const x = u.cursor[0] * px, y = u.cursor[1] * px;
     g.strokeStyle = '#111827'; g.lineWidth = 1.5;
@@ -1340,19 +1299,30 @@ function trafficBar(el) {
     el.innerHTML = `<span class="hint">${u.draft.pts.length} point${u.draft.pts.length > 1 ? 's' : ''}</span>` +
       button('finish', 'check', 'Finish') + button('back', 'undo', 'Undo point') + button('cancel', 'x', 'Cancel');
   } else if (o) {
-    el.innerHTML = `<span class="name">${esc(thingName(u.sel.kind, o))}</span>` +
-      (u.sel.pt !== undefined && o.pts && o.pts.length > 2 ? button('removePoint', 'minus', 'Remove point', 'Or right-click the point') : '') +
-      (u.sel.kind === 'area' && goesIn(o) && !site.at ? button('goIn', 'open', 'Go in', 'See and plan the inside. Or double-click it') : '') + (u.sel.kind === 'area' && !areaLoose(o) ? button('editThis', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen') : '') + (u.sel.kind === 'area' && o.kind === 'building' && !site.at ? button('nameBuilding', 'edit', 'Name') : '') +
-      (areaTurns(o) ? button('turnArea', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter') + button('areaAngle', 'edit', o.turn ? tiltWords(o.turn) : 'Angle', 'Type the angle it is at') : '') +
-      (u.sel.kind === 'area' ? button('near', 'near', 'Near or apart', 'Say what this should be near, or kept apart from, and why') : '') +
-      (u.sel.kind === 'route' && truckOf(o) ? button('room', 'route', 'Room it takes', 'Show the ground this truck covers, and what is in its way') : '') +
-      button('delete', 'trash', 'Delete') + (editShown() ? editDone() : button('deselect', 'x', 'Deselect'));
-  } else if (editShown()) editBar(el); else el.innerHTML = `<span class="hint">${u.tool === 'walkway' && u.rub ? 'Drag over a walkway to rub it out.' : TRAFFIC_TOOLS[u.tool]}</span>`;
+    if (!editBar(el)) el.innerHTML = `<span class="hint">${o.pts ? 'Pull a point to move it.' : u.sel.kind === 'area' && !areaLoose(o) ? 'Locked, so nobody shifts it by accident. Move unlocks it.' : 'Drag it to move it.'}</span>`;
+  } else if (editShown()) editBar(el); else el.innerHTML = `<span class="hint">${TRAFFIC_TOOLS[u.tool]}</span>`;
   el.querySelector('.hint')?.classList.toggle('idle', u.tool === 'select' && !u.draft && !editShown());
-  el.querySelector('[data-t=room]')?.setAttribute('aria-pressed', ui.truckRoom.on);
   if (held) el.querySelector(`[data-t="${held}"]`)?.focus();
 }
-const TRAFFIC_ACTS = { near: () => wishesOf(areaRef(selThing().id)), room: () => setTruckRoom(!ui.truckRoom.on), turnArea: () => turnArea((selThing().turn || 0) + 15), areaAngle: askAreaAngle, finish: finishDraft, back: undoDraftPoint, cancel: cancelDraft, removePoint, addPoint, delete: deleteSelected, editThis: () => editThis(selThing().id), goIn: () => openPlace(selThing().id), nameBuilding: () => nameBuilding(selThing()), deselect: () => selectThing(null) };
+// an area's sides in metres, to whole squares
+function areaToSize(a, w, h) {
+  const { cols, rows, cellSize: cs } = state.grid, o = areaHere(a.id);
+  if (!o) return;
+  pushUndo();
+  o.w = between(Math.round(w / cs), 1, cols); o.h = between(Math.round(h / cs), 1, rows);
+  o.x = Math.min(o.x, cols - o.w); o.y = Math.min(o.y, rows - o.h);
+  refreshAll();
+}
+const turnSign = s => (s.dir = ((s.dir || 0) + 1) % 8);
+// another the same, a metre and a half to the side
+function copyThing() {
+  const s = ui.traffic.sel, o = selThing(), { cols, rows, cellSize: cs } = state.grid, by = 1.5 / cs;
+  if (!o || !room(s.kind)) return;
+  const pts = o.pts || [[o.x, o.y]], fits = ([x, y]) => pts.every(p => p[0] + x >= 0 && p[1] + y >= 0 && p[0] + x <= cols && p[1] + y <= rows), [x, y] = [[by, 0], [0, by], [-by, 0], [0, -by]].find(fits) || [0, 0];
+  const n = { ...clone(o), id: uid(), ...(o.pts ? { pts: o.pts.map(p => [p[0] + x, p[1] + y]) } : { x: o.x + x, y: o.y + y }) };
+  pushUndo(); trafficEdit()[KIND_LISTS[s.kind]].push(n); ui.traffic.sel = { kind: s.kind, id: n.id }; refreshAll();
+}
+const TRAFFIC_ACTS = { near: () => wishesOf(areaRef(selThing().id)), room: () => setTruckRoom(!ui.truckRoom.on), turnArea: () => turnArea((selThing().turn || 0) + 15), areaAngle: askAreaAngle, finish: finishDraft, back: undoDraftPoint, cancel: cancelDraft, removePoint, addPoint, delete: deleteSelected, editThis: () => editThis(selThing().id), goIn: () => { const a = selThing(); if (goesIn(a) && !site.at) openPlace(a.id); else goBay({ kind: 'area', id: a.id }); }, turnSign: () => changeThing(turnSign), copy: copyThing, file: () => openShare({ area: selThing().id }), nameBuilding: () => nameBuilding(selThing()), deselect: () => selectThing(null) };
 
 /* ---------- the panel ---------- */
 function renderTraffic() {
@@ -1366,9 +1336,8 @@ function renderTraffic() {
   // one set of route fields, for the route picked or the next one to be drawn
   const route = kind === 'route' ? o : !o && u.tool === 'route' ? { ...u.next, width: nextWidth() } : null;
   const area = kind === 'area' ? o : null, areaKind = area ? area.kind : !o && u.tool === 'area' ? u.area : null;
-  const walking = !o && u.tool === 'walkway';
-  show('#tpThing', !!(route || o || areaKind || walking));
-  $('#tpThingHead').textContent = o ? thingName(kind, o) : { area: 'The next area', walkway: 'Green walkway' }[u.tool] || 'The next route';
+  show('#tpThing', !!(route || o || areaKind));
+  $('#tpThingHead').textContent = o ? thingName(kind, o) : u.tool === 'area' ? 'The next area' : 'The next route';
   show('#tpArea', !!areaKind);
   if (areaKind) {
     set('#tpAreaKind', areaKind);
@@ -1386,13 +1355,6 @@ function renderTraffic() {
     show('#tpAreaSight', !!$('#tpAreaSight').textContent);
     $('#tpAreaWhat').textContent = areaKind === 'loading' || areaKind === 'dock' ? 'What is loaded' : areaKind === 'overhead' ? 'What is overhead' : areaKind === 'lift' ? 'What is lifted' : areaKind === 'bay' ? 'What is worked on' : areaKind === 'testing' ? 'What is tested' : areaKind === 'solid' ? 'What it is' : 'What is kept';
     show('#tpAreaHint', !area);
-  }
-  show('#tpWalk', walking);
-  if (walking) {
-    $$('#tpWalk [data-rub]').forEach(b => { const on = (b.dataset.rub === '1') === u.rub; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-    const cs = state.grid.cellSize, sizes = [...new Set([1, 2, 3, 4, 6, 8, walkBrush()])].sort((a, b) => a - b);
-    $('#tpBrush').innerHTML = sizes.map(n => `<option value="${n}">${fmtPlain(n * cs)} m</option>`).join('');
-    $('#tpBrush').value = walkBrush();
   }
   show('#tpRoute', !!route);
   show('#tpNameRow', kind === 'route'); show('#tpName', kind === 'route');
@@ -1412,18 +1374,24 @@ function renderTraffic() {
   if (u.tool === 'sign' || kind === 'sign') set('#tpSignType', sign ? sign.type : u.sign.type);
   if (sign && sign.type === 'speed') { set('#tpSpeedValue', sign.value); set('#tpSpeedUnit', sign.unit); }
   if (!o && u.tool === 'sign') { show('#tpThing', true); $('#tpThingHead').textContent = 'The next sign or point'; }
-  show('#tpSelActs', !!o);
+  $('#tpMore').innerHTML = trafficMore(o, kind);
   show('#tpOpen', !!area && canOpen(area) && (!site.at || area.kind !== 'building'));
   if (area) $('#tpOpen').textContent = goesIn(area) ? 'Open this place' : 'Look closer';
   show('#tpDoor', !!area && !site.at && area.kind === 'building');
-  show('#tpAddPoint', !!(o && o.pts));
-  show('#tpRemovePoint', !!(o && o.pts && u.sel.pt !== undefined && o.pts.length > 2));
 
   const held = document.activeElement?.closest?.('#tpLook,#tpDrawn') ? document.activeElement.dataset.key : null;
+  renderLook();
+  renderDrawn(t);
+  renderWritten();
+  renderSafety();
+  if (held) document.querySelector(`:is(#trafficPanel,#tpLook) [data-key="${CSS.escape(held)}"]`)?.focus({ preventScroll: true });
+}
+// what there is to look at, in the list behind the check button
+function renderLook() {
+  const u = ui.traffic, t = trafficNow();
   const issues = trafficIssues();
   if (u.look && !issues.some(i => i.key === u.look)) u.look = null;
   const work = issues.filter(i => !isSafety(i));
-  $('#tpLookCount').textContent = work.length + lookInside().length || '';
   // a reason being typed is not rubbed out by a redraw
   if (ui.traffic.accepting && !issues.some(i => i.key === ui.traffic.accepting)) ui.traffic.accepting = null;
   const typing = $('#tpLook form'), typed = typing && typing.dataset.keyForm === ui.traffic.accepting ? [typing.elements.why.value, typing.elements.who.value] : null;
@@ -1433,10 +1401,6 @@ function renderTraffic() {
     : (work.length ? work.map(card).join('') : `<div class="small muted">Nothing found that stops the plan working${lookInside().length ? ' out on the site' : ''}.</div>`) + insideHtml() + acceptedHtml() +
     (ui.lastEval?.isDraft && usableJobs().length ? '<div class="small muted">Walking paths are only checked when everything fits (see the check button in the layout).</div>' : '');
   if (typed && $('#tpLook form')) { $('#tpLook form').elements.why.value = typed[0]; $('#tpLook form').elements.who.value = typed[1]; }
-  renderDrawn(t);
-  renderWritten();
-  renderSafety();
-  if (held) document.querySelector(`#trafficPanel [data-key="${CSS.escape(held)}"]`)?.focus({ preventScroll: true });
 }
 // which fields each kind of area has, beside its name and size
 const AREA_SHOWS = { loading: ['how', 'what', 'who', 'hours', 'note'], driver: ['who', 'note'], queue: ['hours', 'note'], plantwork: ['who', 'hours', 'note'],
@@ -1470,13 +1434,15 @@ function renderDrawn(t) {
   }).join('') || '<span class="small muted">Nothing yet.</span>';
 }
 function wireTraffic() {
-  $$('#trafficTools button').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+  $$('#trafficTools button').forEach(b => b.onclick = () => {
+    if (ui.preview) exitPreview();
+    if (b.dataset.tool === 'walkway') return LAY_TOOLS.walkway();
+    stopWall();
+    if (ui.mode !== 'traffic') goTraffic(Math.max(2, ui.tstep));
+    setTool(b.dataset.tool);
+  });
   $('#selTools').addEventListener('click', e => { const a = e.target.closest('[data-t]')?.dataset.t; if (a) TRAFFIC_ACTS[a](); });
   $('#tpOpen').onclick = () => { const a = selThing(); if (goesIn(a)) openPlace(a.id); else goBay({ kind: 'area', id: a.id }); };
-  $('#tpDelete').onclick = deleteSelected;
-  $('#tpDeselect').onclick = () => selectThing(null);
-  $('#tpAddPoint').onclick = addPoint;
-  $('#tpRemovePoint').onclick = removePoint;
   $('#tpVehicle').innerHTML = groupedOptions(VEHICLES);
   $('#tpSignType').innerHTML = signOptions();
   $('#tpAreaKind').innerHTML = areaOptions();
@@ -1496,19 +1462,14 @@ function wireTraffic() {
     const v = e.target.value.trim().slice(0, max);
     changeThing(a => { if (v) a[f] = v; else delete a[f]; });
   };
-  for (const [f, at, size] of [['w', 'x', 'cols'], ['h', 'y', 'rows']]) $('#tpArea_' + f).onchange = e => {
-    const v = parseFloat(String(e.target.value).replace(',', '.'));
-    if (!(v > 0)) return renderTraffic();
-    changeThing(a => {
-      a[f] = between(Math.round(v / state.grid.cellSize), 1, state.grid[size]);
-      a[at] = Math.min(a[at], state.grid[size] - a[f]);
-    });
+  for (const f of ['w', 'h']) $('#tpArea_' + f).onchange = e => {
+    const v = metresTyped(e.target.value), a = selThing(), cs = state.grid.cellSize;
+    if (!v) return renderTraffic();
+    areaToSize(a, f === 'w' ? v : a.w * cs, f === 'h' ? v : a.h * cs);
   };
   $('#tpOften').onchange = e => { const v = Math.round(+e.target.value); changeThing(r => { if (v > 0) r.often = Math.min(9999, v); else delete r.often; }); };
   $('#tpReverse').onchange = e => changeThing(r => { if (e.target.checked) r.reverse = true; else delete r.reverse; });
   wireTruckRoom();
-  $$('#tpWalk [data-rub]').forEach(b => b.onclick = () => { ui.traffic.rub = b.dataset.rub === '1'; trafficChanged(); });
-  $('#tpBrush').onchange = e => { ui.traffic.brush = +e.target.value; trafficChanged(); };
   $('#selTools').addEventListener('change', e => {
     const which = e.target.dataset.next;
     if (!which) return;
@@ -1549,13 +1510,15 @@ function wireTraffic() {
   };
   $('#tpSpeedValue').onchange = e => { const v = Math.round(+e.target.value); if (v >= 1 && v <= 99) signChange(s => (s.value = v)); else renderTraffic(); };
   $('#tpSpeedUnit').onchange = e => signChange(s => (s.unit = e.target.value));
-  $('#tpTurnBtn').onclick = () => signChange(s => (s.dir = ((s.dir || 0) + 1) % 8));
+  $('#tpMore').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) runAct('t', b.dataset.t); });
+  $('#tpTurnBtn').onclick = () => { if (ui.traffic.sel?.kind === 'sign') TRAFFIC_ACTS.turnSign(); else signChange(turnSign); };
   $('#tpLook').addEventListener('click', e => {
     const act = e.target.closest('[data-accept],[data-reopen]')?.dataset, fold = e.target.closest('summary')?.parentNode;
     if (fold) ui.traffic.open[fold.dataset.fold] = !fold.open;
     if (act?.reopen) return reopenIssue(act.reopen);
     if (act) { ui.traffic.accepting = act.accept || null; renderTraffic(); $('#tpLook form textarea')?.focus(); return; }
     const inside = e.target.closest('[data-in]');
+    if (e.target.closest('[data-in],[data-fix],.where')) closeMenus();
     if (inside) return goLookInside(lookInside()[inside.dataset.in]);
     const fix = e.target.closest('[data-fix]')?.dataset.fix, key = e.target.closest('.where')?.dataset.key;
     if (fix) return trafficIssues().find(i => i.key === fix)?.fix.run();
@@ -1570,7 +1533,6 @@ function wireTraffic() {
     selectThing(b.dataset.kind, b.dataset.id);
     $('#trafficPanel .pbody').scrollTop = 0;
   });
-  $('#tpPaint').onclick = () => startTool('walkway');
   wireWritten();
   $('#tpPrint').onclick = openExport;
   $('#optRoutes').onchange = e => { ui.showRoutes = e.target.checked; render(); };

@@ -747,7 +747,7 @@ function insideFits(el) {
   const list = fitsInside();
   el.insertAdjacentHTML('beforeend', insideNames(list).map(n => `<h3 class="inhead">Inside ${esc(n)}</h3>` + list.map((q, k) => (q.name !== n ? '' :
     `<div class="d-issue"><div><button type="button" class="d-where" data-in="${k}">${esc(q.text)}</button></div><div class="row"><button type="button" class="btn sm" data-in="${k}">Go in and look</button></div></div>`)).join('')).join(''));
-  el.querySelectorAll('[data-in]').forEach(b => (b.onclick = () => { hideModal('reviewModal'); goLookInside(list[b.dataset.in]); }));
+  el.querySelectorAll('[data-in]').forEach(b => (b.onclick = () => { closeMenus(); goLookInside(list[b.dataset.in]); }));
 }
 function goLookInside(q) {
   const a = q && areaOnSite(q.at.area), f = a && storeyAt(q.at);
@@ -769,8 +769,9 @@ function drawingSheet(all, o, { name, heading, numbers, routeName }) {
   // the key is one column, or two when it is long
   const under = 56 + Math.max(1, limits.length) * 30, step = 36;
   const two = key.length * step + 40 + under > availH + 40, keyW = two ? KEY * 1.55 : KEY;
-  const availW = f.width - keyW - GAP, bw = bb.x1 - bb.x0 + 1, bh = bb.y1 - bb.y0 + 1, zoom = o.a3 ? 2 : 1.7;
-  const px = Math.max(2, Math.min(40, availW / zoom / bw, availH / zoom / bh)), pw = bw * px * zoom, ph = bh * px * zoom;
+  const availW = f.width - keyW - GAP, bw = bb.x1 - bb.x0 + 1, bh = bb.y1 - bb.y0 + 1, big = o.a3 ? 2 : 1.7, fits = Math.min(40, availW / big / bw, availH / big / bh);
+  // a square is never under 2 points. On a very large site everything is drawn smaller instead, so that it stays on the page
+  const px = Math.max(2, fits), zoom = big * fits / px, pw = bw * px * zoom, ph = bh * px * zoom;
   const x0 = PM + Math.max(0, Math.round((availW - pw) / 2)), top = f.y + 4;
   const items = itemsFor(currentMap(), false);
   drawPlan(G, t, bb, px, zoom, x0, top, o, items, t.areas, names => {
@@ -995,8 +996,8 @@ function driverPages(all, o) {
   }
   if (place) { say(G, place, PM, f.y + 16, 26, true, '#111827', f.width); f.y += 44; }
   const drawH = Math.max(360, Math.min(760, f.bottom - f.y - layout.h));
-  const bb = planBox(t), bw = bb.x1 - bb.x0 + 1, bh = bb.y1 - bb.y0 + 1, zoom = 1.7;
-  const px = Math.max(2, Math.min(40, f.width / zoom / bw, (drawH - 10) / zoom / bh)), pw = bw * px * zoom;
+  const bb = planBox(t), bw = bb.x1 - bb.x0 + 1, bh = bb.y1 - bb.y0 + 1, fits = Math.min(40, f.width / 1.7 / bw, (drawH - 10) / 1.7 / bh);
+  const px = Math.max(2, fits), zoom = 1.7 * fits / px, pw = bw * px * zoom;
   const areas = t.areas.filter(a => DRIVER_AREAS[a.kind]).map(a => ({ ...a, name: DRIVER_AREAS[a.kind] }));
   const whole = state.traffic;
   // only what a driver looks for: the ways in and out, sign in and the speed limit

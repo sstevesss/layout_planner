@@ -74,7 +74,7 @@ def option_keeps_its_figure(t, few):
 def fine_figures_when_fitting_as_many_as_possible(t):
     """The search adds things of its own then, which are not in the project until an option is applied."""
     p = t.page()
-    p.evaluate("async()=>{await loadExample('storage');ui.askedBefore=true;ui.mayMove=0;startOptimise();}")
+    p.evaluate("async()=>{await loadExample('storage');ui.mayMove=0;startOptimise();}")
     p.wait_for_function("!ui.worker&&(ui.results||ui.none)", timeout=60000)
     settle(p, 400)
     t.ok(p.evaluate("ui.results.temp.length") > 0, "it did add some")
@@ -91,7 +91,7 @@ def fine_figures_when_fitting_as_many_as_possible(t):
 @check
 def fine_figures_pressed_again_never_give_less(t):
     p = t.page()
-    p.evaluate("async()=>{await loadExample('workshop');ui.askedBefore=true;ui.mayMove=0;startOptimise();}")
+    p.evaluate("async()=>{await loadExample('workshop');ui.mayMove=0;startOptimise();}")
     p.wait_for_function("!ui.worker&&ui.results&&ui.results.list.length", timeout=60000)
     settle(p, 300)
     got = p.evaluate("""()=>{const R=ui.results,a=R.list[0],worse={...a,X:Array.from(a.X).map(v=>v+1),cost:a.cost+5},better={...worse,cost:a.cost-5},run=(first,goal='walk')=>{const q={...R,goal,list:[first,...R.list.slice(1)]};keepBefore(q,a,1);return [q.list[0]===a,q.list.length<=3,q.list.filter(r=>r===a).length];};

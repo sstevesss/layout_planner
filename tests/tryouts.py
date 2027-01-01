@@ -2,6 +2,7 @@
 
     python tests/check.py tryouts
 """
+from common import row
 from places import SITE
 
 CHECKS = []
@@ -79,11 +80,9 @@ def tryouts_number_boxes_and_building(t):
     p.evaluate("closeModals()")
     p.evaluate(SITE)
     p.evaluate("goTraffic(1)")
-    p.click("#btnDrawBuilding")
-    t.same(p.evaluate("[ui.traffic.tool,ui.traffic.area]"), ["area", "building"], "a building can be drawn from the first step")
     p.evaluate("goLayout()")
-    p.evaluate("goStep(1)")
-    t.ok(not p.is_visible("#btnDrawBuilding"), "not offered when laying out one floor")
+    p.click("#strip [data-tool3=buildings]")
+    t.ok(p.is_visible("#roomBuilding"), "a building can be added from Buildings")
     t.same(p.errors, [], "no errors")
 
 
@@ -218,7 +217,7 @@ def tryouts_draw_whats_outside(t):
       add('table',2,1,1,'tb');smartPlace(state.instances[1].id);refreshAll();openSide(1);pushUndo();state.instances[1].x+=1;refreshAll();}""")
     spots = "JSON.stringify(state.instances.map(i=>[i.id,i.x,i.y,i.r,i.placed]))"
     was = p.evaluate(spots)
-    p.click("#btnOutside")
+    row(p, "#roomOutside")
     p.fill("#bdL", "10")
     p.click("#bdOk")
     t.ok("bigger" in p.inner_text("#bdWarn"), "a site smaller than the floor is refused")

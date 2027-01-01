@@ -59,7 +59,6 @@ function drawOutside(L, W, name) {
   if (Math.max(L, W) / cs0 + 2 * margin > MAX_SQUARES || w > L / cs0 || h > W / cs0) return false;
   root.grid = makeRectArea(L, W, cs0, margin, false);
   root.name = inner.name;
-  root.settings.uiMode = inner.settings.uiMode;
   root.settings.aisle = inner.settings.aisle;
   if (inner.settings.view) root.settings.view = inner.settings.view;
   const a = { id: uid(), kind: 'building', x: Math.floor((root.grid.cols - w) / 2), y: Math.floor((root.grid.rows - h) / 2), w, h };
@@ -95,7 +94,7 @@ function askBuilding(kind) {
   $('#bdL').value = add ? 20 : Math.min(200, Math.max(60, Math.ceil(g0.cols * g0.cellSize * 3 / 10) * 10));
   $('#bdW').value = add ? 12 : Math.min(200, Math.max(40, Math.ceil(g0.rows * g0.cellSize * 3 / 10) * 10));
   $('#bdStoreys').value = 1;
-  $('#bdWarn').textContent = add ? '' : 'Undo can’t take the site away again, so a copy of the project as it is now is kept under Menu, My projects.';
+  $('#bdWarn').textContent = add ? '' : 'Undo can’t take the site away again, so a copy of the project as it is now is kept under Projects.';
   $('#bdOutside').classList.toggle('hidden', !add || !canGoOutside());
   $('#bdOk').textContent = add ? 'Add building' : 'Make the site';
   openModal('#buildModal');
@@ -106,7 +105,7 @@ function buildingAsked() {
   if (!(L > 0 && W > 0)) { $('#bdWarn').textContent = 'Enter a length and a width.'; return; }
   if (buildAsk === 'add') {
     if (addBuilding(L, W, n, name)) return closeModals();
-    $('#bdWarn').textContent = `There is no clear space ${fmtM(L)} × ${fmtM(W)} m on this floor.${canGoOutside() ? ' If this floor is the building, choose Draw what’s outside.' : ' Make the site bigger or the building smaller.'}`;
+    $('#bdWarn').textContent = `There is no clear space ${fmtM(L)} × ${fmtM(W)} m on this floor.${canGoOutside() ? '' : ' Make the site bigger or the building smaller.'}`;
     return;
   }
   const bb = contentBBox(), cs = state.grid.cellSize;
@@ -123,8 +122,6 @@ function renderLibBuilding() {
 }
 // step 1 in the layout: both ways to a building
 function renderBuildingButtons() {
-  $('#btnAddBuilding').classList.toggle('hidden', !!site.at);
-  $('#btnOutside').classList.toggle('hidden', !canGoOutside());
 }
 // Stairs lead somewhere: say how to get the other floor
 function offerStorey(t) {
@@ -169,8 +166,7 @@ function keepIndoors(P) {
   if (P.instances.some(i => i.room)) P.roomOf = room;
 }
 function wireBuildings() {
-  $('#btnAddBuilding').onclick = () => askBuilding('add');
-  $('#btnOutside').onclick = $('#bdOutside').onclick = () => askBuilding('outside');
+  $('#bdOutside').onclick = () => askBuilding('outside');
   $('#libBuildingAdd').onclick = () => { closeModals(); askBuilding('add'); };
   $('#bdOk').onclick = buildingAsked;
   $('#buildModal').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); buildingAsked(); } });

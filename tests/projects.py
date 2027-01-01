@@ -6,7 +6,7 @@ Where a fault was in v8.1, the same steps are run on reference/v8.1.html and mus
 """
 import os, json
 
-from common import NEW_NAMES, SEED
+from common import NEW_NAMES, SEED, more
 from using import png
 
 CHECKS = []
@@ -224,7 +224,7 @@ def edge_group_keeps_its_shape(t):
     load(p)
     ids = [the(p, "Workbench"), the(p, "Workbench", 1)]
     arrange(p, ids)
-    p.click("#selTools [data-a=group]")
+    more(p, "[data-a=group]")
 
     def gap():
         a, b = placed_boxes(p, ids)["at"]
@@ -442,7 +442,7 @@ def projects_import_fails_so_old_save_is_used(t):
     rename(p, "Carried on")
     settle(p)
     t.same(json.loads(p.evaluate("k=>localStorage.getItem(k)", OLD_KEY))["name"], "Carried on", "and keeps saving there, as before")
-    t.ok(note(p).startswith("Saved in this browser at"), note(p))
+    t.ok(note(p).startswith("Saved at"), note(p))
     t.same([r["buttons"] for r in open_list(p)], [["Copy"]], "it can't be deleted from the list")
     p.keyboard.press("Escape")
     p.evaluate("window.name='room'")   # room again
@@ -475,7 +475,7 @@ def projects_storage_full(t):
     p.evaluate("window.full='all'")
     rename(p, "Nothing fits")
     settle(p)
-    t.same(note(p), "Not saved. Use Menu, Save a project file", "says nothing was saved")
+    t.same(note(p), "Not saved. Use Projects, Save a backup file", "says nothing was saved")
     menu(p, "#btnNewProject")
     rename(p, "Second")
     settle(p)
@@ -487,7 +487,7 @@ def projects_storage_full(t):
     p.evaluate("window.full=''")
     rename(p, "Room again")
     settle(p)
-    t.ok(note(p).startswith("Saved in this browser at") and stored(p)["Room again"]["sitePlan"]["src"], "once there is room it is saved whole")
+    t.ok(note(p).startswith("Saved at") and stored(p)["Room again"]["sitePlan"]["src"], "once there is room it is saved whole")
 
 
 NO_STORAGE = """for(const k of ['localStorage','sessionStorage'])Object.defineProperty(window,k,{get(){throw new DOMException('no','SecurityError');}});"""
@@ -498,7 +498,7 @@ def projects_storage_unavailable(t):
     p = tab(t, profile(t), NO_STORAGE)
     example(p)
     rename(p, "One")
-    t.same(note(p), "Not saved. Use Menu, Save a project file", "says it is not saved")
+    t.same(note(p), "Not saved. Use Projects, Save a backup file", "says it is not saved")
     t.same(p.evaluate("state.instances.length>0"), True, "the planner still works")
     menu(p, "#btnNewProject")
     rename(p, "Two")
@@ -561,7 +561,7 @@ def projects_window_open_copy_delete(t):
         out += not p.evaluate("!!document.activeElement.closest('#projModal')")
     t.same(out, 0, "Tab stays in the window")
     p.keyboard.press("Escape")
-    t.same([p.is_visible("#projModal"), p.evaluate("document.activeElement===document.querySelector('header .menu>button')")], [False, True], "Escape shuts it")
+    t.same([p.is_visible("#projModal"), p.evaluate("document.activeElement===document.querySelector('#projMenu > button')")], [False, True], "Escape shuts it")
 
 
 @check
@@ -738,7 +738,7 @@ def tabs_opened_at_once(t):
 
 # ---------- lessons ----------
 def start_lesson(p):
-    menu(p, "#btnTutMenu")
+    (p.click("#helpMenu > button"), p.click("#btnTutMenu"))
     p.click("[data-lesson=space]")
     p.wait_for_selector("#tutCoach:not(.hidden)")
 
@@ -838,6 +838,8 @@ def projects_menu_fits_a_short_screen(t):
         p = t.page(width=w, height=h)
         p.click(".menu:has(#btnImport) > button")
         t.ok(p.evaluate("document.querySelector('header .dd').getBoundingClientRect().bottom<=innerHeight"), f"{w}x{h}: the Menu ends on the screen")
+        p.keyboard.press("Escape")
+        p.click("#btnView")
         p.click("#lookSeg button[data-look=dark]")
         t.same(p.evaluate("document.documentElement.dataset.look"), "dark", f"{w}x{h}: its last control can be used")
 

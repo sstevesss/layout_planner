@@ -9,6 +9,9 @@ const findType = re => state.types.find(t => re.test(t.name));
 // the first placed object of a type (by name), where it is on screen, and whether it is the selected one
 const placedOf = re => { const t = findType(re); return t && state.instances.find(i => i.typeId === t.id && i.placed); };
 const rectOfItem = it => it ? cellRect(it.x, it.y, getRots(typeOf(it))[it.r].w, getRots(typeOf(it))[it.r].h) : $('#canvasWrap');
+// a row of the panel under More, or the button that opens it
+const inMore = a => { const row = tq(`#morePanel [data-a=${a}]`); return row?.getClientRects().length ? row : tq('#nearBar [data-m=more]'); };
+const checkTarget = () => $('#checkMenu').classList.contains('open') ? $('#checkPop') : $('#warnBtn');
 const selItem = () => { const it = ui.selected && instById(ui.selected); return it && it.placed ? it : null; };
 function lessonChooser() { if (tut) return; closeModals(); openModal('#lessonModal'); }
 function lessonAdd(key, qty = 1) {
@@ -17,7 +20,7 @@ function lessonAdd(key, qty = 1) {
   state.types.push(t); syncInstances(t); closeModals(); refreshAll(); toast(lastStarterMessage); return t;
 }
 /* `part` is the part of the work a lesson's step needs (the numbers in SIDE_TITLES). It is a panel,
-   opened for the person and named, since they will look for it in the Menu afterwards. `floor`: the work is on the floor, so no panel */
+   opened for the person and named, since they will look for it afterwards. `floor`: the work is on the floor, so no panel */
 const openPart = n => openSide(n, false);
 const clearFloor = () => { closeSide(); goStep(2); };
 const partOpen = n => ns.side === 'step' && !trafficView() && SIDE_TITLES[ui.step] === SIDE_TITLES[n];
@@ -29,17 +32,21 @@ function wayBack(s) {
   // on a narrow screen the buttons for a chosen thing take the check button's place
   if (s.usesCheck && !$('#warnBtn').getClientRects().length) return { text: 'Click an empty part of the floor, or press <b>Esc</b>, to let go of what is chosen. The check button comes back.', target: $('#canvasWrap') };
   if (!s.part || partOpen(s.part) || ui.preview) return null;
-  const item = $(`header [data-side="${s.part}"]`), name = SIDE_TITLES[s.part];
-  return { text: `Open the <b>Menu</b> and choose <b>${name}</b>.`, target: item.getClientRects().length ? item : $('header .menu > button') };
+  const [words, target] = HOW_TO_OPEN[s.part]();
+  return { text: words, target };
 }
 // said once, on the first of the steps that use a panel
-const whereItIs = s => s.part && !tut.complete && partOpen(s.part) && !modalOpen() && TUT[tut.i - 1]?.part !== s.part ? `<br><br>This panel is in the <b>Menu</b>, under <b>${SIDE_TITLES[s.part]}</b>.` : '';
+const whereItIs = s => s.part && !tut.complete && partOpen(s.part) && !modalOpen() && TUT[tut.i - 1]?.part !== s.part ? `<br><br>This panel is under <b>${{ 1: 'Floor', 2: 'Things</b>, <b>On this plan', 3: 'Things</b>, <b>On this plan', 4: 'Measure</b>, <b>Jobs', 5: 'Saved versions</b>, <b>Suggest a layout' }[s.part]}</b>.` : '';
+// the way to each of those panels: what to say, and what to point at
+const viaTool = (tool, panel, name, id, row) => $(id).getClientRects().length ? [`Click <b>${row}</b>.`, $(id)] : [`Click <b>${name}</b>, then <b>${row}</b>.`, $(`#strip [data-tool3=${tool}]`)];
+const HOW_TO_OPEN = { 1: () => ['Click <b>Floor</b>.', $('#strip [data-tool3=floor]')], 2: () => viaTool('things', '', 'Things', '#shelfHere', 'On this plan'), 3: () => viaTool('things', '', 'Things', '#shelfHere', 'On this plan'),
+  4: () => viaTool('measure', 'measure', 'Measure', '#measJobs', 'Jobs'), 5: () => { const row = $('#versMenu [data-side="5"]'); return [$('#versMenu').classList.contains('open') ? 'Click <b>Suggest a layout</b>.' : 'Click the arrow beside <b>Save version</b>, then <b>Suggest a layout</b>.', row.getClientRects().length ? row : $('#versMenu > button')]; } };
 const LIB_WORDS = { bench: ['a workbench', '2 workbenches'], rack: ['racking'], bin: ['a waste bin'], pedestrian: ['a pedestrian door'] };
 function libLesson(key, qty = 1) {
   const p = LIBRARY.find(p => p.key === key), what = LIB_WORDS[key][qty > 1 ? 1 : 0];
   const have = () => state.types.filter(t => t.libraryKey === key).reduce((n, t) => n + t.qty, 0);
   const done = () => 'Added. The library stays open for adding more. Click <b>Done</b> to close it.';
-  const add = () => `Click <b>More…</b> in the list of things to add ${what}. Later you can also drag things from the list straight onto the floor.`;
+  const add = () => `Click <b>All things</b> in the list of things to add ${what}. Later you can also drag things from the list straight onto the floor.`;
   return { title: `Add ${what}`, list: true, enter: () => { clearFloor(); ns.list = true; keepFit(() => {}); },
     text: () => isOpen('#libModal') && have() >= qty ? done() : !isOpen('#libModal') ? (have() >= qty ? `Added. Look at the floor, then click Next.` : `${add()} New things go on the floor if there is room. Doors, and anything that does not fit, wait in <b>Put aside</b>.`) : libSel.key !== key ? `Choose <b>${p.name}</b> in the library.` : +$('#libQty').value < qty ? `Set <b>Quantity</b> to <b>${qty}</b>.` : `Click <b>Add to my objects</b>.`,
     target: () => isOpen('#libModal') && have() >= qty ? $('#libClose') : !isOpen('#libModal') ? $('#shelfMore') : libSel.key !== key ? tq(`.libitem[data-k="${key}"]`) : +$('#libQty').value < qty ? $('#libQty') : $('#libAdd'),
@@ -47,6 +54,7 @@ function libLesson(key, qty = 1) {
     doit: () => { if (have() < qty) lessonAdd(key, qty - have()); }
   };
 }
+const saveLesson = () => ({ title: 'Save it as it is now', enter: () => clearFloor(), text: () => 'Click <b>Save version</b> at the top. This keeps the floor, things and jobs as they are now, to compare against.', target: () => $('#btnSnap'), check: () => state.snapshots.length > 0, doit: () => $('#btnSnap').click() });
 function goalLesson(goal) {
   return { title: 'Choose ' + GOALS[goal], part: 5,
     text: () => `Choose <b>${GOALS[goal]}</b> in Goal.<br><br>${goal === 'space' ? 'This looks for more clear floor. You do not need jobs for this goal.' : 'This uses the job you just described. The pinned door stays where it is.'}`,
@@ -70,14 +78,14 @@ function previewLesson() {
 }
 function applyLesson() {
   return { title: 'Apply the one you like', part: 5, enter: () => { tut.applyBaseline = ui.lastApplied; },
-    text: () => `When you are happy with one, click <b>${ui.preview ? 'Apply this layout' : 'Apply'}</b>.<br><br>Your old layout is kept under <b>Saved layouts</b>.`,
+    text: () => `When you are happy with one, click <b>${ui.preview ? 'Apply this layout' : 'Apply'}</b>.<br><br>Your old layout is kept as a version.`,
     target: () => ui.preview ? $('#pvApply') : tq('#results [data-ap]'), check: () => ui.lastApplied > tut.applyBaseline,
     doit: () => { if (ui.results) applyResult(ui.preview && ui.preview.kind === 'opt' ? ui.preview.idx : 0); }
   };
 }
 function exportLesson() {
   return { title: 'Make a before-and-after picture', enter: () => clearFloor(),
-    text: () => isOpen('#expModal') ? 'Check that <b>Compare with</b> shows your Before layout. You can use <b>Download picture</b> or <b>Print</b> if you like.<br><br>When you have finished looking, click Next.' : `Click <b>Share</b>. It can show your Before and After layouts side by side.`,
+    text: () => isOpen('#expModal') ? 'Check that <b>Compare with</b> shows the version you saved. You can use <b>Download picture</b> or <b>Print</b> if you like.<br><br>When you have finished looking, click Next.' : `Click <b>Print or share</b>. It can show your Before and After layouts side by side.`,
     target: () => isOpen('#expModal') ? $('#exBefore') : $('#btnExportImg'), check: () => isOpen('#expModal'), doit: openExport
   };
 }
@@ -92,7 +100,7 @@ function finishLesson() {
 }
 // The two buttons under the last step, and what each does with your own project.
 function endChoice() {
-  return 'Click <b>Restore my project</b> to get back what you had before.' + (tut.wasEmpty ? ' <b>Keep practice</b> carries on with this practice one.' : ' <b>Keep practice</b> keeps this practice one as a new project. Yours stays under Menu, My projects.');
+  return 'Click <b>Restore my project</b> to get back what you had before.' + (tut.wasEmpty ? ' <b>Keep practice</b> carries on with this practice one.' : ' <b>Keep practice</b> keeps this practice one as a new project. Yours stays under <b>Projects</b>.');
 }
 // what a job step visits, whether it was picked as "any" or as one in particular
 const stepName = s => areaOf(s)?.name || typeById(specificId(s) ? instById(specificId(s))?.typeId : s)?.name;
@@ -108,16 +116,16 @@ function makeLessonsBase(course) {
         target: () => ui.picking ? rectOfItem(placedOf(new RegExp('^' + name + '$', 'i'))) : tq('#jobs [data-a=pick]'), check: () => state.jobs.some(j => j.steps.length >= k+1 && route.slice(0,k+1).every((n,i) => stepName(j.steps[i]) === n)),
         doit: () => { const j=state.jobs[0]; if(!j)return; pushUndo(); j.steps=route.slice(0,k+1).map(n=>state.types.find(t=>t.name===n).id);refreshAll(); }
       })),
-      { title: 'Set how often the job happens', part: 4, text: () => `${ui.picking ? 'Click <b>Done</b>. Then type' : 'Type'} <b>10</b> in the box beside <b>times a shift</b>, then click outside it.<br><br>The walking figure counts the whole job ten times. Look at the path on the floor, and at <b>Walking per shift</b> under <b>Figures</b>.`, target: () => ui.picking ? $('#pickDone') : tq('#jobs input[data-a=freq]'), check: () => state.jobs.some(j => j.steps.length >= 4 && +j.freq === 10), doit: () => { endPicking(); pushUndo(); state.jobs[0].freq=10;refreshAll(); } },
-      { title: 'Save your Before layout', part: 3, text: () => 'Click <b>Save as ‘Before’</b>. This keeps the floor, objects and jobs as they are now, to compare against.', target: () => $('#btnSaveBefore'), check: () => state.snapshots.length > 0, doit: () => $('#btnSaveBefore').click() },
+      { title: 'Set how often the job happens', part: 4, text: () => `${ui.picking ? 'Click <b>Done</b>. Then type' : 'Type'} <b>10</b> in the box beside <b>times a shift</b>, then click outside it.<br><br>The walking figure counts the whole job ten times. Look at the path on the floor, and at <b>Walking per shift</b> under <b>Measure</b>, <b>Figures</b>.`, target: () => ui.picking ? $('#pickDone') : tq('#jobs input[data-a=freq]'), check: () => state.jobs.some(j => j.steps.length >= 4 && +j.freq === 10), doit: () => { endPicking(); pushUndo(); state.jobs[0].freq=10;refreshAll(); } },
+      saveLesson(),
       ...tail
     ];
   }
   return [
     { title: 'Lesson 1 · Make more usable space', info: true, text: () => 'Make a floor, add a few objects and find a layout with more clear floor. There are no jobs in this lesson.<br><br>Do each action, look at the result, then click Next. Your own project is set aside.<br><br>You can drag this guide by its header. Double-click the header to move it back beside the highlight.' },
     { title: 'Create the practice floor', part: 1, enter: () => { $('#naL').value=10;$('#naW').value=7;$('#naM').value=2;$('#naWalls').checked=true; },
-      text: () => isOpen('#areaModal') ? 'Keep <b>10 × 7 m</b>, <b>0.5 m</b> squares and walls, then click <b>Create floor</b>.' : 'Click <b>From measurements…</b>. We have filled in a 10 × 7 m practice floor.',
-      target: () => isOpen('#areaModal') ? $('#naCreate') : $('#btnNewArea2'), check: () => state.grid.cells.includes(1),
+      text: () => isOpen('#areaModal') ? 'Keep <b>10 × 7 m</b>, <b>0.5 m</b> squares and walls, then click <b>Create floor</b>.' : 'Click <b>New floor with walls…</b>. We have filled in a 10 × 7 m practice floor.',
+      target: () => isOpen('#areaModal') ? $('#naCreate') : $('#btnNewArea'), check: () => state.grid.cells.includes(1),
       doit: () => { pushUndo();state.grid=makeRectArea(10,7,0.5,2,true);closeModals();fitZoom();refreshAll(); }
     },
     libLesson('bench',2), libLesson('rack'), libLesson('bin'),
@@ -127,7 +135,7 @@ function makeLessonsBase(course) {
       text: () => 'Drag a workbench to another spot. Its working space moves with it. Press <b>R</b> while dragging to turn it.<br><br>An orange outline means it needs attention. This step is optional.',
       target: () => rectOfItem(placedOf(/workbench/i)),
       check: () => ui.lastMoved > tut.moveBaseline },
-    { title: 'Save your Before layout', part: 3, text: () => 'Click <b>Save as ‘Before’</b>. This keeps the floor, objects and jobs as they are now, to compare against.', target: () => $('#btnSaveBefore'), check: () => state.snapshots.length > 0, doit: () => $('#btnSaveBefore').click() },
+    saveLesson(),
     ...tail
   ];
 }
@@ -142,8 +150,8 @@ function makeLessons(course) {
         floor: true,
         enter: () => clearFloor(),
         text: () =>
-          'Click a bench on the floor, then <b>Put aside</b> in the bar of buttons for it. It comes off the floor but stays in your project.',
-        target: () => selItem() ? $('#selTools [data-a=aside]') : rectOfItem(placedOf(/workbench/i)),
+          'Click a bench on the floor, then <b>More</b> beside it, then <b>Put aside</b>. It comes off the floor but stays in your project.',
+        target: () => selItem() ? inMore('aside') : rectOfItem(placedOf(/workbench/i)),
         check: () => state.instances.some(i => !i.placed),
         doit: () => {
           const it = state.instances.find(i => i.placed);
@@ -177,7 +185,7 @@ function makeLessons(course) {
         info: true,
         text: () =>
           'The check button, marked here, says <b>Everything fits</b> or how many things need attention. Click it whenever you like. Checking never removes anything. A rough draft is fine: finding better layouts can move things that clash, but not pinned things.',
-        target: () => isOpen('#reviewModal') ? tq('#reviewModal .modal') : isOpen('#scorePop') ? $('#scorePop') : $('#warnBtn'),
+        target: () => checkTarget(),
       },
     );
   }
@@ -219,7 +227,7 @@ function tutStartBase(course='space') {
   TUT.splice(0,TUT.length,...makeLessons(tut.course));undoStack.length=0;redoStack.length=0;
   const s=blankState();s.name=tut.course==='space'?'Space practice (tutorial)':'Walking practice (tutorial)';s.settings.starterCreated=0;
   s.grid=tut.course==='space'?{cols:26,rows:20,cellSize:0.5,cells:new Uint8Array(520),zones:new Uint8Array(520)}:makeRectArea(10,7,0.5,2,true);
-  loadState(s,{fit:true});ui.askedBefore=true;
+  loadState(s,{fit:true});
   if(tut.course==='walk')seedWalkingLesson();
   setMode('arrange');$('#tutCoach').classList.remove('hidden');tutGo(0);clearInterval(tutTimer);tutTimer=setInterval(tutTick,250);
 }
@@ -231,7 +239,7 @@ function tutStart(course = 'space') {
     state.grid = makeRectArea(10, 7, 0.5, 2, true);
     fitZoom();
     tut.course = course;
-    state.name = { building: 'Doors practice', draft: 'Drafts practice', areas: 'Named areas practice', plan: 'Site plan practice' }[course] + ' (tutorial)';
+    state.name = { building: 'Doors practice', draft: 'Drafts practice', areas: 'Bays practice', plan: 'Site plan practice' }[course] + ' (tutorial)';
     $('#projName').value = state.name;
     TUT.splice(0, TUT.length, ...advancedLesson(course));
     tutGo(0);
@@ -267,10 +275,10 @@ function placeSpot(s) {
   // for work on the floor, the guide sits beside the whole floor and not beside one thing on it
   // On a phone there is no beside: there it keeps off the thing itself, and off the bars
   const small=onPhone();
-  dockCoach(r && (r.cell || s.floor) && !small && !modalOpen() ? rectOf($('#canvasWrap')) : r, s.keepFloor);
+  dockCoach(r && (r.cell || s.floor) && !small && !modalOpen() ? rectOf($('#canvasWrap')) : r, s.keepFloor, r);
 }
 // keepFloor: what is pointed at is in the panel, and the floor is needed as well
-function dockCoach(r, keepFloor = false) {
+function dockCoach(r, keepFloor = false, target = r) {
   const c=$('#tutCoach'),W=c.offsetWidth||350,H=c.offsetHeight||250,pad=12,gap=18,vw=innerWidth,vh=innerHeight;
   const clamp=([x,y])=>[Math.max(pad,Math.min(vw-W-pad,x)),Math.max(pad,Math.min(vh-H-pad,y))];
   let pos;
@@ -279,10 +287,10 @@ function dockCoach(r, keepFloor = false) {
   else{
     const cand=[[r.right+gap,r.top],[r.left-W-gap,r.top],[r.left,r.bottom+gap],[r.left,r.top-H-gap],[pad,pad],[vw-W-pad,pad],[pad,vh-H-pad],[vw-W-pad,vh-H-pad]].map(clamp);
     // keep off the thing itself, and off the Save and Cancel buttons of an open window
-    const keep=[r,...$$('.mback:not(.hidden) .mf').map(f=>f.getBoundingClientRect())];
+    const keep=[r,...(target&&target!==r&&!target.cell?[target]:[]),...$$('.mback:not(.hidden) .mf').map(f=>f.getBoundingClientRect())];
     if(onPhone()){if(!modalOpen())keep.push($('footer').getBoundingClientRect(),$('#strip').getBoundingClientRect());}
     else if(keepFloor)keep.push($('#canvasWrap').getBoundingClientRect());
-    const overlap=([x,y])=>keep.reduce((n,k)=>n+Math.max(0,Math.min(x+W,k.right+8)-Math.max(x,k.left-8))*Math.max(0,Math.min(y+H,k.bottom+8)-Math.max(y,k.top-8)),0);
+    const overlap=([x,y])=>keep.reduce((n,k)=>n+(k===target?50:1)*Math.max(0,Math.min(x+W,k.right+8)-Math.max(x,k.left-8))*Math.max(0,Math.min(y+H,k.bottom+8)-Math.max(y,k.top-8)),0);
     const distance=([x,y])=>Math.hypot(Math.max(r.left-x-W,x-r.right,0),Math.max(r.top-y-H,y-r.bottom,0));
     cand.sort((a,b)=>overlap(a)-overlap(b)||distance(a)-distance(b));pos=cand[0];
   }
@@ -293,8 +301,8 @@ function tutEndBase(restore) {
   $('#tutCoach').classList.add('hidden');$('#tutSpot').classList.add('hidden');
   ns.side=null;ns.list=old.frame.list;goStep(2);drawFrame();
   if(restore){loadState(deserialize(JSON.parse(old.saved)),{fit:true});ui.showAccess=old.prefs.showAccess;ui.showClear=old.prefs.showClear;$('#optAccess').checked=ui.showAccess;$('#optClear').checked=ui.showClear;undoStack.splice(0,undoStack.length,...old.undo);redoStack.splice(0,redoStack.length,...old.redo);goStep(old.step);if(ns.on&&old.frame.side==='step'&&!trafficView())openSide(old.step,false);checkOtherTab();toast('Your original project has been restored.');}
-  else{state.name=state.name.replace(' (tutorial)','');$('#projName').value=state.name;undoStack.length=0;redoStack.length=0;if(!old.wasEmpty)freshProject();toast(old.wasEmpty?'Practice project kept.':'Practice project kept as a new project. Yours is under Menu, My projects.');}
-  try{sessionStorage.removeItem(LESSON_RECOVERY);}catch(e){}lastStarterMessage='';ui.askedBefore=false;updateUndoBtns();prunePictures();refreshAll();flushSave();
+  else{state.name=state.name.replace(' (tutorial)','');$('#projName').value=state.name;undoStack.length=0;redoStack.length=0;if(!old.wasEmpty)freshProject();toast(old.wasEmpty?'Practice project kept.':'Practice project kept as a new project. Yours is under Projects.');}
+  try{sessionStorage.removeItem(LESSON_RECOVERY);}catch(e){}lastStarterMessage='';updateUndoBtns();prunePictures();refreshAll();flushSave();
 }
 function tutEnd(...a) {
   const r = tutEndBase(...a);
@@ -347,7 +355,7 @@ function advancedLesson(course) {
   const done = {
     title: 'Practice complete',
     final: true,
-    text: () => 'The other lessons are in the <b>Menu</b>, under Lessons.<br><br>' + endChoice(),
+    text: () => 'The other lessons are under <b>Help</b>.<br><br>' + endChoice(),
   };
   const door = () => state.instances.find(i => typeOf(i).placement === 'wall');
   const doorIn = () => state.instances.some(i => typeOf(i).placement === 'wall' && i.placed && !checkLayout().some(a => a.ids.includes(i.id)));
@@ -363,8 +371,8 @@ function advancedLesson(course) {
         floor: true,
         enter: () => clearFloor(),
         text: () => ui.placing ? 'Now click the top wall. The door turns to fit the wall, with its shaded space inside. If you miss, drag it onto a wall.'
-          : door() ? 'Drag the door onto a wall. It turns to fit, with its shaded space inside.' : 'Click the <b>Door</b> tool. It puts a pedestrian door in your hand.',
-        target: () => ui.placing ? $('#canvasWrap') : door() ? rectOfItem(door()) : $('#strip [data-tool3=door]'),
+          : door() ? 'Drag the door onto a wall. It turns to fit, with its shaded space inside.' : 'Click <b>Walls and doors</b>, then <b>Pedestrian door</b>. It puts one in your hand.',
+        target: () => ui.placing ? $('#canvasWrap') : door() ? rectOfItem(door()) : ($('#wallDoors').getClientRects().length ? $('#wallDoors') : $('#strip [data-tool3=walls]')),
         check: doorIn,
         doit: () => {
           if (ui.placing) stopPlacing();
@@ -379,14 +387,14 @@ function advancedLesson(course) {
         info: true,
         text: () =>
           isOpen('#objModal') ? '<b>Sits</b> says it is in a wall. <b>People can walk through it</b> is a separate tick: a window sits in a wall but nobody walks through it, and roller doors start unticked. Click <b>Cancel</b> to close.'
-            : 'Click the door on the floor, then <b>Edit</b> in the bar of buttons for it.',
-        target: () => editorOr(() => selItem() ? $('#selTools [data-a=edit]') : rectOfItem(door())),
+            : 'Click the door on the floor, then <b>More</b> beside it, then <b>Shape, colour and space round it</b>.',
+        target: () => editorOr(() => selItem() ? inMore('edit') : rectOfItem(door())),
       },
       {
         title: 'Move or put it aside',
         info: true,
         text: () =>
-          'Drag the door along the wall, or click it and choose <b>Put aside</b>. The wall comes back by itself. Finding better layouts never moves doors, so move them yourself if you are thinking about building work.',
+          'Drag the door along the wall, or click it and choose <b>More</b>, then <b>Put aside</b>. The wall comes back by itself. Finding better layouts never moves doors, so move them yourself if you are thinking about building work.',
         target: () => $('#canvasWrap'),
       },
       done,
@@ -418,7 +426,7 @@ function advancedLesson(course) {
         info: true,
         text: () =>
           'Click the check button, marked here. If something clashes, <b>Show</b> finds it, <b>Edit</b> changes its size or space, and <b>Put aside</b> takes it off the floor. Nothing changes on its own.',
-        target: () => isOpen('#reviewModal') ? tq('#reviewModal .modal') : $('#warnBtn'),
+        target: () => checkTarget(),
       },
       {
         title: 'Copy and group',
@@ -426,53 +434,40 @@ function advancedLesson(course) {
         info: true,
         enter: () => clearFloor(),
         text: () =>
-          'Click a bench and choose <b>Copy</b> (or press Ctrl+D). Then Shift-click another bench and choose <b>Group</b>. Dragging one now moves both. Grouping is for moving things by hand; better layouts may still separate them.',
-        // Copy is beside the thing, and Group is in the bar below
-        target: () => !selItem() ? rectOfItem(placedOf(/workbench/i)) : selection.size < 2 && $('#nearBar')?.getClientRects().length ? $('#nearBar') : $('#selTools'),
+          'Click a bench and choose <b>Copy</b> (or press Ctrl+D). Then Shift-click another bench, and choose <b>More</b>, then <b>Group</b>. Dragging one now moves both. Grouping is for moving things by hand; better layouts may still separate them.',
+        target: () => chosen().length > 1 && !ui.drag ? tq('#morePanel [data-a=group]') || $('#nearBar [data-m=more]') : !selItem() ? rectOfItem(placedOf(/workbench/i)) : $('#nearBar')?.getClientRects().length ? $('#nearBar') : $('#canvasWrap'),
       },
       done,
     ];
   if (course === 'areas')
     return [
       intro(
-        'Lesson 5 · Named areas and rules',
-        'Named areas say where things belong. <b>Prefer</b> is a gentle pull towards an area; <b>Must stay inside</b> is a firm rule.',
+        'Lesson 5 · Bays, near and apart',
+        'A bay is a part of the floor with a name, like Storage or Wash bay. Things can belong in one, and some things should stand near each other, or well apart.',
       ),
       {
-        title: 'Create a named area',
-        part: 1,
-        text: () => 'Click <b>+ Add area</b>. It appears in the list, where you can type a name for it.',
-        target: () => state.zones.length ? $('#zoneList') : $('#btnNewZone'),
+        title: 'Draw a bay',
+        floor: true,
+        enter: () => clearFloor(),
+        text: () => bay.on ? 'Drag a box on the floor, then type a name for it.' : 'Click <b>Bay</b>, then drag a box on the floor.',
+        target: () => bay.on ? $('#canvasWrap') : $('#strip [data-tool3=bay]'),
         check: () => state.zones.length > 0,
-      },
-      {
-        title: 'Paint the area',
-        info: true,
-        part: 1,
-        text: () => 'Drag over part of the floor to paint the area; <b>Fill rect</b> is quickest. If painting is off, click <b>Paint</b> beside the area first. The floor underneath stays as it was.',
-        target: () => ui.mode === 'paint' && ui.paintLayer === 'zone' ? $('#canvasWrap') : $('#zoneList'),
       },
       libLesson('bench'),
       {
-        title: 'Give the workbench an area',
+        title: 'Say where the workbench belongs',
         info: true,
         part: 2,
         text: () =>
-          'Click <b>Edit</b> on the workbench, choose your area under <b>Named area</b>, then <b>Save</b>. Better layouts will then pull it towards that area. In Advanced settings you can choose Must stay inside instead.',
+          'Click <b>Edit</b> on the workbench, choose your bay under <b>The bay it belongs in</b>, then <b>Save</b>. <b>Prefer</b> is a gentle pull towards the bay when a layout is suggested. <b>Must stay inside</b> is a firm rule.',
         target: () => isOpen('#objModal') ? $('#edZone') : tq('#bank [data-a=edit]'),
       },
       {
-        title: 'Near and apart rules',
+        title: 'Near or apart',
         info: true,
-        part: 4,
-        text: () => state.settings.uiMode === 'advanced'
-          ? 'Click <b>+ New rule</b> to keep two things near each other, or apart. Better layouts try to follow these rules, but can’t always manage it.'
-          : 'Rules are one of the Advanced settings. Open <b>Menu</b> and choose <b>Advanced</b> to see them.',
-        target: () => {
-          if (state.settings.uiMode === 'advanced') return $('#btnNewRule');
-          const menu = $('#uiModeSeg').closest('.menu');
-          return menu.classList.contains('open') ? tq('#uiModeSeg [data-ui=advanced]') : menu.firstElementChild;
-        },
+        enter: () => openPanel('measure'),
+        text: () => isOpen('#nearModal') ? 'Choose two places and click <b>Add</b>. Say how they should stand, and why. Between two things you can give a distance as well.' : 'Click <b>Measure</b>, then <b>Near or apart</b>. It says what belongs together and what does not.',
+        target: () => isOpen('#nearModal') ? tq('#nearModal .modal') : $('#nearList').getClientRects().length ? $('#nearList') : $('#strip [data-tool3=measure]'),
       },
       done,
     ];
@@ -484,7 +479,7 @@ function advancedLesson(course) {
     {
       title: 'Load your plan',
       part: 1,
-      text: () => state.bg?.src ? 'Your plan is loaded. Click Next.' : 'Click <b>Load image…</b> and choose a picture of your plan. Your own project stays set aside.',
+      text: () => state.bg?.src ? 'Your plan is loaded. Click Next.' : 'Click <b>Load a picture…</b> and choose a picture of your plan. Your own project stays set aside.',
       target: () => $('#btnPlanLoad'),
       check: () => !!state.bg?.src,
     },
@@ -503,8 +498,8 @@ function advancedLesson(course) {
       part: 1,
       enter: () => { if (ui.bgTool) setBgTool(null); },
       text: () =>
-        'Use <b>Fade</b> to lighten the picture, then paint with <b>Floor</b> and draw each <b>Wall</b> corner by corner. The picture alone blocks nothing. Add doors from the library instead of leaving gaps in walls.',
-      target: () => $('#wallBtns'),
+        'Use <b>Fade</b> to lighten the picture, then paint the floor here, and draw each wall corner by corner with <b>Walls and doors</b>. The picture alone blocks nothing. Add doors from the library instead of leaving gaps in walls.',
+      target: () => $('#paintTypes'),
     },
     {
       title: 'Check before you rely on it',
@@ -512,8 +507,8 @@ function advancedLesson(course) {
       info: true,
       enter: () => { if (ui.bgTool) setBgTool(null); },
       text: () =>
-        'Check sizes, door widths and working space. The check button, marked here, says what needs attention. To keep a copy, open <b>Menu</b> and choose Save a project file. It is only as accurate as your picture and cell size.',
-      target: () => isOpen('#reviewModal') ? tq('#reviewModal .modal') : $('#warnBtn'),
+        'Check sizes, door widths and working space. The check button, marked here, says what needs attention. To keep a copy, open <b>Projects</b> and choose Save a backup file. It is only as accurate as your picture and cell size.',
+      target: () => checkTarget(),
     },
     done,
   ];

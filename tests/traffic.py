@@ -140,9 +140,10 @@ def traffic_things_to_look_at_come_and_go(t):
     move([[4, 20], [38, 20]])
 
     # a walkway across the route, then the button that adds the crossing
-    p.evaluate("()=>{for(let y=2;y<30;y++)for(let x=20;x<22;x++)state.grid.cells[y*state.grid.cols+x]=4;enterTraffic();refreshAll();}")
+    p.evaluate("()=>{for(let y=2;y<30;y++)for(let x=20;x<22;x++)state.grid.cells[y*state.grid.cols+x]=4;goTraffic(2);refreshAll();}")
     said = "‘Goods in’ crosses a green walkway with no crossing there."
     t.same(texts(p), [said], "over a walkway")
+    p.evaluate("openCheck()")
     p.click("#tpLook button[data-fix]")
     t.same([texts(p), len(plan(p)["crossings"])], [[], 1], "Add a crossing here puts it right")
     c = plan(p)["crossings"][0]
@@ -165,10 +166,10 @@ def traffic_things_to_look_at_come_and_go(t):
     p.evaluate("()=>{state.traffic.signs=state.traffic.signs.filter(s=>s.type!=='stop'&&s.type!=='giveway');state.traffic.routes[1].pts=[[30,10],[30,20]];refreshAll();}")
     t.same(texts(p), [said], "a T junction")
     t.ok(not re.search(r"\bsafe\b", p.inner_text("#trafficPanel").lower()) and "complian" not in p.inner_text("#trafficPanel").lower(), "never says safe or compliant")
-    before = p.evaluate("[errorsOf(checkLayout()).length,checkLayout().length,$('#warnBtn').textContent]")
+    before = p.evaluate("[errorsOf(checkLayout()).length,checkLayout().length]")
     p.evaluate("()=>{delete state.traffic;refreshAll();}")
     settle(p)
-    t.same(p.evaluate("[errorsOf(checkLayout()).length,checkLayout().length,$('#warnBtn').textContent]"), before, "none of it is in the check list or its count")
+    t.same(p.evaluate("[errorsOf(checkLayout()).length,checkLayout().length]"), before, "none of it is in the layout's check list")
 
 
 @check
@@ -189,7 +190,7 @@ def traffic_walking_paths_across_a_route(t):
 def traffic_draw_with_the_mouse(t):
     p = build(t, [["Cage", 2, 2, 1]], [["Cage", 4, 4]])
     p.click("#btnTraffic")
-    t.same([p.evaluate("ui.mode"), p.is_visible("#trafficPanel"), p.is_visible("#strip [data-tool3=paint]"), p.is_visible("#trafficTools")], ["traffic", True, False, True], "the traffic tools take the place of the layout ones, beside the panel that was open")
+    t.same([p.evaluate("ui.mode"), p.is_visible("#trafficPanel"), p.is_visible("#strip [data-tool3=walkway]"), p.is_visible("#trafficTools")], ["traffic", True, False, True], "the traffic tools take the place of the layout ones, beside the panel that was open")
     p.click("#trafficTools [data-tool=route]")
 
     def at(x, y, dx=0, dy=0):
@@ -224,6 +225,7 @@ def traffic_draw_with_the_mouse(t):
     t.same([r["name"], r["vehicle"], r["width"], r["twoWay"]], ["Goods in", "van", 2.5, False], "a typed width stays")
 
     # move a point, add one, remove one, move the whole route
+    p.evaluate("()=>{selectThing(null);openSide('t2');}")
     p.click("#tpDrawn button:has-text('Route 1')")
 
     def drag(a, b):
@@ -240,14 +242,14 @@ def traffic_draw_with_the_mouse(t):
     t.same(first()[0], [8, 24], "moved")
     drag(at(14, 24), at(14, 26))
     t.same(len(first()), 5, "dragging the + between two points adds one")
-    p.click("#selTools [data-t=removePoint]")
+    p.click("#nearBar [data-t=removePoint]")
     t.same(len(first()), 4, "Remove point")
     p.mouse.click(*at(14, 24))
     t.same(len(first()), 5, "clicking the + adds a point")
     p.keyboard.press("Delete")
     t.same(len(first()), 4, "Delete removes the picked point")
     before = first()
-    p.click("#selTools [data-t=deselect]")
+    p.keyboard.press("Escape")
     t.same(p.evaluate("ui.traffic.sel"), None, "Deselect")
     drag(at(17, 24, 0, 5), at(17, 27, 0, 5))
     t.same(first(), [[x, y + 3] for x, y in before], "the whole route moves")
@@ -296,12 +298,9 @@ def traffic_draw_with_the_mouse(t):
     t.same([p.evaluate("[state.instances[0].x,state.instances[0].y]"), p.evaluate("ui.mode"), p.evaluate("ui.selected")], [where, "traffic", None], "objects can't be dragged or moved by accident")
     p.wait_for_timeout(400)   # the arrow key also scrolls the floor, and the browser takes a moment over it
     p.click("#btnLayout")
-    t.same([p.evaluate("ui.mode"), p.is_visible("#strip [data-tool3=paint]")], ["arrange", True], "Back to layout")
+    t.same([p.evaluate("ui.mode"), p.is_visible("#strip [data-tool3=walkway]")], ["arrange", True], "Back to layout")
     drag(at(7, 7), at(12, 7))
     t.same(p.evaluate("state.instances[0].x"), where[0] + 5, "and objects drag again")
-    p.click("#btnTraffic")
-    p.click("#tpPaint")
-    t.same([p.evaluate("ui.mode"), p.evaluate("ui.traffic.tool"), p.is_visible("#tpWalk")], ["traffic", "walkway", True], "Paint green walkways, without leaving the plan")
 
 
 @check
@@ -339,6 +338,7 @@ def traffic_keyboard(t):
     p.focus("#selTools [data-t=finish]")
     p.keyboard.press("Enter")
     t.same(plan(p)["routes"][0]["pts"], [[23, 16], [33, 16], [33, 21]], "arrows move a mark, Space puts a point, the Finish button ends it")
+    p.evaluate("()=>{selectThing(null);openSide('t2');}")
     p.focus("#tpDrawn button[data-kind=route]")
     p.keyboard.press("Enter")
     p.keyboard.press("ArrowDown")
@@ -346,10 +346,10 @@ def traffic_keyboard(t):
     t.same(plan(p)["routes"][0]["pts"][0], [23, 18], "arrows move what is picked")
     p.keyboard.press("Control+z")
     t.same(plan(p)["routes"][0]["pts"][0], [23, 16], "as one undo step")
-    p.focus("#tpAddPoint")
+    p.focus("#nearBar [data-t=addPoint]")
     p.keyboard.press("Enter")
     t.same(len(plan(p)["routes"][0]["pts"]), 4, "Add a point button")
-    p.focus("#tpDelete")
+    p.focus("#nearBar [data-t=delete]")
     p.keyboard.press("Enter")
     t.same(plan(p), None, "Delete button")
 
@@ -357,9 +357,7 @@ def traffic_keyboard(t):
 @check
 def traffic_touch(t):
     p = build(t, width=390, height=780, has_touch=True, is_mobile=True)
-    t.ok(not p.is_visible("#btnTraffic"), "no room in the top bar")
-    p.click("header .menu>button")
-    p.tap("#menuTraffic")
+    p.tap("#btnTraffic")
     p.tap("#trafficTools [data-tool=route]")
     p.locator("#canvasWrap").scroll_into_view_if_needed()
     for q in ((6, 16), (20, 16), (20, 26)):
@@ -368,7 +366,7 @@ def traffic_touch(t):
     p.tap("#selTools [data-t=finish]")
     pts = plan(p)["routes"][0]["pts"]
     t.ok(len(pts) == 3 and pts[0][1] == pts[1][1] and pts[1][0] == pts[2][0], f"drawn by tapping {pts}")
-    p.tap("#selTools [data-t=deselect]")
+    p.evaluate("selectThing(null)")
     p.tap("#trafficTools [data-tool=sign]")
     p.locator("#canvasWrap").scroll_into_view_if_needed()
     p.touchscreen.tap(*screen_at(p, 30, 8))
@@ -413,7 +411,7 @@ def traffic_undo_save_reload_and_damage(t):
            "crossings": [{"x": "1", "y": 2}, {"x": 3, "y": 3, "width": -4}], "signs": [{"type": "constructor", "x": 1, "y": 1}, {"type": "speed", "x": 2, "y": 2, "value": 1e9, "unit": 7}],
            "barriers": {"length": 3}, "info": {"site": 5, "notes": "n" * 5000}}
     for damaged in (bad, "traffic", 7, [1, 2], {"routes": "none"}):
-        got = q.evaluate("([s,d])=>{const o=JSON.parse(s);o.traffic=d;loadState(deserialize(o),{fit:true});enterTraffic();return trafficSaved()||null;}", [text, damaged])
+        got = q.evaluate("([s,d])=>{const o=JSON.parse(s);o.traffic=d;loadState(deserialize(o),{fit:true});goTraffic(2);return trafficSaved()||null;}", [text, damaged])
         if damaged is bad:
             r = got["routes"]
             t.same([len(r), r[0]["name"], r[0]["vehicle"], r[0]["width"], r[0]["pts"]], [1, "Route", "other", 3, [[0, 3], [44, 3]]], "damaged route")
@@ -439,7 +437,7 @@ def traffic_follows_the_drawing(t):
     t.same(plan(p)["routes"][0]["pts"], [[4, 20], [30, 20], [30, 28]], "Undo brings it back")
     # a new floor with squares half the size: the same distances from the corner
     p.evaluate("openSide(1)")
-    p.click("#btnNewArea2")
+    p.click("#btnNewArea")
     p.fill("#naL", "20")
     p.fill("#naW", "14")
     p.select_option("#naCS", "0.25")
@@ -574,7 +572,7 @@ def traffic_view_switches(t):
     settle(p)
     faint = p.evaluate(pixels)
     t.ok(faint != bare, "drawn faintly in the ordinary layout")
-    p.click("footer .menu>button")
+    p.click("#btnView")
     p.uncheck("#optRoutes")
     p.uncheck("#optSigns")
     settle(p)
@@ -582,6 +580,6 @@ def traffic_view_switches(t):
     p.reload()
     settle(p, 500)
     t.same([p.evaluate("ui.showRoutes"), p.evaluate("ui.showSigns")], [False, False], "remembered")
-    p.evaluate("closeModals();enterTraffic()")
+    p.evaluate("closeModals();goTraffic(2)")
     p.click("#trafficTools [data-tool=route]")
     t.same(p.evaluate("ui.showRoutes"), True, "drawing a route shows routes")

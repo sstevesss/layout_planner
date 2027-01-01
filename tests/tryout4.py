@@ -89,7 +89,7 @@ def tryout_blocked_route_is_said_everywhere(t):
     p.evaluate("""()=>{goLayout();const ty={id:'k',name:'Racking',color:'#d97706',qty:1,rotate:true,cells:[[0,0],[1,0],[2,0]],access:[],wall:[],danger:[],rev:0,placement:'floor'};
       state.types.push(ty);syncInstances(ty,false);Object.assign(state.instances[0],{x:10,y:19,placed:true});
       state.traffic=cleanTraffic({routes:[{id:'r',vehicle:'forklift',name:'Forklift',width:3,pts:[[4,20],[30,20]]}]},40,30);refreshAll();}""")
-    p.wait_for_function("document.querySelector('#warnBtn').textContent.includes('blocked')")
+    p.wait_for_function("document.querySelector('#warnBtn').textContent.includes('to look at')")
     t.ok("Everything fits" not in p.inner_text("#warnBtn"), "no green tick over a route that cannot be driven")
     words = """()=>{const said=[],was=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(s,...a){said.push(String(s));return was.call(this,s,...a);};
       try{composeExportBase({main:'current',title:'x',legend:false,routes:true});}finally{CanvasRenderingContext2D.prototype.fillText=was;}return said.join('\\n');}"""
@@ -97,8 +97,7 @@ def tryout_blocked_route_is_said_everywhere(t):
     t.ok("To sort out first: ‘Forklift’ runs into Racking" in got, "the printed sheet says so")
     p.click("#warnBtn")
     settle(p)
-    box = p.evaluate("()=>{const r=$('#tpLook').getBoundingClientRect(),v=$('#trafficPanel .pbody').getBoundingClientRect();return [r.top>=v.top-2,r.top<v.top+v.height*0.6,r.height>0]}")
-    t.same(box, [True, True, True], "and the click brings the list into view")
+    t.ok("A vehicle route is blocked" in p.inner_text("#checkPop"), "and the click brings up the list: " + p.inner_text("#checkPop"))
     p.evaluate("()=>{putAt(state.instances[0],10,3,0);refreshAll();goLayout();}")
     p.wait_for_function("document.querySelector('#warnBtn').textContent.includes('blocked')===false")
     t.ok("blocked" not in p.inner_text("#warnBtn") and "To sort out" not in p.evaluate(words), f"clear again once it is moved: {p.inner_text('#warnBtn')} {p.evaluate(words)[-900:]}")
@@ -166,13 +165,13 @@ def tryout_bays_by_hand(t):
     p.evaluate("()=>{goLayout();ns.list=false;drawFrame();fitZoom();}"); settle(p)
     names = "()=>state.zones.map(z=>z.name)"
     size = "()=>state.zones.map(z=>{const b=bayBoxOf({kind:'zone',id:z.id});return [b.x,b.y,b.w,b.h]})"
-    p.click("#strip [data-tool3=room]"); p.click("#roomBay")
+    p.click("#strip [data-tool3=bay]")
     drag(p, (4.2, 3.8), (9.8, 10.2))
     t.same([p.evaluate(names), p.evaluate(size)], [["Bay 1"], [[4, 4, 6, 6]]], "the box is the bay")
     t.ok([p.input_value("#bayCard [data-n=w]"), p.input_value("#bayCard [data-n=h]")] == ["6", "6"] and p.evaluate("document.activeElement===$('#bayCard input')"), "its size, and its name ready to type over")
     p.keyboard.type("Truck bay 1")
     for _ in range(3):
-        p.click("#bayCard [data-b=more]"); settle(p, 60)
+        p.click("#bayCard [data-y=more]"); settle(p, 60)
     t.same(p.evaluate(names), ["Truck bay 1", "Truck bay 2", "Truck bay 3", "Truck bay 4"], "another the same counts on")
     t.same(p.evaluate(size), [[4, 4, 6, 6], [10, 4, 6, 6], [16, 4, 6, 6], [22, 4, 6, 6]], "side by side")
     p.keyboard.press("Enter")
@@ -185,10 +184,10 @@ def tryout_bays_by_hand(t):
     t.same(p.input_value("#bayCard input"), "Truck bay 2", "a click on its name opens it again")
     p.keyboard.press("Control+a"); p.keyboard.type("Wash"); p.keyboard.press("Escape")
     t.same(p.evaluate(names)[1], "Wash", "renamed")
-    p.click("#strip [data-tool3=room]"); p.click("#roomBay"); p.keyboard.press("Escape")
+    p.click("#strip [data-tool3=bay]"); p.keyboard.press("Escape")
     drag(p, (4.5, 15.5), (9.5, 20.5))
     t.same(len(p.evaluate(names)), 3, "Esc stops: a drag is a drag again")
-    p.click("#strip [data-tool3=room]"); p.click("#roomBay")
+    p.click("#strip [data-tool3=bay]")
     drag(p, (2.5, 8.5), (11.5, 12.5))
     t.same([p.evaluate(size)[0], p.evaluate("state.grid.zones.filter(v=>v===1).length")], [[4, 4, 6, 6], 36], "a bay drawn over another leaves it whole")
     t.same(p.errors, [], "no errors")
@@ -228,7 +227,7 @@ def tryout_bays_moved_and_stretched(t):
     p = start(t)
     p.evaluate("()=>{goLayout();ns.list=false;drawFrame();fitZoom();}"); settle(p)
     size = "()=>state.zones.map(z=>{const b=bayBoxOf({kind:'zone',id:z.id});return [b.x,b.y,b.w,b.h]})"
-    p.click("#strip [data-tool3=room]"); p.click("#roomBay")
+    p.click("#strip [data-tool3=bay]")
     drag(p, (4.2, 3.8), (9.8, 10.2))
     drag(p, (7.5, 7.5), (13.5, 9.5))
     t.same(p.evaluate(size), [[10, 6, 6, 6]], "dragged by its middle")
@@ -236,10 +235,10 @@ def tryout_bays_moved_and_stretched(t):
     t.same(p.evaluate(size), [[10, 6, 10, 8]], "a corner pulled")
     drag(p, (10, 9.5), (8, 9.5))
     t.same([p.evaluate(size), p.is_visible("#bayCard")], [[[8, 6, 12, 8]], True], "a side pulled, and the card is still there")
-    p.click("#bayCard [data-b=more]"); settle(p, 60)
+    p.click("#bayCard [data-y=more]"); settle(p, 60)
     drag(p, (25.5, 9.5), (15.5, 9.5))
     t.same(p.evaluate(size), [[8, 6, 12, 8], [20, 6, 12, 8]], "not onto another bay")
-    p.click("#bayCard [data-b=done]")
+    p.keyboard.press("Enter")
     p.keyboard.press("Control+z"); p.keyboard.press("Control+z"); settle(p, 60)
     t.same(p.evaluate(size), [[10, 6, 10, 8]], "undo goes back a step at a time")
     p.evaluate("setEditing(false)")   # a new site is open for editing (edit_site.py)
@@ -251,14 +250,14 @@ def tryout_bays_moved_and_stretched(t):
 @check
 def tryout_menu_and_hatching(t):
     p = start(t)
-    p.evaluate("()=>{goLayout();closeSide();document.querySelector('header [data-side=\"4\"]').click();}")
-    t.ok("Paint the body" not in p.inner_text("#toast") and p.evaluate("ns.side") == "step", "the Menu opens a panel and nothing else")
+    p.evaluate("()=>{goLayout();closeSide();}"); p.click("#strip [data-tool3=measure]"); p.click("#measJobs")
+    t.ok("Paint the body" not in p.inner_text("#toast") and p.evaluate("ns.side") == "step", "Jobs opens a panel and nothing else")
     p.evaluate("()=>{closeSide();}")
     p.evaluate("""()=>{const ty={id:'k',name:'Grinder',color:'#d97706',qty:1,rotate:true,cells:[[0,0]],access:[],wall:[],danger:[[1,0],[2,0]],rev:0,placement:'floor'};
       state.types.push(ty);syncInstances(ty,false);Object.assign(state.instances[0],{x:10,y:10,placed:true});refreshAll();fitZoom();}""")
     settle(p)
-    p.mouse.move(*spot(p, 11.5, 10.5)); settle(p, 60)
-    t.ok("exclusion zone of Grinder" in p.inner_text("#selTools"), "the red is explained under the mouse")
+    p.mouse.move(*spot(p, 11.5, 10.5)); settle(p, 200)
+    t.ok("exclusion zone of Grinder" in p.inner_text("#selTools") + p.evaluate("cv.title"), "the red is explained under the mouse")
     p.mouse.move(*spot(p, 20.5, 20.5)); settle(p, 60)
     t.ok("Red" not in p.inner_text("#selTools") + p.evaluate("cv.title"), "and nothing is said over plain floor")
     p.evaluate("()=>{addBuilding(8,6,1,'Shed');}"); settle(p)

@@ -23,6 +23,7 @@ function openCompare(id) {
   cmp.line = 'fit'; cmp.got = null;
   ns.byTool = false;
   if (!ns.side) ns.from = opener();
+  ns.cmpStep = ui.step;
   keepFit(() => { ns.side = 'compare'; });
   compareNow();
 }

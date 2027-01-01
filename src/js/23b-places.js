@@ -73,11 +73,10 @@ function goFloor(at) {
   shareRoutes(site.at);
   forgetPictures(storeyAt(site.at));   // it may have changed while it was open
   root.name = s.name = name;
-  s.settings.uiMode = settings.uiMode;
   if (settings.view) s.settings.view = settings.view; else delete s.settings.view;
   site = { root: at ? root : null, at: at ? { ...at } : null, pic };
   ui.traffic.sel = ui.traffic.draft = null;
-  ui.askedBefore = false;
+ 
   ui.lastApplied = 0;
   lastPlaced = null;
   const view = ui.view;
@@ -89,14 +88,14 @@ function goFloor(at) {
   return true;
 }
 // The first time a place is opened it gets an empty floor the size it is on the site. A building has walls all round
-function makeStorey(a, name) {
-  const cs0 = siteState().grid.cellSize, W = a.w * cs0, D = a.h * cs0, walls = a.kind === 'building', margin = 4;
+function makeStorey(a, name, root = siteState()) {
+  const cs0 = root.grid.cellSize, W = a.w * cs0, D = a.h * cs0, walls = a.kind === 'building', margin = 4;
   const fits = cs => cs <= Math.max(0.5, Math.min(1, cs0)) && Math.max(W, D) / cs + 2 * margin <= MAX_SQUARES;
   const cs = SQUARE_SIZES.find(c => c <= 0.5 && fits(c)) || Math.max(1, cs0), wall = walls ? 2 * cs : 0;
   const s = blankState();
   s.grid = makeRectArea(Math.max(cs, W - wall), Math.max(cs, D - wall), cs, margin, walls);
-  if (a.cut) shapeWalls(s.grid, a, margin);
-  s.settings.aisle = siteState().settings.aisle;
+  if (a.cut) shapeWalls(s.grid, a, margin, root);
+  s.settings.aisle = root.settings.aisle;
   return { id: newId(), name, ox: margin * cs, oy: margin * cs, s };
 }
 function placeMade(a) {
@@ -140,7 +139,7 @@ function goToStep(step) {
 function renderPlaceBar() {
   const a = site.at && areaOnSite(site.at.area), el = $('#placeBar');
   el.classList.toggle('hidden', !a && !bayBox() && !siteTrail());
-  $('#placeBack').disabled = !a && !bayBox();
+  $('#placeBack').classList.toggle('hidden', !a && !bayBox());   // nowhere to go up to
   $('#menuBuilding').classList.toggle('hidden', !a || a.kind !== 'building');
   $('#placeWhere').classList.toggle('hidden', !a);
   $('#placeGo').classList.toggle('hidden', !a);
@@ -159,10 +158,8 @@ function renderPlaceBar() {
 function renderPlaceSwitches() {
   renderStoreyDrop();
   renderBuildingButtons();
-  $('#btnDrawBuilding').classList.toggle('hidden', !!site.at || ui.view !== 'traffic');
   const some = !site.at && fullTraffic(state.traffic).areas.some(b => b.kind === 'building' || placeOf(b.id));
   $$('#btnView ~ .dd .places').forEach(x => x.classList.toggle('hidden', !some));
 }
 function wirePlaces() {
-  $('#btnDrawBuilding').onclick = () => { goTraffic(3); ui.traffic.area = 'building'; setTool('area'); };
   wireBays(); $('#placeBack').onclick = () => (site.at ? backToSite() : lookCloser(null)); $('#placeGo').onchange = e => { if (hopTo(e.target.value)) $('#placeGo').focus(); }; wireStoreys(); wireDoors(); wireBuildings(); }

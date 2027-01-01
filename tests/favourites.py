@@ -1,6 +1,7 @@
 """Sets of things and whole bays kept as favourites, and dragged out again in any project."""
 from angles import MAKE, floor
 from tryout4 import settle
+from common import more
 
 CHECKS = []
 
@@ -12,7 +13,7 @@ def check(fn):
 
 SET = """()=>{mk('bench',4,4,0);mk('shelf',6.2,6.1,30);state.instances[0].label='Weld bench';
   const g=state.grid,cs=g.cellSize,sq=(x,y)=>[Math.round(x/cs),Math.round(y/cs)];
-  state.zones.push({id:'z1',name:'Bay 1',color:'#0ea5e9'});const [a,b]=sq(2,2),[c,d]=sq(9,8);layBay('z1',tidyBox({x:a,y:b,w:c-a,h:d-b}));markBase();renderZones();refreshAll();}"""
+  state.zones.push({id:'z1',name:'Bay 1',color:'#0ea5e9'});const [a,b]=sq(2,2),[c,d]=sq(9,8);layBay('z1',tidyBox({x:a,y:b,w:c-a,h:d-b}));markBase();refreshAll();}"""
 SHAPE = """ids=>{const its=ids.map(instById),cs=state.grid.cellSize,[a,b]=middleOf(its[0]);return its.map(i=>[...middleOf(i).map((v,k)=>+(v-[a,b][k]).toFixed(3)),angleOf(i),i.label||'',typeOf(i).name.replace(/ \\d+$/,'')])}"""
 
 
@@ -29,7 +30,9 @@ def save(p, name):
 
 
 def drag_out(p, name, x, y, turns=0):
-    b = p.locator("#favList .shelfitem", has_text=name).bounding_box()
+    one = p.locator("#favList .shelfitem", has_text=name)
+    one.scroll_into_view_if_needed()
+    b = one.bounding_box()
     p.mouse.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
     p.mouse.down()
     to = screen(p)(x, y)
@@ -47,7 +50,7 @@ def favourites_a_bay_and_its_things(t):
     p = floor(t, 30, 16)
     p.evaluate(SET)
     p.evaluate("openBayCard('z1',false,false)")
-    p.click('#bayCard [data-b="fav"]')
+    more(p, "[data-y=fav]")
     t.ok("2 things and a bay" in p.inner_text("#dlgMsg"), "it says what is saved: " + p.inner_text("#dlgMsg"))
     save(p, "Service bay")
     t.ok(p.locator("#favList .shelfitem", has_text="Service bay").is_visible(), "first in the list of things")
@@ -76,7 +79,7 @@ def favourites_go_to_other_projects_and_files(t):
     p = floor(t, 30, 16)
     p.evaluate(SET)
     p.evaluate("()=>{selection=new Set(state.instances.map(i=>i.id));ui.selected=state.instances[1].id;updateSelTools();render();}")
-    p.click('#selTools [data-a="favourite"]')
+    more(p, "[data-a=favourite]")
     save(p, "Weld corner")
     was = p.evaluate(SHAPE, p.evaluate("state.instances.map(i=>i.id)"))
     p.evaluate("localStorage.setItem('fav-was',localStorage.getItem(FAVS_KEY))")
@@ -137,7 +140,7 @@ ODD = """()=>{const cs=state.grid.cellSize,add=(name,cells,x,y,deg,o={})=>{const
     const i={id:uid(),typeId:t.id,x:0,y:0,r:0,placed:true,pinned:false};state.instances.push(i);const b=boundsOf(cells);putPlace(i,placeAtAngle(i,x+(b.w*cs)/2,y+(b.h*cs)/2,deg));return i;};
   const L=[...rectCells(5,2),[0,2],[0,3],[0,4]];
   add('Ell',L,2,2,0);add('Ell two',L,3.25,2,0);add('Post',rectCells(1,1),4.5,2,0);add('Low',rectCells(3,3),2,3.25,0,{access:[[0,3],[1,3],[2,3]]});add('Under',rectCells(4,1),2,4.25,0);add('Askew',rectCells(5,3),6,3,30);mk('bench',8.75,2,0);
-  const k=v=>v/cs;state.zones.push({id:'z1',name:'Odd bay',color:'#0ea5e9'});layBay('z1',tidyBox({x:k(1.75),y:k(1.75),w:k(9.5),h:k(4.25)}));markBase();renderZones();refreshAll();}"""
+  const k=v=>v/cs;state.zones.push({id:'z1',name:'Odd bay',color:'#0ea5e9'});layBay('z1',tidyBox({x:k(1.75),y:k(1.75),w:k(9.5),h:k(4.25)}));markBase();refreshAll();}"""
 WRONG = "()=>errorsOf(checkLayout()).map(i=>i.code+': '+i.text)"
 
 
@@ -220,7 +223,7 @@ def bay_card_has_words(t):
     p.evaluate(SET)
     p.evaluate("()=>{setEditing(false);openBayCard('z1',false,false);}")
     settle(p)
-    t.same(p.evaluate("[...document.querySelectorAll('#bayCard .baytools .b')].map(b=>b.querySelector('span').innerText)"), ["Move", "Turn", "Angle", "Copy", "Empty copy", "Favourite", "Send", "Compare", "Near or apart", "Take away"], "a word under each symbol")
-    p.hover('#bayCard [data-b="bare"]')
+    t.same(p.evaluate("[...document.querySelectorAll('#bayCard .crow button')].map(b=>b.textContent.trim())"), ["Turn", "Copy", "More", "Remove"], "four actions, in words")
+    p.click("#bayCard [data-m=more]")
     settle(p)
-    t.same(p.evaluate("(e=>{const r=e.getBoundingClientRect();return [getComputedStyle(e).opacity,r.top>=0&&r.left>=0&&r.bottom<=innerHeight&&r.right<=innerWidth,e.scrollWidth<=e.clientWidth+1]})($('#bayCard [data-b=bare] .tip'))"), ["1", True, True], "and what it does on hover")
+    t.same(p.evaluate("[...document.querySelectorAll('#morePanel .prow')].map(b=>b.textContent.trim())"), ["Move or resize", "Near or apart", "Compare", "Empty copy", "Favourite", "Send"], "and the rest under More")

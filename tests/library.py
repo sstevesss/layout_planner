@@ -4,6 +4,7 @@
 """
 import re
 
+from common import row
 from using import STEP, example, settle
 
 CHECKS = []
@@ -163,11 +164,10 @@ def click_square(p, x, y):
 def doors_and_windows_on_all_four_walls(t):
     p = t.page()
     for cs in SQUARES:
-        for key, button, width in (("door", "#btnAddDoor", 1), ("window", "#btnAddWindow", 2)):
+        for key, button, width in (("door", "door", 1), ("window", "window", 2)):
             p.evaluate(FLOOR, [6, 5, cs, 3])
             p.evaluate("n=>openSide(n)", 1)
-            p.click(button)
-            t.same(p.evaluate("libSel.key"), key, f"{button} opens the library at it")
+            p.evaluate("k=>{openLibrary({group:'Doors and windows',from:'floor'});selectLib(k);}", button)
             t.ok(p.evaluate("(()=>{const l=document.querySelector('#libGrid').getBoundingClientRect(),b=document.querySelector('#libGrid .libitem.on').getBoundingClientRect();return b.top>=l.top-1&&b.bottom<=l.bottom+1;})()"),
                    "and it is in view")
             add(p, key, 4)
@@ -193,8 +193,7 @@ def doors_drag_along_and_round_a_corner(t):
     p = t.page()
     p.evaluate(FLOOR, [6, 5, 0.1, 3])
     p.evaluate("n=>openSide(n)", 1)
-    p.click("#btnAddDoor")
-    p.click("#libAdd")
+    row(p, "#wallDoors [data-k=pedestrian]")
     click_square(p, 34, 4)
     px, box = p.evaluate("ui.px"), p.locator("#grid").bounding_box()
     at = lambda x, y: (box["x"] + (x + 0.5) * px, box["y"] + (y + 0.5) * px)
@@ -213,8 +212,7 @@ def doors_by_touch(t):
     p = t.page(has_touch=True)
     p.evaluate(FLOOR, [6, 5, 0.25, 3])
     p.evaluate("n=>openSide(n)", 1)
-    p.click("#btnAddDoor")
-    p.click("#libAdd")
+    row(p, "#wallDoors [data-k=pedestrian]")
     px, box = p.evaluate("ui.px"), p.locator("#grid").bounding_box()
     n, m = p.evaluate("state.grid.cols"), p.evaluate("state.grid.rows")
     p.touchscreen.tap(box["x"] + (n / 2) * px, box["y"] + (m - 5) * px)
@@ -241,7 +239,7 @@ INSIDE = "()=>{const r=roomBox();return [r.x1-r.x0+1,r.y1-r.y0+1,state.grid.cell
 
 def floor_window(p, length, width, cs="0.5"):
     p.evaluate("n=>toStep(n)", 1)
-    p.click("#btnNewArea2")
+    p.click("#btnNewArea")
     p.select_option("#naCS", cs)
     p.fill("#naL", str(length))
     p.fill("#naW", str(width))
@@ -428,11 +426,11 @@ def only_compared_with_what_was_chosen(t):
     # their own Before, with something wrong in it
     p.evaluate("()=>{state.instances[0].x=9;state.instances[0].y=8;refreshAll();}")
     p.evaluate("n=>openSide(n)", 3)
-    p.click("#btnSaveBefore")
+    p.click("#btnSnap")
     p.evaluate("()=>{state.instances[0].x=5;refreshAll();}")
     share(p)
-    t.same(compare(p)[1], "Saved: Current state (before)", "a Before they saved is compared")
-    t.ok(p.inner_text("#exWarn").startswith("‘Before’ has") and "rough draft" in p.inner_text("#exWarn"), "says the Before has things to fix: " + p.inner_text("#exWarn"))
+    t.same(compare(p)[1], "Saved: Version 2", "a Before they saved is compared")
+    t.ok(p.inner_text("#exWarn").startswith("‘Version 2’ has") and "rough draft" in p.inner_text("#exWarn"), "says the Before has things to fix: " + p.inner_text("#exWarn"))
     t.ok(any(w.startswith("Draft") for w in p.evaluate(WORDS, {})), "as the sheet does")
     p.select_option("#exBefore", "")
     settle(p, 200)

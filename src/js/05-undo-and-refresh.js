@@ -73,8 +73,8 @@ function refreshAll() {
   markBase();
   renderBank();
   renderJobs();
-  renderRules();
-  renderZones();
+  
+  
   renderAreaInfo();
   renderPlan();
   renderWalk();
@@ -162,6 +162,6 @@ function evalNow() {
   }
   // the lists beside the floor belong to the project, so they are left alone while a saved layout is up
   if (seen) inLayout(seen, renderStats);
-  else { renderStats(); updateJobDistances(); updateRuleStatus(); }
+  else { renderStats(); updateJobDistances(); }
   renderSnapshots(); renderBanner(); renderTraffic(); render();
 }

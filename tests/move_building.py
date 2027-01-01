@@ -1,6 +1,7 @@
 """Picking up a whole building on the site and putting it down (28f-move-building.js)."""
 from angles import MAKE
 from tryout4 import settle
+from common import more
 
 CHECKS = []
 
@@ -136,12 +137,12 @@ def move_bay_takes_its_things(t):
     t.same(p.evaluate(at, 0), was[0], "one Undo puts both back")
     p.evaluate("()=>{openBayCard(state.zones[0].id);}")
     qty = p.evaluate("state.types.reduce((n,t)=>n+t.qty,0)")
-    p.click('#bayCard [data-b="more"]')
+    p.click('#bayCard [data-y=more]')
     settle(p)
     t.same(p.evaluate("[state.zones.length,state.instances.length,state.types.reduce((n,t)=>n+t.qty,0)]"), [2, 5, qty + 2], "another the same has the same things")
     t.same(p.evaluate(at, 3), [was[0][0] + 4, was[0][1], 30], "in the same place in it")
     p.evaluate("()=>{openBayCard(state.zones[0].id);state.grid.zones.forEach((z,i,a)=>{if(z===2)a[i]=0;});state.zones.pop();}")
-    p.click('#bayCard [data-b="bare"]')
+    more(p, "[data-y=bare]")
     settle(p)
     t.same(p.evaluate("[state.zones.length,state.instances.length]"), [2, 5], "or an empty one")
     t.same(p.errors, [], "no errors")

@@ -193,7 +193,6 @@ function loadStateBase(s, opts = {}) {
   if (!opts.same) ui.focus = null;   // the bay looked at was on the floor before
   state = s;
   rotCache.clear();   // each type's edit count (rev) starts again, so shapes kept from before could be the wrong ones
-  applyUiMode();
   if (state.bg && !state.bg.src) state.bg = null;
   setBgImage();
   ui.bgTool = null; ui.calPts = [];
@@ -206,7 +205,7 @@ function loadStateBase(s, opts = {}) {
   if (ui.mode === 'traffic' && !opts.keepResults) setMode('arrange');
   ui.traffic.drag = null;
   $('#previewBanner').classList.add('hidden');
-  if (ui.paintLayer === 'zone' && ui.zonePaint > state.zones.length) usePaint('cells', 1);
+
   if (!opts.keepResults) ui.results = null;
   validateLayout();
   $('#projName').value = state.name;

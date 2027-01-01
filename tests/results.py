@@ -77,9 +77,9 @@ def zone_over_walkway_is_reported_and_figures_stay(t):
         said = f"{name}'s exclusion zone covers"
         t.ok("No modelled conflicts found" in review(old, True) and old.evaluate("document.querySelector('#v8IssueCount').textContent") == "No geometric conflicts", f"{kind}: v8.1 reports nothing wrong")
         t.ok(said in review(new), f"{kind}: the check list names it")
-        t.same(new.inner_text("#warnBtn").strip(), "1 to look at", f"{kind}: the check button counts it")
+        t.same(new.inner_text("#warnBtn").split("\n")[0].strip(), "1 to look at", f"{kind}: the check button counts it")
         t.ok(new.evaluate("document.querySelector('#warnBtn').classList.contains('warnOn')"), f"{kind}: the button is amber")
-        t.ok(new.inner_text("#mWalk").endswith(" m") and " m" in new.inner_text("#mClear"), f"{kind}: walking and clear area stay")
+        t.ok(new.evaluate("evalNow(),measurable(ui.lastEval)&&ui.lastEval.space.largest.area>0"), f"{kind}: walking and clear area stay")
         t.ok(new.evaluate("ui.currentTotal>0&&ui.lastEval.paths.length>0&&!ui.lastEval.isDraft"), f"{kind}: not a rough draft")
         snap = new.inner_text("#snapList") if new.evaluate("goStep(5)") is None else ""
         t.ok("Can’t be compared" not in snap, f"{kind}: the saved layout can still be compared")
@@ -112,9 +112,9 @@ def zone_wording_and_drafts(t):
     p.evaluate("()=>{const b=state.instances.filter(i=>typeById(i.typeId).name==='Workbench');b[1].x=b[0].x;b[1].y=b[0].y;refreshAll();}")
     settle(p)
     t.ok(p.evaluate("errorsOf(checkLayout()).length>0"), "the benches overlap")
-    t.same(p.inner_text("#mWalk"), "After fixes", "figures held back for a real fault")
+    t.same(p.evaluate("measurable(ui.lastEval)"), False, "figures held back for a real fault")
     n = p.evaluate("checkLayout().length")
-    t.same(p.inner_text("#warnBtn").strip(), f"{n} to look at", "the button counts both kinds")
+    t.same(p.inner_text("#warnBtn").split("\n")[0].strip(), f"{n} to look at", "the button counts both kinds")
     t.ok(f"Draft · {n} things to fix" in sheet(p), "the picture is a rough draft")
 
 
@@ -300,12 +300,12 @@ def stale_by_hand_and_back_again(t):
     current(t, p, "door put back")
 
     # settings, each by its real control: the simple walkway choice, then the ones in Advanced
-    p.evaluate("n=>toStep(n)", 1)
-    p.select_option("#walkSimple", "5")
+    p.evaluate("n=>toStep(n)", 4)
+    p.evaluate("document.querySelector('details.finer').open=true")
+    p.select_option("#walkLevel", "5")
     out_of_date(t, p, "green walkways")
-    p.select_option("#walkSimple", "1")
+    p.select_option("#walkLevel", "1")
     current(t, p, "green walkways back")
-    p.evaluate("setUiMode('advanced')")
     p.select_option("#aisle", index=p.evaluate("document.querySelector('#aisle').selectedIndex") + 1)
     out_of_date(t, p, "minimum walkway")
     undo(p)

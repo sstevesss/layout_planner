@@ -7,17 +7,17 @@ function patternFor(G, kind) {
   if (!m) { m = {}; patCache.set(G, m); }
   if (m[kind]) return m[kind];
   const p = document.createElement('canvas'); p.width = p.height = 8;
-  const c = p.getContext('2d');
+  const c = p.getContext('2d'), soft = G === mainG || G === baseCanvas.getContext('2d');   // paler on the screen, where it is under everything. Printed it is as it always was
   if (kind === 'danger') {
     // Denser red hatch for danger zones
-    c.fillStyle = 'rgba(254,226,226,.6)'; c.fillRect(0, 0, 8, 8); c.strokeStyle = 'rgba(220,38,38,.7)'; c.lineWidth = 1.3;
+    c.fillStyle = soft ? 'rgba(254,226,226,.4)' : 'rgba(254,226,226,.6)'; c.fillRect(0, 0, 8, 8); c.strokeStyle = soft ? 'rgba(220,38,38,.35)' : 'rgba(220,38,38,.7)'; c.lineWidth = 1.3;
     c.beginPath();
     for (let d = -8; d <= 8; d += 4) { c.moveTo(d, 8); c.lineTo(d + 8, 0); }
     c.stroke();
     return (m[kind] = G.createPattern(p, 'repeat'));
   }
   if (kind === 'clear') { c.fillStyle = '#fef3c7'; c.fillRect(0, 0, 8, 8); c.strokeStyle = '#f5c542'; }
-  else { c.fillStyle = 'rgba(254,202,202,.55)'; c.fillRect(0, 0, 8, 8); c.strokeStyle = 'rgba(220,38,38,.55)'; }
+  else { c.fillStyle = soft ? 'rgba(254,202,202,.35)' : 'rgba(254,202,202,.55)'; c.fillRect(0, 0, 8, 8); c.strokeStyle = soft ? 'rgba(220,38,38,.3)' : 'rgba(220,38,38,.55)'; }
   c.lineWidth = 2;
   c.beginPath(); c.moveTo(-2, 10); c.lineTo(10, -2); c.moveTo(-2, 2); c.lineTo(2, -2); c.moveTo(6, 10); c.lineTo(10, 6); c.stroke();
   return (m[kind] = G.createPattern(p, 'repeat'));
@@ -472,7 +472,7 @@ function drawBase(o) {
   if (o.grid && (fine || px * major >= 20)) {
     g.lineWidth = 1;
     for (let pass = 0; pass < 2; pass++) {
-      g.strokeStyle = pass ? 'rgba(107,114,128,.35)' : 'rgba(107,114,128,.14)';
+      g.strokeStyle = o.interactive ? (pass ? 'rgba(107,114,128,.17)' : 'rgba(107,114,128,.07)') : pass ? 'rgba(107,114,128,.35)' : 'rgba(107,114,128,.14)';
       g.beginPath();
       for (let x = 0; x <= cols; x += every) if ((x % major === 0) === !!pass) { g.moveTo(x * px + 0.5, 0); g.lineTo(x * px + 0.5, H); }
       for (let y = 0; y <= rows; y += every) if ((y % major === 0) === !!pass) { g.moveTo(0, y * px + 0.5); g.lineTo(W, y * px + 0.5); }
@@ -683,7 +683,7 @@ function renderFloor() {
   if (!state) return;
   const { cols, rows } = state.grid, px = ui.px, W = cols * px, H = rows * px, dpr = window.devicePixelRatio || 1;
   // what is being painted is always shown, or it would look as if nothing happened
-  const paint = ui.mode === 'paint', zones = ui.showZones || (paint && ui.paintLayer === 'zone'), walk = ui.showWalk || paint, keep = ui.showKeep || paint;
+  const paint = ui.mode === 'paint', zones = ui.showZones, walk = ui.showWalk || paint, keep = ui.showKeep || paint;
   showHidden();
   const key = [ui.baseVer, ui.preview && ui.preview.id, px, cols, rows, dpr, ui.showGrid, zones, walk, keep, ui.showPlan, paint && markN() > 1, site.at && site.at.storey, lookNow()].join('|');
   if (key !== baseKey) {
@@ -696,7 +696,7 @@ function renderFloor() {
   }
   mainG.clearRect(0, 0, W, H);
   drawScene(mainG, px, { base: baseCanvas, W, H, items: itemsFor(ui.preview ? ui.preview.map : null, true), ev: ui.lastEval,
-    paths: ui.showPaths, access: ui.showAccess, room: ui.showRoom, danger: ui.showDanger, narrow: ui.showNarrow, zones, clear: ui.showClear, interactive: true,
+    paths: ui.showPaths || walkingOpen(), access: ui.showAccess, room: ui.showRoom, danger: ui.showDanger, narrow: ui.showNarrow, zones, clear: ui.showClear, interactive: true,
     traffic: ui.mode === 'traffic' ? 'full' : 'faint' });
 }
 function renderGuides() {

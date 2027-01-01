@@ -6,6 +6,7 @@ from angles import floor
 from favourites import SET, drag_out
 from tryout4 import settle
 from written_site import AREA, UPPER, start
+from common import more
 
 CHECKS = []
 EVIL = '"><img src=x onerror="window.pwned=1"><b x="'
@@ -31,7 +32,7 @@ def paste(p, text):
 
 def sent(p, name):
     """The text that Copy puts on the clipboard"""
-    p.evaluate("()=>{closeModals();window.copied='';copyWords=async t=>{window.copied=t;return true};}")
+    p.evaluate("()=>{closeModals();closeSide();window.copied='';copyWords=async t=>{window.copied=t;return true};}")
     p.locator("#favList .favrow", has_text=name).locator("[data-fav]").click()
     p.click("#shCopy")
     p.wait_for_function("window.copied")
@@ -93,7 +94,7 @@ def sharing_a_building(t):
     wid = p.evaluate(AREA, "Workshop")
     was, size = p.evaluate(INSIDE, wid), [q for q in p.evaluate(SITE) if q[0] == "Workshop"][0]
     p.evaluate("id=>{goLayout();setMode('arrange');setEditing(false);deselect();ui.building=id;updateSelTools();}", wid)
-    p.click('#selTools [data-b="file"]')
+    more(p, "[data-b=file]")
     t.ok(not p.is_visible("#shName") and not p.is_visible("#shOff"), "its name is the building's own")
     p.click("#shKeep")
     t.ok("is in your Favourites" in p.inner_text("#shSays"), p.inner_text("#shSays"))

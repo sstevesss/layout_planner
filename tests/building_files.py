@@ -3,6 +3,7 @@ import json
 
 from tryout4 import settle
 from written_site import AREA, FLOOR, UPPER, start
+from common import row, more
 
 CHECKS = []
 
@@ -43,11 +44,11 @@ def building_file_goes_to_another_site(t):
     wid = p.evaluate(AREA, "Workshop")
     was, size = p.evaluate(INSIDE, wid), [q for q in p.evaluate(SITE) if q[0] == "Workshop"][0]
     p.evaluate("id=>{goLayout();setMode('arrange');setEditing(false);deselect();ui.building=id;updateSelTools();}", wid)
-    path = saved(p, lambda: (p.click('#selTools [data-b="file"]'), p.click("#shFile")))
+    path = saved(p, lambda: (more(p, "[data-b=file]"), p.click("#shFile")))
     p.click("#shDone")
     p.evaluate("id=>openPlace(id)", wid)
     settle(p, 600)
-    p.evaluate("()=>{$('#menuBuilding').closest('.menu').classList.add('open');}")
+    p.click("#strip [data-tool3=buildings]")
     again = saved(p, lambda: p.click("#menuBuilding"))
     a, b = [json.load(open(f, encoding="utf-8")) for f in (path, again)]
     t.same([a["places"][0]["storeys"][0]["floor"]["instances"], a["traffic"]["areas"][0]["name"]], [b["places"][0]["storeys"][0]["floor"]["instances"], "Workshop"], "the same from the site and from inside")
@@ -59,10 +60,8 @@ def building_file_goes_to_another_site(t):
     p.evaluate(BLANK, [90, 60, 0.5])
     settle(p)
     undo = p.evaluate("undoStack.length")
-    p.click("#strip [data-tool3=room]")
-    t.ok(p.is_visible("#roomFile"), "under Bay or building")
     with p.expect_file_chooser() as c:
-        p.click("#roomFile")
+        row(p, "#roomFile")
     c.value.set_files(path)
     p.wait_for_function("moving()")
     t.same(p.evaluate("[undoStack.length,state.traffic?.areas?.length||0]"), [undo, 0], "in the hand, and not on the site yet")

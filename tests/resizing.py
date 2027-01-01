@@ -3,6 +3,7 @@
     python tests/check.py resizing
 """
 from dragging import AT, floor
+from common import typed
 
 CHECKS = []
 BOX = "(i=>{const r=getRots(typeOf(i))[i.r];return [i.x,i.y,r.w,r.h]})(state.instances[0])"
@@ -42,7 +43,7 @@ def resizing_by_edges_and_corners(t):
     t.same(p.evaluate("[ui.selected===state.instances[0].id,selection.size]"), [True, 1], "which leaves it selected")
     t.same(p.evaluate("state.instances.map(i=>typeOf(i).qty)"), [1, 1], "only the one that was pulled")
     t.same(p.evaluate("(r=>[r.w,r.h])(getRots(typeOf(state.instances[1]))[0])"), [4, 2], "the other bench is as it was")
-    t.ok("4 × 2.5 m" in p.inner_text("#selTools"), "its size is in the bar")
+    t.ok("4 × 2.5 m" in p.inner_text("#nearBar"), "its size is on the card")
     t.same(p.evaluate("state.types.length"), 2, "and it does not leave a trail of kinds behind")
     pull(p, 1, 1, (2, 2), drop=False)
     t.same(p.evaluate("[ui.resize.box.w,itemsFor(null,true).length]"), [10, 1], "the new shape is drawn as it is pulled")
@@ -85,21 +86,19 @@ def resizing_turned_and_with_space(t):
 def resizing_by_typing(t):
     p = floor(t)
     p.mouse.click(*p.evaluate(AT, [12, 11]))
-    p.click("#selTools [data-a=size]")
-    t.same(p.evaluate("[document.activeElement.id,$('#szA').value,$('#szB').value]"), ["szA", "2", "1"], "ready to type over")
+    p.click("#nearBar .csize")
+    t.same(p.evaluate("[document.activeElement===$('#nearBar input'),...[...document.querySelectorAll('#nearBar input')].map(i=>i.value)]"), [True, "2", "1"], "ready to type over")
     p.keyboard.type("2.3")
-    t.same(p.inner_text("#szTakes"), "Takes 2.5 × 1 m on the 0.5 m grid", "says what the grid takes")
     p.keyboard.press("Enter")
     t.same(p.evaluate(BOX), [10, 10, 5, 2], "Enter sets it")
-    t.ok("2.3 × 1 m" in p.inner_text("#selTools"), "the exact size is kept")
+    t.ok("2.3 × 1 m" in p.inner_text("#nearBar"), "the exact size is kept")
     pull(p, 0, 1, (0, 1)) if p.evaluate("handlesOf(instById(ui.selected)).some(h=>!h.hx&&h.hy===1)") else pull(p, 1, 1, (0, 1))
     t.same(p.evaluate("typeOf(state.instances[0]).size"), {"w": 2.3, "d": 1.5}, "also when the other side is pulled")
     p.evaluate("()=>{Object.assign(state.instances[0],{typeId:state.instances[1].typeId});state.types=state.types.filter(t=>(t.qty=state.instances.filter(i=>i.typeId===t.id).length));refreshAll();}")
     pick(p)
-    p.click("#selTools [data-a=size]")
-    p.fill("#szA", "3")
-    p.check("#szAll")
-    p.click("#szSave")
+    p.click("#nearBar [data-m=more]")
+    p.check("#moreAll")
+    typed(p, "Width", "3")
     t.same(p.evaluate("state.instances.map(i=>getRots(typeOf(i))[i.r].w)"), [6, 6], "all of them when asked")
     # two made the same size are one kind again
     p.evaluate("()=>{const i=state.instances;setItemSize(i[0],8,2,i[0].x,i[0].y);refreshAll();}")
@@ -140,9 +139,7 @@ def resizing_small_things_by_typing_or_zooming(t):
     p.evaluate("()=>{add('ext',.5,.5,1,'ex');Object.assign(state.instances[2],{x:20,y:5,r:0,placed:true});ui.px=12;sizeCanvas();refreshAll();}")
     pick(p, 2)
     t.same(p.evaluate("handlesOf(instById(ui.selected)).length"), 0, "no squares on a thing a few pixels across")
-    p.click("#selTools [data-a=size]")
-    p.fill("#szA", "1.5")
-    p.click("#szSave")
+    typed(p, "Width", "1.5")
     t.same(p.evaluate("(r=>[r.w,r.h])(getRots(typeOf(state.instances[2]))[0])"), [3, 1], "its size can still be typed")
     p.evaluate("()=>{setItemSize(state.instances[2],1,1,20,5);ui.px=40;sizeCanvas();refreshAll();}")
     t.ok(p.evaluate("handlesOf(instById(ui.selected)).length") >= 4, "and they come back on zooming in")

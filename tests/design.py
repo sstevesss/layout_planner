@@ -7,7 +7,7 @@ import re
 from common import ROOT
 
 CHECKS = []
-MOST = {"text sizes": 14, "weights": 5, "corners": 18, "spaces": 22}
+MOST = {"text sizes": 4, "weights": 2, "corners": 7, "spaces": 10}
 
 
 def check(fn):

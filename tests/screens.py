@@ -24,15 +24,15 @@ CLASH = """()=>{goStep(3);const a=state.instances.filter(i=>i.placed&&typeById(i
   a[1].x=a[0].x;a[1].y=a[0].y;refreshAll();pick([a[1].id]);updateSelTools();render();}"""
 
 # the states of the main page
-SCREENS = [("the list", "()=>closeSide()")] + [(f"panel {n}", f"()=>openSide({n})") for n in range(1, 7)] + [
+SCREENS = [("the list", "()=>closeSide()")] + [(f"panel {n}", f"()=>openSide({n})") for n in range(1, 6)] + [
     ("one selected", f"()=>({SELECT})(1)"),
     ("several selected", f"()=>({SELECT})(3)"),
     ("painting", "()=>{goStep(1);setMode('paint');}"),
 ]
 # pop-ups and windows: (name, how to open it, what to look inside)
 POPUPS = [
-    ("Menu", "()=>document.querySelector('header .menu>button').click()", "header .dd"),
-    ("View", "()=>document.querySelector('footer .menu>button').click()", "footer .dd"),
+    ("Menu", "()=>document.querySelector('#projMenu > button').click()", "header .dd"),
+    ("View", "()=>document.querySelector('#btnView').click()", "#showPop"),
     ("Figures", "()=>document.querySelector('#btnScore').click()", "#scorePop"),
 ]
 WINDOWS = [
@@ -44,7 +44,7 @@ WINDOWS = [
     ("lessons", "()=>lessonChooser()", "#lessonModal"),
     ("projects", "()=>openProjects()", "#projModal"),
     ("share", "()=>openExport()", "#expModal"),
-    ("layout check", "()=>openReview()", "#reviewModal"),
+    ("layout check", "()=>openReview()", "#checkPop"),
     ("name and notes", "()=>openDetails(state.instances[0].id)", "#metaModal"),
     ("simple box", "()=>openQuickAdd()", "#quickModal"),
     ("confirm", "()=>{deleteType(state.types[0].id);}", "#dlgModal"),
@@ -77,8 +77,8 @@ def option(p):
 # ---------- nothing on top of the floor or the main buttons ----------
 COVERED = """()=>{
   const bad=[],name=e=>e?(e.id?'#'+e.id:e.tagName.toLowerCase()+'.'+[...e.classList].join('.')):'nothing';
-  const buttons=['#btnUndo','#btnRedo','header .menu>button','#btnExportImg','#strip .tool.on','#warnBtn','#btnScore',
-    '#nearBar button','footer .menu>button','#zoomOut','#zoomIn','#zoomFit','#pvApply','#pvExit'];
+  const buttons=['#btnUndo','#btnRedo','#projMenu > button','#btnExportImg','#strip .tool.on','#warnBtn','#btnScore',
+    '#nearBar button','#btnView','#zoomOut','#zoomIn','#zoomFit','#pvApply','#pvExit'];
   for(const sel of buttons)for(const el of document.querySelectorAll(sel)){
     if(!el.getClientRects().length)continue;
     el.scrollIntoView({block:'center',inline:'nearest'});
@@ -179,7 +179,7 @@ NAMES = """()=>{
 def screens_controls_have_names(t):
     for width, height in ((1440, 850), (390, 844)):
         p = workshop(t, width, height)
-        p.evaluate("()=>{goStep(1);addZone();addRule();saveSnapshot('A layout',false);}")
+        p.evaluate("()=>{goStep(1);saveSnapshot('A layout',false);}")
         for name, code in SCREENS:
             show(p, code)
             t.same(p.evaluate(NAMES), [], f"{width} wide, {name}")
@@ -226,8 +226,7 @@ def screens_contrast(t):
             total += got["seen"]
             t.same(got["bad"], [], f"{look}: {name}")
 
-        p.evaluate("()=>{goStep(1);addZone();addRule();saveSnapshot('A layout',false);}")
-        p.evaluate("()=>{setUiMode('advanced');}")
+        p.evaluate("()=>{goStep(1);saveSnapshot('A layout',false);}")
         for name, code in SCREENS:
             show(p, code)
             measure(name, "header,main,#toast")
@@ -285,8 +284,8 @@ def screens_keyboard(t):
     t.ok(len(first) == 5 and first == sorted(first), f"Tab goes header, then the row under the floor: {first}")
 
     # pop-ups: Escape shuts them and goes back to the button, even from a tick box inside
-    for button, inside, popup in (("header .menu>button", "#btnImport", ".menu.open"), ("footer .menu>button", "#optGrid", ".menu.open"),
-                                  ("#btnScore", "#scorePop", "#scorePop:not(.hidden)"), ("#warnBtn", "#scorePop", "#scorePop:not(.hidden)")):
+    for button, inside, popup in (("#projMenu > button", "#btnImport", ".menu.open"), ("#btnView", "#optGrid", ".menu.open"),
+                                  ("#warnBtn", "#scorePop", ".menu.open")):
         p.evaluate(RESET)
         p.focus(button)
         p.keyboard.press("Enter")
@@ -315,12 +314,12 @@ def screens_keyboard(t):
 
     # from a menu item, focus comes back to the menu button
     p.evaluate(RESET)
-    p.focus("header .menu>button")
+    p.focus("#projMenu > button")
     p.keyboard.press("Enter")
     p.focus("#btnNewArea")
     p.keyboard.press("Enter")
     p.keyboard.press("Escape")
-    t.ok(p.evaluate("document.activeElement===document.querySelector('header .menu>button')"), "after a window opened from the Menu, focus returns to Menu")
+    t.ok(p.evaluate("document.activeElement===document.querySelector('#projMenu > button')"), "after a window opened from the Menu, focus returns to Menu")
 
     # Enter on Cancel cancels
     p.evaluate(RESET)

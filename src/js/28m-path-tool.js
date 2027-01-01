@@ -44,7 +44,7 @@ function startPath() {
   if (ui.preview) exitPreview();
   if (ui.placing) stopPlacing();
   closeBayCard(); deselect(); setMode('arrange');
-  closeSide();   // the floor needs the room
+  if (ns.side !== 'tool') closeSide();   // the floor needs the room
   if (wt.on) stopWall();
   showSwitch('#optWalk');
   wt.on = wt.path = true; wt.guide = false; wt.from = wt.to = wt.down = wt.box = null; ui.wall = ui.guide = ui.building = null;
@@ -233,11 +233,10 @@ const pathPointAt = p => (pathTool.at !== null && pathTool.at < p.pts.length ? p
 const PATH_ACTS = {
   done() { finishPath(); },
   stop() { leavePath(); },
-  async width() {
-    const { id, w } = pathPicked(), m = metresTyped(await dialog({ title: 'Width of the walkway', msg: 'Width in metres:', input: true, value: fmtM(w), okText: 'Set width' })), p = pathById(id);
-    if (!m || !p || m === w) return;
-    if (m < PATH_THIN || m > PATH_BROAD) return toast(`A walkway is from ${PATH_THIN} to ${PATH_BROAD} m wide`);
-    pushUndo(); changePath(p, () => { p.w = pathTool.wide = m; }); wallsChanged();
+  // in the middle of the longest stretch, or of the one after the corner chosen
+  corner() {
+    const p = pathPicked(), i = pathPointAt(p), longs = p.pts.slice(1).map((q, k) => farApart(p.pts[k], q)), k = i !== null && i < longs.length ? i : longs.indexOf(Math.max(...longs));
+    newPathPoint(p, k + 1, [0, 1].map(v => Math.round((p.pts[k][v] + p.pts[k + 1][v]) / 2 * 1000) / 1000));
   },
   // the corner chosen, or all of them
   sharp() {
@@ -263,20 +262,16 @@ const PATH_ACTS = {
   },
   deselect() { ui.wall = null; pathTool.at = null; updateSelTools(); render(); },
 };
+function pathToWidth(p, m) {
+  if (!pathById(p.id) || m === p.w) return;
+  if (m < PATH_THIN || m > PATH_BROAD) return toast(`A walkway is from ${PATH_THIN} to ${PATH_BROAD} m wide`);
+  pushUndo(); changePath(p, () => { p.w = pathTool.wide = m; }); wallsChanged();
+}
 // which corners a click makes sharp, or round
 function pathBends(p) {
   const all = [...pathCorners(p).keys()].filter(i => !(i && i === p.pts.length - 1)), i = pathPointAt(p), on = i !== null && all.includes(i) ? [i] : all;
   return { on, one: on.length === 1, make: on.some(k => !(p.sharp || []).includes(k)) };
 }
-// [action, icon, words, tooltip, why not], four at most
-function pathActs(p) {
-  const i = pathPointAt(p), { on, one, make } = pathBends(p), all = one ? '' : 's';
-  return [['width', 'ruler', `${fmtM(p.w)} m wide`, 'Type how wide it is'],
-    ...(joinedHere(p, i).length ? [['detach', 'detach', 'Detach', 'Take this end off the walkway it is joined to. Or hold Ctrl and drag it']] : [['sharp', make ? 'waysharp' : 'waybend', `${make ? 'Sharp' : 'Round'} corner${all}`, make ? 'Turn sharply here, with no bend' : 'Bend gently, as far as there is room', !on.length && 'A straight walkway has no corners']]),
-    ['unpoint', 'minus', 'Remove point', 'Take this point away (Delete, or right-click a point)', p.pts.length < 3 ? 'A walkway needs its two ends' : i === null && 'Click one of its points first'],
-    ['delete', 'trash', 'Remove', 'Take this walkway away. Undo brings it back']];
-}
-const nearPathActs = () => (pathTool.drag ? [] : pathActs(pathPicked()).map(a => ['k', ...a]));
 function nearPathShapes(px) {
   const p = pathPicked(), k = px / state.grid.cellSize, runs = pathRuns(p), on = q => q.map(v => v * k), dot = (q, r = 10) => boxRound(q[0] * k, q[1] * k, q[0] * k, q[1] * k, r), i = pathPointAt(p);
   const beside = runs.map(r => dot([(r.a[0] + r.b[0]) / 2, (r.a[1] + r.b[1]) / 2], p.w / 2 * k + 14));
@@ -291,10 +286,7 @@ function pathBar(el) {
     el.innerHTML = `<span class="name">Walkway</span><span class="hint">${n ? `Click each turn. ${n > 1 ? 'Double-click or Done to finish.' : 'Type a number for an exact length.'}` : 'Click where it starts, then each turn.'} Esc leaves.</span>` + (n > 1 ? b(['done', 'check', 'Done', 'Finish the walkway here (Enter)']) : '');
     return true;
   }
-  const p = pathPicked();
-  if (!p) return false;
-  el.innerHTML = '<span class="name">Walkway</span>' + pathActs(p).map(b).join('') + b(['deselect', 'x', 'Deselect', 'Select nothing (Esc)']);
-  return true;
+  return false;
 }
 
 /* ---------- drawn over the floor ---------- */
@@ -374,6 +366,6 @@ function wirePaths() {
     if (run) newPathPoint(p, run.i + 1, pointAlong(pathRuns(p)[run.i], run.s));
   }, true);
   $('#selTools').addEventListener('click', e => { const on = e.target.closest('[data-k]'), k = on?.dataset.k; if (on?.getAttribute('aria-disabled')) toast(on.title); else if (k && (pathDrawing() || pathPicked())) PATH_ACTS[k](); });
-  $('#drawPath').addEventListener('click', startPath);
+  $('#drawPath').addEventListener('click', () => { startPath(); ns.armed = true; });
 }
 wirePaths();

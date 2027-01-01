@@ -92,7 +92,7 @@ function renderStarterNote() {
   $('#starterNote').textContent =
     (lastStarterMessage ? lastStarterMessage + ' ' : '') +
     'New objects go on the floor if there is room; otherwise they wait in Put aside. You place doors and windows yourself.';
-  $('#placeWaiting').classList.toggle('hidden', !n);
+  $('#btnPlaceAll').classList.toggle('hidden', !n);
   renderPlaceNote();
 }
 

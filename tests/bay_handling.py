@@ -2,6 +2,7 @@
 import os
 
 from angles import floor, metres, pull, settle
+from common import more
 
 CHECKS = []
 
@@ -95,14 +96,14 @@ def bay_handling_gap_to_a_copy(t):
     p.evaluate("()=>{mk('bin',3,5,0,{w:1,d:1});refreshAll();}")
     p.evaluate(BAY, ["Bay 1", 2, 4, 4, 4, 0])
     t.ok(not p.is_visible("#bayCard .baygap"), "no gap to type on a bay that is no copy")
-    p.click("#bayCard [data-b=more]"); settle(p, 80)
+    p.click("#bayCard [data-y=more]"); settle(p, 80)
     t.same([p.inner_text("#bayCard .baygap b"), p.input_value("#bayCard [data-n=gap]")], ["Bay 1", "0"], "a copy says how far it is from the first")
     n = p.evaluate(STEPS)
     typed(p, "gap", "1,2")
     t.same([p.evaluate(BOX, 1), p.evaluate(MID, 1), p.evaluate(STEPS) - n], [[7.2, 4, 4, 4], [8.2, 5], 1], "1.2 m off, with what is in it, in one step")
     t.same([p.evaluate(BOX, 0), p.evaluate(MID, 0)], [[2, 4, 4, 4], [3, 5]], "the first stays")
     shot(p, "copy")
-    p.click("#bayCard [data-b=more]"); settle(p, 80)
+    p.click("#bayCard [data-y=more]"); settle(p, 80)
     t.same([p.evaluate(BOX, 2), p.evaluate(MID, 2), p.input_value("#bayCard [data-n=gap]")], [[12.4, 4, 4, 4], [13.4, 5], "1.2"], "a copy of the copy has the same gap")
     typed(p, "gap", "40")
     t.ok("no room for a gap of 40 m" in p.evaluate(TOAST), "too far is said: " + p.evaluate(TOAST))
@@ -153,7 +154,7 @@ def bay_handling_typed_size(t):
     # typed, and then a button of the card
     p.evaluate(OPEN, 0)
     typed(p, "w", "4", key=None)
-    p.click("#bayCard [data-b=bare]"); settle(p, 80)
+    more(p, "[data-y=bare]"); settle(p, 80)
     t.same([p.evaluate(BOX, 0)[2], p.evaluate(BOX, 2)[2]], [4, 4], "the copy has the size just typed")
     # turned: its own left and top corner stays where it is
     p.evaluate("()=>{state.grid.lines=[];layWalls();state.zones=[];state.grid.zones.fill(0);refreshAll();}")
@@ -174,7 +175,7 @@ def bay_handling_over_the_line(t):
     t.same(p.evaluate("overBayLine().map(o=>[o.it.id===state.instances[0].id,o.zone.name])"), [[True, "Bay 1"]], "the one over the line, and not the other")
     t.same(p.evaluate("checkLayout().length"), 0, "nothing is wrong with it")
     p.wait_for_function("$('#warns').textContent.includes('hangs over the line of Bay 1')")
-    t.ok("Fits · 1 note" in p.inner_text("#warnBtn"), "a note, not something to fix: " + p.inner_text("#warnBtn"))
+    t.ok("Fits, 1 note" in p.inner_text("#warnBtn"), "a note, not something to fix: " + p.inner_text("#warnBtn"))
     p.evaluate("()=>{putAtAngle(state.instances[0],7.5,6,0);refreshAll();}")
     t.same(p.evaluate("overBayLine().length"), 0, "right up to the line is in it")
     p.evaluate("()=>{putAtAngle(state.instances[0],8.3,6,0);refreshAll();}")

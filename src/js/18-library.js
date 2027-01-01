@@ -7,7 +7,7 @@ const LIBRARY = [
   { key: 'cupboard', name: 'Cupboard', color: '#a68a64', w: 1, d: 0.5, op: 1, wall: true, also: 'storage locker cabinet', desc: 'Back against a wall, opened from the front.' },
   { key: 'table', name: 'Table', color: '#c9ada7', w: 2, d: 1, op: 0, also: 'desk trestle meeting lunch', desc: 'Usable from any free side.' },
   { key: 'bin', name: 'Waste bin', color: '#8d7b68', w: 0.5, d: 0.5, op: 0, desc: 'Usable from any free side.' },
-  { key: 'spill', name: 'Spill kit', color: '#dc2626', w: 0.5, d: 0.5, op: 0, desc: 'Usable from any free side. Add a placement rule (Advanced) to keep it near the chemicals.' },
+  { key: 'spill', name: 'Spill kit', color: '#dc2626', w: 0.5, d: 0.5, op: 0, desc: 'Usable from any free side. Near or apart, under Measure, keeps it near the chemicals.' },
   { key: 'firstaid', name: 'First aid kit', color: '#15803d', w: 0.5, d: 0.2, op: 1, wall: true, desc: 'On the wall, with 1 m kept clear in front.' },
   { key: 'sink', name: 'Sink', color: '#0891b2', w: 0.6, d: 0.5, op: 1, wall: true, desc: 'Against a wall, with 1 m working space in front.' },
   { key: 'ext', name: 'Fire extinguisher', color: '#b91c1c', w: 0.5, d: 0.5, op: 1, wall: true, desc: 'Wall-mounted with 1 m kept clear in front.' },
@@ -44,7 +44,7 @@ const LIBRARY = [
   { key: 'forklift', name: 'Forklift', color: '#c2620a', w: 2.5, d: 1.2, op: 0, also: 'plant vehicle', desc: 'A parked forklift. Example size, without the forks: type in yours.' },
   { key: 'servicebay', name: 'Service bay', color: '#d6a642', w: 5, d: 10, op: 0, clear: { front: 6, left: 1, right: 1 }, also: 'repair workshop truck vehicle work', desc: 'Room for one truck or machine and the people working on it. The front is where it drives in, and stays clear. Example size: type in yours.' },
   { key: 'hoist', name: 'Vehicle hoist', color: '#475569', w: 3.5, d: 4.5, op: 1, also: 'car lift ramp', desc: 'Worked from the front. Example size: check the maker’s sheet for the room it needs.' },
-  { key: 'jib', name: 'Jib crane post', color: '#be123c', w: 1, d: 1, op: 0, also: 'lifting', desc: 'The post and its base. Mark the reach of the arm as a named area.' },
+  { key: 'jib', name: 'Jib crane post', color: '#be123c', w: 1, d: 1, op: 0, also: 'lifting', desc: 'The post and its base. Mark the reach of the arm as a bay.' },
   { key: 'gantry', name: 'Portable gantry crane', color: '#9d174d', w: 3, d: 1.5, op: 0, also: 'lifting a frame', desc: 'A frame on wheels for lifting. Example size: type in yours.' },
   { key: 'partscage', name: 'Parts cage', color: '#57534e', w: 2, d: 1.5, op: 1, also: 'storage', desc: 'Opened from the front, with 1 m kept clear there.' },
   { key: 'palletrack', name: 'Pallet racking', color: '#c2410c', w: 2.8, d: 1, op: 3, also: 'warehouse storage bay', desc: 'One bay, with 3 m in front as an example aisle. Type in your own sizes and aisle.' },
@@ -192,6 +192,14 @@ function placeInWall(typeId) {
   ui.placing.wallOnly = true;
   toast(`Now click ${wallWord(typeById(typeId))}. It turns to fit, with the side you use it from inside.`);
 }
+// opened by something else than its own button. The click that did it must not shut it again
+let menuKept = false;
+function showMenu(sel) {
+  const m = $(sel), b = m.firstElementChild;
+  menuKept = true; setTimeout(() => { menuKept = false; });
+  if (!m.classList.contains('open')) b.click();
+  b.focus({ preventScroll: true });
+}
 function closeMenus() {
   const open = $$('.menu.open');
   open.forEach(m => { m.classList.remove('open'); m.firstElementChild.setAttribute('aria-expanded', 'false'); });
@@ -211,34 +219,26 @@ function wireV5() {
     }
   }));
   document.addEventListener('click', e => {
-    if (!e.target.closest('.menu')) closeMenus();
-    if (!e.target.closest('#scorePop,#warnBtn,#btnScore')) $('#scorePop').classList.add('hidden');
+    if (menuKept) return;
+    if (!e.target.closest('.menu') && e.target.isConnected) closeMenus();
+    if (!e.target.closest('#scorePop,#btnScore')) $('#scorePop').classList.add('hidden');
   });
   $$('.dd > button').forEach(b => b.addEventListener('click', closeMenus));
   $$('[data-example]').forEach(b => b.addEventListener('click', () => { closeModals(); loadExample(b.dataset.example); }));
   $('#wcMeasure').onclick = () => { closeModals(); goStep(1); $('#btnNewArea').click(); };
   $('#wcPlan').onclick = () => { closeModals(); goStep(1); $('#planFile').click(); };
-  $('#btnNewArea2').onclick = () => $('#btnNewArea').click();
-  $('#btnExport2').onclick = exportJSON;
-  $('#btnExportImg2').onclick = openExport;
   $('#btnRedo').onclick = redo;
-  $$('#uiModeSeg button').forEach(b => b.onclick = () => setUiMode(b.dataset.ui));
-  $('#walkSimple').onchange = e => { pushUndo(); state.settings.walkwayLevel = +e.target.value; refreshAll(); };
   const figures = e => { e.stopPropagation(); closeMenus(); $('#scorePop').classList.toggle('hidden'); };
   $('#btnScore').onclick = figures;
-  $('#warnBtn').onclick = e => $('#warnBtn').dataset.opens === 'figures' ? figures(e) : $('#warnBtn').dataset.opens === 'traffic' ? (goTraffic(2), openLook()) : openReview();
-  $('#btnSaveBefore').onclick = () => { if (saveSnapshot('Current state (before)', false)) ui.askedBefore = true; };
+  $('#warnBtn').addEventListener('click', drawCheck);
   $('#btnLib').onclick = () => openLibrary();
   // typing in a number box replaces the number
   document.addEventListener('focusin', e => { if (e.target.matches?.('input[type=number]')) e.target.select(); });
   document.addEventListener('mouseup', e => { if (e.target === numberJustOpened) e.preventDefault(); numberJustOpened = null; });
   document.addEventListener('mousedown', e => { numberJustOpened = e.target.matches?.('input[type=number]') && e.target !== document.activeElement ? e.target : null; });
   $('#addGoods').onclick = () => openLibrary({ group: 'Goods in and out' });
-  $('#btnAddDoor').onclick = () => openLibrary({ group: 'Doors and windows', from: 'floor' });
-  $('#btnAddWindow').onclick = () => { openLibrary({ group: 'Doors and windows', from: 'floor' }); selectLib('window'); };
   $('#libSearch').oninput = () => { const shown = filterLib(); const best = bestInLib(shown); if (best && best !== libSel.key) selectLib(best); $('#libGrid').scrollTop = 0; };
   $('#libSearch').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const shown = filterLib(); if (shown.length) { selectLib(bestInLib(shown)); $('#libQty').focus(); } } };
-  $('#placeWaiting').onclick = () => { lastStarterMessage = ''; $('#btnPlaceAll').click(); };
   $('#libAdd').onclick = addFromLibrary;
   $('#libCustom').onclick = () => { const t = libFromForm(); if (!t) return; closeModals(); openEditor(t, true); };
   $('#dlgOk').onclick = () => dlgDone(true);

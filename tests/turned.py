@@ -2,6 +2,7 @@
 import math
 
 from places import DOOR, PUT, SITE
+from common import typed
 
 CHECKS = []
 
@@ -175,7 +176,7 @@ def turned_bay_with_what_is_in_it(t):
     was, before = p.evaluate(MIDS), p.evaluate("JSON.stringify(serializeProject().zones)")
     t.ok("box" not in before and p.evaluate("serializeProject().needs||0") < 3, "a bay on the grid is saved as it always was")
     for _ in range(2):
-        p.click('#bayCard [data-b="right"]')
+        p.click('#bayCard [data-y=turn]')
     # the middle of the bay is at 8, 7 m
     c, s = math.cos(math.pi / 6), math.sin(math.pi / 6)
     want = [[round(8 + (x - 8) * c - (y - 7) * s, 2), round(7 + (x - 8) * s + (y - 7) * c, 2), 30] for x, y, _ in was]
@@ -186,7 +187,7 @@ def turned_bay_with_what_is_in_it(t):
     t.ok([p.input_value('#bayCard [data-n=w]'), p.input_value('#bayCard [data-n=h]')] == ['6', '6'] and "30°" in p.inner_text("#bayCard"), "the card says so: " + p.inner_text("#bayCard"))
     q = p.evaluate("()=>{const o=JSON.parse(JSON.stringify(serializeProject()));const s=deserialize(o);return [o.needs,s.zones[0].box.turn,s.grid.zones.filter(Boolean).length===state.grid.zones.filter(Boolean).length]}")
     t.same(q, [3, 30, True], "saved and read back")
-    p.click('#bayCard [data-b="more"]')
+    p.click('#bayCard [data-y=more]')
     boxes = p.evaluate(BOX)
     t.ok(len(boxes) == 2 and boxes[1]["turn"] == 30 and abs(math.hypot(boxes[1]["x"] - 10, boxes[1]["y"] - 8) - 12) < 0.001, f"another the same goes right beside it: {boxes}")
     t.same(p.evaluate("state.instances.filter(i=>i.placed).length"), 4, "with the same things")
@@ -197,7 +198,7 @@ def turned_bay_with_what_is_in_it(t):
     # all the way round comes back to squares
     p.evaluate("()=>openBayCard(state.zones[0].id,false,false)")
     for _ in range(6):
-        p.click('#bayCard [data-b="right"]')
+        p.click('#bayCard [data-y=turn]')
     t.same([p.evaluate(BOX), p.evaluate(COUNT)], [[None], 144], "a quarter turn is squares again")
     t.same(p.errors, [], "no errors")
 
@@ -300,7 +301,7 @@ def turned_areas_by_hand(t):
     p = yard(t)
     p.mouse.click(*pixel(p, 32, 25.5))
     p.wait_for_timeout(150)
-    t.ok(p.is_visible('#nearBar [data-t="turnArea"]') and not p.is_visible('#selTools [data-t="turnArea"]'), "Turn is beside it, and once")
+    t.ok(p.is_visible('#nearBar [data-t="turnArea"]'), "Turn is beside it")
     for _ in range(2):
         p.click('#nearBar [data-t="turnArea"]')
     a = p.evaluate(AREA_OF, "load")
@@ -317,7 +318,8 @@ def turned_areas_by_hand(t):
     p.mouse.click(*pixel(p, 37, 27))
     p.keyboard.press("r")
     t.same(p.evaluate(AREA_OF, "load")["turn"], -60, "R turns it a quarter")
-    p.click('#selTools [data-t="areaAngle"]')
+    p.click("#nearBar [data-m=more]")
+    p.click('#trafficPanel [data-t="areaAngle"]')
     p.fill("#dlgInput", "90")
     p.click("#dlgOk")
     p.wait_for_timeout(150)
@@ -373,22 +375,20 @@ def turned_bay_keeps_what_is_by_its_edge(t):
     where = """()=>state.instances.map(i=>{const [x,y]=unturned(state.zones[0].box||bayShape('z1'),middleOf(i).map(v=>v/.5)),b=state.zones[0].box||bayShape('z1');return [+((x-b.x)*.5).toFixed(2),+((y-b.y)*.5).toFixed(2)]})"""
     was = p.evaluate(where)
     for deg in range(15, 90, 15):
-        p.click('#bayCard [data-b="right"]')
+        p.click('#bayCard [data-y=turn]')
         now = p.evaluate(where)
         t.same([p.evaluate("state.zones[0].box.turn"), p.evaluate("bayThings('z1').length")], [deg, 5], f"all of it is in the bay at {deg} degrees")
         t.ok(all(abs(a - b) < 0.02 for g, w in zip(now, was) for a, b in zip(g, w)), f"each where it was in the bay at {deg} degrees: {now} {was}")
-    p.click('#bayCard [data-b="right"]')
+    p.click('#bayCard [data-y=turn]')
     t.same(p.evaluate("[state.zones[0].box||null,bayThings('z1').length]"), [None, 5], "and all the way round")
     # typed, with the button and not only with Enter
     for _ in range(6):
         p.evaluate("undo()")
     p.evaluate("()=>openBayCard('z1',false,false)")
-    p.click('#bayCard [data-b="angle"]')
-    p.fill("#dlgInput", "20")
-    p.click("#dlgOk")
+    typed(p, "Angle", "20")
     p.wait_for_timeout(150)
-    t.same([p.evaluate("state.zones[0].box&&state.zones[0].box.turn"), p.is_visible("#bayCard")], [20, True], "the Set angle button turns it, and its card stays")
-    p.click('#bayCard [data-b="del"]')
+    t.same([p.evaluate("state.zones[0].box&&state.zones[0].box.turn"), p.is_visible("#bayCard")], [20, True], "an angle typed under More turns it, and its card stays")
+    p.click('#bayCard [data-y=delete]')
     t.ok("bay" in p.inner_text("#dlgMsg") and "stays" in p.inner_text("#dlgMsg"), "says what goes and what stays: " + p.inner_text("#dlgMsg"))
     p.click("#dlgOk")
     p.wait_for_timeout(400)

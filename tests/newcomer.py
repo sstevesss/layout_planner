@@ -48,7 +48,7 @@ def newcomer_all_twelve_stay_visible(t):
     p.evaluate("async()=>{await loadExample('workshop');state.instances.forEach(i=>{if(typeOf(i).placement!=='wall'){i.x=10;i.y=8;}});refreshAll();evalNow();}")
     settle(p)
     t.same(p.evaluate("()=>itemsFor(null,true).length"), p.evaluate("()=>state.instances.filter(i=>i.placed).length"), "as many drawn as placed")
-    p.evaluate("()=>{saveSnapshot('Pile',true);openSide(6);}")
+    p.evaluate("()=>{saveSnapshot('Pile',true);openVersions();}")
     p.locator("#snapList button", has_text="Look").first.click()
     settle(p)
     t.same(p.evaluate("()=>itemsFor(ui.preview.map,true).length"), 12, "and in a saved layout that no longer fits")
@@ -86,14 +86,14 @@ def newcomer_sheet_agrees_with_itself(t):
       try{composeExport({title:'T',main:'current',before:'',paths:true,zones:true,grid:true,plan:false,legend:true,clear:false});}catch(e){say.push('ERR '+e.message);}
       CanvasRenderingContext2D.prototype.fillText=f;return say;}""")
     t.ok(any("1 rule not met" in s for s in said), f"the top says a rule isn't met: {[s for s in said if 'rule' in s or 'ERR' in s]}")
-    t.ok(any(s.startswith("1 placement rule is not met") for s in said), "and so does the bottom")
+    t.ok(any("1 distance not kept" in s for s in said), "and so does the bottom")
     t.ok(not any("Everything fits" in s for s in said), "it doesn't say that everything fits")
 
 
 @check
 def newcomer_back_to_mine_and_select_all(t):
     p = two(t)
-    p.evaluate("()=>{saveSnapshot('One',true);instById('ib').y=16;refreshAll();openSide(6);}")
+    p.evaluate("()=>{saveSnapshot('One',true);instById('ib').y=16;refreshAll();openVersions();}")
     p.locator("#snapList button", has_text="Look").first.click()
     settle(p)
     p.locator("#previewBanner button", has_text="Back to mine").click()

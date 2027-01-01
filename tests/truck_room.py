@@ -38,9 +38,9 @@ def truck_room_from_the_button_to_the_words(t):
     saved = plan(p)
     p.evaluate(PICK, [0, False])
     t.same(p.evaluate(HITS), None, "nothing until it is asked for")
-    p.click("#selTools [data-t=room]")
+    p.click("#nearBar [data-t=room]")
     settle(p, 100)
-    t.same(p.get_attribute("#selTools [data-t=room]", "aria-pressed"), "true", "the button shows it is on")
+    t.same(p.get_attribute("#nearBar [data-t=room]", "aria-pressed"), "true", "the button shows it is on")
     words = says(p)
     t.same(words[0], "The semi-trailer cuts the corner and hits ‘Bench 2’.", "one line, in plain words")
     t.ok("sharper than it can steer" in words[1], "a square corner is sharper than it can steer, and that is said")
@@ -52,7 +52,7 @@ def truck_room_from_the_button_to_the_words(t):
     t.ok(says(p)[0].startswith("Nothing found in its way"), "a van gets round: " + says(p)[0])
     t.ok("we do not have this vehicle’s own, so it is worked out as a small rigid truck, 6.4 m" in says(p)[-1], "the nearest we know, and it says so")
     p.evaluate("changeThing(r=>r.vehicle='forklift')")
-    t.same([p.locator("#selTools [data-t=room]").count(), p.evaluate(HITS), p.evaluate("$('#tpRoomRow').classList.contains('hidden')")], [0, None, True], "not offered for a forklift")
+    t.same([p.locator("#nearBar [data-t=room]:not([aria-disabled])").count(), p.evaluate(HITS), p.evaluate("$('#tpRoomRow').classList.contains('hidden')")], [0, None, True], "not offered for a forklift")
 
 
 @check

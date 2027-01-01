@@ -1,19 +1,14 @@
 /* ===================== v5: steps, simple mode, library, dialogs, score strip ===================== */
 const STEPS = [
   { name: 'Floor', intro: 'Type in the size of your area, or trace a site plan. Then add pillars, keep-clear spots and walkways.' },
-  { name: 'Objects', intro: 'Add everything that lives in this space: benches, racking, bins, doors.' },
-  { name: 'Current layout', intro: 'Drag things to where they are <b>today</b> and save that as your ‘Before’. It keeps the floor, objects and jobs as they are then. Starting from scratch? Skip this.' },
+  { name: 'Objects', intro: 'Everything in this plan, on the floor or put aside.' },
+  { name: 'Current layout', intro: 'Everything in this plan, on the floor or put aside.' },
   { name: 'Jobs', intro: 'Optional. Say what people walk between, and how often, to cut the walking. Skip it if you just want open floor.' },
   { name: 'Improve', intro: 'Get suggestions for better layouts. Look at each one, then apply the one you like. Your old layout is kept.' },
   { name: 'Share', intro: 'Make a before-and-after sheet, and save a file you can come back to.' }
 ];
 function goStep(n) {
   n = Math.max(1, Math.min(6, n | 0));
-  if (ui.step === 3 && n > 3 && !ui.askedBefore && !state.snapshots.length && state.instances.some(i => i.placed)) {
-    ui.askedBefore = true;
-    dialog({ title: 'Save a ‘Before’?', msg: 'Save this layout as your ‘Before’ so you can compare against it and print a before-and-after later?', okText: 'Save as Before', cancelText: 'Not now' })
-      .then(v => { if (v !== null) saveSnapshot('Current state (before)', false); });
-  }
   // step 1 of the traffic plan is this same floor step
   if (n !== 1 || ui.tstep !== 1 || tut) ui.view = 'layout';
   if (ui.mode === 'traffic') leaveTraffic();
@@ -24,25 +19,7 @@ function goStep(n) {
   renderPlaceSwitches();   // Draw a building belongs to the site's first step
   if (n !== 1) { if (ui.bgTool) setBgTool(null); if (ui.mode === 'paint') setMode('arrange'); }
   $('.pbody').scrollTop = 0;
-  viewChanged(); renderZones(); jobsStepChanged(n);
-}
-/* ---------- simple / advanced ---------- */
-function applyUiMode() {
-  const m = state && state.settings.uiMode === 'advanced' ? 'advanced' : 'simple';
-  document.body.classList.toggle('simple', m === 'simple');
-  $$('#uiModeSeg button').forEach(b => b.classList.toggle('on', b.dataset.ui === m));
-}
-function setUiMode(m) {
-  state.settings.uiMode = m;
-  applyUiMode(); autosave();
-  if (m !== 'simple') return toast('Advanced mode: all settings shown');
-  const used = [];
-  if (state.rules.length) used.push('placement rules');
-  if (![0, 1, 5].includes(state.settings.walkwayLevel | 0) && hasWalkCells()) used.push('a custom walkway level');
-  if ((+state.settings.aisle || 0) !== 1 || !state.settings.diagonal) used.push('custom walking settings');
-  if (state.types.some(t => t.fill)) used.push('“fit as many”');
-  if (state.types.some(t => t.zoneStrict)) used.push('“must stay inside” areas');
-  toast(used.length ? `Simple mode. Hidden settings you’re using still apply: ${used.join(', ')}.` : 'Simple mode: fine-tuning settings hidden');
+  viewChanged(); jobsStepChanged(n);
 }
 /* ---------- in-app dialogs (replace prompt / confirm / alert) ---------- */
 let dlgResolve = null, dlgFrom = null;
@@ -82,9 +59,8 @@ function dlgDone(ok) {
 const ask = (msg, o = {}) => dialog({ msg, ...o }).then(v => v !== null);
 /* ---------- redo ---------- */
 function restoreFrom(json) {
-  const cols = state.grid.cols, rows = state.grid.rows, mode = state.settings.uiMode;
+  const cols = state.grid.cols, rows = state.grid.rows;
   const o = JSON.parse(json), s = deserialize(o);
-  s.settings.uiMode = mode;
   putInside(json);
   s.snapshots = state.snapshots;
   if (s.bg) s.bg.src = pictures.get(o.sitePlan.pic) || null;
@@ -110,38 +86,26 @@ function updateUndoBtns() {
 }
 /* ---------- score strip ---------- */
 function updateStrip(ev, nMeas, placed, total, nWarn) {
-  const cs = state.grid.cellSize, L = ev.space.largest;
-  $('#mWalkL').textContent = 'Walking per shift' + (ui.preview ? (ui.preview.kind === 'snap' ? ', saved layout' : ', this option') : '');
-  $('#mWalk').textContent = nMeas ? fmtM(ev.total * cs) + ' m' : (state.jobs.length ? '–' : 'No jobs yet');
-  $('#mClear').textContent = L.area ? `${fmtM(L.w * cs)} × ${fmtM(L.h * cs)} m` : '–';
-  $('#mPlaced').textContent = `${placed} of ${total}`;
-  const waits = ui.preview ? 0 : total - placed, m = $('#mPlacedBtn');
-  m.disabled = !waits;
-  m.classList.toggle('waits', !!waits);
-  m.title = waits ? 'Show the ones that are waiting' : '';
-  if (waits) m.setAttribute('aria-label', `Objects placed ${placed} of ${total}. Show the ${waits} waiting`);
-  else m.removeAttribute('aria-label');
+
   setCheckButton(cantReach(ev), nWarn);
-  sayNoWayIn();
   if (!trafficView()) renderSafety();
 }
-// things to fix open the check list; softer notes are with the figures
+// One button for everything there is to look at, in both plans: what stops the plan working first, then how many safety ideas there are.
 // `fix` and `notes` are the open floor's. From the site, what is inside the buildings is added
 let lastCheck = [0, 0];
 function setCheckButton(fix, notes) {
   lastCheck = [fix, notes];
-  const b = $('#warnBtn'), inside = ui.preview ? [] : fitsInside();
-  b.title = inside.length ? `See the list: ${insideWords(inside)}${fix ? `, ${fix} out on the site` : ''}` : 'See what was checked, and anything to fix';
-  fix += inside.length;
-  b.innerHTML = fix ? `${icon('warn')}${fix} to look at` : notes ? `${icon('info')}Fits · ${notes} note${notes > 1 ? 's' : ''}` : `${icon('check')}Everything fits`;
-  // things fit, but a route cannot be driven: a green tick would say too much
-  const shut = !fix && !ui.preview ? shutRoutes().length : 0;
-  if (shut) { b.innerHTML = `${icon('warn')}Fits, but ${shut > 1 ? `${shut} routes are` : 'a route is'} blocked`; b.title = 'Go to Traffic and see what is in the way'; }
-  b.classList.toggle('warnOn', !!fix || !!shut);
-  b.dataset.opens = shut ? 'traffic' : fix || !notes ? 'review' : 'figures';
+  const b = $('#warnBtn'), traffic = trafficView(), inside = ui.preview ? [] : traffic ? lookInside() : fitsInside(), way = traffic || ui.preview ? 0 : noWayIn().length, shut = traffic || ui.preview ? 0 : shutRoutes().length;
+  const n = (traffic ? workIssues().length : fix + way + shut) + inside.length, ideas = safetyOn() ? safetyNotes().filter(i => !safety.later.has(i.key)).length : 0;
+  const words = n ? `${n} to look at` : traffic ? 'Nothing to look at' : notes ? `Fits, ${notes} note${notes > 1 ? 's' : ''}` : 'Everything fits', idea = ideas ? `${ideas} safety idea${ideas > 1 ? 's' : ''}` : '';
+  b.innerHTML = `${icon(n ? 'warn' : notes && !traffic ? 'info' : 'check')}<span>${words}</span>${ideas ? `<i class="ideas">${icon('safety')}${ideas}</i>` : ''}`;
+  b.title = inside.length ? `${insideWords(inside)}${n > inside.length ? `, ${n - inside.length} out on the site` : ''}` : 'See what was checked, and anything to fix';
+  b.setAttribute('aria-label', words + (idea ? `, ${idea}` : ''));
+  b.classList.toggle('warnOn', n > 0);
+  if ($('#checkMenu').classList.contains('open')) drawCheck();
   bayStatus();
 }
-function checkButtonAgain() { setCheckButton(...lastCheck); sayNoWayIn(); }
+function checkButtonAgain() { setCheckButton(...lastCheck); }
 // From "Objects placed 10 of 12" to the ones that are waiting
 function showWaiting() {
   if (ui.preview) exitPreview();

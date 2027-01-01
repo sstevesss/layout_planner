@@ -3,6 +3,7 @@ import json
 import math
 
 from tryout4 import settle, spot
+from common import more, typed
 
 CHECKS = []
 
@@ -203,8 +204,7 @@ def angles_picking_and_stretching(t):
     now = p.evaluate(fixed)
     t.ok(max(abs(was[k] - now[k]) for k in (0, 1)) < 0.01, f"the other end stays where it was: {was} {now}")
     t.same([p.evaluate("realSize(typeOf(state.instances[0]))")["w"], p.evaluate(WHERE, 0)[2]], [6.5, 30], "it is 1 m longer, at the same angle")
-    p.evaluate("openSize()")
-    p.fill("#szAngle", "72.5"); p.press("#szAngle", "Enter"); settle(p)
+    typed(p, "Angle", "72.5"); settle(p)
     t.same(p.evaluate(WHERE, 0)[2], 72.5, "the angle can be typed with the size")
     t.same(p.errors, [], "no errors")
 
@@ -252,7 +252,7 @@ def angles_row_made_and_changed(t):
     p = floor(t, 24, 14)
     put(p, ["ute", 4, 6, 0])
     p.evaluate("()=>{ui.selected=state.instances[0].id;selection=new Set([ui.selected]);updateSelTools();render();}")
-    p.click(":is(#selTools,#nearBar) [data-a=row]:visible")
+    more(p, "[data-a=row]")
     fill(p, N=4, Angle=60, Gap=0.9, Way=0)
     t.ok("m of floor" in p.inner_text("#rowSay"), "it says how much floor that takes")
     p.click("#rowSave")
@@ -261,12 +261,12 @@ def angles_row_made_and_changed(t):
     t.same(p.evaluate(GAPS), [0.9] * 3, "0.9 m between each")
     t.same(p.evaluate("[new Set(state.instances.map(i=>i.group)).size,!!state.instances[0].group,state.types[0].qty]"), [1, True, 4], "kept together, and counted")
     # changed later: what it is now is read back
-    p.click(":is(#selTools,#nearBar) [data-a=row]:visible")
+    more(p, "[data-a=row]")
     t.same([p.input_value("#rowN"), p.input_value("#rowAngle"), p.input_value("#rowGap"), p.input_value("#rowWay")], ["4", "60", "0.9", "0"], "as it stands")
     fill(p, Angle=45, Gap=1.2)
     p.keyboard.press("Enter")
     t.same([{r[2] for r in p.evaluate(ROW)}, p.evaluate(GAPS)], [{45}, [1.2] * 3], "all four slanted another way, 1.2 m apart")
-    p.click(":is(#selTools,#nearBar) [data-a=row]:visible")
+    more(p, "[data-a=row]")
     fill(p, N=40)
     t.same([p.is_disabled("#rowSave"), "longer than the drawing" in p.inner_text("#rowSay")], [True, True], "forty do not go")
     fill(p, N=2)
@@ -319,7 +319,7 @@ def angles_typed_distance_and_small_steps(t):
     p.keyboard.press("ArrowRight")
     p.keyboard.press("Shift+ArrowDown")
     t.same(p.evaluate(WHERE, 0), [6.1, 6.5, 30], "5 cm a press, half a metre with Shift")
-    t.ok("30°" in p.inner_text("#selTools .size"), "the bar gives the angle")
+    t.ok("30°" in p.inner_text("#nearBar .csize, #nearBar .csaid"), "the bar gives the angle")
     p.evaluate("undo()")
     t.same([p.evaluate(WHERE, 0), p.errors], [[6, 6, 30], []], "presses close together are one Undo")
 

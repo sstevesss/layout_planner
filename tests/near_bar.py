@@ -1,4 +1,4 @@
-"""Turn, Copy and Take away beside what is chosen (new screen), and what belongs to a bay or is inside a building.
+"""The card beside what is chosen: its name, its size and four actions in words. And what belongs to a bay or is inside a building.
 
     python tests/check.py near_bar
     python tests/check.py inside_counts
@@ -8,8 +8,10 @@ from places import BAYS, DOOR, PUT, SITE
 from new_screen import TOOL
 
 CHECKS = []
-WORDS = "[...document.querySelectorAll('#nearBar button')].filter(b=>b.getClientRects().length).map(b=>b.textContent.trim())"
-BELOW = "[...document.querySelectorAll('#selTools .b')].filter(b=>b.getClientRects().length).map(b=>b.getAttribute('aria-label'))"
+WORDS = "[...document.querySelectorAll('#nearBar .crow button')].filter(b=>b.getClientRects().length).map(b=>b.textContent.trim())"
+BELOW = "document.querySelectorAll('#selTools button').length"
+SAID = "$('#nearBar .cname').textContent.trim()"
+ROWS = "[...document.querySelectorAll('#morePanel .prow')].map(b=>b.textContent.trim())"
 BAR = "(r=>[r.left,r.top,r.right,r.bottom])($('#nearBar').getBoundingClientRect())"
 # what is wrong with where the bar is: outside the floor's view, or over something chosen or one of its handles
 WRONG = """()=>{const q=$('#nearBar').getBoundingClientRect(),w=$('#canvasWrap'),v=w.getBoundingClientRect(),r=cv.getBoundingClientRect(),bad=[],px=ui.px;
@@ -51,10 +53,9 @@ def near_bar_beside_the_thing(t):
     p = benches(t)
     t.ok(not p.is_visible("#nearBar"), "nothing chosen, no bar")
     click(p, [11, 11])
-    t.same(p.evaluate(WORDS), ["Turn", "Copy", "Row…", "Take away"], "four actions, in words")
+    t.same(p.evaluate(WORDS), ["Turn", "Copy", "More", "Remove"], "four actions, in words")
     t.same([p.evaluate(WRONG), p.evaluate(NEIGHBOURS)], [[], []], "beside it, over nothing")
-    below = p.evaluate(BELOW)
-    t.ok(not {"Turn", "Copy", "Row…", "Delete"} & set(below) and {"Pin", "Edit", "Put aside", "Deselect"} <= set(below), f"the bar at the bottom has the rest: {below}")
+    t.same([p.evaluate(BELOW), p.inner_text("#nearBar .csize").strip()], [0, "2 × 1 m"], "its size is a button, and the bar at the bottom only says what to do")
     # the same actions, one step of undo each
     n = p.evaluate("undoStack.length")
     p.click("#nearBar [data-a=rotate]")
@@ -71,7 +72,7 @@ def near_bar_beside_the_thing(t):
     t.same(p.evaluate(WRONG), [], "with the bar beside that one")
     p.click("#nearBar [data-a=delete]")
     settle(p)
-    t.same([p.evaluate("state.instances.filter(i=>i.placed).length"), p.is_visible("#nearBar")], [2, False], "Take away takes it away, and the bar goes")
+    t.same([p.evaluate("state.instances.filter(i=>i.placed).length"), p.is_visible("#nearBar")], [2, False], "Remove takes it away, and the bar goes")
     # every thing on a full floor
     p.evaluate("async()=>{await loadExample('workshop');}")
     settle(p, 200)
@@ -108,13 +109,13 @@ def near_bar_goes_with_the_view(t):
         p.evaluate("()=>{const w=$('#canvasWrap'),v=w.getBoundingClientRect(),r=cv.getBoundingClientRect();w.scrollBy(r.left+10*ui.px-(%s),r.top+10*ui.px-(%s));}" % (x, y))
         settle(p)
         t.same(p.evaluate(WRONG), [], f"at the {name} edge it stays in view")
-    # out of sight, or so close there is no floor left beside it: the bar at the bottom has them
+    # out of sight it goes, as there is nothing for it to be beside
     p.evaluate("()=>{zoomAt(40);$('#canvasWrap').scrollTo(0,0);}")
     settle(p)
-    t.same([p.is_visible("#nearBar"), {"Turn", "Copy", "Delete"} <= set(p.evaluate(BELOW))], [False, True], "with the thing out of sight they are at the bottom")
+    t.ok(not p.is_visible("#nearBar"), "with the thing out of sight so is the card")
     p.evaluate("()=>fitZoom()")
     settle(p)
-    t.same([p.evaluate(WRONG), "Turn" in p.evaluate(BELOW)], [[], False], "and beside it again after")
+    t.same(p.evaluate(WRONG), [], "and beside it again after")
 
 
 @check
@@ -127,7 +128,7 @@ def near_bar_away_while_dragging(t):
     t.ok(not p.is_visible("#nearBar"), "not while the button is still down")
     p.mouse.move(*b, steps=4)
     settle(p, 60)
-    t.same([p.is_visible("#nearBar"), "Turn" in p.evaluate(BELOW)], [False, False], "away while dragging, and the bottom bar keeps still")
+    t.ok(not p.is_visible("#nearBar"), "away while dragging")
     p.mouse.up()
     settle(p)
     t.same([p.evaluate("[state.instances[0].x,state.instances[0].y]"), p.evaluate(WRONG)], [[14, 12], []], "beside it where it landed")
@@ -148,13 +149,13 @@ def near_bar_away_while_dragging(t):
     t.same([p.evaluate("chosen().length"), p.is_visible("#nearBar")], [2, False], "away while a box is drawn")
     p.mouse.up()
     settle(p)
-    t.same([p.evaluate(WORDS), p.evaluate(WRONG)], [["Turn", "Copy", "Row…", "Take away"], []], "one bar for both, over neither")
+    t.same([p.evaluate(WORDS), p.evaluate(WRONG)], [["Turn", "Copy", "More", "Remove"], []], "one bar for both, over neither")
     p.click("#nearBar [data-a=duplicate]")
     settle(p)
     t.same(p.evaluate("[state.instances.filter(i=>i.placed).length,chosen().length]"), [4, 2], "Copy copies both")
     p.click("#nearBar [data-a=delete]")
     settle(p)
-    t.same(p.evaluate("state.instances.filter(i=>i.placed).length"), 2, "Take away takes both")
+    t.same(p.evaluate("state.instances.filter(i=>i.placed).length"), 2, "Remove takes both")
 
 
 @check
@@ -166,19 +167,18 @@ def near_bar_traffic(t):
         for n in range(p.evaluate(f"trafficNow().{many}.length")):
             p.evaluate(f"n=>selectThing('{kind}',trafficNow().{many}[n].id)", n)
             settle(p, 40)
-            t.same([p.evaluate(WORDS), p.evaluate(WRONG)], [{"area": ["Go in", "Move or turn", "Take away"], "sign": ["Turn", "Take away"]}.get(kind, ["Take away"]), []], f"{kind} {n + 1}")
-            if kind == "area":
-                t.same(p.evaluate("!$('#nearBar [data-t=goIn]').getAttribute('aria-disabled')===goesIn(selThing())"), True, f"{kind} {n + 1}: Go in is grey where there is no inside")
-            t.ok("Delete" not in p.evaluate(BELOW), f"{kind} {n + 1}: not at the bottom as well")
+            words = {"route": ["Add point", "Room it takes", "More", "Remove"], "area": ["Go inside" if p.evaluate("goesIn(selThing())") else "Look closer", "Move", "More", "Remove"],
+                     "sign": ["Turn", "Copy", "More", "Remove"], "barrier": ["Add point", "Copy", "More", "Remove"]}[kind]
+            t.same([p.evaluate(WORDS), p.evaluate(WRONG), p.evaluate(BELOW)], [words, [], 0], f"{kind} {n + 1}")
     p.evaluate("()=>{trafficEdit().signs[4].type='oneway';selectThing('sign',trafficNow().signs[4].id);}")
     settle(p)
-    t.same(p.evaluate(WORDS), ["Turn", "Take away"], "a one-way arrow can be turned")
+    t.same(p.evaluate("$('#nearBar [data-t=turnSign],#nearBar .b').getAttribute('aria-disabled')"), None, "a one-way arrow can be turned")
     p.click('#nearBar button:has-text("Turn")')
     t.same(p.evaluate("trafficNow().signs[4].dir"), 1, "and turns")
     n = p.evaluate("trafficNow().signs.length")
-    p.click('#nearBar button:has-text("Take away")')
+    p.click('#nearBar button:has-text("Remove")')
     settle(p)
-    t.same([p.evaluate("trafficNow().signs.length"), p.is_visible("#nearBar")], [n - 1, False], "Take away takes it away")
+    t.same([p.evaluate("trafficNow().signs.length"), p.is_visible("#nearBar")], [n - 1, False], "Remove takes it away")
     p.click("#trafficTools [data-tool=route]")
     p.mouse.click(*p.evaluate(AT, [30, 50]))
     settle(p)
@@ -189,14 +189,14 @@ def near_bar_traffic(t):
 def near_bar_by_keyboard(t):
     p = benches(t)
     click(p, [11, 11])
-    p.focus("#selTools .size")
-    for _ in range(12):
+    p.focus("#warnBtn")
+    for _ in range(3):
         p.keyboard.press("Shift+Tab")
         if p.evaluate("!!document.activeElement.closest('#nearBar')"):
             break
-    t.same(p.evaluate("document.activeElement.textContent.trim()"), "Take away", "Tab gets to it, just before the bar at the bottom")
+    t.same(p.evaluate("document.activeElement.textContent.trim()"), "Remove", "Tab gets to it, just before the bar at the bottom")
     t.ok(p.evaluate("(s=>s.outlineStyle!=='none'&&parseFloat(s.outlineWidth)>0)(getComputedStyle(document.activeElement))"), "with a ring round it")
-    t.same(p.evaluate("[$('#nearBar').getAttribute('role'),!!$('#nearBar').getAttribute('aria-label')]"), ["toolbar", True], "it has a name")
+    t.same(p.evaluate("[$('#nearBar').getAttribute('role'),!!$('#nearBar').getAttribute('aria-label')]"), ["group", True], "it has a name")
     for _ in range(3):
         p.keyboard.press("Shift+Tab")
     p.keyboard.press("Enter")
@@ -255,10 +255,11 @@ def inside_counts_what_does_not_fit(t):
     p.click("#warnBtn")
     said = p.inner_text("#reviewList")
     t.ok("Inside Shed" in said and "overlaps" in said and "Everything fits" not in said, f"so does the list: {said!r}")
+    p.evaluate("openCheck()")
     p.click("#reviewList >> text=Go in and look")
     p.evaluate("endZoom()")
     settle(p, 200)
-    t.same(p.evaluate("[site.at&&site.at.area,ui.view,['Bench','Press'].includes(instById(ui.selected)?.typeId),ui.pointed.length>0,$('#reviewModal').classList.contains('hidden')]"), ["shed", "layout", True, True, True], "in it goes, with the thing chosen and the squares marked")
+    t.same(p.evaluate("[site.at&&site.at.area,ui.view,['Bench','Press'].includes(instById(ui.selected)?.typeId),ui.pointed.length>0,!$('#checkMenu').classList.contains('open')]"), ["shed", "layout", True, True, True], "in it goes, with the thing chosen and the squares marked")
     t.same(words(), "1 to look at", "the shed says the same")
     p.evaluate("()=>{state.instances.find(i=>i.typeId==='Press').x+=10;refreshAll();backToSite();endZoom();}")
     p.wait_for_function("$('#warnBtn').textContent.includes('Everything fits')")
@@ -277,49 +278,30 @@ def inside_counts_what_does_not_fit(t):
 
 
 @check
-def inside_counts_routes_areas_signs(t):
-    p = t.page()
-    p.evaluate("async()=>{await loadExampleSite();closeModals();}")
-    settle(p, 200)
-    got = p.evaluate("['#tmRoutes','#tmAreas','#tmSigns'].map(s=>+$(s).textContent)")
-    whole = p.evaluate("""()=>{const all=[trafficNow(),...state.places.flatMap(q=>q.storeys.map(f=>fullTraffic(f.s.traffic)))];
-      return [all.flatMap(q=>q.routes.filter(r=>!r.from)).length,all.flatMap(q=>q.areas).length,all.flatMap(q=>q.signs).length]}""")
-    own = p.evaluate("(q=>[q.routes.length,q.areas.length,q.signs.length])(trafficNow())")
-    t.ok(got == whole and got != own, f"the whole site is counted: {got}, {own} of them outside")
-    t.ok("inside its buildings" in p.evaluate("$('#tmSigns').parentElement.title"), "and it says how many are inside")
-    p.evaluate("()=>{openPlace(trafficNow().areas.find(a=>a.name==='Workshop').id);endZoom();}")
-    settle(p, 200)
-    t.same(p.evaluate("[+$('#tmSigns').textContent,$('#tmSigns').parentElement.title]"), [p.evaluate("trafficNow().signs.length"), ""], "inside a building, that floor's")
-
-
-LABEL = "(b=>{const s=b.querySelector('span'),r=s.getBoundingClientRect(),q=b.getBoundingClientRect();return {seen:getComputedStyle(s).opacity==='1',inside:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,off:r.right<=q.left||r.left>=q.right||r.bottom<=q.top||r.top>=q.bottom}})"
-
-
-@check
-def near_bar_half_circle_of_symbols(t):
+def near_bar_size_and_more(t):
+    """The size is typed on the card, and everything else is one click away, in the panel"""
     p = benches(t)
     click(p, [11, 11])
-    at = p.evaluate("[...$('#nearBar').children].map(b=>b.getBoundingClientRect()).map(r=>[r.left+r.width/2,r.top+r.height/2,r.width])")
-    (ax, ay, w), (bx, by, _), (cx, cy, _) = at[0], at[1], at[-1]
-    t.ok(w <= 40 and abs((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) > 50, f"small symbols on a curve, not in a line: {at}")
-    t.ok(p.evaluate("[...$('#nearBar').children].every(b=>getComputedStyle(b.querySelector('span')).opacity==='0'&&b.textContent.trim()&&b.getAttribute('aria-description')&&!b.title)"), "no words until they are asked for, but each has a name")
-    p.hover("#nearBar [data-a=delete]"); settle(p)
-    t.same(p.evaluate(LABEL + "($('#nearBar [data-a=delete]'))"), {"seen": True, "inside": True, "off": True}, "the name shows on hover, beside the symbol")
-    # pressed again and again without the mouse moving, and still there on the way to the next one
-    p.click("#nearBar [data-a=rotate]"); settle(p)
-    was = p.evaluate(BAR)
-    a, b = [p.evaluate(f"(r=>[r.left+r.width/2,r.top+r.height/2])($('#nearBar [data-a={k}]').getBoundingClientRect())") for k in ("rotate", "duplicate")]
-    for k in range(1, 9):
-        p.mouse.move(a[0] + (b[0] - a[0]) * k / 8, a[1] + (b[1] - a[1]) * k / 8)
+    p.click("#nearBar .csize")
     settle(p)
-    t.same(p.evaluate(BAR), was, "it does not jump away between two symbols")
-    # against every edge of the view the names can still be read
-    for name, x, y in (("left", "v.left+20", "v.top+v.height/2"), ("right", "v.right-90", "v.top+v.height/2"), ("top", "v.left+v.width/2", "v.top+12"), ("bottom", "v.left+v.width/2", "v.bottom-60")):
-        p.mouse.move(5, 5)
-        p.evaluate("()=>{const w=$('#canvasWrap'),v=w.getBoundingClientRect(),r=cv.getBoundingClientRect();w.scrollBy(r.left+10*ui.px-(%s),r.top+10*ui.px-(%s));}" % (x, y)); settle(p)
-        for k in ("rotate", "duplicate", "delete"):
-            p.hover(f"#nearBar [data-a={k}]"); settle(p, 40)
-            t.same(p.evaluate(LABEL + f"($('#nearBar [data-a={k}]'))"), {"seen": True, "inside": True, "off": True}, f"{k} can be read at the {name} edge")
+    p.keyboard.type("2.4 m")
+    p.keyboard.press("Enter")
+    settle(p)
+    t.ok("2.4 × 1 m" in p.inner_text("#nearBar .csize"), "typed on the card: " + p.inner_text("#nearBar .csize"))
+    p.click("#nearBar [data-m=more]")
+    settle(p)
+    t.same([p.inner_text("#sideTitle"), p.evaluate("[...document.querySelectorAll('#morePanel input[data-n]')].map(i=>i.value)")], [p.evaluate(SAID), ["2.4", "1", "0"]], "More has its name, and its numbers to type")
+    rows = p.evaluate(ROWS)
+    t.ok({"Make a row", "Near or apart", "Pin in place", "Put aside", "Favourite"} <= set(rows), f"and the rest: {rows}")
+    p.fill("#morePanel [data-n='0']", "3")
+    p.press("#morePanel [data-n='0']", "Enter")
+    settle(p)
+    t.ok("3 × 1 m" in p.inner_text("#nearBar .csize"), "a number typed there counts too")
+    click(p, [26, 15])
+    t.ok(p.is_visible("#morePanel") and p.input_value("#morePanel [data-n='0']") == "2" and p.evaluate("chosen()[0]===state.instances[1]"), "it follows what is chosen")
+    p.keyboard.press("Escape")
+    settle(p)
+    t.ok(not p.is_visible("#morePanel"), "and goes when nothing is")
 
 
 @check
@@ -328,12 +310,8 @@ def near_bar_words_on_a_touch_screen(t):
     settle(p, 250)
     t.ok(p.evaluate("matchMedia('(hover:none)').matches"), "nothing to hover with")
     click(p, [11, 11])
-    t.same(p.evaluate("[$('#nearBar').classList.contains('arc'),...[...$('#nearBar').children].map(b=>getComputedStyle(b.querySelector('span')).opacity)]"), [False, "1", "1", "1", "1"], "a row with its words showing")
+    t.same(p.evaluate(WORDS), ["Turn", "Copy", "More", "Remove"], "the same words")
     t.same(p.evaluate(WRONG), [], "and it is in the right place")
-
-
-PLACES = "s=>[...document.querySelectorAll(s+' .b')].filter(b=>b.getClientRects().length).map(b=>b.textContent.trim().replace('Ungroup','Group'))"
-LEFTS = "()=>[...document.querySelectorAll('#selTools .b')].filter(b=>b.getClientRects().length).map(b=>Math.round(b.getBoundingClientRect().left))"
 
 
 @check
@@ -346,26 +324,18 @@ def near_bar_buttons_keep_their_places(t):
     settle(p)
     choose = "l=>{pick(l.map(k=>state.instances[k].id));updateSelTools();render();}"
     grey = "s=>[...document.querySelectorAll(s+' .b[aria-disabled]')].filter(b=>b.getClientRects().length).map(b=>b.textContent.trim())"
-    seen = []
-    for who, near, below in (([0], [], ["Group"]), ([2], ["Turn"], ["Group"]), ([3], ["Turn", "Row…"], ["Group"]), ([0, 1], [], ["Edit", "Name", "Distance to…"]), ([0, 3], ["Row…"], ["Edit", "Name", "Distance to…"])):
+    for who, near in (([0], []), ([2], ["Turn"]), ([3], ["Turn"]), ([0, 1], []), ([0, 3], [])):
         p.evaluate(choose, who)
         settle(p)
-        t.same(p.evaluate(PLACES, "#nearBar"), ["Turn", "Copy", "Row…", "Take away"], f"{who}: the same four beside it")
-        t.same([p.evaluate(grey, "#nearBar"), p.evaluate(grey, "#selTools")], [near, below], f"{who}: what is grey")
-        seen.append([p.evaluate(PLACES, "#selTools"), p.evaluate(LEFTS)])
-    t.ok(all(s == seen[0] for s in seen), f"and along the bottom each stays where it was: {seen}")
+        t.same(p.evaluate(WORDS), ["Turn", "Copy", "More", "Remove"], f"{who}: the same four beside it")
+        t.same(p.evaluate(grey, "#nearBar"), near, f"{who}: what is grey")
     # a grey one says why, on hover and when pressed
     p.evaluate(choose, [2])
     settle(p)
     n, raw = p.evaluate("undoStack.length"), p.evaluate("JSON.stringify(state.instances)")
-    p.hover("#nearBar [data-a=rotate]")
-    settle(p)
-    t.same(p.evaluate(LABEL + "($('#nearBar [data-a=rotate]'))")["seen"], True, "its name shows")
-    t.ok("square" in p.evaluate("$('#nearBar [data-a=rotate] span').dataset.tip"), "with the reason")
+    t.ok("square" in p.get_attribute("#nearBar [data-a=rotate]", "title"), "with the reason")
     p.click("#nearBar [data-a=rotate]", force=True)
     t.ok("square" in p.text_content("#toast"), p.text_content("#toast"))
-    p.click("#selTools [data-a=group]", force=True)
-    t.ok("two or more" in p.text_content("#toast"), p.text_content("#toast"))
     t.same([p.evaluate("undoStack.length"), p.evaluate("JSON.stringify(state.instances)")], [n, raw], "and nothing is changed")
     # the right-click menu has only what can be done
     t.same(p.evaluate("menuItems(chosen()).filter(Boolean).map(m=>m[1]).filter(w=>/^Group|^Ungroup/.test(w))"), [], "the menu leaves it out")

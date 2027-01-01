@@ -1,7 +1,7 @@
 function specificId(step) {
   return typeof step === 'string' && step.startsWith('@') ? step.slice(1) : null;
 }
-// A job stop at a named area is '#' + the area's id. A type id that happens to start with # is still a type
+// A job stop at a bay is '#' + the area's id. A type id that happens to start with # is still a type
 function areaId(step, types = state.types) {
   return typeof step === 'string' && step.startsWith('#') && !types.some(t => t.id === step) ? step.slice(1) : null;
 }
@@ -108,7 +108,7 @@ function checkLayout(posMap = null, bySquares = false) {
     if (bounds) add('bounds', [it.id], `${name} is partly outside the drawing. Move it or put it aside.`, 'error', inside);
     if (wall) add('wall-opening', [it.id], `${name} needs a wall behind its full opening. Snap it onto a wall.`, 'error', wallAt);
     if (floor.size) add('floor', [it.id], floorWords(name, floor) + (floor.has(4) && !bySquares && walkPaths().length ? pathLeftWords(partPolys(mine.body)) : ''), 'error', [...floor.values()].flat());
-    if (zone) add('zone', [it.id], `${name} is outside its required named area.`, 'error', zoneAt);
+    if (zone) add('zone', [it.id], `${name} is outside its bay, where it has to stay.`, 'error', zoneAt);
     if (t.placement === 'attached' || (t.wall || []).length) {
       const bad = cellsOf(it, 'wall', posMap).filter(([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows && cells[idx(x, y)] !== 2 && cells[idx(x, y)] !== 0);
       if (bad.length && !againstLine(it, posMap ? posMap[it.id] : it)) {

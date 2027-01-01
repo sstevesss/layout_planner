@@ -3,6 +3,7 @@ import math
 
 from angles import MAKE, floor, put
 from tryout4 import settle
+from common import row, resize
 
 CHECKS = []
 
@@ -20,8 +21,8 @@ def new_screen(t, w=16, d=10):
     p = floor(t, w, d)
     p.evaluate("()=>{fitZoom();}")
     settle(p, 300)
-    x, y, m = p.evaluate("()=>{const r=cv.getBoundingClientRect();return [r.left,r.top,ui.px/state.grid.cellSize]}")
-    return p, lambda a, b: (x + a * m, y + b * m)
+    # asked each time: the floor moves when a panel opens beside it
+    return p, lambda a, b: p.evaluate("([a,b])=>{const r=cv.getBoundingClientRect(),m=ui.px/state.grid.cellSize;return [r.left+a*m,r.top+b*m]}", [a, b])
 
 
 def drag(p, a, b, key=None):
@@ -56,7 +57,7 @@ def guides_are_counted_from_what_they_start_on(t):
     p, at = room(t)
     p.evaluate("()=>{const b=state.instances[0];putPlace(b,placeAtAngle(b,8,6,20));refreshAll();}")
     c = p.evaluate("()=>{const c=outlineNow(state.instances[0])[1];return c.map(v=>v*state.grid.cellSize)}")
-    p.click("#strip [data-tool3=guide]")
+    row(p, "#measGuide")
     # 30 degrees from the bench, which is at 20: 50 on the page
     way = lambda d, n, o: (o[0] + n * math.cos(math.radians(d)), o[1] + n * math.sin(math.radians(d)))
     e = way(51, 4.03, c)
@@ -140,15 +141,13 @@ def guides_are_not_part_of_the_plan(t):
     # chosen, dragged by its end, typed, taken away
     p.mouse.click(*at(12.25, 9))
     settle(p)
-    t.ok("Guide line" in p.inner_text("#selTools"), "a click chooses it: " + p.inner_text("#selTools"))
+    t.ok("Guide line" in p.inner_text("#nearBar"), "a click chooses it: " + p.inner_text("#nearBar"))
     drag(p, at(16, 12), at(16, 4))
     g = p.evaluate("[guides()[0].a,guides()[0].b]")
     t.ok(g[0] == [6, 4] and math.dist(g[1], [16, 4]) < 0.01, f"dragged by its end: {g}")
-    p.click('#selTools [data-g="length"]')
-    p.fill("#dlgInput", "5")
-    p.keyboard.press("Enter")
+    resize(p, "5")
     settle(p)
-    p.click('#selTools [data-g="angle"]')
+    p.click('#nearBar [data-g="angle"]')
     p.fill("#dlgInput", "37")
     p.click("#dlgOk")
     settle(p)

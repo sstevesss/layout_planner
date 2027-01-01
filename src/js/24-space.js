@@ -111,13 +111,6 @@ function ruleTags(t) {
     `<button type="button" class="tag" data-a="rule" data-rule="${esc(r.id)}" title="Change or remove this">${r.kind === 'near' ? 'within' : 'at least'} ${fmtSize(+r.dist)} m ${r.kind === 'near' ? 'of' : 'from'} ${esc(typeById(r.b).name)}</button>`).join('');
 }
 function showRules(id) {
-  // going to look at a rule is not the moment to be asked about saving a 'Before'
-  const asked = ui.askedBefore;
-  ui.askedBefore = true;
-  goStep(4);
-  ui.askedBefore = asked;
-  const card = document.getElementById('rs-' + id)?.closest('.card');
-  if (!card) return;
-  card.scrollIntoView({ block: 'nearest' });
-  card.querySelector('[data-a=dist]').focus();
+  const r = state.rules.find(r => r.id === id), [a, b] = r ? [r.a, r.b].map(t => state.instances.find(i => i.typeId === t)) : [];
+  if (a && b) askWish(thingRef(a.id), thingRef(b.id), r.kind === 'near' ? 'better' : 'apart'); else listWishes('');
 }

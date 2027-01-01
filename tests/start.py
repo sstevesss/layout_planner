@@ -9,7 +9,7 @@ def check(fn):
     return fn
 
 
-TRAFFIC = ["Floor and site plan", "Routes and walkways", "Areas", "Signs", "Written plan", "Print or share"]   # what each panel is called
+TRAFFIC = ["Floor", "Routes and walkways", "Areas", "Signs", "Written plan", "Print or share"]   # what each panel is called
 SHOWN = "id=>!document.querySelector(id).classList.contains('hidden')"
 
 
@@ -33,8 +33,7 @@ def start_question(t):
     t.same([p.evaluate(TOOLS), p.evaluate("state.grid.cellSize")], [["traffic", 2, "traffic", None, True], 1], "straight on to the traffic tools")
     # back to the floor, and on again: by closing its panel, or by Traffic
     for way in ("#sideClose", "#btnTraffic"):
-        p.click("header .menu > button")
-        p.click("header [data-side='1']")
+        p.evaluate("openSide('t1')")
         p.wait_for_timeout(150)
         t.same(p.evaluate("[ui.tstep,ns.side]"), [1, "step"], "the floor panel")
         p.click(way)
@@ -49,23 +48,21 @@ def start_steps_and_switch(t):
     p.wait_for_function("state.instances.length>3")
     p.evaluate("()=>{closeModals();goStep(4);}")
     p.click("#btnTraffic")
-    t.same([p.evaluate("ui.tstep"), p.is_visible("#trafficTools"), p.is_visible("#strip [data-tool3=paint]")], [2, True, False], "the traffic tools are in the strip")
+    t.same([p.evaluate("ui.tstep"), p.is_visible("#trafficTools"), p.is_visible("#strip [data-tool3=walkway]")], [2, True, False], "the traffic tools are in the strip")
     for n, title in enumerate(TRAFFIC, 1):
         p.evaluate("n=>openSide('t'+n)", n)
         t.same(p.inner_text("#sideTitle"), title, f"panel {n}")
     t.ok(p.is_visible("#tpPrint"), "print in the last")
     t.ok(not p.is_visible("#tpInfo"), "without the other panels' boxes")
-    p.click("header .menu > button")
-    p.click("header [data-side=t5]")
-    t.ok(p.is_visible("#tpInfo") and not p.is_visible("#tpPrint"), "the written plan, from the Menu")
-    t.ok(p.is_visible("#trafficStrip") and not p.is_visible("#scoreStrip"), "figures for the traffic plan")
+    p.click("#strip [data-tool3=written]")
+    t.ok(p.is_visible("#tpInfo") and not p.is_visible("#tpPrint"), "the written plan, from its tool")
     p.evaluate("()=>{state.traffic={routes:[{id:'r',name:'In',vehicle:'van',width:3,pts:[[3,3],[30,3]]}]};refreshAll();}")
-    t.same([p.inner_text("#tmRoutes"), "to look at" in p.inner_text("#tmLook")], ["1", True], "kept up to date")
-    p.click("#tmLook")
+    t.ok("to look at" in p.inner_text("#warnBtn"), "kept up to date")
+    p.click("#warnBtn")
     t.same(p.is_visible("#tpLook"), True, "and the list opens")
     p.click("#btnLayout")
-    t.ok(p.is_visible("#scoreStrip") and not p.is_visible("#trafficStrip"), "layout figures again")
-    t.same([p.evaluate("ui.mode"), p.is_visible("#strip [data-tool3=paint]"), p.is_visible("#trafficTools")], ["arrange", True, False], "back to the layout")
+    t.ok(p.is_visible("#checkMenu"), "the check button is there in both")
+    t.same([p.evaluate("ui.mode"), p.is_visible("#strip [data-tool3=walkway]"), p.is_visible("#trafficTools")], ["arrange", True, False], "back to the layout")
 
 
 @check

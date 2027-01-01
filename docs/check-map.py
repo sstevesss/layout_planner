@@ -39,6 +39,9 @@ def has_data(attr, value):
     a, v = re.escape(attr), re.escape(value)
     if re.search(rf'''{a}=\\?["']?{v}(?![\w-])''', code):
         return True
+    # an act of a card or of More: ['b', 'name', ...] is drawn as data-b="name"
+    if re.search(rf'''\[\s*'{re.escape(attr[5:])}',\s*'{v}'(?![\w-])''', code):
+        return True
     # written from a template: the attribute is there, and so is the value as a word of its own
     return attr + '=' in code and bool(re.search(rf'''["'`]{v}["'`]|\b{v}\s*\(\s*\)\s*\{{|[{{,]\s*{v}\s*:''', code))
 

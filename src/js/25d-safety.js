@@ -1,7 +1,7 @@
 /* ===================== SAFETY =====================
-   One suggestion at a time, in the same place on every step of both views: just above Back and Next. It never covers the
-   floor or stops the work. It is dealt with in a click: do it, leave it for later, or say it is not needed.
-   What is left for later comes back on the last step. */
+   One idea at a time, always in the same place: under what there is to look at, behind the button at the bottom left (openCheck in
+   21-drafts.js), which always says how many there are. It never covers the floor or stops the work. It is dealt with in a click: do it,
+   leave it for later, or say it is not needed. What is left for later comes back on the last step. */
 const safety = { later: new Set(), all: false, step: '' };
 // which notes belong with which step of the traffic plan, so the one shown fits what is being done
 const SAFETY_STEPS = { 2: ['beside', 'backwalk', 'reversing', 'bend', 'overhead', 'undercrane', 'walkcrane', 'hump'],
@@ -12,7 +12,7 @@ function layoutNotes() {
   if (placed.length < 3) return [];
   const has = key => state.types.some(t => t.libraryKey === key), notes = [];
   const add = key => () => { openLibrary(); selectLib(key); $('#libGrid .on')?.scrollIntoView({ block: 'center' }); };
-  if (!state.grid.cells.includes(3)) notes.push({ key: 'lay-clear', text: 'No floor is marked keep clear.', hint: 'Exits, switchboards and extinguishers need room in front.', fix: { label: 'Paint keep clear', run: () => { goStep(1); usePaint('cells', 3); } } });
+  if (!state.grid.cells.includes(3)) notes.push({ key: 'lay-clear', text: 'No floor is marked keep clear.', hint: 'Exits, switchboards and extinguishers need room in front.', fix: { label: 'Paint keep clear', run: () => { goStep(1); usePaint(3); } } });
   if (!has('ext')) notes.push({ key: 'lay-ext', text: 'No fire extinguisher is on the plan.', hint: 'Add yours, so nothing ends up in front of it.', fix: { label: 'Add one', run: add('ext') } });
   if (!has('firstaid')) notes.push({ key: 'lay-aid', text: 'No first aid kit is on the plan.', hint: 'Add it, so people can find it.', fix: { label: 'Add one', run: add('firstaid') } });
   return notes.filter(n => !skip.includes(n.key));
@@ -31,12 +31,13 @@ function noteHtml(i, layout) {
     `${safety.all ? '' : `<button type="button" class="btn sm" data-later="${k}" data-key="later">Later</button>`}` +
     `<button type="button" class="btn sm quiet" ${layout ? `data-skip="${k}"` : `data-accept="${k}"`} data-key="no:${k}">Not needed${layout ? '' : '…'}</button></div>`}</div>`;
 }
+// there is something on the floor to have ideas about, and no lesson is open
+const safetyOn = () => !!state && !tut && !ui.preview && (trafficView() ? trafficDrawn() || trafficIssues().length > 0 : state.instances.filter(i => i.placed).length >= 3);
 function renderSafety() {
   const box = $('#safeDock');
   if (!state || !box) return;
   if (safety.press) { safety.wait = true; return; }   // redrawn between press and release, a button would lose the click
-  const traffic = trafficView(), started = traffic ? trafficDrawn() || trafficIssues().length > 0 : state.instances.filter(i => i.placed).length >= 3;
-  const show = started && !tut && !ui.preview;
+  const traffic = trafficView(), show = safetyOn();
   box.classList.toggle('hidden', !show);
   if (!show) return;
   // the last step brings back what was left for later, once each time it is opened
@@ -47,8 +48,8 @@ function renderSafety() {
   const held = box.contains(document.activeElement) ? document.activeElement.dataset.key : null;
   const form = box.querySelector('form'), typed = form && form.dataset.keyForm === ui.traffic.accepting ? [form.elements.why.value, form.elements.who.value] : null;
   const not = traffic ? notChecked() : [], n = notes.length;
-  const words = !n ? 'Nothing more to suggest from the drawing' : !first ? `${n} left for later` : n === 1 ? '1 suggestion' : `${n} suggestions`;
-  const html = `<div class="shead">${icon('safety')}<b>Safety</b><span class="small muted" role="status">${words}</span>
+  const words = !n ? 'Nothing more to suggest from the drawing' : !first ? `${n} left for later` : n === 1 ? '' : `1 of ${n}`;
+  const html = `<div class="shead">${icon('safety')}<h3>${first && !safety.all ? 'A safety idea' : 'Safety'}</h3><span class="small muted" role="status">${words}</span>
       <button type="button" class="btn sm quiet" data-all data-key="all" aria-expanded="${safety.all}">${safety.all ? 'Show less' : n > 1 || !first && n ? 'See all' : 'More'}</button></div>` +
     (safety.all ? `<div class="sall">${notes.map(i => noteHtml(i, !traffic)).join('')}` +
       (traffic ? `<h3>Add to the plan</h3><div class="tpadds">${SAFETY_ADDS.map(([tool, kind, name]) => `<button type="button" class="btn sm" data-add="${tool}" data-kind="${kind}" data-key="add:${tool}${kind}">${icon('plus')}${name}</button>`).join('')}</div>` : '') +
@@ -70,17 +71,17 @@ function wireSafety() {
     if (!b) return;
     const d = b.dataset, find = k => safetyNotes().find(i => i.key === k);
     if ('all' in d) { safety.all = !safety.all; return renderSafety(); }
-    if (d.do) { safety.all = false; const i = find(d.do); if (i) i.fix.run(); return renderSafety(); }
-    if (d.later) { safety.later.add(d.later); return renderSafety(); }
+    if (d.do) { safety.all = false; closeMenus(); const i = find(d.do); if (i) i.fix.run(); return renderSafety(); }
+    if (d.later) { safety.later.add(d.later); return checkButtonAgain(); }
     if (d.skip) { pushUndo(); state.settings.safeSkip = [...(state.settings.safeSkip || []), d.skip]; refreshAll(); return; }
     if (d.add) {
-      safety.all = false;
+      safety.all = false; closeMenus();
       if (ui.tstep === 1 || ui.tstep > 4) goTraffic(d.add === 'area' ? 3 : 2);
       startTool(d.add, d.kind || undefined);
       return renderSafety();
     }
     if ('accept' in d) { ui.traffic.accepting = d.accept || null; renderTraffic(); renderSafety(); $('#safeDock form textarea')?.focus(); return; }
-    if (d.look) lookAt(d.look);
+    if (d.look) { closeMenus(); lookAt(d.look); }
   });
   $('#safeDock').addEventListener('submit', submitReason);
 }

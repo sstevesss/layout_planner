@@ -63,7 +63,7 @@ function causeWords(m, N) {
 function fixWords(f, N, all) {
   const then = all ? 'a layout with everything in was found' : 'there is a spot for it';
   const who = f.at && f.at.map(i => nameOf(instById(N.ids[i]))).join(', ');
-  if (f.kind === 'walk') return `With ${f.v ? `a walkway width of ${fmtM(f.v)} m` : 'no minimum walkway width'} instead of ${fmtM(N.P.walk.k * state.grid.cellSize)} m, ${then}. The width is set with the floor, under Walking, once Advanced is chosen in the Menu.`;
+  if (f.kind === 'walk') return `With ${f.v ? `a walkway width of ${fmtM(f.v)} m` : 'no minimum walkway width'} instead of ${fmtM(N.P.walk.k * state.grid.cellSize)} m, ${then}. The width is under Measure, Jobs.`;
   if (f.kind === 'zone') return `If ${f.types.map(t => `${state.types[t].name} may go outside ‘${areaName(t)}’`).join(' and ')}, ${then}.`;
   if (f.kind === 'room') return `Without the space to keep clear around ${f.types.map(t => state.types[t].name).join(' and ')}, ${then}. A smaller space may be enough.`;
   if (f.kind === 'pin') return `With ${who} unpinned, ${then}.`;

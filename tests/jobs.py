@@ -6,6 +6,7 @@ JOBS_OUT names a folder to keep pictures of the screens in.
 import json, os, pathlib, re
 
 from using import SAVED, STEP, click_cell, drag_cells, settle, undo, xy
+from common import more
 
 CHECKS = []
 OUT = os.environ.get("JOBS_OUT")
@@ -208,7 +209,7 @@ def jobs_plain_names(t):
     # a given name, typed and saved with Enter
     at = cell_of(p, "Workbench", 1)
     click_cell(p, *at)
-    p.click("#selTools [data-a=details]")
+    more(p, "[data-a=details]")
     t.same(p.get_attribute("#instanceName", "placeholder"), "Workbench 2", "the box says what it is called now")
     p.fill("#instanceName", "Vice bench")
     p.press("#instanceName", "Enter")
@@ -216,9 +217,9 @@ def jobs_plain_names(t):
     t.ok(p.locator("#metaModal").is_hidden(), "Enter saves and shuts the window")
     t.same(p.evaluate(names, bench), ["Workbench 1", "Vice bench", "Workbench 3"], "a given name wins")
     t.ok("Vice bench" in " ".join(p.evaluate(DRAWN)) or "Vice" in " ".join(p.evaluate(DRAWN)), "and shows on the drawing outside the Jobs step")
-    t.ok("Vice" in p.inner_text("#selTools"), "and in the toolbar")
+    t.ok("Vice" in p.inner_text("#nearBar"), "and on the card")
     p.evaluate("n=>toStep(n)", 6)
-    p.click("#btnExportImg2")
+    p.click("#btnExportImg")
     p.wait_for_selector("#exPng", state="visible")
     sheet = p.evaluate("""()=>{const out=[],f=CanvasRenderingContext2D.prototype.fillText;
       CanvasRenderingContext2D.prototype.fillText=function(s,...r){out.push(String(s));return f.call(this,s,...r);};
@@ -572,7 +573,7 @@ def jobs_put_aside_and_deleted(t):
     p.evaluate("n=>toStep(n)", 3)
     settle(p)
     click_cell(p, *cell_of(p, "Parts rack", 1))
-    p.click("#selTools [data-a=aside]")
+    more(p, "[data-a=aside]")
     p.evaluate("n=>toStep(n)", 4)
     settle(p)
     t.same(chip(p, 1).inner_text().replace("\n", " "), "2 Parts rack 2 (put aside)", "the step says so")

@@ -10,25 +10,29 @@ Download `index.html` and open it in a web browser. There is nothing to install,
 
 The floor fills the screen. The tools are down the left side, and everything can be undone.
 
-- **Things** opens the list of benches, racking, bins, doors and more. Drag one onto the floor, or make your own.
-- **Walls** draws walls, rooms, pillars and fences, corner by corner. Click one to see its length and angles.
-- **Bay or building** draws named bays and whole buildings. Trace a picture of a plan from **Menu > Floor and site plan**.
-- **Edit site** unlocks buildings, zones and bays so they can be moved, turned and resized. They are locked the rest of the time. A new site starts unlocked.
+- **Things** is the list of benches, racking, bins, doors and more. Drag one onto the floor, or make your own.
+- **Walls and doors** draws walls, rooms, pillars and fences, corner by corner, and has the doors and windows to go in them.
+- **Bay** marks out a part of the floor and names it. **Walkway** draws the way people take. **Floor** sets the size, or traces a picture of a plan.
+- **Buildings** adds buildings to a site. **Move buildings and bays** there unlocks them; they are locked the rest of the time. A new site starts unlocked.
+- **Measure** gives distances, and has guide lines, jobs, walking figures, and what should be near or apart.
+- Click anything to see its name, its size and what you can do with it. Press the size to type another. The rest is under **More**.
+- The button at the bottom left says whether anything needs looking at.
 - The faint tint on the floor is the space your objects need. Floor without it is free.
 - **Layout** and **Traffic**, at the top, are two views of the same plan. Traffic has routes, walkways, crossings, areas and signs.
 - Double-click a building to go inside. The trail at the top, or Esc, takes you back out.
-- **Share** downloads or prints a picture, or saves a project file.
+- **Save version** keeps the plan as it is now, to go back to or compare with. Suggested layouts (experimental) are in the list beside it.
+- **Print or share** prints a sheet, downloads a picture, or sends the whole plan.
 
-**Menu** also has example projects, jobs and walking distances, suggested layouts (experimental), **Lessons** on a practice project, and **How everything works**.
+**Projects** has the examples. **Help** has **Lessons** on a practice project, and **How it works**.
 
 ## Where your work is kept
 
 - The planner saves as you go **in that browser on that computer**. Clearing the browser's data removes it. The line under the project name says what was saved.
-- **Menu > My projects** lists your projects, to open, copy or delete. **Menu > New project** starts an empty one. Deleting cannot be undone.
+- **Projects** lists your latest projects; **All my projects** there can copy or delete them. **New project** starts an empty one. Deleting cannot be undone.
 - Examples, opening a project file and keeping a lesson's practice each start a new project and leave the one before as it was. An empty project is reused.
 - Work saved by an earlier version appears as your first project.
 - If one project is changed in two tabs, the second tab stops saving and asks whether to use the other version or keep its own as a copy.
-- To keep a copy, move to another computer or send it to someone, use **Menu > Save a project file** (Ctrl+S). Open it again with **Menu > Open a project file**.
+- To keep a copy, move to another computer or send it to someone, use **Projects > Save a backup file** (Ctrl+S). Open it again with **Projects > Open a file**.
 
 ## What it does not do
 

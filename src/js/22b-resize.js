@@ -165,46 +165,23 @@ function drawHandles() {
   g.restore();
 }
 
-/* ---------- typing ---------- */
-function openSize(id = ui.selected) {
-  const it = instById(id);
-  if (!canResize(it)) return;
-  const t = typeOf(it), ro = getRots(t)[it.r], cs = state.grid.cellSize, s = realSize(t) || (turned(it) ? { w: ro.h * cs, d: ro.w * cs } : { w: ro.w * cs, d: ro.h * cs });
-  const many = state.instances.filter(i => i.typeId === t.id).length, inWall = t.placement === 'wall', num = v => String(Math.round(v * 1000) / 1000);
-  ui.sizing = id;
-  $('#szName').textContent = nameOf(it).replace(SIZE_END, '');
-  $('#szA').value = num(turned(it) ? s.d : s.w); $('#szB').value = num(turned(it) ? s.w : s.d);
-  const deep = turned(it) ? 'A' : 'B';
-  for (const k of ['A', 'B']) $$('.sz' + k).forEach(e => e.classList.toggle('hidden', inWall && k === deep));
-  $('#szAngle').value = num(angleOf(it)); $$('.szAngle').forEach(e => e.classList.toggle('hidden', !canTurn(it)));
-  $('#szAll').checked = false; $('#szAllRow').classList.toggle('hidden', many < 2); $('#szAllWords').textContent = `Change all ${many} of them`;
-  sizeNote();
-  openModal('#sizeModal');
-  const first = inWall && deep === 'A' ? $('#szB') : $('#szA');
-  first.focus(); first.select();
+/* ---------- typing: in the card beside it (28b-near-bar.js) and under More (28p-more.js) ---------- */
+// its own width and depth in metres, whichever way it is turned
+function ownSize(it) {
+  const t = typeOf(it), ro = getRots(t)[it.r], cs = state.grid.cellSize;
+  return realSize(t) || (turned(it) ? { w: ro.h * cs, d: ro.w * cs } : { w: ro.w * cs, d: ro.h * cs });
 }
-const sizeTyped = () => {
-  const it = instById(ui.sizing), cs = state.grid.cellSize, a = +$('#szA').value, b = +$('#szB').value, t = it && typeOf(it), inWall = t && t.placement === 'wall', f = inWall ? cellsNear : cellsUp;
-  if (!it || !(a > 0 && b > 0)) return null;
-  const ro = getRots(t)[it.r], q = turned(it);
-  return { it, a, b, w: inWall && q ? ro.w : f(a, cs), h: inWall && !q ? ro.h : f(b, cs) };
-};
-function sizeNote() {
-  const z = sizeTyped(), cs = state.grid.cellSize;
-  $('#szTakes').textContent = z && (differs(z.a, z.w * cs) || differs(z.b, z.h * cs)) && typeOf(z.it).placement !== 'wall' ? `Takes ${sizeText(z.w * cs, z.h * cs)} on the ${cs} m grid` : '';
-}
-function saveSize() {
-  const z = sizeTyped();
-  if (!z) return toast('Type a size in metres');
-  if (z.w > state.grid.cols || z.h > state.grid.rows) return toast('That is bigger than the drawing');
+// `all`: every one of the same kind, not this one alone
+function sizeThing(it, { w, d }, all = false) {
+  if (!instById(it.id)) return;
+  const t = typeOf(it), ro = getRots(t)[it.r], q = turned(it), cs = state.grid.cellSize, inWall = t.placement === 'wall', f = inWall ? cellsNear : cellsUp;
+  const across = inWall && q ? ro.w : f(q ? d : w, cs), down = inWall && !q ? ro.h : f(q ? w : d, cs);
+  if (across > state.grid.cols || down > state.grid.rows) return toast('That is bigger than the drawing');
   pushUndo();
-  setItemSize(z.it, z.w, z.h, z.it.x, z.it.y, { all: $('#szAll').checked, real: turned(z.it) ? { w: z.b, d: z.a } : { w: z.a, d: z.b } });
-  const deg = +$('#szAngle').value;
-  if (canTurn(z.it) && $('#szAngle').value !== '' && Number.isFinite(deg) && Math.abs(deg - angleOf(z.it)) > 0.005) putAtAngle(z.it, ...middleOf(z.it), deg);
-  closeModals(); refreshAll();
+  setItemSize(it, across, down, it.x, it.y, { all, real: { w, d } });
+  refreshAll();
 }
-$('#szSave').onclick = saveSize;
-['szA', 'szB', 'szAngle'].forEach(k => {
-  $('#' + k).addEventListener('input', sizeNote);
-  $('#' + k).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveSize(); } });
-});
+function angleThing(it, deg) {
+  if (!instById(it.id) || !canTurn(it) || Math.abs(deg - angleOf(it)) < 0.005) return;
+  pushUndo(); putAtAngle(it, ...middleOf(it), deg); refreshAll();
+}

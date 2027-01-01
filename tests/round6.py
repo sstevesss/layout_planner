@@ -3,6 +3,7 @@ import math
 
 from angles import MAKE, floor
 from tryout4 import settle
+from common import row
 
 CHECKS = []
 
@@ -177,7 +178,7 @@ def round6_bays_by_their_floor_and_together(t):
     settle(p)
     drag(p, at(1, 7), at(11.6, 1.4))
     t.same(p.evaluate("selection.size"), 2, "a box round both chooses what is in them")
-    t.ok("2 bays" in p.inner_text("#selTools"), "and says the bays come too: " + p.inner_text("#selTools"))
+    t.ok("2 bays" in p.inner_text("#nearBar"), "and says the bays come too: " + p.inner_text("#nearBar"))
     was, things = p.evaluate(box), [p.evaluate(AT, k) for k in (0, 1)]
     drag(p, at(4, 4), at(8, 5))
     t.same(p.evaluate(box), [[x + 8, y + 2] for x, y in was], "both bays went 4 m across and 1 m down")
@@ -208,10 +209,9 @@ def round6_walking_shows_off_the_wall(t):
 @check
 def round6_the_bar_and_the_strip(t):
     p, at = crooked(t, "mk('bench',10,8,354);", width=1280)
-    t.ok(p.is_visible("#strip [data-tool3=guide]"), "a guide line is on the strip")
-    p.click("#strip [data-tool3=guide]")
+    row(p, "#measGuide")
     settle(p)
-    t.same(p.evaluate("[...document.querySelectorAll('#strip .tool.on')].map(b=>b.dataset.tool3||'room')"), ["guide"], "and shown as in use")
+    t.same(p.evaluate("[...document.querySelectorAll('#strip .tool.on')].map(b=>b.dataset.tool3||'room')"), ["measure"], "a guide line is under Measure, which shows as in use")
     p.keyboard.press("Escape")
     p.click("#strip [data-tool3=choose]")
     p.mouse.click(*at(21.75, 8))
@@ -220,10 +220,8 @@ def round6_the_bar_and_the_strip(t):
     p.mouse.click(*at(10, 8))
     settle(p, 350)
     t.ok(p.evaluate("!ui.wall && selection.size===1"), "until a thing is")
-    words = p.inner_text("#selTools")
+    words = p.inner_text("#nearBar")
     t.ok("354°" in words and "\u2212" not in words, "its angle as it is typed, never below 0: " + words)
-    fits = p.evaluate("()=>{const b=document.querySelector('#selTools [data-a=deselect]').getBoundingClientRect(),q=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return !!q&&!!q.closest('[data-a=deselect]')}")
-    t.ok(fits, "Deselect is not behind anything at 1280 wide")
     p.keyboard.press("Escape")
     if not p.evaluate("document.body.classList.contains('ns-list')"):
         p.click("#strip [data-tool3=things]")

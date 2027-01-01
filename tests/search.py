@@ -25,7 +25,7 @@ SETUP = """o=>{const cs=o.cs||.5;state.types=[];state.instances=[];state.jobs=[]
   for(const [name,w,d,qty,x] of o.boxes){const e=x||{},cells=[];for(let j=0;j<d;j++)for(let i=0;i<w;i++)cells.push([i,j]);
     const t={id:uid(),name,color:'#4f86c6',qty,cells,access:e.access||[],wall:e.wall||[],danger:[],rotate:e.rotate!==false,fill:false,zoneId:null,zoneStrict:false,libraryKey:null};
     state.types.push(t);for(let k=0;k<qty;k++)state.instances.push({id:uid(),typeId:t.id,x:0,y:0,r:0,placed:false,pinned:false});}
-  rotCache.clear();applyUiMode();refreshAll();fitZoom();}"""
+  rotCache.clear();refreshAll();fitZoom();}"""
 # (things that are alike are numbered by nameOf, so look by kind)
 # put one object at a square of the floor inside the walls (0,0 = the top left corner of the floor)
 PUT = """([name,x,y,pinned,r])=>{const i=state.instances.find(i=>(i.label||typeOf(i).name)===name&&!i.placed);Object.assign(i,{x:x+2,y:y+2,r:r||0,placed:true,pinned:!!pinned});refreshAll();}"""
@@ -39,7 +39,7 @@ ANYWHERE = """name=>{const i=state.instances.find(i=>nameOf(i)===name),t=typeOf(
 
 def floor(p, length, width, cs="0.25"):
     p.evaluate("n=>toStep(n)", 1)
-    p.click("#btnNewArea2")
+    p.click("#btnNewArea")
     p.fill("#naL", str(length))
     p.fill("#naW", str(width))
     p.select_option("#naCS", cs)
@@ -70,7 +70,7 @@ def garage(t, extra=(), **kw):
 
 
 def step_five(p):
-    p.evaluate("ui.askedBefore=true")
+    p.evaluate("")
     p.evaluate("n=>toStep(n)", 5)
     settle(p)
 
@@ -180,16 +180,14 @@ def search_waiting_is_said_and_reachable(t):
     t.ok("Car did not fit" in p.inner_text("#toast"), "and in the message")
     add_box(p, "Stool", .5, .5, "any")
     t.ok(p.is_visible("#placeNote") and "Car" in p.inner_text("#placeNoteText"), "it stays while the car is still waiting")
-    p.evaluate("n=>openSide(n)", 5) if p.evaluate("(ui.askedBefore=true)") else None
     settle(p)
-    t.same(p.inner_text("#mPlaced"), "11 of 12", "the count")
-    t.same(p.get_attribute("#mPlacedBtn", "aria-label"), "Objects placed 11 of 12. Show the 1 waiting", "named for a screen reader")
+    t.ok("1 note" in p.get_attribute("#warnBtn", "aria-label"), "counted, and named for a screen reader")
     p.evaluate("()=>{pick([]);updateSelTools();render();}")   # it makes way while something is chosen
-    p.focus("#mPlacedBtn")
+    p.focus("#warnBtn")
     p.keyboard.press("Enter")
     settle(p)
-    t.same(p.evaluate("[ui.step,ns.side]"), [3, "step"], "the count leads to the waiting ones")
-    t.ok(p.evaluate("!!document.activeElement.closest('#stage')"), "with the keyboard on them")
+    t.ok("1 thing is not on the floor" in p.inner_text("#checkPop"), "which leads to the one waiting: " + p.inner_text("#reviewList"))
+    p.keyboard.press("Escape")
     p.click("#placeByHand")
     t.ok(p.evaluate("!!ui.placing&&nameOf(instById(ui.placing.id))==='Car'"), "Place it by hand picks it up")
     p.keyboard.press("Escape")
@@ -223,7 +221,7 @@ def search_full_garage(t):
     settle(p)
     banner = p.inner_text("#previewBanner")
     t.ok(f"leaves things out: {total - len(left)} of 13 placed. Left out: " in banner and "Car" in banner, f"marked as leaving things out: {banner!r}")
-    t.same(p.inner_text("#mPlaced"), f"{total - len(left)} of 13", "and the count agrees")
+    t.ok("note" in p.get_attribute("#warnBtn", "aria-label"), "and the check button has a note about it")
     t.same(p.evaluate("()=>[errorsOf(checkLayout(ui.preview.map)).length,core.evaluate(buildP(ui.preview.map)).unreachable.length]"), [0, 0], "what is shown is legal")
     p.click("#pvExit")
     t.same(p.evaluate(WHERE), before, "Back to mine changes nothing")
@@ -415,13 +413,13 @@ def search_check_list_stays_on_the_step(t):
     p.click("#reviewList button:text-matches('^Put aside ') >> nth=0")
     settle(p)
     t.same([p.evaluate("ui.step"), len(p.evaluate(WAITING))], [5, 1], "Put aside stays on the step")
-    t.ok("listed in the Menu, Things on the plan" in p.inner_text("#toast"), "and says where it went")
+    t.ok("under Things, On this plan" in p.inner_text("#toast"), "and says where it went")
 
 
 @check
 def search_walkway_words_are_true(t):
     # a bench across the middle of the floor with a 0.5 m way past it
-    for aisle, words in ((1, "there is no way to it at least 1 m wide. The walkway width is set with the floor, under Walking, once Advanced is chosen in the Menu."), (1.5, "at least 1.5 m wide.")):
+    for aisle, words in ((1, "there is no way to it at least 1 m wide. How narrow a way people use is under Measure, Jobs."), (1.5, "at least 1.5 m wide.")):
         p = made(t, [["Wall unit", 7, 1, 1], ["Saw", 2, 2, 1], ["Vice", 2, 2, 1]], 4, 4, aisle=aisle)
         p.evaluate(PUT, ["Saw", 0, 0])
         p.evaluate(PUT, ["Wall unit", 0, 3])
@@ -431,17 +429,14 @@ def search_walkway_words_are_true(t):
         said = p.inner_text("#reviewList")
         t.ok(words in said and "you chose" not in said, f"{aisle} m: {said!r}")
         p.keyboard.press("Escape")
-    p.evaluate("n=>openSide(n)", 1)
-    p.click(".menu:has(#btnImport) > button")
-    p.click("#uiModeSeg button[data-ui=advanced]")
+    p.evaluate("()=>{openSide(4);$('details.finer').open=true;}")
     t.ok(p.is_visible("#aisle"), "the width really is there")
 
 
 @check
 def search_view_switches_survive_a_reload(t):
     p = made(t, [["Saw", 2, 2, 1]], 4, 3)
-    menu = "footer .menu > button"
-    p.click(menu)
+    p.click("#btnView")
     for box in ("#optAccess", "#optClear", "#optGrid", "#optPaths"):
         p.click(box)
     p.select_option("#gridDensity", "2")
@@ -454,7 +449,7 @@ def search_view_switches_survive_a_reload(t):
     settle(p, 500)
     got = p.evaluate("""()=>['optAccess','optClear','optGrid','optPaths','optZones'].map(i=>document.getElementById(i).checked)
       .concat([ui.showAccess,ui.showClear,ui.showGrid,ui.showPaths,ui.gridEvery,document.querySelector('#gridDensity').value])""")
-    t.same(got, [True, True, False, False, True, True, True, False, False, 2, "2"], "as they were left")
+    t.same(got, [True, True, False, True, True, True, True, False, True, 2, "2"], "as they were left")
 
 
 @check

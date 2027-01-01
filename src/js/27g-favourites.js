@@ -96,7 +96,9 @@ function favPicture(canvas, f) {
 }
 function renderFavs() {
   let box = $('#favList');
-  if (!box) { box = document.createElement('div'); box.id = 'favList'; $('#shelfList').prepend(box); }
+  if (!box) { box = document.createElement('div'); box.id = 'favList'; }
+  // first in the list once there are any. Until then it is out of the way, at the end
+  if (favs.length) $('#shelfList').prepend(box); else $('#shelfList').append(box);
   box.replaceChildren();
   const h = document.createElement('h3');
   h.textContent = h.dataset.g = 'Favourites'; box.appendChild(h);
@@ -114,6 +116,10 @@ function renderFavs() {
   if (favs.length > 1) foot.lastChild.onclick = favsToFile;
   box.appendChild(foot);
   if ($('#shelfFind').value) filterShelf();
+  // the bays among them, beside the Bay tool
+  const bays = favs.filter(f => f.bays?.length), at = $('#bayFavs');
+  at.innerHTML = '<h3>Or use one again</h3>' + (bays.length ? '' : '<p class="small muted">Bays you keep as favourites are here, to drag onto the floor.</p>');
+  for (const f of bays) { const b = box.querySelector(`[data-k="fav:${CSS.escape(f.id)}"]`).cloneNode(true); favPicture(b.querySelector('canvas'), f); at.appendChild(b); }
 }
 
 /* ---------- to a file and back ---------- */
@@ -307,7 +313,7 @@ function dropFav(p) {
   });
   selection = new Set(p.its.map(i => i.id)); ui.selected = p.its.at(-1)?.id || null;
   ui.placing = null; cv.style.cursor = 'default';
-  markBase(); renderZones(); refreshAll();
+  markBase(); refreshAll();
   const n = p.its.length;
   if (crowded) return toastAct(`${p.set.name} is down, but there is no room for all of it there or close by${none ? ': a bay in it was left out' : part ? ': its bay covers only the free floor' : ''}.`, 'Undo', undo);
   toast(`${p.set.name} is down${moved ? `, ${fmtM(moved)} m from there, where all of it fits` : ''}.${none ? ' A bay in it was left out: there is no free floor for it there.' : part ? ' Its bay covers only the free floor there.' : ''}${p.set.grew ? ` Shapes were rounded up to this floor’s ${fmtM(state.grid.cellSize)} m squares, and the rest moved over to make room.` : ''}${n > 1 ? ' Drag any of them to move them all.' : ''} Undo takes it back`);

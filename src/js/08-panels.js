@@ -3,9 +3,9 @@ function renderAreaInfo() {
   const gr = state.grid; let floor = 0, clear = 0, walk = 0;
   for (const v of gr.cells) { if (v === 1) floor++; else if (v === 3) clear++; else if (v === 4) walk++; }
   const a = gr.cellSize * gr.cellSize;
-  $('#areaInfo').innerHTML = `1 square = <b>${gr.cellSize} m</b> · drawing ${gr.cols} × ${gr.rows} squares (${fmtM(gr.cols * gr.cellSize)} × ${fmtM(gr.rows * gr.cellSize)} m)<br>Floor ${fmtM(floor * a)} m² · keep clear ${fmtM(clear * a)} m²${walk ? ` · walkway ${fmtM(walk * a)} m²` : ''}`;
+  $('#areaInfo').innerHTML = `Floor ${fmtM(floor * a)} m²${clear ? ` · keep clear ${fmtM(clear * a)} m²` : ''}${walk ? ` · green walkway ${fmtM(walk * a)} m²` : ''}<br>1 square is ${gr.cellSize} m`;
   brushSizes(gr.cellSize);
-  $('#rsCols').value = gr.cols; $('#rsRows').value = gr.rows;
+  if (!['rsCols', 'rsRows'].includes(document.activeElement?.id)) { $('#rsCols').value = fmtSize(gr.cols * gr.cellSize); $('#rsRows').value = fmtSize(gr.rows * gr.cellSize); }
 }
 // brushes are counted in squares, so say how wide each is, and offer wider ones where squares are small
 function brushSizes(cs) {
@@ -16,42 +16,6 @@ function brushSizes(cs) {
     .map(n => `<option value="${n}">${n} square${n > 1 ? 's' : ''} (${fmtSize(n * cs)} m)</option>`).join('');
   if (!el.querySelector(`option[value="${ui.brush}"]`)) ui.brush = 1;
   el.value = ui.brush;
-}
-function renderZones() {
-  const el = $('#zoneList'), gr = state.grid, a = gr.cellSize * gr.cellSize;
-  if (!state.zones.length) { el.innerHTML = '<div class="empty">No named areas yet.</div>'; return; }
-  const cnt = new Array(state.zones.length + 1).fill(0);
-  for (let k = 0; k < gr.zones.length; k++) if (gr.cells[k] === 1 || gr.cells[k] === 3) cnt[gr.zones[k]]++;
-  state.zones.forEach((z, i) => { if (z.box) cnt[i + 1] = z.box.w * z.box.h; });
-  el.innerHTML = '';
-  state.zones.forEach((z, i) => {
-    const users = state.types.filter(t => t.zoneId === z.id).length;
-    const row = document.createElement('div');
-    row.className = 'zrow' + (ui.mode === 'paint' && ui.paintLayer === 'zone' && ui.zonePaint === i + 1 ? ' on' : '');
-    row.innerHTML = `<input type="color" value="${z.color}" title="Area colour" aria-label="Area colour"><div style="flex:1;min-width:0"><input type="text" value="${esc(z.name)}" style="width:100%" aria-label="Area name">
-      <div class="za" title="${users} object type${users === 1 ? '' : 's'} linked to this area">${fmtM(cnt[i + 1] * a)} m²${users ? ' · ' + users + ' linked' : ''}</div></div>
-      <button class="btn sm" data-a="paint">${icon('brush')}Paint</button><button class="iconbtn" data-a="del" title="Delete area" aria-label="Delete area">${icon('trash')}</button>`;
-    // job stops here show the area's name and colour
-    row.querySelector('input[type=color]').onchange = e => { pushUndo(); z.color = e.target.value; renderJobs(); render(); autosave(); };
-    row.querySelector('input[type=text]').onchange = e => { pushUndo(); z.name = e.target.value.trim() || 'Area'; renderBank(); renderJobs(); scheduleEval(); render(); updatePaintBadge(); autosave(); };
-    row.querySelector('[data-a=paint]').onclick = () => usePaint('zone', i + 1);
-    row.querySelector('[data-a=del]').onclick = () => deleteZone(i);
-    el.appendChild(row);
-  });
-  const er = document.createElement('div');
-  er.className = 'row'; er.style.marginTop = '6px';
-  er.innerHTML = `<button class="btn sm ${ui.mode === 'paint' && ui.paintLayer === 'zone' && ui.zonePaint === 0 ? 'on' : ''}">${icon('erase')}Erase areas</button>`;
-  er.querySelector('button').onclick = () => usePaint('zone', 0);
-  el.appendChild(er);
-}
-function addZone() {
-  if (state.zones.length >= MAX_ZONES) return toast('That’s the maximum number of named areas');
-  pushUndo();
-  const k = state.zones.length;
-  state.zones.push({ id: uid(), name: 'Area ' + (k + 1), color: ZONE_COLOURS[k % ZONE_COLOURS.length] });
-  usePaint('zone', k + 1);
-  refreshAll();
-  toast('Area added. Paint it onto the floor (Fill rect is quickest), then rename it.');
 }
 async function deleteZone(i) {
   const z = state.zones[i], users = state.types.filter(t => t.zoneId === z.id);
@@ -68,7 +32,6 @@ async function deleteZone(i) {
   for (let k = 0; k < zl.length; k++) { if (zl[k] === idx) zl[k] = 0; else if (zl[k] > idx) zl[k]--; }
   state.zones.splice(i, 1);
   users.forEach(t => { t.zoneId = null; t.zoneStrict = false; });
-  if (ui.paintLayer === 'zone') { if (ui.zonePaint === idx) usePaint('cells', 1); else if (ui.zonePaint > idx) ui.zonePaint--; }
   validateLayout();
   refreshAll();
   const after = undoStack[undoStack.length - 1];
@@ -95,7 +58,7 @@ function renderBank() {
   renderStarterNote();
   renderStage();
   const el = $('#bank'); el.innerHTML = '';
-  if (!state.types.length) { el.innerHTML = '<div class="empty">Nothing here yet. Pick common things <b>From library</b>, or add a <b>Simple box</b>.</div>'; return; }
+  if (!state.types.length) { el.innerHTML = '<div class="empty">Nothing here yet. Pick common things with <b>All things</b>, or add <b>Just a box</b>.</div>'; return; }
   const cs = state.grid.cellSize;
   for (const t of state.types) {
     const mine = state.instances.filter(i => i.typeId === t.id), placed = mine.filter(i => i.placed).length;
@@ -179,7 +142,7 @@ function renderStatsBase() {
     w.push(`${ev.zoneOut.length} object${ev.zoneOut.length > 1 ? 's sit' : ' sits'} outside ${ev.zoneOut.length > 1 ? 'their' : 'its'} preferred area: ${names.join(', ')}.`);
     wIds[w.length - 1] = ev.zoneOut.map(i => ev.P.ids[i]);
   }
-  if (ev.rulesBroken) w.push(`${ev.rulesBroken} placement rule${ev.rulesBroken > 1 ? 's are' : ' is'} not met (see Placement rules).`);
+  if (ev.rulesBroken) w.push(`${ev.rulesBroken} distance${ev.rulesBroken > 1 ? 's' : ''} not kept (see Measure, Near or apart).`);
   if (ev.narrow && ev.narrow.length && walkK() > 1) w.push(`Red hatching marks gaps narrower than the ${fmtM(walkK() * state.grid.cellSize)} m minimum walkway.`);
   const tall = (ev.issues || []).filter(onlyNote);
   if (tall.length) { w.push(tall.length > 1 ? `${tall.length} racks stand away from any wall. If they are tall, see that they are fixed to the floor.` : tall[0].text); wIds[w.length - 1] = tall.flatMap(i => i.ids); }
@@ -197,7 +160,7 @@ function offerFreestanding(issues, box = $('#warns')) {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'btn sm'; if (box.id === 'warns') b.id = 'standFree';
   b.textContent = ids.length > 1 ? `These ${ids.length} stand on their own, not against a wall` : `${nameOf(instById(ids[0]))} stands on its own, not against a wall`;
-  b.onclick = () => { hideModal('reviewModal'); standFree(ids); };
+  b.onclick = () => { closeMenus(); standFree(ids); };
   box.append(b);
 }
 function standFree(ids) {
@@ -226,10 +189,9 @@ function renderStats() {
   const all = checkLayout(ui.preview?.map || null), issues = all.filter(i => !onlyNote(i));
   if (!ui.preview) offerFreestanding(all);
   // warnings alone count as things to fix, but the figures stay
-  const far = brokenRules(ui.preview?.map || null).length;   // placement rules not met are things to fix too
+  const far = brokenRules(ui.preview?.map || null).length;   // distances not kept are things to fix too
   if (!errorsOf(issues).length) { if (issues.length + far) setCheckButton(issues.length + far + cantReach(ui.lastEval), 0); }
   else {
-    $('#mWalk').textContent = $('#mClear').textContent = 'After fixes';
     setCheckButton(issues.length + far, 0);
     $('#stats').insertAdjacentHTML(
       'afterbegin',

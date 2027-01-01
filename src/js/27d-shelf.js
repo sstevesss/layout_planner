@@ -15,15 +15,15 @@ function shelfItems() {
   }).filter(g => g[1].length);
 }
 const shelfSize = p => p.placement === 'wall' ? `${p.w} m wide` : `${p.w} × ${p.d} m`;
-// walls are drawn, not dragged off the list. Looked for here, each is a row that starts its tool: [name, words, icon, the button in the Walls menu]
+// walls are drawn, not dragged off the list. Looked for here, each is a row that starts its tool: [name, words, icon, the button in the panel of Walls and doors]
 const SHELF_TOOLS = [['Wall', 'wall partition brick', 'wall', '#roomLine'], ['Room', 'room wall walls', 'floor', '#roomWalls'], ['Fence', 'fence fencing wire mesh yard', 'fence', '#roomFence']];
 function buildShelf() {
   const list = $('#shelfList');
   for (const [name, , pic, start] of SHELF_TOOLS) {
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'shelftool hidden'; b.dataset.start = start; b.title = 'Starts the Walls tool';
+    b.type = 'button'; b.className = 'shelftool hidden'; b.dataset.start = start; b.title = 'Starts this tool';
     b.innerHTML = `${icon(pic)}<span>${name}</span><small>draw it on the floor</small>`;
-    b.onclick = () => $(start).click();
+    b.onclick = () => { openPanel('walls'); $(start).click(); };
     list.appendChild(b);
   }
   for (const [title, items] of shelfItems()) {
@@ -31,14 +31,18 @@ function buildShelf() {
     h.textContent = title; h.dataset.g = title;
     list.appendChild(h);
     for (const p of items) {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'shelfitem'; b.dataset.k = p.key;
-      b.title = `${p.name}, ${shelfSize(p)}. Drag it onto the floor`;
-      b.innerHTML = `<canvas aria-hidden="true"></canvas><span>${esc(p.name)}</span><small>${shelfSize(p)}</small>`;
-      miniPreview(b.querySelector('canvas'), libType(p, p.w, p.d, 1, p.name, 0.5));
-      list.appendChild(b);
+      list.appendChild(shelfRow(p));
+      if (title === 'Doors and windows') $('#wallDoors').appendChild(shelfRow(p));
     }
   }
+}
+function shelfRow(p) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'shelfitem'; b.dataset.k = p.key;
+  b.title = `${p.name}, ${shelfSize(p)}. Drag it onto the floor`;
+  b.innerHTML = `<canvas aria-hidden="true"></canvas><span>${esc(p.name)}</span><small>${shelfSize(p)}</small>`;
+  miniPreview(b.querySelector('canvas'), libType(p, p.w, p.d, 1, p.name, 0.5));
+  return b;
 }
 function filterShelf() {
   const words = $('#shelfFind').value.toLowerCase().split(/\s+/).filter(Boolean), seen = new Set();
@@ -119,7 +123,7 @@ const overFloor = e => { const r = $('#canvasWrap').getBoundingClientRect(); ret
 
 function wireShelf() {
   buildShelf();
-  const list = $('#shelfList'), chip = document.createElement('div');
+  const list = $('#shelfList'), doors = $('#wallDoors'), chip = document.createElement('div');
   chip.id = 'shelfChip'; chip.className = 'hidden'; chip.setAttribute('aria-hidden', 'true');
   document.body.appendChild(chip);
   $('#shelfFind').addEventListener('input', filterShelf);
@@ -130,7 +134,7 @@ function wireShelf() {
   $('#shelfMore').onclick = () => openLibrary();
   $('#shelfOwn').onclick = () => openQuickAdd($('#shelfNone').classList.contains('hidden') ? '' : $('#shelfFind').value.trim());
 
-  list.addEventListener('pointerdown', e => {
+  for (const el of [list, doors, $('#bayFavs')]) el.addEventListener('pointerdown', e => {
     const b = e.target.closest('.shelfitem');
     if (!b || e.button !== 0) return;
     shelfPress = { k: b.dataset.k, id: e.pointerId, x: e.clientX, y: e.clientY, b, on: false };
@@ -169,7 +173,7 @@ function wireShelf() {
   window.addEventListener('pointerup', done);
   window.addEventListener('pointercancel', done);
 
-  list.addEventListener('click', e => {
+  for (const el of [list, doors, $('#bayFavs')]) el.addEventListener('click', e => {
     const b = e.target.closest('.shelfitem');
     if (!b) return;
     const t = takeFromShelf(b.dataset.k);

@@ -46,7 +46,6 @@ function viewChanged() {
   renderSafety();
   const on = trafficView();
   for (const [id, is] of [['#btnLayout', !on], ['#btnTraffic', on]]) { $(id).classList.toggle('on', is); $(id).setAttribute('aria-pressed', is); }
-  $('#menuTrafficWords').textContent = on ? 'Back to the layout' : 'Traffic plan';
   queueMicrotask(sideFollows);
 }
 // a project opens in the view it was last used in
@@ -58,21 +57,7 @@ function goSaved() {
   fitZoom();   // the top bar may be a different height with these steps
 }
 
-// the figures above the floor, in the traffic view
-function trafficStrip() {
-  if (!state || !trafficView()) return;
-  const t = trafficNow(), n = workIssues().length + lookInside().length, b = $('#tmLook');
-  // the whole site: a route that carries on through a door is one route
-  const inside = insideFloors().map(f => fullTraffic(f.s.traffic));
-  for (const [id, own, more] of [['#tmRoutes', t.routes.length, q => q.routes.filter(r => !r.from).length], ['#tmAreas', t.areas.length, q => q.areas.length], ['#tmSigns', t.signs.length, q => q.signs.length]]) {
-    const n = inside.reduce((s, q) => s + more(q), 0);
-    $(id).textContent = own + n;
-    $(id).parentElement.title = n ? `${own} out on the site, ${n} inside its buildings` : '';
-  }
-  b.innerHTML = n ? `${icon('warn')}${n} to look at` : `${icon('info')}Nothing listed to look at`;
-  b.classList.toggle('warnOn', n > 0);
-  bayStatus();
-}
+const trafficStrip = () => { if (state) checkButtonAgain(); };
 
 /* ---------- the first question ---------- */
 function showStart(which) {
@@ -201,24 +186,15 @@ function exampleWarehouse() {
 async function loadExampleSite(make = exampleSite) {
   if (!await makeRoom()) return;
   const s = make();
-  s.settings.uiMode = state.settings.uiMode;
   showState(s, true);
   goTraffic(2);
   fitZoom();
   toast('Example loaded. It has a few things left to look at on purpose: try the buttons in the list.');
 }
-// brings the list of things to look at to the top of the panel, and opens the panel if it is shut
-function openLook() {
-  const n = ui.tstep === 1 || ui.tstep === 5 ? 6 : ui.tstep;
-  goTraffic(n);
-  openSide('t' + n, false);
-  $('#tpLook').closest('section,.card,div:has(> h2)').scrollIntoView({ block: 'start' });
-}
 function wireViews() {
   wireSafety();
-  for (const [id, make] of [['#wtExample', exampleSite], ['#menuExampleSite', exampleSite], ['#wtWarehouse', exampleWarehouse], ['#menuWarehouse', exampleWarehouse]])
-    $(id).onclick = () => { closeMenus(); closeModals(); loadExampleSite(make); };
-  $('#tmLook').onclick = openLook;
+  for (const [id, make] of [['#wtExample', exampleSite], ['#menuExampleSite', exampleSite], ['#wtWarehouse', exampleWarehouse], ['#menuWarehouse', exampleWarehouse], ['#menuDealer', exampleDealer]])
+    $(id).onclick = () => { closeMenus(); closeModals(); loadExampleSite(() => make()); };
   $('#wqLayout').onclick = () => pickStart('layout');
   $('#wqTraffic').onclick = () => pickStart('traffic');
   $('#wqOpen').onclick = () => { closeModals(); openProjects(); };
@@ -231,8 +207,7 @@ function wireViews() {
   };
   $('#wtPlan').onclick = () => { closeModals(); goTraffic(1); $('#planFile').click(); };
   $('#wtLayout').onclick = () => { closeModals(); ui.wantView = 'traffic'; openProjects(); };
-  $('#btnLayout').onclick = goLayout;
+  $('#btnLayout').onclick = () => { if (trafficView() && ns.side === 'step') closeSide(); goLayout(); };   // its panels are about the traffic plan
   $('#btnTraffic').onclick = () => { if (!trafficView()) goTraffic(projectEmpty() ? 1 : 2); else if (ui.tstep === 1) toTrafficTools(); };
-  $('#menuTraffic').onclick = () => { closeMenus(); if (trafficView()) goLayout(); else $('#btnTraffic').click(); };
   $$('#trafficPanel [data-pick]').forEach(b => (b.onclick = () => setTool(b.dataset.pick)));
 }

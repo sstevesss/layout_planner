@@ -145,7 +145,7 @@ function measureBar(el) {
   el.innerHTML = pick('mFrom', 'From', m.a, m.b) + pick('mTo', 'To', m.b, m.a) +
     `<span id="mSay" role="status"${got ? ' class="got"' : ''}>${esc(say)}</span>` +
     (got && got.d > 1e-6 && !ui.preview && distanceMover(got) ? `<button class="b" type="button" data-a="distance" title="Type the distance you want, and it moves there">${icon('edit')}<span>Set…</span></button>` : '') +
-    (pair ? `<button class="b" type="button" data-a="keep" title="Add a placement rule, so the check list says when they are too close">${icon('pin')}<span>${rule ? `Rule: ${fmtSize(+rule.dist)} m apart` : 'Keep apart…'}</span></button>` : '') +
+    (pair ? `<button class="b" type="button" data-a="keep" title="Say how far apart they must be, so the check list says when they are too close">${icon('pin')}<span>${rule ? `Rule: ${fmtSize(+rule.dist)} m apart` : 'Keep apart…'}</span></button>` : '') +
     `<button class="b" type="button" data-a="unmeasure" title="Stop measuring. To measure something else, just click it" aria-label="Stop measuring">${icon('x')}</button>`;
   for (const [id, key] of [['mFrom', 'a'], ['mTo', 'b']]) $('#' + id).onchange = e => {
     if (e.target.value === '*') return;
@@ -157,25 +157,16 @@ function measureBar(el) {
   if (held) (document.getElementById(held) || el.querySelector(`[data-a="${held}"]`))?.focus();
 }
 
-/* ----- keeping a distance: an ordinary "at least" placement rule ----- */
+/* ----- keeping a distance: an ordinary rule, given with Near or apart (28n-near-apart.js) ----- */
 const apartRule = (a, b) => state.rules.find(r => r.kind === 'apart' && ((r.a === a && r.b === b) || (r.a === b && r.b === a)));
-async function keepApart() {
+function keepApart() {
   const m = ui.measure, got = m && measured(m.a, m.b);
   if (!got || got.A.kind !== 'object' || got.B.kind !== 'object') return;
-  const a = got.A.o.it.typeId, b = got.B.o.it.typeId, old = apartRule(a, b);
-  const what = a === b ? `every ${typeById(a).name} and the others` : `every ${typeById(a).name} and every ${typeById(b).name}`;
-  const answer = await dialog({ title: 'Keep them apart', msg: `Keep at least how many metres apart? This is for ${what}.`, input: true, value: String(old ? old.dist : 3), okText: 'Keep this distance' });
-  if (answer === null) return;
-  const dist = parseFloat(String(answer).replace(',', '.'));
-  if (!(dist > 0 && dist <= 1000)) return toast('Type a distance in metres, such as 3');
-  pushUndo();
-  const rule = apartRule(a, b);
-  if (rule) Object.assign(rule, { dist, keep: true }); else state.rules.push({ id: uid(), a, b, kind: 'apart', dist, keep: true });
-  refreshAll();
-  toast(`Rule kept: at least ${fmtSize(dist)} m apart. The check list says when it is broken. Placement rules are listed with the jobs.`);
+  na.about = null;
+  askWish(thingRef(got.A.o.it.id), thingRef(got.B.o.it.id), 'apart');
 }
-// Distances someone asked to have kept (the Keep apart button) that are not, for the check list. Other placement
-// rules stay a note with the figures. Measured as rules always are: between the boxes round the objects
+// Distances someone asked to have kept (the Keep apart button) that are not, for the check list. Other rules
+// stay a note with the figures. Measured as rules always are: between the boxes round the objects
 function brokenRules(posMap = null) {
   const kept = state.rules.filter(r => r.keep && r.kind === 'apart');
   if (!kept.length) return [];

@@ -119,7 +119,7 @@ function keepBayTyped() {
   if (!bay.id || !state || !zoneOf(bay.id)) return;
   const typed = bayBoxes().filter(i => i.value !== i.dataset.was);
   if (!typed.length) return;
-  const cs = state.grid.cellSize, num = i => { const v = i.value.trim().replace(',', '.'); return /^\d*\.?\d+$|^\d+\.$/.test(v) ? Math.round(parseFloat(v) * 100) / 100 : NaN; }, of = k => typed.find(i => i.dataset.n === k);
+  const cs = state.grid.cellSize, num = i => /^\s*0+([.,]0*)?\s*m?\s*$/i.test(i.value) ? 0 : Math.round((metresTyped(i.value) ?? NaN) * 100) / 100, of = k => typed.find(i => i.dataset.n === k);
   const w = of('w'), h = of('h'), gap = of('gap'), s = bayShape(bay.id);
   const ask = [w && num(w), h && num(h)], apart = gap && num(gap);
   bayBoxes().forEach(i => (i.dataset.was = i.value));   // taken: nothing below may take it twice

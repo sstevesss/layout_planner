@@ -103,9 +103,9 @@ function showSaveNote() {
   if (tut) return saveNote('Practice project, not saved');
   if (proj.stopped) return saveNote(`Not saved: ${proj.stopped} in another tab`, true);
   const at = proj.at ? ' at ' + proj.at : '';
-  if (proj.status === 'ok') saveNote('Saved in this browser' + at);
+  if (proj.status === 'ok') saveNote(at ? 'Saved' + at : 'Saved in this browser');
   else if (proj.status === 'nopic') saveNote(`Saved${at}, but not the site plan picture`, true);
-  else saveNote('Not saved. Use Menu, Save a project file', true);
+  else saveNote('Not saved. Use Projects, Save a backup file', true);
 }
 function autosave() {
   syncStale();   // everything that changes the project ends up here
@@ -186,7 +186,7 @@ function keepMineAsCopy() {
   freshProject();
   showTabBar();
   saveNow();
-  toast(`Your version is now “${state.name}”. The other one is under My projects.`);
+  toast(`Your version is now “${state.name}”. The other one is under Projects.`);
 }
 
 /* ---------- changing project ---------- */
@@ -216,7 +216,7 @@ function showState(s, write) {
   if (ui.placing) stopPlacing();
   if (ui.bgTool) setBgTool(null);
   if (ui.preview) exitPreview(true);
-  ui.askedBefore = false; ui.lastApplied = 0; lastPlaced = null;
+  ui.lastApplied = 0; lastPlaced = null;
   if (write) s.snapshots.forEach(sn => (sn.came = true));
   loadState(s, { fit: true });
   startEditing(); lockWhenUsed(); updateSelTools();
@@ -273,7 +273,6 @@ function showAnother(gone) {
     return goSaved();
   }
   const s = blankProject();
-  s.settings.uiMode = state.settings.uiMode;
   freshProject();
   dropHistory();
   showState(s, true);
@@ -283,14 +282,21 @@ async function newProject() {
   if (projectEmpty() && !proj.stopped) return askStart();   // still empty, so it is ready to use
   if (!await makeRoom()) return;
   const s = blankProject();
-  s.settings.uiMode = state.settings.uiMode;
   showState(s, true);
   ui.view = 'layout';
   goStep(1);
   askStart();
-  toast('New project. The one before is under Menu, My projects.');
+  toast('New project. The one before is under Projects.');
 }
 
+// the newest few, in the Projects menu: one press opens one
+function renderRecent() {
+  const box = $('#projRecent');
+  flushSave();
+  const list = listProjects().filter(p => !p.bad && !p.newer && p.id !== proj.id).slice(0, 5), day = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const row = (p, words) => `<span><b>${esc(p.name)}</b><small>${words}</small></span>`;
+  box.innerHTML = `<div class="prec on">${row({ name: state.name }, 'Open now')}</div>` + list.map(p => `<button type="button" class="prec" data-open="${esc(p.id)}">${row(p, `${day(p.changed)} · ${p.objects} object${p.objects === 1 ? '' : 's'}`)}</button>`).join('');
+}
 /* ---------- the My projects window ---------- */
 function renderProjects() {
   const el = $('#projList'), had = el.contains(document.activeElement) && [document.activeElement.dataset.a, document.activeElement.dataset.id];
@@ -386,6 +392,7 @@ function startProjects() {
 }
 function wireProjects() {
   $('#btnProjects').onclick = openProjects;
+  $('#projRecent').onclick = e => { const b = e.target.closest('[data-open]'); if (b) { closeMenus(); openProject(b.dataset.open); } };
   $('#btnNewProject').onclick = () => newProject();
   $('#projNew').onclick = async () => { closeModals(); await newProject(); };
   $('#projList').onclick = async e => {

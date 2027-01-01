@@ -24,11 +24,11 @@ function openEditorBase(t, asNew) {
   $('#edQty').value = t ? t.qty : 1;
   $('#edRot').checked = t ? t.rotate !== false : true;
   $('#edFillMax').checked = !!(t && t.fill);
-  $('#edZone').innerHTML = '<option value="">No named area</option>' + state.zones.map(z => `<option value="${z.id}">${esc(z.name)}</option>`).join('');
+  $('#edZone').innerHTML = '<option value="">No bay</option>' + state.zones.map(z => `<option value="${z.id}">${esc(z.name)}</option>`).join('');
   $('#edZone').value = t && t.zoneId && zoneIndex(t.zoneId) ? t.zoneId : '';
   $('#edZoneRule').value = t && t.zoneStrict ? 'must' : 'prefer';
   $('#edZone').disabled = !state.zones.length;
-  $('#edZoneNote').textContent = state.zones.length ? (document.body.classList.contains('simple') ? 'Better layouts try to keep it in this area.' : '“Prefer” nudges it into the area. “Must” is a hard rule.') : 'There are no named areas yet. They are added with the floor.';
+  $('#edZoneNote').textContent = state.zones.length ? 'A suggested layout tries to keep it there. “Must” is a hard rule.' : 'There are no bays yet. Draw one with the Bay button.';
   syncZoneRule();
   if (t) {
     const all = t.cells.concat(t.access, t.wall || [], t.danger || []);

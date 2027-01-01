@@ -14,7 +14,7 @@ For an agent new to this code. Names, not line numbers. Read `CLAUDE.md` first. 
 | Painted floor, wall, keep clear, walkway squares | `cells` | `grid.cells`: 0 outside, 1 floor, 2 wall, 3 keep clear, 4 green walkway (`grid.data`) | squares | `setCell`, `paintAt`, `applyRect` | 07 |
 | Walkway (drawn) | `path` | `grid.paths` {id,pts,w,sharp} | metres | `startPath`, `changePath`, `PATH_ACTS`; `relayPaths` | 20e, 20f, 28m-path-tool |
 | Door, window, gate | a thing whose type goes in a wall (`isDoor`, `isGate`) | `instances` | as a thing | as a thing; `placeInWall`, `followDoors` | 18, 20e-gates, 20g |
-| Bay ("A bay") | `zone` (also `bay`) | `zones` {id,name,color,box?} + `grid.zones` (square -> zone number 1..35) | `box` {x,y,w,h,turn} in **squares**, only when turned or off grid | `layBay`, `addBay`, `removeBay`, `tidyBox` | 24e, 27f, 28c |
+| Bay | `zone` (also `bay`) | `zones` {id,name,color,box?} + `grid.zones` (square -> zone number 1..35) | `box` {x,y,w,h,turn} in **squares**, only when turned or off grid | `layBay`, `addBay`, `removeBay`, `tidyBox` | 24e, 27f, 28c |
 | Building (on the site) | a traffic `area` with `kind:'building'` | `traffic.areas` {id,kind,x,y,w,h,turn?,cut?,name} | **squares**; turn in degrees | `addBuilding`, `BUILDING_ACTS`, `EDIT_ACTS`, `turnArea` | 23e, 28f, 28g |
 | Inside of a building | `place` | `places` [{area, storeys}] on the **site's** state only | `ox,oy`: metres from the area's corner to its floor's corner | `placeMade`, `openPlace`, `goFloor` | 23b |
 | Storey | `storey`/`floor`; field `s` is a whole `state` | `places[].storeys` {id,name,ox,oy,s} (saved `floor`) | | `addStorey`, `goStorey`, `renameStorey`, `removeStorey` | 23c |
@@ -26,11 +26,11 @@ For an agent new to this code. Names, not line numbers. Read `CLAUDE.md` first. 
 | Barrier | `barrier` | `traffic.barriers` {id,pts} | squares | draft then `finishDraft` | 25 |
 | Written plan, checklist | `info`, `answers`, `fleet`, `people`, `accepted` | in `traffic` | | `setInfo`, `setRow`, `acceptIssue` | 26, 25c |
 | Job | `job` | `jobs` {id,name,color,freq,often?,loop,visible,steps,spread?} | `steps`: a type id, a specific thing, or a bay (`specificId`, `areaId`) | `newJob`, `startPicking`, `moveStep`, `setOften` | 24, 20-checks |
-| Placement rule | `rule` | `rules` {id,a,b,kind:'near'/'apart',dist,keep?} | a,b **type** ids; dist m | `addRule`, `keepApart` | 13, 16b |
+| Placement rule | `rule` | `rules` {id,a,b,kind:'near'/'apart',dist,keep?} | a,b **type** ids; dist m | `keepApart`; older ones still open and count | 13, 16b |
 | Near or apart wish | `wish` | `wishes` {id,a,b,want,why} | ends `thing:id`, `zone:id`, `area:id` | `askWish`, `saveWish`, `dropWish` | 28n |
 | Guide line | `guide` | `guides` {id,a,b,from} | metres; `from` degrees | `addGuide`, `changeGuide`, `GUIDE_ACTS` | 28e |
 | Site plan picture | `bg` | `bg` (saved `sitePlan`) {src,x,y,w,h,mpp,opacity,show} | squares/pixels per `mpp`, see 12 | `loadPlanFile`, `calClick` | 12 |
-| Saved layout | `snapshots`, `sn` | `snapshots` {id,name,created,pos,kept,v8meta} | `kept`: packed whole floor | `saveSnapshot`, `restoreSnapshot` | 14 |
+| Version (saved layout) | `snapshots`, `sn` | `snapshots` {id,name,created,pos,kept,v8meta} | `kept`: packed whole floor | `saveSnapshot`, `restoreSnapshot` | 14 |
 | Project | `proj` (browser bookkeeping) | localStorage `5s-layout-project-<id>` {rev,changed,data} | | `openProject`, `newProject`, `copyProject`, `deleteProject` | 23 |
 | Favourite | `fav` | not in `state`: localStorage `5s-layout-favourites` | metres from its middle | `saveFav`, `takeFav`, `changeFavs` | 27g |
 | Settings | `settings` | `state.settings` (view, uiMode, snap, strictDrops, aisle, walkwayLevel, goal…) | | as their controls | 04 |
@@ -38,15 +38,15 @@ For an agent new to this code. Names, not line numbers. Read `CLAUDE.md` first. 
 
 ## One name, several meanings (and the reverse). Agents go wrong here
 
-- **zone**: `state.zones` are bays and "Named areas". `25c-zone-rules.js`, `PEOPLE_ZONES`, `WORK_ZONES` are about traffic **areas**. A type's **exclusion zone** is `danger`. The View menu heads all overlays "Zones". `ui.zonePaint`, `grid.zones` are bays.
-- **area**: a traffic area (including buildings); `places[].area` is its id. `areaId(step)` in a job means a **bay**. "Add a work area" and "Named areas" are bays. `state.name` defaults to "Untitled work area" (the project). `renderAreaInfo` is about the drawing's size.
+- **zone**: `state.zones` are bays (older plans called some "Named areas"; the two are one now). `25c-zone-rules.js`, `PEOPLE_ZONES`, `WORK_ZONES` are about traffic **areas**. A type's **exclusion zone** is `danger`. `grid.zones` are bays.
+- **area**: a traffic area (including buildings); `places[].area` is its id. `areaId(step)` in a job means a **bay**. "New work area" in a job makes a bay. `state.name` defaults to "Untitled work area" (the project). `renderAreaInfo` is about the drawing's size.
 - **room**: four walls drawn at once (`startBox`); also "bay or room" for a closer look; `room(kind)` in 25 asks whether a list has space; `t.clear`/`roomCells` is the space to keep clear; `truckRoom` is the swept path.
 - **place**: an inside of a building (`places`); also where a thing stands (`putPlace`, `place` option in `dropPlacing`), and putting down (`ui.placing`).
-- **walkway**: painted squares (value 4), a drawn `grid.paths` line, and the traffic brush (`walkStroke`, which paints value 4). `walk*` in jobs and 13 means walking distance.
+- **walkway**: a drawn `grid.paths` line. Painted squares (value 4) can no longer be made, but plans that have them open and show them. `walk*` in jobs and 13 means walking distance.
 - **wall**: a line, painted squares (value 2), or a type's `wall` side. `ui.wall` also holds a **walkway** id.
 - **bay**: `bay` (28c) is the floating card's state; `isBay(area)` also counts traffic areas that cannot be gone into; `ui.focus` {kind:'area'|'zone'}.
 - **path**: `grid.paths` walkways, `pathTool`; also job walking paths (`ui.showPaths`, `legPath`, `pathsOf`) and truck swept paths.
-- **point**: a vertex, or a kind of sign. **`snapshots`** = saved layouts (never "saved project"). **step**: job stop, and `goStep(n)` panel step (`ui.step`, `ui.tstep`), and undo step.
+- **point**: a vertex, or a kind of sign. **`snapshots`** = versions on the screen, saved layouts in the code (never "saved project"). **step**: job stop, and `goStep(n)` panel step (`ui.step`, `ui.tstep`), and undo step.
 - **sel**: `selection` (things, a Set), `ui.selected` (one thing), `ui.wall`, `ui.guide`, `ui.building`, `ui.traffic.sel`, `bay.id`, `wt.corner`: six or more separate "what is chosen".
 
 ## How they relate
@@ -84,7 +84,7 @@ graph TD
 - `pushUndo()` **before** a change, `refreshAll()` (or `trafficChanged()` for traffic) **after**.
 - Saved files: keys `app` (`APP_ID`), `o.v8`, `v8meta` stay. New data older versions would lose: give `needs` (`needsOf`) and raise `UNDERSTANDS`. Files are untrusted: read through `deserialize`, `cleanTraffic`, `readFav`, `readShared`.
 - localStorage keys in CLAUDE.md stay; `5s-layout-planner-autosave-v1` is never deleted.
-- Buildings, areas (and bays) move only when unlocked (`editing()`, `areaLoose`, `bayLoose`). Warn, do not block. Small bar: four buttons at most. Nothing else covers the floor.
+- Buildings, areas (and bays) move only when unlocked (`editing()`, `areaLoose`, `bayLoose`). Warn, do not block. The card beside what is chosen: four words at most, Remove last; the rest under More. Nothing else covers the floor.
 - A bay or room is a view of its floor; only storeys are separate floors. Anything crossing a wall goes through `20b-whole-site.js`.
 
 ## Modes and what is chosen
@@ -94,7 +94,7 @@ graph TD
 | Layout / Traffic | `goLayout`, `goTraffic` | `ui.view`, `settings.view` | strip, panels, menu rows, bottom bar |
 | arrange / paint / measure / traffic | `setMode` | `ui.mode` | what a press on the floor does |
 | traffic tool, draft, chosen | `setTool`, `selectThing` | `ui.traffic.tool/draft/sel` | drawing and details panel |
-| thing(s) chosen | click, box, `focusItem` | `selection`, `ui.selected` | bottom bar, small bar (`updateSelTools`, `placeNear`) |
+| thing(s) chosen | click, box, `focusItem` | `selection`, `ui.selected` | the card beside it and More (`pickedCard`, `placeNear`, `drawMore`) |
 | thing in the hand | `takeFromShelf`, `startPlacing` | `ui.placing` | R turns, Esc stops |
 | wall / walkway / guide chosen or drawing | `startWall`, `startBox`, `startPath`, `startGuide` | `wt`, `pathTool`, `ui.wall`, `ui.guide` | `wallBar`, `pathBar`, `guideBar` |
 | bay card / bay drawing | `openBayCard`, `startBay` | `bay` | card under the bay |
@@ -102,7 +102,10 @@ graph TD
 | inside a building | `openPlace` | `site.at` | which floor `state` is |
 | Edit site | `setEditing` (on by itself on an empty site: `es.auto`) | `es` | buildings and areas can be moved |
 | building chosen / moving | `buildingAt`, `pickUpBuilding` | `ui.building`, `mv` | `buildingBar` |
-| panel open | `openSide`, `closeSide` | `ns.side` ('step' or 'safe'), `ui.step`/`ui.tstep` | left panel in place of Things |
+| panel open | `openPanel` (a tool's own), `openSide` (an older step), `closeSide` | `ns.side` ('tool' or 'step'), `ns.panel`, `ui.step`/`ui.tstep` | left panel in place of Things |
+| More | `openMore` | `ns.panel` 'more', `mp` | follows what is chosen, goes when nothing is |
+| check pop-up | `openCheck` | `#checkPop` | what has to be put right, then one safety idea |
+| a layout tool lent to Traffic (walkway, measure) | `lend` in `28-new-screen.js` | `ns.lent` | only `ui.mode` changes, and back by itself |
 | Move about | `setHand` | `ns.hand` | drag moves the view |
 | picking job stops | `startPicking` | `ui.picking` | floor clicks add stops |
 | looking at a layout | `previewResult`, `previewSnapshot` | `ui.preview` | read only; `looking()`/`inLayout` swap `state` for drawing |
@@ -122,8 +125,11 @@ graph TD
 | To change | Start at | Checks in tests/ |
 |---|---|---|
 | strip, side panels | `28-new-screen.js` `LAY_TOOLS`, `drawStrip`, `openSide`; `src/page.html` | new_screen.py |
-| small bar beside | `28b-near-bar.js` `nearActs`, `placeNear` | near_bar.py |
-| bottom bar of a thing | `07` `SEL_ACTIONS`, `updateSelTools` | using.py, new_screen.py |
+| the card beside what is chosen | `28b-near-bar.js` `pickedCard` (`thingCard`, `wallCard`, `pathCard`, `areaCard`, `trafficCard`), `placeNear`; a bay's is in `28c-bay-tool.js` | near_bar.py |
+| More | `28p-more.js` `moreOf` | near_bar.py, new_screen.py |
+| check button and its list | `21-drafts.js` `openCheck`, `drawCheck`; `25d-safety.js` | true_checks.py, traffic_site.py |
+| top menus (Projects, versions, Help) | `src/page.html` header; `showMenu` | projects.py, new_screen.py |
+| what the acts of a thing do | `07` `SEL_ACTIONS`, `selActs` | using.py, new_screen.py |
 | right click, copy, box select | `27e-copying.js` `menuItems`, `openCtxMenu` | copying.py |
 | keys | `16-interface.js` `wire`; `trafficKeydown`; `wireDrafts` | using.py, angles.py |
 | list of things, library | `27d-shelf.js` `buildShelf`; `18-library.js` `LIBRARY` | shelf.py, library.py |
@@ -140,8 +146,9 @@ graph TD
 
 ## Traps
 
-- Buttons shown differ by name for one act: `data-a` (thing bar, but `data-a` also in job cards and review), `data-w` walls, `data-k` walkways, `data-g` guides, `data-b` building and bay card, `data-ed` Edit site, `data-t` traffic. Always select inside the bar.
-- Turn, Copy, Row, Take away of a thing are in `#nearBar`, not the bottom bar.
+- Buttons shown differ by name for one act: `data-a` (thing bar, but `data-a` also in job cards and review), `data-w` walls, `data-k` walkways, `data-g` guides, building acts (`BUILDING_ACTS`) as `b` and bay acts as `y`, written in code as `['b', 'name', …]`, `data-ed` Edit site, `data-t` traffic. Always select inside `#nearBar`, `#bayCard` or `#morePanel`.
+- Turn, Copy and Remove of a thing are in `#nearBar`; the rest is under More (`#morePanel`), which is drawn only while it is open. The bottom bar never changes with what is chosen.
+- `docs/features.json`: clicks on a phone are empty where they have not been counted since the menus moved (1 January 2027).
 - The welcome screen's traffic choice switches view; in a script, set the view first.
 - `#trafficTools` is hidden until the Traffic view's strip is shown; a hidden button cannot be clicked by a test.
 - A new blank floor has painted walls, not `grid.lines`: draw walls before testing wall tools.

@@ -11,89 +11,67 @@
 /* build.py puts src/style.css here */
 </style>
 </head>
-<body class="new-screen simple">
+<body class="new-screen">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <!-- build.py puts src/icons.svg here -->
 </defs></svg>
 <!-- The tool strip (28-new-screen.js) -->
 <nav id="strip" aria-label="Tools">
-  <button class="tool" type="button" data-tool3="things" title="Open or close the list of things to add"><svg class="ic"><use href="#i-library"/></svg><span>Things</span></button>
-  <hr>
-  <button class="tool" type="button" data-tool3="choose" title="Pick things on the floor, move them and turn them"><svg class="ic"><use href="#i-select"/></svg><span>Choose</span></button>
-  <button class="tool" type="button" data-tool3="hand" title="Drag the floor to see another part of it. Or hold the middle button of the mouse"><svg class="ic"><use href="#i-move"/></svg><span>Move about</span></button>
-  <button class="tool" type="button" data-tool3="edit" title="Move, turn and resize buildings, zones and bays. They are locked otherwise"><svg class="ic"><use href="#i-shape"/></svg><span>Edit site</span></button>
-  <div class="menu notraffic" id="wallMenu"><button class="tool" type="button" data-tool3="wall" title="Walls, rooms, pillars and fences" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-wall"/></svg><span>Walls</span></button>
-    <div class="dd">
-      <button type="button" id="roomLine"><svg class="ic"><use href="#i-wall"/></svg>Wall: corner by corner</button>
-      <button type="button" id="roomWalls"><svg class="ic"><use href="#i-floor"/></svg>Room: drag out its walls</button>
-      <button type="button" id="roomBlock"><svg class="ic"><use href="#i-body"/></svg>Solid block or pillar</button>
-      <button type="button" id="roomFence"><svg class="ic"><use href="#i-fence"/></svg>Fence: seen through, not walked through</button>
-      <button type="button" id="roomBarrier"><svg class="ic"><use href="#i-route"/></svg>Barrier beside traffic…</button>
-    </div></div>
-  <div class="menu notraffic" id="roomMenu"><button class="tool" type="button" data-tool3="room" title="A bay or area, or a building" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-zone"/></svg><span>Bay or building</span></button>
-    <div class="dd">
-      <button type="button" id="roomBay"><svg class="ic"><use href="#i-zone"/></svg>A bay: drag it out, then name it</button>
-      <button type="button" id="roomBuilding"><svg class="ic"><use href="#i-new"/></svg>Building, with its own inside…</button>
-      <button type="button" id="roomFile" title="A building saved as a file, or the ones in another project"><svg class="ic"><use href="#i-open"/></svg>Building from a file…</button>
-      <button type="button" id="roomOutside"><svg class="ic"><use href="#i-area"/></svg>Draw what’s outside…</button>
-    </div></div>
-  <button class="tool" type="button" data-tool3="door" title="Put a door in a wall" data-lay><svg class="ic"><use href="#i-door"/></svg><span>Door</span></button>
-  <button class="tool" type="button" data-tool3="route" title="Draw the way a vehicle goes. This opens the traffic plan" data-lay><svg class="ic"><use href="#i-route"/></svg><span>Route or arrow</span></button>
-  <button class="tool" type="button" data-tool3="paint" title="Paint floor, keep-clear spots and walkways" data-lay><svg class="ic"><use href="#i-brush"/></svg><span>Paint floor</span></button>
-  <button class="tool" type="button" data-tool3="measure" title="Measure a distance" data-lay><svg class="ic"><use href="#i-ruler"/></svg><span>Measure</span></button>
-  <button class="tool" type="button" data-tool3="guide" title="A line to set things out from, like a chalk line: at any length and angle off a corner or side" data-lay><svg class="ic"><use href="#i-row"/></svg><span>Guide line</span></button>
-  <div class="seg hidden" id="trafficTools" role="group" aria-label="Traffic tools"><button data-tool="select" type="button" title="Select and move what is drawn"><svg class="ic"><use href="#i-select"/></svg><span>Select</span></button><button data-tool="route" type="button" title="Draw a vehicle route"><svg class="ic"><use href="#i-route"/></svg><span>Route</span></button><button data-tool="area" type="button" title="Draw an area: loading, parking, no go and more"><svg class="ic"><use href="#i-zone"/></svg><span>Area</span></button><button data-tool="walkway" type="button" title="Paint green walkways for people"><svg class="ic"><use href="#i-walkway"/></svg><span>Walkway</span></button><button data-tool="crossing" type="button" title="Add a crossing"><svg class="ic"><use href="#i-person"/></svg><span>Crossing</span></button><button data-tool="sign" type="button" title="Place a sign or a point on the site"><svg class="ic"><use href="#i-pin"/></svg><span>Sign</span></button><button data-tool="barrier" type="button" title="Draw a barrier"><svg class="ic"><use href="#i-wallside"/></svg><span>Barrier</span></button></div>
-  <button class="tool" type="button" data-tool3="safe" title="See the safety suggestion"><svg class="ic"><use href="#i-safety"/></svg><span>Safety</span></button>
+  <button class="tool " type="button" data-tool3="choose" title="Pick things on the floor, move them and turn them"><svg class="ic"><use href="#i-select"/></svg><span>Choose</span></button>
+  <button class="tool laytool" type="button" data-tool3="things" title="Open or close the list of things to add"><svg class="ic"><use href="#i-library"/></svg><span>Things</span></button>
+  <button class="tool laytool" type="button" data-tool3="walls" title="Draw walls, rooms, pillars and fences, and put doors in them"><svg class="ic"><use href="#i-wall"/></svg><span>Walls and doors</span></button>
+  <button class="tool laytool" type="button" data-tool3="bay" title="Drag out a bay, then name it"><svg class="ic"><use href="#i-zone"/></svg><span>Bay</span></button>
+  <button class="tool laytool" type="button" data-tool3="walkway" title="Draw where people walk, click by click"><svg class="ic"><use href="#i-walkway"/></svg><span>Walkway</span></button>
+  <button class="tool laytool" type="button" data-tool3="buildings" title="Add a building, or move the ones there are"><svg class="ic"><use href="#i-new"/></svg><span>Buildings</span></button>
+  <button class="tool laytool" type="button" data-tool3="floor" title="The size of the floor, a plan to trace, and keep clear"><svg class="ic"><use href="#i-floor"/></svg><span>Floor</span></button>
+  <div class="traftool" id="trafficTools" role="group" aria-label="Traffic tools"><button data-tool="select" type="button" title="Select and move what is drawn"><svg class="ic"><use href="#i-select"/></svg><span>Select</span></button><button data-tool="route" type="button" title="Draw a vehicle route"><svg class="ic"><use href="#i-route"/></svg><span>Route</span></button><button data-tool="area" type="button" title="Draw an area: loading, parking, no go and more"><svg class="ic"><use href="#i-area"/></svg><span>Area</span></button><button data-tool="walkway" type="button" title="Draw where people walk, click by click"><svg class="ic"><use href="#i-walkway"/></svg><span>Walkway</span></button><button data-tool="crossing" type="button" title="Add a crossing"><svg class="ic"><use href="#i-person"/></svg><span>Crossing</span></button><button data-tool="sign" type="button" title="Place a sign or a point on the site"><svg class="ic"><use href="#i-pin"/></svg><span>Sign</span></button><button data-tool="barrier" type="button" title="Draw a barrier"><svg class="ic"><use href="#i-fence"/></svg><span>Barrier</span></button></div>
+  <button class="tool traftool" type="button" data-tool3="written" title="The rules and details that go with the drawing, and a checklist"><svg class="ic"><use href="#i-edit"/></svg><span>Written plan</span></button>
+  <button class="tool " type="button" data-tool3="measure" title="Measure a distance, draw a guide line, or see how far people walk"><svg class="ic"><use href="#i-ruler"/></svg><span>Measure</span></button>
 </nav>
 <header>
-  <div class="brand">
-    <div class="who"><input id="projName" type="text" value="Untitled work area" aria-label="Project name" title="Click to rename. Also used for the file name"><span id="stSave" role="status"></span></div></div>
+  <div class="menu" id="projMenu">
+    <button class="b" type="button" title="Your projects, a new one, files and examples" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-designs"/></svg><span>Projects</span></button>
+    <div class="dd">
+      <div class="ddh">My projects</div>
+      <div id="projRecent"></div>
+      <button type="button" id="btnProjects"><svg class="ic"><use href="#i-library"/></svg>All my projects: copy or delete…</button>
+      <button type="button" id="btnNewProject"><svg class="ic"><use href="#i-new"/></svg>New project…</button>
+      <hr>
+      <button type="button" id="btnImport"><svg class="ic"><use href="#i-open"/></svg>Open a file…</button>
+      <button type="button" id="btnExport"><svg class="ic"><use href="#i-save"/></svg>Save a backup file <kbd>Ctrl+S</kbd></button>
+      <hr><div class="ddh">Examples</div>
+      <button type="button" data-example="workshop"><svg class="ic"><use href="#i-floor"/></svg>Workshop bay</button>
+      <button type="button" data-example="yard"><svg class="ic"><use href="#i-floor"/></svg>Forklift yard</button>
+      <button type="button" data-example="storage"><svg class="ic"><use href="#i-floor"/></svg>Storage area</button>
+      <button type="button" id="menuExampleSite"><svg class="ic"><use href="#i-route"/></svg>Workshop and yard, with traffic</button>
+      <button type="button" id="menuWarehouse"><svg class="ic"><use href="#i-route"/></svg>Warehouse, with traffic</button>
+      <button type="button" id="menuDealer"><svg class="ic"><use href="#i-route"/></svg>Large equipment dealer, with traffic</button>
+    </div>
+  </div>
+  <div class="brand"><div class="who"><input id="projName" type="text" value="Untitled work area" aria-label="Project name" title="Click to rename. Also used for the file name"><span id="stSave" role="status"></span></div></div>
   <div id="placeBar" class="hidden"><nav id="trail" aria-label="Where you are"><button class="btn" id="placeBack" type="button" title="Up to the site (Esc, a click of the mouse wheel, or a double-click outside)"><svg class="ic"><use href="#i-up"/></svg>Site</button><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg><b id="placeWhere" aria-current="true"></b><select id="placeGo" aria-label="Go to another building or place" title="Go to another building or place"></select><span id="bayStep"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg><select id="bayGo" aria-label="Look closer at a bay or area" title="Look closer at a bay or area. The rest of the floor stays, faded"></select></span></nav><span id="bayNote" role="status"></span><div id="storeyBits"><div class="seg" id="storeySeg" role="group" aria-label="Storeys, lowest first" title="Page Up and Page Down go up and down"></div><button class="btn icon" id="storeyName" type="button" title="Rename this storey" aria-label="Rename this storey"><svg class="ic"><use href="#i-edit"/></svg></button><button class="btn" id="storeyDrop" type="button" title="Takes away the storey that is open, with what is on it. Undo brings it back"><svg class="ic"><use href="#i-trash"/></svg>Remove</button><button class="btn" id="storeyAdd" type="button" title="Another floor above this one, such as an upstairs. Undo takes it away again"><svg class="ic"><use href="#i-plus"/></svg>Add a storey</button></div></div>
   <div class="seg" id="viewSeg" role="group" aria-label="What to work on"><button id="btnLayout" type="button" title="Arrange objects, jobs and better layouts">Layout</button><button id="btnTraffic" type="button" title="Plan how vehicles and people move, and print a traffic management plan">Traffic</button></div>
   <div class="tools">
     <button class="b" id="btnUndo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="ic"><use href="#i-undo"/></svg></button>
     <button class="b" id="btnRedo" type="button" title="Redo (Ctrl+Y)" aria-label="Redo"><svg class="ic"><use href="#i-redo"/></svg></button>
-    <div class="menu">
-      <button class="b" type="button" title="New, open, save, examples and settings" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-more"/></svg>Menu</button>
-      <div class="dd right">
-        <div class="ddh">This plan</div>
-        <button type="button" data-side="1"><svg class="ic"><use href="#i-floor"/></svg>Floor and site plan</button>
-        <button type="button" class="inlayout" data-side="3"><svg class="ic"><use href="#i-library"/></svg>Things on the plan</button>
-        <button type="button" class="inlayout" data-side="4"><svg class="ic"><use href="#i-loop"/></svg>Jobs and walking</button>
-        <button type="button" class="inlayout" data-side="6"><svg class="ic"><use href="#i-camera"/></svg>Saved layouts</button>
-        <button type="button" class="inlayout" data-side="5"><svg class="ic"><use href="#i-bolt"/></svg>Better layouts (experimental)</button>
-        <button type="button" class="intraffic" data-side="t2"><svg class="ic"><use href="#i-route"/></svg>Routes, areas and signs</button>
-        <button type="button" class="intraffic" data-side="t5"><svg class="ic"><use href="#i-edit"/></svg>Written plan and checklist</button>
-        <button type="button" class="intraffic" data-side="t6"><svg class="ic"><use href="#i-print"/></svg>Print the traffic plan</button>
-        <button type="button" class="inlayout onphone" id="menuFigures"><svg class="ic"><use href="#i-info"/></svg>Figures for this layout</button>
-        <hr>
-        <hr>
-        <button type="button" id="btnProjects"><svg class="ic"><use href="#i-library"/></svg>My projects…</button>
-        <button type="button" id="btnNewProject"><svg class="ic"><use href="#i-new"/></svg>New project</button>
-        <button type="button" id="menuTraffic"><svg class="ic"><use href="#i-route"/></svg><span id="menuTrafficWords">Traffic plan</span></button>
-        <hr>
-        <button type="button" id="btnNewArea"><svg class="ic"><use href="#i-new"/></svg>New floor from measurements…</button>
-        <button type="button" id="btnImport"><svg class="ic"><use href="#i-open"/></svg>Open a project file…</button>
-        <button type="button" id="btnExport"><svg class="ic"><use href="#i-save"/></svg>Save a project file <kbd>Ctrl+S</kbd></button>
-        <button type="button" id="menuBuilding" class="hidden"><svg class="ic"><use href="#i-save"/></svg>Save this building as a file</button>
-        <hr><div class="ddh">Examples</div>
-        <button type="button" data-example="workshop"><svg class="ic"><use href="#i-floor"/></svg>Workshop bay</button>
-        <button type="button" data-example="yard"><svg class="ic"><use href="#i-floor"/></svg>Forklift yard (outdoor)</button>
-        <button type="button" data-example="storage"><svg class="ic"><use href="#i-floor"/></svg>Storage area (no jobs)</button>
-        <button type="button" id="menuExampleSite"><svg class="ic"><use href="#i-route"/></svg>Workshop and yard (traffic plan)</button>
-        <button type="button" id="menuWarehouse"><svg class="ic"><use href="#i-route"/></svg>Warehouse (traffic plan)</button>
-        <hr>
-        <button type="button" id="btnTutMenu"><svg class="ic"><use href="#i-learn"/></svg>Lessons</button>
-        <button type="button" id="btnWelcome"><svg class="ic"><use href="#i-info"/></svg>Welcome screen</button>
-        <button type="button" id="menuHelp"><svg class="ic"><use href="#i-help"/></svg>How everything works</button>
-        <button type="button" id="menuFeedback"><svg class="ic"><use href="#i-mail"/></svg>Send feedback…</button>
-        <hr><div class="ddh">Settings shown</div>
-        <div class="seg wide" id="uiModeSeg" title="Simple hides the fine-tuning. Anything you already set still counts"><button type="button" data-ui="simple">Simple</button><button type="button" data-ui="advanced">Advanced</button></div>
-        <div class="ddh">Look</div>
-        <div class="seg wide" id="lookSeg"><button type="button" data-look="light"><svg class="ic"><use href="#i-sun"/></svg>Light</button><button type="button" data-look="dark"><svg class="ic"><use href="#i-moon"/></svg>Dark</button></div>
-      </div>
+    <div class="split" id="versSplit">
+      <button class="b" id="btnSnap" type="button" title="Keep a copy of the plan as it is now, to go back to or compare with"><svg class="ic"><use href="#i-camera"/></svg><span>Save version</span></button>
+      <div class="menu" id="versMenu"><button class="b" type="button" title="The versions you have saved" aria-haspopup="true" aria-expanded="false"><span id="versCount">0 saved</span><svg class="ic"><use href="#i-caret"/></svg></button>
+        <div class="dd right">
+          <div class="ddh">Saved versions</div>
+          <div id="snapList"></div>
+          <hr class="inlayout"><div class="ddh inlayout">Or let the computer try</div>
+          <button type="button" class="inlayout" data-side="5"><svg class="ic"><use href="#i-bolt"/></svg>Suggest a layout (experimental)</button>
+        </div></div>
     </div>
-    <button class="btn primary" id="btnExportImg" type="button" title="Download a picture or print the layout, with before and after if you like"><svg class="ic"><use href="#i-export"/></svg>Share</button>
+    <div class="menu" id="helpMenu"><button class="b" type="button" title="How it works, lessons and feedback" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-help"/></svg><span>Help</span></button>
+      <div class="dd right">
+        <button type="button" id="menuHelp"><svg class="ic"><use href="#i-help"/></svg>How it works</button>
+        <button type="button" id="btnTutMenu"><svg class="ic"><use href="#i-learn"/></svg>Lessons</button>
+        <button type="button" id="btnWelcome"><svg class="ic"><use href="#i-info"/></svg>Start screen</button>
+        <button type="button" id="menuFeedback"><svg class="ic"><use href="#i-mail"/></svg>Send feedback…</button>
+      </div></div>
+    <button class="btn primary" id="btnExportImg" type="button" title="Print this plan, or send it as a picture or a file"><svg class="ic"><use href="#i-print"/></svg><span>Print or share</span></button>
   </div>
   <input type="file" id="buildingFile" accept=".json,application/json" aria-label="File with a building" hidden>
   <input type="file" id="fileInput" accept=".json,application/json" aria-label="Project file" hidden>
@@ -102,26 +80,68 @@
   <aside class="left" aria-labelledby="sideTitle">
     <div class="phead"><b id="sideTitle"></b><button class="iconbtn" id="sideClose" type="button" title="Close" aria-label="Close this panel"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div class="pintro"><div id="stepIntro"></div></div>
+    <div id="toolPanel">
+      <section data-panel="walls">
+        <h3>Draw</h3>
+        <button type="button" class="prow" id="roomLine"><svg class="ic"><use href="#i-wall"/></svg><span>Wall<small>Click each corner</small></span></button>
+        <button type="button" class="prow" id="roomWalls"><svg class="ic"><use href="#i-floor"/></svg><span>Room<small>Drag out four walls</small></span></button>
+        <button type="button" class="prow" id="roomBlock"><svg class="ic"><use href="#i-body"/></svg><span>Block or pillar<small>Drag it out, solid all through</small></span></button>
+        <button type="button" class="prow" id="roomFence"><svg class="ic"><use href="#i-fence"/></svg><span>Fence<small>Seen through, not walked through</small></span></button>
+        <h3>Drag onto a wall</h3>
+        <div id="wallDoors"></div>
+      </section>
+      <section data-panel="bay">
+        <button type="button" class="prow" id="roomBay"><svg class="ic"><use href="#i-zone"/></svg><span>Draw a bay<small>Drag a box on the floor, then name it</small></span></button>
+        <div id="bayFavs"></div>
+      </section>
+      <section data-panel="walkway">
+        <button type="button" class="prow" id="drawPath"><svg class="ic"><use href="#i-walkway"/></svg><span>Draw a walkway<small>Click where it starts and each turn. Double-click to end</small></span></button>
+        <label class="pline" for="pathWide"><span>Width</span><span><input type="number" id="pathWide" min="0.3" max="20" step="0.1"> m</span></label>
+        <p class="small muted">Click a walkway later to change it or pull its points.</p>
+      </section>
+      <section data-panel="buildings">
+        <button type="button" class="prow" id="roomBuilding"><svg class="ic"><use href="#i-new"/></svg><span>Add a building…<small>It has its own inside to lay out</small></span></button>
+        <button type="button" class="prow" id="roomFile"><svg class="ic"><use href="#i-open"/></svg><span>Building from a file…</span></button>
+        <button type="button" class="prow" id="roomOutside"><svg class="ic"><use href="#i-area"/></svg><span>Draw what is outside…<small>This floor becomes a building on a site</small></span></button>
+        <button type="button" class="prow" id="btnMoveSite"><svg class="ic"><use href="#i-move"/></svg><span>Move buildings and bays<small>Locked until you press this</small></span></button>
+        <button type="button" class="prow hidden" id="menuBuilding"><svg class="ic"><use href="#i-save"/></svg><span>Save this building as a file</span></button>
+        <p class="small muted" id="buildingsNone">You are inside a building. Go back to the site to add another.</p>
+      </section>
+      <section data-panel="more" id="morePanel"></section>
+      <section data-panel="measure">
+        <button type="button" class="prow" id="measDistance"><svg class="ic"><use href="#i-ruler"/></svg><span>Distance<small>Click two things, walls or spots</small></span></button>
+        <button type="button" class="prow" id="measGuide"><svg class="ic"><use href="#i-row"/></svg><span>Guide line<small>A line to set things out from</small></span></button>
+        <button type="button" class="prow" id="nearList"><svg class="ic"><use href="#i-near"/></svg><span>Near or apart<small>What belongs together, and what does not</small></span></button>
+        <h3>Walking</h3>
+        <button type="button" class="prow" id="measJobs"><svg class="ic"><use href="#i-loop"/></svg><span>Jobs<small>Who walks where, and how often</small></span></button>
+        <button type="button" class="prow" id="btnScore"><svg class="ic"><use href="#i-info"/></svg><span>Figures<small>How far, how much floor is clear</small></span></button>
+      </section>
+    </div>
     <div class="pbody">
     <!-- ===== Step 1: Floor ===== -->
     <section data-steps="1">
-      <h2>Floor <button class="btn sm primary" id="btnNewArea2">From measurements…</button></h2>
+      <h2>Size</h2>
       <div class="small muted" id="areaInfo"></div>
-      <div class="btnrow" style="margin-top:9px"><button class="btn" id="btnAddDoor" type="button">Add a door</button><button class="btn" id="btnAddWindow" type="button">Add a window</button></div>
-      <div class="btnrow" style="margin-top:7px"><button class="btn" id="btnAddBuilding" type="button">Add a building</button><button class="btn hidden" id="btnOutside" type="button" title="Put this floor on a bigger site, as a building">Draw what’s outside</button></div>
-      <button class="btn big hidden" id="btnDrawBuilding" type="button" style="margin-top:7px"><svg class="ic"><use href="#i-plus"/></svg>Draw a building</button>
-      <div class="label">Walkway</div>
-      <button class="btn" id="drawPath" type="button" style="width:100%"><svg class="ic"><use href="#i-walkway"/></svg>Draw a walkway</button>
-      <div class="sub">Click where it starts, then each turn. Click it later to change its width or pull its points.</div>
-      <div class="label">Walls are drawn, not painted</div>
-      <div class="btnrow" id="wallBtns"><button class="btn" id="paintWall" type="button" title="Click corner after corner, or drag a single wall">Wall</button><button class="btn" id="paintRoom" type="button" title="Drag a box: its edge becomes the walls">Room</button><button class="btn" id="paintBlock" type="button" title="A pillar, or anything else solid: drag a box its size">Solid block</button></div>
-      <div class="sub">Click a wall to see its length and angles, pull its corners or add one. Doors and windows go into a wall.</div>
-      <div class="label">Paint with</div>
+      <div class="row sizes"><input type="number" id="rsCols" aria-label="Across, in metres" min="1" step="0.5"> × <input type="number" id="rsRows" aria-label="Down, in metres" min="1" step="0.5"> m <button class="btn sm" id="btnResize" type="button" title="Adds or takes away at the right and the bottom">Change</button></div>
+      <button class="btn" id="btnNewArea" type="button">New floor with walls…</button>
+    </section>
+    <section data-steps="1">
+      <h2>Trace a floor plan <button class="btn sm" id="btnPlanLoad">Load a picture…</button></h2>
+      <div id="planNone" class="small muted">A floor plan, photo or screenshot. Set its scale, then draw the walls over it.</div>
+      <div id="planCtl" class="hidden">
+        <div class="row"><span class="muted">Fade</span><input type="range" id="planOp" aria-label="Fade the site plan" min="0.1" max="1" step="0.05"><label class="row small muted" style="cursor:pointer"><input type="checkbox" id="planShow">Show</label></div>
+        <div class="row" style="margin-top:6px"><button class="btn sm" id="btnPlanCal" title="Click two points a known distance apart"><svg class="ic"><use href="#i-ruler"/></svg>Set scale</button><button class="btn sm" id="btnPlanMove" title="Drag the plan into position"><svg class="ic"><use href="#i-move"/></svg>Move</button><button class="btn sm" id="btnPlanFit" title="Grow the drawing to cover the whole plan">Fit drawing to plan</button><button class="iconbtn" id="btnPlanDel" title="Remove plan" aria-label="Remove plan"><svg class="ic"><use href="#i-trash"/></svg></button></div>
+        <div class="row" style="margin-top:6px"><span class="muted">Plan width</span><input type="number" id="planWm" aria-label="Plan width in metres" min="0.1" step="0.1" style="width:72px"><span class="muted">m</span></div>
+        <div class="small muted" id="planInfo" style="margin-top:4px"></div>
+      </div>
+      <input type="file" id="planFile" aria-label="Site plan picture" accept="image/*" hidden>
+    </section>
+    <section data-steps="1">
+      <h2>Paint the floor</h2>
       <div class="paints" id="paintTypes">
         <button data-v="1"><span class="sw floor"></span>Floor</button>
         <button data-v="3"><span class="sw clear"></span>Keep clear</button>
-        <button data-v="4"><span class="sw walk"></span>Green walkway</button>
-        <button data-v="0"><span class="sw void"></span>Erase (outside)</button>
+        <button data-v="0"><span class="sw void"></span>Erase: no floor here</button>
       </div>
       <div class="label">Tool</div>
       <div class="seg" id="paintShapes">
@@ -130,60 +150,14 @@
       <div class="row" style="margin-top:8px"><span class="muted">Brush size</span>
         <select id="brushSize" aria-label="Brush size"><option value="1">1 square</option><option value="2">2 squares</option><option value="3">3 squares</option><option value="5">5 squares</option></select>
       </div>
-      <p class="small muted" style="margin:8px 0 0"><b>Keep clear</b>: people can walk on it but nothing can be placed there (exits, extinguishers, forklift lanes). <b>Green walkway</b>: a marked pedestrian route, also kept free of objects.</p>
-      <details class="adv">
-        <summary>Drawing size</summary>
-        <div class="row" style="margin-top:6px">
-          <input type="number" id="rsCols" aria-label="Columns" min="5" max="220"> × <input type="number" id="rsRows" aria-label="Rows" min="5" max="220"> squares
-          <button class="btn sm" id="btnResize">Resize</button>
-        </div>
-        <div class="small muted" style="margin-top:4px">Grows/shrinks from the bottom-right edge.</div>
-      </details>
-    </section>
-    <section data-steps="1">
-      <h2>Walking</h2>
-      <div class="stack"><label for="walkSimple">Green walkways</label><select id="walkSimple"></select></div>
-      <div class="adv">
-        <div class="stack"><label for="walkLevel">Walkway rule</label><select id="walkLevel"></select></div>
-        <div class="row" style="margin-top:8px"><span class="muted">Min walkway</span><select id="aisle" aria-label="Minimum walkway width"></select></div>
-        <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px;cursor:pointer"><input type="checkbox" id="diag" style="margin:0">Allow diagonal walking (more realistic distances)</label>
-        <div class="small muted" id="aisleNote" style="margin-top:4px"></div>
-      </div>
-      <div class="sub" id="walkNote"></div>
-    </section>
-    <section data-steps="1">
-      <h2>Site plan <span class="muted" style="text-transform:none;letter-spacing:0">(optional)</span> <button class="btn sm" id="btnPlanLoad">Load image…</button></h2>
-      <div id="planNone" class="small muted">Load a floor plan, photo or screenshot (PNG/JPG), set its scale, then paint the floor and draw the walls over it.</div>
-      <div id="planCtl" class="hidden">
-        <div class="row"><span class="muted">Fade</span><input type="range" id="planOp" aria-label="Fade the site plan" min="0.1" max="1" step="0.05"><label class="row small muted" style="cursor:pointer"><input type="checkbox" id="planShow">Show</label></div>
-        <div class="row" style="margin-top:6px"><button class="btn sm" id="btnPlanCal" title="Click two points a known distance apart"><svg class="ic"><use href="#i-ruler"/></svg>Set scale</button><button class="btn sm" id="btnPlanMove" title="Drag the plan into position"><svg class="ic"><use href="#i-move"/></svg>Move</button><button class="btn sm" id="btnPlanFit" title="Grow the drawing to cover the whole plan">Fit drawing to plan</button><button class="iconbtn" id="btnPlanDel" title="Remove plan" aria-label="Remove plan"><svg class="ic"><use href="#i-trash"/></svg></button></div>
-        <div class="row adv" style="margin-top:6px"><span class="muted">Plan width</span><input type="number" id="planWm" aria-label="Plan width in metres" min="0.1" step="0.1" style="width:72px"><span class="muted">m</span></div>
-        <div class="small muted" id="planInfo" style="margin-top:4px"></div>
-      </div>
-      <input type="file" id="planFile" aria-label="Site plan picture" accept="image/*" hidden>
-    </section>
-    <section data-steps="1">
-      <h2>Named areas <span class="muted" style="text-transform:none;letter-spacing:0">(optional)</span> <button class="btn sm" id="btnNewZone">+ Add area</button></h2>
-      <div class="small muted" style="margin:-4px 0 8px">Mark parts of the floor where certain things belong (e.g. Storage, Wash bay), then link objects to them in the object editor.</div>
-      <div id="zoneList"></div>
-    </section>
-    <!-- ===== Step 3: Current layout ===== -->
-    <section data-steps="3">
-      <h2>Set out the current layout</h2>
-      <ol class="small howto">
-        <li>Click <b>Place</b> on an object below, then click the floor. Keep clicking to drop more.</li>
-        <li>Drag to move. <kbd>R</kbd> rotates, <kbd>P</kbd> pins it in place, <kbd>B</kbd> puts it aside, <kbd>Delete</kbd> removes it.</li>
-        <li>Pin fixed things like doors so they stay where they are.</li>
-      </ol>
-      <div class="btnrow"><button class="btn" id="btnPlaceAll" title="Put every waiting object in a free spot, against the walls first">Place all for me</button><button class="btn primary" id="btnSaveBefore"><svg class="ic"><use href="#i-camera"/></svg>Save as ‘Before’</button></div>
-      <div class="sub">Saving a ‘Before’ lets you print a before-and-after later. Starting from scratch? Use Place all for me, then Find better layouts.</div>
+      <p class="small muted"><b>Keep clear</b>: people can walk there, but nothing stands there. For exits, switchboards and extinguishers.</p>
     </section>
     <!-- ===== Step 2/3: Objects ===== -->
     <section data-steps="2,3">
-      <h2>Your objects</h2>
-      <div class="btnrow lead" style="margin:-2px 0 10px"><button class="btn primary" id="btnLib"><svg class="ic"><use href="#i-library"/></svg>From library</button><button class="btn" id="simple" type="button" title="Just a name and a size"><svg class="ic"><use href="#i-body"/></svg>Simple box</button><button class="btn" id="btnNewObj" type="button" title="Draw any shape"><svg class="ic"><use href="#i-shape"/></svg>Draw your own</button></div>
+      <h2>Things on this plan</h2>
+      <div class="btnrow lead" style="margin:-2px 0 10px"><button class="btn primary" id="btnLib"><svg class="ic"><use href="#i-library"/></svg>All things</button><button class="btn" id="simple" type="button" title="Just a name and a size"><svg class="ic"><use href="#i-body"/></svg>Just a box</button><button class="btn" id="btnNewObj" type="button" title="Draw any shape"><svg class="ic"><use href="#i-shape"/></svg>Draw your own</button></div>
       <div id="starterNote" class="starter-note" role="status"></div>
-      <button class="btn sm hidden" type="button" id="placeWaiting">Place waiting objects</button>
+      <button class="btn hidden" type="button" id="btnPlaceAll" title="Put every waiting thing in a free spot, against the walls first">Place what is waiting</button>
       <div id="bank"></div>
       <div id="stage"><h3>Put aside <span class="badge" id="stageCount">0</span></h3><div id="stageList"></div></div>
     </section>
@@ -193,10 +167,15 @@
       <div class="small muted" style="margin:-4px 0 8px">A job is the order things are visited, e.g. Rack → Bench → Press → Bench, and how often. Click the stops on the floor. A stop can be an object, or the area where the work is.</div>
       <div id="jobs"></div>
     </section>
-    <section data-steps="4" class="adv">
-      <h2>Placement rules <button class="btn sm primary" id="btnNewRule">+ New rule</button></h2>
-      <div class="small muted" style="margin:-4px 0 8px">For things that aren’t a job, e.g. the spill kit within 3 m of the drum store, or the grinder at least 3 m from the parts washer. Measured as the straight-line gap between objects.</div>
-      <div id="rules"></div>
+    <section data-steps="4">
+      <h2>Walking</h2>
+      <div class="stack"><label for="walkLevel">Do people keep to the walkways?</label><select id="walkLevel"></select></div>
+      <div class="sub" id="walkNote"></div>
+      <details class="finer"><summary>Widths and how it is measured</summary>
+        <div class="row"><label class="muted" for="aisle">Narrowest way people use</label><select id="aisle"></select></div>
+        <label class="ckline"><input type="checkbox" id="diag"> People may cut across at an angle</label>
+        <div class="small muted" id="aisleNote"></div>
+      </details>
     </section>
     <!-- ===== Step 5: Improve ===== -->
     <section data-steps="5">
@@ -211,20 +190,20 @@
       <label class="small" id="gapRow" style="display:flex;gap:6px;align-items:center;margin-bottom:8px;cursor:pointer"><input type="checkbox" id="keepGaps" checked style="margin:0"><span id="gapSays"></span></label>
       <label class="small" id="rowRow" style="display:flex;gap:6px;align-items:center;margin-bottom:8px;cursor:pointer"><input type="checkbox" id="keepRows" checked style="margin:0">Line up racking, bays and benches in rows</label>
       <div class="small muted hidden" id="goodsHint" style="margin-bottom:8px">No floor is set aside for goods in and out. <button type="button" class="link" id="addGoods">Add some</button></div>
-      <div class="adv">
+      <details class="finer"><summary>Finer choices</summary>
         <div class="row"><span class="muted">Effort</span>
           <select id="effort" aria-label="Effort"><option value="quick">Quick</option><option value="standard" selected>Standard</option><option value="thorough">Thorough</option></select>
         </div>
-        <div class="row" style="margin-top:6px"><span class="muted">Pull towards areas</span>
-          <select id="zonePref" aria-label="Pull towards areas"><option value="1">Gentle</option><option value="4" selected>Firm</option><option value="12">Strong</option></select>
+        <div class="row" style="margin-top:6px"><span class="muted">Pull towards bays</span>
+          <select id="zonePref" aria-label="Pull towards bays"><option value="1">Gentle</option><option value="4" selected>Firm</option><option value="12">Strong</option></select>
         </div>
         <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:8px;cursor:pointer"><input type="checkbox" id="fromCurrent" checked style="margin:0">Include current layout as a starting point</label>
-        <div class="small muted" style="margin-top:4px">“Pull towards areas” sets how hard “prefer” objects are pulled into their named area.</div>
-      </div>
+        <div class="small muted" style="margin-top:4px">“Pull towards bays” sets how hard “prefer” objects are pulled into their bay.</div>
+      </details>
       <div class="small muted" style="margin-top:6px">Pinned objects stay put. A small bay takes a few seconds.</div>
       <div id="optSummary"><div id="optCounts"></div>
         <label><input id="includeStaged" type="checkbox" checked> Include objects that are put aside</label>
-        <label class="adv">Moves <select id="moveWeight"><option value="0">As many as it takes</option><option value="20">Prefer fewer</option><option value="100">Strongly prefer fewer</option></select></label></div>
+        <label>Moves <select id="moveWeight"><option value="0">As many as it takes</option><option value="20">Prefer fewer</option><option value="100">Strongly prefer fewer</option></select></label></div>
       <div id="persistent" class="hidden" role="alert"></div>
       <div style="margin-top:10px"><button class="btn primary big" id="btnOptimise"><svg class="ic"><use href="#i-bolt"/></svg>Find better layouts</button></div>
       <div id="optRun" class="hidden">
@@ -232,19 +211,6 @@
         <div class="row" style="justify-content:space-between"><span class="small muted" id="optMsg"></span><button class="btn sm danger" id="btnCancelOpt">Cancel</button></div>
       </div>
       <div id="results"></div>
-    </section>
-    <!-- ===== Step 6: Share ===== -->
-    <section data-steps="6">
-      <h2>Share and save</h2>
-      <button class="btn primary big" id="btnExportImg2"><svg class="ic"><use href="#i-export"/></svg>Picture or print…</button>
-      <div class="sub" style="margin-bottom:10px">Pick a saved layout under “Compare with” for a before-and-after, or to set two ideas side by side. Good for team talks and noticeboards.</div>
-      <button class="btn big" id="btnExport2"><svg class="ic"><use href="#i-save"/></svg>Save a project file</button>
-      <div class="sub">The browser autosaves on this computer, but the project file is your real backup and how you share the layout.</div>
-    </section>
-    <section data-steps="5,6">
-      <h2>Saved layouts <button class="btn sm" id="btnSnap">+ Save current</button></h2>
-      <div class="small muted" style="margin:-4px 0 8px">Versions to compare (e.g. “Before”, “Agreed”). Each keeps the floor, objects and jobs as they were. Applying a better layout keeps the old layout here automatically.</div>
-      <div id="snapList"></div>
     </section>
     </div>
     <div id="trafficPanel" class="hidden">
@@ -284,31 +250,17 @@
           <p class="small takes" id="tpAreaSight" role="status" style="margin:0"></p>
           <div class="small muted takes" id="tpAreaHint">Choose the kind, then drag a box on the floor.</div>
         </div>
-        <div id="tpWalk" class="form">
-          <span class="seg takes" role="group" aria-label="Paint or rub out"><button type="button" data-rub="0">Paint</button><button type="button" data-rub="1">Rub out</button></span>
-          <label for="tpBrush">Width</label><select id="tpBrush"></select>
-          <div class="small muted takes">Drag where people walk. From the keyboard: arrows, then <kbd>Space</kbd> to start and end.</div>
-        </div>
         <div id="tpCrossing" class="form"><label for="tpCrossWidth">Width (m)</label><input type="number" id="tpCrossWidth" min="0.5" max="30" step="0.5"><div class="small muted takes">It lies across the route it is on.</div></div>
         <div id="tpSignNew" class="form">
           <label for="tpSignType">Kind</label><select id="tpSignType"></select>
         </div>
         <div id="tpSpeed" class="form"><label for="tpSpeedValue">Speed</label><span class="row"><input type="number" id="tpSpeedValue" min="1" max="99" step="1"><select id="tpSpeedUnit" aria-label="Speed unit"><option value="kmh">km/h</option><option value="mph">mph</option></select></span></div>
         <div id="tpTurn" class="btnrow"><button class="btn sm" id="tpTurnBtn" type="button"><svg class="ic"><use href="#i-rotate"/></svg>Turn the arrow</button></div>
-        <div id="tpSelActs" class="btnrow"><button class="btn sm" id="tpAddPoint" type="button">Add a point</button><button class="btn sm" id="tpRemovePoint" type="button" title="Or right-click the point">Remove point</button><button class="btn sm danger" id="tpDelete" type="button">Delete</button><button class="btn sm" id="tpDeselect" type="button">Deselect</button></div>
-      </section>
-      <section data-tstep="2 3 4 6">
-        <h2>Things to look at <span class="muted" id="tpLookCount"></span></h2>
-        <div id="tpLook"></div>
+        <div id="tpMore"></div>
       </section>
       <section data-tstep="2 3 4">
         <h2>Drawn</h2>
         <div id="tpDrawn"></div>
-      </section>
-      <section data-tstep="2">
-        <h2>Walkways</h2>
-        <p class="small muted" style="margin:0 0 8px">People walk on the green walkways. They are part of the plan.</p>
-        <button class="btn" id="tpPaint" type="button"><svg class="ic"><use href="#i-brush"/></svg>Paint green walkways</button>
       </section>
       <section data-tstep="5">
         <h2>The written plan</h2>
@@ -322,7 +274,6 @@
       <section data-tstep="6"><button class="btn primary big" id="tpPrint" type="button"><svg class="ic"><use href="#i-export"/></svg>Print or share</button></section>
       </div>
     </div>
-    <section id="safeDock" class="hidden" aria-label="Safety"></section>
     <section id="cmpDock" aria-label="Compare bays"></section>
   </aside>
   <div class="centre">
@@ -338,71 +289,68 @@
         <input type="search" id="shelfFind" placeholder="Find" aria-label="Find something to add">
         <div id="shelfList"></div>
         <p id="shelfNone" class="small muted hidden">Nothing by that name. Make your own below: a box with a name and a size.</p>
-        <button class="btn sm" id="shelfOwn" type="button" title="A box with your own name and size">Make your own</button>
-        <button class="btn sm" id="shelfMore" type="button" title="Choose the size and number first, or make your own">More…</button>
+        <div id="shelfFoot"><button class="btn sm" id="shelfMore" type="button" title="Every thing there is. Choose the size and the number first">All things</button><button class="btn sm" id="shelfOwn" type="button" title="A box with your own name and size">Make your own</button><button class="btn sm" id="shelfHere" type="button" title="What is on this plan, and what is put aside">On this plan</button></div>
       </section>
       <div id="canvasWrap"><canvas id="grid"></canvas></div>
     </div>
     <footer>
-      <div id="scoreStrip" class="plate">
-      <div class="metric" title="Counts the whole trip of each job, walking round things between stops too"><span id="mWalkL">Walking per shift</span><b id="mWalk">–</b></div>
-      <div class="metric"><span>Largest clear area</span><b id="mClear">–</b></div>
-      <button class="metric" id="mPlacedBtn" type="button" disabled><span>Objects placed</span><b id="mPlaced">–</b></button>
-      <div class="stripacts">
-      <button class="btn" id="warnBtn" type="button" title="See what was checked, and anything to look at"></button>
-      <button class="btn" id="btnScore" type="button" title="All the figures for this layout" aria-haspopup="true">Figures<svg class="ic"><use href="#i-caret"/></svg></button>
+      <div class="menu up" id="checkMenu">
+        <button class="btn" id="warnBtn" type="button" title="See what was checked, and anything to look at" aria-haspopup="true" aria-expanded="false"></button>
+        <div class="dd" id="checkPop">
+          <h3>To look at</h3>
+          <div id="reviewList"></div><div id="tpLook"></div><div class="warns" id="warns"></div>
+          <section id="safeDock" class="hidden" aria-label="Safety"></section>
+        </div>
       </div>
-      <div id="scorePop" class="hidden"><h3>Figures for this layout</h3><div id="stats"></div><div class="warns" id="warns"></div></div>
-    </div>
-      <div id="trafficStrip" class="plate">
-      <div class="metric"><span>Vehicle routes</span><b id="tmRoutes">0</b></div>
-      <div class="metric"><span>Areas marked</span><b id="tmAreas">0</b></div>
-      <div class="metric"><span>Signs and points</span><b id="tmSigns">0</b></div>
-      <div class="stripacts"><button class="btn" id="tmLook" type="button" title="See the list of things to look at"></button></div>
-    </div>
+      <div id="scorePop" class="hidden"><h3>Figures for this layout</h3>
+<div id="stats"></div></div>
       <div id="pickBar" class="hidden"><span id="pickText" role="status"></span><div class="spacer"></div><button class="btn" id="pickArea" type="button" aria-pressed="false" title="Drag a box where the work is, and use it as the stop"><svg class="ic"><use href="#i-plus"/></svg>New work area</button><button class="btn" id="pickUndo" type="button">Undo last</button><button class="btn primary" id="pickDone" type="button">Done</button></div>
       <div id="previewBanner" class="hidden"><span id="previewText"></span><div class="spacer"></div><button class="btn" id="pvExit" type="button">Back to mine</button><button class="btn primary" id="pvApply" type="button">Apply this layout</button></div>
       <div id="toolbar" class="plate">
       <span id="paintBadge"></span>
       <div id="selTools" role="toolbar" aria-label="Selected object"></div>
     </div>
-      <button class="btn" id="btnDetails" type="button" title="Name, kind, sizes and everything drawn"><svg class="ic"><use href="#i-edit"/></svg><span>Details</span></button>
       <div id="ruler" role="img"><b></b><i></i></div>
       <button class="b" id="btnSnapTo" type="button" aria-pressed="true"><svg class="ic"><use href="#i-snap"/></svg><span>Snap</span></button>
       <div class="menu up">
-        <button class="b" id="btnView" type="button" title="View: choose what is drawn, and how dragging behaves" aria-label="View" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-eye"/></svg><span>View</span></button>
-        <div class="dd right">
-          <div class="ddh">Show</div>
-          <label><input type="checkbox" id="optPaths" checked> Walking paths</label>
-          <label><input type="checkbox" id="optPlan" checked> Site plan picture</label>
-          <hr><div class="ddh">Zones</div>
-          <label><input type="checkbox" id="optZones" checked> Named areas</label>
-          <label><input type="checkbox" id="optWalk" checked> Green walkways</label>
+        <button class="b" id="btnView" type="button" title="Choose what is drawn" aria-label="Show" aria-haspopup="true" aria-expanded="false"><svg class="ic"><use href="#i-eye"/></svg><span>Show</span></button>
+        <div class="dd right" id="showPop">
+          <div class="two"><div>
+          <h3>Floor</h3>
+          <label><input type="checkbox" id="optGrid" checked> Grid</label>
+          <label class="pick">Lines <select id="gridDensity" aria-label="Grid lines"><option value="1">Every square</option><option value="2">Every 2 squares</option><option value="5">Every 5 squares</option></select></label>
+          <label><input type="checkbox" id="optPlan" checked> Traced plan or photo</label>
+          <label><input type="checkbox" id="optZones" checked> Bays</label>
+          <label><input type="checkbox" id="optWalk" checked> Walkways</label>
           <label><input type="checkbox" id="optKeep" checked> Keep clear</label>
-          <label><input type="checkbox" id="optDanger" checked> Exclusion zones</label>
-          <label title="A faint tint on the floor other objects must stay off: where someone stands, and what is kept clear. Floor without it is free"><input type="checkbox" id="optSpaces" checked> Space objects need</label>
-          <label title="In colour, where someone stands to use each object. Always shown for what is selected"><input type="checkbox" id="optAccess"> Working space</label>
-          <label title="The space some objects need kept clear round them. Always shown for what is selected"><input type="checkbox" id="optRoom"> Space to keep clear</label>
+          <h3>Walking</h3>
+          <label><input type="checkbox" id="optPaths"> Walking paths</label>
           <label><input type="checkbox" id="optNarrow" checked> Too narrow to walk</label>
-          <label><input type="checkbox" id="optRoutes" checked> Vehicle routes</label>
-          <label><input type="checkbox" id="optSigns" checked> Signs, areas and barriers</label>
           <label title="The biggest empty rectangle of floor"><input type="checkbox" id="optClear"> Largest clear area</label>
-          <hr class="places hidden"><div class="ddh places hidden">Places on the site</div>
+          </div><div>
+          <h3>Round things</h3>
+          <label title="A faint tint on the floor other things must stay off: where someone stands, and what is kept clear. Floor without it is free"><input type="checkbox" id="optSpaces" checked> Space things need</label>
+          <label><input type="checkbox" id="optDanger" checked> Exclusion zones</label>
+          <label title="In colour, where someone stands to use each thing. Always shown for what is chosen"><input type="checkbox" id="optAccess"> Working space</label>
+          <label title="The space some things need kept clear round them. Always shown for what is chosen"><input type="checkbox" id="optRoom"> Space to keep clear</label>
+          <label title="Lines between places that should be near or kept apart, with the reason. Always shown for what is chosen"><input type="checkbox" id="optNear"> Near or apart</label>
+          <h3>Traffic</h3>
+          <label><input type="checkbox" id="optRoutes" checked> Vehicle routes</label>
+          <label><input type="checkbox" id="optSigns" checked> Signs, areas, barriers</label>
           <label class="places hidden"><input type="checkbox" id="optRoofs" checked> Roofs</label>
-          <label class="places hidden" title="The objects and routes inside each place"><input type="checkbox" id="optInside" checked> What is inside</label>
-          <button type="button" id="viewAll" class="hidden">Show the hidden zones</button>
-          <hr><label><input type="checkbox" id="optGrid" checked> Grid</label>
-          <label title="Lines to line things up with, drawn with Guide line"><input type="checkbox" id="optGuides" checked> Guide lines</label>
-          <label title="Lines between places that should be near or kept apart, with the reason. Always shown for what is selected"><input type="checkbox" id="optNear"> Near and apart</label>
-          <button type="button" id="nearList">Near and apart list…</button>
-          <label class="pick">Grid lines <select id="gridDensity"><option value="1">Every square</option><option value="2">Every 2 squares</option><option value="5">Every 5 squares</option></select></label>
-          <hr><div class="ddh">Dragging</div>
-          <label title="While one object is dragged, the clear gap to the next thing on each side"><input type="checkbox" id="optGaps" checked> Gaps while dragging</label>
-          <label title="Lines things up with the grid and each other. Hold Alt while dragging to put one exactly where you like"><input type="checkbox" id="snap" checked> Snap into line</label>
-          <label title="Objects can only be dropped where they fit"><input type="checkbox" id="strict"> Only allow drops that fit</label>
-          <label class="pick">Select <select id="layerSelect"><option value="all">Everything</option><option value="contents">Contents only</option><option value="building">Building only</option></select></label>
+          <label class="places hidden" title="The things and routes inside each place"><input type="checkbox" id="optInside" checked> What is inside</label>
+          <h3>While dragging</h3>
+          <label title="While one thing is dragged, the clear gap to the next thing on each side"><input type="checkbox" id="optGaps" checked> Gaps</label>
+          <label title="Lines to line things up with, drawn with Measure"><input type="checkbox" id="optGuides" checked> Guide lines</label>
+          <label title="Things can only be dropped where they fit"><input type="checkbox" id="strict"> Only where it fits</label>
+          <label class="hidden"><input type="checkbox" id="snap" checked> Snap into line</label>
+          <label class="pick">Choose <select id="layerSelect" aria-label="What can be chosen"><option value="all">Everything</option><option value="contents">Contents only</option><option value="building">Building only</option></select></label>
+          </div></div>
+          <button type="button" id="viewAll" class="hidden">Show what is hidden</button>
+          <div class="seg wide" id="lookSeg" role="group" aria-label="Light or dark"><button type="button" data-look="light"><svg class="ic"><use href="#i-sun"/></svg>Light</button><button type="button" data-look="dark"><svg class="ic"><use href="#i-moon"/></svg>Dark</button></div>
         </div>
       </div>
+      <button class="b" id="btnHand" type="button" aria-pressed="false" title="Drag the floor to see another part of it. Or hold the wheel button of the mouse and drag" aria-label="Move about"><svg class="ic"><use href="#i-move"/></svg><span>Move about</span></button>
       <button class="b" id="zoomOut" type="button" title="Zoom out (or turn the mouse wheel)" aria-label="Zoom out"><svg class="ic"><use href="#i-minus"/></svg></button>
       <button class="b" id="zoomIn" type="button" title="Zoom in (or turn the mouse wheel)" aria-label="Zoom in"><svg class="ic"><use href="#i-plus"/></svg></button>
       <button class="b" id="zoomFit" type="button" title="Fit the whole floor in view" aria-label="Fit"><svg class="ic"><use href="#i-fit"/></svg><span>Fit</span></button>
@@ -429,7 +377,7 @@
       <button type="button" class="wcard" id="wcMeasure"><svg class="ic"><use href="#i-ruler"/></svg><b>Start from measurements</b><p>Type the length and width of the area, then add doors, pillars and walkways.</p></button>
       <button type="button" class="wcard" id="wcPlan"><svg class="ic"><use href="#i-image"/></svg><b>Trace a floor plan</b><p>Load a plan, photo or screenshot, set its scale and trace over it.</p></button>
     </div>
-    <p class="small muted" style="margin:0">The usual order is the floor, then your objects, then dragging them to where they go. Jobs, better layouts and sharing come after that, if you want them. You’re in <b>Simple</b> mode, which hides the fine-tuning settings. Switch to <b>Advanced</b> in the Menu at any time.</p>
+    <p class="small muted" style="margin:0">The usual order is the floor, then your objects, then dragging them to where they go. Jobs, better layouts and sharing come after that, if you want them.</p>
    </div>
    <div id="startTraffic" class="hidden">
     <p style="margin:0 0 12px;line-height:1.5">Draw the site, add the routes, loading areas and signs, then fill in the rules that go with them. The planner points out things to look at and prints the plan. It is a planning aid, so check it on site and with the people who work there.</p>
@@ -521,7 +469,7 @@
       <p class="fbhead">Send along with it, only if you want to</p>
       <div class="fbwith">
         <label><input type="checkbox" id="fbPicture"><span><b>A picture of the plan</b> The floor that is open now and what is inside its buildings, with the names of places, things and people on it.</span></label>
-        <label><input type="checkbox" id="fbProject"><span><b>The project file</b> Everything in this project: every floor and building, saved layouts, the traffic plan and any site plan picture, with all the names in them.</span></label>
+        <label><input type="checkbox" id="fbProject"><span><b>The project file</b> Everything in this project: every floor and building, saved versions, the traffic plan and any site plan picture, with all the names in them.</span></label>
       </div>
       <p class="fbhead">To send it</p>
       <ol class="fbsteps"><li>Press <b>Download the email</b>, then open the file that it saves.</li><li>It opens as a new email. Put the address you were given in the <b>To</b> line.</li><li>Look it over and send it.</li></ol>
@@ -593,7 +541,7 @@
         <label for="edColor">Colour</label><input type="color" id="edColor" value="#4f86c6">
         <label for="edQty">Quantity</label><input type="number" id="edQty" value="1" min="0" max="50">
         <label></label><label class="row" style="color:var(--ink);cursor:pointer"><input type="checkbox" id="edRot" checked> Can be rotated</label>
-        <label class="adv"></label><label class="adv" style="color:var(--ink);cursor:pointer;display:flex;gap:6px;align-items:flex-start" title="Adds as many extra units as fit (up to 200)"><input type="checkbox" id="edFillMax" style="margin:2px 0 0"><span>Fit as many as possible <span class="muted small">(quantity is the minimum)</span></span></label>
+        <label></label><label style="color:var(--ink);cursor:pointer;display:flex;gap:6px;align-items:flex-start" title="Adds as many extra units as fit (up to 200)"><input type="checkbox" id="edFillMax" style="margin:2px 0 0"><span>Fit as many as possible <span class="muted small">(quantity is the minimum)</span></span></label>
       </div>
       <div id="editorProps"><b>Where it belongs</b>
         <label for="layer">Kind</label><select id="layer"><option value="contents">Contents (can move)</option><option value="building">Part of the building</option></select>
@@ -637,9 +585,9 @@
       <div class="label">Space to keep clear</div>
       <p class="small muted">An exclusion zone is a hazard and keeps people out. This is just room, for long boards, doors or lifting, and people may walk through it. Front is the bottom of the drawing.</p>
       <div data-room="ed"></div>
-      <div class="label">Named area</div>
-      <div class="row"><select id="edZone" aria-label="Named area" style="flex:1;min-width:0"></select><select id="edZoneRule" aria-label="Area rule" class="adv"><option value="prefer">Prefer</option><option value="must">Must stay inside</option></select></div>
-      <p class="small muted" id="edZoneNote">There are no named areas yet. They are added with the floor.</p>
+      <div class="label">The bay it belongs in</div>
+      <div class="row"><select id="edZone" aria-label="The bay it belongs in" style="flex:1;min-width:0"></select><select id="edZoneRule" aria-label="How firmly"><option value="prefer">Prefer</option><option value="must">Must stay inside</option></select></div>
+      <p class="small muted" id="edZoneNote">There are no bays yet. Draw one with the Bay button.</p>
     </div>
   </div>
   <div class="mf"><button class="btn" data-close>Cancel</button><button class="btn primary" id="edSave">Save</button></div>
@@ -649,74 +597,74 @@
   <div class="mh">How it works <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb">
     <div class="row helpgo"><span style="flex:1">New here? Choose a space-planning or walking lesson. Each uses a practice project and waits for you to click Next.</span><button class="btn primary" type="button" id="btnTutHelp"><svg class="ic"><use href="#i-learn"/></svg>Choose a lesson</button></div>
-    <p>The usual order is the one below: the floor first, then your objects, then where they go. You can go back to any part at any time. <b>Simple</b> mode hides the fine-tuning settings; <b>Advanced</b> shows everything. Settings you’ve used still apply when hidden.</p>
+    <p>The usual order is the one below: the floor first, then your objects, then where they go. You can go back to any part at any time.</p>
     <h3>Words used in the app</h3>
     <ul>
       <li><b>Working space</b>: where someone stands to use an object (e.g. 1 m in front of a bench). It’s kept clear and walking is measured to it.</li>
-      <li><b>Exclusion zone</b>: the area round a press, grinder or charger that must stay clear. Nothing else can sit in it and paths avoid it.</li>
+      <li><b>Exclusion zone</b>: the area round a press, grinder or charger that must stay clear. Nothing else can sit in it and paths avoid it. It is drawn with <b>red stripes</b>: rest the pointer on them to see whose they are.</li>
       <li><b>Space to keep clear</b>: room an object needs round it, for long boards, doors that swing or lifting. It must be floor with no other object in it, but people may walk through it.</li>
       <li><b>Keep clear</b>: floor people can walk on but nothing can be placed (exits, extinguishers, forklift lanes).</li>
-      <li><b>Named area</b>: a part of the floor where certain objects belong, like Storage or Wash bay.</li>
+      <li><b>Bay</b>: a part of the floor with a name, like Storage or Wash bay. Things can belong in one.</li>
     </ul>
     <h3>Floor</h3>
     <ul>
-      <li><b>From measurements…</b> makes a walled rectangle. Click a wall to pull it or its corners about. Drop a corner on another to join them. To take a wall off again, click the wall, click the corner and choose <b>Detach</b>, or hold <kbd>Ctrl</kbd> and drag it away. Pillars are drawn with Solid block, and floor is painted. <b>Fill rect</b> and <b>Outline rect</b> are the fastest tools.</li>
-      <li><b>Add a door</b> and <b>Add a window</b> put an object into the wall: add it, then click a wall. Don’t paint doors.</li>
-      <li>For sizes such as 6.2 × 4.1 m, <b>From measurements…</b> offers the square size that draws them exactly. Very small squares make finding layouts slower.</li>
-      <li><b>Green walkway</b> marks pedestrian routes. The walkway setting decides how hard paths stick to them: Off (shown only), Prefer, or Must (forklift yards). Advanced has six levels, a minimum walkway width and diagonal walking.</li>
-      <li><b>Site plan</b>: load an image (screenshot a PDF first), press <b>Set scale</b>, click two points a known distance apart and type the distance. <b>Move</b> drags it, <b>Fit drawing to plan</b> grows the grid to cover it.</li>
-      <li><b>Named areas</b>: add one, press <b>Paint</b> and paint it on. Link objects to it in the object editor.</li>
+      <li><b>Floor</b>, then <b>New floor with walls…</b>, makes a walled rectangle. Click a wall to pull it or its corners about. Drop a corner on another to join them. To take a wall off again, click the wall, click the corner and choose <b>Detach</b>, or hold <kbd>Ctrl</kbd> and drag it away. Pillars are drawn with Solid block, and floor is painted. <b>Fill rect</b> and <b>Outline rect</b> are the fastest tools.</li>
+      <li>Doors and windows are in <b>Things</b> and in <b>Walls and doors</b>: drag one onto a wall, or click it and then the wall.</li>
+      <li>For sizes such as 6.2 × 4.1 m, <b>New floor with walls…</b> offers the square size that draws them exactly. Very small squares make finding layouts slower.</li>
+      <li><b>Walkway</b>: click along the middle of the way people take, then <kbd>Enter</kbd>. Click one to change its width or its corners. How closely people keep to walkways is under <b>Measure</b>, <b>Jobs</b>.</li>
+      <li><b>Trace a floor plan</b>: load a picture (screenshot a PDF first), press <b>Set scale</b>, click two points a known distance apart and type the distance. <b>Move</b> drags it, <b>Fit drawing to plan</b> grows the grid to cover it.</li>
+      <li><b>Bay</b>: drag a box on the floor and give it a name.</li>
     </ul>
     <h3>Objects</h3>
     <ul>
-      <li><b>From library</b> adds common items (benches, racking, bins, press, charger, door…) with sensible working spaces and exclusion zones. Search it, type the size and quantity, and add several before closing.</li>
-      <li><b>Draw your own</b> or <b>Customise…</b> opens the editor: paint the body, working space, wall side and exclusion zone, or use the side buttons.</li>
+      <li><b>Things</b>, then <b>All things</b>, has common items (benches, racking, bins, press, charger, door…) with sensible working spaces and exclusion zones. Search it, type the size and quantity, and add several before closing.</li>
+      <li><b>Make your own</b> or <b>Customise…</b> opens the editor: paint the body, working space, wall side and exclusion zone, or use the side buttons.</li>
       <li>To start or finish jobs at a doorway, add a <b>Door</b>, place it in the doorway and pin it.</li>
     </ul>
     <h3>Where things go</h3>
     <ul>
       <li><b>Place</b> an object, then click the floor. Drag to move. <kbd>R</kbd> rotates, <kbd>P</kbd> pins, <kbd>B</kbd> puts it aside, <kbd>Delete</kbd> removes it. If a spot isn’t allowed, the message says why.</li>
-      <li>While you drag one object, the clear gap to the next thing on each side is shown (switch it off under <b>View</b>).</li>
-      <li><b>Measure</b>: click or drag from one point to another, or choose both ends from the lists. From an object or wall it measures from the edge. <b>Keep apart…</b> makes a rule, and the check list says when it is broken. <kbd>Esc</kbd> clears, then leaves.</li>
-      <li><b>Save as ‘Before’</b> keeps a copy for before-and-after comparisons.</li>
+      <li>While you drag one object, the clear gap to the next thing on each side is shown (switch it off under <b>Show</b>).</li>
+      <li><b>Measure</b>: click or drag from one point to another, or choose both ends from the lists. From an object or wall it measures from the edge. <b>Keep apart…</b> keeps a distance, and the check list says when it is broken. <kbd>Esc</kbd> clears, then leaves.</li>
+      <li><b>Save version</b> keeps the plan as it is now, to go back to or compare with.</li>
     </ul>
     <h3>Jobs (optional)</h3>
     <ul>
       <li>A job is the order objects and places are visited and how often: times a shift, a day or a week. Thicker paths mean more often. Skip jobs if you only want the most open floor.</li>
-      <li><b>+ New job</b>, or <b>Click the stops on the floor</b> on a job: click each thing, or the floor of a named area, in order, then <b>Done</b> or <kbd>Esc</kbd>. The list in the job can also choose <b>Any</b> bench, meaning whichever is nearest.</li>
-      <li>Where the work itself is, such as a car in a bay, can be a stop too. While choosing stops, click the floor of a named area, or press <b>New work area</b> and drag a box. Walking is measured to the free square nearest the middle of the area.</li>
+      <li><b>+ New job</b>, or <b>Click the stops on the floor</b> on a job: click each thing, or the floor of a bay, in order, then <b>Done</b> or <kbd>Esc</kbd>. The list in the job can also choose <b>Any</b> bench, meaning whichever is nearest.</li>
+      <li>Where the work itself is, such as a car in a bay, can be a stop too. While choosing stops, click the floor of a bay, or press <b>New work area</b> and drag a box. Walking is measured to the free square nearest the middle of the area.</li>
       <li>Click a stop in a job to move it, change it, add one before or after it, or remove it. You can also drag it, or move it with the left and right arrow keys.</li>
       <li>Pointing at a job shows only its line, with numbered stops. <b>Show only this job</b> keeps it so. <b>Leg by leg</b> lists each part of the walk.</li>
-      <li>Advanced adds <b>placement rules</b>: keep one thing within X m of another, or at least X m away.</li>
+      <li><b>Near or apart</b>, under <b>Measure</b>, says what belongs together and what does not, with a distance if you like.</li>
     </ul>
     <h3>Better layouts</h3>
     <ul>
       <li><b>How much may move?</b> limits the options to a few moves from where things are now. Each says what it moves, and the drawing shows where those things were.</li>
-      <li><b>Find better layouts</b> suggests up to three options compared with your current layout. Preview one, then apply it. Your old layout is kept under Saved layouts. Pinned objects stay put.</li>
+      <li><b>Find better layouts</b> suggests up to three options compared with your current layout. Preview one, then apply it. Your old layout is kept as a version. Pinned objects stay put.</li>
       <li>Goals: <b>Minimise walking</b>, <b>Maximise open space</b>, <b>Balanced</b>, or <b>Auto</b> (walking if you have jobs, otherwise space). Results are good suggestions, not guaranteed best answers. Run it again for different options.</li>
     </ul>
     <h3>Share</h3>
     <ul>
-      <li><b>Share</b> makes a one-page sheet with a legend, scale bar, walking figures and the sizes of the room and objects. <b>Show gaps</b> adds the distances between things. Pick a saved layout under <b>Compare with</b> for a before-and-after.</li>
-      <li><b>Save a project file</b> (Menu, or <kbd>Ctrl</kbd>+<kbd>S</kbd>) downloads everything. The browser also autosaves, but the file is your real backup.</li>
+      <li><b>Print or share</b> makes a one-page sheet with a legend, scale bar, walking figures and the sizes of the room and objects. <b>Show gaps</b> adds the distances between things. Pick a version under <b>Compare with</b> for a before-and-after.</li>
+      <li><b>Save a backup file</b> (under <b>Projects</b>, or <kbd>Ctrl</kbd>+<kbd>S</kbd>) downloads everything. The browser also autosaves, but the file is your real backup.</li>
     </ul>
     <h3>Traffic plan</h3>
     <ul>
       <li><b>Traffic</b>, in the bar at the top, is for how vehicles and people move. <b>Layout</b>, beside it, goes back. Objects stay where they are while you are in it.</li>
       <li><b>Route</b>: click along the way a vehicle goes, then <kbd>Enter</kbd>, double-click or <b>Finish</b>. Points snap to half squares and to straight or 45° lines; hold <kbd>Alt</kbd> to ignore that. Set the vehicle, width and direction in the panel. Widths are examples to check for your own vehicles.</li>
       <li><b>Area</b>: choose the kind (loading, driver safety zone, parking, no go and so on), then drag a box. Drag its corners to change the size.</li>
-      <li><b>Walkway</b> paints or rubs out the green walkways people use. <b>Crossing</b> marks where people cross a route. <b>Sign</b> places road signs and points such as the vehicle entry. <b>Barrier</b> draws a barrier.</li>
+      <li><b>Walkway</b> draws the green walkways people use. <b>Crossing</b> marks where people cross a route. <b>Sign</b> places road signs and points such as the vehicle entry. <b>Barrier</b> draws a barrier.</li>
       <li>With no tool in use, drag a point to move it, a + to add one, or the whole thing. <kbd>Delete</kbd> removes, <kbd>Esc</kbd> deselects. From the keyboard: arrows move, and while drawing <kbd>Space</kbd> puts a point.</li>
-      <li><b>Things to look at</b> lists places where the plan may need thought. Click one to see where. It is a planning aid: it cannot tell you a site is all right.</li>
+      <li><b>To look at</b>, at the bottom left, lists places where the plan may need thought. Click one to see where. It is a planning aid: it cannot tell you a site is all right.</li>
       <li><b>Print or share</b> makes the traffic management plan: the floor, a key, the routes, speed limits, things to look at and your notes.</li>
       <li><b>Find better layouts</b> puts no movable object on a vehicle route, or in areas that must stay clear (no go, assembly, parking, turning, reversing and driver safety).</li>
     </ul>
     <h3>Your projects</h3>
     <ul>
       <li>The planner saves as you go, in this browser on this computer. The line under the project name says what was saved.</li>
-      <li><b>Menu, My projects</b> lists them all, to open, copy or delete. <b>New project</b> starts an empty one. Deleting cannot be undone.</li>
+      <li><b>Projects</b> lists them all, to open, copy or delete. <b>New project</b> starts an empty one. Deleting cannot be undone.</li>
       <li>Examples, opening a project file and keeping a lesson’s practice each start a new project, and leave the one before as it was. An empty project is reused.</li>
-      <li>Undo works within the open project, and starts again when you open another. It never removes a saved layout.</li>
+      <li>Undo works within the open project, and starts again when you open another. It never removes a saved version.</li>
       <li>If the same project is changed in another tab, this tab stops saving and asks: <b>Use that version</b>, or <b>Keep mine as a copy</b>.</li>
       <li>To move a project to another computer or send it to someone, save a project file.</li>
     </ul>
@@ -727,7 +675,7 @@
       <li><b>Put aside</b> (<kbd>B</kbd>) takes an object off the floor but keeps it in your project. <b>Delete</b> (<kbd>Delete</kbd>) removes it; <b>Undo</b> brings it back.</li>
       <li>Drag a box round several, or Shift-click each, then <b>Group</b> to keep them together when you drag. Double-click a pile to choose one.</li>
       <li>Turn the mouse wheel over the floor to zoom towards the pointer. Hold the middle button and drag to move around. Shift and the wheel scrolls sideways.</li>
-      <li>To resize, click an object and pull one of its white squares, or click its size in the bar of buttons for it and type one. Only that object changes.</li>
+      <li>To resize, click an object and pull one of its white squares, or click its size beside its name and type one. Only that object changes.</li>
       <li>Arrow keys nudge by one square, or five with Shift. With <b>Snap</b> off they move a thing 5 cm, or half a metre with Shift. Presses close together undo in one go. While dragging, the dashed outline shows where it will land. Esc puts it back. Hold <kbd>Alt</kbd>, or turn off <b>Snap</b> below the floor, to put a thing exactly where you like. The round handle beside a thing turns it to any angle.</li>
       <li>Objects stop at the edge of the drawing.</li>
       <li>Walking and space figures are held back while a draft has things that do not fit, because they would not be reliable.</li>
@@ -738,26 +686,15 @@
       <li>Whether people can walk through is a separate setting. Roller doors start as not walkable.</li>
     </ul>
     <h3>Figures and checks</h3>
-    <p><b>Figures</b> has walking per shift and the largest clear area. The check button says <b>Everything fits</b>, or how many things need attention: click it for the list, then <u>Show</u> to select the object involved.</p>
+    <p><b>Figures</b>, under <b>Measure</b>, has walking per shift and the largest clear area. The check button says <b>Everything fits</b>, or how many things need attention: click it for the list, then <u>Show</u> to select the object involved.</p>
     <p class="muted small">Shortcuts: <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo · <kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>R</kbd> rotate · <kbd>P</kbd> pin · <kbd>B</kbd> put aside · <kbd>Ctrl</kbd>+<kbd>C</kbd> copy · <kbd>Ctrl</kbd>+<kbd>V</kbd> paste · <kbd>Delete</kbd> remove · <kbd>Esc</kbd> cancel</p>
   </div>
 </div></div>
 <!-- Small windows -->
-<div class="mback hidden" id="reviewModal"><div class="modal" style="width:620px">
-  <div class="mh">Layout check<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-  <div class="mb"><p>Checking never moves or removes anything. Fix things when you are ready.</p><div id="reviewList"></div></div>
-</div></div>
 <div class="mback hidden" id="metaModal"><div class="modal" style="width:520px">
   <div class="mh">Name and notes<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="mb"><input id="metaId" type="hidden"><div class="form"><label for="instanceName">Name</label><input id="instanceName" type="text" maxlength="100"><label for="instanceNote">Notes</label><textarea id="instanceNote" maxlength="2000" rows="3"></textarea><label for="fixed">Position</label><label class="tick"><input id="fixed" type="checkbox"> Pinned: it stays here</label></div><p class="small muted" id="why"></p></div>
   <div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="button" id="saveMeta">Save</button></div>
-</div></div>
-<div class="mback hidden" id="sizeModal"><div class="modal" style="width:380px">
-  <div class="mh"><span>Size of <span id="szName"></span></span><button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
-  <div class="mb"><div class="form"><label for="szA" class="szA">Across (m)</label><input id="szA" class="szA" type="number" min="0.1" step="any"><label for="szB" class="szB">Down (m)</label><input id="szB" class="szB" type="number" min="0.1" step="any"><label for="szAngle" class="szAngle">Angle (degrees)</label><input id="szAngle" class="szAngle" type="number" step="any"></div>
-    <p class="small muted" id="szTakes" role="status"></p>
-    <label id="szAllRow"><input type="checkbox" id="szAll"> <span id="szAllWords">Change all of them</span></label></div>
-  <div class="mf"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="button" id="szSave">Set size</button></div>
 </div></div>
 <div class="mback hidden" id="rowModal"><div class="modal" style="width:380px">
   <div class="mh"><span>Row of <span id="rowName"></span></span><button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
@@ -806,7 +743,7 @@
       <div class="label">On the sheet</div>
       <label class="row hidden" id="exRoutesRow" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exRoutes"> Traffic routes and signs</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exPaths" checked> Walking paths</label>
-      <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exZones" checked> Named areas</label>
+      <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exZones" checked> Bays</label>
       <label class="row hidden" id="exWithinRow" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exWithin" checked> What is inside buildings</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exGrid" checked> Grid</label>
       <label class="row hidden" id="exGuidesRow" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exGuides"> Guide lines</label>
@@ -834,7 +771,7 @@
 <button class="lesson-choice" type="button" data-lesson="walk"><b>2 · Cut the walking</b><span>Start with a prepared workshop. Build a job route, set its frequency and compare walking before and after.</span></button>
 <button class="lesson-choice" type="button" data-lesson="building"><b>3 · Doors and windows</b><span>Put doors and windows into walls, and choose what people can walk through.</span></button>
 <button class="lesson-choice" type="button" data-lesson="draft"><b>4 · Rough drafts and groups</b><span>Put things aside, try rough ideas, copy objects and move several at once.</span></button>
-<button class="lesson-choice" type="button" data-lesson="areas"><b>5 · Named areas and rules</b><span>Say where things belong, and what should be near or far apart.</span></button>
+<button class="lesson-choice" type="button" data-lesson="areas"><b>5 · Bays, near and apart</b><span>Say where things belong, and what should be near or far apart.</span></button>
 <button class="lesson-choice" type="button" data-lesson="plan"><b>6 · Trace a site plan</b><span>Load a picture of your plan, set its scale and draw over it.</span></button>
 <p class="small muted" style="line-height:1.5">Library sizes and clearances are examples. Check them against your equipment and site requirements.</p></div></div></div>
 <!-- Tutorial guide -->

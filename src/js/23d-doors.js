@@ -59,12 +59,9 @@ async function startSiteDoor(area) {
   toast('Click the edge of the building where the door goes. Esc to stop');
 }
 function endSiteDoor() { ui.siteDoor = null; cv.style.cursor = 'default'; }
-function addSiteDoor(area, sx, sy, sort = 'roller') {
-  const a = areaOnSite(area), root = siteState();
-  if (!a || site.at) return false;
-  let p = placeOf(area);
-  if (!p) (root.places = root.places || []).push(p = { area, storeys: [makeStorey(a, 'Ground')] });
-  const f = p.storeys[0], cs0 = root.grid.cellSize, cs = f.s.grid.cellSize;
+// puts one on the edge nearest to this spot. f: the storey it goes in, cs0: the site's square in metres. False when there is no room
+function doorInEdge(a, f, cs0, sx, sy, sort) {
+  const cs = f.s.grid.cellSize;
   // the nearest point on the edge, then half a wall in
   [sx, sy] = unturned(a, [sx, sy]);
   const { side, at } = areaEdges(a).map(({ side, a: p, b: q }) => {
@@ -72,8 +69,7 @@ function addSiteDoor(area, sx, sy, sort = 'roller') {
     return { side, at, d: Math.hypot(sx - at[0], sy - at[1]) };
   }).sort((m, n) => m.d - n.d)[0];
   const mx = ((at[0] - a.x) * cs0 + f.ox) / cs + (side === 'left' ? 0.5 : side === 'right' ? -0.5 : 0), my = ((at[1] - a.y) * cs0 + f.oy) / cs + (side === 'top' ? 0.5 : side === 'bottom' ? -0.5 : 0);
-  const step = JSON.stringify({ onFloor: { area, storey: f.id }, ...JSON.parse(withFloor(f.s, undoEntry)) });
-  const done = withFloor(f.s, () => {
+  return withFloor(f.s, () => {
     const preset = LIBRARY.find(l => l.key === sort), t = libType(preset, preset.w, preset.d, 1, uniqueName(preset.name));
     const r = side === 'top' || side === 'bottom' ? 0 : 1;
     for (const back of [0, 1, -1, 2, -2, 3, -3, 4, -4].map(k => k * 2)) {   // a door too near a corner slides along to fit
@@ -89,6 +85,15 @@ function addSiteDoor(area, sx, sy, sort = 'roller') {
     }
     return false;
   });
+}
+function addSiteDoor(area, sx, sy, sort = 'roller') {
+  const a = areaOnSite(area), root = siteState();
+  if (!a || site.at) return false;
+  let p = placeOf(area);
+  if (!p) (root.places = root.places || []).push(p = { area, storeys: [makeStorey(a, 'Ground')] });
+  const f = p.storeys[0], cs0 = root.grid.cellSize;
+  const step = JSON.stringify({ onFloor: { area, storey: f.id }, ...JSON.parse(withFloor(f.s, undoEntry)) });
+  const done = doorInEdge(a, f, cs0, sx, sy, sort);
   if (!done) { toast(sort === 'roller' ? 'There is no room for a 4 m door there. Open the building to add a smaller one' : 'There is no room for a door there'); return false; }
   pushUndoEntry(step);
   forgetPictures(f);

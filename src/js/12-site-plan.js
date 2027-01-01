@@ -86,7 +86,7 @@ function renderPlan() {
   const bg = state.bg;
   $('#planNone').classList.toggle('hidden', !!bg);
   $('#planCtl').classList.toggle('hidden', !bg);
-  $('#btnPlanLoad').textContent = bg ? 'Replace…' : 'Load image…';
+  $('#btnPlanLoad').textContent = bg ? 'Replace…' : 'Load a picture…';
   if (!bg) return;
   $('#planOp').value = bg.opacity;
   $('#planShow').checked = ui.showPlan && bg.show !== false;

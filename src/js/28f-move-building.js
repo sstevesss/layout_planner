@@ -91,19 +91,20 @@ async function nameBuilding(a) {
   pushUndo(); areaOnSite(a.id).name = String(v).trim().slice(0, 40); refreshAll();
 }
 const BUILDING_ACTS = {
-  open() { const a = buildingPicked(); ui.building = null; openPlace(a.id); },
+  open() { const a = buildingPicked(); ui.building = null; if (goesIn(a) && !site.at) openPlace(a.id); else goBay({ kind: 'area', id: a.id }); },
+  near() { wishesOf(areaRef(ui.building)); },
   move() { editThis(ui.building); },
   name() { nameBuilding(buildingPicked()); },
   file() { openShare({ area: ui.building }); },
   deselect() { ui.building = null; updateSelTools(); render(); },
 };
 function buildingBar(el) {
-  const b = (k, i, words, tip) => `<button class="b" type="button" data-b="${k}" title="${tip}">${icon(i)}<span>${words}</span></button>`, going = moving(), a = going || buildingPicked(), cs = state.grid.cellSize;
+  const a = moving();
   if (!a) return false;
-  if (going) {
+  {
     const over = buildingOver(movedAs());   // said, never stopped
     el.innerHTML = `<span class="name">${esc(placeName(a))}</span><span class="hint">${movedWords()}${over.length ? `. On ${esc(listed(over))}` : ''}</span>` + (noKeys() ? `<button class="b" type="button" data-hold="turn">${icon('rotate')}<span>Turn</span></button><button class="b" type="button" data-hold="stop">${icon('x')}<span>Put back</span></button>` : `<span class="hint"><kbd>Esc</kbd> ${mv.fresh ? 'leaves it out' : 'leaves it where it was'}</span>`);
-  } else el.innerHTML = `<span class="name">${esc(placeName(a))}</span><span class="hint">${fmtM(a.w * cs)} × ${fmtM(a.h * cs)} m${a.turn ? ' · ' + tiltWords(a.turn) : ''}</span>` + b('open', 'open', 'Go in', 'See and plan the inside. Or double-click it') + b('move', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen') + b('name', 'edit', 'Name', 'Change its name') + b('file', 'export', 'Keep or share', 'This building and everything inside it: keep it in Favourites, or send it to someone') + b('deselect', 'x', 'Deselect', 'Select nothing (Esc)');
+  }
   return true;
 }
 function drawBuildingMarks(G, px) {

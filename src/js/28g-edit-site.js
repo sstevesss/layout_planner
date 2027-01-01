@@ -33,15 +33,14 @@ function lockWhenUsed() {
   if (es.auto && es.on && siteHasObjects()) {
     const seen = bigThings() > 0;
     es.on = es.auto = false;
-    if (seen) toast('Buildings and zones are locked now, so they stay put. Edit site unlocks them');
+    if (seen) toast('Buildings and zones are locked now, so they stay put. Buildings, then Move buildings and bays, unlocks them');
   }
   editMarks();
 }
 function editMarks() {
-  const b = $('#strip [data-tool3=edit]'), on = editShown(), was = document.body.classList.contains('ns-edit');
+  const on = editShown(), was = document.body.classList.contains('ns-edit');
   document.body.classList.toggle('ns-edit', on);
   if (on !== was) { updateSelTools(); render(); }   // begun, ended, paused or gone on with
-  b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
 }
 // from a building or zone that is chosen: the same one, unlocked
 function editThis(id) {
@@ -94,12 +93,9 @@ const editButton = (k, i, words, tip) => `<button class="b" type="button" data-e
 const editDone = () => editButton('done', 'check', 'Done', 'Lock buildings and zones again (Esc)');
 function editBar(el) {
   if (!editShown()) return false;
-  const a = buildingPicked(), cs = state.grid.cellSize;
-  if (!a) es.piece = null;
-  if (a && es.piece) el.innerHTML = `<span class="hint">${es.piece.add ? 'Drag a box for the new piece. It has to touch what is there' : 'Drag a box over the piece to take out'}</span>` + editButton('whole', 'x', 'Cancel', 'Leave it as it is (Esc)');
-  else el.innerHTML = a ? `<span class="name">${esc(placeName(a))}</span><span class="hint dims">${fmtM(a.w * cs)} × ${fmtM(a.h * cs)} m</span>` + (goesIn(a) && !site.at ? editButton('open', 'open', 'Go in', 'See and plan the inside. Or double-click it') : '')
-      + editButton('turn', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter') + editButton('angle', 'edit', a.turn ? tiltWords(a.turn) : 'Angle', 'Type the angle it is at') + (canShape(a) ? editButton('add', 'plus', 'Add a piece', 'Drag a box onto its side, for an L or a T') + editButton('cut', 'minus', 'Cut a piece', 'Drag a box over a corner or side to take it out') : '') + (goesIn(a) && !site.at ? editButton('file', 'export', 'Keep or share', 'This building and everything inside it: keep it in Favourites, or send it to someone') : '') + editButton('delete', 'trash', 'Take away', 'Remove it. Undo brings it back') + editDone()
-    : '<span class="hint">Editing the site: drag any building, zone or bay. Click one for its handles.</span>' + editDone();
+  if (!buildingPicked()) es.piece = null;
+  if (es.piece) el.innerHTML = `<span class="hint">${es.piece.add ? 'Drag a box for the new piece. It has to touch what is there' : 'Drag a box over the piece to take out'}</span>` + editButton('whole', 'x', 'Cancel', 'Leave it as it is (Esc)');
+  else el.innerHTML = '<span class="hint">Buildings and bays are unlocked. Drag one, or click it for its handles.</span>' + editDone();
   return true;
 }
 const EDIT_ACTS = {
@@ -109,10 +105,6 @@ const EDIT_ACTS = {
   open: () => BUILDING_ACTS.open(),
   file: () => BUILDING_ACTS.file(),
   turn: () => turnHere((buildingPicked().turn || 0) + 15),
-  async angle() {
-    const id = buildingPicked().id, v = await dialog({ title: 'Angle', msg: 'Degrees clockwise from square with the drawing:', input: true, value: String(turnSaid(buildingPicked().turn || 0)), okText: 'Set angle' }), deg = parseFloat(String(v ?? '').replace(',', '.').replace('\u2212', '-'));
-    if (buildingPicked()?.id === id && Number.isFinite(deg)) turnHere(deg);
-  },
   delete() { ui.traffic.sel = { kind: 'area', id: ui.building }; ui.building = null; deleteSelected(); updateSelTools(); },
   done: () => { ui.building = null; closeBayCard(); setEditing(false); },
 };
@@ -190,7 +182,6 @@ function wireEditing() {
   window.addEventListener('pointerdown', e => { pressed = e.target === cv && e.button === 0 && state && !editing() && !ui.preview && !ui.placing && !ui.picking && !ui.bgTool && !ns.hand && !bay.on && !wt.on && !ui.siteDoor ? { x: e.clientX, y: e.clientY, p: cellAtF(e) } : null; }, true);
   window.addEventListener('pointerup', e => { const from = pressed; pressed = null; es.at = [e.clientX, e.clientY]; if (from) sayLocked(e, from); }, true);
   const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); };
-  $('#strip [data-tool3=edit]').addEventListener('click', () => (editShown() ? EDIT_ACTS.done() : setEditing(true)));
   $('#selTools').addEventListener('click', e => { const k = e.target.closest('[data-ed]')?.dataset.ed; if (k) EDIT_ACTS[k](); });
   let skip = false, down = [0, 0];
   window.addEventListener('pointerdown', e => {

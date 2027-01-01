@@ -1,5 +1,6 @@
 """Comparing two bays: what fits, the way in, the walks, all from true sizes. The sums are done by hand here."""
 from angles import floor
+from common import more
 
 CHECKS = []
 
@@ -118,7 +119,7 @@ def compare_panel(t):
     p.evaluate("()=>{mk('bench',4.2,5,270);mk('roller',7.5,15,180);mk('roller',22,15,180);mk('cab',27.6,8,90);mk('pallet',17,9.5,0);mk('ute',7.5,7,90);refreshAll();fitZoom();}")
     before = p.evaluate("[undoStack.length,JSON.stringify(serialize().instances)]")
     p.evaluate("a=>openBayCard(a,false,false)", a)
-    p.click("#bayCard [data-b=compare]")
+    more(p, "[data-y=compare]")
     said = p.inner_text("#cmpDock")
     t.ok("Biggest machine that fits" in said and "Up to about" in said, "what fits in each")
     t.ok("For one up to 4 m wide:" in said and "from Roller door 2" in said, "the way in to the bigger bay: " + said)

@@ -60,7 +60,11 @@ async function typeAngle(a) {
 WALL_ACTS.corner = () => addCorner(wallPicked());
 // a wall made a fence, or a fence a wall: as thick as such a one is
 WALL_ACTS.kind = () => { const l = wallPicked(); pushUndo(); if (l.fence) { delete l.fence; l.t = LINE_THICK; } else { l.fence = true; l.t = FENCE_THICK; } wallsChanged(); sayOpenings(doorsIn(l).map(d => d.it)); };
-WALL_ACTS.door = () => { const l = wallPicked(); WALL_ACTS.deselect(); if (l?.fence) gateInHand(); else LAY_TOOLS.door(); };
+WALL_ACTS.door = () => { const l = wallPicked(); WALL_ACTS.deselect(); if (l?.fence) gateInHand(); else doorInHand(); };
+function doorInHand() {
+  takeFromShelf('pedestrian');
+  toast('Now click a wall. Wider doors are under Things. Esc puts it back.');
+}
 // another the same, beside it
 WALL_ACTS.copy = (l = wallPicked()) => {
   const g = state.grid, [x0, y0, x1, y1] = polyRound(lineOutline(l)).map(v => v * g.cellSize), size = [g.cols, g.rows].map(v => v * g.cellSize), w = x1 - x0 + 1, h = y1 - y0 + 1;
@@ -70,16 +74,6 @@ WALL_ACTS.copy = (l = wallPicked()) => {
   pushUndo(); g.lines = [...wallLines(), o]; ui.wall = o.id; wt.corner = null; wallsChanged();
 };
 const wallIsBlock = l => !l.fence && (l.t > 1 || (l.t >= 0.4 && l.t * 3 > lineLong(l)));
-// the few that go beside it (28b-near-bar.js)
-function nearWallActs() {
-  if (pathPicked()) return nearPathActs();
-  const l = !wt.on && !wt.drag && wallPicked();
-  if (!l) return [];
-  return [...(wallIsBlock(l) ? [['w', 'copy', 'copy', 'Copy', 'Another the same, beside it']] : [['w', 'length', 'ruler', `${fmtM(wallLong(l))} m long`, 'Type its length'],
-    ...(cornerPicked() && joinedAt(cornerPicked()) ? [['w', 'uncorner', 'minus', 'Remove corner', 'Make one straight wall of the two that meet here', !meetingAt(l[cornerPicked().k], l).length && 'No other wall ends here, so there is no corner to remove'], ['w', 'detach', 'detach', 'Detach', DETACH_TIP]]
-      : [['w', 'corner', 'plus', 'Add corner', 'Put a corner in the middle'], l.fence ? ['w', 'door', 'gate', 'Add a gate', 'Then click where in the fence it goes'] : ['w', 'door', 'door', 'Add a door', 'Then click where in the wall it goes']])]),
-    ['w', 'delete', 'trash', 'Take away', 'Remove it. Undo brings it back']];
-}
 function nearWallShapes(px) {
   if (pathPicked()) return nearPathShapes(px);
   const l = wallPicked(), cs = state.grid.cellSize, k = px / cs, dot = p => boxRound(p[0] * k, p[1] * k, p[0] * k, p[1] * k, 9), p = plusAt(l);
@@ -187,7 +181,6 @@ function wireShape() {
     e.preventDefault(); e.stopImmediatePropagation();
     if (c) removeCorner(c.l, c.k); else addCorner(l, alongLine(l, at).s);
   }, true);
-  $('#paintWall').addEventListener('click', () => startWall());
-  for (const [id, kind] of [['#paintRoom', 'room'], ['#roomWalls', 'room'], ['#paintBlock', 'block'], ['#roomBlock', 'block']]) $(id).addEventListener('click', () => startBox(kind));
+  for (const [id, kind] of [['#roomWalls', 'room'], ['#roomBlock', 'block']]) $(id).addEventListener('click', () => startBox(kind));
 }
 wireShape();

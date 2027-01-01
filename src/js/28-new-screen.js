@@ -1,9 +1,12 @@
 /* ===================== THE SCREEN =====================
-   A tool strip on the left, a list that closes or a side panel in its place, a bar along the bottom, and the floor in all the
+   A tool strip on the left, each tool with its own panel beside it (the list of things, when no tool has one open), a bar along the bottom, and the floor in all the
    rest. How it looks is under body.new-screen in style.css. Nothing here changes the project. */
-const ns = { list: true, side: null, hand: false, from: null, tool: '', ready: false };   // side: null, 'step' or 'safe'
-const SIDE_TITLES = { 1: 'Floor and site plan', 2: 'Things on the plan', 3: 'Things on the plan', 4: 'Jobs and walking', 5: 'Better layouts (experimental)', 6: 'Saved layouts' };
-const SIDE_TRAFFIC = { 1: 'Floor and site plan', 2: 'Routes and walkways', 3: 'Areas', 4: 'Signs', 5: 'Written plan', 6: 'Print or share' };
+// side: null, 'step' (a part of the work), 'tool' (what goes with a tool: `panel` says which) or 'compare'. armed: the panel goes when its tool is done.
+// lent: a tool of the layout is in use in the middle of the traffic plan, which comes back once it is done
+const ns = { list: true, side: null, panel: '', armed: false, lent: false, hand: false, from: null, tool: '', ready: false };
+const PANEL_TITLES = { walls: 'Walls and doors', bay: 'Bay', walkway: 'Walkway', buildings: 'Buildings', measure: 'Measure' };
+const SIDE_TITLES = { 1: 'Floor', 2: 'On this plan', 3: 'On this plan', 4: 'Jobs and walking', 5: 'Suggest a layout (experimental)' };
+const SIDE_TRAFFIC = { 1: 'Floor', 2: 'Routes and walkways', 3: 'Areas', 4: 'Signs', 5: 'Written plan', 6: 'Print or share' };
 const onPhone = () => innerWidth <= 760;
 
 /* ---------- the list and the side panel: one place, one at a time ---------- */
@@ -43,22 +46,36 @@ function keepFit(change) {
   }
   eased = { ...(eased || { px, grid, W: W0, left: was.left, top: was.top }), now: ui.px, at: cv.getBoundingClientRect() };
 }
-// `step`: a step of the layout, 't' and a step of the traffic plan, or 'safe'
+// `step`: a step of the layout, or 't' and a step of the traffic plan
 function openSide(step, focus = true) {
-  ns.byTool = false;
+  if (+step === 6) return openVersions();
+  ns.byTool = ns.armed = false;
   if (!ns.side) ns.from = opener();
   keepFit(() => {
-    ns.side = step === 'safe' ? 'safe' : 'step';
-    if (step === 'safe') return;
+    ns.side = 'step';
     const t = String(step).startsWith('t'), n = +String(step).replace('t', '');
     if (t || (n === 1 && trafficView())) goTraffic(n); else goStep(n);
   });
   if (focus && !dlgOpen()) $('#sideClose').focus({ preventScroll: true });
 }
+// what goes with a tool, beside it. once: it goes again when the tool is done
+function openPanel(panel, once = false) {
+  ns.byTool = ns.armed = false;
+  if (!ns.side) ns.from = opener();
+  keepFit(() => {
+    if (ns.side === 'step' && !trafficView()) goStep(2);
+    ns.side = 'tool'; ns.panel = panel;
+  });
+  drawPanel(); ns.armed = once;
+}
+// the versions saved, in the top bar
+function openVersions() {
+  renderSnapshots(); showMenu('#versMenu');
+}
 // the floor panel of a traffic plan uses the layout's tools. From there to the traffic ones
 function toTrafficTools() { ui.tstep = 2; closeSide(); goTraffic(2); }
 function closeSide() {
-  ns.byTool = false;
+  ns.byTool = ns.armed = false;
   if (!ns.side) return;
   const held = $('aside.left').contains(document.activeElement);
   keepFit(() => {
@@ -72,20 +89,21 @@ function closeSide() {
 }
 // the Jobs step draws its own marks on the floor: not while its panel is shut
 function settle() { if (!ns.side && !trafficView() && ui.step === 4 && !ui.picking) goStep(2); }
+// jobs or the figures are open: the walking paths are what they are about
+const walkingOpen = () => !trafficView() && (ns.side === 'step' && ui.step === 4 || !$('#scorePop').classList.contains('hidden'));
 function drawFrame() {
   const b = document.body.classList, list = ns.list && !ns.side;
-  if (ns.side === 'safe' && $('#safeDock').classList.contains('hidden')) ns.side = null;
   b.toggle('ns-list', list);
   b.toggle('ns-side', !!ns.side);
-  b.toggle('ns-safe', ns.side === 'safe'); b.toggle('ns-cmp', ns.side === 'compare');
-  $('#sideTitle').textContent = ns.side === 'safe' ? 'Safety' : ns.side === 'compare' ? 'Compare bays' : (trafficView() ? SIDE_TRAFFIC : SIDE_TITLES)[viewStep()];
+  b.toggle('ns-tool', ns.side === 'tool'); b.toggle('ns-wide', ns.side === 'compare' || ns.side === 'step' && (trafficView() || ui.step !== 1)); b.toggle('ns-pick', ns.side === 'step' && trafficView() && ui.tstep > 1 && ui.tstep < 5 && !!selThing()); b.toggle('ns-cmp', ns.side === 'compare');
+  $('#sideTitle').textContent = b.contains('ns-pick') ? thingName(ui.traffic.sel.kind, selThing()) : ns.side === 'compare' ? 'Compare bays' : ns.side === 'tool' ? (ns.panel === 'more' ? moreTitle() : PANEL_TITLES[ns.panel]) : (trafficView() ? SIDE_TRAFFIC : SIDE_TITLES)[viewStep()];
   drawStrip();
 }
 
 // a part of the work was opened from somewhere else: the panel follows, once whatever opened it is done
 function sideFollows() {
   if (!ns.ready) return;
-  if (ns.side === 'safe' || ns.side === 'compare') ns.side = 'step';
+  if (ns.side === 'compare' && (trafficView() || ui.step !== ns.cmpStep)) ns.side = 'step';   // not for a step that was left just before it opened
   if (!ns.side && trafficView() && ui.tstep === 1 && !site.at && !tut) return openSide('t1', false);   // a traffic plan with no floor yet
   settle(); drawFrame();
 }
@@ -93,60 +111,98 @@ function sideFollows() {
 /* ---------- the strip ---------- */
 const LAY_TOOLS = {
   things() {
-    if (ui.mode === 'traffic') return keepFit(() => { goLayout(); ns.side = null; ns.list = true; });
-    if (ns.side) { if (trafficView()) goLayout(); closeSide(); ns.list = true; return keepFit(() => {}); }
+    if (ns.side) { closeSide(); ns.list = true; return keepFit(() => {}); }
     keepFit(() => (ns.list = !ns.list));
   },
-  choose() { if (editShown() && !es.auto) setEditing(false); if (ui.placing) stopPlacing(); if (ui.mode === 'traffic') setTool('select'); else setMode('arrange'); },
-  hand() { setHand(!ns.hand); },
-  door() {
-    if (ui.preview) exitPreview();
-    // out on a site the walls are those of its buildings
-    const sheds = site.at || state.grid.cells.includes(2) ? [] : fullTraffic(state.traffic).areas.filter(a => a.kind === 'building');
-    if (sheds.length === 1) return startSiteDoor(sheds[0].id);
-    if (sheds.length) { openSide('t3'); setTool('select'); return toast('Click the building the door is for, then Add a door in the panel'); }
-    if (!state.grid.cells.includes(2)) return toast('A door goes in a wall, and there are no walls yet. Walls draws some.');
-    takeFromShelf('pedestrian');
-    toast('Now click a wall. Wider doors are at the top of Things. Esc puts it back.');
+  choose() { calmDown(); closeSide(); if (trafficView()) { ns.lent = false; if (ui.mode !== 'traffic') goTraffic(2); setTool('select'); } else setMode('arrange'); },
+  walls() {
+    if (ns.side === 'tool' && ns.panel === 'walls') return closeSide();
+    openPanel('walls');
+    // the first wall can be drawn at once. Where there are walls already, a door is as likely to be wanted
+    if (!onPhone()) startWall();
   },
-  route() { goTraffic(2); setTool('route'); trafficPanelFor('route'); },
-  paint() { openSide(1, false); setMode('paint'); },
-  measure() { if (ui.placing) stopPlacing(); setMode('measure'); },
-  guide() { startGuide(); },
-  safe() { if (ns.side === 'safe') closeSide(); else openSide('safe'); },
+  bay() { if (onPhone()) return startBay(); openPanel('bay'); startBay(); ns.armed = bay.on; },
+  walkway() { lend(); if (!onPhone()) openPanel('walkway'); startPath(); ns.armed = true; },
+  buildings() { if (ns.side === 'tool' && ns.panel === 'buildings') return closeSide(); setMode('arrange'); openPanel('buildings'); },
+  floor() { if (ns.side === 'step' && ui.step === 1 && !trafficView()) return closeSide(); openSide(1); },
+  measure() { lend(); if (!onPhone() || !trafficView()) openPanel('measure'); setMode('measure'); ns.armed = ns.side === 'tool'; },
+  written() { if (ns.side === 'step' && ui.tstep === 5) return closeSide(); ns.lent = false; if (ui.mode !== 'traffic') goTraffic(2); setTool('select'); openSide('t5'); },
 };
+// whatever was half done with another tool is put down
+function calmDown() { if (editShown() && !es.auto) setEditing(false); if (ui.placing) stopPlacing(); }
+
+/* ---------- a tool of the layout, used in the middle of the traffic plan ----------
+   Walkways and measuring are the same in both. The traffic plan stays the plan that is open: only ui.mode changes, and it changes back by itself */
+function lend() { if (trafficView() && ui.mode === 'traffic') ns.lent = true; }
+function giveBack() {
+  if (!ns.lent) return;
+  ns.lent = false; ns.armed = false;
+  if (ns.side === 'tool') keepFit(() => { ns.side = null; });
+  if (trafficView() && ui.mode !== 'traffic') goTraffic(Math.max(2, ui.tstep));
+}
+const lentIdle = () => ns.lent && (!trafficView() || ui.mode === 'arrange' && !wt.on && !pathPicked() && !guidePicked());
+// a walkway chosen in the traffic plan, by a press where nothing else is. What is pressed next is the traffic plan's again
+function lendPath(at) {
+  const p = ui.showWalk && !wallAtPoint(at) && pathAtPoint(at);
+  if (!p) return false;
+  ns.lent = true; setMode('arrange'); ui.wall = p.id; pathTool.at = null; updateSelTools(); render();
+  return true;
+}
+window.addEventListener('pointerdown', e => {
+  if (!ns.lent || e.target !== cv || e.button !== 0 || ui.mode !== 'arrange' || wt.on) return;
+  const p = pathPicked(), at = p && metresAt(e);
+  if (p && !pathGrip(p, at, e) && !onPath(p, at)) { ui.wall = null; giveBack(); }
+}, true);
 // what is drawn next is chosen in the panel. On a phone the bar has the kinds, and the floor needs the room
-const TRAFFIC_PANELS = { route: 't2', crossing: 't2', walkway: 't2', area: 't3', sign: 't4', barrier: 't4' };
+const TRAFFIC_PANELS = { route: 't2', crossing: 't2', area: 't3', sign: 't4', barrier: 't4' };
 function trafficPanelFor(tool) { if (TRAFFIC_PANELS[tool] && !onPhone()) { const had = ns.side; openSide(TRAFFIC_PANELS[tool], false); if (!had) ns.byTool = true; } }
 function drawStrip() {
   if (!state) return;
   if ($('#toast').classList.contains('show')) placeMessage();
-  const m = ui.mode, tool = m === 'traffic' ? ui.traffic.tool : m, door = !!(ui.siteDoor || ui.placing?.wallOnly);
+  const m = ui.mode, tool = m === 'traffic' ? ui.traffic.tool : m, traffic = trafficView();
   // choosing any tool puts the hand away
   if (ns.hand && ns.tool !== tool) { ns.tool = tool; return setHand(false); }
   ns.tool = tool;
-  $('#roomMenu > button').classList.toggle('on', bay.on);
-  $('#wallMenu > button').classList.toggle('on', wt.on && !wt.guide && !wt.path);
-  const on = { hand: ns.hand, door: !ns.hand && door, choose: !ns.hand && !editShown() && !door && !bay.on && !wt.on && (tool === 'select' || tool === 'arrange'), paint: !ns.hand && (tool === 'paint' || wt.on && !!wt.path), measure: !ns.hand && tool === 'measure', guide: !ns.hand && wt.on && wt.guide };
-  for (const [k, is] of Object.entries(on)) { const b = $(`#strip [data-tool3=${k}]`); b.classList.toggle('on', is); b.setAttribute('aria-pressed', is); }
-  editMarks();
+  if (lentIdle()) return giveBack();
+  const at = ns.side === 'tool' ? ns.panel : '';
+  if (ns.armed && !{ bay: bay.on, walkway: wt.on && wt.path, measure: m === 'measure' || wt.on && wt.guide }[at]) return closeSide();
+  const on = {
+    walls: at === 'walls' || wt.on && !wt.guide && !wt.path, bay: bay.on, walkway: wt.on && wt.path, buildings: at === 'buildings' || !traffic && editShown() && !es.auto,
+    floor: m === 'paint' || !traffic && ns.side === 'step' && ui.step === 1, measure: m === 'measure' || wt.on && wt.guide || !traffic && ns.side === 'step' && ui.step === 4, written: traffic && ns.side === 'step' && ui.tstep === 5,
+  };
+  on.choose = !Object.values(on).includes(true) && (traffic ? ui.tstep !== 1 && tool === 'select' || ns.lent : tool === 'arrange');
+  for (const b of $$('#strip [data-tool3]')) { const k = b.dataset.tool3; if (k === 'things') continue; b.classList.toggle('on', !!on[k]); b.setAttribute('aria-pressed', !!on[k]); }
+  // the walkway tool is not one of the traffic plan's own
+  if (traffic) { const b = $('#trafficTools [data-tool=walkway]'); b.classList.toggle('on', on.walkway); b.setAttribute('aria-pressed', on.walkway); }
+  editMarks(); drawPanel();
   const things = $('#strip [data-tool3=things]'), open = document.body.classList.contains('ns-list') && m !== 'traffic';
   things.classList.toggle('open', open); things.setAttribute('aria-expanded', open);
-  // the words of the one safety suggestion are in the panel; here only that there is one
-  const safe = $('#strip [data-tool3=safe]'), dock = $('#safeDock'), says = dock.querySelector('.shead .muted')?.textContent || '';
-  safe.classList.toggle('hidden', dock.classList.contains('hidden'));
-  safe.classList.toggle('has', !!dock.querySelector('.snote'));
-  safe.title = says; safe.setAttribute('aria-label', 'Safety: ' + says); safe.setAttribute('aria-expanded', ns.side === 'safe');
+}
+// what is in use and what can be used, in the panel beside the tools
+function drawPanel() {
+  if (ns.side !== 'tool') return;
+  if (ns.panel === 'more' && !drawMore()) return closeSide();
+  $$('#toolPanel [data-panel]').forEach(s => s.classList.toggle('hidden', s.dataset.panel !== ns.panel));
+  const draw = wt.on && !wt.guide && !wt.path, lit = { roomLine: draw && !wt.box && !wt.fence, roomFence: draw && !wt.box && wt.fence, roomWalls: draw && wt.box === 'room', roomBlock: draw && wt.box === 'block', roomBay: bay.on,
+    drawPath: wt.on && wt.path, btnMoveSite: editShown(), measDistance: ui.mode === 'measure', measGuide: wt.on && wt.guide };
+  for (const [id, is] of Object.entries(lit)) { const b = $('#' + id); b.classList.toggle('on', !!is); b.setAttribute('aria-pressed', !!is); }
+  $('#roomBuilding').classList.toggle('hidden', !!site.at); $('#roomFile').classList.toggle('hidden', !!site.at); $('#buildingsNone').classList.toggle('hidden', !site.at);
+  $('#roomOutside').classList.toggle('hidden', !canGoOutside());
+  for (const id of ['#measJobs', '#btnScore']) $(id).classList.toggle('hidden', trafficView());
+  const w = $('#pathWide');
+  if (document.activeElement !== w) w.value = pathTool.wide;
 }
 
 /* ---------- Move about: the middle button's way of moving, with the first button or a finger ---------- */
 function setHand(on) {
   ns.hand = on;
   document.body.classList.toggle('ns-hand', on);
+  $('#btnHand').classList.toggle('on', on); $('#btnHand').setAttribute('aria-pressed', on);
   drawStrip();
 }
 function wireHand() {
   const w = $('#canvasWrap');
+  $('#btnHand').addEventListener('click', () => setHand(!ns.hand));
   w.addEventListener('pointerdown', e => {
     if (!ns.hand || e.button !== 0) return;
     e.preventDefault(); e.stopImmediatePropagation();
@@ -208,40 +264,42 @@ function placeMessage() {
 
 /* ---------- start ---------- */
 function startNewScreen() {
-  for (const b of $$('#strip [data-tool3]')) if (LAY_TOOLS[b.dataset.tool3]) b.addEventListener('click', e => {
+  for (const b of $$('#strip [data-tool3]')) b.addEventListener('click', e => {
     const k = b.dataset.tool3;
-    if (k !== 'hand' && k !== 'things' && k !== 'safe') setHand(false);
+    setHand(false);
+    if (k !== 'things' && k !== 'choose') calmDown();
     LAY_TOOLS[k]();
     drawStrip();
     if (k === 'things' && !e.detail && document.body.classList.contains('ns-list')) $('#shelfFind').focus();
   });
-  // Walls, and Bay or building. The strip can scroll, so their choices are placed on the page and not in it
-  for (const id of ['#wallMenu', '#roomMenu']) $(id + ' > button').addEventListener('click', e => {
-    setHand(false);
-    $('#roomBuilding').classList.toggle('hidden', !!site.at); $('#roomFile').classList.toggle('hidden', !!site.at);
-    $('#roomOutside').classList.toggle('hidden', !canGoOutside());
-    const r = e.currentTarget.getBoundingClientRect(), s = $(id + ' .dd').style;
-    s.left = (onPhone() ? 8 : r.right + 8) + 'px'; s.top = onPhone() ? 'auto' : r.top + 'px'; s.bottom = onPhone() ? innerHeight - r.top + 8 + 'px' : 'auto';
-  });
-  // a barrier is part of the traffic plan, as a route is
-  $('#roomBarrier').addEventListener('click', () => { goTraffic(2); setTool('barrier'); trafficPanelFor('barrier'); });
+  // the panels of the tools
   $('#roomBuilding').addEventListener('click', () => askBuilding('add'));
   $('#roomOutside').addEventListener('click', () => askBuilding('outside'));
+  $('#btnMoveSite').addEventListener('click', () => (editShown() ? EDIT_ACTS.done() : setEditing(true)));
+  $('#measDistance').addEventListener('click', () => {
+    stopWall(); setMode('measure'); ns.armed = true;
+    if (onPhone()) { ns.armed = false; keepFit(() => { ns.side = null; }); drawFrame(); }   // the floor needs the room
+    drawStrip();
+  });
+  $('#measGuide').addEventListener('click', () => { ns.armed = false; startGuide(); ns.armed = true; drawStrip(); });
+  $('#measJobs').addEventListener('click', () => { if (ui.mode === 'measure') setMode('arrange'); openSide(4); });
+  $('#pathWide').addEventListener('change', e => { const m = metresTyped(e.target.value); if (m) pathTool.wide = between(Math.round(m * 1000) / 1000, 0.3, 20); e.target.value = pathTool.wide; render(); });
+  $('#shelfHere').addEventListener('click', () => openSide(3));
+  $('#versMenu > button').addEventListener('click', renderSnapshots);
+  $('#projMenu > button').addEventListener('click', renderRecent);
   $$('#trafficTools button').forEach(b => b.addEventListener('click', () => { setHand(false); trafficPanelFor(b.dataset.tool); }));
-  // the Menu, the bar and the panels
+  // the top bar, the bar below and the panels
   $$('header [data-side]').forEach(b => b.addEventListener('click', () => openSide(b.dataset.side)));
   $('#menuHelp').addEventListener('click', () => openModal('#helpModal'));
-  $('#menuFigures').addEventListener('click', e => { e.stopPropagation(); $('#scorePop').classList.remove('hidden'); });
   $('#sideClose').onclick = closeSide;
   $('#shelfClose').onclick = () => { keepFit(() => (ns.list = false)); $('#strip [data-tool3=things]').focus(); };
-  $('#btnDetails').onclick = () => openSide({ area: 't3', sign: 't4', barrier: 't4' }[ui.traffic.sel?.kind] || 't2');
-  $('#mPlacedBtn').addEventListener('click', () => openSide(3, false));
   $('#wcPlan').addEventListener('click', () => openSide(1, false));
   $('#wtPlan').addEventListener('click', () => openSide('t1', false));
-  for (const [el, shut] of [['aside.left', closeSide], ['#shelf', () => $('#strip [data-tool3=things]').focus()]]) $(el).addEventListener('keydown', e => {
-    if (e.key !== 'Escape' || e.defaultPrevented || $('.menu.open') || ui.bgTool || ui.placing || ui.picking || ui.drag) return;
+  for (const [el, shut] of [['aside.left', closeSide], ['#strip', closeSide], ['#shelf', () => $('#strip [data-tool3=things]').focus()]]) $(el).addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || e.defaultPrevented || $('.menu.open') || wt.on || bay.on || ui.bgTool || ui.placing || ui.picking || ui.drag) return;
     // just dragged out of the list: Escape lets go of it first
     if (el === '#shelf' && selection.size && e.target.tagName !== 'INPUT') return;
+    if (el === '#strip' && (!ns.side || ui.mode === 'measure')) return;
     e.stopPropagation(); shut();
   });
   wireHand();
@@ -250,9 +308,9 @@ function startNewScreen() {
   const watch = (els, opts, fn) => { const o = new MutationObserver(fn); els.forEach(s => o.observe($(s), opts)); };
   watch(['body'], { attributes: true, attributeFilter: ['class'] }, drawStrip);
   watch(['#trafficTools'], { attributes: true, subtree: true, attributeFilter: ['class'] }, drawStrip);
-  watch(['#selTools', '#safeDock'], { childList: true, attributes: true, attributeFilter: ['class'] }, drawFrame);
+  watch(['#selTools'], { childList: true, attributes: true, attributeFilter: ['class'] }, drawFrame);
   // once whatever said it has finished changing the bars, a message is placed again
-  watch(['#toast', '#paintBadge', '#persistent', '#reviewList', '#jobs'], { childList: true }, drawStrip);
+  watch(['#toast', '#paintBadge', '#persistent', '#jobs'], { childList: true }, drawStrip);
   window.addEventListener('resize', drawStrip);
 
   ns.list = !onPhone();

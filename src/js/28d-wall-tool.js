@@ -210,31 +210,28 @@ function changeWall(l, part, a, b) {
     pushUndo(); resizeGrid(cols, rows); ui.wall = l.id; make();
   });
 }
-const metresTyped = v => { const n = parseFloat(String(v || '').replace(',', '.')); return n > 0 ? n : null; };
+// "3.5", "3,5", "3.5 m", "350 cm" and "3500 mm" are all the same length. Null when it is none
+function metresTyped(v) {
+  const q = /^\s*(\d*[.,]?\d+|\d+[.,])\s*(mm|cm|m|metres?|meters?)?\s*$/i.exec(String(v ?? '')), n = q && parseFloat(q[1].replace(',', '.')) / ({ mm: 1000, cm: 100 }[(q[2] || '').toLowerCase()] || 1);
+  return n > 0 ? n : null;
+}
+// its length, measured between the walls it joins. The end that is joined to another wall stays where it is
+function wallToLength(l, m0, side = wallSizes(l).inner ?? undefined) {
+  if (!lineById(l.id)) return;
+  if (m0 < LINE_LEAST) return toast('A wall is at least 0.1 m long');
+  const was = wallLong(l, side);
+  const joined = p => wallLines().some(o => o !== l && (sameEnd(o.a, p) || sameEnd(o.b, p))), first = joined(l.b) && !joined(l.a);
+  const to = n => first ? [pointAlong(l0, lineLong(l0) - n), l0.b.slice()] : [l0.a.slice(), pointAlong(l0, n)], l0 = { a: l.a.slice(), b: l.b.slice() }, h = wallGrip(l, first ? 'a' : 'b');
+  // a wall joined at a slant swings as this one grows, and the corner with it: try, measure, and put right what is left
+  let m = m0 + lineLong(l) - was;
+  for (let i = 0; i < 12; i++) { wallGripTo(h, ...to(m)); const off = m0 - wallLong(l, side); if (Math.abs(off) < 1e-5) break; m = Math.max(LINE_LEAST, m + off); }
+  wallGripBack(h);
+  changeWall(l, first ? 'a' : 'b', ...to(m));
+}
 const WALL_ACTS = {
   async length(face) {
     const l = wallPicked(), { inner } = wallSizes(l), side = face ?? inner ?? undefined, was = wallLong(l, side), m0 = metresTyped(await dialog({ title: inner === null ? 'Length of the wall' : side === inner ? 'Length inside the walls' : 'Length outside the walls', msg: 'Length in metres, as a tape would have it. The end that is joined to another wall stays where it is:', input: true, value: fmtM(was), okText: 'Set length' }));
-    if (!m0 || !lineById(l.id) || fmtM(m0) === fmtM(was)) return;
-    if (m0 < LINE_LEAST) return toast('A wall is at least 0.1 m long');
-    const joined = p => wallLines().some(o => o !== l && (sameEnd(o.a, p) || sameEnd(o.b, p))), first = joined(l.b) && !joined(l.a);
-    const to = n => first ? [pointAlong(l0, lineLong(l0) - n), l0.b.slice()] : [l0.a.slice(), pointAlong(l0, n)], l0 = { a: l.a.slice(), b: l.b.slice() }, h = wallGrip(l, first ? 'a' : 'b');
-    // a wall joined at a slant swings as this one grows, and the corner with it: try, measure, and put right what is left
-    let m = m0 + lineLong(l) - was;
-    for (let i = 0; i < 12; i++) { wallGripTo(h, ...to(m)); const off = m0 - wallLong(l, side); if (Math.abs(off) < 1e-5) break; m = Math.max(LINE_LEAST, m + off); }
-    wallGripBack(h);
-    changeWall(l, first ? 'a' : 'b', ...to(m));
-  },
-  async angle() {
-    const l = wallPicked(), v = await dialog({ title: 'Angle of the wall', msg: 'Degrees clockwise from straight across the page:', input: true, value: String(wallDegrees(l)), okText: 'Set angle' }), deg = parseFloat(String(v ?? '').replace(',', '.'));
-    if (!Number.isFinite(deg) || !lineById(l.id)) return;
-    const flip = Math.abs(((lineAngle(l) - wallDegrees(l)) % 360 + 540) % 360 - 180) > 90 ? 180 : 0, n = lineLong(l), r = (deg + flip) * Math.PI / 180;
-    changeWall(l, 'b', l.a.slice(), [l.a[0] + n * Math.cos(r), l.a[1] + n * Math.sin(r)].map(q => Math.round(q * 1e6) / 1e6));
-  },
-  async thick() {
-    const l = wallPicked(), m = metresTyped(await dialog({ title: 'Thickness of the wall', msg: 'Thickness in metres:', input: true, value: fmtM(l.t), okText: 'Set thickness' }));
-    if (!m || !lineById(l.id) || m === l.t) return;
-    if (m < 0.05 || m > 5) return toast('A wall is from 0.05 to 5 m thick');
-    pushUndo(); l.t = m; if (!l.fence) ui.wallThick = m; wallsChanged();
+    if (m0 && lineById(l.id) && fmtM(m0) !== fmtM(was)) wallToLength(l, m0, side);
   },
   delete() {
     const l = wallPicked(), doors = doorsIn(l);
@@ -247,17 +244,22 @@ const WALL_ACTS = {
   },
   deselect() { ui.wall = null; updateSelTools(); render(); },
 };
+function wallToThick(l, m) {
+  if (!lineById(l.id) || m === l.t) return;
+  if (m < 0.05 || m > 5) return toast('A wall is from 0.05 to 5 m thick');
+  pushUndo(); l.t = m; if (!l.fence) ui.wallThick = m; wallsChanged();
+}
+function wallToAngle(l, deg) {
+  if (!lineById(l.id)) return;
+  const flip = Math.abs(((lineAngle(l) - wallDegrees(l)) % 360 + 540) % 360 - 180) > 90 ? 180 : 0, n = lineLong(l), r = (deg + flip) * Math.PI / 180;
+  changeWall(l, 'b', l.a.slice(), [l.a[0] + n * Math.cos(r), l.a[1] + n * Math.sin(r)].map(q => Math.round(q * 1e6) / 1e6));
+}
 // a wall has no front, so its angle is from 0 up to 180
 const wallDegrees = l => { const d = ((lineAngle(l) % 180) + 180) % 180; return Math.round((d > 179.99 ? 0 : d) * 10) / 10; };
 function wallBar(el) {
   if (guideBar(el) || pathBar(el)) return true;
   if (wt.on && !wallPicked()) return void (el.innerHTML = `<span class="hint">${wt.box === 'room' ? 'Drag a box on the floor. Its edge becomes the walls. Esc stops.' : wt.box ? 'Drag a box the size of the block or pillar. Esc stops.' : `Click each corner, then the first to close it, or drag one ${wt.fence ? 'fence' : 'wall'}. Type a number for an exact length. Esc stops.`}</span>${noKeys() ? `<button class="b" type="button" data-w="deselect">${icon('x')}<span>Finish</span></button>` : ''}`);
-  const l = wallPicked();
-  if (!l) return false;
-  const b = (a, i, words, tip) => `<button class="b" type="button" data-w="${a}" title="${tip}">${icon(i)}<span>${words}</span></button>`;
-  el.innerHTML = `<span class="name">${l.fence ? 'Fence' : wallIsBlock(l) ? 'Block' : 'Wall'}</span>` + (wallIsBlock(l) ? b('copy', 'copy', 'Copy', 'Another the same, beside it') : '') + b('length', 'ruler', `${fmtM(wallLong(l))} m long`, 'Type its length, measured between the walls it joins') + b('thick', 'shape', `${fmtM(l.t)} m thick`, 'Type its thickness') +
-    b('angle', 'rotate', `${wallDegrees(l)}°`, 'Type its angle on the page. To set it from another wall, click the angle between them') + (wallIsBlock(l) ? '' : cornerPicked() && joinedAt(cornerPicked()) ? b('uncorner', 'minus', 'Remove corner', 'Make one straight wall of the two that meet here (Delete, or right-click a corner)') + b('detach', 'detach', 'Detach', DETACH_TIP) : b('corner', 'plus', 'Add corner', 'Put a corner in the middle. Or right-click the wall where it goes')) + (wallIsBlock(l) ? '' : b('kind', l.fence ? 'wall' : 'fence', l.fence ? 'Make it a wall' : 'Make it a fence', l.fence ? 'Nobody sees through a wall' : 'A fence is seen through, not walked through')) + b('delete', 'trash', 'Take away', 'Remove this wall (Delete). Undo brings it back') + b('deselect', 'x', wt.on ? 'Finish' : 'Deselect', wt.on ? 'Stop drawing walls (Esc)' : 'Select nothing (Esc)');
-  return true;
+  return false;
 }
 
 /* ---------- drawn over the floor ---------- */
@@ -445,7 +447,7 @@ function wireWalls() {
     if ((e.key === 'Delete' || e.key === 'Backspace') && wallPicked() && !wt.drag) { stop(e); if (cornerPicked() && meetingAt(cornerPicked().l[cornerPicked().k], cornerPicked().l).length) WALL_ACTS.uncorner(); else WALL_ACTS.delete(); }
   }, true);
   $('#strip').addEventListener('click', e => { if (e.target.closest('[data-tool3]')) stopWall(); }, true);
-  $('#selTools').addEventListener('click', e => { const a = e.target.closest('[data-w]')?.dataset.w; if (!a) return; if (a === 'deselect' && wt.on) { ui.wall = null; return stopWall(); } if (wallPicked()) WALL_ACTS[a](); });
+  $('#selTools').addEventListener('click', e => { if (e.target.closest('[data-w]')) { ui.wall = null; stopWall(); } });
   document.addEventListener('keydown', e => {
     if (!(e.ctrlKey || e.metaKey) || modalOpen() || dlgOpen() || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || !wallPicked()) return;
     if (e.key.toLowerCase() === 'c') { stop(e); wt.copied = ui.wall; toast('Copied. Ctrl+V puts another beside it'); }

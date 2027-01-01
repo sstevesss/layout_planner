@@ -14,7 +14,7 @@ def check(fn):
 
 
 # a yard of 60 x 40 m in half metre squares, with a traffic plan on it
-YARD = """tr=>{const s=blankState();s.grid=makeRectArea(60,40,.5,1,true);showState(s,true);state.traffic=cleanTraffic(tr,state.grid.cols,state.grid.rows);rotCache.clear();refreshAll();enterTraffic();}"""
+YARD = """tr=>{const s=blankState();s.grid=makeRectArea(60,40,.5,1,true);showState(s,true);state.traffic=cleanTraffic(tr,state.grid.cols,state.grid.rows);rotCache.clear();refreshAll();goTraffic(2);}"""
 KEYS = "()=>trafficIssues().map(i=>i.key)"
 
 
@@ -66,7 +66,7 @@ def room_to_load_a_truck(t):
     said = p.evaluate("()=>trafficIssues().find(i=>i.key==='small:a').text")
     t.ok("As a guide, allow 20 × 3.5 m." in said, f"says what to allow: {said}")
     for make in ("exampleSite", "exampleWarehouse"):
-        p.evaluate("make=>{showState((0,eval)(make)(),true);enterTraffic();}", make)
+        p.evaluate("make=>{showState((0,eval)(make)(),true);goTraffic(2);}", make)
         t.ok(not [k for k in p.evaluate(KEYS) if k.startswith("small:")], f"{make}: no such warning")
 
 

@@ -94,8 +94,8 @@ function stretchedCut(a, w, h) {
   return kept && areaEdges({ ...a, w, h, cut: kept }).length === areaEdges(a).length ? kept : null;
 }
 // the walls of an inside of this shape: one square thick, just inside its edge
-function shapeWalls(grid, a, margin) {
-  const { cols, rows, cells, cellSize } = grid, k = cellSize / siteState().grid.cellSize;
+function shapeWalls(grid, a, margin, root = siteState()) {
+  const { cols, rows, cells, cellSize } = grid, k = cellSize / root.grid.cellSize;
   const own = (x, y) => { const u = (x + 0.5 - margin) * k, v = (y + 0.5 - margin) * k; return u >= 0 && v >= 0 && u < a.w && v < a.h && notCut(a, a.x + u, a.y + v); };
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
     let edge = false;

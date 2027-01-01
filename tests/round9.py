@@ -7,6 +7,7 @@ from edit_site import SITE
 from favourites import SET, drag_out
 from tryout4 import settle
 from written_site import AREA, start
+from common import more
 
 CHECKS = []
 
@@ -52,7 +53,7 @@ def round9_share_sends_what_was_chosen(t):
     p.keyboard.press("Escape")
     # and from the bay itself
     p.evaluate("()=>{deselect();openBayCard('z1',false,false);}")
-    p.click("#bayCard [data-b=send]")
+    more(p, "[data-y=send]")
     t.ok(p.is_visible("#shareModal") and "Bay 1" in p.inner_text("#shareModal .mh"), "Send on the bay's card")
     p.evaluate("window.copied=''")
     p.click("#shCopy")

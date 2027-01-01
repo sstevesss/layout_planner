@@ -12,7 +12,7 @@ function buildingProject(id) {
   const pad = Math.max(1, Math.min(Math.ceil(5 / cs), Math.floor((MAX_SQUARES - wide) / 2) - 2)), s = blankState();
   s.grid = makeRectArea((Math.ceil(r.w) + 2 * pad) * cs, (Math.ceil(r.h) + 2 * pad) * cs, cs, 2, false);
   s.name = placeName(a);
-  s.settings.aisle = from.settings.aisle; s.settings.uiMode = from.settings.uiMode;
+  s.settings.aisle = from.settings.aisle;
   const x = a.x - Math.floor(r.x) + pad + 2, y = a.y - Math.floor(r.y) + pad + 2, p = placeOf(id);
   s.traffic = fullTraffic({ areas: [{ ...clone(a), x, y }] });
   if (p) s.places = [{ area: id, storeys: p.storeys }];
@@ -84,7 +84,7 @@ function askWhere(list) {
   sayBring();
   openModal('#bringModal');
 }
-const sayBring = () => { $('#brSays').textContent = $('#brWhere').value ? 'The one there now is taken off the site. A copy of the project as it is now is kept under Menu, My projects, so you can compare the two.' : 'It comes with everything inside it.'; };
+const sayBring = () => { $('#brSays').textContent = $('#brWhere').value ? 'The one there now is taken off the site. A copy of the project as it is now is kept under Projects, so you can compare the two.' : 'It comes with everything inside it.'; };
 function bringAsked() {
   const b = bringing[+$('#brWhich').value || 0], old = areaHere($('#brWhere').value);
   closeModals();

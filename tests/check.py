@@ -77,6 +77,8 @@ def old_words(line):
     """A conflict as v8.1 worded it."""
     if line.startswith("floor:"):
         return re.sub(r" %s[ ,.].*$" % FLOOR_SAYS, " overlaps a wall, keep-clear area or outside floor.", line)
+    if line.startswith("zone:"):
+        return line.replace("is outside its bay, where it has to stay.", "is outside its required named area.")
     if line.startswith("access:"):
         return re.sub(r"'s [a-z ]+\.$", "'s working/access space.", line)
     if line.startswith("access-outside:"):

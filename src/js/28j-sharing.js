@@ -96,7 +96,7 @@ function keepShared({ list, bad }) {
   if (!add.length) throw new Error('Your Favourites are full. Take some off the list first.');
   const used = new Set(favsRaw.map(q => String(q?.id)));
   add.forEach(f => { if (used.has(f.id)) f.id = newId(); used.add(f.id); });
-  if (!changeFavs(l => [...l, ...add])) throw new Error('This browser has no room left to keep it. Delete an old project under Menu, My projects, then try again.');
+  if (!changeFavs(l => [...l, ...add])) throw new Error('This browser has no room left to keep it. Delete an old project under Projects, then try again.');
   $(`#favList [data-k="fav:${CSS.escape(add[0].id)}"]`)?.scrollIntoView({ block: 'nearest' });
   const left = bad + fresh.length - add.length;
   return `${add.length > 1 ? `${add.length} are` : `${add[0].name} is`} in your Favourites, ready to drag onto the floor.${left ? ` ${left} could not be added.` : ''}`;

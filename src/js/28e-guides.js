@@ -156,10 +156,6 @@ const linesNear = (p, far) => [...(ui.showGuides ? guides() : []), ...wallLines(
 
 /* ---------- typed, and the bar ---------- */
 const GUIDE_ACTS = {
-  async length() {
-    const l = guidePicked(), m = metresTyped(await dialog({ title: 'Length of the guide line', msg: 'Length in metres, from where it starts:', input: true, value: fmtM(lineLong(l)), okText: 'Set length' }));
-    if (m && guideById(l.id)) changeGuide(l, pointAlong(l, Math.max(LINE_LEAST, m)));
-  },
   async angle() {
     const l = guidePicked(), v = await dialog({ title: 'Angle of the guide line', msg: `Degrees clockwise from ${l.from ? 'the line or thing it starts on' : 'straight across the page'}:`, input: true, value: String(guideTurn(l)), okText: 'Set angle' }), deg = parseFloat(String(v ?? '').replace(',', '.'));
     if (!Number.isFinite(deg) || !guideById(l.id)) return;
@@ -180,10 +176,7 @@ function startGuide() {
 function guideBar(el) {
   const l = guidePicked();
   if (!l) { if (!wt.on || !wt.guide) return false; el.innerHTML = '<span class="hint">Drag out a line, or click its two ends. Start on a corner or side to count the angle from it. Esc stops.</span>' + (noKeys() ? `<button class="b" type="button" data-g="deselect">${icon('x')}<span>Finish</span></button>` : ''); return true; }
-  const b = (a, i, words, tip) => `<button class="b" type="button" data-g="${a}" title="${tip}">${icon(i)}<span>${words}</span></button>`;
-  el.innerHTML = '<span class="name">Guide line</span>' + b('length', 'ruler', `${fmtM(lineLong(l))} m long`, 'Type its length') + b('angle', 'rotate', `${guideTurn(l)}°`, `Type its angle, counted from ${l.from ? 'what it starts on' : 'straight across the page'}`) +
-    (wt.on ? '' : b('next', 'plus', 'Next line', 'Draw another from its far end')) + b('delete', 'trash', 'Take away', 'Remove this guide line (Delete)') + (guides().length > 1 ? b('clear', 'erase', 'Clear all', 'Remove every guide line. Undo brings them back') : '') + b('deselect', 'x', wt.on ? 'Finish' : 'Deselect', wt.on ? 'Stop drawing (Esc)' : 'Select nothing (Esc)');
-  return true;
+  return false;
 }
 // thin and dashed, plainly not a wall. `G` for the sheet as well as the screen
 function drawGuides(G, px, picked, list = guides()) {

@@ -1,8 +1,10 @@
 /* ===================== NEAR AND APART, WITH A REASON =====================
-   A wish is between two places: a thing (a door is one), a bay or named area, or an area on the traffic plan. It says how much it
+   A wish is between two places: a thing (a door is one), a bay, or an area on the traffic plan. It says how much it
    matters, in plain words, and why: "Welding and fuel: keep apart, sparks".
    state.wishes is a list of { id, a, b, want, why }. An end is 'thing:<id>', 'zone:<id>' or 'area:<id>'; `want` is a key of WISH_WANTS;
-   `why` is a list of a few words each. Both ends are on the one floor. Nothing here changes what the optimiser looks for. */
+   `why` is a list of a few words each. Both ends are on the one floor. Nothing in a wish changes what the optimiser looks for.
+   Between two things a distance in metres can be given as well. That is a rule (state.rules): for every one of the two kinds, kept by a
+   search, and said in the check list when a distance apart is not kept. Rules are listed here with the wishes */
 const WISH_NEEDS = 8, WISH_MOST = 100, WHY_MOST = 4, WHY_LONG = 60;
 // Muther's closeness ratings in plain words. Three are offered; the others are understood when a file has them
 const WISH_WANTS = { must: 'Must be near', better: 'Better near', nice: 'Nice to have near', any: 'Does not matter', apart: 'Keep apart' };
@@ -149,18 +151,24 @@ function wishWindow(title, body, foot) {
   na.el.querySelector('.mf').innerHTML = foot;
   if (!open) openModal('#nearModal'); else na.el.querySelector('.modal').setAttribute('aria-label', title);
 }
-function askWish(a, b) {
+// the kinds of thing at the two ends, when a distance can be kept between them
+const ruleEnds = pair => { const t = pair.map(r => refKind(r) === 'thing' && wishEnd(r)?.typeId); return t[0] && t[1] ? t : null; };
+const ruleFor = ([a, b], kind) => state.rules.find(r => r.kind === kind && ((r.a === a && r.b === b) || (r.a === b && r.b === a)));
+const ruleKind = want => (want === 'apart' ? 'apart' : 'near');
+const everyOf = ([a, b]) => (a === b ? `Every ${typeById(a).name}` : `Every ${typeById(a).name} and every ${typeById(b).name}`);
+function askWish(a, b, want = '') {
   const was = wishBetween(a, b);
   if (!was && wishes().length >= WISH_MOST) return toast(`A plan holds up to ${WISH_MOST} of these. Take one away first`);
-  na.pair = [a, b]; na.want = was ? was.want : ''; na.why = was ? was.why.slice() : [];
+  na.pair = [a, b]; na.want = want || (was ? was.want : ''); na.why = was ? was.why.slice() : [];
   drawAsk(was);
+  if (want) $('#wishFar')?.focus();
 }
 function drawAsk(was = wishBetween(...na.pair)) {
-  const { want, why } = na, [a, b] = na.pair.map(wishName), held = document.activeElement?.dataset?.wish;
+  const ends = ruleEnds(na.pair), rule = ends && na.want && ruleFor(ends, ruleKind(na.want)), { want, why } = na, [a, b] = na.pair.map(wishName), held = document.activeElement?.dataset?.wish;
   const own = why.filter(x => !whyFor(want).includes(x)), chip = x => `<button class="btn" type="button" data-wish="why:${esc(x)}" aria-pressed="${why.includes(x)}">${esc(cap(x))}</button>`;
   wishWindow(`${a} and ${b}`, `<div class="wishpick">${Object.keys(WISH_ASK).map(k => `<button class="btn big" type="button" data-wish="want:${k}" aria-pressed="${want === k}"><b>${WISH_WANTS[k]}</b><span class="small muted">${WISH_ASK[k]}</span></button>`).join('')}</div>` +
     (want && !WISH_ASK[want] ? `<p class="small muted">Now: ${WISH_WANTS[want].toLowerCase()}.</p>` : '') +
-    (want ? `<p class="wishwhy">Why? <span class="muted">You can leave this out</span></p><div class="row">${[...whyFor(want), ...own].map(chip).join('')}</div><label class="wishown small muted">Or in your own words <input type="text" id="wishOwn" maxlength="${WHY_LONG}"></label>` : ''),
+    (want ? `<p class="wishwhy">Why? <span class="muted">You can leave this out</span></p><div class="row">${[...whyFor(want), ...own].map(chip).join('')}</div><label class="wishown small muted">Or in your own words <input type="text" id="wishOwn" maxlength="${WHY_LONG}"></label>${ends ? `<label class="wishown">${want === 'apart' ? 'At least' : 'No more than'} <input type="text" inputmode="decimal" id="wishFar" value="${rule ? fmtPlain(+rule.dist) : ''}" style="width:80px"> m <span class="small muted">You can leave this out. It counts for ${esc(everyOf(ends).replace('Every', 'every'))}.</span></label>` : ''}` : ''),
     (was ? `<button class="btn danger" type="button" data-wish="drop:${esc(was.id)}">${icon('trash')}Take away</button><div class="spacer"></div>` : '') + `<button class="btn" type="button" data-wish="close">Cancel</button><button class="btn primary" type="button" data-wish="save"${want ? '' : ' disabled'}>Done</button>`);
   if (held) [...na.el.querySelectorAll('[data-wish]')].find(x => x.dataset.wish === held)?.focus();
 }
@@ -168,9 +176,17 @@ function saveWish() {
   const own = $('#wishOwn')?.value || '', why = cleanWhy([...na.why, own]), [a, b] = na.pair, was = wishBetween(a, b);
   if (!na.want) return;
   if (!wishEnd(a) || !wishEnd(b)) return closeModals();
+  const ends = ruleEnds(na.pair), kind = ruleKind(na.want), typed = ($('#wishFar')?.value || '').trim(), dist = typed ? metresTyped(typed) : 0;
+  if (typed && !(dist > 0 && dist <= 1000)) { toast('Type a distance in metres, such as 3'); return $('#wishFar').focus(); }
+  const rule = ends && ruleFor(ends, kind), other = ends && ruleFor(ends, kind === 'apart' ? 'near' : 'apart');
+  const far = !!ends && ((rule ? +rule.dist : 0) !== dist || !!(other && was && was.want !== na.want));
   closeModals();
-  if (was && was.want === na.want && JSON.stringify(was.why) === JSON.stringify(why)) return na.about !== null && listWishes(na.about);
+  if (!far && was && was.want === na.want && JSON.stringify(was.why) === JSON.stringify(why)) return na.about !== null && listWishes(na.about);
   pushUndo();
+  if (far) {
+    state.rules = state.rules.filter(r => r !== (dist ? null : rule) && !(other && was && r === other));
+    if (dist && rule) { rule.dist = dist; if (kind === 'apart') rule.keep = true; } else if (dist) state.rules.push({ id: uid(), a: ends[0], b: ends[1], kind, dist, ...(kind === 'apart' ? { keep: true } : {}) });
+  }
   const w = { id: was ? was.id : uid(), a: was ? was.a : a, b: was ? was.b : b, want: na.want, why };
   state.wishes = was ? wishes().map(x => (x === was ? w : x)) : [...wishes(), w];
   refreshAll();
@@ -190,12 +206,20 @@ function dropWish(id) {
 // "keep apart, sparks and fumes"
 const wishWords = w => WISH_WANTS[w.want].toLowerCase() + (w.why.length ? ', ' + andList(w.why) : '');
 
+// how a rule stands now: 'Met: closest is 3.2 m'
+function ruleSaid(r) {
+  const st = ui.lastEval?.rules?.[state.rules.filter(x => typeById(x.a) && typeById(x.b) && +x.dist >= 0).indexOf(r)], cs = state.grid.cellSize;
+  return !st || st.na ? '' : `<span class="${st.ok ? 'good' : 'amber'}">${st.ok ? 'Met' : 'Not yet'}: ${r.kind === 'near' ? 'the furthest is' : 'the closest is'} ${fmtM(st.worst * cs)} m</span>`;
+}
+function dropRule(id) { pushUndo(); state.rules = state.rules.filter(r => r.id !== id); refreshAll(); toast('That distance is taken away. Undo brings it back'); }
+
 /* ---------- the list: of one place, or (with '') of all of them ---------- */
 function listWishes(ref) {
   const list = ref ? wishesAbout(new Set([ref])) : wishes();
   na.about = ref;
+  const kind = ref && refKind(ref) === 'thing' ? wishEnd(ref)?.typeId : null, rules = state.rules.filter(r => typeById(r.a) && typeById(r.b) && (!ref || r.a === kind || r.b === kind));
   const two = ref ? '' : `<div class="row wishadd"><select data-wish="a" aria-label="One place"><option value="">One place…</option>${wishOptions()}</select><span>and</span><select data-wish="b" aria-label="The other place"><option value="">The other…</option>${wishOptions()}</select><button class="btn" type="button" data-wish="pair">${icon('plus')}Add</button></div>`;
-  wishWindow(ref ? `${wishName(ref)}: near or apart` : 'Near and apart', (list.length ? `<ul class="wishlist">${list.map(w => `<li><div><b>${esc(ref ? wishName(w.a === ref ? w.b : w.a) : `${wishName(w.a)} and ${wishName(w.b)}`)}</b><span>${esc(cap(wishWords(w)))}</span>${wishSaid(w)}</div><button class="btn sm" type="button" data-wish="edit:${esc(w.id)}">Change</button><button class="iconbtn" type="button" data-wish="drop:${esc(w.id)}" title="Take away" aria-label="Take away">${icon('trash')}</button></li>`).join('')}</ul>` : '<p class="muted">Say which places should be near each other or kept apart, and why. Nothing is moved for you.</p>') +
+  wishWindow(ref ? `${wishName(ref)}: near or apart` : 'Near or apart', (rules.length ? `<ul class="wishlist">${rules.map(r => `<li><div><b>${esc(everyOf([r.a, r.b]))}</b><span>${r.kind === 'near' ? 'No more than' : 'At least'} ${fmtPlain(+r.dist)} m apart</span>${ruleSaid(r)}</div><button class="iconbtn" type="button" data-wish="norule:${esc(r.id)}" title="Take away" aria-label="Take away">${icon('trash')}</button></li>`).join('')}</ul>` : '') + (list.length ? `<ul class="wishlist">${list.map(w => `<li><div><b>${esc(ref ? wishName(w.a === ref ? w.b : w.a) : `${wishName(w.a)} and ${wishName(w.b)}`)}</b><span>${esc(cap(wishWords(w)))}</span>${wishSaid(w)}</div><button class="btn sm" type="button" data-wish="edit:${esc(w.id)}">Change</button><button class="iconbtn" type="button" data-wish="drop:${esc(w.id)}" title="Take away" aria-label="Take away">${icon('trash')}</button></li>`).join('')}</ul>` : rules.length ? '' : '<p class="muted">Say which places should be near each other or kept apart, and why. Nothing is moved for you.</p>') +
     (list.length ? `<p class="small muted">${wishGuide()}</p>` : '') + (tooManyMust(list) ? `<p class="small muted">${WISH_MANY}</p>` : '') + two,
     (ref ? `<button class="btn" type="button" data-wish="more">${icon('plus')}Another for ${esc(wishName(ref))}</button><button class="btn" type="button" data-wish="all">See all</button><div class="spacer"></div>` : '') + '<button class="btn primary" type="button" data-wish="close">Done</button>');
 }
@@ -217,7 +241,7 @@ function wishClick(e) {
     na.why = na.why.includes(v) ? na.why.filter(x => x !== v) : [...na.why, v].slice(-WHY_MOST);
     const own = $('#wishOwn').value;
     drawAsk(); $('#wishOwn').value = own;
-  } else if (is('edit')) { const w = wishes().find(x => x.id === v); if (w) askWish(w.a, w.b); } else if (is('drop')) {
+  } else if (is('edit')) { const w = wishes().find(x => x.id === v); if (w) askWish(w.a, w.b); } else if (is('norule')) { dropRule(v); listWishes(na.about || ''); } else if (is('drop')) {
     dropWish(v);
     if (na.about !== null) listWishes(na.about); else closeModals();
   } else if (k === 'pair') {
@@ -391,7 +415,7 @@ function wireWishes() {
   el.innerHTML = `<div class="modal" style="width:560px"><div class="mh"><span></span><button class="iconbtn" data-close aria-label="Close" title="Close">${icon('x')}</button></div><div class="mb"></div><div class="mf"></div></div>`;
   document.body.appendChild(el);
   el.addEventListener('click', wishClick);
-  el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'wishOwn') { e.preventDefault(); saveWish(); } });
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' && ['wishOwn', 'wishFar'].includes(e.target.id)) { e.preventDefault(); saveWish(); } });
   $('#optNear').onchange = e => { ui.showNear = e.target.checked; render(); if (ui.showNear && !wishes().length) toast('Nothing has been said yet about what should be near or apart', { label: 'Say one', run: () => listWishes('') }); };
   $('#nearList').onclick = () => { closeMenus(); listWishes(''); };
   // the click on the other place: nothing else on the floor sees it

@@ -34,7 +34,7 @@ STRIPS = """([map,name,front,back])=>{const g=state.grid,cs=g.cellSize,out=[];
 def floor(p, length, width, cs="0.5"):
     """A walled floor made in the New floor window."""
     p.evaluate("n=>openSide(n)", 1)
-    p.click("#btnNewArea2")
+    p.click("#btnNewArea")
     p.fill("#naL", str(length))
     p.fill("#naW", str(width))
     p.select_option("#naCS", cs)
@@ -213,7 +213,7 @@ def space_pinned_and_walking(t):
     put(p, "Table saw", 9, 2, 0)
     p.click("#btnOptimise")
     settle(p)
-    t.ok(p.is_visible("#reviewModal") and "runs into a wall" in p.inner_text("#reviewList"), "the list opens and says why")
+    t.ok(p.is_visible("#checkPop") and "runs into a wall" in p.inner_text("#reviewList"), "the list opens and says why")
     t.ok(p.evaluate("!ui.results"), "no options that keep the fault")
 
 
@@ -312,7 +312,7 @@ def space_drawn_when_it_should_be(t):
     p.evaluate("()=>{ui.selected=state.instances[0].id;}")
     t.ok(p.evaluate(blue), "drawn for the selected object")
     p.evaluate("()=>{ui.selected=null;}")
-    p.click("footer .menu > button")
+    p.click("#btnView")
     p.click("#optRoom")
     t.ok(p.evaluate(blue), "drawn with View, Space to keep clear")
     words = p.evaluate("""()=>{const out=[],f=CanvasRenderingContext2D.prototype.fillText;
@@ -357,13 +357,12 @@ def space_against_a_wall_and_near(t):
     t.same(p.evaluate("state.rules.map(r=>[r.a===state.types[1].id,r.b===state.types[0].id,r.kind,r.dist])"), [[True, True, "near", 1]], "a normal near rule")
     card = p.inner_text("#bank .card >> nth=1")
     t.ok("against a wall" in card and "within 1 m of Bench" in card, f"the card says both: {card!r}")
-    t.same(p.evaluate("state.settings.uiMode"), "simple", "in Simple mode")
     p.evaluate("n=>openSide(n)", 3)
     p.click("#bank [data-a=rule]")
     t.ok(not p.is_visible("#dlgModal"), "no other question gets in the way")
-    t.ok(p.is_visible("#rules [data-a=dist]") and p.input_value("#rules [data-a=dist]") == "1", "the tag takes you to the rule")
-    p.fill("#rules [data-a=dist]", "0.5")
-    p.press("#rules [data-a=dist]", "Tab")
+    t.ok(p.is_visible("#nearModal") and p.input_value("#wishFar") == "1", "the tag takes you to the distance")
+    p.fill("#wishFar", "0.5")
+    p.click('#nearModal [data-wish="save"]')
     t.same(p.evaluate("state.rules[0].dist"), 0.5, "it can be changed")
     # honoured by the search
     p.evaluate(INLINE)
@@ -373,11 +372,12 @@ def space_against_a_wall_and_near(t):
         met = p.evaluate("()=>{const P=buildP(ui.preview.map);return core.evaluate(P).rulesBroken;}")
         t.same(met, 0, f"seed {seed}: the rule is met")
         p.evaluate("exitPreview()")
-    p.evaluate("n=>openSide(n)", 4)
-    p.click("#rules [data-a=del]")
+    p.evaluate("()=>listWishes('')")
+    p.click("#nearModal [data-wish^='norule:']")
+    p.evaluate("closeModals()")
     settle(p)
     t.same(p.evaluate("state.rules.length"), 0, "it can be removed")
-    t.ok(not p.is_visible("#btnNewRule") and "within" not in p.inner_text("#bank"), "and the rules leave Simple mode again")
+    t.ok("within" not in p.text_content("#bank"), "and the card no longer says it")
     # through "Change the shape"
     p.evaluate("n=>openSide(n)", 2)
     box(p, "Stool", 0.5, 0.5, wall=True, near="Bench", front=1, add=False)
@@ -404,7 +404,7 @@ def space_leaves_old_work_alone(t):
 
 # ---------- together with "what is in the way" and where new objects go ----------
 def find(p):
-    p.evaluate("ui.askedBefore=true")
+    p.evaluate("")
     p.evaluate("n=>openSide(n)", 5)
     p.click("#btnOptimise")
     p.wait_for_function("!ui.worker&&(!!ui.results||!!ui.none)", timeout=60000)

@@ -1,5 +1,6 @@
 """Edit site: the one mode in which buildings, zones and bays can be moved, turned and resized (28g-edit-site.js)."""
 from turned import MK, pixel, pull
+from common import row, more
 
 CHECKS = []
 
@@ -29,7 +30,7 @@ def site(t, thing=False):
 def edit_site_new_one_starts_open_and_locks(t):
     p = site(t)
     t.same(p.evaluate(STATE), [True, True, True, True], "a new site is open for editing")
-    t.ok("Editing the site" in p.inner_text("#selTools"), "and the bar says so: " + p.inner_text("#selTools"))
+    t.ok("unlocked" in p.inner_text("#selTools"), "and the bar says so: " + p.inner_text("#selTools"))
     pull(p, (20, 18), (26, 21))
     t.same(p.evaluate(BOX, "shed"), [18, 15, 16, 12, 0], "a building is dragged straight away")
     p.evaluate(MK)
@@ -50,14 +51,17 @@ def edit_site_new_one_starts_open_and_locks(t):
 def edit_site_moves_turns_and_resizes_anything(t):
     p = site(t, thing=True)
     t.same(p.evaluate(STATE)[0], False, "locked, as there is a thing on the floor")
-    p.click('#strip [data-tool3="edit"]')
+    row(p, "#btnMoveSite")
     t.same(p.evaluate(STATE), [True, False, True, True], "the tool opens it")
     steps = p.evaluate("undoStack.length")
+    p.click("#sideClose")
     for kind, at, to, want in (("park", (47, 16), (52, 20), [45, 16, 14, 8, 0]), ("rock", (43, 39), (33, 44), [30, 41, 6, 6, 0]), ("shed", (20, 18), (22, 21), [14, 15, 16, 12, 0])):
         pull(p, at, to)
+        p.evaluate("BUILDING_ACTS.deselect()")   # its card may lie over the next one
         t.same(p.evaluate(BOX, kind), want, f"{kind} is dragged without choosing it first")
     t.same(p.evaluate("undoStack.length"), steps + 3, "one Undo for each")
     # the building chosen: its handles
+    p.mouse.click(*pixel(p, 22, 21))
     pull(p, p.evaluate("bayKnob(buildingPicked())"), (22 + 12, 21 - 12))
     t.same(p.evaluate(BOX, "shed"), [14, 15, 16, 12, 45], "the round handle turns it")
     p.keyboard.press("r")
@@ -95,11 +99,14 @@ def edit_site_bays_and_the_way_in(t):
     p.evaluate("()=>{const sq=[];for(let y=44;y<52;y++)for(let x=54;x<64;x++)sq.push([x,y]);addBay(sq,'Bay 1');closeBayCard();}")
     where = "()=>{const b=bayShape(state.zones[0].id);return [b.x,b.y,b.w,b.h]}"
     p.mouse.click(*pixel(p, 60, 49))
-    t.ok(p.is_visible('#bayCard [data-b="edit"]'), "a bay is locked: its card offers to unlock")
+    p.click("#bayCard [data-m=more]")
+    t.ok(p.is_visible('#morePanel [data-y=edit]'), "a bay is locked: its card offers to unlock, under More")
+    p.keyboard.press("Escape")
+    p.keyboard.press("Escape")
     pull(p, (60, 49), (64, 51))
     t.same(p.evaluate(where), [54, 44, 10, 8], "a drag does not move it")
     p.mouse.click(*pixel(p, 60, 49))
-    p.click('#bayCard [data-b="edit"]')
+    more(p, "[data-y=edit]")
     pull(p, (60, 49), (64, 51))
     t.same(p.evaluate(where), [58, 46, 10, 8], "now it does")
     p.click('#selTools [data-ed="done"]')
@@ -109,16 +116,16 @@ def edit_site_bays_and_the_way_in(t):
     p.wait_for_timeout(300)
     p.click('#nearBar [data-b="move"]')
     t.same(p.evaluate("[es.on,ui.building]"), [True, "shed"], "Move or turn opens the mode, with it chosen")
-    p.click('#selTools [data-ed="turn"]')
+    p.click("#nearBar [data-ed=turn]")
     t.same(p.evaluate(BOX, "shed")[4], 15, "Turn on the bar")
-    p.click('#selTools [data-ed="delete"]')
+    p.click("#nearBar [data-ed=delete]")
     t.same(p.evaluate(BOX, "shed"), None, "Take away")
     p.evaluate("undo()")
     t.same(p.evaluate(BOX, "shed")[4], 15, "and Undo")
-    # choosing another tool pauses it, Choose ends it
+    # choosing another tool ends it
     p.click('#strip [data-tool3="measure"]')
-    t.same(p.evaluate(STATE), [True, False, False, False], "paused while measuring")
-    p.click('#strip [data-tool3="edit"]')
+    t.same(p.evaluate(STATE), [False, False, False, False], "over when measuring")
+    row(p, "#btnMoveSite")
     t.same(p.evaluate(STATE)[2], True, "back in it")
     p.click('#strip [data-tool3="choose"]')
     t.same(p.evaluate(STATE)[0], False, "Choose ends it")
@@ -200,7 +207,8 @@ def edit_site_ends_with_done_on_a_bay(t):
     p = t.page(width=1366, height=768)
     p.evaluate("()=>{const s=blankState();s.grid=makeRectArea(24,15,.5,2,true);showState(s,true);setMode('arrange');addBay(boxSquares({x:6,y:6,w:10,h:8}),'Bay 1');}")
     p.wait_for_timeout(200)
-    p.click("#bayCard [data-b=done]")
+    p.keyboard.press("Enter")
+    p.click("#selTools [data-ed=done]")
     p.wait_for_timeout(200)
     t.same(p.evaluate("[editing(),document.body.classList.contains('ns-edit')]"), [False, False], "Done is done with editing too")
 

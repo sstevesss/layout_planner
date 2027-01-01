@@ -95,8 +95,8 @@ def traffic_site_areas_by_keyboard(t):
 @check
 def traffic_site_touch(t):
     p = build(t, width=390, height=780, has_touch=True, is_mobile=True)
-    p.evaluate("enterTraffic()")
-    p.tap("#trafficTools [data-tool=area]")
+    p.evaluate("goTraffic(2)")
+    p.tap("#strip [data-tool=area]")
     p.select_option("#selTools select", "parkcar")
     p.locator("#canvasWrap").scroll_into_view_if_needed()
     for q in ((6, 6), (16, 14)):
@@ -108,34 +108,6 @@ def traffic_site_touch(t):
         p.tap("#strip [data-tool3=choose]" if tool == "select" else f"#trafficTools [data-tool={tool}]")
         over = p.evaluate("()=>[document.documentElement.scrollWidth-innerWidth,$('#toolbar').scrollWidth-$('#toolbar').clientWidth]")
         t.ok(max(over) <= 0, f"{tool}: nothing sideways on a phone {over}")
-
-
-@check
-def traffic_site_walkways(t):
-    p = build(t, [["Cage", 4, 4, 1]], [["Cage", 20, 10]])
-    p.click("#btnTraffic")
-    p.click("#tpPaint")
-    t.same([p.evaluate("ui.mode"), p.evaluate("ui.traffic.tool")], ["traffic", "walkway"], "stays in the plan")
-    where = p.evaluate("[state.instances[0].x,state.instances[0].placed]")
-    green = lambda: p.evaluate("state.grid.cells.reduce((n,v)=>n+(v===4),0)")
-    drag(p, at(p, 4.5, 11.5), at(p, 34.5, 11.5))
-    n = green()
-    t.ok(n > 40, f"painted {n}")
-    t.same(p.evaluate("cellsOf(state.instances[0]).filter(([x,y])=>state.grid.cells[y*state.grid.cols+x]===4).length"), 0, "not under objects")
-    t.same(p.evaluate("[state.instances[0].x,state.instances[0].placed]"), where, "which stay put")
-    p.click("#tpWalk [data-rub='1']")
-    drag(p, at(p, 4.5, 11.5), at(p, 12.5, 11.5))
-    t.ok(0 < green() < n, "rubbed out")
-    p.keyboard.press("Control+z")
-    t.same(green(), n, "one stroke, one Undo")
-    p.keyboard.press("Control+z")
-    t.same(green(), 0, "and the painting")
-    t.same(p.evaluate("state.grid.cells[0]+state.grid.cells[state.grid.cols+1]"), 2, "walls and outside are left alone")
-    p.click("#tpWalk [data-rub='0']")
-    p.evaluate("document.activeElement.blur()")
-    for key in ["Space", "Shift+ArrowRight", "Shift+ArrowRight", "Space"]:
-        p.keyboard.press(key)
-    t.ok(green() >= 20, f"a stretch from the keyboard {green()}")
 
 
 @check
@@ -168,6 +140,7 @@ def traffic_site_points_routes_and_list(t):
     t.same(len(set(faces)), len(faces), "no two signs look the same")
     route(p, [[4, 20], [38, 20]], 4.5, "Run")
     p.click("#strip [data-tool3=choose]")
+    p.evaluate("()=>{selectThing(null);openSide('t2');}")
     p.click("#tpDrawn button:has-text('Run')")
     t.ok("Measure your own" in p.inner_text("#tpRoute"), "widths are examples")
     t.same(p.evaluate("$('#tpVehicle').querySelectorAll('optgroup').length"), 4, "vehicles grouped")
@@ -188,6 +161,7 @@ def traffic_site_points_routes_and_list(t):
     add(p, [["goods", 2 + i, 24, 1, 2] for i in range(30)], [["stop", 2 + i, 5] for i in range(30)])
     p.evaluate("()=>{ui.traffic.sel=null;renderTraffic();}")
     t.same(p.evaluate("[...$$('#tpDrawn details')].map(d=>[d.dataset.g,d.open])"), [["Routes", True], ["Areas", False], ["Points", True], ["Signs", False]], "grouped, long groups folded")
+    p.evaluate("()=>{selectThing(null);openSide('t2');}")
     p.click("#tpDrawn summary:has-text('Areas')")
     p.click("#tpDrawn button:has-text('Goods or stockpile 7')")
     t.same([p.evaluate("ui.traffic.sel.kind"), p.evaluate("$('#tpDrawn details[data-g=Areas]').open")], ["area", True], "picked from its group")
@@ -228,17 +202,20 @@ def traffic_site_things_to_look_at(t):
 def traffic_site_fix_buttons_and_joined_lines(t):
     p = build(t)
     route(p, [[2, 14], [43, 14]], 2, "Goods in", vehicle="other")
-    p.evaluate("()=>{const c=state.grid.cells,n=state.grid.cols;for(const x of [8,9,20,21,32,33])for(let y=2;y<30;y++)c[y*n+x]=4;enterTraffic();refreshAll();}")
+    p.evaluate("()=>{const c=state.grid.cells,n=state.grid.cols;for(const x of [8,9,20,21,32,33])for(let y=2;y<30;y++)c[y*n+x]=4;goTraffic(2);refreshAll();}")
     said = "‘Goods in’ crosses a green walkway in 3 places with no crossing there."
     t.ok(said in texts(p), f"one line for three places {texts(p)}")
+    p.evaluate("openCheck()")
     p.click("#tpLook button:has-text('Add 3 crossings')")
     t.same([len(plan(p)["crossings"]), said in texts(p)], [3, False], "all added")
     p.keyboard.press("Control+z")
     t.same("crossings" in plan(p), False, "in one Undo step")
     t.ok("assembly" not in p.inner_text("#tpLook"), "safety is not in the main list")
+    p.evaluate("openCheck()")
     p.click("#safeDock [data-all]")
     p.click("#safeDock button:has-text('Draw the assembly area')")
     t.same(p.evaluate("[ui.traffic.tool,ui.traffic.area]"), ["area", "muster"], "the tool with its kind")
+    p.evaluate("openCheck()")
     p.click("#tpLook button:has-text('Mark the vehicle entry')")
     t.same([p.evaluate("ui.traffic.tool"), p.input_value("#tpSignType")], ["sign", "gatein"], "and for a point")
 
@@ -266,8 +243,8 @@ def traffic_site_areas_saved_searched_and_switched(t):
     t.same([box(a) for a in damaged["areas"]], [[0, 2, 44, 2]], "damaged areas are dropped or kept on the drawing")
     settle(p)
     shown = p.evaluate("cv.toDataURL()")
-    p.click("footer .menu>button")
-    t.ok("Signs, areas and barriers" in p.inner_text("footer .menu .dd"), "the switch says so")
+    p.click("#btnView")
+    t.ok("Signs, areas, barriers" in p.inner_text("#showPop"), "the switch says so")
     p.uncheck("#optSigns")
     settle(p)
     t.ok(p.evaluate("cv.toDataURL()") != shown, "and switches areas off")
@@ -287,7 +264,7 @@ def cranes_and_bays(t):
 
 # an open yard 40 x 30 m on 0.5 m squares: loading on the left (20 x 6 m), the driver on the right
 SIGHT = """extra=>{state.types=[];state.instances=[];state.jobs=[];state.grid=makeRectArea(40,30,0.5,0,false);state.grid.cells.fill(1);
-  state.traffic={areas:[{id:'load',kind:'loading',x:4,y:20,w:40,h:12,truck:'semi'},{id:'drv',kind:'driver',x:66,y:22,w:6,h:6},...extra]};rotCache.clear();refreshAll();enterTraffic();
+  state.traffic={areas:[{id:'load',kind:'loading',x:4,y:20,w:40,h:12,truck:'semi'},{id:'drv',kind:'driver',x:66,y:22,w:6,h:6},...extra]};rotCache.clear();refreshAll();goTraffic(2);
   return trafficIssues().filter(i=>i.key.startsWith('sight:')).map(i=>[i.text,i.cells.length]);}"""
 
 
@@ -341,7 +318,7 @@ RULES = """a=>{state.types=[];state.instances=[];state.grid=makeRectArea(80,60,1
   for(const [x0,y0,x1,y1] of a.green||[])for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)state.grid.cells[y*80+x]=a.paint||4;
   state.traffic=cleanTraffic({routes:(a.routes||[]).map((r,i)=>({id:'r'+i,name:'Run',vehicle:'forklift',width:4,twoWay:true,pts:[[0,20],[80,20]],...r})),
     areas:(a.areas||[]).map((q,i)=>({id:'a'+i,...q})),crossings:a.crossings||[],signs:[],barriers:a.barriers||[]},80,60)||undefined;
-  enterTraffic();refreshAll();return trafficIssues().map(i=>i.key);}"""
+  goTraffic(2);refreshAll();return trafficIssues().map(i=>i.key);}"""
 
 
 @check
@@ -392,7 +369,7 @@ def accepted_with_a_reason(t):
     p = t.page()
     p.evaluate(RULES, {"routes": [{}], "green": [[10, 22, 60, 23]]})
     n = p.evaluate("safetyNotes().length")
-    p.evaluate("openSide('safe')")
+    p.evaluate("openCheck()")
     p.click("#safeDock [data-accept='beside:r0']")
     p.click("#safeDock form [type=submit]")
     t.same(p.evaluate("trafficNow().accepted.length"), 0, "it needs a reason")
@@ -420,7 +397,7 @@ def accepted_with_a_reason(t):
     t.same([p.evaluate("trafficNow().accepted.length"), p.evaluate("safetyNotes().length")], [0, n], "put back by hand")
     p.click("#btnUndo")
     t.same(p.evaluate("trafficNow().accepted.length"), 1, "Undo")
-    p.evaluate("openSide('safe')")
+    p.evaluate("openCheck()")
     p.click("#safeDock [data-all]")
     t.ok("Blind corners" in p.inner_text("#safeDock"), "what was not checked is listed")
 
@@ -453,17 +430,17 @@ def placing_a_driver_zone_shows_the_view(t):
 def safety_is_an_add_on_with_hard_rules(t):
     p = t.page()
     p.evaluate(RULES, {"routes": [{}], "areas": [{"kind": "peopleonly", "name": "Office", "x": 30, "y": 14, "w": 10, "h": 12}]})
-    p.evaluate("openSide('t2')")
+    p.evaluate("()=>{openSide('t2');openCheck();}")
     t.ok(p.is_visible("#tpLook [data-accept='through:r0']") and "Office" not in p.inner_text("#safeDock"), "a route through a people area is in the main list")
     t.ok(p.evaluate("acceptIssue('through:r0','Closed to people at night','Yard manager')"), "a reason can be given")
     got = p.inner_text("#tpLook > .tpissue")
     t.ok("goes through ‘Office’" in got and "Closed to people at night" in got, f"and the line stays, with it: {got}")
     t.same(p.evaluate("()=>[SAFETY_CHECKS,HARD_RULES].flat().length===new Set([...SAFETY_CHECKS,...HARD_RULES]).size"), True, "nothing is both")
-    p.evaluate("openSide('safe')")
+    p.evaluate("openCheck()")
     p.click("#safeDock [data-all]")
     p.click("#safeDock [data-add=area][data-kind=driver]")
     t.same(p.evaluate("[ui.traffic.tool,ui.traffic.area]"), ["area", "driver"], "add a driver safety zone")
-    p.evaluate("openSide('safe')")
+    p.evaluate("openCheck()")
     p.click("#safeDock [data-all]")
     p.click("#safeDock [data-add=barrier]")
     t.same(p.evaluate("ui.traffic.tool"), "barrier", "and a barrier")
@@ -476,13 +453,15 @@ def safety_strip_on_every_step(t):
     shown = lambda: p.inner_text("#safeDock .snote")
     for n, want in ((2, "right beside"), (3, "driver safety zone"), (4, "No entry for people")):
         p.evaluate(f"toStep({n})")
-        t.ok(p.is_visible("#safeDock") and want in shown(), f"step {n} shows its own kind first: {shown()}")
+        t.ok(want in shown(), f"step {n} shows its own kind first: {shown()}")
     t.same(p.locator("#safeDock .snote").count(), 1, "one at a time")
     p.evaluate("toStep(2)")
     p.evaluate("selectThing('area','a0')")
     t.ok("Bay" in shown(), "what is picked comes first")
     p.evaluate("selectThing(null)")
+    p.evaluate("openCheck()")
     p.click("#safeDock .where")
+    p.evaluate("openCheck()")
     t.same(p.evaluate("ui.traffic.look"), "beside:r0", "a click on the words shows where")
     n = p.evaluate("safetyNotes().length")
     for _ in range(n):
@@ -492,7 +471,6 @@ def safety_strip_on_every_step(t):
     t.same(p.locator("#safeDock .snote").count(), 0, "and it stays quiet on the way")
     p.evaluate("toStep(6)")
     t.same(p.locator("#safeDock .snote").count(), 1, "until the last step")
-    t.same(p.evaluate("()=>{const a=document.querySelector('#safeDock').getBoundingClientRect(),b=document.querySelector('#canvasWrap').getBoundingClientRect();return a.right<=b.left||a.top>=b.bottom;}"), True, "never over the floor")
 
 
 @check
@@ -502,9 +480,10 @@ def safety_strip_in_the_layout(t):
     p.evaluate("async()=>{closeModals();await loadExample('workshop');openSide(3);refreshAll();}")
     settle(p)
     keys = p.evaluate("safetyNotes().map(n=>n.key)")
-    t.ok(p.evaluate("state.instances.filter(i=>i.placed).length>=3") and p.is_visible("#safeDock"), f"there once things are placed {keys}")
+    t.ok(p.evaluate("state.instances.filter(i=>i.placed).length>=3") and p.locator("#safeDock .snote").count() == 1, f"there once things are placed {keys}")
     p.evaluate("()=>{for(let k=0;k<state.grid.cells.length;k++)if(state.grid.cells[k]===3)state.grid.cells[k]=1;state.types=state.types.filter(t=>!['ext','firstaid'].includes(t.libraryKey));state.instances=state.instances.filter(i=>state.types.some(t=>t.id===i.typeId));refreshAll();}")
     t.same(p.evaluate("safetyNotes().map(n=>n.key)"), ["lay-clear", "lay-ext", "lay-aid"], "what a floor usually needs")
+    p.evaluate("openCheck()")
     p.wait_for_selector("#safeDock [data-later='lay-clear']")   # the strip is drawn again a moment after a change
     p.click("#safeDock [data-later]")
     p.click("#safeDock [data-do='lay-ext']")
@@ -512,10 +491,12 @@ def safety_strip_in_the_layout(t):
     p.click("#libAdd")
     p.click("#libClose")
     t.same(p.evaluate("safetyNotes().map(n=>n.key)"), ["lay-clear", "lay-aid"], "and it is dealt with")
+    p.evaluate("openCheck()")
     p.click("#safeDock [data-skip='lay-aid']")
     t.same(p.evaluate("[safetyNotes().map(n=>n.key),deserialize(JSON.parse(JSON.stringify(serialize()))).settings.safeSkip]"), [["lay-clear"], ["lay-aid"]], "not needed is remembered with the project")
     p.click("#btnUndo")
     t.ok("lay-aid" in p.evaluate("safetyNotes().map(n=>n.key)"), "Undo brings it back")
     p.evaluate("()=>{safety.later.clear();renderSafety();}")
+    p.evaluate("openCheck()")
     p.click("#safeDock [data-do='lay-clear']")
     t.same(p.evaluate("[ui.step,ui.mode,ui.paintVal]"), [1, "paint", 3], "ready to paint keep clear")

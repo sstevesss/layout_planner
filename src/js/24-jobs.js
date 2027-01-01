@@ -30,7 +30,7 @@ function refreshJobs() {
 const nodeName = (ev, i) => i < ev.ctx.n ? nameOf(instById(ev.P.ids[i])) : ev.P.types[ev.P.areas[i - ev.ctx.n].t].name;
 // a stop that stays the same however often it is chosen: one particular object, or an area
 const oneSpot = st => !!specificId(st) || areaId(st) !== null;
-// the named area whose floor this square is, or null
+// the bay whose floor this square is, or null
 function areaAt(c) {
   const g = state.grid, k = c.y * g.cols + c.x;
   return (inBounds(c) && FLOORISH(g.cells[k]) && state.zones[g.zones[k] - 1]) || null;
@@ -364,7 +364,7 @@ function pickStop(c) {
   // a name being typed is kept before the stop is added
   if (document.activeElement?.closest?.('#jobs')) document.activeElement.blur();
   const area = !id && areaAt(c);
-  if (!id && !area) return toast('Click an object, or the floor inside a named area. Other floor is not a stop.');
+  if (!id && !area) return toast('Click an object, or the floor inside a bay. Other floor is not a stop.');
   takeStop(jobById(ui.picking.jobId), id ? '@' + id : '#' + area.id);
 }
 
@@ -373,7 +373,7 @@ function pickStop(c) {
 function toggleAreaBox() {
   const p = ui.picking;
   if (!p) return;
-  if (!p.box && state.zones.length >= MAX_ZONES) return toast('That’s the maximum number of named areas');
+  if (!p.box && state.zones.length >= MAX_ZONES) return toast('That’s the maximum number of bays');
   p.box = p.box ? null : { a: null, b: null };
   ui.hoverId = null;
   cv.style.cursor = 'crosshair';

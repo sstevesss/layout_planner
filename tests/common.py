@@ -69,3 +69,38 @@ def open_page(browser, base, path="index.html", width=1440, height=850, **kw):
     page.wait_for_function("!document.querySelector('#welcomeModal').classList.contains('hidden')")
     page.evaluate("closeModals()")
     return page
+
+
+PANELS = {"#roomLine": "walls", "#roomWalls": "walls", "#roomBlock": "walls", "#roomFence": "walls", "#drawPath": "walkway", "#roomBuilding": "buildings", "#roomFile": "buildings",
+          "#roomOutside": "buildings", "#btnMoveSite": "buildings", "#measDistance": "measure", "#measGuide": "measure", "#nearList": "measure", "#measJobs": "measure", "#btnScore": "measure"}
+
+
+def row(page, what):
+    """Presses a row of a tool's panel, opening the panel by its button first when it is shut."""
+    if not page.is_visible(what):
+        page.click(f"#strip [data-tool3={'walls' if what.startswith('#wallDoors') else PANELS[what]}]")
+    page.click(what)
+
+
+def more(page, what):
+    """Presses a row of the panel under More, for what is chosen on the floor."""
+    if not page.is_visible(f"#morePanel {what}"):
+        page.click("#bayCard [data-m=more]" if page.is_visible("#bayCard") else "#nearBar [data-m=more]")
+    page.click(f"#morePanel {what}")
+
+
+def typed(page, label, value):
+    """Types a number under More, such as Width or Angle."""
+    if not page.is_visible("#morePanel"):
+        page.click("#bayCard [data-m=more]" if page.is_visible("#bayCard") else "#nearBar [data-m=more]")
+    box = page.locator(f"#morePanel .pline:has-text('{label}') input[data-n]")
+    box.fill(str(value))
+    box.press("Enter")
+
+
+def resize(page, *sizes):
+    """Types a size on the card beside what is chosen: one number, or two."""
+    page.click("#nearBar .csize")
+    for k, v in enumerate(sizes):
+        page.locator("#nearBar input").nth(k).fill(str(v))
+    page.keyboard.press("Enter")

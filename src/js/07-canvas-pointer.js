@@ -32,10 +32,9 @@ function instanceAt(c) {
 const bodyAt = ({ x, y }) => { const o = itemsHere().reverse().find(o => fromBody(o, x, y) === 0); return o ? o.it.id : null; };
 
 function setCell(x, y) {
-  const { cols, rows, cells, zones } = state.grid;
+  const { cols, rows, cells } = state.grid;
   if (x < 0 || y < 0 || x >= cols || y >= rows) return;
-  if (ui.paintLayer === 'zone') zones[y * cols + x] = ui.zonePaint;
-  else { cells[y * cols + x] = ui.paintVal; paintedOver(y * cols + x); }
+  cells[y * cols + x] = ui.paintVal; paintedOver(y * cols + x);
 }
 function paintAt(c) { const b = ui.brush, o = Math.floor((b - 1) / 2); for (let dy = 0; dy < b; dy++) for (let dx = 0; dx < b; dx++) setCell(c.x - o + dx, c.y - o + dy); }
 function paintLine(a, b) {
@@ -52,9 +51,9 @@ function afterPaint() {
   rubPaths(); layWalls();
   const n = validateLayout();
   if (n) toast(`${n} object${n > 1 ? 's' : ''} went back to your objects list because the floor or area under ${n > 1 ? 'them' : 'it'} changed`);
-  markBase(); renderBank(); renderZones(); renderAreaInfo(); scheduleEval(); render(); autosave();
+  markBase(); renderBank(); renderAreaInfo(); scheduleEval(); render(); autosave();
 }
-// What a stroke of paint went over that was marked for a purpose: walkway, or another named area
+// What a stroke of paint went over that was marked for a purpose
 function coveredWords(was) {
   const { cells, zones, cellSize } = state.grid;
   let walk = 0;
@@ -65,7 +64,7 @@ function coveredWords(was) {
     if (z && zones[k] && zones[k] !== z) areas.set(z, (areas.get(z) || 0) + 1);
   }
   const size = n => `${fmtSize(Math.round(n * cellSize * cellSize * 100) / 100)} m²`;
-  const over = [...(walk ? [`${size(walk)} of green walkway`] : []), ...[...areas].filter(([z]) => state.zones[z - 1]).map(([z, n]) => `${size(n)} of the area ‘${state.zones[z - 1].name}’`)];
+  const over = [...(walk ? [`${size(walk)} of green walkway`] : []), ...[...areas].filter(([z]) => state.zones[z - 1]).map(([z, n]) => `${size(n)} of ‘${state.zones[z - 1].name}’`)];
   return over.length ? `This covered ${andList(over)}. Undo brings it back.` : '';
 }
 // Where it would stand with the pointer in square c. `f` is exactly where the pointer is: then its middle is as near that as the grid lets it be,
@@ -342,7 +341,7 @@ const SEL_ACTIONS = {
   rotate: rotateSelected, pin: togglePin, duplicate: duplicateSelected, group: groupSelected, ungroup: ungroupSelected, aside: removeSelected,
   favourite: () => saveFav(chosen(), baysBoxed()),
   near: () => wishesOf(...chosen().map(i => thingRef(i.id))),
-  size: () => openSize(), edit: () => editScope(ui.selected), details: () => openDetails(ui.selected), delete: () => askDelete(),
+  size: () => typeSize(), edit: () => editScope(ui.selected), details: () => openDetails(ui.selected), delete: () => askDelete(),
 };
 // every object on the floor. A search result or saved layout being looked at can't be changed, so not then
 function selectAll() {
@@ -359,18 +358,16 @@ function selActs(its, all = false) {
   const one = its.length === 1, alone = what => !one && `Choose one thing by itself to ${what}`, pinned = its.every(i => i.pinned), grouped = its.some(i => i.group);
   return [
     ['rotate', 'rotate', 'Turn', 'Turn a quarter (R)', false, all && noTurn(its)],
-    ['pin', 'pin', pinned ? 'Pinned' : 'Pin', pinned ? 'Pinned: it stays here when looking for better layouts. Click to unpin (P)' : 'Keep it here when looking for better layouts (P)', pinned],
+    ['pin', 'pin', pinned ? 'Pinned in place' : 'Pin in place', pinned ? 'Pinned: it stays here when looking for better layouts. Click to unpin (P)' : 'Keep it here when looking for better layouts (P)', pinned],
     ['duplicate', 'copy', 'Copy', 'Make another beside it (Ctrl+D)'],
-    ['row', 'row', 'Row…', one ? 'Make a row of these: how many, at what angle and how far apart' : 'Stand these in a row: the angle and the gap between them', false, !canRow(its) && 'Only things that stand on the floor and can be turned go in a row'],
-    ['edit', 'edit', 'Edit', 'Change its size, shape and working space', false, alone('change its size and shape')],
-    ['details', 'info', 'Name', 'Give this one its own name and notes', false, alone('name it')],
+    ['row', 'row', 'Make a row', one ? 'Make a row of these: how many, at what angle and how far apart' : 'Stand these in a row: the angle and the gap between them', false, !canRow(its) && 'Only things that stand on the floor and can be turned go in a row'],
+    ['edit', 'edit', 'Shape, colour and space round it', 'Change its shape, its colour and its working space', false, alone('change its size and shape')],
+    ['details', 'info', 'Name and notes', 'Give this one its own name and notes', false, alone('name it')],
     ['measure', 'ruler', 'Distance to…', 'Measure from this object to another', false, alone('measure from it')],
     ['near', 'near', 'Near or apart', one ? 'Say what this should be near, or kept apart from, and why' : 'Say whether these two should be near each other or kept apart, and why', false, its.length > 2 && 'Choose one or two things to say this'],
     grouped ? ['ungroup', 'ungroup', 'Ungroup', 'Let these move separately again'] : ['group', 'group', 'Group', 'Keep these together when you drag one of them', false, one && 'Choose two or more things to group them. Drag a box round them'],
     ['favourite', 'star', 'Favourite', one ? 'Save to favourites: keep it in the list of things, with its size and name, for any project' : 'Save to favourites: keep these as a set in the list of things, for any project'],
     ['aside', 'aside', 'Put aside', 'Take it off the floor but keep it in your project (B)'],
-    ['delete', 'trash', 'Delete', 'Remove from the project (Delete). Undo brings it back'],
-    ['deselect', 'x', 'Deselect', 'Select nothing (Esc, or click empty floor)'],
   ].filter(a => all || !a[5]);
 }
 // why a quarter turn does nothing for these, or false
@@ -390,24 +387,16 @@ function updateSelTools() {
   if (ui.placing) return placingBar(el);
   if (bay.on) return hint('Drag a box on the floor where the bay goes. Esc stops.');
   const its = (selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean)).filter(i => i.placed);
-  if (!its.length && (wt.on || ui.wall || ui.guide) && wallBar(el) !== false) return;
+  if (!its.length && wt.on && wallBar(el) !== false) return;
   if (!its.length && editBar(el)) return;
-  if (!its.length && ui.building && buildingBar(el)) return;
+  if (!its.length && (ui.wall || ui.guide || ui.building)) return hint(buildingPicked() ? 'Double-click it to go inside. Move unlocks it.' : pathPicked() ? 'Pull a point to move it. Click a corner to choose it.' : guidePicked() ? 'Things you drag near it line up with it.' : 'Drag it, or pull an end or corner. Click a corner to choose it.');
   if (!its.length) return idle(state.instances.length ? 'Click an object to see what you can do with it. Drag a box round several.' : 'Drag something from the list onto the floor.');
   if (ui.wall || ui.guide || ui.building) { ui.wall = ui.guide = ui.building = null; render(); }
-  const one = its.length === 1, ids = new Set(its.map(i => i.id)), n = checkLayout().filter(x => !onlyNote(x) && x.ids.some(id => ids.has(id))).length;
-  const held = el.contains(document.activeElement) && document.activeElement.dataset.a;
-  el.innerHTML = `<span class="what"><span class="name">${esc(one ? nameOf(its[0]).replace(SIZE_END, '') : its.length + ' objects' + (baysBoxed().length ? ` and ${baysBoxed().length} ${baysBoxed().length > 1 ? 'bays' : 'bay'}` : ''))}</span>` +
-    (one && canResize(its[0]) ? `<button class="size" data-a="size" type="button" title="Type an exact size${canTurn(its[0]) ? ' or angle' : ''}" aria-label="Size: ${floorSize(typeOf(its[0]), its[0], getRots(typeOf(its[0]))[its[0].r])}${tiltOf(its[0]) ? ', at ' + angleWords(angleOf(its[0])) : ''}">${floorSize(typeOf(its[0]), its[0], getRots(typeOf(its[0]))[its[0].r])}${tiltOf(its[0]) ? ' · ' + tiltWords(angleOf(its[0])) : ''}</button>` : '') +
-    (n ? `<button class="flag" data-a="review" type="button" title="See what needs attention">${icon('warn')}${n}</button>` : '') + '</span>' +
-    selActs(its, true).map(([a, i, words, tip, on, no]) => `<button class="b" type="button" data-a="${a}" title="${no || tip}" aria-label="${words}"${no ? ' aria-disabled="true"' : ''}${a === 'pin' ? ` aria-pressed="${!!on}"` : ''}>${icon(i)}<span>${words}</span></button>`).join('');
-  if (held) el.querySelector(`[data-a="${held}"]`)?.focus();
+  hint(its.length > 1 ? 'Drag one and they all move.' : canResize(its[0]) ? 'Drag it to move it. Pull a side to change its size.' : 'Drag it to move it.');
 }
 $('#selTools').addEventListener('click', e => {
-  const b = e.target.closest('[data-a]'), a = b?.dataset.a;
-  if (b?.getAttribute('aria-disabled')) toast(b.title);   // grey: it says why
-  else if (a === 'review') openReview();
-  else if (a) SEL_ACTIONS[a]();
+  const b = e.target.closest('[data-a]');
+  if (b) SEL_ACTIONS[b.dataset.a]();
 });
 function deselect() { ui.selected = null; selection.clear(); updateSelTools(); render(); }
 // the space round the drawing counts as empty floor
@@ -429,11 +418,10 @@ function setMode(m) {
   updateSelTools(); updatePaintBadge(); render();
   if (ns.ready) queueMicrotask(drawStrip);
 }
-function usePaint(layer, val) {
-  ui.paintLayer = layer;
-  if (layer === 'zone') ui.zonePaint = val; else ui.paintVal = val;
-  $$('#paintTypes button').forEach(x => x.classList.toggle('on', layer === 'cells' && +x.dataset.v === val));
-  if (state) { renderZones(); setMode('paint'); }
+function usePaint(val) {
+  ui.paintVal = val;
+  $$('#paintTypes button').forEach(x => x.classList.toggle('on', +x.dataset.v === val));
+  if (state) setMode('paint');
 }
 function updatePaintBadge() {
   const b = $('#paintBadge');
@@ -444,8 +432,5 @@ function updatePaintBadge() {
   }
   if (ui.mode !== 'paint') { b.classList.add('hidden'); return; }
   b.classList.remove('hidden');
-  if (ui.paintLayer === 'zone') {
-    const z = state.zones[ui.zonePaint - 1];
-    b.innerHTML = z ? `Painting area: <b>${esc(z.name)}</b>` : 'Erasing named areas';
-  } else b.innerHTML = `Painting <b>${PAINT_NAMES[ui.paintVal]}</b>. Pick another in the panel`;
+  b.innerHTML = `Painting <b>${PAINT_NAMES[ui.paintVal]}</b>. Pick another in the panel`;
 }
