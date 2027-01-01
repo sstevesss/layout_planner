@@ -73,6 +73,11 @@ The app counts as an **alpha** (the owner, 1 January 2027): having to learn a th
    - [x] **`DESIGN.md`**: the design principles agents and people go by from now on, with how firm each is. Its rules marked "proposed" (softer icons, the sets of sizes) wait for the owner.
    - [ ] Check every box for a size or an angle against `DESIGN.md` rule 30: does it take `3.5 m`, `3,5` and `3500 mm`, and say how it was read?
 3. [ ] **Three looks at it, apart from each other**: a workshop supervisor, a designer of simple tools, and someone with fresh eyes who gets only the list of features and sorts it into groups without seeing our menus. Kept apart: what they expected and did not find, and ideas given because they were asked. Then each sees the others' and answers once.
+   - [ ] **What can be cut** (asked by the owner, 1 January 2027). To be settled by the owner with the proposal. A saved plan that uses an old thing still opens and shows it.
+     - Superseded: painting green walkways (in Layout and in Traffic) by drawn walkways; "Named areas" by bays; the before and after steps in "Things on the plan" by Saved layouts and Share; "Drawing size" in squares by floors in metres.
+     - Folded into one: "near", "apart", "keep within", "keep away" and "keep apart" (three tools for one wish); the rest of Paint floor, once a floor's outline and a keep clear area can be drawn by corners (not yet, so it stays till then).
+     - Second doors to one thing: most of "Floor and site plan" (wall, door, walkway, outside), "Print" and "Save a project file" in Saved layouts, Snap in View, Barrier in Walls, Pin in the Name window.
+     - Perhaps not needed: Simple and Advanced, once what is seldom used has its own place.
 4. [ ] **One proposal**, by these rules:
    - **Easy to find and concise come before fewest clicks** (the owner's rule, 1 January 2027). One click more is fine if it makes a thing easier to find or a menu tighter. Several more is not: what sits four clicks away is hardly ever easy to find either, so it is moved, not excused.
    - All the time: in sight, or one click from the thing itself. Every session: two at most. Never through two menus.
