@@ -183,13 +183,15 @@ R6, methods.
 
 People trying the app press a button, answer a few questions, add what they like, and get an email to send. Wanted soon: the next questions can only be answered by them.
 
-- [ ] A button "Send feedback" in the Menu, never a window that pops up by itself. All of it on one short page: three or four questions we want answered just now, each with easy choices and room for words, then "Anything else?". Nothing has to be filled in.
-- [ ] It makes an `.eml` file (plain text, made offline, with `X-Unsent: 1` so that Outlook opens it as a draft). `.msg` is Outlook's own format and much harder to write. A browser cannot open it by itself: the person clicks the download, so the page says so.
-- [ ] Beside it, for where that fails: "Copy the text", and a link that opens a new email with the same text (short answers only, as such links have a limit).
-- [ ] **The To line is left empty** and the page says to put in the address they were given. No address in the app or the repo.
-- [ ] The same headings in the same order every time, with a fixed first line in the subject, so that answers can be gathered and counted. At the end: the app's version, browser, screen size, layout or traffic view.
-- [ ] The person sees the whole text before it goes. A picture or the project itself goes along only when they tick it, off at first; names of sites and people may be in it, and it says so.
-- [ ] Questions live in one short list in the code, with a date, so that they are easy to change. First set, from what only the people at work can say: which machines come in and with what fitted; what must never stand side by side; what blocks a bay most; what the boss asks before saying yes. And always: what were you trying to do, and where did you get stuck?
+Built 1 January 2027: `28o-feedback.js`; the questions and their date are at its top. Opened so far only by a test reader, not by Outlook.
+
+- [x] A button "Send feedback" in the Menu, never a window that pops up by itself. All of it on one short page: three or four questions we want answered just now, each with easy choices and room for words, then "Anything else?". Nothing has to be filled in.
+- [x] It makes an `.eml` file (plain text, made offline, with `X-Unsent: 1` so that Outlook opens it as a draft). `.msg` is Outlook's own format and much harder to write. A browser cannot open it by itself: the person clicks the download, so the page says so.
+- [x] Beside it, for where that fails: "Copy the text", and a link that opens a new email with the same text (short answers only, as such links have a limit).
+- [x] **The To line is left empty** and the page says to put in the address they were given. No address in the app or the repo.
+- [x] The same headings in the same order every time, with a fixed first line in the subject, so that answers can be gathered and counted. At the end: the app's version, browser, screen size, layout or traffic view.
+- [x] The person sees the whole text before it goes. A picture or the project itself goes along only when they tick it, off at first; names of sites and people may be in it, and it says so.
+- [x] Questions live in one short list in the code, with a date, so that they are easy to change. First set, from what only the people at work can say: which machines come in and with what fitted; what must never stand side by side; what blocks a bay most; what the boss asks before saying yes. And always: what were you trying to do, and where did you get stuck?
 - [ ] To try on the work computers first: does classic Outlook open it as a draft, does the new Outlook, does the web one; is an `.eml` download let through.
 
 #### How many clicks away is it? (asked for by the owner, 1 January 2027; a later pass)

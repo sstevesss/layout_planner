@@ -86,6 +86,7 @@
         <button type="button" id="btnTutMenu"><svg class="ic"><use href="#i-learn"/></svg>Lessons</button>
         <button type="button" id="btnWelcome"><svg class="ic"><use href="#i-info"/></svg>Welcome screen</button>
         <button type="button" id="menuHelp"><svg class="ic"><use href="#i-help"/></svg>How everything works</button>
+        <button type="button" id="menuFeedback"><svg class="ic"><use href="#i-mail"/></svg>Send feedback…</button>
         <hr><div class="ddh">Settings shown</div>
         <div class="seg wide" id="uiModeSeg" title="Simple hides the fine-tuning. Anything you already set still counts"><button type="button" data-ui="simple">Simple</button><button type="button" data-ui="advanced">Advanced</button></div>
         <div class="ddh">Look</div>
@@ -502,6 +503,32 @@
     </div>
     <p id="shSays" class="small muted" role="status"></p></div>
   <div class="mf"><button class="btn" type="button" id="shOff">Take off the list</button><button class="btn primary" type="button" id="shDone">Done</button></div>
+</div></div>
+<div class="mback hidden" id="feedModal"><div class="modal" style="width:620px">
+  <div class="mh">Send feedback<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="mb">
+    <div id="fbPage">
+      <p class="muted">Answer what you like and skip the rest. It makes an email for you to look over and send yourself. Nothing is sent from here.</p>
+      <div id="fbAsks"></div>
+      <label for="fbMore" class="fbhead">Anything else?</label><textarea id="fbMore" rows="3" placeholder="Good, bad, missing or confusing"></textarea>
+    </div>
+    <div id="fbMail" class="hidden">
+      <p class="fbhead" id="fbTextHead">All that the email says (scroll to read it)</p>
+      <pre id="fbText" tabindex="0" role="region" aria-labelledby="fbTextHead"></pre>
+      <p class="fbhead">Send along with it, only if you want to</p>
+      <div class="fbwith">
+        <label><input type="checkbox" id="fbPicture"><span><b>A picture of the plan</b> The floor that is open now and what is inside its buildings, with the names of places, things and people on it.</span></label>
+        <label><input type="checkbox" id="fbProject"><span><b>The project file</b> Everything in this project: every floor and building, saved layouts, the traffic plan and any site plan picture, with all the names in them.</span></label>
+      </div>
+      <p class="fbhead">To send it</p>
+      <ol class="fbsteps"><li>Press <b>Download the email</b>, then open the file that it saves.</li><li>It opens as a new email. Put the address you were given in the <b>To</b> line.</li><li>Look it over and send it.</li></ol>
+      <p class="fbhead">If that file won’t open</p>
+      <div class="fbother"><button class="btn" type="button" id="fbCopy"><svg class="ic"><use href="#i-copy"/></svg>Copy the text</button><a class="btn" id="fbLink"><svg class="ic"><use href="#i-mail"/></svg>Start an email with it</a></div>
+      <p class="small muted" id="fbOther"></p>
+    </div>
+    <p id="fbSays" class="small" role="status"></p></div>
+  <div class="mf fbask"><button class="btn" type="button" id="fbClear">Clear answers</button><button class="btn primary" type="button" id="fbNext">See the email</button></div>
+  <div class="mf fbsend hidden"><button class="btn" type="button" id="fbBack">Back to the questions</button><button class="btn primary" type="button" id="fbFile"><svg class="ic"><use href="#i-save"/></svg>Download the email</button></div>
 </div></div>
 <div class="mback hidden" id="cmpModal"><div class="modal" style="width:1000px">
   <div class="mh">Sheet for the boss<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
