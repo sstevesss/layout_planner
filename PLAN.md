@@ -70,6 +70,7 @@ The owner's words in short: nobody should click through several menus for everyd
      - [ ] Before building, or as soon as people are back: five people, ten jobs, pictures on paper, "where would you press first?". What two of five miss is done again.
 3. [ ] **Three looks at it, apart from each other**: a workshop supervisor, a designer of simple tools, and someone with fresh eyes who gets only the list of features and sorts it into groups without seeing our menus. Kept apart: what they expected and did not find, and ideas given because they were asked. Then each sees the others' and answers once.
 4. [ ] **One proposal**, by these rules:
+   - **Easy to find and concise come before fewest clicks** (the owner's rule, 1 January 2027). One click more is fine if it makes a thing easier to find or a menu tighter. Several more is not: what sits four clicks away is hardly ever easy to find either, so it is moved, not excused.
    - All the time: in sight, or one click from the thing itself. Every session: two at most. Never through two menus.
    - One home for each thing. A second way in only where people looked for it.
    - A menu holds what answers one question ("what can I do with this", "what can I add", "what do I hand over") and is named so.
