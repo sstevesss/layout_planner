@@ -511,8 +511,19 @@
       <p class="muted">Answer what you like and skip the rest. It makes an email for you to look over and send yourself. Nothing is sent from here.</p>
       <div id="fbAsks"></div>
       <label for="fbMore" class="fbhead">Anything else?</label><textarea id="fbMore" rows="3" placeholder="Good, bad, missing or confusing"></textarea>
-    </div></div>
-  <div class="mf"><button class="btn" type="button" id="fbClear">Clear answers</button><button class="btn primary" type="button" data-close>Done</button></div>
+    </div>
+    <div id="fbMail" class="hidden">
+      <p class="fbhead" id="fbTextHead">This is all that the email says</p>
+      <pre id="fbText" tabindex="0" role="region" aria-labelledby="fbTextHead"></pre>
+      <p class="fbhead">To send it</p>
+      <ol class="fbsteps"><li>Press <b>Download the email</b>, then open the file that it saves.</li><li>It opens as a new email. Put the address you were given in the <b>To</b> line.</li><li>Look it over and send it.</li></ol>
+      <p class="fbhead">If that file won’t open</p>
+      <div class="fbother"><button class="btn" type="button" id="fbCopy"><svg class="ic"><use href="#i-copy"/></svg>Copy the text</button><a class="btn" id="fbLink"><svg class="ic"><use href="#i-mail"/></svg>Start an email with it</a></div>
+      <p class="small muted" id="fbOther"></p>
+    </div>
+    <p id="fbSays" class="small" role="status"></p></div>
+  <div class="mf fbask"><button class="btn" type="button" id="fbClear">Clear answers</button><button class="btn primary" type="button" id="fbNext">See the email</button></div>
+  <div class="mf fbsend hidden"><button class="btn" type="button" id="fbBack">Back to the questions</button><button class="btn primary" type="button" id="fbFile"><svg class="ic"><use href="#i-save"/></svg>Download the email</button></div>
 </div></div>
 <div class="mback hidden" id="cmpModal"><div class="modal" style="width:1000px">
   <div class="mh">Sheet for the boss<button class="iconbtn" type="button" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>

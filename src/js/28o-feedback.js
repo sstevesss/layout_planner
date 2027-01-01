@@ -41,10 +41,88 @@ function showFeedbackAsks() {
   $$('#fbAsks fieldset').forEach(f => { f.querySelector('textarea').value = fbGiven.words[f.dataset.ask] || ''; });
   $('#fbMore').value = fbGiven.more;
 }
+
+/* ---------- the text: the same headings in the same order every time, so that answers can be gathered and counted ---------- */
+// as it can go in an email: one kind of line end, and nothing that is not writing
+const feedbackWords = t => String(t).replace(/\r\n?|[\u2028\u2029]/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '').replace(/\p{Cs}/gu, '\ufffd').trim();
+// what someone typed stands in from the edge, so it can't be taken for a heading
+const feedbackSaid = t => { const w = feedbackWords(t || ''); return w ? ['Words:', ...w.split('\n').map(l => '  ' + l)] : ['Words: none']; };
+const feedbackDay = d => d.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
+const feedbackSubject = () => `Layout Planner feedback, ${feedbackDay(new Date())}`;
+// which build this is: the same for everyone who has the same page (tests/feedback.py works it out from index.html)
+let fbBuild = '';
+function feedbackBuild() {
+  if (fbBuild) return fbBuild;
+  const code = document.querySelector('script').textContent;
+  let h = 0x811c9dc5;
+  for (let i = 0; i < code.length; i++) h = Math.imul(h ^ code.charCodeAt(i), 0x01000193);
+  return fbBuild = (h >>> 0).toString(16).padStart(8, '0');
+}
+function feedbackBrowser(ua = navigator.userAgent) {
+  const b = [['Edge', /Edg\w*\/(\d+)/], ['Opera', /OPR\/(\d+)/], ['Firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['Chrome', /(?:Chrome|CriOS)\/(\d+)/], ['Safari', /Version\/(\d+).*Safari/]].find(([, r]) => r.test(ua));
+  const on = [['Android', /Android/], ['iPhone or iPad', /iPhone|iPad/], ['Windows', /Windows/], ['Mac', /Mac OS/], ['Linux', /Linux|CrOS/]].find(([, r]) => r.test(ua));
+  return `${b ? `${b[0]} ${ua.match(b[1])[1]}` : 'Not known'} on ${on ? on[0] : 'something else'}`;
+}
+function feedbackText() {
+  const out = ['Layout Planner feedback', `Date: ${feedbackDay(new Date())}`, `Questions set: ${FEEDBACK_ASKS.date}`, ''];
+  FEEDBACK_ASKS.list.forEach((q, i) => out.push(`${i + 1}. ${q.ask}`, `Ticked: ${(fbGiven.picks[q.id] || []).join('; ') || 'none'}`, ...feedbackSaid(fbGiven.words[q.id]), ''));
+  out.push(`${FEEDBACK_ASKS.list.length + 1}. Anything else?`, ...feedbackSaid(fbGiven.more), '',
+    'About the app', `Version: ${UNDERSTANDS}, build ${feedbackBuild()}`, `Browser: ${feedbackBrowser()}`, `Screen: ${screen.width} by ${screen.height}, window ${innerWidth} by ${innerHeight}`,
+    `View: ${trafficView() ? 'Traffic' : 'Layout'}, ${site.at ? 'inside a building' : 'the whole plan'}, ${state.settings.uiMode === 'advanced' ? 'advanced' : 'simple'} settings`);
+  return out.join('\n');
+}
+
+/* ---------- the email as a file ----------
+   Plain MIME. X-Unsent makes Outlook open it as one still to be sent. All that people type goes in the body, in base64, so none of it can become
+   a heading line of the email; mailHeader would stop it as well. */
+const MAIL_LINK_LONG = 1900;   // letters in a mailto link: Windows and some mail programs cut off or refuse longer ones
+function base64Lines(bytes) {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 57) out += btoa(String.fromCharCode(...bytes.subarray(i, i + 57))) + '\r\n';
+  return out;
+}
+const utf8Of = t => new TextEncoder().encode(t);
+function mailHeader(name, value) {
+  const v = feedbackWords(value).replace(/\s+/g, ' ');
+  if (/^[ -~]*$/.test(v) && !v.includes('=?') && name.length + v.length < 74) return `${name}: ${v}\r\n`;
+  const parts = [''];   // other letters go in pieces of their own, each a line and none cut through a letter
+  for (const c of v) { if (utf8Of(parts[parts.length - 1] + c).length > 39) parts.push(''); parts[parts.length - 1] += c; }
+  return `${name}: ${parts.map(p => `=?UTF-8?B?${base64Lines(utf8Of(p)).trim()}?=`).join('\r\n ')}\r\n`;
+}
+const mailText = text => `Content-Type: text/plain; charset="utf-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n${base64Lines(utf8Of(feedbackWords(text).replace(/\n/g, '\r\n') + '\r\n'))}`;
+function feedbackMail(subject, text) {
+  return `To: \r\n${mailHeader('Subject', subject)}X-Unsent: 1\r\nMIME-Version: 1.0\r\n${mailText(text)}`;
+}
+function downloadFeedback() {
+  const a = document.createElement('a'), d = new Date();
+  a.href = URL.createObjectURL(new Blob([feedbackMail(feedbackSubject(), feedbackText())], { type: 'message/rfc822' }));
+  a.download = `Layout_Planner_feedback_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.eml`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  feedbackSays('Downloaded. Open it, put the address you were given in the To line, and send it.');
+}
+
+/* ---------- the window: the questions, then the email they make ---------- */
+function feedbackSays(t) { $('#fbSays').textContent = t; if (t) $('#fbSays').scrollIntoView({ block: 'nearest' }); }
+function showFeedbackPage(mail) {
+  for (const s of ['#fbPage', '.fbask']) $(`#feedModal ${s}`).classList.toggle('hidden', mail);
+  for (const s of ['#fbMail', '.fbsend']) $(`#feedModal ${s}`).classList.toggle('hidden', !mail);
+  feedbackSays('');
+  if (mail) showFeedbackMail();
+  $('#feedModal .mb').scrollTop = 0;
+  $('#feedModal .modal').focus({ preventScroll: true });
+}
+function showFeedbackMail() {
+  const text = feedbackText(), link = `mailto:?subject=${encodeURIComponent(feedbackSubject())}&body=${encodeURIComponent(text.replace(/\n/g, '\r\n'))}`, fits = link.length <= MAIL_LINK_LONG;
+  $('#fbText').textContent = text;
+  $('#fbLink').classList.toggle('hidden', !fits);
+  if (fits) $('#fbLink').href = link; else $('#fbLink').removeAttribute('href');
+  $('#fbOther').textContent = fits ? 'Copy it and paste it into a new email, or let this start one in your usual email program.' : 'Copy it, start a new email and paste it in.';
+}
 function openFeedback() {
   showFeedbackAsks();
   openModal('#feedModal');
-  $('#feedModal .mb').scrollTop = 0;
+  showFeedbackPage(false);
 }
 
 function wireFeedback() {
@@ -61,5 +139,9 @@ function wireFeedback() {
     fbGiven = { picks: {}, words: {}, more: '' };
     showFeedbackAsks(); keepFeedback();
   };
+  $('#fbNext').onclick = () => { keepFeedback(); showFeedbackPage(true); };
+  $('#fbBack').onclick = () => showFeedbackPage(false);
+  $('#fbFile').onclick = downloadFeedback;
+  $('#fbCopy').onclick = async () => feedbackSays(await copyWords(feedbackText()) ? 'Copied. Paste it into a new email, to the address you were given.' : 'This browser won’t let it be copied. Choose the words above with the mouse and copy them.');
 }
 wireFeedback();
