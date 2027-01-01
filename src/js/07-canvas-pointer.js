@@ -353,24 +353,28 @@ function selectAll() {
   updateSelTools();
   render();
 }
-// what can be done with these: [action, icon, words, tooltip, on]
-function selActs(its) {
-  const one = its.length === 1, pinned = its.every(i => i.pinned), grouped = its.some(i => i.group);
+// what can be done with these: [action, icon, words, tooltip, on, why not]. With `all`, also what can't be done with these, each in its place
+function selActs(its, all = false) {
+  const one = its.length === 1, alone = what => !one && `Choose one thing by itself to ${what}`, pinned = its.every(i => i.pinned), grouped = its.some(i => i.group);
   return [
-    ['rotate', 'rotate', 'Turn', 'Turn a quarter (R)'],
+    ['rotate', 'rotate', 'Turn', 'Turn a quarter (R)', false, all && noTurn(its)],
     ['pin', 'pin', pinned ? 'Pinned' : 'Pin', pinned ? 'Pinned: it stays here when looking for better layouts. Click to unpin (P)' : 'Keep it here when looking for better layouts (P)', pinned],
     ['duplicate', 'copy', 'Copy', 'Make another beside it (Ctrl+D)'],
-    canRow(its) && ['row', 'row', 'Row…', one ? 'Make a row of these: how many, at what angle and how far apart' : 'Stand these in a row: the angle and the gap between them'],
-    one && ['edit', 'edit', 'Edit', 'Change its size, shape and working space'],
-    one && ['details', 'info', 'Name', 'Give this one its own name and notes'],
-    one && ['measure', 'ruler', 'Distance to…', 'Measure from this object to another'],
-    !one && !grouped && ['group', 'group', 'Group', 'Keep these together when you drag one of them'],
-    grouped && ['ungroup', 'ungroup', 'Ungroup', 'Let these move separately again'],
+    ['row', 'row', 'Row…', one ? 'Make a row of these: how many, at what angle and how far apart' : 'Stand these in a row: the angle and the gap between them', false, !canRow(its) && 'Only things that stand on the floor and can be turned go in a row'],
+    ['edit', 'edit', 'Edit', 'Change its size, shape and working space', false, alone('change its size and shape')],
+    ['details', 'info', 'Name', 'Give this one its own name and notes', false, alone('name it')],
+    ['measure', 'ruler', 'Distance to…', 'Measure from this object to another', false, alone('measure from it')],
+    grouped ? ['ungroup', 'ungroup', 'Ungroup', 'Let these move separately again'] : ['group', 'group', 'Group', 'Keep these together when you drag one of them', false, one && 'Choose two or more things to group them. Drag a box round them'],
     ['favourite', 'star', 'Favourite', one ? 'Save to favourites: keep it in the list of things, with its size and name, for any project' : 'Save to favourites: keep these as a set in the list of things, for any project'],
     ['aside', 'aside', 'Put aside', 'Take it off the floor but keep it in your project (B)'],
     ['delete', 'trash', 'Delete', 'Remove from the project (Delete). Undo brings it back'],
     ['deselect', 'x', 'Deselect', 'Select nothing (Esc, or click empty floor)'],
-  ].filter(Boolean);
+  ].filter(a => all || !a[5]);
+}
+// why a quarter turn does nothing for these, or false
+function noTurn(its) {
+  if (its.some(i => lineOf(i) || tiltOf(i) || getRots(typeOf(i)).length > 1) || its.length > 1 && its.some(canTurn)) return false;
+  return its.some(canTurn) ? 'It is square. Use its round handle to turn it' : 'This can’t be turned';
 }
 function updateSelTools() {
   const el = $('#selTools'), hint = t => { el.innerHTML = `<span class="hint">${t}</span>`; }, idle = t => { el.innerHTML = `<span class="hint idle">${t}</span>`; };
@@ -390,15 +394,16 @@ function updateSelTools() {
   if (ui.wall || ui.guide || ui.building) { ui.wall = ui.guide = ui.building = null; render(); }
   const one = its.length === 1, ids = new Set(its.map(i => i.id)), n = checkLayout().filter(x => !onlyNote(x) && x.ids.some(id => ids.has(id))).length;
   const held = el.contains(document.activeElement) && document.activeElement.dataset.a;
-  el.innerHTML = `<span class="name">${esc(one ? nameOf(its[0]).replace(SIZE_END, '') : its.length + ' objects' + (baysBoxed().length ? ` and ${baysBoxed().length} ${baysBoxed().length > 1 ? 'bays' : 'bay'}` : ''))}</span>` +
+  el.innerHTML = `<span class="what"><span class="name">${esc(one ? nameOf(its[0]).replace(SIZE_END, '') : its.length + ' objects' + (baysBoxed().length ? ` and ${baysBoxed().length} ${baysBoxed().length > 1 ? 'bays' : 'bay'}` : ''))}</span>` +
     (one && canResize(its[0]) ? `<button class="size" data-a="size" type="button" title="Type an exact size${canTurn(its[0]) ? ' or angle' : ''}" aria-label="Size: ${floorSize(typeOf(its[0]), its[0], getRots(typeOf(its[0]))[its[0].r])}${tiltOf(its[0]) ? ', at ' + angleWords(angleOf(its[0])) : ''}">${floorSize(typeOf(its[0]), its[0], getRots(typeOf(its[0]))[its[0].r])}${tiltOf(its[0]) ? ' · ' + tiltWords(angleOf(its[0])) : ''}</button>` : '') +
-    (n ? `<button class="flag" data-a="review" type="button" title="See what needs attention">${icon('warn')}${n}</button>` : '') +
-    selActs(its).map(([a, i, words, tip, on]) => `<button class="b" type="button" data-a="${a}" title="${tip}" aria-label="${words}"${a === 'pin' ? ` aria-pressed="${!!on}"` : ''}>${icon(i)}<span>${words}</span></button>`).join('');
+    (n ? `<button class="flag" data-a="review" type="button" title="See what needs attention">${icon('warn')}${n}</button>` : '') + '</span>' +
+    selActs(its, true).map(([a, i, words, tip, on, no]) => `<button class="b" type="button" data-a="${a}" title="${no || tip}" aria-label="${words}"${no ? ' aria-disabled="true"' : ''}${a === 'pin' ? ` aria-pressed="${!!on}"` : ''}>${icon(i)}<span>${words}</span></button>`).join('');
   if (held) el.querySelector(`[data-a="${held}"]`)?.focus();
 }
 $('#selTools').addEventListener('click', e => {
-  const a = e.target.closest('[data-a]')?.dataset.a;
-  if (a === 'review') openReview();
+  const b = e.target.closest('[data-a]'), a = b?.dataset.a;
+  if (b?.getAttribute('aria-disabled')) toast(b.title);   // grey: it says why
+  else if (a === 'review') openReview();
   else if (a) SEL_ACTIONS[a]();
 });
 function deselect() { ui.selected = null; selection.clear(); updateSelTools(); render(); }

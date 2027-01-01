@@ -1,27 +1,30 @@
 /* ===================== TURN, COPY AND TAKE AWAY, BESIDE THE THING =====================
    What is chosen has a few symbols on part of a circle right beside it, each with its name on hover (a row with words where there is no hovering). It is the one thing allowed over the floor, so it keeps
    off what is chosen, its handles and, where there is room, whatever stands round it. It goes with the thing as the view moves
-   and is away while anything is dragged. The buttons run the same actions as the bar along the bottom, which leaves these three
+   and is away while anything is dragged. The buttons run the same actions as the bar along the bottom, which leaves these
    out only while they are here (body.ns-near). With no place for it, they are along the bottom again. */
 const nb = { el: null, key: '', spot: '', hold: null, due: 0 };
 const NB_GAP = 18, NB_EDGE = 6;
 
-// what goes with the things chosen: [data name, action, icon, words, tooltip]
+// what goes with the things chosen: [data name, action, icon, words, tooltip, why not]. Each keeps its place from one thing to the next: what can't
+// be used is grey and says why. Four at most
 function nearActs() {
   if (!state || ui.preview || ui.placing || ui.picking || ui.bgTool) return [];
   if (ui.mode === 'traffic') {
     const o = selThing();
     if (!o || ui.traffic.draft) return [];
-    return [...(ui.traffic.sel.kind === 'area' && goesIn(o) && !site.at ? [['t', 'goIn', 'open', 'Go in', 'See and plan the inside. Or double-click it']] : []), ...(ui.traffic.sel.kind === 'area' && !areaLoose(o) ? [['t', 'editThis', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen']] : []), ...(areaTurns(o) ? [['t', 'turnArea', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter']] : []), ...(ui.traffic.sel.kind === 'sign' && o.type === 'oneway' ? [['n', 'arrow', 'rotate', 'Turn', 'Turn the arrow']] : []),
+    const { kind } = ui.traffic.sel;
+    return [...(kind === 'area' ? [...nearGoIn('t', 'goIn', o), !areaLoose(o) ? ['t', 'editThis', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen'] : ['t', 'turnArea', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter', !areaTurns(o) && 'A building is turned in Edit site']] : []),
+      ...(kind === 'sign' ? [['n', 'arrow', 'rotate', 'Turn', 'Turn the arrow', o.type !== 'oneway' && 'Only a one-way arrow can be turned']] : []),
       ['t', 'delete', 'trash', 'Take away', 'Remove it from the plan. Undo brings it back']];
   }
   const its = ui.mode === 'arrange' ? chosen() : [];
-  if (!its.length && buildingPicked() && !editing() && !moving()) return [...(goesIn(buildingPicked()) && !site.at ? [['b', 'open', 'open', 'Go in', 'See and plan the inside. Or double-click it']] : []), ['b', 'move', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen']];
+  if (!its.length && buildingPicked() && !editing() && !moving()) return [...nearGoIn('b', 'open', buildingPicked()), ['b', 'move', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen']];
   if (!its.length) return ui.mode === 'arrange' ? nearWallActs() : [];
-  const turns = its.some(i => getRots(typeOf(i)).length > 1);   // a square one looks the same whichever way it is turned
-  return selActs(its).filter(([a]) => (a === 'rotate' && turns) || (a === 'row' && its.length > 1) || a === 'duplicate' || a === 'delete')
-    .map(([a, i, words, tip]) => ['a', a, i, a === 'delete' ? 'Take away' : words, tip]);
+  return selActs(its, true).filter(([a]) => ['rotate', 'duplicate', 'row', 'delete'].includes(a)).map(([a, i, words, tip, , no]) => ['a', a, i, a === 'delete' ? 'Take away' : words, tip, no]);
 }
+// inside a building there is nothing further to go into, so there it is left out for all of them
+const nearGoIn = (d, a, o) => (site.at ? [] : [[d, a, 'open', 'Go in', 'See and plan the inside. Or double-click it', !goesIn(o) && 'There is no inside to plan here']]);
 const nearKey = () => ui.mode + ':' + (ui.mode === 'traffic' ? ui.traffic.sel?.id : chosen().map(i => i.id).join() || ui.wall || ui.building);
 
 /* ---------- where it goes. Everything here is in points on the drawing ---------- */
@@ -149,7 +152,7 @@ function placeNear() {
   // away while something is dragged, and while the button is still down on something just chosen
   if (ui.resize || ui.turning || ui.band?.on || held && (held.moved || key !== nb.key)) return hideNear(true);
   if (key !== nb.key) { nb.key = key; nb.spot = ''; nb.hold = null; }
-  const html = acts.map(([d, a, i, words, tip]) => `<button class="b" type="button" data-${d}="${a}" aria-description="${tip}">${icon(i)}<span data-tip="${tip}">${words}</span></button>`).join('');
+  const html = acts.map(([d, a, i, words, tip, no]) => `<button class="b" type="button" data-${d}="${a}" aria-description="${no || tip}"${no ? ' aria-disabled="true"' : ''}>${icon(i)}<span data-tip="${no || tip}">${words}</span></button>`).join('');
   if (nb.html !== html) {
     const was = el.contains(document.activeElement) && document.activeElement.textContent;
     el.innerHTML = nb.html = html;
@@ -187,6 +190,7 @@ function wireNearBar() {
   el.addEventListener('click', e => {
     const b = e.target.closest('button'), d = b?.dataset;
     if (!b) return;
+    if (b.getAttribute('aria-disabled')) return toast(b.getAttribute('aria-description'));
     const r = el.getBoundingClientRect();
     nb.hold = e.detail && (d.a === 'rotate' || d.n || d.t === 'turnArea') ? { x: r.left, y: r.top } : null;
     if (d.w) { if (wallPicked()) WALL_ACTS[d.w](); } else if (d.k) PATH_ACTS[d.k](); else if (d.a) SEL_ACTIONS[d.a](); else if (d.b) { if (buildingPicked()) BUILDING_ACTS[d.b](); } else if (d.t) TRAFFIC_ACTS[d.t](); else $('#tpTurnBtn').click();

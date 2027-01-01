@@ -246,12 +246,12 @@ function pathBends(p) {
   const all = [...pathCorners(p).keys()].filter(i => !(i && i === p.pts.length - 1)), i = pathPointAt(p), on = i !== null && all.includes(i) ? [i] : all;
   return { on, one: on.length === 1, make: on.some(k => !(p.sharp || []).includes(k)) };
 }
-// [action, icon, words, tooltip], four at most
+// [action, icon, words, tooltip, why not], four at most
 function pathActs(p) {
   const i = pathPointAt(p), { on, one, make } = pathBends(p), all = one ? '' : 's';
   return [['width', 'ruler', `${fmtM(p.w)} m wide`, 'Type how wide it is'],
-    ...(on.length ? [['sharp', make ? 'waysharp' : 'waybend', `${make ? 'Sharp' : 'Round'} corner${all}`, make ? 'Turn sharply here, with no bend' : 'Bend gently, as far as there is room']] : []),
-    ...(i !== null && p.pts.length > 2 ? [['unpoint', 'minus', 'Remove point', 'Take this point away (Delete, or right-click a point)']] : []),
+    ['sharp', make ? 'waysharp' : 'waybend', `${make ? 'Sharp' : 'Round'} corner${all}`, make ? 'Turn sharply here, with no bend' : 'Bend gently, as far as there is room', !on.length && 'A straight walkway has no corners'],
+    ['unpoint', 'minus', 'Remove point', 'Take this point away (Delete, or right-click a point)', p.pts.length < 3 ? 'A walkway needs its two ends' : i === null && 'Click one of its points first'],
     ['delete', 'trash', 'Remove', 'Take this walkway away. Undo brings it back']];
 }
 const nearPathActs = () => (pathTool.drag ? [] : pathActs(pathPicked()).map(a => ['k', ...a]));
@@ -263,7 +263,7 @@ function nearPathShapes(px) {
   return { own: [...runs.map(r => ({ a: on(r.a), b: on(r.b), r: p.w / 2 * k + 3 })), ...p.pts.map(q => dot(q)), ...pathTool.labels.map(b => boxRound(b.x, b.y, b.x + b.w, b.y + b.h, 3))], by };
 }
 function pathBar(el) {
-  const b = ([a, i, words, tip]) => `<button class="b" type="button" data-k="${a}" title="${tip}">${icon(i)}<span>${words}</span></button>`;
+  const b = ([a, i, words, tip, no]) => `<button class="b" type="button" data-k="${a}" title="${no || tip}"${no ? ' aria-disabled="true"' : ''}>${icon(i)}<span>${words}</span></button>`;
   if (pathDrawing()) {
     const n = pathTool.pts.length;
     el.innerHTML = `<span class="name">Walkway</span><span class="hint">${n ? `Click each turn. ${n > 1 ? 'Double-click or Done to finish.' : 'Type a number for an exact length.'}` : 'Click where it starts, then each turn.'} Esc leaves.</span>` + (n > 1 ? b(['done', 'check', 'Done', 'Finish the walkway here (Enter)']) : '');
@@ -351,7 +351,7 @@ function wirePaths() {
     const run = pathRuns(p).map((r, i) => ({ i, d: Math.abs(alongLine(r, at).side), ...alongLine(r, at) })).filter(r => r.s > 0 && r.s < r.n).sort((q, r) => q.d - r.d)[0];
     if (run) newPathPoint(p, run.i + 1, pointAlong(pathRuns(p)[run.i], run.s));
   }, true);
-  $('#selTools').addEventListener('click', e => { const k = e.target.closest('[data-k]')?.dataset.k; if (k && (pathDrawing() || pathPicked())) PATH_ACTS[k](); });
+  $('#selTools').addEventListener('click', e => { const on = e.target.closest('[data-k]'), k = on?.dataset.k; if (on?.getAttribute('aria-disabled')) toast(on.title); else if (k && (pathDrawing() || pathPicked())) PATH_ACTS[k](); });
   $('#drawPath').addEventListener('click', startPath);
 }
 wirePaths();
