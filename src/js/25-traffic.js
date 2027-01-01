@@ -873,7 +873,7 @@ function deleteSelected() {
   state.traffic[KIND_LISTS[s.kind]] = state.traffic[KIND_LISTS[s.kind]].filter(x => x.id !== s.id);
   ui.traffic.sel = null;
   refreshAll();
-  toast(`${{ route: 'Route', area: 'Area', crossing: 'Crossing', sign: MARKER_TYPES.includes(o.type) ? 'Point' : 'Sign', barrier: 'Barrier' }[s.kind]} deleted · Ctrl+Z to undo`);
+  toast(`${{ route: 'Route', area: 'Area', crossing: 'Crossing', sign: MARKER_TYPES.includes(o.type) ? 'Point' : 'Sign', barrier: 'Barrier' }[s.kind]} deleted${wishesGone().replace(/^ (.*)\.$/, '. $1')} · Ctrl+Z to undo`);
 }
 function removePoint() {
   const s = ui.traffic.sel, o = selThing();
@@ -1342,12 +1342,13 @@ function trafficBar(el) {
       (u.sel.pt !== undefined && o.pts && o.pts.length > 2 ? button('removePoint', 'minus', 'Remove point', 'Or right-click the point') : '') +
       (u.sel.kind === 'area' && goesIn(o) && !site.at ? button('goIn', 'open', 'Go in', 'See and plan the inside. Or double-click it') : '') + (u.sel.kind === 'area' && !areaLoose(o) ? button('editThis', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen') : '') + (u.sel.kind === 'area' && o.kind === 'building' && !site.at ? button('nameBuilding', 'edit', 'Name') : '') +
       (areaTurns(o) ? button('turnArea', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter') + button('areaAngle', 'edit', o.turn ? tiltWords(o.turn) : 'Angle', 'Type the angle it is at') : '') +
+      (u.sel.kind === 'area' ? button('near', 'near', 'Near or apart', 'Say what this should be near, or kept apart from, and why') : '') +
       button('delete', 'trash', 'Delete') + (editShown() ? editDone() : button('deselect', 'x', 'Deselect'));
   } else if (editShown()) editBar(el); else el.innerHTML = `<span class="hint">${u.tool === 'walkway' && u.rub ? 'Drag over a walkway to rub it out.' : TRAFFIC_TOOLS[u.tool]}</span>`;
   el.querySelector('.hint')?.classList.toggle('idle', u.tool === 'select' && !u.draft && !editShown());
   if (held) el.querySelector(`[data-t="${held}"]`)?.focus();
 }
-const TRAFFIC_ACTS = { turnArea: () => turnArea((selThing().turn || 0) + 15), areaAngle: askAreaAngle, finish: finishDraft, back: undoDraftPoint, cancel: cancelDraft, removePoint, addPoint, delete: deleteSelected, editThis: () => editThis(selThing().id), goIn: () => openPlace(selThing().id), nameBuilding: () => nameBuilding(selThing()), deselect: () => selectThing(null) };
+const TRAFFIC_ACTS = { near: () => wishesOf(areaRef(selThing().id)), turnArea: () => turnArea((selThing().turn || 0) + 15), areaAngle: askAreaAngle, finish: finishDraft, back: undoDraftPoint, cancel: cancelDraft, removePoint, addPoint, delete: deleteSelected, editThis: () => editThis(selThing().id), goIn: () => openPlace(selThing().id), nameBuilding: () => nameBuilding(selThing()), deselect: () => selectThing(null) };
 
 /* ---------- the panel ---------- */
 function renderTraffic() {

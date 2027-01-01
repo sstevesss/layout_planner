@@ -54,14 +54,16 @@ function addBay(squares, name, things = [], by = null, box = null, of = null) {
   state.zones.push(z);
   layBay(z.id, box, squares);
   if (of) { bayCopies.set(z.id, of); if (bayApart.has(of)) bayApart.set(z.id, bayApart.get(of)); }
-  const groups = new Map();
+  const groups = new Map(), ends = new Map(of ? [[zoneRef(of), zoneRef(z.id)]] : []);
   for (const it of things) {
     if (it.group && !groups.has(it.group)) groups.set(it.group, uid());
     const c = { ...clone(it), id: uid(), pinned: false, group: it.group ? groups.get(it.group) : null, label: it.label ? it.label + ' copy' : '' };
     typeOf(it).qty++;
     state.instances.push(c);
     putPlace(c, shiftedBy(it, ...by));
+    ends.set(thingRef(it.id), thingRef(c.id));
   }
+  copyWishes(ends);
   markBase();
   renderZones();
   refreshAll();
@@ -288,10 +290,10 @@ function wireBay() {
   el.innerHTML = `<div class="bayhead"><input type="text" maxlength="40" aria-label="Name of the bay"><span class="baysize"><input type="text" inputmode="decimal" maxlength="7" data-n="w" aria-label="Width of the bay in metres" title="Width: type another"> × <input type="text" inputmode="decimal" maxlength="7" data-n="h" aria-label="Depth of the bay in metres" title="Depth: type another"> m</span><span class="muted"></span><span class="baygap">Gap to <b></b> <input type="text" inputmode="decimal" maxlength="7" data-n="gap" aria-label="Gap to the bay it was copied from, in metres" title="This copy and what is in it move. The next copy gets the same gap"> m</span><button class="btn sm primary" type="button" data-b="done">Done</button></div><div class="baytools">`
     + tool('edit', 'move', 'Move', 'Move or resize it: unlocks buildings, zones and bays, with this one chosen') + tool('right', 'rotate', 'Turn', 'Turn the bay and what is in it 15 degrees. Or drag its round handle') + tool('angle', 'angle', 'Angle', 'Type the angle of the bay')
     + tool('more', 'copy', 'Copy', 'Another the same: the same size, right beside this one, with the same things in it') + tool('bare', 'plus', 'Empty copy', 'The same size beside this one, with nothing in it')
-    + tool('fav', 'star', 'Favourite', 'Save to favourites: this bay and what is in it, for any project') + tool('send', 'export', 'Send', 'Send this bay and what is in it to someone') + tool('compare', 'ruler', 'Compare', 'Put its figures beside another bay’s: what fits, the way in, the walks') + tool('del', 'trash', 'Take away', 'Take the bay away. What is in it stays') + '</div>';
+    + tool('fav', 'star', 'Favourite', 'Save to favourites: this bay and what is in it, for any project') + tool('send', 'export', 'Send', 'Send this bay and what is in it to someone') + tool('compare', 'ruler', 'Compare', 'Put its figures beside another bay’s: what fits, the way in, the walks') + tool('near', 'near', 'Near or apart', 'Say what this bay should be near, or kept apart from, and why') + tool('del', 'trash', 'Take away', 'Take the bay away. What is in it stays') + '</div>';
   document.body.appendChild(el);
   wireBayBoxes(el);
-  el.addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) keepBayTyped(); if (b) ({ right: () => turnBay((bayShape(bay.id)?.turn || 0) + 15), angle: askBayAngle, edit: () => { const id = bay.id; setEditing(true); openBayCard(id, false, false); }, more: () => anotherBay(), bare: () => anotherBay(true), compare: () => { const id = bay.id; closeBayCard(); openCompare(id); }, send: () => { const id = bay.id; closeBayCard(); openShare({ bay: id }); }, fav: () => { const id = bay.id; closeBayCard(); saveFav([...bayThings(id), ...bayThings(id, true)], [id]); }, del: removeBay, done: () => { closeBayCard(); if (es.on) setEditing(false); }})[b](); });
+  el.addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) keepBayTyped(); if (b) ({ near: () => { const id = bay.id; closeBayCard(); wishesOf(zoneRef(id)); }, right: () => turnBay((bayShape(bay.id)?.turn || 0) + 15), angle: askBayAngle, edit: () => { const id = bay.id; setEditing(true); openBayCard(id, false, false); }, more: () => anotherBay(), bare: () => anotherBay(true), compare: () => { const id = bay.id; closeBayCard(); openCompare(id); }, send: () => { const id = bay.id; closeBayCard(); openShare({ bay: id }); }, fav: () => { const id = bay.id; closeBayCard(); saveFav([...bayThings(id), ...bayThings(id, true)], [id]); }, del: removeBay, done: () => { closeBayCard(); if (es.on) setEditing(false); }})[b](); });
   el.addEventListener('keydown', e => {
     e.stopPropagation();
     if (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName === 'INPUT')) { e.preventDefault(); closeBayCard(); bay.named = e.key === 'Enter'; }

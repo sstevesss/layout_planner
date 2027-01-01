@@ -67,6 +67,7 @@ function reverseEntry(step) {
 function refreshAll() {
   if (carried && (!ui.placing || ui.placing.id !== carried.id)) backOnShelf();
   ui.pointed = null;
+  tidyWishes();
   lockWhenUsed();
   markBase();
   renderBank();

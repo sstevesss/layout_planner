@@ -460,6 +460,12 @@ body.new-screen:has(#selTools.measuring){grid-template-rows:auto auto minmax(120
 .new-screen.ns-near #selTools :is([data-b=open],[data-b=move],[data-t=editThis],[data-t=goIn]){display:none}
 /* a narrow tablet: Menu and Share were off the side of the top bar */
 @media screen and (max-width:960px) and (min-width:761px){.new-screen header{flex-wrap:wrap;padding-block:7px 6px}body.new-screen{grid-template-rows:auto auto minmax(0,1fr) 60px}}
+/* near and apart (28n-near-apart.js) */
+.wishpick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.wishpick .btn{flex-direction:column;gap:2px;min-height:76px;padding:8px;white-space:normal;text-align:center;line-height:1.3}
+#nearModal .btn[aria-pressed=true]{background:var(--plate);border-color:var(--on);box-shadow:inset 0 0 0 1px var(--on)}.wishwhy{margin:16px 0 8px}.wishown{display:flex;align-items:center;gap:8px;margin-top:10px}.wishown input{flex:1}
+.wishlist{list-style:none;margin:0 0 10px;padding:0}.wishlist li{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}.wishlist li>div{flex:1;min-width:0}.wishlist span{display:block;font-size:13px}
+.wishadd{margin-top:12px}.wishadd select{flex:1 1 140px}#selTools select[data-wish]{max-width:190px}
+@media (max-width:520px){.wishpick{grid-template-columns:1fr}.wishpick .btn{min-height:52px}#nearModal .mf{flex-wrap:wrap}}
 </style>
 </head>
 <body class="new-screen simple">
@@ -501,6 +507,7 @@ body.new-screen:has(#selTools.measuring){grid-template-rows:auto auto minmax(120
 <symbol id="i-detach" viewBox="0 0 48 48"><path d="M4 15H18V6" fill="none" stroke="var(--i-b)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 33H30V42" fill="none" stroke="var(--i-a)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 28L28 20" fill="none" stroke="var(--i-d)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-row" viewBox="0 0 48 48"><path d="M5 14H13V26H5Z M20 14H28V26H20Z M35 14H43V26H35Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M5 37H43" fill="none" stroke="var(--i-a)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-snap" viewBox="0 0 48 48"><path d="M13 12V25A11 11 0 0 0 35 25V12" fill="none" stroke="var(--i-b)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 8V9" fill="none" stroke="var(--i-a)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M35 8V9" fill="none" stroke="var(--i-a)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-near" viewBox="0 0 48 48"><path d="M4 16H16V32H4Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><path d="M32 16H44V32H32Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M21 24H27" fill="none" stroke="var(--i-k)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 7V9H38V7" fill="none" stroke="var(--i-c)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-ruler" viewBox="0 0 48 48"><path d="M5 30L30 5L43 18L18 43Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><path d="M13 25L17 29M20 18L26 24M27 11L31 15" fill="none" stroke="var(--i-w)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-print" viewBox="0 0 48 48"><path d="M13 5H35V13H13Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/><path d="M5 19H43V35H38V29H10V35H5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M16 35H32V43H16Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-save" viewBox="0 0 48 48"><path d="M6 6H34L42 14V42H6Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M16 8H30V15H16Z" fill="var(--i-w)" stroke="var(--i-w)" stroke-width="3" stroke-linejoin="round"/><path d="M14 27H34V40H14Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/></symbol>
@@ -904,6 +911,8 @@ body.new-screen:has(#selTools.measuring){grid-template-rows:auto auto minmax(120
           <button type="button" id="viewAll" class="hidden">Show the hidden zones</button>
           <hr><label><input type="checkbox" id="optGrid" checked> Grid</label>
           <label title="Lines to line things up with, drawn with Guide line"><input type="checkbox" id="optGuides" checked> Guide lines</label>
+          <label title="Lines between places that should be near or kept apart, with the reason. Always shown for what is selected"><input type="checkbox" id="optNear"> Near and apart</label>
+          <button type="button" id="nearList">Near and apart list…</button>
           <label class="pick">Grid lines <select id="gridDensity"><option value="1">Every square</option><option value="2">Every 2 squares</option><option value="5">Every 5 squares</option></select></label>
           <hr><div class="ddh">Dragging</div>
           <label title="While one object is dragged, the clear gap to the next thing on each side"><input type="checkbox" id="optGaps" checked> Gaps while dragging</label>
@@ -1293,6 +1302,7 @@ body.new-screen:has(#selTools.measuring){grid-template-rows:auto auto minmax(120
       <label class="row hidden" id="exWithinRow" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exWithin" checked> What is inside buildings</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exGrid" checked> Grid</label>
       <label class="row hidden" id="exGuidesRow" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exGuides"> Guide lines</label>
+      <label class="row hidden" id="exNearRow" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exNear" checked> Near and apart, as a list</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exPlan"> Site plan</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exChanges" checked> What changed, and the figures</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exLegend" checked> Legend</label>
@@ -3192,7 +3202,7 @@ const $$ = s => [...document.querySelectorAll(s)];
 const icon = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
 const APP_ID = '5S Layout Planner', FILE_VERSION = 4, LS_KEY = '5s-layout-planner-autosave-v1';
 // A project may carry a whole number `needs`: what a version has to understand to open it and lose nothing. No `needs` is 0.
-// 1: true positions beside the squares (02d-true-place.js). 2: things at any angle (02e-angles.js). 3: turned buildings (24d-turned.js). 4: any area turned. 6: fences (20c-wall-lines.js). 7: walkways as lines (20e-paths.js). 5: buildings of other shapes (24f-shapes.js). 8: kinds of truck added in January 2027 (24b-traffic-data.js). Raise UNDERSTANDS with whatever starts to write a higher number
+// 1: true positions beside the squares (02d-true-place.js). 2: things at any angle (02e-angles.js). 3: turned buildings (24d-turned.js). 4: any area turned. 6: fences (20c-wall-lines.js). 7: walkways as lines (20e-paths.js). 5: buildings of other shapes (24f-shapes.js). 8: kinds of truck added in January 2027 (24b-traffic-data.js), near and apart (28n-near-apart.js). Raise UNDERSTANDS with whatever starts to write a higher number
 // for whatever watches sizes: once the page has settled, not in the middle of it, or the browser complains of a loop
 const onceDrawn = fn => { let due = 0; return () => { due = due || requestAnimationFrame(() => { due = 0; fn(); }); }; };
 const UNDERSTANDS = 8, NEWER_SAYS = 'Made with a newer version. Update to open it.';
@@ -3238,7 +3248,7 @@ let lastStarterMessage = '', starterFor = '';
 const STARTER_LIMIT = 5;
 const ui = {
   mode: 'paint', paintLayer: 'cells', paintVal: 1, zonePaint: 0, paintShape: 'brush', brush: 1, px: 16,
-  showPaths: true, showZones: true, showAccess: false, showSpaces: true, showRoom: false, showWalk: true, showKeep: true, showDanger: true, showNarrow: true, showGrid: true, showGuides: true,
+  showPaths: true, showZones: true, showAccess: false, showSpaces: true, showRoom: false, showWalk: true, showKeep: true, showDanger: true, showNarrow: true, showGrid: true, showGuides: true, showNear: false,
   showPlan: true, selected: null, hoverId: null, drag: null, placing: null, painting: null, rect: null,
   preview: null, results: null, worker: null, lastEval: null, baseVer: 0,
   bgTool: null, calPts: [], calMouse: null, bgDrag: null, bgImg: null, bgSrc: null, snapStats: {}, currentTotal: null,
@@ -4074,7 +4084,7 @@ function tiltedOn(on, x, y, draw) {
 const OLDER_PREFIX = '5s-layout-older-';
 const outlined = o => { if (laterVehicles(o.traffic)) return 8; const all = (o.traffic && o.traffic.areas) || [], turned = all.filter(a => a.turn); return all.some(a => a.cut) ? 5 : turned.some(a => !SOLID_KINDS.includes(a.kind)) ? 4 : turned.length || (o.zones || []).some(z => z.box) ? 3 : 0; };
 const fenced = g => (g && g.paths && g.paths.length ? 7 : ((g && g.lines) || []).some(l => l.fence) ? 6 : 0);
-const needsOf = o => Math.max(fenced(o.grid), outlined(o), ...(o.snapshots || []).map(s => (s.kept ? Math.max(fenced(s.kept), outlined(s.kept)) : 0)), ...(o.instances || []).map(i => (i.m ? (i.m.a ? 2 : 1) : 0)), ...(o.snapshots || []).flatMap(s => Object.values(s.pos || {}).map(p => (p.m ? (p.m.a ? 2 : 1) : 0))), ...(o.places || []).flatMap(p => p.storeys.map(f => needsOf(f.floor))));
+const needsOf = o => Math.max(fenced(o.grid), outlined(o), wishNeeds(o), ...(o.snapshots || []).map(s => (s.kept ? Math.max(fenced(s.kept), outlined(s.kept), wishNeeds(s.kept)) : 0)), ...(o.instances || []).map(i => (i.m ? (i.m.a ? 2 : 1) : 0)), ...(o.snapshots || []).flatMap(s => Object.values(s.pos || {}).map(p => (p.m ? (p.m.a ? 2 : 1) : 0))), ...(o.places || []).flatMap(p => p.storeys.map(f => needsOf(f.floor))));
 function keepOlder(id, before, data) {
   if (!(data.needs >= 2) || !before || before.bad || before.newer || (before.data.needs || 0) >= data.needs || !objectsIn(before.data) || readKey(OLDER_PREFIX + id) !== null) return;
   try { localStorage.setItem(OLDER_PREFIX + id, JSON.stringify(before.data)); } catch (e) {}   // no room: the project itself comes first
@@ -4540,7 +4550,7 @@ function serialize(...a) {
   o.jobs = state.jobs.map(j => ({ ...j, steps: j.steps.slice() }));
   o.snapshots = state.snapshots.map(({ came, kept, ...s }) => ({ ...s, v8meta: s.v8meta || null, ...(kept ? { kept } : {}) }));
   Object.assign(o.grid, linesSaved(), pathsSaved());
-  Object.assign(o, guidesSaved());
+  Object.assign(o, guidesSaved(), wishesSaved());
   const traffic = trafficSaved();
   if (traffic) o.traffic = traffic;
   return o;
@@ -4619,6 +4629,8 @@ function deserialize(o) {
   if (set.length) s.guides = set;
   const traffic = cleanTraffic(o.traffic, s.grid.cols, s.grid.rows);
   if (traffic) s.traffic = traffic;
+  const near = readWishes(o.wishes, s);
+  if (near.length) s.wishes = near;
   if (o.places) s.places = readPlaces(o.places);
   if (o.openPlace) s.openPlace = o.openPlace;
   s.settings = {
@@ -4795,6 +4807,7 @@ function reverseEntry(step) {
 function refreshAll() {
   if (carried && (!ui.placing || ui.placing.id !== carried.id)) backOnShelf();
   ui.pointed = null;
+  tidyWishes();
   lockWhenUsed();
   markBase();
   renderBank();
@@ -5671,6 +5684,7 @@ function render() {
   drawPointed();
   drawWas();
   drawMeasure();
+  drawWishes();
   drawTrafficMarks();
   drawAreaBox();
   nearBar();
@@ -6165,6 +6179,7 @@ const SEL_ACTIONS = {
   measure: () => distanceTo(ui.selected), keep: () => keepApart(), unmeasure: () => setMode('arrange'),
   rotate: rotateSelected, pin: togglePin, duplicate: duplicateSelected, group: groupSelected, ungroup: ungroupSelected, aside: removeSelected,
   favourite: () => saveFav(chosen(), baysBoxed()),
+  near: () => wishesOf(...chosen().map(i => thingRef(i.id))),
   size: () => openSize(), edit: () => editScope(ui.selected), details: () => openDetails(ui.selected), delete: () => askDelete(),
 };
 // every object on the floor. A search result or saved layout being looked at can't be changed, so not then
@@ -6188,6 +6203,7 @@ function selActs(its) {
     one && ['edit', 'edit', 'Edit', 'Change its size, shape and working space'],
     one && ['details', 'info', 'Name', 'Give this one its own name and notes'],
     one && ['measure', 'ruler', 'Distance to…', 'Measure from this object to another'],
+    its.length < 3 && ['near', 'near', 'Near or apart', one ? 'Say what this should be near, or kept apart from, and why' : 'Say whether these two should be near each other or kept apart, and why'],
     !one && !grouped && ['group', 'group', 'Group', 'Keep these together when you drag one of them'],
     grouped && ['ungroup', 'ungroup', 'Ungroup', 'Let these move separately again'],
     ['favourite', 'star', 'Favourite', one ? 'Save to favourites: keep it in the list of things, with its size and name, for any project' : 'Save to favourites: keep these as a set in the list of things, for any project'],
@@ -6200,6 +6216,7 @@ function updateSelTools() {
   const el = $('#selTools'), hint = t => { el.innerHTML = `<span class="hint">${t}</span>`; }, idle = t => { el.innerHTML = `<span class="hint idle">${t}</span>`; };
   if (!state || ui.bgTool || ui.mode === 'paint') return void (el.innerHTML = '');
   if (moving() && buildingBar(el)) return;
+  if (wishBar(el)) return;
   if (ui.mode === 'traffic') return trafficBar(el);
   el.classList.toggle('measuring', ui.mode === 'measure');
   if (ui.mode === 'measure') return measureBar(el);
@@ -6339,7 +6356,7 @@ async function deleteZone(i) {
   validateLayout();
   refreshAll();
   const after = undoStack[undoStack.length - 1];
-  toast(stops ? `‘${z.name}’ taken away, and the ${went} taken out. Undo brings them back.` : `‘${z.name}’ taken away. Undo brings it back.`, { label: 'Undo', run: () => { if (undoStack[undoStack.length - 1] === after) undo(); else toast('Something else has changed since. Use Undo at the top'); } });
+  toast(stops ? `‘${z.name}’ taken away, and the ${went} taken out.${wishesGone()} Undo brings them back.` : `‘${z.name}’ taken away.${wishesGone()} Undo brings it back.`, { label: 'Undo', run: () => { if (undoStack[undoStack.length - 1] === after) undo(); else toast('Something else has changed since. Use Undo at the top'); } });
 }
 function miniPreview(canvas, t) {
   const c = canvas.getContext('2d'), S = 56, dpr = window.devicePixelRatio || 1;
@@ -8694,7 +8711,7 @@ function packNow() {
     jobs: o.jobs.map(({ visible, ...j }) => (visible === false ? { ...j, visible } : j)),
     rules: o.rules,
     settings: { aisle: o.settings.aisle, diagonal: o.settings.diagonal, walkwayLevel: o.settings.walkwayLevel, goal: o.settings.goal },
-    ...(o.traffic ? { traffic: o.traffic } : {})
+    ...(o.traffic ? { traffic: o.traffic } : {}), ...(o.wishes ? { wishes: o.wishes } : {})
   };
 }
 // a layout's kept part as a project, read by the reader every project goes through. Throws if it is damaged
@@ -8710,7 +8727,7 @@ function openKept(kept, pos) {
   return deserialize({
     app: APP_ID, version: 8, name: '', grid: { cols, rows, cellSize, data: cut(kept.f), zoneData: cut(kept.z), ...(kept.lines ? { lines: kept.lines, under: kept.under } : {}), ...(kept.paths ? { paths: kept.paths, pathUnder: kept.pathUnder } : {}) }, zones: kept.zones,
     types: kept.types.map(t => { const c = { ...t }; SHAPES.forEach(k => (c[k] = unpackCells(t[k]))); return c; }),
-    instances, jobs: kept.jobs, rules: kept.rules, settings: kept.settings, traffic: kept.traffic
+    instances, jobs: kept.jobs, rules: kept.rules, settings: kept.settings, traffic: kept.traffic, wishes: kept.wishes
   });
 }
 // kept from a file or from storage, checked. Null if it can't be used: the layout is then positions only
@@ -8749,6 +8766,7 @@ function inLayout(sn, fn) {
   s.settings.uiMode = live.settings.uiMode;
   // a layout with no traffic plan of its own shows the present one, which restoring it would keep
   if (!sn.kept.traffic) s.traffic = scaledTraffic(live.traffic, live.grid.cellSize / s.grid.cellSize);
+  if (!sn.kept.wishes && live !== s) s.wishes = wishesFor(s);
   state = s;
   inside = true;
   try { return fn(); } finally { state = live; inside = was; }
@@ -8785,12 +8803,12 @@ function contentKey(sn) {
 }
 // A layout saved without a traffic plan (or before there were any) says nothing about it
 const sameTraffic = sn => !sn.kept?.traffic || trafficKey(cleanTraffic(sn.kept.traffic, sn.kept.g[0], sn.kept.g[1])) === trafficKey(trafficSaved());
-const sameAsNow = (sn, now) => mapKey(posIn(sn)) === mapKey(currentMap()) && (!sn.kept || (contentKey(sn) === (now || nowKey()) && sameTraffic(sn)));
+const sameAsNow = (sn, now) => mapKey(posIn(sn)) === mapKey(currentMap()) && (!sn.kept || (contentKey(sn) === (now || nowKey()) && sameTraffic(sn) && sameWishes(sn)));
 // Would putting the layout back take away something that is here now? (Things only deleted since would just return.)
 function restoreDrops(sn) {
   const was = contentParts(inLayout(sn, packNow)), is = contentParts(packNow());
   if (JSON.stringify(was.floor) !== JSON.stringify(is.floor)) return true;
-  if (hasTraffic() && !sameTraffic(sn)) return true;
+  if (hasTraffic() && !sameTraffic(sn) || wishes().length && !sameWishes(sn)) return true;
   return ['types', 'instances', 'jobs', 'rules'].some(k => {
     const old = new Map(was[k].map(x => [x.id, JSON.stringify(x)]));
     return is[k].some(x => old.get(x.id) !== JSON.stringify(x));
@@ -8850,7 +8868,7 @@ function describe(map) {
     jobs: new Map(state.jobs.map(j => [j.id, { name: j.name, steps: JSON.stringify([j.steps, !!j.loop]), freq: +j.freq || 0 }])),
     rules: JSON.stringify(state.rules.map(r => [r.a, r.b, r.kind, r.dist])),
     walk: JSON.stringify([+state.settings.aisle || 0, !!state.settings.diagonal, state.settings.walkwayLevel | 0]),
-    traffic: trafficSaved() || {}, paths: JSON.stringify(walkPaths().map(p => [p.pts, p.w, p.sharp || []]))
+    traffic: trafficSaved() || {}, wishes: JSON.stringify(wishes().map(w => [w.a, w.b, w.want, w.why])), paths: JSON.stringify(walkPaths().map(p => [p.pts, p.w, p.sharp || []]))
   };
 }
 // Lines saying what is different in B. Most important first; long lists are cut off and say how many more
@@ -8952,12 +8970,13 @@ function differences(A, B) {
   }
   if (['info', 'fleet', 'people', 'answers'].some(k => JSON.stringify(A.traffic[k] || null) !== JSON.stringify(B.traffic[k] || null))) lines.push('Traffic plan details changed (written plan or checklist)');
   if (A.rules !== B.rules) lines.push('Placement rules changed');
+  if (A.wishes !== B.wishes) lines.push('Near or apart wishes changed');
   if (A.walk !== B.walk) lines.push('Walking settings changed (walkway width, walkway rule or diagonal walking)');
   return lines.length ? lines : ['Nothing has changed.'];
 }
 // Only what is different in one bay, for a sheet of that bay. ids: the things in it, on either side
 function bayDifferences(A, B, { ref, ids }) {
-  const only = d => ({ ...d, objs: new Map([...d.objs].filter(([id]) => ids.has(id))), cells: [], kinds: {}, jobs: new Map(), rules: '', walk: '', traffic: {} }), name = bayBoxOf(ref)?.name || '';
+  const only = d => ({ ...d, objs: new Map([...d.objs].filter(([id]) => ids.has(id))), cells: [], kinds: {}, jobs: new Map(), rules: '', wishes: '', walk: '', traffic: {} }), name = bayBoxOf(ref)?.name || '';
   const nothing = 'Nothing has changed.', all = differences(A, B).filter(l => l !== nothing);
   const mine = differences(only(A), only(B)).filter(l => l !== nothing && !/^(Room|Grid squares): /.test(l) && (!/^Named area /.test(l) || ref.kind === 'zone' && l.includes(name)));
   const more = all.some(l => !mine.includes(l));
@@ -9026,7 +9045,7 @@ function renderSnapshots() {
   el.innerHTML = '';
   state.snapshots.forEach((sn, k) => {
     const st = ui.snapStats[sn.id] || {}, cs = st.cs || state.grid.cellSize;
-    const isCur = !st.stale && mapKey(posIn(sn)) === curK && (!sn.kept || (contentKey(sn) === now && sameTraffic(sn)));
+    const isCur = !st.stale && mapKey(posIn(sn)) === curK && (!sn.kept || (contentKey(sn) === now && sameTraffic(sn) && sameWishes(sn)));
     const theirJobs = sn.kept ? st.jobCount : !noJobs;
     const differ = !!sn.kept && st.jobs !== undefined && st.jobs !== jobsNow && (st.jobCount > 0 || !noJobs);
     let val = st.total == null ? (theirJobs ? '<span class="muted">–</span> · ' : '') : `<b>${fmtM(st.total * cs)} m</b> per shift`;
@@ -9113,7 +9132,7 @@ function renderBanner() {
 }
 async function restoreSnapshot(id) {
   const sn = state.snapshots.find(x => x.id === id); if (!sn) return;
-  const whole = !!sn.kept && (contentKey(sn) !== nowKey() || !sameTraffic(sn));
+  const whole = !!sn.kept && (contentKey(sn) !== nowKey() || !sameTraffic(sn) || !sameWishes(sn));
   if (whole && restoreDrops(sn)) {
     const map = posIn(sn), could = state.instances.some(i => map[i.id] && (!i.placed || i.x !== map[i.id].x || i.y !== map[i.id].y || i.r !== map[i.id].r));
     const lines = changeLines('snap:' + sn.id, 'current').map(l => '• ' + l).join('\n');
@@ -9131,6 +9150,7 @@ async function restoreSnapshot(id) {
   s.snapshots = state.snapshots;
   if (guides().length) s.guides = state.guides;   // lines to work from stay
   if (!sn.kept.traffic && state.traffic) s.traffic = scaledTraffic(state.traffic, k);
+  if (!sn.kept.wishes && wishes().length) s.wishes = wishesFor(s);
   const { aisle, diagonal, walkwayLevel, goal } = s.settings;
   s.settings = { ...state.settings, aisle, diagonal, walkwayLevel, goal };
   loadState(s, { same: true, fit: was.cols !== s.grid.cols || was.rows !== s.grid.rows });
@@ -9268,7 +9288,7 @@ function openExport() {
 }
 function exportOpts() {
   return { sheet: hasTraffic() ? $('#exSheet').value : 'layout', routes: $('#exRoutes').checked, main: $('#exMain').value, before: $('#exBefore').value || null, title: $('#exTitle').value.trim() || state.name, say: $('#exSay').value.trim(), part: $('#exPart').value || null,
-    paths: $('#exPaths').checked, zones: $('#exZones').checked, grid: $('#exGrid').checked, guides: guides().length > 0 && $('#exGuides').checked, plan: $('#exPlan').checked, legend: $('#exLegend').checked, clear: $('#exClear').checked, sizes: $('#exSizes').checked, gaps: $('#exGaps').checked, narrow: $('#exNarrow').checked, changes: $('#exChanges').checked,
+    paths: $('#exPaths').checked, zones: $('#exZones').checked, grid: $('#exGrid').checked, guides: guides().length > 0 && $('#exGuides').checked, near: $('#exNear').checked, plan: $('#exPlan').checked, legend: $('#exLegend').checked, clear: $('#exClear').checked, sizes: $('#exSizes').checked, gaps: $('#exGaps').checked, narrow: $('#exNarrow').checked, changes: $('#exChanges').checked,
     pages: { draw: $('#exPgDraw').checked, plan: $('#exPgPlan').checked, check: $('#exPgCheck').checked, driver: $('#exPgDriver').checked }, a3: $('#exA3').checked, within: $('#exWithin').checked, inside: $('#exInside').checked };
 }
 let exTimer = null;
@@ -9277,7 +9297,7 @@ function updateExportPreview() {
   exTimer = setTimeout(() => {
     const o = exportOpts(), plan = o.sheet === 'traffic';
     // only what that sheet uses is offered
-    $$('#expModal [data-sheet]').forEach(el => el.classList.toggle('hidden', el.dataset.sheet !== o.sheet || (el.id === 'exRoutesRow' && !hasTraffic()) || (el.id === 'exGuidesRow' && !guides().length) || (el.id === 'exWithinRow' && (site.at || !(state.places || []).length))));
+    $$('#expModal [data-sheet]').forEach(el => el.classList.toggle('hidden', el.dataset.sheet !== o.sheet || (el.id === 'exRoutesRow' && !hasTraffic()) || (el.id === 'exGuidesRow' && !guides().length) || (el.id === 'exNearRow' && !wishes().length && !(!site.at && (state.places || []).some(q => q.storeys.some(f => f.s.wishes)))) || (el.id === 'exWithinRow' && (site.at || !(state.places || []).length))));
     $('#exInfo').textContent = '';
     $('#exInsideRow').classList.toggle('hidden', !plan || !insideDrawn().length);
     $('#exChanges').disabled = !o.before || o.before === o.main;
@@ -9342,6 +9362,7 @@ function composeExportBase(o) {
   // every triangle on the drawings is in the key, and what each is about is written out
   const looks = [...new Set(panels.flatMap(p => p.looks))], most = 6;
   const marked = looks.length ? changeBlock('MARKED WITH A TRIANGLE', looks.length > most ? [...looks.slice(0, most - 1), `And ${looks.length - most + 1} more.`] : looks, W - 2 * M, tmp) : null;
+  const wished = o.near === false ? [] : main.run(() => wishLines(main.ev, main.map, main.part && ref, main.mine)), nearBlock = wished.length ? changeBlock(`NEAR AND APART${two ? ` (${main.short})` : ''}`, wished, W - 2 * M, tmp) : null;
   // what the person has to say comes first. With nothing typed there is nothing there
   tmp.font = '700 24px Segoe UI, Arial, sans-serif';
   const said = o.say ? wrapText(tmp, o.say, W - 2 * M) : [], HEAD = TOP + (said.length ? said.length * 31 + 18 : 0);
@@ -9353,7 +9374,7 @@ function composeExportBase(o) {
     for (const p of both ? [main, panels[0]] : [main]) if (p.sizes.length) tables.push({ rows: p.sizes, h: sizeTableHeight(p.sizes), head: 'SIZES AND NUMBERS' + (two ? ` (${p === main ? labelFor(p.key) : p.label})` : '') });
   }
   const table = tables.reduce((s, t) => s + t.h, 0);
-  const H = HEAD + 20 + PT + ph + SB + (changes ? changes.h : 0) + (numbers ? numbers.h : 0) + (marked ? marked.h : 0) + (legend ? legend.h + 16 : 0) + table + 34;
+  const H = HEAD + 20 + PT + ph + SB + (changes ? changes.h : 0) + (numbers ? numbers.h : 0) + (marked ? marked.h : 0) + (nearBlock ? nearBlock.h : 0) + (legend ? legend.h + 16 : 0) + table + 34;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const G = c.getContext('2d');
   G.fillStyle = '#fff'; G.fillRect(0, 0, W, H);
@@ -9412,7 +9433,7 @@ function composeExportBase(o) {
     x += pw + GAP;
   });
   let y = y0 + PT + ph + SB;
-  for (const block of [changes, numbers, marked]) if (block) { block.draw(G, M, y); y += block.h; }
+  for (const block of [changes, numbers, marked, nearBlock]) if (block) { block.draw(G, M, y); y += block.h; }
   if (legend) { legend.draw(G, M, y + 8, W - 2 * M); y += legend.h + 16; }
   for (const t of tables) { drawSizeTable(G, M, y + 4, W - 2 * M, t.rows, t.head, o.gaps); y += t.h; }
   G.fillStyle = '#9ca3af'; G.font = '11px Segoe UI, Arial, sans-serif'; G.textAlign = 'left';
@@ -9905,7 +9926,7 @@ function wire() {
   $('#stats').addEventListener('click', e => { if (e.target.closest('[data-addjob]')) { closePopups(); openSide(4); $('#btnNewJob').click(); } });
   // export / print
   $('#btnExportImg').onclick = openExport;
-  ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exGuides', '#exPlan', '#exLegend', '#exClear', '#exSizes', '#exGaps', '#exNarrow', '#exChanges', '#exSheet', '#exRoutes', '#exPgDraw', '#exPgPlan', '#exPgCheck', '#exPgDriver', '#exInside', '#exWithin', '#exA3', '#exPart'].forEach(id => $(id).onchange = updateExportPreview);
+  ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exGuides', '#exNear', '#exPlan', '#exLegend', '#exClear', '#exSizes', '#exGaps', '#exNarrow', '#exChanges', '#exSheet', '#exRoutes', '#exPgDraw', '#exPgPlan', '#exPgCheck', '#exPgDriver', '#exInside', '#exWithin', '#exA3', '#exPart'].forEach(id => $(id).onchange = updateExportPreview);
   $('#exSay').oninput = () => { sheetSay = { of: proj.id, text: $('#exSay').value }; updateExportPreview(); };
   $('#exTitle').oninput = updateExportPreview; $('#exTitle').onchange = keepSheetTitle;
   $('#exPng').onclick = downloadPNG;
@@ -10061,7 +10082,7 @@ function wire() {
 }
 /* ---------- the View switches, as they were left ---------- */
 const VIEW_KEY = 'layout-planner-view-v1';
-const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optSpaces: 'showSpaces', optClear: 'showClear', optWalk: 'showWalk', optKeep: 'showKeep', optDanger: 'showDanger', optRoom: 'showRoom', optNarrow: 'showNarrow', optGrid: 'showGrid', optGuides: 'showGuides', optGaps: 'showDragGaps', optRoutes: 'showRoutes', optSigns: 'showSigns', optRoofs: 'showRoofs', optInside: 'showInside' };
+const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optSpaces: 'showSpaces', optClear: 'showClear', optWalk: 'showWalk', optKeep: 'showKeep', optDanger: 'showDanger', optRoom: 'showRoom', optNarrow: 'showNarrow', optGrid: 'showGrid', optGuides: 'showGuides', optNear: 'showNear', optGaps: 'showDragGaps', optRoutes: 'showRoutes', optSigns: 'showSigns', optRoofs: 'showRoofs', optInside: 'showInside' };
 // Zones that are switched off, so that View can say so
 const hiddenZones = () => ['optZones', 'optSpaces', 'optWalk', 'optKeep', 'optDanger', 'optNarrow', 'optRoutes', 'optSigns'].filter(id => !ui[VIEW_BOXES[id]]);
 function showHidden() {
@@ -13111,7 +13132,7 @@ function duplicateSelected() {
   if (!items.length) return;
   pushUndo();
   selection.clear();
-  const at = copyBeside(items);
+  const at = copyBeside(items), ends = new Map();
   for (const it of items) {
     const t = typeOf(it);
     t.qty++;
@@ -13120,7 +13141,9 @@ function duplicateSelected() {
     selection.add(n.id);
     ui.selected = n.id;
     lastCopied = [it.id, n.id];
+    ends.set(thingRef(it.id), thingRef(n.id));
   }
+  copyWishes(ends);
   refreshAll();
 }
 // Where copies go when there is no room beside: one square down and right, or up and left at the edge, together and on the drawing
@@ -13184,7 +13207,7 @@ async function askDelete() {
   if (says.length && !await ask(`${says.join(' ')} Delete ${what}?`, { title: `Delete ${what}?`, okText: 'Delete', danger: true })) return;
   deleteItem(...ids);
   const after = undoStack[undoStack.length - 1];
-  toast(`Deleted ${what}. Undo brings ${items.length === 1 ? 'it' : 'them'} back.`, { label: 'Undo', run: () => { if (undoStack[undoStack.length - 1] === after) undo(); else toast('Something else has changed since. Use the Undo button at the top.'); } });
+  toast(`Deleted ${what}.${wishesGone()} Undo brings ${items.length === 1 ? 'it' : 'them'} back.`, { label: 'Undo', run: () => { if (undoStack[undoStack.length - 1] === after) undo(); else toast('Something else has changed since. Use the Undo button at the top.'); } });
 }
 function deleteType(tid) {
   const t = typeById(tid);
@@ -14178,7 +14201,7 @@ function saveRow() {
   }
   pushUndo();
   const group = z.places[0][0].group || uid();
-  for (const i of z.more) { typeOf(i).qty++; state.instances.push(i); }
+  for (const i of z.more) { typeOf(i).qty++; state.instances.push(i); copyWishes(new Map([[thingRef(ui.row.its[ui.row.its.length - 1].id), thingRef(i.id)]])); }
   z.places.forEach(([i, p]) => { putPlace(i, p); i.group = group; });
   selection = new Set(z.places.map(([i]) => i.id)); ui.selected = z.places[0][0].id;
   ui.lastMoved = Date.now();
@@ -17623,7 +17646,7 @@ function deleteSelected() {
   state.traffic[KIND_LISTS[s.kind]] = state.traffic[KIND_LISTS[s.kind]].filter(x => x.id !== s.id);
   ui.traffic.sel = null;
   refreshAll();
-  toast(`${{ route: 'Route', area: 'Area', crossing: 'Crossing', sign: MARKER_TYPES.includes(o.type) ? 'Point' : 'Sign', barrier: 'Barrier' }[s.kind]} deleted · Ctrl+Z to undo`);
+  toast(`${{ route: 'Route', area: 'Area', crossing: 'Crossing', sign: MARKER_TYPES.includes(o.type) ? 'Point' : 'Sign', barrier: 'Barrier' }[s.kind]} deleted${wishesGone().replace(/^ (.*)\.$/, '. $1')} · Ctrl+Z to undo`);
 }
 function removePoint() {
   const s = ui.traffic.sel, o = selThing();
@@ -18092,12 +18115,13 @@ function trafficBar(el) {
       (u.sel.pt !== undefined && o.pts && o.pts.length > 2 ? button('removePoint', 'minus', 'Remove point', 'Or right-click the point') : '') +
       (u.sel.kind === 'area' && goesIn(o) && !site.at ? button('goIn', 'open', 'Go in', 'See and plan the inside. Or double-click it') : '') + (u.sel.kind === 'area' && !areaLoose(o) ? button('editThis', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen') : '') + (u.sel.kind === 'area' && o.kind === 'building' && !site.at ? button('nameBuilding', 'edit', 'Name') : '') +
       (areaTurns(o) ? button('turnArea', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter') + button('areaAngle', 'edit', o.turn ? tiltWords(o.turn) : 'Angle', 'Type the angle it is at') : '') +
+      (u.sel.kind === 'area' ? button('near', 'near', 'Near or apart', 'Say what this should be near, or kept apart from, and why') : '') +
       button('delete', 'trash', 'Delete') + (editShown() ? editDone() : button('deselect', 'x', 'Deselect'));
   } else if (editShown()) editBar(el); else el.innerHTML = `<span class="hint">${u.tool === 'walkway' && u.rub ? 'Drag over a walkway to rub it out.' : TRAFFIC_TOOLS[u.tool]}</span>`;
   el.querySelector('.hint')?.classList.toggle('idle', u.tool === 'select' && !u.draft && !editShown());
   if (held) el.querySelector(`[data-t="${held}"]`)?.focus();
 }
-const TRAFFIC_ACTS = { turnArea: () => turnArea((selThing().turn || 0) + 15), areaAngle: askAreaAngle, finish: finishDraft, back: undoDraftPoint, cancel: cancelDraft, removePoint, addPoint, delete: deleteSelected, editThis: () => editThis(selThing().id), goIn: () => openPlace(selThing().id), nameBuilding: () => nameBuilding(selThing()), deselect: () => selectThing(null) };
+const TRAFFIC_ACTS = { near: () => wishesOf(areaRef(selThing().id)), turnArea: () => turnArea((selThing().turn || 0) + 15), areaAngle: askAreaAngle, finish: finishDraft, back: undoDraftPoint, cancel: cancelDraft, removePoint, addPoint, delete: deleteSelected, editThis: () => editThis(selThing().id), goIn: () => openPlace(selThing().id), nameBuilding: () => nameBuilding(selThing()), deselect: () => selectThing(null) };
 
 /* ---------- the panel ---------- */
 function renderTraffic() {
@@ -20714,7 +20738,7 @@ const chosen = () => (selectedItems().length ? selectedItems() : [instById(ui.se
 function copySelected(quiet) {
   const items = chosen();
   if (!items.length || ui.preview) return false;
-  clip = { cellSize: state.grid.cellSize, items: items.map(it => ({ type: clone(typeOf(it)), it: clone(it) })), last: null };
+  clip = { cellSize: state.grid.cellSize, items: items.map(it => ({ type: clone(typeOf(it)), it: clone(it) })), last: null, wishes: clone(wishesAbout(new Set(items.map(i => thingRef(i.id))))) };
   if (!quiet) toast(`Copied ${items.length === 1 ? nameOf(items[0]) : items.length + ' objects'}. Ctrl+V, or right-click the floor, to paste.`);
   return true;
 }
@@ -20756,6 +20780,7 @@ function pasteCopied(at) {
   }
   news.forEach(i => putAt(i, i.x + by[0], i.y + by[1], i.r));
   state.instances.push(...news);
+  copyWishes(new Map(news.map((n, k) => [thingRef(clip.items[k].it.id), thingRef(n.id)])), clip.wishes);
   selection = new Set(news.map(i => i.id));
   ui.selected = news[news.length - 1].id;
   if (at && news.length === 1) {   // a door turns to the wall it is put on
@@ -21638,7 +21663,7 @@ const NB_GAP = 18, NB_EDGE = 6;
 
 // what goes with the things chosen: [data name, action, icon, words, tooltip]
 function nearActs() {
-  if (!state || ui.preview || ui.placing || ui.picking || ui.bgTool) return [];
+  if (!state || ui.preview || ui.placing || ui.picking || ui.bgTool || na.from) return [];
   if (ui.mode === 'traffic') {
     const o = selThing();
     if (!o || ui.traffic.draft) return [];
@@ -21713,6 +21738,7 @@ function nearShapes() {
       if (o.id !== sel.id) round.push(...segs.map(({ a, b }) => [{ a: a.map(v => v * px), b: b.map(v => v * px), r: 8 }, 1.5]));   // the middle, with its name and arrows, most of all
     }
   }
+  for (const o of ui.wishTags || []) round.push([boxRound(o.x, o.y, o.x + o.w, o.y + o.h), 3]);   // the words on the near and apart lines
   // what a message has just pointed to
   if (ui.pointed) round.push(...ui.pointed.slice(0, 80).map(([x, y]) => [boxRound(x * px, y * px, (x + 1) * px, (y + 1) * px), 5]));
   return { own, by, round };
@@ -21893,14 +21919,16 @@ function addBay(squares, name, things = [], by = null, box = null, of = null) {
   state.zones.push(z);
   layBay(z.id, box, squares);
   if (of) { bayCopies.set(z.id, of); if (bayApart.has(of)) bayApart.set(z.id, bayApart.get(of)); }
-  const groups = new Map();
+  const groups = new Map(), ends = new Map(of ? [[zoneRef(of), zoneRef(z.id)]] : []);
   for (const it of things) {
     if (it.group && !groups.has(it.group)) groups.set(it.group, uid());
     const c = { ...clone(it), id: uid(), pinned: false, group: it.group ? groups.get(it.group) : null, label: it.label ? it.label + ' copy' : '' };
     typeOf(it).qty++;
     state.instances.push(c);
     putPlace(c, shiftedBy(it, ...by));
+    ends.set(thingRef(it.id), thingRef(c.id));
   }
+  copyWishes(ends);
   markBase();
   renderZones();
   refreshAll();
@@ -22127,10 +22155,10 @@ function wireBay() {
   el.innerHTML = `<div class="bayhead"><input type="text" maxlength="40" aria-label="Name of the bay"><span class="baysize"><input type="text" inputmode="decimal" maxlength="7" data-n="w" aria-label="Width of the bay in metres" title="Width: type another"> × <input type="text" inputmode="decimal" maxlength="7" data-n="h" aria-label="Depth of the bay in metres" title="Depth: type another"> m</span><span class="muted"></span><span class="baygap">Gap to <b></b> <input type="text" inputmode="decimal" maxlength="7" data-n="gap" aria-label="Gap to the bay it was copied from, in metres" title="This copy and what is in it move. The next copy gets the same gap"> m</span><button class="btn sm primary" type="button" data-b="done">Done</button></div><div class="baytools">`
     + tool('edit', 'move', 'Move', 'Move or resize it: unlocks buildings, zones and bays, with this one chosen') + tool('right', 'rotate', 'Turn', 'Turn the bay and what is in it 15 degrees. Or drag its round handle') + tool('angle', 'angle', 'Angle', 'Type the angle of the bay')
     + tool('more', 'copy', 'Copy', 'Another the same: the same size, right beside this one, with the same things in it') + tool('bare', 'plus', 'Empty copy', 'The same size beside this one, with nothing in it')
-    + tool('fav', 'star', 'Favourite', 'Save to favourites: this bay and what is in it, for any project') + tool('send', 'export', 'Send', 'Send this bay and what is in it to someone') + tool('compare', 'ruler', 'Compare', 'Put its figures beside another bay’s: what fits, the way in, the walks') + tool('del', 'trash', 'Take away', 'Take the bay away. What is in it stays') + '</div>';
+    + tool('fav', 'star', 'Favourite', 'Save to favourites: this bay and what is in it, for any project') + tool('send', 'export', 'Send', 'Send this bay and what is in it to someone') + tool('compare', 'ruler', 'Compare', 'Put its figures beside another bay’s: what fits, the way in, the walks') + tool('near', 'near', 'Near or apart', 'Say what this bay should be near, or kept apart from, and why') + tool('del', 'trash', 'Take away', 'Take the bay away. What is in it stays') + '</div>';
   document.body.appendChild(el);
   wireBayBoxes(el);
-  el.addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) keepBayTyped(); if (b) ({ right: () => turnBay((bayShape(bay.id)?.turn || 0) + 15), angle: askBayAngle, edit: () => { const id = bay.id; setEditing(true); openBayCard(id, false, false); }, more: () => anotherBay(), bare: () => anotherBay(true), compare: () => { const id = bay.id; closeBayCard(); openCompare(id); }, send: () => { const id = bay.id; closeBayCard(); openShare({ bay: id }); }, fav: () => { const id = bay.id; closeBayCard(); saveFav([...bayThings(id), ...bayThings(id, true)], [id]); }, del: removeBay, done: () => { closeBayCard(); if (es.on) setEditing(false); }})[b](); });
+  el.addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) keepBayTyped(); if (b) ({ near: () => { const id = bay.id; closeBayCard(); wishesOf(zoneRef(id)); }, right: () => turnBay((bayShape(bay.id)?.turn || 0) + 15), angle: askBayAngle, edit: () => { const id = bay.id; setEditing(true); openBayCard(id, false, false); }, more: () => anotherBay(), bare: () => anotherBay(true), compare: () => { const id = bay.id; closeBayCard(); openCompare(id); }, send: () => { const id = bay.id; closeBayCard(); openShare({ bay: id }); }, fav: () => { const id = bay.id; closeBayCard(); saveFav([...bayThings(id), ...bayThings(id, true)], [id]); }, del: removeBay, done: () => { closeBayCard(); if (es.on) setEditing(false); }})[b](); });
   el.addEventListener('keydown', e => {
     e.stopPropagation();
     if (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName === 'INPUT')) { e.preventDefault(); closeBayCard(); bay.named = e.key === 'Enter'; }
@@ -24974,6 +25002,410 @@ function wireSmallScreens() {
   });
 }
 wireSmallScreens();
+/* ===================== NEAR AND APART, WITH A REASON =====================
+   A wish is between two places: a thing (a door is one), a bay or named area, or an area on the traffic plan. It says how much it
+   matters, in plain words, and why: "Welding and fuel: keep apart, sparks".
+   state.wishes is a list of { id, a, b, want, why }. An end is 'thing:<id>', 'zone:<id>' or 'area:<id>'; `want` is a key of WISH_WANTS;
+   `why` is a list of a few words each. Both ends are on the one floor. Nothing here changes what the optimiser looks for. */
+const WISH_NEEDS = 8, WISH_MOST = 100, WHY_MOST = 4, WHY_LONG = 60;
+// Muther's closeness ratings in plain words. Three are offered; the others are understood when a file has them
+const WISH_WANTS = { must: 'Must be near', better: 'Better near', nice: 'Nice to have near', any: 'Does not matter', apart: 'Keep apart' };
+const na = { gone: 0 };
+
+const wishes = () => (state && state.wishes) || [];
+const thingRef = id => 'thing:' + id, zoneRef = id => 'zone:' + id, areaRef = id => 'area:' + id;
+const refKind = ref => ref.slice(0, ref.indexOf(':')), refId = ref => ref.slice(ref.indexOf(':') + 1);
+// what an end stands for on this floor, or undefined
+function wishEnd(ref, s = state) {
+  const id = refId(ref), list = { thing: s.instances, zone: s.zones, area: fullTraffic(s.traffic).areas }[refKind(ref)];
+  return list && list.find(o => o.id === id);
+}
+const wishBetween = (a, b, list = wishes()) => list.find(w => (w.a === a && w.b === b) || (w.a === b && w.b === a));
+
+/* ---------- kept with the layout ---------- */
+const wishesSaved = () => (wishes().length ? { wishes: wishes().map(w => ({ id: w.id, a: w.a, b: w.b, want: w.want, why: w.why.slice() })) } : {});
+const wishNeeds = o => (o && Array.isArray(o.wishes) && o.wishes.length ? WISH_NEEDS : 0);
+const cleanWhy = list => [...new Set((Array.isArray(list) ? list : []).filter(x => typeof x === 'string').map(x => x.replace(/\s+/g, ' ').trim().slice(0, WHY_LONG)).filter(Boolean))].slice(0, WHY_MOST);
+// from a file, which may hold anything: only wishes between two places that are there, one for each pair
+function readWishes(list, s) {
+  const out = [];
+  for (const w of Array.isArray(list) ? list.slice(0, 1000) : []) {
+    if (out.length >= WISH_MOST) break;
+    if (!w || typeof w.a !== 'string' || typeof w.b !== 'string' || w.a === w.b || !Object.hasOwn(WISH_WANTS, w.want)) continue;
+    if (!wishEnd(w.a, s) || !wishEnd(w.b, s) || wishBetween(w.a, w.b, out)) continue;
+    out.push({ id: typeof w.id === 'string' && w.id ? w.id : uid(), a: w.a, b: w.b, want: w.want, why: cleanWhy(w.why) });
+  }
+  return out;
+}
+// those of today that can be said of another floor: for a saved layout that has none of its own
+const wishesFor = s => wishes().filter(w => wishEnd(w.a, s) && wishEnd(w.b, s));
+// a saved layout with none of its own says nothing about them, as with the traffic plan
+const sameWishes = sn => !sn.kept?.wishes || JSON.stringify(inLayout(sn, wishesSaved)) === JSON.stringify(wishesSaved());
+
+// After a change: a wish goes with the place it was about, and is said to have gone
+function tidyWishes() {
+  if (!state.wishes) return;
+  const left = state.wishes.filter(w => wishEnd(w.a) && wishEnd(w.b)), n = state.wishes.length - left.length;
+  if (!n) return;
+  if (left.length) state.wishes = left; else delete state.wishes;
+  na.gone += n;
+  setTimeout(() => { if (na.gone) toast(wishesGone().trim() + ' Undo brings back both.'); }, 0);   // unless what took the place away says it
+}
+function wishesGone() {
+  const n = na.gone;
+  na.gone = 0;
+  return n ? ` ${n === 1 ? 'A near or apart wish' : n + ' near or apart wishes'} about it went too.` : '';
+}
+/* Copies. `to` says which end became which. A wish between two things copied together is copied with them. One to something else is
+   copied only when it says keep apart, as sparks come from the copy too, or when what was copied is no longer here (cut and paste) */
+function copyWishes(to, from = wishes()) {
+  const more = [];
+  for (const w of from) {
+    const a = to.get(w.a), b = to.get(w.b);
+    if ((!a && !b) || (!(a && b) && w.want !== 'apart' && wishEnd(a ? w.a : w.b))) continue;
+    const c = { ...w, id: uid(), a: a || w.a, b: b || w.b, why: w.why.slice() };
+    if (wishEnd(c.a) && wishEnd(c.b) && !wishBetween(c.a, c.b) && !wishBetween(c.a, c.b, more)) more.push(c);
+  }
+  if (more.length) state.wishes = wishes().concat(more).slice(0, WISH_MOST);
+}
+const wishesAbout = refs => wishes().filter(w => refs.has(w.a) || refs.has(w.b));
+
+/* ---------- what the places are called, and which there are ---------- */
+function wishName(ref) {
+  const o = wishEnd(ref), kind = refKind(ref);
+  return !o ? 'Something taken away' : kind === 'thing' ? nameOf(o).replace(SIZE_END, '') : kind === 'zone' ? o.name : planAreaName(o);
+}
+// the thing under a point of the floor, in squares, or else the smallest bay or area there
+function refAt({ x, y }) {
+  const c = { x: Math.floor(x), y: Math.floor(y) };
+  if (!inBounds(c)) return null;
+  const id = instanceAt({ ...c, fx: x, fy: y });
+  if (id) return thingRef(id);
+  const z = state.zones[state.grid.zones[c.y * state.grid.cols + c.x] - 1], found = trafficNow().areas.filter(a => fromPolys(areaPolys(a), x, y) < 1e-6).map(a => [areaRef(a.id), a.w * a.h]);
+  if (z) found.push([zoneRef(z.id), state.grid.zones.reduce((n, v) => n + (v === zoneIndex(z.id)), 0)]);
+  return found.sort((a, b) => a[1] - b[1])[0]?.[0] || null;
+}
+function wishOptions(not) {
+  const on = state.instances.filter(i => i.placed), things = l => l.map(i => thingRef(i.id)), door = i => isDoor(typeOf(i));
+  return [['Bays and areas', [...state.zones.map(z => zoneRef(z.id)), ...trafficNow().areas.map(a => areaRef(a.id))]], ['Things', things(on.filter(i => !door(i)))], ['Doors', things(on.filter(door))]].map(([head, refs]) => {
+    const list = refs.filter(r => r !== not).map(r => [r, wishName(r)]).sort((a, b) => a[1].localeCompare(b[1], undefined, { numeric: true }));
+    return list.length ? `<optgroup label="${head}">${list.map(([r, n]) => `<option value="${esc(r)}">${esc(n)}</option>`).join('')}</optgroup>` : '';
+  }).join('');
+}
+
+/* ---------- saying it: one place, then the other, then how they should stand ----------
+   While the other place is being clicked na.from is the first, and ui.mode is 'near' so that no other tool takes the click. From the
+   traffic plan it stays 'traffic' */
+Object.assign(na, { from: null, mode: '', pair: null, want: '', why: [], about: null, el: null });
+const wishPicking = () => !!na.from && !!state && ui.mode === na.mode && !!wishEnd(na.from);
+function pickWish(ref) {
+  closeModals();
+  na.about = null;
+  $('#toast').classList.remove('show');   // it would lie over what to do next
+  if (ui.preview) exitPreview();
+  if (ui.placing) stopPlacing();
+  closeBayCard();
+  na.from = ref;
+  na.mode = ui.mode === 'traffic' ? 'traffic' : 'near';
+  if (na.mode === 'near') setMode('near'); else updateSelTools();
+  cv.style.cursor = 'crosshair';
+  render();
+}
+function stopWish() {
+  if (!na.from) return;
+  const was = na.mode;
+  na.from = null;
+  if (ui.mode === 'near') setMode('arrange'); else if (ui.mode === was) { cv.style.cursor = 'default'; updateSelTools(); }
+  render();
+}
+function wishBar(el) {
+  if (na.from && !wishPicking()) { na.from = null; if (ui.mode === 'near') ui.mode = 'arrange'; }
+  if (!na.from) return false;
+  el.classList.remove('measuring');
+  el.innerHTML = `<span class="name">${esc(wishName(na.from))}</span><span class="hint" role="status">Now click the other place: a thing, a bay or a door</span><select data-wish="other" aria-label="Or choose the other place from a list"><option value="">Or choose it here…</option>${wishOptions(na.from)}</select><button class="b" type="button" data-wish="stop" title="Stop (Esc)" aria-label="Stop">${icon('x')}<span>Stop</span></button>`;
+  el.querySelector('select').onchange = e => { if (e.target.value) otherWish(e.target.value); };
+  el.querySelector('button').onclick = stopWish;
+  return true;
+}
+function otherWish(ref) {
+  const from = na.from;
+  if (!ref) return toast('Click a thing, a bay or a door. Esc stops');
+  if (ref === from) return toast('That is the one you began with. Click the other place');
+  stopWish();
+  askWish(from, ref);
+}
+// For what is chosen: two things go straight to the question. One that has wishes shows them first
+function wishesOf(...refs) {
+  na.about = null;
+  if (refs.length === 2) return askWish(...refs);
+  if (wishesAbout(new Set(refs)).length) listWishes(refs[0]); else pickWish(refs[0]);
+}
+
+const WISH_ASK = { must: 'People go between them all the time', better: 'It helps, when there is room', apart: 'One is bad for the other' };
+const WISH_WHY = { near: ['fetched all day', 'people watch over it', 'work goes from one to the other'], apart: ['sparks', 'noise', 'dust', 'fumes'] };
+const whyFor = want => WISH_WHY[want === 'apart' ? 'apart' : 'near'];
+const WISH_MANY = 'Most of these say must. Keep that for the few that stop the work when they are far apart: with too many, nothing stands out.';
+const tooManyMust = list => list.length >= 4 && list.filter(w => w.want === 'must').length * 2 > list.length;
+function wishWindow(title, body, foot) {
+  const open = !na.el.classList.contains('hidden');
+  na.el.querySelector('.mh span').textContent = title;
+  na.el.querySelector('.mb').innerHTML = body;
+  na.el.querySelector('.mf').innerHTML = foot;
+  if (!open) openModal('#nearModal'); else na.el.querySelector('.modal').setAttribute('aria-label', title);
+}
+function askWish(a, b) {
+  const was = wishBetween(a, b);
+  if (!was && wishes().length >= WISH_MOST) return toast(`A plan holds up to ${WISH_MOST} of these. Take one away first`);
+  na.pair = [a, b]; na.want = was ? was.want : ''; na.why = was ? was.why.slice() : [];
+  drawAsk(was);
+}
+function drawAsk(was = wishBetween(...na.pair)) {
+  const { want, why } = na, [a, b] = na.pair.map(wishName), held = document.activeElement?.dataset?.wish;
+  const own = why.filter(x => !whyFor(want).includes(x)), chip = x => `<button class="btn" type="button" data-wish="why:${esc(x)}" aria-pressed="${why.includes(x)}">${esc(cap(x))}</button>`;
+  wishWindow(`${a} and ${b}`, `<div class="wishpick">${Object.keys(WISH_ASK).map(k => `<button class="btn big" type="button" data-wish="want:${k}" aria-pressed="${want === k}"><b>${WISH_WANTS[k]}</b><span class="small muted">${WISH_ASK[k]}</span></button>`).join('')}</div>` +
+    (want && !WISH_ASK[want] ? `<p class="small muted">Now: ${WISH_WANTS[want].toLowerCase()}.</p>` : '') +
+    (want ? `<p class="wishwhy">Why? <span class="muted">You can leave this out</span></p><div class="row">${[...whyFor(want), ...own].map(chip).join('')}</div><label class="wishown small muted">Or in your own words <input type="text" id="wishOwn" maxlength="${WHY_LONG}"></label>` : ''),
+    (was ? `<button class="btn danger" type="button" data-wish="drop:${esc(was.id)}">${icon('trash')}Take away</button><div class="spacer"></div>` : '') + `<button class="btn" type="button" data-wish="close">Cancel</button><button class="btn primary" type="button" data-wish="save"${want ? '' : ' disabled'}>Done</button>`);
+  if (held) [...na.el.querySelectorAll('[data-wish]')].find(x => x.dataset.wish === held)?.focus();
+}
+function saveWish() {
+  const own = $('#wishOwn')?.value || '', why = cleanWhy([...na.why, own]), [a, b] = na.pair, was = wishBetween(a, b);
+  if (!na.want) return;
+  if (!wishEnd(a) || !wishEnd(b)) return closeModals();
+  closeModals();
+  if (was && was.want === na.want && JSON.stringify(was.why) === JSON.stringify(why)) return na.about !== null && listWishes(na.about);
+  pushUndo();
+  const w = { id: was ? was.id : uid(), a: was ? was.a : a, b: was ? was.b : b, want: na.want, why };
+  state.wishes = was ? wishes().map(x => (x === was ? w : x)) : [...wishes(), w];
+  refreshAll();
+  if (na.about !== null) return listWishes(na.about);
+  toast(`${wishName(w.a)} and ${wishName(w.b)}: ${wishWords(w)}.${w.want === 'must' && tooManyMust(wishes()) ? ' ' + WISH_MANY : ''}`, { label: 'See all', run: () => listWishes('') });
+}
+function dropWish(id) {
+  const w = wishes().find(x => x.id === id);
+  if (!w) return;
+  const names = `${wishName(w.a)} and ${wishName(w.b)}`;
+  pushUndo();
+  state.wishes = wishes().filter(x => x !== w);
+  if (!state.wishes.length) delete state.wishes;
+  refreshAll();
+  toast(`${names}: taken away. Undo brings it back`);
+}
+// "keep apart, sparks and fumes"
+const wishWords = w => WISH_WANTS[w.want].toLowerCase() + (w.why.length ? ', ' + andList(w.why) : '');
+
+/* ---------- the list: of one place, or (with '') of all of them ---------- */
+function listWishes(ref) {
+  const list = ref ? wishesAbout(new Set([ref])) : wishes();
+  na.about = ref;
+  const two = ref ? '' : `<div class="row wishadd"><select data-wish="a" aria-label="One place"><option value="">One place…</option>${wishOptions()}</select><span>and</span><select data-wish="b" aria-label="The other place"><option value="">The other…</option>${wishOptions()}</select><button class="btn" type="button" data-wish="pair">${icon('plus')}Add</button></div>`;
+  wishWindow(ref ? `${wishName(ref)}: near or apart` : 'Near and apart', (list.length ? `<ul class="wishlist">${list.map(w => `<li><div><b>${esc(ref ? wishName(w.a === ref ? w.b : w.a) : `${wishName(w.a)} and ${wishName(w.b)}`)}</b><span>${esc(cap(wishWords(w)))}</span>${wishSaid(w)}</div><button class="btn sm" type="button" data-wish="edit:${esc(w.id)}">Change</button><button class="iconbtn" type="button" data-wish="drop:${esc(w.id)}" title="Take away" aria-label="Take away">${icon('trash')}</button></li>`).join('')}</ul>` : '<p class="muted">Say which places should be near each other or kept apart, and why. Nothing is moved for you.</p>') +
+    (list.length ? `<p class="small muted">${wishGuide()}</p>` : '') + (tooManyMust(list) ? `<p class="small muted">${WISH_MANY}</p>` : '') + two,
+    (ref ? `<button class="btn" type="button" data-wish="more">${icon('plus')}Another for ${esc(wishName(ref))}</button><button class="btn" type="button" data-wish="all">See all</button><div class="spacer"></div>` : '') + '<button class="btn primary" type="button" data-wish="close">Done</button>');
+}
+function wishClick(e) {
+  const k = e.target.closest('button[data-wish]')?.dataset.wish;
+  if (!k) return;
+  const v = k.slice(k.indexOf(':') + 1), is = s => k.startsWith(s + ':');
+  if (k === 'close') return closeModals();
+  if (k === 'save') return saveWish();
+  if (k === 'more') return pickWish(na.about);
+  if (k === 'all') return listWishes('');
+  if (is('want')) {
+    if ((na.want === 'apart') !== (v === 'apart')) na.why = na.why.filter(x => !whyFor(na.want).includes(x));   // sparks are no reason to be near
+    const own = $('#wishOwn')?.value;
+    na.want = v;
+    drawAsk();
+    if (own) $('#wishOwn').value = own;
+  } else if (is('why')) {
+    na.why = na.why.includes(v) ? na.why.filter(x => x !== v) : [...na.why, v].slice(-WHY_MOST);
+    const own = $('#wishOwn').value;
+    drawAsk(); $('#wishOwn').value = own;
+  } else if (is('edit')) { const w = wishes().find(x => x.id === v); if (w) askWish(w.a, w.b); } else if (is('drop')) {
+    dropWish(v);
+    if (na.about !== null) listWishes(na.about); else closeModals();
+  } else if (k === 'pair') {
+    const [a, b] = ['a', 'b'].map(x => na.el.querySelector(`select[data-wish=${x}]`).value);
+    if (!a || !b || a === b) toast('Choose two different places'); else askWish(a, b);
+  }
+}
+/* ---------- is it so? ----------
+   Near is measured as people walk, round walls and things and through doors, on the same fine squares as the jobs. Apart is measured straight,
+   edge to edge, as sparks and noise do not walk; a wall between the two keeps them apart as well, however close they are.
+   Nobody knows a distance in metres that is right everywhere, so far and close go by the size of the floor, and every list says so */
+const WISH_PART = 1 / 3, wishSeen = new WeakMap();
+const wishFar = () => { const r = roomBox(), g = state.grid; return (r ? Math.max(r.x1 - r.x0, r.y1 - r.y0) + 1 : Math.max(g.cols, g.rows)) * g.cellSize * WISH_PART; };
+const wishGuide = () => `Far and close go by the size of this floor: a third of its longer side, ${fmtM(wishFar())} m here. That is a guide for comparing, not a rule.`;
+// the outlines of an end, in squares. Empty when it is put aside
+function endPolys(ref, items) {
+  const o = wishEnd(ref), kind = refKind(ref);
+  if (!o) return [];
+  if (kind === 'area') return areaPolys(o);
+  if (kind === 'zone') return o.box ? [areaOutline(o.box)] : boxesOf(baySquares(o.id)).map(b => boxPoly(b));
+  const s = endShape({ id: o.id }, items);
+  return s ? s.polys || s.boxes.map(polyOfBox) : [];
+}
+// Is there a wall all the way between? Asked of the shortest way and of the way from middle to middle. An open doorway and a fence are no wall
+function wallsBetween(A, B, way, items, ends) {
+  const cs = state.grid.cellSize, { cols } = state.grid, mid = L => { const q = polyRound(L.flat()); return { x: (q[0] + q[2]) / 2, y: (q[1] + q[3]) / 2 }; };
+  const walls = wallLines().filter(l => !l.fence).map(lineOutline).concat(trafficNow().areas.filter(a => SOLID_KINDS.includes(a.kind) && !ends.includes(areaRef(a.id))).flatMap(areaPolys));
+  const doors = items.filter(o => isDoor(o.t)).flatMap(o => { const on = lineOf(o.it, o); return on ? [lineStrip(on.l, on.s - on.half, on.s + on.half, on.l.t + 0.02, cs)] : endPolys(thingRef(o.it.id), items); });
+  const stops = ({ x, y }) => (inBounds({ x: Math.floor(x), y: Math.floor(y) }) && floorUnder(Math.floor(y) * cols + Math.floor(x)) === 2 || (walls.length > 0 && fromPolys(walls, x, y) < 1e-6)) && !(doors.length && fromPolys(doors, x, y) < 1e-6);
+  return [[way.a, way.b], [mid(A), mid(B)]].every(([p, q]) => {
+    const n = Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) * cs / 0.05);
+    for (let i = 1; i < n; i++) if (stops({ x: p.x + (q.x - p.x) * i / n, y: p.y + (q.y - p.y) * i / n })) return true;
+    return false;
+  });
+}
+// where someone can stand at an end: places for a walker on the squares `ev` was worked out on
+function standsAtEnd(ref, polys, ev) {
+  const { cols, rows } = ev.ctx, { valid, k } = ev.wm, by = ev.fine || 1, i = refKind(ref) === 'thing' ? ev.P.ids.indexOf(refId(ref)) : -1, out = new Set();
+  const cells = i >= 0 && ev.ctx.PL[i] ? ev.ctx.standCells(i, []) : fineIn({ polys }, by).filter(([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows).map(([x, y]) => y * cols + x);
+  const take = far => { for (const c of cells) { const x = c % cols, y = (c - x) / cols; for (let b = Math.max(0, y - k + 1 - far); b <= Math.min(rows - 1, y + far); b++) for (let a = Math.max(0, x - k + 1 - far); a <= Math.min(cols - 1, x + far); a++) if (valid[b * cols + a]) out.add(b * cols + a); } };
+  take(0);
+  if (!out.size && i < 0) take(Math.ceil(0.5 / state.grid.cellSize * by));   // an area with no floor of its own, such as a building: right beside it
+  return out;
+}
+// The shortest walk between two sets of places, as a line in squares with its length in `long`. Null when there is no way
+function wayOnFoot(ev, from, to) {
+  const { cols, rows } = ev.ctx, wm = ev.wm, { valid, wO, wD, diag, k } = wm, N = cols * rows, far = new Int32Array(N).fill(2147483647), back = new Int32Array(N).fill(-1);
+  let most = 1;
+  for (let p = 0; p < N; p++) if (valid[p]) most = Math.max(most, wO[p], wD[p]);
+  const turn = Array.from({ length: most + 1 }, () => []);   // what is so far away, by its distance
+  let left = from.size, end = -1;
+  for (const p of from) { far[p] = 0; turn[0].push(p); }
+  for (let d = 0; left && end < 0; d++) {
+    const now = turn[d % (most + 1)];
+    for (let n = 0; n < now.length; n++) {
+      const p = now[n];
+      left--;
+      if (far[p] !== d) continue;
+      if (to.has(p)) { end = p; break; }
+      const x = p % cols, y = (p - x) / cols, L = x > 0 && valid[p - 1], R = x < cols - 1 && valid[p + 1], U = y > 0 && valid[p - cols], D = y < rows - 1 && valid[p + cols];
+      const go = (q, w) => { if (d + w < far[q]) { far[q] = d + w; back[q] = p; turn[(d + w) % (most + 1)].push(q); left++; } };
+      if (L) go(p - 1, wO[p - 1]); if (R) go(p + 1, wO[p + 1]); if (U) go(p - cols, wO[p - cols]); if (D) go(p + cols, wO[p + cols]);
+      if (diag) for (const [ok, q] of [[L && U, p - cols - 1], [R && U, p - cols + 1], [L && D, p + cols - 1], [R && D, p + cols + 1]]) if (ok && valid[q]) go(q, wD[q]);
+    }
+    now.length = 0;
+  }
+  if (end < 0) return null;
+  const pts = [];
+  for (let p = end; p >= 0; p = back[p]) pts.push([p % cols + k / 2, Math.floor(p / cols) + k / 2, wm.inD[p] ? 2 : wm.hasWalk && !wm.onW[p] ? 1 : 0]);
+  return smoothWalk(ev, pts.reverse(), ev.fine || 1);
+}
+/* { met, words, line } for a wish as things stand in `ev` and `items`; met is null when there is nothing to say. Null before anything is worked out.
+   Worked out once for each evaluation, and only when it is to be shown */
+function wishState(w, ev = ui.lastEval, items = measureItems()) {
+  if (!ev || !ev.wm || !wishEnd(w.a) || !wishEnd(w.b)) return null;
+  if (!wishSeen.has(ev)) wishSeen.set(ev, new Map());
+  const had = wishSeen.get(ev), key = [w.a, w.b, w.want].join();
+  if (!had.has(key)) had.set(key, wishNow(w, ev, items));
+  return had.get(key);
+}
+function wishNow(w, ev, items) {
+  const A = endPolys(w.a, items), B = endPolys(w.b, items), cs = state.grid.cellSize, far = wishFar();
+  if (!A.length || !B.length) return { met: null, words: `${wishName(A.length ? w.b : w.a)} is not on the floor now`, line: null };
+  const way = shortestOutline(A, B), gap = Math.max(0, way.d) * cs, straight = [[way.a.x, way.a.y], [way.b.x, way.b.y]];
+  if (w.want === 'any') return { met: null, words: `${fmtM(gap)} m apart`, line: straight };
+  if (w.want === 'apart') {
+    const wall = gap > 0.01 && wallsBetween(A, B, way, items, [w.a, w.b]), met = wall || gap >= far;
+    return { met, line: straight, words: gap <= 0.01 ? 'Not yet: they are right together' : `${met ? 'Met' : 'Not yet'}: ${fmtM(gap)} m apart${wall ? ', with a wall between' : met ? '' : ', close for this floor'}` };
+  }
+  if (way.d <= 1e-6 && (refKind(w.a) !== 'thing' || refKind(w.b) !== 'thing')) return { met: true, words: 'Met: one is in the other, or right beside it', line: refKind(w.a) === 'thing' ? [straight[0], straight[0]] : [straight[1], straight[1]] };
+  const walk = wayOnFoot(ev, standsAtEnd(w.a, A, ev), standsAtEnd(w.b, B, ev));
+  if (!walk) return { met: false, words: 'Not yet: there is no way on foot between them', line: straight };
+  const long = walk.long * cs, met = long <= far;
+  return { met, words: `${met ? 'Met' : 'Not yet'}: ${long < 0.05 ? 'right beside each other' : `${fmtM(long)} m on foot`}${met ? '' : ', far for this floor'}`, line: walk.length > 1 ? walk : straight };
+}
+function wishSaid(w) {
+  const s = wishState(w);
+  return s ? `<span class="${s.met === null ? 'muted' : s.met ? 'good' : 'amber'}">${esc(s.words)}</span>` : '';
+}
+
+/* ---------- seeing it: for what is chosen, and for all of them with the View switch ---------- */
+const WISH_INK = { met: '#2f7540', not: '#8a5206', none: '#62666f' };   // on the floor, which is light in either look
+function wishesShown() {
+  if (!wishes().length || pulling() || ui.traffic.drag?.moved || ui.placing || na.from) return [];
+  if (ui.showNear) return wishes();
+  if (ui.preview) return [];
+  return wishesAbout(new Set(ui.mode === 'traffic' ? (ui.traffic.sel?.kind === 'area' ? [areaRef(ui.traffic.sel.id)] : []) : bay.id ? [zoneRef(bay.id)] : ui.mode === 'arrange' ? chosen().slice(0, 2).map(i => thingRef(i.id)) : []));
+}
+function drawWishes() {
+  const list = wishesShown();
+  ui.wishTags = [];
+  if (!list.length) return;
+  const px = ui.px, items = measureItems(), v = $('#canvasWrap').getBoundingClientRect(), r = cv.getBoundingClientRect(), W = Math.min(state.grid.cols * px, v.right - r.left), H = Math.min(state.grid.rows * px, v.bottom - r.top), X = Math.max(0, v.left - r.left), Y = Math.max(0, v.top - r.top);
+  const all = list.map(w => ({ w, s: wishState(w, ui.lastEval, items) })).filter(o => o.s && o.s.line);
+  g.save();
+  g.lineCap = g.lineJoin = 'round';
+  for (const { w, s } of all) {
+    const P = s.line.map(p => [p[0] * px, p[1] * px]), ink = WISH_INK[s.met === null ? 'none' : s.met ? 'met' : 'not'], trace = () => { g.beginPath(); P.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
+    g.setLineDash([]); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 6; trace();
+    // near is a line of steps, apart a plain one with a bar at each end
+    g.strokeStyle = ink; g.lineWidth = 2.5; g.setLineDash(w.want === 'apart' ? [] : [1, 7]); if (w.want !== 'apart') g.lineWidth = 4; trace(); g.setLineDash([]);
+    for (const [p, q] of [[P[0], P[1]], [P[P.length - 1], P[P.length - 2]]]) {
+      const n = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, x = (q[1] - p[1]) / n * 7, y = -(q[0] - p[0]) / n * 7;
+      g.beginPath();
+      if (w.want === 'apart') { g.lineWidth = 2.5; g.moveTo(p[0] - x, p[1] - y); g.lineTo(p[0] + x, p[1] + y); g.stroke(); } else { g.fillStyle = ink; g.arc(p[0], p[1], 4.5, 0, 7); g.fill(); }
+    }
+  }
+  // what the words should stay off: things, with the sizes written by the one chosen
+  const over = state.instances.filter(i => i.placed).map(i => { const [a, b, c, d] = roundOfItem(i), up = selection.has(i.id) ? 42 : 0; return { x: a * px - up / 3, y: b * px - up, w: (c - a) * px + up, h: (d - b) * px + up * 1.7 }; });
+  // the words, by the middle of each line or the nearest part of it in view, and off each other
+  for (const { w, s } of all) {
+    const ink = WISH_INK[s.met === null ? 'none' : s.met ? 'met' : 'not'], head = cap(wishWords(w)), P = s.line.map(p => [p[0] * px, p[1] * px]), on = [];
+    P.forEach((p, i) => { if (i) for (let n = Math.max(1, Math.ceil(Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) / 12)), k = 0; k <= n; k++) on.push([P[i - 1][0] + (p[0] - P[i - 1][0]) * k / n, P[i - 1][1] + (p[1] - P[i - 1][1]) * k / n]); });
+    const half = on.length / 2, seen = on.map((p, i) => [Math.abs(i - half), p]).filter(([, [x, y]]) => x >= X && y >= Y && x <= W && y <= H).sort((a, b) => a[0] - b[0]);
+    if (!seen.length) continue;
+    g.font = '600 12.5px system-ui, sans-serif';
+    const first = g.measureText(head).width;
+    g.font = '12.5px system-ui, sans-serif';
+    const w2 = Math.max(first, g.measureText(s.words).width) + 18, h = 38, hits = (q, o, by) => q.x < o.x + o.w + by && o.x < q.x + w2 + by && q.y < o.y + o.h + by && o.y < q.y + h + by;
+    // over as few things as can be, close to the middle, and never over the words of another
+    let best = null;
+    for (const [off, [mx, my]] of seen.filter((_, i) => i % 3 === 0).slice(0, 24)) for (const [x, y] of [[mx - w2 / 2, my + 10], [mx - w2 / 2, my - h - 10], [mx + 12, my - h / 2], [mx - w2 - 12, my - h / 2], [mx - w2 / 2, my + 54], [mx - w2 / 2, my - h - 54]]) {
+      const q = { x: between(x, X + 3, Math.max(X + 3, W - w2 - 3)), y: between(y, Y + 3, Math.max(Y + 3, H - h - 3)) };
+      const cost = off * 0.15 + Math.hypot(q.x - x, q.y - y) / 20 + 4 * over.filter(o => hits(q, o, 2)).length + 100 * ui.wishTags.filter(o => hits(q, o, 4)).length + (y > my + 50 || y < my - h - 50 ? 2 : 0);
+      if (!best || cost < best.cost - 1e-9) best = { ...q, cost };
+    }
+    const { x, y } = best;
+    ui.wishTags.push({ id: w.id, x, y, w: w2, h, words: [head, s.words] });
+    g.fillStyle = '#fff'; g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath(); g.roundRect(x, y, w2, h, 9); g.fill(); g.stroke();
+    g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#22252b'; g.font = '600 12.5px system-ui, sans-serif'; g.fillText(head, x + 9, y + 12);
+    g.fillStyle = ink; g.font = '12.5px system-ui, sans-serif'; g.fillText(s.words, x + 9, y + 27);
+  }
+  g.restore();
+}
+/* ---------- on a printed sheet: a short list, whatever View shows ----------
+   Called with the layout of the sheet in place. `part`: the bay a sheet is of, and `mine` the things in it: then only what touches the bay is
+   listed, its other end in or out of it */
+function wishLines(ev, map, part = null, mine = null) {
+  const items = itemsFor(map, false), here = part && `${part.kind}:${part.id}`, on = ref => ref === here || (refKind(ref) === 'thing' && mine.has(refId(ref)));
+  const list = part ? wishes().filter(w => on(w.a) || on(w.b)) : wishes(), rank = Object.keys(WISH_WANTS), order = w => (w.want === 'apart' ? 0.5 : rank.indexOf(w.want));
+  const lines = [...list].sort((a, b) => order(a) - order(b)).map(w => { const s = wishState(w, ev, items); return `${wishName(w.a)} and ${wishName(w.b)}: ${wishWords(w)}.${s ? ` ${s.words}.` : ''}`; });
+  if (lines.length) lines.push(wishGuide());
+  // what is inside the buildings is said on their own sheets
+  const inside = part || site.at ? [] : (state.places || []).map(p => [areaOnSite(p.area), p.storeys.reduce((n, f) => n + (f.s.wishes || []).length, 0)]).filter(([a, n]) => a && n);
+  for (const [a, n] of inside) lines.push(`${n} more inside ${placeName(a)}, on its own sheet.`);
+  return lines;
+}
+function wireWishes() {
+  const el = na.el = document.createElement('div');
+  el.className = 'mback hidden'; el.id = 'nearModal';
+  el.innerHTML = `<div class="modal" style="width:560px"><div class="mh"><span></span><button class="iconbtn" data-close aria-label="Close" title="Close">${icon('x')}</button></div><div class="mb"></div><div class="mf"></div></div>`;
+  document.body.appendChild(el);
+  el.addEventListener('click', wishClick);
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'wishOwn') { e.preventDefault(); saveWish(); } });
+  $('#optNear').onchange = e => { ui.showNear = e.target.checked; render(); if (ui.showNear && !wishes().length) toast('Nothing has been said yet about what should be near or apart', { label: 'Say one', run: () => listWishes('') }); };
+  $('#nearList').onclick = () => { closeMenus(); listWishes(''); };
+  // the click on the other place: nothing else on the floor sees it
+  const mine = e => wishPicking() && e.target === cv && !ns.hand && !e.button;
+  for (const ev of ['pointerdown', 'pointerup', 'dblclick']) window.addEventListener(ev, e => { if (mine(e)) { e.stopImmediatePropagation(); if (ev === 'pointerdown') e.preventDefault(); } }, true);
+  window.addEventListener('click', e => { if (mine(e)) { e.stopImmediatePropagation(); otherWish(refAt(cellAtF(e))); } }, true);
+  window.addEventListener('pointermove', e => { if (mine(e) && !e.buttons) { const c = refAt(cellAtF(e)); cv.style.cursor = c && c !== na.from ? 'pointer' : 'crosshair'; } });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && wishPicking() && !modalOpen()) { e.preventDefault(); e.stopImmediatePropagation(); stopWish(); } }, true);
+}
+wireWishes();
 /* ---------- start ---------- */
 function boot() {
   wire();

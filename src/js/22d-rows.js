@@ -92,7 +92,7 @@ function saveRow() {
   }
   pushUndo();
   const group = z.places[0][0].group || uid();
-  for (const i of z.more) { typeOf(i).qty++; state.instances.push(i); }
+  for (const i of z.more) { typeOf(i).qty++; state.instances.push(i); copyWishes(new Map([[thingRef(ui.row.its[ui.row.its.length - 1].id), thingRef(i.id)]])); }
   z.places.forEach(([i, p]) => { putPlace(i, p); i.group = group; });
   selection = new Set(z.places.map(([i]) => i.id)); ui.selected = z.places[0][0].id;
   ui.lastMoved = Date.now();

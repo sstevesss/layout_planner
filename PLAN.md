@@ -89,7 +89,9 @@ R1b passed its test: Systematic Layout Planning came first, unprompted. Full rep
 
 Changes it points to, in the order they look worth doing:
 
-1. [ ] **Near and apart, with a reason.** The heart of the field's core method: "Welding and fuel: keep apart, sparks", "Parts store near the bays, fetched all day". Said in a line, drawn on the floor when asked for, and printed on the sheets. Light enough for ten minutes; nobody has tested that, so testers have to.
+1. [x] **Near and apart, with a reason.** The heart of the field's core method: "Welding and fuel: keep apart, sparks", "Parts store near the bays, fetched all day". Said in a line, drawn on the floor when asked for, and printed on the sheets. Light enough for ten minutes; nobody has tested that, so testers have to.
+    - Built (1 January 2027, `28n-near-apart.js`): said by clicking the other place or from a list, three choices and a reason; lines on the drawing for what is chosen, or all with a View switch; a short list on the sheet. A wall between meets "apart"; a light hint when most are "must". Far and close are judged by a third of the floor's longer side: our own choice, called a guide.
+    - [ ] Left: wishes between floors or from the yard into a building; in favourites, sent bays, Compare and the traffic sheets; the distance while dragging; a button for a building chosen in Layout; testers.
 2. [ ] **Everything turns where it sits**, the quarter turn too, with the pivot shown. (Testers saw things slide.)
 3. [ ] **Buttons on the small bar keep their places**; what cannot be used is grey, not gone. Words rather than bare signs; the half circle of icons has to be looked at again, as older people understood 38% of icons without words and 71% with.
 4. [ ] **Getting in and out, not only fitting.** Room to line up outside a door, and where it has to reverse, in Compare. The figures come from R2.
