@@ -1249,6 +1249,7 @@ function drawTrafficMarks() {
     for (const [a, b, c, d] of edgesOf(set)) { g.moveTo(a * px, b * px); g.lineTo(c * px, d * px); }
     g.stroke();
   }
+  drawTruckRoom(g, px);
   const dot = (x, y, r, fill = '#fff') => { g.beginPath(); g.arc(x * px, y * px, r, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); g.strokeStyle = '#2e5eaa'; g.lineWidth = 2; g.stroke(); };
   if (o && u.sel.kind === 'area' && (isLoading(o) || o.kind === 'driver')) drawSight(g, px, o);
   // where a driver safety zone would go, and what can be seen from there
@@ -1342,12 +1343,14 @@ function trafficBar(el) {
       (u.sel.pt !== undefined && o.pts && o.pts.length > 2 ? button('removePoint', 'minus', 'Remove point', 'Or right-click the point') : '') +
       (u.sel.kind === 'area' && goesIn(o) && !site.at ? button('goIn', 'open', 'Go in', 'See and plan the inside. Or double-click it') : '') + (u.sel.kind === 'area' && !areaLoose(o) ? button('editThis', 'move', 'Move or turn', 'Unlock buildings and zones, with this one chosen') : '') + (u.sel.kind === 'area' && o.kind === 'building' && !site.at ? button('nameBuilding', 'edit', 'Name') : '') +
       (areaTurns(o) ? button('turnArea', 'rotate', 'Turn', 'Turn it 15 degrees. Or drag its round handle. R turns it a quarter') + button('areaAngle', 'edit', o.turn ? tiltWords(o.turn) : 'Angle', 'Type the angle it is at') : '') +
+      (u.sel.kind === 'route' && truckOf(o) ? button('room', 'route', 'Room it takes', 'Show the ground this truck covers, and what is in its way') : '') +
       button('delete', 'trash', 'Delete') + (editShown() ? editDone() : button('deselect', 'x', 'Deselect'));
   } else if (editShown()) editBar(el); else el.innerHTML = `<span class="hint">${u.tool === 'walkway' && u.rub ? 'Drag over a walkway to rub it out.' : TRAFFIC_TOOLS[u.tool]}</span>`;
   el.querySelector('.hint')?.classList.toggle('idle', u.tool === 'select' && !u.draft && !editShown());
+  el.querySelector('[data-t=room]')?.setAttribute('aria-pressed', ui.truckRoom.on);
   if (held) el.querySelector(`[data-t="${held}"]`)?.focus();
 }
-const TRAFFIC_ACTS = { turnArea: () => turnArea((selThing().turn || 0) + 15), areaAngle: askAreaAngle, finish: finishDraft, back: undoDraftPoint, cancel: cancelDraft, removePoint, addPoint, delete: deleteSelected, editThis: () => editThis(selThing().id), goIn: () => openPlace(selThing().id), nameBuilding: () => nameBuilding(selThing()), deselect: () => selectThing(null) };
+const TRAFFIC_ACTS = { room: () => setTruckRoom(!ui.truckRoom.on), turnArea: () => turnArea((selThing().turn || 0) + 15), areaAngle: askAreaAngle, finish: finishDraft, back: undoDraftPoint, cancel: cancelDraft, removePoint, addPoint, delete: deleteSelected, editThis: () => editThis(selThing().id), goIn: () => openPlace(selThing().id), nameBuilding: () => nameBuilding(selThing()), deselect: () => selectThing(null) };
 
 /* ---------- the panel ---------- */
 function renderTraffic() {
@@ -1396,6 +1399,7 @@ function renderTraffic() {
     set('#tpVehicle', route.vehicle); set('#tpWidth', route.width); set('#tpWay', route.twoWay ? '2' : '1');
     $$('#tpRoute [data-f]').forEach(el => el.classList.toggle('hidden', kind !== 'route'));
     if (kind === 'route') { set('#tpOften', route.often || ''); $('#tpReverse').checked = !!route.reverse; }
+    renderTruckRoom(kind === 'route' ? route : null);
   }
   show('#tpCrossing', kind === 'crossing');
   if (kind === 'crossing') set('#tpCrossWidth', o.width);
@@ -1500,6 +1504,7 @@ function wireTraffic() {
   };
   $('#tpOften').onchange = e => { const v = Math.round(+e.target.value); changeThing(r => { if (v > 0) r.often = Math.min(9999, v); else delete r.often; }); };
   $('#tpReverse').onchange = e => changeThing(r => { if (e.target.checked) r.reverse = true; else delete r.reverse; });
+  wireTruckRoom();
   $$('#tpWalk [data-rub]').forEach(b => b.onclick = () => { ui.traffic.rub = b.dataset.rub === '1'; trafficChanged(); });
   $('#tpBrush').onchange = e => { ui.traffic.brush = +e.target.value; trafficChanged(); };
   $('#selTools').addEventListener('change', e => {

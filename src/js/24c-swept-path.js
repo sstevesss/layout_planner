@@ -85,8 +85,8 @@ function steeredPath(line, R) {
     let j = i;
     while (tight.has(j + 1)) j++;
     const before = legs[i - 1].long - (i > 1 ? need[i - 1] : 0), after = legs[j].long - (j + 1 < n - 1 ? need[j + 1] : 0), parts = [0, 0.25, 0.5, 0.75, 1];
-    // no further back than three turns; past an end of the line, up to a turn and a half
-    const spots = (room, end) => parts.map(k => k * Math.min(room, 3 * R)).concat(end ? [0.5, 1, 1.5].map(k => room + k * R) : []);
+    // no further back than two turns; past an end of the line, up to a turn and a half
+    const spots = (room, end) => parts.map(k => k * Math.min(room, 2 * R)).concat(end ? [0.5, 1, 1.5].map(k => room + k * R) : []);
     const ins = spots(before, i === 1), outs = spots(after, j === n - 2), drawn = P.slice(i - 1, j + 2);
     let best = null;
     for (const b of ins) for (const a of outs) {
@@ -149,7 +149,12 @@ function driveLine(k, line) {
   const { pts, cut } = steeredPath(line, tightestTurn(k)), all = driveTruck(k, pts), long = all.length ? all[all.length - 1].s : 0, short = long < k.long + 1;
   let back = 0;
   const tails = k.parts.map((q, i) => { if (i) back += k.parts[i - 1].axle - q.hitch; return back + q.axle + q.rear; });
-  const steps = all.filter(t => short || t.s <= long - k.front + 1e-6).map(t => ({ ...t, on: tails.map(b => short || t.s >= b - DRIVE_STEP) }));
+  // from where its front axle passes the start of the line to where its front gets to the end: the way may begin further back, or run on
+  const past = (t, p, q) => ((t.at[0][0] - p[0]) * (q[0] - p[0]) + (t.at[0][1] - p[1]) * (q[1] - p[1])) / (Math.hypot(q[0] - p[0], q[1] - p[1]) || 1), n = line.length;
+  let last = all.length - 1, first = 0;
+  while (last > 0 && past(all[last], line[n - 1], line[n - 2]) < k.front - 1e-6) last--;
+  while (first < last && past(all[first], line[0], line[1]) < -1e-6) first++;
+  const steps = all.slice(0, last + 1).map(t => ({ ...t, on: tails.map(b => short || t.s >= all[first].s + b - DRIVE_STEP) }));
   const folds = steps.some(t => t.at.some((p, i) => i && Math.abs(Math.sin((p[2] - t.at[i - 1][2]) / 2)) > Math.sin(40 * Math.PI / 180)));
   return { k, path: pts, cut, steps, folds, short };
 }
