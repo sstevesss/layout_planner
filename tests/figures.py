@@ -51,3 +51,20 @@ def trucks_of_before_stay(t):
                        ("a loading area", {"areas": [load(28, 5, "mediumrigid")]})):
         p.evaluate(YARD, plan)
         t.same(p.evaluate("()=>{const o=serializeProject();return [o.needs,JSON.stringify(deserialize(o).traffic)===JSON.stringify(trafficSaved())];}"), [8, True], f"{what} of a new kind")
+
+
+@check
+def room_to_load_a_truck(t):
+    """As long as the truck and 3.5 m wide. A dock is left out, and so is an area the truck fits."""
+    p = t.page()
+    for w, h, truck, small in ((20, 3, "semi", True), (20, 3.5, "semi", False), (3.5, 20, "semi", False), (19, 5, "semi", True), (10, 3, None, True), (10, 3.5, None, False), (9, 3.5, "mediumrigid", False)):
+        p.evaluate(YARD, {"areas": [load(w, h, truck)]})
+        t.same("small:a" in p.evaluate(KEYS), small, f"{w} x {h} m for {truck or 'no truck named'}")
+    p.evaluate(YARD, {"areas": [{**load(20, 3, "semi"), "kind": "dock"}]})
+    t.ok("small:a" not in p.evaluate(KEYS), "not at a dock")
+    p.evaluate(YARD, {"areas": [load(20, 3, "semi")]})
+    said = p.evaluate("()=>trafficIssues().find(i=>i.key==='small:a').text")
+    t.ok("As a guide, allow 20 × 3.5 m." in said, f"says what to allow: {said}")
+    for make in ("exampleSite", "exampleWarehouse"):
+        p.evaluate("make=>{showState((0,eval)(make)(),true);enterTraffic();}", make)
+        t.ok(not [k for k in p.evaluate(KEYS) if k.startswith("small:")], f"{make}: no such warning")

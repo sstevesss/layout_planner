@@ -23,11 +23,13 @@ const AREA_REACH = { nogo: 'line', crane: 'above', lift: 'above', danger: 'door'
 const isPlant = r => !!VEHICLES[r.vehicle].plant, isBig = r => isPlant(r) || !!VEHICLES[r.vehicle].heavy;
 const boxInside = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
 
-// a loading area with no room for its truck either way round. Docks are left out: the truck may stand outside
+// A loading area with no room to load its truck, either way round: as long as the truck and 3.5 m wide, whatever the class (service bays
+// in AS 2890.2:2018, read first hand). A guide, so it only warns. Not for repair bays. Docks are left out: the truck may stand outside
+const LOAD_WIDE = 3.5;
 function tooSmallFor(a) {
   if (a.kind !== 'loading' || (a.how === 'hand' && !a.truck)) return false;
   const cs = state.grid.cellSize, w = a.w * cs + 0.01, h = a.h * cs + 0.01, k = truckFor(a), l = TRUCK_LONG[k];
-  return !((w >= l && h >= TRUCK_WIDE) || (h >= l && w >= TRUCK_WIDE));
+  return !((w >= l && h >= LOAD_WIDE) || (h >= l && w >= LOAD_WIDE));
 }
 // does the middle line of a route go through an area without either end stopping there?
 function passesThrough(r, a) {
@@ -146,7 +148,7 @@ function zoneIssues(t, add, on, draw) {
   const under = ofKind('crane').map(a => [a, areaSquares(a).filter(([x, y]) => state.grid.cells[y * state.grid.cols + x] === 4)]).filter(([, c]) => c.length);
   if (under.length) add(6, 'walkcrane', `A green walkway goes under ${someOf(under.map(([a]) => called(a)))}. Keep people out while it lifts.`, under.flatMap(([, c]) => c));
   const small = ofKind('loading').filter(tooSmallFor);
-  for (const a of small) add(2, 'small:' + a.id, `${called(a)} is too small for its truck (${truckSpace(truckFor(a, t))}, ${a.truck ? 'an example size' : 'an example size, from the longest on its routes'}).`, areaSquares(a), null, 'Allow room for the machine that loads it as well.');
+  for (const a of small) add(2, 'small:' + a.id, `${called(a)} is too small to load its truck (${truckSpace(truckFor(a, t))}, ${a.truck ? 'an example size' : 'an example size, from the longest on its routes'}). As a guide, allow ${TRUCK_LONG[truckFor(a, t)]} × ${LOAD_WIDE} m.`, areaSquares(a), null, 'Allow room for the machine that loads it as well.');
   const zones = ofKind('driver'), clear = zones.filter(z => !solidAreas(t).some(b => areaWithin(z, b)));
   if (clear.length) for (const a of t.areas.filter(isLoading)) {
     const bad = driverWalk(a, clear, t, solid);
