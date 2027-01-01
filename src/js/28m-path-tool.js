@@ -11,12 +11,14 @@ const pathDrawing = () => wt.on && !!wt.path;
 const pathFree = () => !ns.hand && ui.mode === 'arrange' && !ui.preview && !ui.placing && !ui.picking && !ui.bgTool && !bay.on && !mv.id && !editing();
 
 /* ---------- where a point goes ---------- */
-/* Onto a point of another walkway or along its middle, with the side against a wall that is near, or by whole squares from `from`, so that
+/* Onto the middle of a door, a point of another walkway or along its middle, with the side against a wall that is near, or by whole squares from `from`, so that
    what was in line stays in line. w: how wide it is. not: the ones being changed */
 function pathPoint(p, alt, w, from = [0, 0], not = []) {
   const mm = q => q.map(v => Math.round(v * 1000) / 1000);
   if (freely(alt)) return { at: mm(p) };
   const cs = state.grid.cellSize, near = 12 / ui.px * cs, rest = walkPaths().filter(o => !not.includes(o));
+  const door = doorNear(p, near);
+  if (door) return { at: sixths(door.at), on: 'door' };
   // the point of a round corner is off the walkway, so there it is the bend itself
   const end = rest.flatMap(o => { const c = pathCorners(o); return o.pts.filter((q, i) => !c.get(i)?.bend); }).filter(q => farApart(q, p) <= near).sort((q, r) => farApart(q, p) - farApart(r, p))[0];
   if (end) return { at: end.slice(), on: 'end' };
@@ -82,7 +84,7 @@ function pathNext(e) { pathTool.to = pathTo(e); cv.style.cursor = 'crosshair'; r
 function finishPath(pts = pathTool.pts) {
   if (pts.length < 2) return stopWall();
   pushUndo();
-  const p = { id: uid(), pts, w: pathTool.wide }, g = state.grid;
+  const p = squareEnds({ id: uid(), pts, w: pathTool.wide }), g = state.grid;
   g.paths = [...walkPaths(), p];
   pathTool.pts = []; pathTool.to = pathTool.down = null; pathTool.ended = true;
   stopWall();
@@ -184,7 +186,7 @@ function pathLetGo(e) {
   }
   if (!d) return false;
   pathTool.drag = null;
-  if (d.moved) { pushUndoEntry(d.entry); wallsChanged(); }
+  if (d.moved) { pushUndoEntry(d.entry); if (!d.all && isPathEnd(d.p, d.i)) { const n = d.p.pts.length; changePath(d.p, () => squareEnds(d.p), true); if (d.i) pathTool.at = d.i + d.p.pts.length - n; } wallsChanged(); }
   else if (d.mid !== undefined) newPathPoint(d.p, d.mid + 1, pathMids(d.p)[d.mid]);
   else { pathTool.at = d.all ? null : d.i; updateSelTools(); render(); }
   return true;
@@ -337,11 +339,11 @@ function drawPathMarks(px) {
   g.save();
   g.lineJoin = 'round';
   if (pathDrawing()) {
-    const pts = [...t.pts, ...(t.to && !(t.pts.length && farApart(t.to.at, t.pts[t.pts.length - 1]) < 1e-6) ? [t.to.at] : [])], ghost = { id: '', pts, w: t.wide };
+    const pts = [...t.pts, ...(t.to && !(t.pts.length && farApart(t.to.at, t.pts[t.pts.length - 1]) < 1e-6) ? [t.to.at] : [])], ghost = squareEnds({ id: '', pts: pts.slice(), w: t.wide });
     if (pts.length > 1) {
       g.globalAlpha = 0.45; fillPieces(pathPieces(ghost), px, PATH_EDGE); g.globalAlpha = 1;
       g.strokeStyle = blue; g.lineWidth = 1.5; pathSides(ghost).forEach(line);
-      pts.slice(1).forEach((b, i) => pathSays(px, pts[i], b, t.wide, t.typed && i === pts.length - 2 && t.to ? `${t.typed} m, then Enter` : `${fmtM(farApart(pts[i], b))} m`));
+      ghost.pts.slice(1).forEach((b, i) => pathSays(px, ghost.pts[i], b, t.wide, t.typed && i === ghost.pts.length - 2 && t.to ? `${t.typed} m, then Enter` : `${fmtM(farApart(ghost.pts[i], b))} m`));
     } else if (t.to) { g.globalAlpha = 0.45; g.fillStyle = PATH_EDGE; g.beginPath(); g.arc(...on(t.to.at), t.wide / 2 * k, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }   // how wide it is going to be
     t.pts.forEach(q => dot(q, 4, true));
     if (t.to) dot(t.to.at, 5, !!t.to.on);

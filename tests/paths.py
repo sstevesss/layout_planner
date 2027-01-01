@@ -548,3 +548,90 @@ def paths_join_on_a_bend(t):
     t.same(p.evaluate(PTS), [[[3, 4], [13, 4]], [[3, 4], [3, 9]], [[3, 7.333], [10, 4]]], "a link between two that both change")
     t.same(p.evaluate("needsOf(serializeProject())"), 7, "a file with joins needs no newer version")
     t.same(p.errors, [], "no errors")
+
+
+# a wall across at 6 m down with a 1 m door in it, its middle at 8 m, and the floor on both sides
+DOOR = """(deg)=>{const a=(deg||0)*Math.PI/180,c=[8,6],u=[Math.cos(a),Math.sin(a)];state.grid.lines=[{id:'w',a:[c[0]-5*u[0],c[1]-5*u[1]],b:[c[0]+5*u[0],c[1]+5*u[1]],t:.2}];wallsChanged();
+  window.door=mk('pedestrian',8,6,deg||0,{});putAtAngle(door,8,6,deg||0,true);refreshAll();}"""
+SLIDE = "([x,y,deg])=>{pushUndo();putAtAngle(door,x,y,deg||0,true);refreshAll();}"
+
+
+@check
+def paths_end_at_a_door(t):
+    p, at = new_screen(t, 20, 12)
+    p.evaluate(DOOR)
+    draw_path(p, at, (8, 10), (8.3, 6.2))
+    t.same(p.evaluate(PTS), [[[8, 10], [8, 6]]], "let go near a door it goes to the middle of it")
+    t.same(p.evaluate("[COLOUR]".replace("COLOUR", "doorSlivers().length")), [1], "and no line is drawn across it there")
+    p.keyboard.press("Control+z")
+    settle(p)
+    draw_path(p, at, (12, 10), (8, 6.1))
+    t.same(p.evaluate(PTS), [[[12, 10], [8, 7.5], [8, 6]]], "from the side: a point in front of the door, so that it comes in square")
+    p.keyboard.press("Control+z")
+    settle(p)
+    draw_path(p, at, (12, 7.5), (8, 6.1))
+    t.same(p.evaluate(PTS), [[[12, 7.5], [8, 7.5], [8, 6]]], "one right angle when that is all it needs")
+    p.keyboard.press("Control+z")
+    settle(p)
+    draw_path(p, at, (8, 2), (8, 10))
+    t.same(p.evaluate(PTS), [[[8, 2], [8, 10]]], "one drawn through a door is left as it is")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def paths_follow_a_door(t):
+    p, at = new_screen(t, 20, 12)
+    p.evaluate(DOOR)
+    p.evaluate(LAY, [[[[12, 9], [8, 9], [8, 6]], 1], [[[2, 2], [8, 2], [8, 6]], 1]])
+    p.evaluate(SLIDE, [6.5, 6])
+    t.same(p.evaluate(PTS), [[[12, 9], [6.5, 9], [6.5, 6]], [[2, 2], [6.5, 2], [6.5, 6]]], "the door slides 1.5 m: both sides follow, still square")
+    p.keyboard.press("Control+z")
+    settle(p)
+    t.same(p.evaluate(PTS), [[[12, 9], [8, 9], [8, 6]], [[2, 2], [8, 2], [8, 6]]], "one step back for all")
+    p.keyboard.press("Control+y")
+    settle(p)
+    t.same(p.evaluate(PTS)[0], [[12, 9], [6.5, 9], [6.5, 6]], "and on again")
+    # two points only: one more is put in, and goes again when all is in line
+    p.evaluate("()=>{putAtAngle(door=state.instances[0],8,6,0,true);refreshAll();}")
+    p.evaluate(LAY, [[[[8, 11], [8, 6]], 1]])
+    p.evaluate(SLIDE, [10, 6])
+    t.same(p.evaluate(PTS), [[[8, 11], [10, 7.5], [10, 6]]], "the far end stays where it is")
+    p.evaluate(SLIDE, [8, 6])
+    t.same(p.evaluate(PTS), [[[8, 11], [8, 6]]], "slid back it is as it was")
+    # the wall goes with the door in it
+    p.evaluate("()=>{pushUndo();const h=wallGrip(lineById('w'),'all');wallGripTo(h,[3,7],[13,7]);wallGripDone(h);wallsChanged();}")
+    t.same(p.evaluate(PTS), [[[8, 11], [8, 7]]], "a wall moved 1 m: the walkway is 1 m shorter")
+    p.evaluate("()=>{state.grid.lines=[...state.grid.lines,{id:'v',a:[15,1],b:[15,11],t:.2}];wallsChanged();}")
+    p.evaluate(SLIDE, [15, 5, 90])
+    t.same(p.evaluate(PTS), [[[8, 11], [8, 7]]], "a door put in another wall, facing another way, leaves it where it is")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def paths_square_to_a_slanted_door(t):
+    p, at = new_screen(t, 20, 12)
+    p.evaluate(DOOR, 30)
+    n = [-math.sin(math.radians(30)), math.cos(math.radians(30))]
+    draw_path(p, at, (12, 10.5), (8, 6.1))
+    (_, k, e) = p.evaluate("walkPaths()[0].pts")
+    t.ok(math.hypot(e[0] - 8, e[1] - 6) < 1e-5, f"at its middle: {e}")
+    s = math.hypot(k[0] - 8, k[1] - 6)
+    t.ok(abs((k[0] - 8) / s - n[0]) < 1e-4 and abs((k[1] - 6) / s - n[1]) < 1e-4, f"square to a wall at 30 degrees: {k}")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def paths_follow_a_gate_dragged_by_mouse(t):
+    p, at = new_screen(t, 20, 12)
+    p.evaluate("""()=>{state.grid.lines=[{id:'f',a:[2,6],b:[16,6],t:.1,fence:true}];wallsChanged();window.door=mk('gate',8,6,0,{});putAtAngle(door,8,6,0,true);refreshAll();}""")
+    draw_path(p, at, (8, 10), (8, 6.1))
+    p.keyboard.press("Escape")
+    drag(p, at(8, 6), at(11, 6))
+    x = round(p.evaluate("middleOf(door)[0]"), 3)
+    t.ok(x > 10, f"the gate slid along: {x}")
+    t.same([p.evaluate(PTS)[0][0], p.evaluate(PTS)[0][-1]], [[8, 10], [x, 6]], "its walkway ends there now")
+    p.keyboard.press("Control+z")
+    settle(p)
+    t.same(p.evaluate(PTS), [[[8, 10], [8, 6]]], "one Undo for the two")
+    t.same(p.evaluate("needsOf(serializeProject())"), 7, "nothing more is kept in the file")
+    t.same(p.errors, [], "no errors")

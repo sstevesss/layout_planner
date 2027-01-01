@@ -186,7 +186,7 @@ function drawWalkPaths(px, kinds) {
   fillPieces(pieces, px, PATH_INK);
   g.clip();
   g.strokeStyle = PATH_EDGE; g.lineWidth = 2 * line; g.lineCap = 'round'; g.beginPath();   // half of it is outside, where nothing is drawn
-  for (const [a, b] of surfaceEdges(pieces, (kinds.get(4) || []).map(boxPoly))) { g.moveTo(a[0] * px, a[1] * px); g.lineTo(b[0] * px, b[1] * px); }
+  for (const [a, b] of surfaceEdges(pieces, [...(kinds.get(4) || []).map(boxPoly), ...doorSlivers()])) { g.moveTo(a[0] * px, a[1] * px); g.lineTo(b[0] * px, b[1] * px); }
   g.stroke();
   g.restore();
   // keep-clear floor and walls that were there before it still show

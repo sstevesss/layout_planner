@@ -68,6 +68,7 @@ function refreshAll() {
   if (carried && (!ui.placing || ui.placing.id !== carried.id)) backOnShelf();
   ui.pointed = null;
   lockWhenUsed();
+  followDoors();   // walkways that end at a door (20g-path-doors.js)
   markBase();
   renderBank();
   renderJobs();

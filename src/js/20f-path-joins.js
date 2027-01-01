@@ -68,11 +68,11 @@ function bringJoined({ list, was }, apart = () => false) {
   }
 }
 // A change to p that is not a drag, with what is joined to it. `counted`: its points may have other numbers after, so each goes to the nearest place there is
-function changePath(p, change, counted = false) {
+function changePath(p, change, counted = false, apart) {
   const held = joinedTo(p);
   change();
   if (counted) for (const j of held.list) if (j.t === p) j.where = nearPath(p, j.at);
-  bringJoined(held);
+  bringJoined(held, apart);
 }
 // which of p's own points lie along another walkway, and so slide on it when all of p is moved: [{ i, t }]. Not where two share an end, as that goes along
 const pathAnchors = p => pathSpots(p).flatMap(({ at, i }) => {
