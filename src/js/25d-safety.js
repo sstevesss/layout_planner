@@ -4,7 +4,7 @@
    What is left for later comes back on the last step. */
 const safety = { later: new Set(), all: false, step: '' };
 // which notes belong with which step of the traffic plan, so the one shown fits what is being done
-const SAFETY_STEPS = { 2: ['beside', 'backwalk', 'reversing', 'overhead', 'undercrane', 'walkcrane', 'hump'],
+const SAFETY_STEPS = { 2: ['beside', 'backwalk', 'reversing', 'bend', 'overhead', 'undercrane', 'walkcrane', 'hump'],
   3: ['nodriver', 'driverin', 'walkto', 'spark', 'keepclear', 'nomuster'], 4: ['speed', 'nopeopleentry'] };
 // the layout's own notes. They wait until there is something on the floor
 function layoutNotes() {

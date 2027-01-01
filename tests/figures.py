@@ -68,3 +68,28 @@ def room_to_load_a_truck(t):
     for make in ("exampleSite", "exampleWarehouse"):
         p.evaluate("make=>{showState((0,eval)(make)(),true);enterTraffic();}", make)
         t.ok(not [k for k in p.evaluate(KEYS) if k.startswith("small:")], f"{make}: no such warning")
+
+
+@check
+def trucks_in_bends(t):
+    """A hint where a truck route bends and is narrower than the guide for a bend. Widened, it is gone."""
+    p = t.page()
+    corner, straight = [[10, 20], [60, 20], [60, 70]], [[10, 20], [60, 20], [100, 24]]
+    curve = [[10, 20], [50, 20], [58, 21.4], [66, 24.2], [73, 28.5], [79, 34]]
+    for what, r, hint in (("a semi round a corner", route("semi", corner, 4.5), True), ("straight on, near enough", route("semi", straight, 4.5), False), ("a curve of many points", route("semi", curve, 4.5), True),
+                          ("wide enough", route("semi", corner, 5.2), False), ("two-way", route("semi", corner, 8, True), True), ("two-way, wide enough", route("semi", corner, 8.1, True), False),
+                          ("a forklift", route("forklift", corner, 3), False), ("a low loader: no figure", route("lowloader", corner, 5), False), ("three trailers: no figure", route("roadtrain3", corner, 5), False),
+                          ("a road train wider than its guide", route("roadtrain2", corner, 5.1), False)):
+        p.evaluate(YARD, {"routes": [r]})
+        t.same("bend:r" in p.evaluate(KEYS), hint, what)
+    p.evaluate(YARD, {"routes": [route("semi", corner, 8, True)]})
+    i = p.evaluate("()=>{const i=trafficIssues().find(i=>i.key==='bend:r');return [i.text,i.hint,isSafety(i),i.cells.length>0,i.fix.label];}")
+    t.ok("As a guide, a semi-trailer needs 8.1 m in a gentle bend (10.1 m where drivers can\u2019t see each other) and more in a tight one." in i[0] and "turning path" in i[1], f"the words: {i[:2]}")
+    t.same(i[2:], [True, True, "Make it 8.1 m wide"], "beside the floor, one at a time, with where it is and a way to deal with it")
+    t.ok(not any(w in (i[0] + i[1]).lower() for w in ("safe", "complian", "must", "required")), "a guide, no rule")
+    before = p.evaluate("state.traffic.routes[0].width")
+    p.evaluate("()=>trafficIssues().find(i=>i.key==='bend:r').fix.run()")
+    settle(p)
+    t.same([p.evaluate("state.traffic.routes[0].width"), "bend:r" in p.evaluate(KEYS)], [8.1, False], "widened in a click")
+    p.evaluate("undo()")
+    t.same(p.evaluate("state.traffic.routes[0].width"), before, "and undone in one")

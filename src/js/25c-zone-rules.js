@@ -31,6 +31,24 @@ function tooSmallFor(a) {
   const cs = state.grid.cellSize, w = a.w * cs + 0.01, h = a.h * cs + 0.01, k = truckFor(a), l = TRUCK_LONG[k];
   return !((w >= l && h >= LOAD_WIDE) || (h >= l && w >= LOAD_WIDE));
 }
+// How wide a road is where a truck turns, a guide from AS 2890.2:2018, table 3.1: the inside radius it is for, one way, two-way, and two-way where
+// drivers can't see each other. Only what the table gives: nothing for tighter bends, low loaders or three trailers. A rigid truck of no class goes by the heavy one
+const HEAVY_BEND = ['a heavy rigid truck', '40 to 49', 4.5, 7.4, 8.7], SEMI_BEND = ['a semi-trailer', '40 to 49', 5.2, 8.1, 10.1];
+const ROAD_BENDS = { mediumrigid: ['a medium rigid truck', '25 to 39', 4.2, 7.1, 8.1], heavyrigid: HEAVY_BEND, rigid: HEAVY_BEND, cranetruck: HEAVY_BEND, waste: HEAVY_BEND, fuel: HEAVY_BEND,
+  semi: SEMI_BEND, container: SEMI_BEND, roadtrain: ['a B-double', '60 to 79', 4.8, 7.7, 9.3], roadtrain2: ['a road train with two trailers', '70 to 89', 5.1, 8, 9.9] };
+// the points where a route turns 30 degrees or more within 20 m, so that a curve drawn with many points counts too
+function routeBends(r) {
+  const legs = segsOf(r.pts).map(({ a, b }) => ({ b, dir: Math.atan2(b[1] - a[1], b[0] - a[0]), long: Math.hypot(b[0] - a[0], b[1] - a[1]) * state.grid.cellSize })), out = [];
+  for (let i = 0; i + 1 < legs.length; i++) {
+    let turn = 0, far = 0;
+    for (let j = i + 1; j < legs.length && far <= 20; far += legs[j++].long) {
+      const d = legs[j].dir - legs[j - 1].dir;
+      turn += Math.atan2(Math.sin(d), Math.cos(d));
+      if (Math.abs(turn) > Math.PI / 6 - 1e-6) { for (let k = i; k < j; k++) if (!out.includes(legs[k].b)) out.push(legs[k].b); break; }
+    }
+  }
+  return out;
+}
 // does the middle line of a route go through an area without either end stopping there?
 function passesThrough(r, a) {
   const reach = halfWidth(r) + 1, ends = [r.pts[0], r.pts[r.pts.length - 1]];
@@ -140,6 +158,11 @@ function zoneIssues(t, add, on, draw) {
     if (under.length) add(6, 'undercrane:' + r.id, `${q} goes under ${someOf(under.map(called))}. Keep vehicles out while it lifts.`, under.flatMap(a => on(r, a)));
     const over = REACHING_UP.includes(r.vehicle) ? ofKind('overhead').filter(a => on(r, a).length) : [];
     if (over.length) add(2, 'overhead:' + r.id, `${q} goes under ${someOf(over.map(a => called(a) + (a.clear ? ` (clear height: ${a.clear})` : '')))}. Check the height with the boom, mast, tray or load raised.`, over.flatMap(a => on(r, a)));
+    const guide = ROAD_BENDS[r.vehicle], wide = guide && guide[r.twoWay ? 3 : 2], bends = guide && r.width < wide - 0.001 ? routeBends(r) : [];
+    if (bends.length) add(5, 'bend:' + r.id, `${q} is ${fmtSize(r.width)} m wide and bends, where a truck needs more room. As a guide, ${guide[0]} needs ${fmtSize(wide)} m in a gentle bend${r.twoWay ? ` (${fmtSize(guide[4])} m where drivers can’t see each other)` : ''} and more in a tight one.`,
+      routeSquares(r).filter(([x, y]) => bends.some(p => Math.hypot(x + 0.5 - p[0], y + 0.5 - p[1]) <= halfWidth(r) + 1)),
+      { label: `Make it ${fmtSize(wide)} m wide`, run: () => { pushUndo(); trafficEdit().routes.find(o => o.id === r.id).width = wide; refreshAll(); } },
+      `A gentle bend here is ${guide[1]} m in radius at its inside edge. For a tighter one, check the turning path of your truck.`);
     if (r.reverse) {
       const { cols, cells } = state.grid, walked = on(r, { x: 0, y: 0, w: state.grid.cols, h: state.grid.rows }).filter(([x, y]) => cells[y * cols + x] === 4);
       if (walked.length) add(1, 'backwalk:' + r.id, `Vehicles reverse along ${q} where people walk.`, walked, null, 'A driver reversing can’t see people behind. Move the walkway, or change the route so nobody has to reverse.');
@@ -172,7 +195,7 @@ function zoneIssues(t, add, on, draw) {
 
 // The planner is for organising the work first. The main list says whether the plan works: does it fit, can vehicles get
 // there, do routes and walkways clash. These are the safety notes: see 25d-safety.js
-const SAFETY_CHECKS = ['beside', 'overhead', 'undercrane', 'walkcrane', 'backwalk', 'reversing', 'walkto', 'spark', 'keepclear', 'nodriver', 'driverin', 'hump', 'nomuster', 'nopeopleentry', 'speed'];
+const SAFETY_CHECKS = ['beside', 'bend', 'overhead', 'undercrane', 'walkcrane', 'backwalk', 'reversing', 'walkto', 'spark', 'keepclear', 'nodriver', 'driverin', 'hump', 'nomuster', 'nopeopleentry', 'speed'];
 // hard rules: always in the main list. A site can write down its reason, but the line stays
 const HARD_RULES = ['sight', 'through', 'solid'];
 const isHard = i => HARD_RULES.includes(i.key.split(':')[0]);
