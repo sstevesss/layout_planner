@@ -268,3 +268,32 @@ def long_labels_go_under_the_drawing(t):
     t.same(p.evaluate("[0,25,26,27,52].map(letterFor)"), ["A", "Z", "AA", "AB", "BA"], "letters go on after Z")
     t.same(p.evaluate("markNotes({x0:0,y0:0,x1:3,y1:3}).length"), 0, "one off the sheet is not in its list")
     t.same(p.errors, [], "no errors")
+
+
+@check
+def free_text(t):
+    p = page(t)
+    p.click("#strip [data-tool3=markup]")
+    p.click("#markPanel [data-draw=text]")
+    t.same([p.inner_text("#markWideName"), p.inner_text("#markWideSays")], ["Letter height", "16 px"], "the slider is for its letters")
+    drag(p, (.3, .4), (.3, .4))
+    p.wait_for_selector("#markWords:focus")
+    p.keyboard.type("Move the racks")
+    p.keyboard.press("Enter")
+    p.keyboard.type("before the floor is done")
+    drag(p, (.7, .8), (.7, .8))
+    t.same(p.evaluate("marks().map(m=>[m.kind,m.text])"), [["text", "Move the racks\nbefore the floor is done"]], "typed in lines, kept by a click away")
+    t.same(p.evaluate("deserialize(serializeProject()).marks"), p.evaluate("marks()"), "goes with the file")
+    clear = p.evaluate("""()=>{drawInk();const b=textBox(mainG,marks()[0],ui.px/state.grid.cellSize),f=cv.getBoundingClientRect(),c=$('#ink'),r=c.getBoundingClientRect(),d=c.width/r.width;
+      const a=c.getContext('2d').getImageData((f.left+b.x-r.left)*d,(f.top+b.y-r.top)*d,b.w*d,b.h*d).data;let on=0;for(let i=3;i<a.length;i+=4)on+=a[i]>0;return on/(a.length/4);}""")
+    t.ok(.03 < clear < .5, f"only letters, with the plan showing between them: {clear}")
+    p.click("#markPanel [data-draw=pick]")
+    drag(p, (.31, .41), (.31, .41))
+    p.click("#selTools [data-mark=words]")
+    p.wait_for_selector("#markWords:focus")
+    p.keyboard.press("Control+a")
+    p.keyboard.type("Later")
+    p.keyboard.press("Escape")
+    t.same([p.evaluate("marks()[0].text"), p.evaluate("ui.mode")], ["Later", "markup"], "Escape keeps what was typed, and stays in Mark up")
+    t.same(p.evaluate("markNotes({x0:0,y0:0,x1:999,y1:999}).length"), 0, "on paper it is written where it is")
+    t.same(p.errors, [], "no errors")

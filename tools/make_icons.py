@@ -34,6 +34,7 @@ OURS = {
     "arrow": s("M8 40L31 17", "d", 6) + f("M41 7L37 25L23 11Z", "d"),
     "box": s("M7 11H41V37H7Z", "d", 6),
     "oval": '<ellipse cx="24" cy="24" rx="18" ry="15" fill="none" stroke="var(--i-d)" stroke-width="6"/>',
+    "text": s("M9 15V8H39V15M24 8V40M17 40H31", "d", 5),
     "label": f("M5 13H31L43 24L31 35H5Z", "a") + s("M12 21H26M12 28H22", "w", 4),
     "floor": s("M25 41H7V7H41V41H37", "b", 6) + f("M16 16H25V22H16Z", "a") + f("M29 27H32V32H29Z", "c"),
     "move": s("M24 12V36M12 24H36", "b", 5) + f("M24 4L29 10H19Z", "b") + f("M24 44L29 38H19Z", "b") + f("M4 24L10 19V29Z", "b") + f("M44 24L38 19V29Z", "b"),

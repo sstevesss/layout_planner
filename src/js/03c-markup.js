@@ -3,19 +3,21 @@
    They are never part of the plan. Nothing is blocked, measured, counted or walked round because of one, and they stay where they are
    when things move. They go with the file, and on the sheet when asked for.
    state.marks, one list for each floor: { id, kind, color, px, pts, text?, len?, open? }. kind is one of MARK_KINDS. pts in metres: points along
-   a pen line, the two ends of a line or arrow, two corners of a box or oval, where a label starts. px: how wide the line is, or how tall
+   a pen line, the two ends of a line or arrow, two corners of a box or oval, where a label or text starts. px: how wide the line is, or how tall
    a label's letters are, in points of the screen. It is the same however far in the view is: only where the ink is goes by the plan.
    A label is a small round sign until it is pointed at; a click pins it open (open), which goes with the file. On paper all are open.
+   Text is only its letters, always there, in the lines it was typed in.
    The ink is a layer of its own, the canvas #ink over the floor's: drawing on it never draws the floor again.
    Drawn with ui.mode 'markup' */
-const MARK_KINDS = ['pen', 'high', 'line', 'arrow', 'box', 'oval', 'label'];
+const MARK_KINDS = ['pen', 'high', 'line', 'arrow', 'box', 'oval', 'label', 'text'];
 const MARK_COLOURS = { Red: '#dc2626', Orange: '#ea580c', Yellow: '#facc15', Green: '#16a34a', Blue: '#2563eb', Purple: '#9333ea', Black: '#111827' };
 // how wide, in points: the least, the most, and to begin with. By what is drawn
-const MARK_WIDE = { line: [1, 40, 4], high: [4, 60, 18], label: [10, 60, 18] };
+const MARK_WIDE = { line: [1, 40, 4], high: [4, 60, 18], label: [10, 60, 18], text: [10, 60, 16] };
+const MARK_WORDS = { label: 200, text: 2000 };   // the kinds that are words, and the most letters
 const MARK_MOST = 3000, MARK_POINTS = 1500;
 const wideFor = kind => (MARK_WIDE[kind] ? kind : 'line');
 // tool: a kind, or 'pick' or 'rub'. now: the one being drawn, raw: every point the pointer gave for it. sel: the id of the one chosen. drag: it being moved. box: the words being typed
-const pens = { tool: 'pen', color: MARK_COLOURS.Red, high: MARK_COLOURS.Yellow, px: { line: MARK_WIDE.line[2], high: MARK_WIDE.high[2], label: MARK_WIDE.label[2] }, len: true, now: null, raw: [], sel: null, drag: null, rub: null, box: null, over: null };   // over: the label pointed at
+const pens = { tool: 'pen', color: MARK_COLOURS.Red, high: MARK_COLOURS.Yellow, px: { line: MARK_WIDE.line[2], high: MARK_WIDE.high[2], label: MARK_WIDE.label[2], text: MARK_WIDE.text[2] }, len: true, now: null, raw: [], sel: null, drag: null, rub: null, box: null, over: null };   // over: the label pointed at
 const marks = () => (state && state.marks) || [];
 const marking = () => ui.mode === 'markup';
 const markById = id => marks().find(m => m.id === id);
@@ -25,12 +27,12 @@ const marksSaved = () => (marks().length ? { marks: marks().map(markCopy) } : {}
 const widthIn = (kind, v) => { const [least, most, usual] = MARK_WIDE[wideFor(kind)]; return Number.isFinite(v) ? between(Math.round(v), least, most) : usual; };
 function readMarks(list) {
   const num = v => Number.isFinite(v) && Math.abs(v) < 1e5, seen = new Set();
-  return (Array.isArray(list) ? list : []).slice(0, MARK_MOST).filter(m => m && MARK_KINDS.includes(m.kind) && Array.isArray(m.pts) && m.pts.length && m.pts.every(p => Array.isArray(p) && p.length === 2 && p.every(num)) && (m.kind !== 'label' || typeof m.text === 'string' && m.text.trim())
-    && (['pen', 'high', 'label'].includes(m.kind) || m.pts.length === 2)).map(m => {
+  return (Array.isArray(list) ? list : []).slice(0, MARK_MOST).filter(m => m && MARK_KINDS.includes(m.kind) && Array.isArray(m.pts) && m.pts.length && m.pts.every(p => Array.isArray(p) && p.length === 2 && p.every(num)) && (!MARK_WORDS[m.kind] || typeof m.text === 'string' && m.text.trim())
+    && (['pen', 'high', 'label', 'text'].includes(m.kind) || m.pts.length === 2)).map(m => {
     let id = String(m.id || uid()); if (seen.has(id)) id = uid();
     seen.add(id);
     return { id, kind: m.kind, color: /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : MARK_COLOURS.Red, px: widthIn(m.kind, m.px), pts: m.pts.slice(0, MARK_POINTS).map(p => p.slice()),
-      ...(m.kind === 'label' ? { text: m.text.trim().slice(0, 200), ...(m.open === true ? { open: true } : {}) } : {}), ...(m.len ? { len: true } : {}) };
+      ...(MARK_WORDS[m.kind] ? { text: m.text.trim().slice(0, MARK_WORDS[m.kind]) } : {}), ...(m.kind === 'label' && m.open === true ? { open: true } : {}), ...(m.len ? { len: true } : {}) };
   });
 }
 
@@ -47,6 +49,14 @@ function labelBox(G, m, k, by = 1, pin = false, right = Infinity) {
   G.restore();
   const x = m.pts[0][0] * k;
   return { z, pad, rows, x: Math.max(Math.min(x, right - w), Math.min(x, 0)), y: m.pts[0][1] * k, w, h: rows.length * z * 1.2 + pad };
+}
+const TEXT_LINE = 1.3;   // from one line to the next, in letters' heights
+function textBox(G, m, k, by = 1) {
+  const z = m.px * by, rows = m.text.split('\n');
+  G.save(); G.font = markFont(z);
+  const w = Math.max(...rows.map(t => G.measureText(t).width));
+  G.restore();
+  return { z, rows, x: m.pts[0][0] * k, y: m.pts[0][1] * k, w, h: rows.length * z * TEXT_LINE };
 }
 // as it is on the screen now: its sign, or its plate
 function labelShown(m, k) {
@@ -83,6 +93,10 @@ function drawMark(G, m, k, by = 1, shown = null) {
     G.fillStyle = ink; G.font = markFont(q.z); G.textAlign = 'left'; G.textBaseline = 'middle';
     q.rows.forEach((t, i) => G.fillText(t, q.x + q.pad, q.y + q.pad / 2 + q.z * (1.2 * i + 0.65)));
     if (shown && pens.over === m.id && !pens.drag) drawLabelPin(G, q.x + q.w - 14, q.y + q.h / 2, m.open, ink);
+  } else if (m.kind === 'text') {
+    const q = textBox(G, m, k, by);
+    G.font = markFont(q.z); G.textAlign = 'left'; G.textBaseline = 'middle';
+    q.rows.forEach((t, i) => G.fillText(t, q.x, q.y + q.z * TEXT_LINE * (i + 0.5)));
   } else if (m.kind === 'box' || m.kind === 'oval') {
     const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), W = Math.abs(a[0] - b[0]), H = Math.abs(a[1] - b[1]);
     G.beginPath();
@@ -215,7 +229,7 @@ function drawMarkup(g, view) {
 }
 const markGrips = m => (['line', 'arrow', 'box', 'oval'].includes(m.kind) ? m.pts : []);
 function markBounds(m, k) {   // metres
-  if (m.kind === 'label') { const q = labelShown(m, k); return [q.x, q.y, q.x + q.w, q.y + q.h].map(v => v / k); }
+  if (MARK_WORDS[m.kind]) { const q = m.kind === 'text' ? textBox(mainG, m, k) : labelShown(m, k); return [q.x, q.y, q.x + q.w, q.y + q.h].map(v => v / k); }
   const xs = m.pts.map(p => p[0]), ys = m.pts.map(p => p[1]);
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
@@ -232,7 +246,7 @@ function markAt(p, touch) {
   const k = ui.px / state.grid.cellSize, near = (touch ? 14 : 7) / k;
   const on = pens.over && markById(pens.over);   // what is open over others is the one meant
   return [...marks(), ...(on ? [on] : [])].findLast(m => {
-    if (m.kind === 'label') { const [x0, y0, x1, y1] = markBounds(m, k); return p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1; }
+    if (MARK_WORDS[m.kind]) { const [x0, y0, x1, y1] = markBounds(m, k); return p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1; }
     return markRuns(m).some(([a, b]) => toRun(p, a, b) <= near + m.px / 2 / k);
   }) || null;
 }
@@ -278,7 +292,7 @@ function markDown(e) {
   e.preventDefault();
   const p = metresAt(e), touch = e.pointerType === 'touch';
   if (pens.box) return keepLabel();   // a press away from the words keeps them, and starts nothing else
-  if (pens.tool === 'label') { const m = markAt(p, touch); return m?.kind === 'label' ? typeLabel(m.pts[0], m) : typeLabel(p); }
+  if (MARK_WORDS[pens.tool]) { const m = markAt(p, touch); return m?.kind === pens.tool ? typeLabel(m.pts[0], m) : typeLabel(p); }
   try { cv.setPointerCapture(e.pointerId); } catch (err) { /* the pointer has already gone */ }
   if (pens.tool === 'rub') { pens.rub = { ids: new Set(), id: e.pointerId }; return markMove(e); }
   if (pens.tool === 'pick') {
@@ -346,13 +360,18 @@ function inkLine(raw, one) {
 /* ---------- words ---------- */
 // typed where they will be. m: the label being changed
 function typeLabel(at, m = null) {
-  const q = m || { pts: [at], px: pens.px.label, color: pens.color, text: '' }, k = ui.px / state.grid.cellSize, r = cv.getBoundingClientRect(), z = Math.max(12, q.px), box = document.createElement('input');
-  box.type = 'text'; box.maxLength = 200; box.id = 'markWords'; box.setAttribute('aria-label', 'Words on the label'); box.placeholder = 'Type, then Enter'; box.value = q.text;
+  const kind = m ? m.kind : pens.tool === 'text' ? 'text' : 'label', free = kind === 'text';
+  const q = m || { pts: [at], px: pens.px[kind], color: pens.color, text: '' }, k = ui.px / state.grid.cellSize, r = cv.getBoundingClientRect(), z = Math.max(12, q.px), box = document.createElement(free ? 'textarea' : 'input');
+  if (!free) box.type = 'text';
+  box.maxLength = MARK_WORDS[kind]; box.id = 'markWords'; box.className = kind; box.setAttribute('aria-label', free ? 'Text on the plan' : 'Words on the label'); box.placeholder = free ? 'Type here' : 'Type, then Enter'; box.value = q.text;
   box.style.fontSize = z + 'px'; box.style.color = q.color === MARK_COLOURS.Yellow ? '' : q.color;
   box.style.left = between(r.left + at[0] * k, 4, innerWidth - 220) + 'px'; box.style.top = between(r.top + at[1] * k, 4, innerHeight - z * 2) + 'px';
-  pens.box = { el: box, at: mm3(at), id: m?.id, px: q.px, color: q.color };
+  // text is typed just where it will be: the box is its dashed edge, and grows with it
+  const grow = () => { const b = textBox(mainG, { px: z, pts: [[0, 0]], text: box.value || 'Type here' }, 1); box.style.width = b.w + z + 'px'; box.style.height = b.h + 4 + 'px'; };
+  if (free) { grow(); box.addEventListener('input', grow); }
+  pens.box = { el: box, at: mm3(at), id: m?.id, kind, px: q.px, color: q.color };
   pens.sel = null;
-  box.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); keepLabel(); } else if (e.key === 'Escape') { e.preventDefault(); dropLabel(); } });
+  box.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && (!free || e.ctrlKey || e.metaKey) || e.key === 'Escape' && free) { e.preventDefault(); keepLabel(); } else if (e.key === 'Escape') { e.preventDefault(); dropLabel(); } });
   box.addEventListener('blur', () => { if (pens.box?.el === box) keepLabel(); });
   document.body.append(box);
   inkSoon();
@@ -367,13 +386,13 @@ function keepLabel() {
   if (m ? text === m.text : !text) return;
   pushUndo();
   const id = uid();
-  if (!m) { pens.over = id; return setMarks([...marks(), { id, kind: 'label', color: b.color, px: b.px, pts: [b.at], text }]); }   // open until the pointer moves away
+  if (!m) { if (b.kind === 'label') pens.over = id; return setMarks([...marks(), { id, kind: b.kind, color: b.color, px: b.px, pts: [b.at], text }]); }   // open until the pointer moves away
   if (!text) return setMarks(marks().filter(o => o !== m));
   m.text = text; marksChanged();
 }
 
 /* ---------- the tool and its panel ---------- */
-const MARK_HINTS = { pen: 'Press and draw.', high: 'Press and draw over what matters.', line: 'Press and drag. It straightens when nearly level.', arrow: 'Drag from the words to what they are about.', box: 'Drag it out, corner to corner.', oval: 'Drag it out, corner to corner.', label: 'Click where the words go. Click a label to change its words.', rub: 'Press on markup to rub it out. The plan is not touched.', pick: 'Click markup to choose it, then drag it.' };
+const MARK_HINTS = { pen: 'Press and draw.', high: 'Press and draw over what matters.', line: 'Press and drag. It straightens when nearly level.', arrow: 'Drag from the words to what they are about.', box: 'Drag it out, corner to corner.', oval: 'Drag it out, corner to corner.', label: 'Click where the words go. Click a label to change its words.', text: 'Click where it goes and type. Click away when done.', rub: 'Press on markup to rub it out. The plan is not touched.', pick: 'Click markup to choose it, then drag it.' };
 function startMarkup() {
   if (ui.preview) exitPreview();
   if (ui.placing) stopPlacing();
@@ -412,7 +431,7 @@ async function clearMarks() {
 function markBar(el) {
   const m = markPicked();
   if (!m) return void (el.innerHTML = `<span class="hint">${MARK_HINTS[pens.tool]}</span>`);
-  el.innerHTML = `${m.kind === 'label' ? `<button class="b" type="button" data-mark="words">${icon('edit')}<span>Change words</span></button><button class="b" type="button" data-mark="pin" aria-pressed="${!!m.open}" title="Open all the time, for everyone who opens this file. Otherwise it opens when pointed at">${icon('pin')}<span>${m.open ? 'Fold up' : 'Keep open'}</span></button>` : ''}<button class="b" type="button" data-mark="remove">${icon('trash')}<span>Remove</span></button><span class="hint">Drag it to move it.</span>`;
+  el.innerHTML = `${MARK_WORDS[m.kind] ? `<button class="b" type="button" data-mark="words">${icon('edit')}<span>Change words</span></button>` : ''}${m.kind === 'label' ? `<button class="b" type="button" data-mark="pin" aria-pressed="${!!m.open}" title="Open all the time, for everyone who opens this file. Otherwise it opens when pointed at">${icon('pin')}<span>${m.open ? 'Fold up' : 'Keep open'}</span></button>` : ''}<button class="b" type="button" data-mark="remove">${icon('trash')}<span>Remove</span></button><span class="hint">Drag it to move it.</span>`;
 }
 // other floors with markup on them, so that none is missed
 function markedElsewhere() {
@@ -433,7 +452,7 @@ function drawMarkPanel() {
   const kind = m ? m.kind : pens.tool, [least, most] = MARK_WIDE[wideFor(kind)], wide = $('#markWide'), px = m ? m.px : pens.px[wideFor(kind)];
   wide.min = least; wide.max = most; wide.value = px;
   $('#markWideSays').textContent = px + ' px'; wide.setAttribute('aria-valuetext', px + ' pixels');
-  $('#markWideName').textContent = kind === 'label' ? 'Letter height' : 'Line width';
+  $('#markWideName').textContent = MARK_WORDS[kind] ? 'Letter height' : 'Line width';
   $('#markWideRow').classList.toggle('hidden', !m && ['rub', 'pick'].includes(kind));
   $('#markLen').checked = pens.len;
   $('#markLenRow').classList.toggle('hidden', pens.tool !== 'line');
@@ -460,7 +479,7 @@ function wireMarkup() {
   window.addEventListener('pointermove', e => { if (marking() && (pens.now || pens.drag || pens.rub)) markMove(e); });
   window.addEventListener('pointerup', e => { if (marking()) markUp(e); });
   window.addEventListener('pointercancel', leaveMark);
-  cv.addEventListener('dblclick', e => { if (!marking()) return; e.preventDefault(); e.stopImmediatePropagation(); const m = pens.tool === 'pick' && markAt(metresAt(e)); if (m?.kind === 'label') typeLabel(m.pts[0], m); }, true);
+  cv.addEventListener('dblclick', e => { if (!marking()) return; e.preventDefault(); e.stopImmediatePropagation(); const m = pens.tool === 'pick' && markAt(metresAt(e)); if (MARK_WORDS[m?.kind]) typeLabel(m.pts[0], m); }, true);
   $('#selTools').addEventListener('click', e => { const a = e.target.closest('[data-mark]')?.dataset.mark, m = markPicked(); if (a === 'remove') removeMark(); else if (a === 'pin' && m) pinLabel(m); else if (a === 'words' && m) typeLabel(m.pts[0], m); });
   // where the plan is moved or zoomed under the words being typed, they are kept first
   $('#canvasWrap').addEventListener('scroll', () => { if (pens.box && document.activeElement === pens.box.el) keepLabel(); });
