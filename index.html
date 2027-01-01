@@ -3192,10 +3192,10 @@ const $$ = s => [...document.querySelectorAll(s)];
 const icon = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
 const APP_ID = '5S Layout Planner', FILE_VERSION = 4, LS_KEY = '5s-layout-planner-autosave-v1';
 // A project may carry a whole number `needs`: what a version has to understand to open it and lose nothing. No `needs` is 0.
-// 1: true positions beside the squares (02d-true-place.js). 2: things at any angle (02e-angles.js). 3: turned buildings (24d-turned.js). 4: any area turned. 6: fences (20c-wall-lines.js). 7: walkways as lines (20e-paths.js). 5: buildings of other shapes (24f-shapes.js). Raise UNDERSTANDS with whatever starts to write a higher number
+// 1: true positions beside the squares (02d-true-place.js). 2: things at any angle (02e-angles.js). 3: turned buildings (24d-turned.js). 4: any area turned. 6: fences (20c-wall-lines.js). 7: walkways as lines (20e-paths.js). 5: buildings of other shapes (24f-shapes.js). 8: near and apart (28n-near-apart.js). Raise UNDERSTANDS with whatever starts to write a higher number
 // for whatever watches sizes: once the page has settled, not in the middle of it, or the browser complains of a loop
 const onceDrawn = fn => { let due = 0; return () => { due = due || requestAnimationFrame(() => { due = 0; fn(); }); }; };
-const UNDERSTANDS = 7, NEWER_SAYS = 'Made with a newer version. Update to open it.';
+const UNDERSTANDS = 8, NEWER_SAYS = 'Made with a newer version. Update to open it.';
 const tooNew = n => n !== undefined && n !== null && !(+n <= UNDERSTANDS);
 const newerThanThis = o => !!o && (tooNew(o.needs) || (Array.isArray(o.places) ? o.places : []).some(p => (Array.isArray(p?.storeys) ? p.storeys : []).some(f => tooNew(f?.floor?.needs))));
 const EFFORT = {
@@ -4074,7 +4074,7 @@ function tiltedOn(on, x, y, draw) {
 const OLDER_PREFIX = '5s-layout-older-';
 const outlined = o => { const all = (o.traffic && o.traffic.areas) || [], turned = all.filter(a => a.turn); return all.some(a => a.cut) ? 5 : turned.some(a => !SOLID_KINDS.includes(a.kind)) ? 4 : turned.length || (o.zones || []).some(z => z.box) ? 3 : 0; };
 const fenced = g => (g && g.paths && g.paths.length ? 7 : ((g && g.lines) || []).some(l => l.fence) ? 6 : 0);
-const needsOf = o => Math.max(fenced(o.grid), outlined(o), ...(o.snapshots || []).map(s => (s.kept ? Math.max(fenced(s.kept), outlined(s.kept)) : 0)), ...(o.instances || []).map(i => (i.m ? (i.m.a ? 2 : 1) : 0)), ...(o.snapshots || []).flatMap(s => Object.values(s.pos || {}).map(p => (p.m ? (p.m.a ? 2 : 1) : 0))), ...(o.places || []).flatMap(p => p.storeys.map(f => needsOf(f.floor))));
+const needsOf = o => Math.max(fenced(o.grid), outlined(o), wishNeeds(o), ...(o.snapshots || []).map(s => (s.kept ? Math.max(fenced(s.kept), outlined(s.kept), wishNeeds(s.kept)) : 0)), ...(o.instances || []).map(i => (i.m ? (i.m.a ? 2 : 1) : 0)), ...(o.snapshots || []).flatMap(s => Object.values(s.pos || {}).map(p => (p.m ? (p.m.a ? 2 : 1) : 0))), ...(o.places || []).flatMap(p => p.storeys.map(f => needsOf(f.floor))));
 function keepOlder(id, before, data) {
   if (!(data.needs >= 2) || !before || before.bad || before.newer || (before.data.needs || 0) >= data.needs || !objectsIn(before.data) || readKey(OLDER_PREFIX + id) !== null) return;
   try { localStorage.setItem(OLDER_PREFIX + id, JSON.stringify(before.data)); } catch (e) {}   // no room: the project itself comes first
@@ -4540,7 +4540,7 @@ function serialize(...a) {
   o.jobs = state.jobs.map(j => ({ ...j, steps: j.steps.slice() }));
   o.snapshots = state.snapshots.map(({ came, kept, ...s }) => ({ ...s, v8meta: s.v8meta || null, ...(kept ? { kept } : {}) }));
   Object.assign(o.grid, linesSaved(), pathsSaved());
-  Object.assign(o, guidesSaved());
+  Object.assign(o, guidesSaved(), wishesSaved());
   const traffic = trafficSaved();
   if (traffic) o.traffic = traffic;
   return o;
@@ -4619,6 +4619,8 @@ function deserialize(o) {
   if (set.length) s.guides = set;
   const traffic = cleanTraffic(o.traffic, s.grid.cols, s.grid.rows);
   if (traffic) s.traffic = traffic;
+  const near = readWishes(o.wishes, s);
+  if (near.length) s.wishes = near;
   if (o.places) s.places = readPlaces(o.places);
   if (o.openPlace) s.openPlace = o.openPlace;
   s.settings = {
@@ -4795,6 +4797,7 @@ function reverseEntry(step) {
 function refreshAll() {
   if (carried && (!ui.placing || ui.placing.id !== carried.id)) backOnShelf();
   ui.pointed = null;
+  tidyWishes();
   lockWhenUsed();
   markBase();
   renderBank();
@@ -6339,7 +6342,7 @@ async function deleteZone(i) {
   validateLayout();
   refreshAll();
   const after = undoStack[undoStack.length - 1];
-  toast(stops ? `‘${z.name}’ taken away, and the ${went} taken out. Undo brings them back.` : `‘${z.name}’ taken away. Undo brings it back.`, { label: 'Undo', run: () => { if (undoStack[undoStack.length - 1] === after) undo(); else toast('Something else has changed since. Use Undo at the top'); } });
+  toast(stops ? `‘${z.name}’ taken away, and the ${went} taken out.${wishesGone()} Undo brings them back.` : `‘${z.name}’ taken away.${wishesGone()} Undo brings it back.`, { label: 'Undo', run: () => { if (undoStack[undoStack.length - 1] === after) undo(); else toast('Something else has changed since. Use Undo at the top'); } });
 }
 function miniPreview(canvas, t) {
   const c = canvas.getContext('2d'), S = 56, dpr = window.devicePixelRatio || 1;
@@ -8693,7 +8696,7 @@ function packNow() {
     jobs: o.jobs.map(({ visible, ...j }) => (visible === false ? { ...j, visible } : j)),
     rules: o.rules,
     settings: { aisle: o.settings.aisle, diagonal: o.settings.diagonal, walkwayLevel: o.settings.walkwayLevel, goal: o.settings.goal },
-    ...(o.traffic ? { traffic: o.traffic } : {})
+    ...(o.traffic ? { traffic: o.traffic } : {}), ...(o.wishes ? { wishes: o.wishes } : {})
   };
 }
 // a layout's kept part as a project, read by the reader every project goes through. Throws if it is damaged
@@ -8709,7 +8712,7 @@ function openKept(kept, pos) {
   return deserialize({
     app: APP_ID, version: 8, name: '', grid: { cols, rows, cellSize, data: cut(kept.f), zoneData: cut(kept.z), ...(kept.lines ? { lines: kept.lines, under: kept.under } : {}), ...(kept.paths ? { paths: kept.paths, pathUnder: kept.pathUnder } : {}) }, zones: kept.zones,
     types: kept.types.map(t => { const c = { ...t }; SHAPES.forEach(k => (c[k] = unpackCells(t[k]))); return c; }),
-    instances, jobs: kept.jobs, rules: kept.rules, settings: kept.settings, traffic: kept.traffic
+    instances, jobs: kept.jobs, rules: kept.rules, settings: kept.settings, traffic: kept.traffic, wishes: kept.wishes
   });
 }
 // kept from a file or from storage, checked. Null if it can't be used: the layout is then positions only
@@ -8748,6 +8751,7 @@ function inLayout(sn, fn) {
   s.settings.uiMode = live.settings.uiMode;
   // a layout with no traffic plan of its own shows the present one, which restoring it would keep
   if (!sn.kept.traffic) s.traffic = scaledTraffic(live.traffic, live.grid.cellSize / s.grid.cellSize);
+  if (!sn.kept.wishes && live !== s) s.wishes = wishesFor(s);
   state = s;
   inside = true;
   try { return fn(); } finally { state = live; inside = was; }
@@ -8784,12 +8788,12 @@ function contentKey(sn) {
 }
 // A layout saved without a traffic plan (or before there were any) says nothing about it
 const sameTraffic = sn => !sn.kept?.traffic || trafficKey(cleanTraffic(sn.kept.traffic, sn.kept.g[0], sn.kept.g[1])) === trafficKey(trafficSaved());
-const sameAsNow = (sn, now) => mapKey(posIn(sn)) === mapKey(currentMap()) && (!sn.kept || (contentKey(sn) === (now || nowKey()) && sameTraffic(sn)));
+const sameAsNow = (sn, now) => mapKey(posIn(sn)) === mapKey(currentMap()) && (!sn.kept || (contentKey(sn) === (now || nowKey()) && sameTraffic(sn) && sameWishes(sn)));
 // Would putting the layout back take away something that is here now? (Things only deleted since would just return.)
 function restoreDrops(sn) {
   const was = contentParts(inLayout(sn, packNow)), is = contentParts(packNow());
   if (JSON.stringify(was.floor) !== JSON.stringify(is.floor)) return true;
-  if (hasTraffic() && !sameTraffic(sn)) return true;
+  if (hasTraffic() && !sameTraffic(sn) || wishes().length && !sameWishes(sn)) return true;
   return ['types', 'instances', 'jobs', 'rules'].some(k => {
     const old = new Map(was[k].map(x => [x.id, JSON.stringify(x)]));
     return is[k].some(x => old.get(x.id) !== JSON.stringify(x));
@@ -8849,7 +8853,7 @@ function describe(map) {
     jobs: new Map(state.jobs.map(j => [j.id, { name: j.name, steps: JSON.stringify([j.steps, !!j.loop]), freq: +j.freq || 0 }])),
     rules: JSON.stringify(state.rules.map(r => [r.a, r.b, r.kind, r.dist])),
     walk: JSON.stringify([+state.settings.aisle || 0, !!state.settings.diagonal, state.settings.walkwayLevel | 0]),
-    traffic: trafficSaved() || {}, paths: JSON.stringify(walkPaths().map(p => [p.pts, p.w, p.sharp || []]))
+    traffic: trafficSaved() || {}, wishes: JSON.stringify(wishes().map(w => [w.a, w.b, w.want, w.why])), paths: JSON.stringify(walkPaths().map(p => [p.pts, p.w, p.sharp || []]))
   };
 }
 // Lines saying what is different in B. Most important first; long lists are cut off and say how many more
@@ -8951,12 +8955,13 @@ function differences(A, B) {
   }
   if (['info', 'fleet', 'people', 'answers'].some(k => JSON.stringify(A.traffic[k] || null) !== JSON.stringify(B.traffic[k] || null))) lines.push('Traffic plan details changed (written plan or checklist)');
   if (A.rules !== B.rules) lines.push('Placement rules changed');
+  if (A.wishes !== B.wishes) lines.push('Near or apart wishes changed');
   if (A.walk !== B.walk) lines.push('Walking settings changed (walkway width, walkway rule or diagonal walking)');
   return lines.length ? lines : ['Nothing has changed.'];
 }
 // Only what is different in one bay, for a sheet of that bay. ids: the things in it, on either side
 function bayDifferences(A, B, { ref, ids }) {
-  const only = d => ({ ...d, objs: new Map([...d.objs].filter(([id]) => ids.has(id))), cells: [], kinds: {}, jobs: new Map(), rules: '', walk: '', traffic: {} }), name = bayBoxOf(ref)?.name || '';
+  const only = d => ({ ...d, objs: new Map([...d.objs].filter(([id]) => ids.has(id))), cells: [], kinds: {}, jobs: new Map(), rules: '', wishes: '', walk: '', traffic: {} }), name = bayBoxOf(ref)?.name || '';
   const nothing = 'Nothing has changed.', all = differences(A, B).filter(l => l !== nothing);
   const mine = differences(only(A), only(B)).filter(l => l !== nothing && !/^(Room|Grid squares): /.test(l) && (!/^Named area /.test(l) || ref.kind === 'zone' && l.includes(name)));
   const more = all.some(l => !mine.includes(l));
@@ -9025,7 +9030,7 @@ function renderSnapshots() {
   el.innerHTML = '';
   state.snapshots.forEach((sn, k) => {
     const st = ui.snapStats[sn.id] || {}, cs = st.cs || state.grid.cellSize;
-    const isCur = !st.stale && mapKey(posIn(sn)) === curK && (!sn.kept || (contentKey(sn) === now && sameTraffic(sn)));
+    const isCur = !st.stale && mapKey(posIn(sn)) === curK && (!sn.kept || (contentKey(sn) === now && sameTraffic(sn) && sameWishes(sn)));
     const theirJobs = sn.kept ? st.jobCount : !noJobs;
     const differ = !!sn.kept && st.jobs !== undefined && st.jobs !== jobsNow && (st.jobCount > 0 || !noJobs);
     let val = st.total == null ? (theirJobs ? '<span class="muted">–</span> · ' : '') : `<b>${fmtM(st.total * cs)} m</b> per shift`;
@@ -9112,7 +9117,7 @@ function renderBanner() {
 }
 async function restoreSnapshot(id) {
   const sn = state.snapshots.find(x => x.id === id); if (!sn) return;
-  const whole = !!sn.kept && (contentKey(sn) !== nowKey() || !sameTraffic(sn));
+  const whole = !!sn.kept && (contentKey(sn) !== nowKey() || !sameTraffic(sn) || !sameWishes(sn));
   if (whole && restoreDrops(sn)) {
     const map = posIn(sn), could = state.instances.some(i => map[i.id] && (!i.placed || i.x !== map[i.id].x || i.y !== map[i.id].y || i.r !== map[i.id].r));
     const lines = changeLines('snap:' + sn.id, 'current').map(l => '• ' + l).join('\n');
@@ -9130,6 +9135,7 @@ async function restoreSnapshot(id) {
   s.snapshots = state.snapshots;
   if (guides().length) s.guides = state.guides;   // lines to work from stay
   if (!sn.kept.traffic && state.traffic) s.traffic = scaledTraffic(state.traffic, k);
+  if (!sn.kept.wishes && wishes().length) s.wishes = wishesFor(s);
   const { aisle, diagonal, walkwayLevel, goal } = s.settings;
   s.settings = { ...state.settings, aisle, diagonal, walkwayLevel, goal };
   loadState(s, { same: true, fit: was.cols !== s.grid.cols || was.rows !== s.grid.rows });
@@ -13101,7 +13107,7 @@ function duplicateSelected() {
   if (!items.length) return;
   pushUndo();
   selection.clear();
-  const at = copyBeside(items);
+  const at = copyBeside(items), ends = new Map();
   for (const it of items) {
     const t = typeOf(it);
     t.qty++;
@@ -13110,7 +13116,9 @@ function duplicateSelected() {
     selection.add(n.id);
     ui.selected = n.id;
     lastCopied = [it.id, n.id];
+    ends.set(thingRef(it.id), thingRef(n.id));
   }
+  copyWishes(ends);
   refreshAll();
 }
 // Where copies go when there is no room beside: one square down and right, or up and left at the edge, together and on the drawing
@@ -13174,7 +13182,7 @@ async function askDelete() {
   if (says.length && !await ask(`${says.join(' ')} Delete ${what}?`, { title: `Delete ${what}?`, okText: 'Delete', danger: true })) return;
   deleteItem(...ids);
   const after = undoStack[undoStack.length - 1];
-  toast(`Deleted ${what}. Undo brings ${items.length === 1 ? 'it' : 'them'} back.`, { label: 'Undo', run: () => { if (undoStack[undoStack.length - 1] === after) undo(); else toast('Something else has changed since. Use the Undo button at the top.'); } });
+  toast(`Deleted ${what}.${wishesGone()} Undo brings ${items.length === 1 ? 'it' : 'them'} back.`, { label: 'Undo', run: () => { if (undoStack[undoStack.length - 1] === after) undo(); else toast('Something else has changed since. Use the Undo button at the top.'); } });
 }
 function deleteType(tid) {
   const t = typeById(tid);
@@ -14168,7 +14176,7 @@ function saveRow() {
   }
   pushUndo();
   const group = z.places[0][0].group || uid();
-  for (const i of z.more) { typeOf(i).qty++; state.instances.push(i); }
+  for (const i of z.more) { typeOf(i).qty++; state.instances.push(i); copyWishes(new Map([[thingRef(ui.row.its[ui.row.its.length - 1].id), thingRef(i.id)]])); }
   z.places.forEach(([i, p]) => { putPlace(i, p); i.group = group; });
   selection = new Set(z.places.map(([i]) => i.id)); ui.selected = z.places[0][0].id;
   ui.lastMoved = Date.now();
@@ -17605,7 +17613,7 @@ function deleteSelected() {
   state.traffic[KIND_LISTS[s.kind]] = state.traffic[KIND_LISTS[s.kind]].filter(x => x.id !== s.id);
   ui.traffic.sel = null;
   refreshAll();
-  toast(`${{ route: 'Route', area: 'Area', crossing: 'Crossing', sign: MARKER_TYPES.includes(o.type) ? 'Point' : 'Sign', barrier: 'Barrier' }[s.kind]} deleted · Ctrl+Z to undo`);
+  toast(`${{ route: 'Route', area: 'Area', crossing: 'Crossing', sign: MARKER_TYPES.includes(o.type) ? 'Point' : 'Sign', barrier: 'Barrier' }[s.kind]} deleted${wishesGone().replace(/^ (.*)\.$/, '. $1')} · Ctrl+Z to undo`);
 }
 function removePoint() {
   const s = ui.traffic.sel, o = selThing();
@@ -20670,7 +20678,7 @@ const chosen = () => (selectedItems().length ? selectedItems() : [instById(ui.se
 function copySelected(quiet) {
   const items = chosen();
   if (!items.length || ui.preview) return false;
-  clip = { cellSize: state.grid.cellSize, items: items.map(it => ({ type: clone(typeOf(it)), it: clone(it) })), last: null };
+  clip = { cellSize: state.grid.cellSize, items: items.map(it => ({ type: clone(typeOf(it)), it: clone(it) })), last: null, wishes: clone(wishesAbout(new Set(items.map(i => thingRef(i.id))))) };
   if (!quiet) toast(`Copied ${items.length === 1 ? nameOf(items[0]) : items.length + ' objects'}. Ctrl+V, or right-click the floor, to paste.`);
   return true;
 }
@@ -20712,6 +20720,7 @@ function pasteCopied(at) {
   }
   news.forEach(i => putAt(i, i.x + by[0], i.y + by[1], i.r));
   state.instances.push(...news);
+  copyWishes(new Map(news.map((n, k) => [thingRef(clip.items[k].it.id), thingRef(n.id)])), clip.wishes);
   selection = new Set(news.map(i => i.id));
   ui.selected = news[news.length - 1].id;
   if (at && news.length === 1) {   // a door turns to the wall it is put on
@@ -21849,14 +21858,16 @@ function addBay(squares, name, things = [], by = null, box = null, of = null) {
   state.zones.push(z);
   layBay(z.id, box, squares);
   if (of) { bayCopies.set(z.id, of); if (bayApart.has(of)) bayApart.set(z.id, bayApart.get(of)); }
-  const groups = new Map();
+  const groups = new Map(), ends = new Map(of ? [[zoneRef(of), zoneRef(z.id)]] : []);
   for (const it of things) {
     if (it.group && !groups.has(it.group)) groups.set(it.group, uid());
     const c = { ...clone(it), id: uid(), pinned: false, group: it.group ? groups.get(it.group) : null, label: it.label ? it.label + ' copy' : '' };
     typeOf(it).qty++;
     state.instances.push(c);
     putPlace(c, shiftedBy(it, ...by));
+    ends.set(thingRef(it.id), thingRef(c.id));
   }
+  copyWishes(ends);
   markBase();
   renderZones();
   refreshAll();
@@ -24930,6 +24941,73 @@ function wireSmallScreens() {
   });
 }
 wireSmallScreens();
+/* ===================== NEAR AND APART, WITH A REASON =====================
+   A wish is between two places: a thing (a door is one), a bay or named area, or an area on the traffic plan. It says how much it
+   matters, in plain words, and why: "Welding and fuel: keep apart, sparks".
+   state.wishes is a list of { id, a, b, want, why }. An end is 'thing:<id>', 'zone:<id>' or 'area:<id>'; `want` is a key of WISH_WANTS;
+   `why` is a list of a few words each. Both ends are on the one floor. Nothing here changes what the optimiser looks for. */
+const WISH_NEEDS = 8, WISH_MOST = 100, WHY_MOST = 4, WHY_LONG = 60;
+// Muther's closeness ratings in plain words. Three are offered; the others are understood when a file has them
+const WISH_WANTS = { must: 'Must be near', better: 'Better near', nice: 'Nice to have near', any: 'Does not matter', apart: 'Keep apart' };
+const na = { gone: 0 };
+
+const wishes = () => (state && state.wishes) || [];
+const thingRef = id => 'thing:' + id, zoneRef = id => 'zone:' + id, areaRef = id => 'area:' + id;
+const refKind = ref => ref.slice(0, ref.indexOf(':')), refId = ref => ref.slice(ref.indexOf(':') + 1);
+// what an end stands for on this floor, or undefined
+function wishEnd(ref, s = state) {
+  const id = refId(ref), list = { thing: s.instances, zone: s.zones, area: fullTraffic(s.traffic).areas }[refKind(ref)];
+  return list && list.find(o => o.id === id);
+}
+const wishBetween = (a, b, list = wishes()) => list.find(w => (w.a === a && w.b === b) || (w.a === b && w.b === a));
+
+/* ---------- kept with the layout ---------- */
+const wishesSaved = () => (wishes().length ? { wishes: wishes().map(w => ({ id: w.id, a: w.a, b: w.b, want: w.want, why: w.why.slice() })) } : {});
+const wishNeeds = o => (o && Array.isArray(o.wishes) && o.wishes.length ? WISH_NEEDS : 0);
+const cleanWhy = list => [...new Set((Array.isArray(list) ? list : []).filter(x => typeof x === 'string').map(x => x.replace(/\s+/g, ' ').trim().slice(0, WHY_LONG)).filter(Boolean))].slice(0, WHY_MOST);
+// from a file, which may hold anything: only wishes between two places that are there, one for each pair
+function readWishes(list, s) {
+  const out = [];
+  for (const w of Array.isArray(list) ? list.slice(0, 1000) : []) {
+    if (out.length >= WISH_MOST) break;
+    if (!w || typeof w.a !== 'string' || typeof w.b !== 'string' || w.a === w.b || !Object.hasOwn(WISH_WANTS, w.want)) continue;
+    if (!wishEnd(w.a, s) || !wishEnd(w.b, s) || wishBetween(w.a, w.b, out)) continue;
+    out.push({ id: typeof w.id === 'string' && w.id ? w.id : uid(), a: w.a, b: w.b, want: w.want, why: cleanWhy(w.why) });
+  }
+  return out;
+}
+// those of today that can be said of another floor: for a saved layout that has none of its own
+const wishesFor = s => wishes().filter(w => wishEnd(w.a, s) && wishEnd(w.b, s));
+// a saved layout with none of its own says nothing about them, as with the traffic plan
+const sameWishes = sn => !sn.kept?.wishes || JSON.stringify(inLayout(sn, wishesSaved)) === JSON.stringify(wishesSaved());
+
+// After a change: a wish goes with the place it was about, and is said to have gone
+function tidyWishes() {
+  if (!state.wishes) return;
+  const left = state.wishes.filter(w => wishEnd(w.a) && wishEnd(w.b)), n = state.wishes.length - left.length;
+  if (!n) return;
+  if (left.length) state.wishes = left; else delete state.wishes;
+  na.gone += n;
+  setTimeout(() => { if (na.gone) toast(wishesGone().trim() + ' Undo brings back both.'); }, 0);   // unless what took the place away says it
+}
+function wishesGone() {
+  const n = na.gone;
+  na.gone = 0;
+  return n ? ` ${n === 1 ? 'A near or apart wish' : n + ' near or apart wishes'} about it went too.` : '';
+}
+/* Copies. `to` says which end became which. A wish between two things copied together is copied with them. One to something else is
+   copied only when it says keep apart, as sparks come from the copy too, or when what was copied is no longer here (cut and paste) */
+function copyWishes(to, from = wishes()) {
+  const more = [];
+  for (const w of from) {
+    const a = to.get(w.a), b = to.get(w.b);
+    if ((!a && !b) || (!(a && b) && w.want !== 'apart' && wishEnd(a ? w.a : w.b))) continue;
+    const c = { ...w, id: uid(), a: a || w.a, b: b || w.b, why: w.why.slice() };
+    if (wishEnd(c.a) && wishEnd(c.b) && !wishBetween(c.a, c.b) && !wishBetween(c.a, c.b, more)) more.push(c);
+  }
+  if (more.length) state.wishes = wishes().concat(more).slice(0, WISH_MOST);
+}
+const wishesAbout = refs => wishes().filter(w => refs.has(w.a) || refs.has(w.b));
 /* ---------- start ---------- */
 function boot() {
   wire();

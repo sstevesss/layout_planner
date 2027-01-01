@@ -6,10 +6,10 @@ const $$ = s => [...document.querySelectorAll(s)];
 const icon = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
 const APP_ID = '5S Layout Planner', FILE_VERSION = 4, LS_KEY = '5s-layout-planner-autosave-v1';
 // A project may carry a whole number `needs`: what a version has to understand to open it and lose nothing. No `needs` is 0.
-// 1: true positions beside the squares (02d-true-place.js). 2: things at any angle (02e-angles.js). 3: turned buildings (24d-turned.js). 4: any area turned. 6: fences (20c-wall-lines.js). 7: walkways as lines (20e-paths.js). 5: buildings of other shapes (24f-shapes.js). Raise UNDERSTANDS with whatever starts to write a higher number
+// 1: true positions beside the squares (02d-true-place.js). 2: things at any angle (02e-angles.js). 3: turned buildings (24d-turned.js). 4: any area turned. 6: fences (20c-wall-lines.js). 7: walkways as lines (20e-paths.js). 5: buildings of other shapes (24f-shapes.js). 8: near and apart (28n-near-apart.js). Raise UNDERSTANDS with whatever starts to write a higher number
 // for whatever watches sizes: once the page has settled, not in the middle of it, or the browser complains of a loop
 const onceDrawn = fn => { let due = 0; return () => { due = due || requestAnimationFrame(() => { due = 0; fn(); }); }; };
-const UNDERSTANDS = 7, NEWER_SAYS = 'Made with a newer version. Update to open it.';
+const UNDERSTANDS = 8, NEWER_SAYS = 'Made with a newer version. Update to open it.';
 const tooNew = n => n !== undefined && n !== null && !(+n <= UNDERSTANDS);
 const newerThanThis = o => !!o && (tooNew(o.needs) || (Array.isArray(o.places) ? o.places : []).some(p => (Array.isArray(p?.storeys) ? p.storeys : []).some(f => tooNew(f?.floor?.needs))));
 const EFFORT = {

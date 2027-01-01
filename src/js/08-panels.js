@@ -72,7 +72,7 @@ async function deleteZone(i) {
   validateLayout();
   refreshAll();
   const after = undoStack[undoStack.length - 1];
-  toast(stops ? `‘${z.name}’ taken away, and the ${went} taken out. Undo brings them back.` : `‘${z.name}’ taken away. Undo brings it back.`, { label: 'Undo', run: () => { if (undoStack[undoStack.length - 1] === after) undo(); else toast('Something else has changed since. Use Undo at the top'); } });
+  toast(stops ? `‘${z.name}’ taken away, and the ${went} taken out.${wishesGone()} Undo brings them back.` : `‘${z.name}’ taken away.${wishesGone()} Undo brings it back.`, { label: 'Undo', run: () => { if (undoStack[undoStack.length - 1] === after) undo(); else toast('Something else has changed since. Use Undo at the top'); } });
 }
 function miniPreview(canvas, t) {
   const c = canvas.getContext('2d'), S = 56, dpr = window.devicePixelRatio || 1;

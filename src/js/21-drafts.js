@@ -168,7 +168,7 @@ function duplicateSelected() {
   if (!items.length) return;
   pushUndo();
   selection.clear();
-  const at = copyBeside(items);
+  const at = copyBeside(items), ends = new Map();
   for (const it of items) {
     const t = typeOf(it);
     t.qty++;
@@ -177,7 +177,9 @@ function duplicateSelected() {
     selection.add(n.id);
     ui.selected = n.id;
     lastCopied = [it.id, n.id];
+    ends.set(thingRef(it.id), thingRef(n.id));
   }
+  copyWishes(ends);
   refreshAll();
 }
 // Where copies go when there is no room beside: one square down and right, or up and left at the edge, together and on the drawing
@@ -241,7 +243,7 @@ async function askDelete() {
   if (says.length && !await ask(`${says.join(' ')} Delete ${what}?`, { title: `Delete ${what}?`, okText: 'Delete', danger: true })) return;
   deleteItem(...ids);
   const after = undoStack[undoStack.length - 1];
-  toast(`Deleted ${what}. Undo brings ${items.length === 1 ? 'it' : 'them'} back.`, { label: 'Undo', run: () => { if (undoStack[undoStack.length - 1] === after) undo(); else toast('Something else has changed since. Use the Undo button at the top.'); } });
+  toast(`Deleted ${what}.${wishesGone()} Undo brings ${items.length === 1 ? 'it' : 'them'} back.`, { label: 'Undo', run: () => { if (undoStack[undoStack.length - 1] === after) undo(); else toast('Something else has changed since. Use the Undo button at the top.'); } });
 }
 function deleteType(tid) {
   const t = typeById(tid);

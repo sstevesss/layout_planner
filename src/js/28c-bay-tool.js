@@ -54,14 +54,16 @@ function addBay(squares, name, things = [], by = null, box = null, of = null) {
   state.zones.push(z);
   layBay(z.id, box, squares);
   if (of) { bayCopies.set(z.id, of); if (bayApart.has(of)) bayApart.set(z.id, bayApart.get(of)); }
-  const groups = new Map();
+  const groups = new Map(), ends = new Map(of ? [[zoneRef(of), zoneRef(z.id)]] : []);
   for (const it of things) {
     if (it.group && !groups.has(it.group)) groups.set(it.group, uid());
     const c = { ...clone(it), id: uid(), pinned: false, group: it.group ? groups.get(it.group) : null, label: it.label ? it.label + ' copy' : '' };
     typeOf(it).qty++;
     state.instances.push(c);
     putPlace(c, shiftedBy(it, ...by));
+    ends.set(thingRef(it.id), thingRef(c.id));
   }
+  copyWishes(ends);
   markBase();
   renderZones();
   refreshAll();

@@ -873,7 +873,7 @@ function deleteSelected() {
   state.traffic[KIND_LISTS[s.kind]] = state.traffic[KIND_LISTS[s.kind]].filter(x => x.id !== s.id);
   ui.traffic.sel = null;
   refreshAll();
-  toast(`${{ route: 'Route', area: 'Area', crossing: 'Crossing', sign: MARKER_TYPES.includes(o.type) ? 'Point' : 'Sign', barrier: 'Barrier' }[s.kind]} deleted · Ctrl+Z to undo`);
+  toast(`${{ route: 'Route', area: 'Area', crossing: 'Crossing', sign: MARKER_TYPES.includes(o.type) ? 'Point' : 'Sign', barrier: 'Barrier' }[s.kind]} deleted${wishesGone().replace(/^ (.*)\.$/, '. $1')} · Ctrl+Z to undo`);
 }
 function removePoint() {
   const s = ui.traffic.sel, o = selThing();

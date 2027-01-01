@@ -109,7 +109,7 @@ const chosen = () => (selectedItems().length ? selectedItems() : [instById(ui.se
 function copySelected(quiet) {
   const items = chosen();
   if (!items.length || ui.preview) return false;
-  clip = { cellSize: state.grid.cellSize, items: items.map(it => ({ type: clone(typeOf(it)), it: clone(it) })), last: null };
+  clip = { cellSize: state.grid.cellSize, items: items.map(it => ({ type: clone(typeOf(it)), it: clone(it) })), last: null, wishes: clone(wishesAbout(new Set(items.map(i => thingRef(i.id))))) };
   if (!quiet) toast(`Copied ${items.length === 1 ? nameOf(items[0]) : items.length + ' objects'}. Ctrl+V, or right-click the floor, to paste.`);
   return true;
 }
@@ -151,6 +151,7 @@ function pasteCopied(at) {
   }
   news.forEach(i => putAt(i, i.x + by[0], i.y + by[1], i.r));
   state.instances.push(...news);
+  copyWishes(new Map(news.map((n, k) => [thingRef(clip.items[k].it.id), thingRef(n.id)])), clip.wishes);
   selection = new Set(news.map(i => i.id));
   ui.selected = news[news.length - 1].id;
   if (at && news.length === 1) {   // a door turns to the wall it is put on
