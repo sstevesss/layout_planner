@@ -21,6 +21,8 @@ While working, run the checks near the change. Run all of them before a push. Do
 
 Needs Python Playwright with Chromium. Build and commit `index.html` with every change to `src/`.
 
+When the owner corrects the same thing twice, or the same fault comes back, add a check for it in `tests/` (as `tests/exact.py` does for direct moves) instead of another note. Write a rule here only when a check cannot tell.
+
 ## How the code fits together
 
 - All of `src/js` is joined in file-name order into one `<script>` with **one shared scope**. No modules. Names are used across files directly. A top-level `const` or `let` must be defined before code that runs at load uses it; `99-start.js` starts the app and stays last.
