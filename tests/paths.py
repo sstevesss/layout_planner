@@ -449,3 +449,102 @@ def paths_corner_button_shows_what_it_does(t):
         t.same(icon(), "#i-waybend", "and a sharp one a bend")
     t.same(p.evaluate("state.grid.paths[0].sharp.slice().sort()"), [1, 2], "both are sharp now")
     t.same(p.errors, [], "no errors")
+
+
+# one run each, by what they are: main along the top, a branch down from it
+MAIN, BRANCH = [[[3, 3], [13, 3]], 1], [[[8, 3], [8, 8]], 1]
+PTS = "walkPaths().map(p=>p.pts.map(q=>q.map(v=>Math.round(v*1000)/1000)))"
+
+
+@check
+def paths_joins_are_one_surface(t):
+    p = floor(t, 20, 14)
+    say = lambda *at: [p.evaluate(COLOUR, q) for q in at]
+    edge = "22,163,74"
+    p.evaluate(LAY, [MAIN, BRANCH])
+    t.same(say([8, 3], [8, 3.47], [8, 3.52], [7.51, 5], [6, 3.48]), [GREEN] * 3 + [edge] * 2, "a T: no line across where the branch comes in, and the sides have theirs")
+    p.evaluate(LAY, [[[[3, 3], [8, 3]], 1], [[[8, 3], [13, 3]], 2]])
+    t.same(say([7.98, 3], [8.02, 3], [8.02, 3.75], [8.02, 2.25]), [GREEN, GREEN, edge, edge], "end to end and wider: no line across, and the shoulders are drawn")
+    p.evaluate(LAY, [[[[3, 3], [8, 3]], 2], [[[8, 3], [8, 9]], 1]])
+    t.same([p.evaluate(IN, q) for q in ([8.45, 2.05], [8.55, 2.05], [8.45, 3.5])], [True, False, True], "a corner of two widths is filled, square")
+    # 2.4 m wide at a slant on to one of 1 m: 1.2 * sin would come out past its far side, at 3.5
+    p.evaluate(LAY, [[[[2, 3], [14, 3]], 1], [[[8, 3], [11, 8]], 2.4]])
+    t.same(p.evaluate("walkPaths().some(w=>pathPieces(w).some(P=>P.some(q=>q[1]*state.grid.cellSize<2.499)))"), False, "a wide one at a slant does not come out on the far side")
+    t.same(p.evaluate("()=>surfaceEdges(walkPaths().flatMap(w=>pathPieces(w))).length"), 8, "eight sides in all: four of the main one, in five parts, and three of the other")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def paths_joined_stay_together(t):
+    p, at = new_screen(t, 20, 12)
+    p.evaluate(LAY, [MAIN, BRANCH])
+    p.mouse.click(*at(5, 3))
+    settle(p)
+    drag(p, at(5, 3), at(5, 5))
+    t.same(p.evaluate(PTS), [[[3, 5], [13, 5]], [[8, 5], [8, 8]]], "the main one moved down: the branch is shorter")
+    p.keyboard.press("Control+z")
+    settle(p)
+    t.same(p.evaluate(PTS), [MAIN[0], BRANCH[0]], "one step for both")
+    drag(p, at(13, 3), at(13, 7))
+    t.same(p.evaluate(PTS)[1], [[8, 5], [8, 8]], "its far end pulled down 4 m: halfway along, the branch is 2 m lower")
+    p.keyboard.press("Control+z")
+    settle(p)
+    p.keyboard.press("Escape")
+    p.mouse.click(*at(8, 6))
+    settle(p)
+    drag(p, at(8, 6), at(10, 6))
+    t.same(p.evaluate(PTS), [MAIN[0], [[10, 3], [10, 8]]], "the branch slides along")
+    drag(p, at(10, 6), at(10, 7))
+    t.same(p.evaluate(PTS)[1], [[10, 3], [10, 9]], "pulled away it is longer, and joined still")
+    drag(p, at(10, 5), at(11, 7), key="Control")
+    t.same(p.evaluate(PTS)[1], [[11, 5], [11, 11]], "with Ctrl it comes off")
+    drag(p, at(11, 5), at(9, 3.2))
+    t.same(p.evaluate(PTS)[1], [[9, 3], [11, 11]], "its end dropped on the other joins it again")
+    drag(p, at(9, 3), at(9, 6))
+    t.same(p.evaluate(PTS), [MAIN[0], [[9, 6], [11, 11]]], "and dragged off it is off, and the other stays")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def paths_that_share_an_end(t):
+    p, at = new_screen(t, 20, 12)
+    p.evaluate(LAY, [[[[3, 3], [8, 3]], 1], [[[8, 3], [8, 8]], 1]])
+    p.mouse.click(*at(5, 3))
+    settle(p)
+    drag(p, at(8, 3), at(10, 4))
+    t.same(p.evaluate(PTS), [[[3, 3], [10, 4]], [[10, 4], [8, 8]]], "the end they share goes for both")
+    p.keyboard.press("Control+z")
+    settle(p)
+    drag(p, at(8, 3), at(6, 3), key="Control")
+    t.same(p.evaluate(PTS), [[[3, 3], [6, 3]], [[8, 3], [8, 8]]], "with Ctrl only the one chosen")
+    drag(p, at(6, 3), at(8, 3))
+    p.mouse.click(*at(8, 3))
+    settle(p)
+    t.same(p.evaluate("[...document.querySelectorAll('#nearBar button')].map(b=>b.dataset.k)"), ["width", "detach", "delete"], "a joined end offers Detach")
+    p.click(NEAR % "detach")
+    settle(p)
+    a, b = p.evaluate(PTS)
+    t.ok(a[1][0] < 7.45 and a[1][1] == 3 and b == [[8, 3], [8, 8]], f"clear of the other, with a gap: {a}")
+    t.same(p.evaluate("joinedHere(walkPaths()[0],1).length"), 0, "and not joined")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def paths_join_on_a_bend(t):
+    p, at = new_screen(t, 20, 12)
+    p.evaluate(LAY, [[[[3, 3], [9, 3], [9, 9]], 1]])
+    draw_path(p, at, (14, 3), (8.65, 3.45))
+    # the bend is 1.5 m about 7.5, 4.5
+    q = p.evaluate("walkPaths()[1].pts[1]")
+    t.ok(abs(math.hypot(q[0] - 7.5, q[1] - 4.5) - 1.5) < 0.002, f"near a round corner it goes on the bend, not the point, which is off it: {q}")
+    p.evaluate("()=>{ui.wall='p0';pathTool.at=1;PATH_ACTS.sharp();}")
+    t.same(p.evaluate(PTS)[1][1], [9, 3], "made sharp: on its corner")
+    p.evaluate("()=>{ui.wall='p0';pathTool.at=null;changePath(pathById('p0'),()=>dropPathRow(pathById('p0'),1),true);wallsChanged();}")
+    q = p.evaluate("walkPaths()[1].pts[1]")
+    t.same([round(v, 2) for v in q], [6, 6], "the corner taken away: at the nearest place on what is left")
+    # a ring of three, each joined to the next: all of it holds
+    p.evaluate(LAY, [MAIN, [[[3, 3], [3, 9]], 1], [[[3, 7], [10, 3]], 1]])
+    p.evaluate("()=>changePath(pathById('p0'),()=>{pathById('p0').pts=[[3,4],[13,4]];})")
+    t.same(p.evaluate(PTS), [[[3, 4], [13, 4]], [[3, 4], [3, 9]], [[3, 7.333], [10, 4]]], "a link between two that both change")
+    t.same(p.evaluate("needsOf(serializeProject())"), 7, "a file with joins needs no newer version")
+    t.same(p.errors, [], "no errors")

@@ -12,19 +12,19 @@ const pathFree = () => !ns.hand && ui.mode === 'arrange' && !ui.preview && !ui.p
 
 /* ---------- where a point goes ---------- */
 /* Onto a point of another walkway or along its middle, with the side against a wall that is near, or by whole squares from `from`, so that
-   what was in line stays in line. w: how wide it is. not: the one being changed */
-function pathPoint(p, alt, w, from = [0, 0], not = null) {
+   what was in line stays in line. w: how wide it is. not: the ones being changed */
+function pathPoint(p, alt, w, from = [0, 0], not = []) {
   const mm = q => q.map(v => Math.round(v * 1000) / 1000);
   if (freely(alt)) return { at: mm(p) };
-  const cs = state.grid.cellSize, near = 12 / ui.px * cs, rest = walkPaths().filter(o => o !== not);
-  const end = rest.flatMap(o => o.pts).filter(q => farApart(q, p) <= near).sort((q, r) => farApart(q, p) - farApart(r, p))[0];
+  const cs = state.grid.cellSize, near = 12 / ui.px * cs, rest = walkPaths().filter(o => !not.includes(o));
+  // the point of a round corner is off the walkway, so there it is the bend itself
+  const end = rest.flatMap(o => { const c = pathCorners(o); return o.pts.filter((q, i) => !c.get(i)?.bend); }).filter(q => farApart(q, p) <= near).sort((q, r) => farApart(q, p) - farApart(r, p))[0];
   if (end) return { at: end.slice(), on: 'end' };
   const step = (v, k) => Math.round((from[k] + Math.round((v - from[k]) / cs) * cs) * 1e6) / 1e6, at = p.map(step);
-  for (const o of rest) for (const r of pathRuns(o)) {
-    const { s, side, n } = alongLine(r, p);
-    if (s < 0 || s > n || Math.abs(side) > near) continue;
-    const flat = [0, 1].find(k => Math.abs(r.u[k]) > 1 - 1e-9);   // square to the page: in line with where it came from
-    return { at: mm(flat === undefined ? pointAlong(r, s) : [0, 1].map(k => (k === flat ? at[k] : r.a[k]))), on: 'path' };
+  const on = rest.map(o => ({ o, ...nearPath(o, p) })).filter(q => q.d <= near).sort((q, r) => q.d - r.d)[0];
+  if (on) {
+    const flat = on.run === undefined ? undefined : [0, 1].find(k => Math.abs(on.u[k]) > 1 - 1e-9), r = flat !== undefined && pathRuns(on.o)[on.run];   // square to the page: in line with where it came from
+    return { at: mm(r ? [0, 1].map(k => (k === flat ? between(at[k], Math.min(r.a[k], r.b[k]), Math.max(r.a[k], r.b[k])) : r.a[k])) : on.at), on: 'path' };
   }
   // up against a wall, or into the corner of two
   const by = wallLines().map(l => ({ l, ...alongLine(l, p) })).filter(q => q.s > -w && q.s < q.n + w).map(q => ({ ...q, off: Math.abs(q.side) - q.l.t / 2 - w / 2 })).filter(q => Math.abs(q.off) <= near).sort((q, r) => Math.abs(q.off) - Math.abs(r.off));
@@ -115,15 +115,20 @@ const putPathPoint = (p, i, at) => { const rows = pathRows(p); rows.splice(i, 0,
 function takePathPoint(p, i) {
   if (p.pts.length < 3) return toast('A walkway needs two points. Remove takes all of it away');
   pushUndo();
-  const rows = pathRows(p), n = rows.length - 1;
-  if (pathLoops(p)) { const left = [...rows.slice(i % n + 1, n), ...rows.slice(0, i % n)]; setPathRows(p, left.length > 2 ? [...left, { at: left[0].at.slice() }] : left); }
-  else { rows.splice(i, 1); setPathRows(p, rows); }
+  changePath(p, () => dropPathRow(p, i), true);
   pathTool.at = null;
   wallsChanged();
 }
-function newPathPoint(p, i, at) { pushUndo(); putPathPoint(p, i, at); pathTool.at = i; wallsChanged(); }
+function dropPathRow(p, i) {
+  const rows = pathRows(p), n = rows.length - 1;
+  if (pathLoops(p)) { const left = [...rows.slice(i % n + 1, n), ...rows.slice(0, i % n)]; setPathRows(p, left.length > 2 ? [...left, { at: left[0].at.slice() }] : left); }
+  else { rows.splice(i, 1); setPathRows(p, rows); }
+}
+function newPathPoint(p, i, at) { pushUndo(); changePath(p, () => putPathPoint(p, i, at), true); pathTool.at = i; wallsChanged(); }
 const pathAsIt = p => ({ ...p, pts: p.pts.map(q => q.slice()), sharp: p.sharp && p.sharp.slice() });
 
+// held while dragging: what is joined at the point that is pulled, or to all of it, stays where it is. Ctrl as with walls, Alt as for everything
+const pathApart = e => e.altKey || e.ctrlKey || e.metaKey;
 function pathHeld(e) {
   const p = pathPicked(), at = metresAt(e);
   if (!p) return false;
@@ -146,7 +151,8 @@ function pathMoved(e) {
   const { p } = d, at = metresAt(e);
   if (!d.moved) {
     d.moved = true; d.entry = undoEntry();
-    if (d.mid !== undefined) { d.i = d.mid + 1; putPathPoint(p, d.i, d.at); }
+    if (d.mid !== undefined) { d.i = d.mid + 1; changePath(p, () => putPathPoint(p, d.i, pathMids(p)[d.mid]), true); }
+    d.held = joinedTo(p); d.slide = d.all ? pathAnchors(p) : [];   // what is joined goes along
     pathTool.at = d.all ? null : d.i;
   }
   if (d.all) {
@@ -154,12 +160,16 @@ function pathMoved(e) {
       const v = at[k] - d.at[k], on = d.was.pts.map(q => q[k]);
       return between(freely(e.altKey) ? v : Math.round(v / cs) * cs, Math.min(0, -Math.min(...on)), Math.max(0, size[k] - Math.max(...on)));
     });
+    const from = p.pts;
     p.pts = d.was.pts.map(q => q.map((v, k) => Math.round((v + by[k]) * 1e6) / 1e6));
+    if (!pathApart(e)) { for (const { i, t } of d.slide) setPathPoint(p, i, nearPath(t, p.pts[i]).at); if (tooShort(p) && !tooShort(d.was)) p.pts = from; }
   } else {
     const n = p.pts.length - 1, loop = pathLoops(p), next = [d.i ? p.pts[d.i - 1] : loop && p.pts[n - 1], p.pts[d.i + 1]].filter(Boolean);
-    const to = pathPoint(onFloorOf(at), e.altKey, p.w, next[0], p).at;
+    const to = pathPoint(onFloorOf(at), e.altKey, p.w, next[0], [p, ...(pathApart(e) ? [] : d.held.was.keys())]).at;
     if (next.every(q => farApart(q, to) >= PATH_SHORT)) setPathPoint(p, d.i, to);
   }
+  const own = d.all ? null : d.mid !== undefined ? pathMids(d.was)[d.mid] : d.was.pts[d.i];
+  bringJoined(d.held, j => pathApart(e) && j.t === p && (!own || sameEnd(j.at, own)));
   layWalls(); markBase(); updateSelTools(); render();
   return true;
 }
@@ -184,6 +194,7 @@ function pathDragBack() {
   if (!d) return false;
   pathTool.drag = null; pathTool.at = null;
   Object.keys(d.was).forEach(k => { d.p[k] = d.was[k]; });
+  if (d.held) d.held.was.forEach((w, o) => Object.assign(o, w));
   layWalls(); markBase(); updateSelTools(); render();
   return true;
 }
@@ -224,13 +235,22 @@ const PATH_ACTS = {
     const { id, w } = pathPicked(), m = metresTyped(await dialog({ title: 'Width of the walkway', msg: 'Width in metres:', input: true, value: fmtM(w), okText: 'Set width' })), p = pathById(id);
     if (!m || !p || m === w) return;
     if (m < PATH_THIN || m > PATH_BROAD) return toast(`A walkway is from ${PATH_THIN} to ${PATH_BROAD} m wide`);
-    pushUndo(); p.w = pathTool.wide = m; wallsChanged();
+    pushUndo(); changePath(p, () => { p.w = pathTool.wide = m; }); wallsChanged();
   },
   // the corner chosen, or all of them
   sharp() {
     const p = pathPicked(), { on, make } = pathBends(p), rows = pathRows(p);
     if (!on.length) return;
-    pushUndo(); on.forEach(i => { rows[i].sharp = make; }); setPathRows(p, rows); wallsChanged();
+    pushUndo(); changePath(p, () => { on.forEach(i => { rows[i].sharp = make; }); setPathRows(p, rows); }); wallsChanged();
+  },
+  // the end chosen comes back until it is clear of what it is joined to
+  detach() {
+    const p = pathPicked(), i = pathPointAt(p), others = joinedHere(p, i), back = others.length ? clearOf(p, i, others) : null;
+    if (!others.length) return;
+    if (back === null) return toast('This walkway is too short to take off here. Hold Ctrl and drag its end away');
+    const [a, b] = [p.pts[i], p.pts[i ? i - 1 : 1]], n = farApart(a, b);
+    pushUndo(); setPathPoint(p, i, a.map((v, k) => Math.round((v + (b[k] - v) * back / n) * 1000) / 1000)); wallsChanged();
+    toast('Detached. Drag its end back on to a walkway to join it again');
   },
   unpoint() { const p = pathPicked(), i = pathPointAt(p); if (i !== null) takePathPoint(p, i); },
   delete() {
@@ -250,7 +270,7 @@ function pathBends(p) {
 function pathActs(p) {
   const i = pathPointAt(p), { on, one, make } = pathBends(p), all = one ? '' : 's';
   return [['width', 'ruler', `${fmtM(p.w)} m wide`, 'Type how wide it is'],
-    ...(on.length ? [['sharp', make ? 'waysharp' : 'waybend', `${make ? 'Sharp' : 'Round'} corner${all}`, make ? 'Turn sharply here, with no bend' : 'Bend gently, as far as there is room']] : []),
+    ...(joinedHere(p, i).length ? [['detach', 'detach', 'Detach', 'Take this end off the walkway it is joined to. Or hold Ctrl and drag it']] : on.length ? [['sharp', make ? 'waysharp' : 'waybend', `${make ? 'Sharp' : 'Round'} corner${all}`, make ? 'Turn sharply here, with no bend' : 'Bend gently, as far as there is room']] : []),
     ...(i !== null && p.pts.length > 2 ? [['unpoint', 'minus', 'Remove point', 'Take this point away (Delete, or right-click a point)']] : []),
     ['delete', 'trash', 'Remove', 'Take this walkway away. Undo brings it back']];
 }

@@ -41,24 +41,24 @@ function pathRuns(p, corners = pathCorners(p)) {
     return { a: [a[0] + u[0] * from, a[1] + u[1] * from], b: [a[0] + u[0] * to, a[1] + u[1] * to], u, long: to - from };
   });
 }
-// is a point in one of the other walkways, where nothing closes the end
-const inPaths = (at, not, g) => walkPaths(g).some(o => o !== not && o.id !== not.id && pathRuns(o).some(r => { const s = alongLine(r, at); return s.s > -1e-6 && s.s < s.n + 1e-6 && Math.abs(s.side) <= o.w / 2; }) || o !== not && o.id !== not.id && [...pathCorners(o).values()].some(q => cornerPieces(q, o.w / 2).some(P => inShape(P, ...at))));
 const turnedRight = P => (P.reduce((s, [x, y], i) => { const q = P[(i + 1) % P.length]; return s + x * q[1] - y * q[0]; }, 0) < 0 ? P.slice().reverse() : P);
 const roundPiece = ([x, y], h) => Array.from({ length: 24 }, (_, k) => [x + h * Math.cos(k * Math.PI / 12), y + h * Math.sin(k * Math.PI / 12)]);
 /* All of its surface as shapes with no inward corner, in squares: a rectangle for each straight run, and what fills each corner.
-   `inset`: that much narrower on every side, but not where its end lies on another one */
+   `inset`: that much narrower on every side. Where it joins others: 20f-path-joins.js */
 function pathPieces(p, g = state.grid, inset = 0) {
   const h = p.w / 2 - inset, corners = pathCorners(p), loop = pathLoops(p), out = [], last = p.pts.length - 2;
   if (h <= 0) return out;
   pathRuns(p, corners).forEach((r, i) => {
-    const from = inset && !i && !loop && !inPaths(p.pts[0], p, g) ? inset : 0, to = r.long - (inset && i === last && !loop && !inPaths(p.pts[last + 1], p, g) ? inset : 0);
+    const from = i || loop ? 0 : inset, to = r.long - (i === last && !loop ? inset : 0);
     if (to - from < 1e-6) return;
     const [ux, uy] = r.u, at = (s, k) => [r.a[0] + ux * s - uy * h * k, r.a[1] + uy * s + ux * h * k];
-    out.push([at(from, -1), at(to, -1), at(to, 1), at(from, 1)]);
+    const P = [at(from, -1), at(to, -1), at(to, 1), at(from, 1)];
+    if (!i && !loop) cutEnd(p, 0, P, [0, 3], g);
+    if (i === last && !loop) cutEnd(p, 1, P, [1, 2], g);
+    out.push(P);
   });
   for (const [i, q] of corners) if (!(loop && i === last + 1)) out.push(...cornerPieces(q, h));
-  // two that end on one point: round there, so that nothing is left open
-  if (!loop) for (const e of [p.pts[0], p.pts[last + 1]]) if (walkPaths(g).some(o => o !== p && o.id !== p.id && !pathLoops(o) && [o.pts[0], o.pts[o.pts.length - 1]].some(q => sameEnd(q, e)))) out.push(roundPiece(e, h));
+  out.push(...endPieces(p, h, g));
   return out.map(P => turnedRight(P.map(c => c.map(v => v / g.cellSize))));
 }
 // a round corner at so far from its middle line, to the right of the way it goes or, below 0, to the left: the points along it
@@ -172,22 +172,23 @@ function readPaths(g, from) {
 }
 
 /* ---------- drawing ---------- */
-/* On the floor, under all that stands. All edges first and then all the insides, with the painted walkways in between, so that those
-   that cross or touch are one surface. `kinds` are the squares by what they are, from drawBase */
+/* On the floor, under all that stands. All of them are filled as one shape and then only its outer edge is drawn, so that those that cross,
+   join or touch are one surface. `kinds` are the squares by what they are, from drawBase: painted walkways count as part of it */
 function fillPieces(list, px, ink) {
   g.fillStyle = ink; g.beginPath();
   for (const P of list) { P.forEach(([x, y], i) => (i ? g.lineTo(x * px, y * px) : g.moveTo(x * px, y * px))); g.closePath(); }
   g.fill('nonzero');
 }
-function drawPathEdges(px, kinds) {
+function drawWalkPaths(px, kinds) {
   if (!walkPaths().length) return;
-  fillPieces(walkPaths().flatMap(p => pathPieces(p)), px, PATH_EDGE);
-  if (kinds.has(4)) { g.fillStyle = PATH_INK; fillBoxes(g, kinds.get(4), px); }
-}
-function drawPathInsides(px, kinds) {
-  if (!walkPaths().length) return;
-  const edge = Math.max(1, markPx(px) / 10) / px * state.grid.cellSize;
-  fillPieces(walkPaths().flatMap(p => pathPieces(p, state.grid, edge)), px, PATH_INK);
+  const pieces = walkPaths().flatMap(p => pathPieces(p)), line = Math.max(1, markPx(px) / 10);
+  g.save();
+  fillPieces(pieces, px, PATH_INK);
+  g.clip();
+  g.strokeStyle = PATH_EDGE; g.lineWidth = 2 * line; g.lineCap = 'round'; g.beginPath();   // half of it is outside, where nothing is drawn
+  for (const [a, b] of surfaceEdges(pieces, (kinds.get(4) || []).map(boxPoly))) { g.moveTo(a[0] * px, a[1] * px); g.lineTo(b[0] * px, b[1] * px); }
+  g.stroke();
+  g.restore();
   // keep-clear floor and walls that were there before it still show
   for (const [v, ink] of [[3, patternFor(g, 'clear')], [2, '#4b5563']]) if (kinds.has(v)) { g.fillStyle = ink; fillBoxes(g, kinds.get(v), px); }
   drawWallLines(px);
