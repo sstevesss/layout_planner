@@ -376,6 +376,7 @@ const SEL_ACTIONS = {
   measure: () => distanceTo(ui.selected), keep: () => keepApart(), unmeasure: () => setMode('arrange'),
   rotate: rotateSelected, pin: togglePin, duplicate: duplicateSelected, group: groupSelected, ungroup: ungroupSelected, aside: removeSelected,
   favourite: () => saveFav(chosen(), baysBoxed()),
+  near: () => wishesOf(...chosen().map(i => thingRef(i.id))),
   size: () => openSize(), edit: () => editScope(ui.selected), details: () => openDetails(ui.selected), delete: () => askDelete(),
 };
 // every object on the floor. A search result or saved layout being looked at can't be changed, so not then
@@ -399,6 +400,7 @@ function selActs(its) {
     one && ['edit', 'edit', 'Edit', 'Change its size, shape and working space'],
     one && ['details', 'info', 'Name', 'Give this one its own name and notes'],
     one && ['measure', 'ruler', 'Distance to…', 'Measure from this object to another'],
+    its.length < 3 && ['near', 'near', 'Near or apart', one ? 'Say what this should be near, or kept apart from, and why' : 'Say whether these two should be near each other or kept apart, and why'],
     !one && !grouped && ['group', 'group', 'Group', 'Keep these together when you drag one of them'],
     grouped && ['ungroup', 'ungroup', 'Ungroup', 'Let these move separately again'],
     ['favourite', 'star', 'Favourite', one ? 'Save to favourites: keep it in the list of things, with its size and name, for any project' : 'Save to favourites: keep these as a set in the list of things, for any project'],
@@ -411,6 +413,7 @@ function updateSelTools() {
   const el = $('#selTools'), hint = t => { el.innerHTML = `<span class="hint">${t}</span>`; }, idle = t => { el.innerHTML = `<span class="hint idle">${t}</span>`; };
   if (!state || ui.bgTool || ui.mode === 'paint') return void (el.innerHTML = '');
   if (moving() && buildingBar(el)) return;
+  if (wishBar(el)) return;
   if (ui.mode === 'traffic') return trafficBar(el);
   el.classList.toggle('measuring', ui.mode === 'measure');
   if (ui.mode === 'measure') return measureBar(el);

@@ -8,7 +8,7 @@ const NB_GAP = 18, NB_EDGE = 6;
 
 // what goes with the things chosen: [data name, action, icon, words, tooltip]
 function nearActs() {
-  if (!state || ui.preview || ui.placing || ui.picking || ui.bgTool) return [];
+  if (!state || ui.preview || ui.placing || ui.picking || ui.bgTool || na.from) return [];
   if (ui.mode === 'traffic') {
     const o = selThing();
     if (!o || ui.traffic.draft) return [];

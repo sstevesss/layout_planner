@@ -450,3 +450,9 @@ body.new-screen:has(#selTools.measuring){grid-template-rows:auto auto minmax(120
 .new-screen.ns-near #selTools :is([data-b=open],[data-b=move],[data-t=editThis],[data-t=goIn]){display:none}
 /* a narrow tablet: Menu and Share were off the side of the top bar */
 @media screen and (max-width:960px) and (min-width:761px){.new-screen header{flex-wrap:wrap;padding-block:7px 6px}body.new-screen{grid-template-rows:auto auto minmax(0,1fr) 60px}}
+/* near and apart (28n-near-apart.js) */
+.wishpick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.wishpick .btn{flex-direction:column;gap:2px;min-height:76px;padding:8px;white-space:normal;text-align:center;line-height:1.3}
+#nearModal .btn[aria-pressed=true]{background:var(--plate);border-color:var(--on);box-shadow:inset 0 0 0 1px var(--on)}.wishwhy{margin:16px 0 8px}.wishown{display:flex;align-items:center;gap:8px;margin-top:10px}.wishown input{flex:1}
+.wishlist{list-style:none;margin:0 0 10px;padding:0}.wishlist li{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}.wishlist li>div{flex:1;min-width:0}.wishlist span{display:block;font-size:13px}
+.wishadd{margin-top:12px}.wishadd select{flex:1 1 140px}#selTools select[data-wish]{max-width:190px}
+@media (max-width:520px){.wishpick{grid-template-columns:1fr}.wishpick .btn{min-height:52px}#nearModal .mf{flex-wrap:wrap}}
