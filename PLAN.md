@@ -58,7 +58,16 @@ The owner's words in short: nobody should click through several menus for everyd
 1. [ ] **The map.** Every feature and every way to it: where it is, clicks from the plain screen (and from a thing, bay, wall, walkway, route or building chosen), scrolling and typing counted apart, at 1366 wide and on a phone. Also what is offered in more than one place, and what nothing hints at. Made by going through the running app, not from the code alone.
    - [ ] **A model of the app for future agents** (asked for by the owner): what the app is made of, how the parts relate, the names in the code for each, where each is kept and which functions to go through; and every feature tied to its code and its checks (`features.json`). Goes into the repo with a line in CLAUDE.md that points to it, and a check in `tests/` that fails when it names something that is gone or a new button is missing from it.
 2. [ ] **How often each is wanted**, in four: all the time, every session, now and then, seldom. Our judgement from the try-outs; the owner corrects it.
-   - [ ] **Research into good interface design** for beginners and older people, ending in at most 15 rules with their evidence. The proposal is judged by these and by the rules below.
+   - [x] **Research into good interface design** for beginners and older people. No study covers layout tools, and most pages were read as digests, so these are good guides and not proof. What it adds to the rules below:
+     - Words on buttons; only a few icons (close, undo, plus, minus, bin) do without. A tooltip does not count.
+     - The same verb (move, turn, copy, take away, name, size) sits in the same place for a thing, bay, wall and route, at any width.
+     - What changes, changes where the person is looking. Our bottom bar changes far from the thing that was clicked.
+     - Grey what will work later and say what it needs; hide what never can. If more is grey than not, show a shorter set.
+     - Every panel, tool and mode shows its name and a plain way out. Undo never surprises after opening one.
+     - Nothing that needs a tour to be understood.
+     - Judge by: done or not, first place looked, wrong openings, scrolling, distance from the thing. Clicks come last.
+     - All moves in one go, before people get used to it; each command keeps its picture and word.
+     - [ ] Before building, or as soon as people are back: five people, ten jobs, pictures on paper, "where would you press first?". What two of five miss is done again.
 3. [ ] **Three looks at it, apart from each other**: a workshop supervisor, a designer of simple tools, and someone with fresh eyes who gets only the list of features and sorts it into groups without seeing our menus. Kept apart: what they expected and did not find, and ideas given because they were asked. Then each sees the others' and answers once.
 4. [ ] **One proposal**, by these rules:
    - All the time: in sight, or one click from the thing itself. Every session: two at most. Never through two menus.
