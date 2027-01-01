@@ -72,6 +72,14 @@ Each topic has to answer questions this plan has open, give its sources, say how
 Side by side, each in a copy of its own where it changes the app. Every helper commits after each finished item, so that none loses work to a limit.
 
 - Researchers: R4 (a repair workshop day by day), R5 (putting a case to a boss), R6 (methods), and the works on the wishlist that have arrived in `process-archive/foundations/pdfs`.
+- **Reading the owner's 13 PDFs: read, do not skim** (the owner's rule: on another project skimming missed the best parts). Text is ready in `process-archive/foundations/text`; open the PDF's own page where a figure, chart or near-empty page matters. Rules for every reader:
+  1. Read the contents first and list every chapter, with a word on what it could be good for here, also where nobody asked for it.
+  2. Then read from first page to last, in order, in pieces. Searching for words is only for finding a place again. Skip only indexes, reference lists and exercises, and say what was skipped and why.
+  3. Write notes after each chapter, with page numbers, before going on. So a limit loses nothing, and the next reader starts where the notes end.
+  4. Two lists: what we were looking for, and **what we were not looking for but is useful or surprising**. An empty second list means read again.
+  5. End with a table: each chapter, read in full, in part or not at all. Claude then checks three places at random against the notes.
+  - Readers: (1) Muther's book to about page 210; (2) the rest of it and the presentation of the method; (3) the work environment code, warehouse traffic guide, bus workshop practice, both transport specifications on parking, the wiring rules; (4) the literature review, Oh Snap, drag and drop for older people, the shop clusters. Last, if the limit allows: Tompkins.
+  - Two files are not what their names say: Tompkins is the **instructor's manual**, not the textbook; the wiring rules are 36 pages only, so clause 2.10.2.2 may be missing.
 - Builders: (a) things turn where they sit, with the pivot shown, and the small bar's buttons keep their places; (b) near and apart with a reason, first step: say it, see it, print it, kept so that the optimiser can aim for it next (item 12 below); (c) walkways step 4: joins, doors, yard to building; (d) the figures from R2, each checked against its source first.
 - Then join, run everything, and look at pictures.
 
