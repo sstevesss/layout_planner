@@ -261,7 +261,7 @@ The owner could not find the sheet for the boss: it is behind a bay, then Compar
 
 #### Markup: drawing over the plan (the owner's idea, 1 January 2027)
 
-- [x] **Mark up** on the strip, in Layout and Traffic (`03c-markup.js`): pen, highlighter, ruler line that says its length, arrow, box, circle, label, rubber, move. Seven colours, three thicknesses. A layer of its own on every floor: nothing is blocked or counted by it. It goes with the file (`needs` 9, so versions before it refuse the file rather than drop the notes), shows or hides under Show, and prints when ticked. Other floors with markup on them are named in the panel.
+- [x] **Mark up** on the strip, in Layout and Traffic (`03c-markup.js`): pen, highlighter, ruler line that says its length, arrow, box, circle, label, rubber, move. Seven colours, and a slider for the width in pixels: the same width at every zoom (the owner, 1 January 2027). The ink is a canvas of its own over the floor's, so drawing never draws the floor again, and a line is smoothed as it is drawn. A layer of its own on every floor: nothing is blocked or counted by it. It goes with the file (`needs` 9, so versions before it refuse the file rather than drop the notes), shows or hides under Show, and prints when ticked. Other floors with markup on them are named in the panel.
 - [ ] Left: who wrote each piece and when; ticking one off as done; markup on a building's inside seen from the site; turning a label. Wait for what people ask for.
 
 #### Ground surfaces (from the owner's question about physicallybased.info, 1 January 2027)

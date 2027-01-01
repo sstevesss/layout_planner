@@ -114,8 +114,8 @@
         <label class="row" id="markLenRow"><input type="checkbox" id="markLen" checked> Write the length on it</label>
         <h3>Colour</h3>
         <div class="mkinks" id="markInks" role="group" aria-label="Colour"></div>
-        <h3>Thickness</h3>
-        <div class="seg" role="group" aria-label="Thickness"><button type="button" data-thick="thin">Thin</button><button type="button" data-thick="medium">Medium</button><button type="button" data-thick="thick">Thick</button></div>
+        <div id="markWideRow"><h3><label for="markWide" id="markWideName">Line width</label><output id="markWideSays" for="markWide"></output></h3>
+        <input type="range" id="markWide" step="1"></div>
         <button type="button" class="prow" id="markClear"><svg class="ic"><use href="#i-trash"/></svg><span>Clear the markup…<small>All of it on this floor</small></span></button>
         <div id="markElse"></div>
       </section>

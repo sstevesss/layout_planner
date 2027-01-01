@@ -192,6 +192,7 @@ function zoomAt(px, x, y, quick = false) {
   const n = cv.getBoundingClientRect();
   w.scrollLeft += n.left + at[0] * px - x;
   w.scrollTop += n.top + at[1] * px - y;
+  if (stretching) drawInk();   // the ink is never stretched: it stays as wide as it was
 }
 function zoom(f) { const to = Math.round(ui.px * f); zoomAt(to === ui.px || !to ? ui.px + (f > 1 ? 1 : -1) : to); }
 function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
@@ -780,7 +781,7 @@ function render() {
   drawWishes();
   drawTrafficMarks();
   drawAreaBox();
-  drawMarkup();
+  drawInk();
   nearBar();
 }
 

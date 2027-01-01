@@ -252,7 +252,7 @@ function composeExportBase(o) {
     G.save(); G.translate(x, y0 + PT); G.beginPath(); G.rect(0, 0, pw, p.ph); G.clip(); G.translate(-bb.x0 * px, -bb.y0 * px);
     drawScene(G, px, { items: itemsFor(p.map, false), ev: p.ev, paths: o.paths, zones: o.zones, grid: o.grid, plan: o.plan, clear: o.clear, narrow: o.narrow, guides: o.guides, traffic: o.routes ? 'full' : undefined });
     if (p.part) drawPartVeil(G, px, p);
-    if (o.marks && p.key === 'current') drawMarks(G, px, cs);
+    if (o.marks && p.key === 'current') drawMarks(G, px, cs, 1.4);
     if (o.gaps) drawGaps(G, px, itemsFor(p.map, false));
     G.restore();
     if (o.sizes && !p.part) drawRoomSize(G, x, y0 + PT, px, bb);

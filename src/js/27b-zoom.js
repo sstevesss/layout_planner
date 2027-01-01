@@ -78,7 +78,11 @@ const stillPlease = () => !!(window.matchMedia && matchMedia('(prefers-reduced-m
 function floorShot() {   // what is on screen now, and where
   const c = document.createElement('canvas'), r = cv.getBoundingClientRect();
   c.width = cv.width; c.height = cv.height;
-  if (c.width && c.height) c.getContext('2d').drawImage(cv, 0, 0);
+  if (c.width && c.height) {
+    const G = c.getContext('2d'), by = c.width / (state.grid.cols * ui.px);
+    G.drawImage(cv, 0, 0);
+    if (ui.showMarks) { G.scale(by, by); drawMarks(G, ui.px, state.grid.cellSize); }
+  }
   return { c, r };
 }
 // the place's box on screen: on the site, or with the place open

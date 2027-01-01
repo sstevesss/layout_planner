@@ -2,29 +2,33 @@
    Notes drawn over the plan, as with pens on a printed copy: for talking about a plan, and for handing one back with what should change.
    They are never part of the plan. Nothing is blocked, measured, counted or walked round because of one, and they stay where they are
    when things move. They go with the file, and on the sheet when asked for.
-   state.marks, one list for each floor: { id, kind, color, w, pts, text?, len? }. kind is one of MARK_KINDS. pts in metres: every point
-   of a pen line, the two ends of a line or arrow, two corners of a box or oval, where a label starts. w: how thick in metres, or how
-   tall a label's letters are: as it looked at the zoom it was drawn at, so that it grows and shrinks with the plan as ink does.
+   state.marks, one list for each floor: { id, kind, color, px, pts, text?, len? }. kind is one of MARK_KINDS. pts in metres: points along
+   a pen line, the two ends of a line or arrow, two corners of a box or oval, where a label starts. px: how wide the line is, or how tall
+   a label's letters are, in points of the screen. It is the same however far in the view is: only where the ink is goes by the plan.
+   The ink is a layer of its own, the canvas #ink over the floor's: drawing on it never draws the floor again.
    Drawn with ui.mode 'markup' */
 const MARK_KINDS = ['pen', 'high', 'line', 'arrow', 'box', 'oval', 'label'];
 const MARK_COLOURS = { Red: '#dc2626', Orange: '#ea580c', Yellow: '#facc15', Green: '#16a34a', Blue: '#2563eb', Purple: '#9333ea', Black: '#111827' };
-const MARK_THICK = { thin: [2, 14], medium: [4, 18], thick: [8, 26] };   // points on the screen: a line, and the letters of a label
-const MARK_MOST = 3000, MARK_POINTS = 1500, MARK_LEAST = 11;             // the last: letters are never drawn smaller than this
-// tool: a kind, or 'pick' or 'rub'. now: the one being drawn. sel: the id of the one chosen. drag: it being moved. box: the words being typed
-const pens = { tool: 'pen', color: MARK_COLOURS.Red, high: MARK_COLOURS.Yellow, thick: 'medium', len: true, now: null, sel: null, drag: null, rub: null, box: null };
+// how wide, in points: the least, the most, and to begin with. By what is drawn
+const MARK_WIDE = { line: [1, 40, 4], high: [4, 60, 18], label: [10, 60, 18] };
+const MARK_MOST = 3000, MARK_POINTS = 1500;
+const wideFor = kind => (MARK_WIDE[kind] ? kind : 'line');
+// tool: a kind, or 'pick' or 'rub'. now: the one being drawn, raw: every point the pointer gave for it. sel: the id of the one chosen. drag: it being moved. box: the words being typed
+const pens = { tool: 'pen', color: MARK_COLOURS.Red, high: MARK_COLOURS.Yellow, px: { line: MARK_WIDE.line[2], high: MARK_WIDE.high[2], label: MARK_WIDE.label[2] }, len: true, now: null, raw: [], sel: null, drag: null, rub: null, box: null };
 const marks = () => (state && state.marks) || [];
 const marking = () => ui.mode === 'markup';
 const markById = id => marks().find(m => m.id === id);
 const markPicked = () => (marking() && pens.sel ? markById(pens.sel) : null);
 const markCopy = m => ({ ...m, pts: m.pts.map(p => p.slice()) });
 const marksSaved = () => (marks().length ? { marks: marks().map(markCopy) } : {});
+const widthIn = (kind, v) => { const [least, most, usual] = MARK_WIDE[wideFor(kind)]; return Number.isFinite(v) ? between(Math.round(v), least, most) : usual; };
 function readMarks(list) {
   const num = v => Number.isFinite(v) && Math.abs(v) < 1e5, seen = new Set();
   return (Array.isArray(list) ? list : []).slice(0, MARK_MOST).filter(m => m && MARK_KINDS.includes(m.kind) && Array.isArray(m.pts) && m.pts.length && m.pts.every(p => Array.isArray(p) && p.length === 2 && p.every(num)) && (m.kind !== 'label' || typeof m.text === 'string' && m.text.trim())
     && (['pen', 'high', 'label'].includes(m.kind) || m.pts.length === 2)).map(m => {
     let id = String(m.id || uid()); if (seen.has(id)) id = uid();
     seen.add(id);
-    return { id, kind: m.kind, color: /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : MARK_COLOURS.Red, w: num(m.w) && m.w > 0 ? Math.min(m.w, 1000) : 0.1, pts: m.pts.slice(0, MARK_POINTS).map(p => p.slice()),
+    return { id, kind: m.kind, color: /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : MARK_COLOURS.Red, px: widthIn(m.kind, m.px), pts: m.pts.slice(0, MARK_POINTS).map(p => p.slice()),
       ...(m.kind === 'label' ? { text: m.text.trim().slice(0, 200) } : {}), ...(m.len ? { len: true } : {}) };
   });
 }
@@ -32,19 +36,20 @@ function readMarks(list) {
 /* ---------- drawing them ---------- */
 const markFont = z => `600 ${z}px system-ui, "Segoe UI", sans-serif`;
 // where a label's plate is, in points: its letters' height and its box
-function labelBox(G, m, k) {
-  const z = Math.max(MARK_LEAST, m.w * k), pad = z * 0.4;
+function labelBox(G, m, k, by = 1) {
+  const z = m.px * by, pad = z * 0.4;
   G.save(); G.font = markFont(z);
   const w = G.measureText(m.text).width;
   G.restore();
   return { z, pad, x: m.pts[0][0] * k, y: m.pts[0][1] * k, w: w + pad * 2, h: z * 1.2 + pad };
 }
-function drawMark(G, m, k) {   // k: points for a metre
-  const at = p => [p[0] * k, p[1] * k], w = Math.max(1, m.w * k), P = m.pts.map(at), [a, b] = P;
+// k: points for a metre. by: how many points of the drawing make one of the screen's
+function drawMark(G, m, k, by = 1) {
+  const at = p => [p[0] * k, p[1] * k], w = m.px * by, P = m.pts.map(at), [a, b] = P;
   G.save();
   G.strokeStyle = G.fillStyle = m.color; G.lineWidth = w; G.lineCap = G.lineJoin = 'round'; G.setLineDash([]);
   if (m.kind === 'label') {
-    const q = labelBox(G, m, k);
+    const q = labelBox(G, m, k, by);
     G.fillStyle = '#ffffff'; G.lineWidth = Math.max(1, q.z / 10);
     G.beginPath(); G.roundRect(q.x, q.y, q.w, q.h, q.z * 0.25); G.fill(); G.stroke();
     G.fillStyle = m.color === MARK_COLOURS.Yellow ? '#111827' : m.color; G.font = markFont(q.z); G.textAlign = 'left'; G.textBaseline = 'middle';
@@ -58,7 +63,7 @@ function drawMark(G, m, k) {   // k: points for a metre
     if (m.kind === 'high') { G.globalAlpha *= 0.4; G.lineCap = 'butt'; }
     let end = b;
     if (m.kind === 'arrow') {
-      const n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / n, (b[1] - a[1]) / n], head = Math.min(n, Math.max(9, w * 4));
+      const n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / n, (b[1] - a[1]) / n], head = Math.min(n, Math.max(9 * by, w * 4));
       end = [b[0] - u[0] * head * 0.8, b[1] - u[1] * head * 0.8];   // the line stops inside the head, which comes to a point
       G.beginPath(); G.moveTo(...b);
       for (const s of [1, -1]) G.lineTo(b[0] - u[0] * head - u[1] * s * head * 0.45, b[1] - u[1] * head + u[0] * s * head * 0.45);
@@ -69,17 +74,61 @@ function drawMark(G, m, k) {   // k: points for a metre
     else if (P.length < 3) G.lineTo(...(b || [a[0] + 0.01, a[1]]));
     else { for (let i = 1; i < P.length - 1; i++) G.quadraticCurveTo(...P[i], (P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2); G.lineTo(...P[P.length - 1]); }
     G.stroke();
-    if (m.kind === 'line' && m.len) textPlate(G, markLength(m), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 12);
+    if (m.kind === 'line' && m.len) textPlate(G, markLength(m), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 12 * by);
   }
   G.restore();
 }
 const markLength = m => `${fmtM(Math.hypot(m.pts[1][0] - m.pts[0][0], m.pts[1][1] - m.pts[0][1]))} m`;
-function drawMarks(G, px, cs) { for (const m of marks()) drawMark(G, m, px / cs); }
-// on the screen: with the one being drawn, and the one chosen. Asked for last, over everything else
-function drawMarkup() {
-  if (!marking() && !ui.showMarks || !marks().length && !pens.now) return;
+// on a sheet or in another picture
+function drawMarks(G, px, cs, by) { for (const m of marks()) drawMark(G, m, px / cs, by); }
+
+/* ---------- the layer ---------- */
+// The canvas is a little larger than the view and lies in the same scrolling room as the floor, so the two move as one. It is laid
+// again when the view comes near its edge, and after every drawing of the floor
+const INK_SPARE = 240;
+const ink = { el: null, G: null, due: 0, box: null };
+function inkSoon() { if (!ink.due) ink.due = requestAnimationFrame(() => { ink.due = 0; drawInk(); }); }
+function drawInk() {
+  if (!state) return;
+  const seen = looking();
+  if (seen) return inLayout(seen, drawInk);
+  const none = !marking() && !ui.showMarks || !marks().length && !pens.now;
+  if (!ink.el) {
+    if (none) return;
+    ink.el = document.createElement('canvas'); ink.el.id = 'ink'; ink.el.setAttribute('aria-hidden', 'true');
+    ink.G = ink.el.getContext('2d'); $('#canvasWrap').append(ink.el);
+  }
+  ink.el.classList.toggle('hidden', none);
+  ink.box = null;
+  if (none) return;
+  const w = $('#canvasWrap'), dpr = window.devicePixelRatio || 1, X = cv.offsetLeft, Y = cv.offsetTop, all = [Math.max(w.clientWidth, X * 2 + cv.offsetWidth), Math.max(w.clientHeight, Y * 2 + cv.offsetHeight)];
+  const x = Math.floor(Math.max(0, w.scrollLeft - INK_SPARE)), y = Math.floor(Math.max(0, w.scrollTop - INK_SPARE));
+  const W = Math.floor(Math.min(all[0], w.scrollLeft + w.clientWidth + INK_SPARE) - x), H = Math.floor(Math.min(all[1], w.scrollTop + w.clientHeight + INK_SPARE) - y);
+  if (!(W > 0 && H > 0)) return;
+  const { el, G } = ink, cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+  if (el.width !== cw || el.height !== ch) { el.width = cw; el.height = ch; el.style.width = W + 'px'; el.style.height = H + 'px'; }
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  ink.box = { x, y, W, H, all };
+  G.setTransform(dpr, 0, 0, dpr, 0, 0); G.clearRect(0, 0, W, H);
+  G.translate(X - x, Y - y);
+  drawMarkup(G, [x - X, y - Y, x - X + W, y - Y + H]);
+}
+// the view has moved: nothing to do while the ink laid still covers it
+function inkMoved() {
+  const b = ink.box, w = $('#canvasWrap');
+  if (!b) return;
+  const near = (from, to, view, len, most) => (from > 0 && view < from + 40) || (to < most - 1 && view + len > to - 40);
+  if (near(b.x, b.x + b.W, w.scrollLeft, w.clientWidth, b.all[0]) || near(b.y, b.y + b.H, w.scrollTop, w.clientHeight, b.all[1])) drawInk();
+}
+// with the one being drawn, and the one chosen. view: the part of the floor it is for, in points
+function drawMarkup(g, view) {
   const k = ui.px / state.grid.cellSize, gone = pens.rub ? pens.rub.ids : null;
-  for (const m of marks()) { if (pens.box?.id === m.id) continue; g.save(); if (gone && gone.has(m.id)) g.globalAlpha = 0.15; drawMark(g, m, k); g.restore(); }
+  for (const m of marks()) {
+    if (pens.box?.id === m.id) continue;
+    const [x0, y0, x1, y1] = markBounds(m, k).map(v => v * k), by = m.px * 3 + 60;
+    if (x1 + by < view[0] || x0 - by > view[2] || y1 + by < view[1] || y0 - by > view[3]) continue;
+    g.save(); if (gone && gone.has(m.id)) g.globalAlpha = 0.15; drawMark(g, m, k); g.restore();
+  }
   if (pens.now) { drawMark(g, pens.now, k); if (pens.now.kind === 'line' && !pens.now.len) textPlate(g, markLength(pens.now), pens.now.pts[1][0] * k, pens.now.pts[1][1] * k - 18, 12); }
   const m = markPicked();
   if (!m) return;
@@ -92,7 +141,7 @@ function drawMarkup() {
 }
 const markGrips = m => (['line', 'arrow', 'box', 'oval'].includes(m.kind) ? m.pts : []);
 function markBounds(m, k) {   // metres
-  if (m.kind === 'label') { const q = labelBox(g, m, k); return [q.x, q.y, q.x + q.w, q.y + q.h].map(v => v / k); }
+  if (m.kind === 'label') { const q = labelBox(mainG, m, k); return [q.x, q.y, q.x + q.w, q.y + q.h].map(v => v / k); }
   const xs = m.pts.map(p => p[0]), ys = m.pts.map(p => p[1]);
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
@@ -109,17 +158,15 @@ function markAt(p, touch) {
   const k = ui.px / state.grid.cellSize, near = (touch ? 14 : 7) / k;
   return marks().findLast(m => {
     if (m.kind === 'label') { const [x0, y0, x1, y1] = markBounds(m, k); return p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1; }
-    return markRuns(m).some(([a, b]) => toRun(p, a, b) <= near + m.w / 2);
+    return markRuns(m).some(([a, b]) => toRun(p, a, b) <= near + m.px / 2 / k);
   }) || null;
 }
 
 /* ---------- the pointer ---------- */
-const mm3 = p => p.map(v => Math.round(v * 1000) / 1000);
-// how thick, in metres, at this zoom
-const markWide = (kind, thick = pens.thick) => MARK_THICK[thick][kind === 'label' ? 1 : 0] * (kind === 'high' ? 4 : 1) / ui.px * state.grid.cellSize;
+const mm3 = p => p.map(v => Math.round(v * 1e4) / 1e4);   // fine enough for the furthest in
 const markInk = () => (pens.tool === 'high' ? pens.high : pens.color);
 function setMarks(list) { state.marks = list; if (!list.length) delete state.marks; if (pens.sel && !markById(pens.sel)) pens.sel = null; marksChanged(); }
-function marksChanged() { autosave(); updateSelTools(); drawMarkPanel(); render(); }
+function marksChanged() { autosave(); updateSelTools(); drawMarkPanel(); inkSoon(); }
 // a straight line goes along, up or at 45 degrees when it is nearly so already. Alt: exactly where the pointer is
 function markEnd(a, p, kind, e) {
   if (e.altKey || !['line', 'arrow'].includes(kind)) return p;
@@ -138,70 +185,80 @@ function markDown(e) {
     const was = markPicked(), near = (touch ? 16 : 9) / ui.px * state.grid.cellSize, grip = was ? markGrips(was).findIndex(q => farApart(q, p) <= near) : -1, m = grip >= 0 ? was : markAt(p, touch);
     pens.sel = m ? m.id : null;
     if (m) pens.drag = { m, grip, from: p, pts: m.pts.map(q => q.slice()), at: [e.clientX, e.clientY], id: e.pointerId };
-    updateSelTools(); drawMarkPanel(); return render();
+    updateSelTools(); drawMarkPanel(); return inkSoon();
   }
   pens.sel = null;
-  pens.now = { id: uid(), kind: pens.tool, color: markInk(), w: markWide(pens.tool), pts: ['pen', 'high'].includes(pens.tool) ? [p] : [p, p.slice()], ...(pens.tool === 'line' && pens.len ? { len: true } : {}) };
+  pens.now = { id: uid(), kind: pens.tool, color: markInk(), px: pens.px[wideFor(pens.tool)], pts: ['pen', 'high'].includes(pens.tool) ? [p] : [p, p.slice()], ...(pens.tool === 'line' && pens.len ? { len: true } : {}) };
+  pens.raw = [p];
   pens.press = { at: [e.clientX, e.clientY], id: e.pointerId };
-  render();
+  inkSoon();
 }
 function markMove(e) {
-  if (pens.rub && pens.rub.id === e.pointerId) { const m = markAt(metresAt(e), e.pointerType === 'touch'); if (m) { pens.rub.ids.add(m.id); render(); } return; }
+  if (pens.rub && pens.rub.id === e.pointerId) { const m = markAt(metresAt(e), e.pointerType === 'touch'); if (m) { pens.rub.ids.add(m.id); inkSoon(); } return; }
   const d = pens.drag;
   if (d && d.id === e.pointerId) {
     if (!d.moved && Math.hypot(e.clientX - d.at[0], e.clientY - d.at[1]) < 4) return;
     if (!d.moved) { d.moved = true; d.entry = undoEntry(); }
     const p = metresAt(e);
     if (d.grip >= 0) d.m.pts[d.grip] = mm3(markEnd(d.pts[1 - d.grip], p, d.m.kind, e)); else d.m.pts = d.pts.map(q => mm3([q[0] + p[0] - d.from[0], q[1] + p[1] - d.from[1]]));
-    return render();
+    return inkSoon();
   }
   if (!pens.now || pens.press.id !== e.pointerId) return;
   const { kind, pts } = pens.now;
-  if (kind === 'pen' || kind === 'high') for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) { const p = metresAt(q); if (farApart(p, pts[pts.length - 1]) * ui.px / state.grid.cellSize >= 1.5) pts.push(p); }
+  if (kind === 'pen' || kind === 'high') { const all = e.getCoalescedEvents?.() || []; for (const q of all.length ? all : [e]) pens.raw.push(metresAt(q)); pens.now.pts = inkLine(pens.raw, state.grid.cellSize / ui.px); }
   else pts[1] = markEnd(pts[0], metresAt(e), kind, e);
-  render();
+  inkSoon();
 }
 function markUp(e) {
-  if (pens.rub && pens.rub.id === e.pointerId) { const { ids } = pens.rub; pens.rub = null; if (ids.size) { pushUndo(); setMarks(marks().filter(m => !ids.has(m.id))); } return render(); }
+  if (pens.rub && pens.rub.id === e.pointerId) { const { ids } = pens.rub; pens.rub = null; if (ids.size) { pushUndo(); setMarks(marks().filter(m => !ids.has(m.id))); } return inkSoon(); }
   if (pens.drag && pens.drag.id === e.pointerId) { const d = pens.drag; pens.drag = null; if (d.moved) { pushUndoEntry(d.entry); marksChanged(); } return; }
   if (!pens.now || pens.press.id !== e.pointerId) return;
   const m = pens.now, free = m.kind === 'pen' || m.kind === 'high', far = Math.hypot(e.clientX - pens.press.at[0], e.clientY - pens.press.at[1]);
   pens.now = null;
   // a click is not a line or a box. With the pen it is a dot
-  if (!free && far < 5) { render(); return toast('Press and drag to draw it'); }
-  if (marks().length >= MARK_MOST) { render(); return toast('There is no room for more markup on this floor. Rub some out first'); }
-  if (free) m.pts = thinned(m.pts, 0.6 / ui.px * state.grid.cellSize).slice(0, MARK_POINTS);
+  if (!free && far < 5) { inkSoon(); return toast('Press and drag to draw it'); }
+  if (marks().length >= MARK_MOST) { inkSoon(); return toast('There is no room for more markup on this floor. Rub some out first'); }
   m.pts = m.pts.map(mm3);
   pushUndo(); setMarks([...marks(), m]);
 }
-function leaveMark() { const d = pens.drag; if (d) d.m.pts = d.pts; const any = d || pens.now || pens.rub; pens.drag = pens.now = pens.rub = null; if (any) render(); return !!any; }
-// fewer points for the same line: those closer than `by` to a straight run are left out
-function thinned(pts, by) {
-  const keep = new Set([0, pts.length - 1]), todo = [[0, pts.length - 1]];
-  while (todo.length) {
-    const [a, b] = todo.pop(); let far = by, at = -1;
-    for (let i = a + 1; i < b; i++) { const d = toRun(pts[i], pts[a], pts[b]); if (d > far) { far = d; at = i; } }
-    if (at > 0) { keep.add(at); todo.push([a, at], [at, b]); }
+function leaveMark() { const d = pens.drag; if (d) d.m.pts = d.pts; const any = d || pens.now || pens.rub; pens.drag = pens.now = pens.rub = null; if (any) inkSoon(); return !!any; }
+// A smooth line from where the pointer was. It is given in whole points of the screen, which shows as steps once looked at closer:
+// so points are taken at even spaces along it, and each is moved to the middle of those round it. The ends stay. one: metres for a point
+function inkLine(raw, one) {
+  let pts = [raw[0]], left = 2 * one;
+  for (let i = 1; i < raw.length; i++) {
+    let a = raw[i - 1]; const b = raw[i]; let n = farApart(a, b);
+    while (n >= left) { const t = left / n; a = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; pts.push(a); n -= left; left = 2 * one; }
+    left -= n;
   }
-  return pts.filter((p, i) => keep.has(i));
+  const end = raw[raw.length - 1];
+  if (farApart(end, pts[pts.length - 1]) > one / 10) pts.push(end);
+  for (let go = 0; go < 2; go++) pts = pts.map((p, i) => {
+    const r = Math.min(3, i, pts.length - 1 - i);
+    let x = 0, y = 0, sum = 0;
+    for (let d = -r; d <= r; d++) { const q = pts[i + d], by = r + 1 - Math.abs(d); x += q[0] * by; y += q[1] * by; sum += by; }
+    return [x / sum, y / sum];
+  });
+  do pts = pts.filter((p, i) => !(i % 2) || i === pts.length - 1); while (pts.length > MARK_POINTS);
+  return pts;
 }
 
 /* ---------- words ---------- */
 // typed where they will be. m: the label being changed
 function typeLabel(at, m = null) {
-  const q = m || { pts: [at], w: markWide('label'), color: pens.color, text: '' }, k = ui.px / state.grid.cellSize, r = cv.getBoundingClientRect(), z = between(q.w * k, 14, 40), box = document.createElement('input');
+  const q = m || { pts: [at], px: pens.px.label, color: pens.color, text: '' }, k = ui.px / state.grid.cellSize, r = cv.getBoundingClientRect(), z = Math.max(12, q.px), box = document.createElement('input');
   box.type = 'text'; box.maxLength = 200; box.id = 'markWords'; box.setAttribute('aria-label', 'Words on the label'); box.placeholder = 'Type, then Enter'; box.value = q.text;
   box.style.fontSize = z + 'px'; box.style.color = q.color === MARK_COLOURS.Yellow ? '' : q.color;
   box.style.left = between(r.left + at[0] * k, 4, innerWidth - 220) + 'px'; box.style.top = between(r.top + at[1] * k, 4, innerHeight - z * 2) + 'px';
-  pens.box = { el: box, at: mm3(at), id: m?.id, w: q.w, color: q.color };
+  pens.box = { el: box, at: mm3(at), id: m?.id, px: q.px, color: q.color };
   pens.sel = null;
   box.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); keepLabel(); } else if (e.key === 'Escape') { e.preventDefault(); dropLabel(); } });
   box.addEventListener('blur', () => { if (pens.box?.el === box) keepLabel(); });
   document.body.append(box);
-  render();
+  inkSoon();
   setTimeout(() => { if (pens.box?.el === box) { box.focus(); box.select(); } });
 }
-function dropLabel() { const b = pens.box; pens.box = null; if (b) { b.el.remove(); render(); } return b; }
+function dropLabel() { const b = pens.box; pens.box = null; if (b) { b.el.remove(); inkSoon(); } return b; }
 function keepLabel() {
   const b = pens.box;
   if (!b) return;
@@ -209,7 +266,7 @@ function keepLabel() {
   dropLabel();
   if (m ? text === m.text : !text) return;
   pushUndo();
-  if (!m) return setMarks([...marks(), { id: uid(), kind: 'label', color: b.color, w: b.w, pts: [b.at], text }]);
+  if (!m) return setMarks([...marks(), { id: uid(), kind: 'label', color: b.color, px: b.px, pts: [b.at], text }]);
   if (!text) return setMarks(marks().filter(o => o !== m));
   m.text = text; marksChanged();
 }
@@ -229,16 +286,22 @@ function setMarkTool(tool) {
   keepLabel(); pens.tool = tool; if (tool !== 'pick') pens.sel = null;
   if (!marking()) startMarkup();
   cv.style.cursor = tool === 'pick' ? 'default' : 'crosshair';
-  updateSelTools(); drawMarkPanel(); render();
+  updateSelTools(); drawMarkPanel(); inkSoon();
 }
-// a colour or thickness pressed with markup chosen changes that too
-function setMarkInk(change) {
-  const m = markPicked();
-  if (m) { pushUndo(); if (change.color) m.color = change.color; if (change.thick) m.w = markWide(m.kind, change.thick); }
-  if (change.color) pens[(m ? m.kind : pens.tool) === 'high' ? 'high' : 'color'] = change.color;
-  if (change.thick) pens.thick = change.thick;
+// a colour or width set with markup chosen changes that too. A slide of the width is one step of Undo
+function setMarkInk({ color, px }) {
+  const m = markPicked(), kind = m ? m.kind : pens.tool;
+  if (color) {
+    if (m) { pushUndo(); m.color = color; }
+    pens[kind === 'high' ? 'high' : 'color'] = color;
+  }
+  if (px) {
+    if (m) { pens.slide = pens.slide || undoEntry(); m.px = widthIn(kind, px); }
+    pens.px[wideFor(kind)] = widthIn(kind, px);
+  }
   if (m) marksChanged(); else drawMarkPanel();
 }
+function endSlide() { const was = pens.slide; pens.slide = null; if (was) { pushUndoEntry(was); marksChanged(); } }
 function removeMark() { const m = markPicked(); if (!m) return false; pushUndo(); setMarks(marks().filter(o => o !== m)); return true; }
 async function clearMarks() {
   const n = marks().length;
@@ -266,7 +329,11 @@ function drawMarkPanel() {
   const m = markPicked(), ink = m ? m.color : markInk(), press = (b, is) => { b.classList.toggle('on', is); b.setAttribute('aria-pressed', is); };
   $$('#markPanel [data-draw]').forEach(b => press(b, marking() && b.dataset.draw === pens.tool));
   $$('#markPanel [data-ink]').forEach(b => press(b, b.dataset.ink === ink));
-  $$('#markPanel [data-thick]').forEach(b => press(b, b.dataset.thick === pens.thick));
+  const kind = m ? m.kind : pens.tool, [least, most] = MARK_WIDE[wideFor(kind)], wide = $('#markWide'), px = m ? m.px : pens.px[wideFor(kind)];
+  wide.min = least; wide.max = most; wide.value = px;
+  $('#markWideSays').textContent = px + ' px'; wide.setAttribute('aria-valuetext', px + ' pixels');
+  $('#markWideName').textContent = kind === 'label' ? 'Letter height' : 'Line width';
+  $('#markWideRow').classList.toggle('hidden', !m && ['rub', 'pick'].includes(kind));
   $('#markLen').checked = pens.len;
   $('#markLenRow').classList.toggle('hidden', pens.tool !== 'line');
   $('#markClear').disabled = !marks().length;
@@ -281,7 +348,12 @@ function wireMarkup() {
     if (onPhone()) { ns.armed = false; keepFit(() => { ns.side = null; }); drawFrame(); }   // the floor needs the room
   }));
   $$('#markPanel [data-ink]').forEach(b => b.addEventListener('click', () => setMarkInk({ color: b.dataset.ink })));
-  $$('#markPanel [data-thick]').forEach(b => b.addEventListener('click', () => setMarkInk({ thick: b.dataset.thick })));
+  const wide = $('#markWide');
+  wide.addEventListener('input', () => setMarkInk({ px: +wide.value }));
+  wide.addEventListener('change', endSlide);
+  wide.addEventListener('pointerup', () => setTimeout(() => wide.blur()));   // so that Delete and Undo go to the markup again
+  $('#canvasWrap').addEventListener('scroll', inkMoved, { passive: true });
+  new ResizeObserver(() => { if (ink.box) inkSoon(); }).observe($('#canvasWrap'));
   $('#markLen').addEventListener('change', e => { pens.len = e.target.checked; });
   $('#markClear').addEventListener('click', clearMarks);
   window.addEventListener('pointermove', e => { if (marking() && (pens.now || pens.drag || pens.rub)) markMove(e); });
@@ -294,7 +366,7 @@ function wireMarkup() {
   window.addEventListener('keydown', e => {
     if (!marking() || modalOpen() || dlgOpen() || $('.menu.open') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
     const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
-    if (e.key === 'Escape') { stop(); if (leaveMark()) return; if (pens.sel) { pens.sel = null; updateSelTools(); drawMarkPanel(); return render(); } LAY_TOOLS.choose(); drawStrip(); }
+    if (e.key === 'Escape') { stop(); if (leaveMark()) return; if (pens.sel) { pens.sel = null; updateSelTools(); drawMarkPanel(); return inkSoon(); } LAY_TOOLS.choose(); drawStrip(); }
     else if (e.key === 'Delete' || e.key === 'Backspace') { stop(); removeMark(); }
   }, true);
 }
