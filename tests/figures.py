@@ -110,3 +110,12 @@ def machines_and_trucks_in_things(t):
       const o=serializeProject(),s=deserialize(o);return [s.types[0].libraryKey,s.types[0].size,'needs' in o&&o.needs>1,checkLayout().length];}""")
     t.same(got, ["haultruck", {"w": 12, "d": 7.5}, False, 0], "saved with its size, older versions can open it")
     t.same(p.eval_on_selector_all('#shelfList .shelfitem[data-k="haultruck"] small', "e=>e.map(x=>x.textContent)"), ["12 × 7.5 m"], "in the list beside the floor")
+
+
+@check
+def switchboard_and_eyewash(t):
+    p = t.page()
+    for key, wall, words in (("switchboard", True, "1 m kept clear in front as a guide"), ("eyewash", False, "examples of our own")):
+        e = p.evaluate("k=>{const q=LIBRARY.find(q=>q.key===k),t=libType(q,q.w,q.d,1,q.name,.5);return [libGroup(q),t.wall.length>0,Math.max(...t.access.map(c=>c[1]))+1-q.d*2,q.desc];}", key)
+        t.same(e[:3], ["Safety and waste", wall, 2], f"{key}: 1 m in front")
+        t.ok(words in e[3], f"{key}: says where the figure comes from")
