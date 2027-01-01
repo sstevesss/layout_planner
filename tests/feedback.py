@@ -1,6 +1,7 @@
 """Send feedback: the questions, the text that is made of the answers, and the email file, read back with Python's own email reader."""
 import email
 import email.policy
+import json
 import re
 import urllib.parse
 
@@ -147,3 +148,39 @@ def feedback_other_ways_to_send(t):
     for wide in (360, 1440):
         p.set_viewport_size({"width": wide, "height": 700})
         t.ok(p.evaluate("(m=>m.scrollWidth<=m.clientWidth)(document.querySelector('#feedModal .mb'))"), f"nothing runs off the side at {wide}")
+
+
+@check
+def feedback_picture_and_project_only_when_ticked(t):
+    p = t.page()
+    p.evaluate("()=>loadExampleSite()")
+    p.wait_for_timeout(400)
+    p.evaluate("()=>{state.name='Caf\u00e9\\r\\nBcc: x \u4e2d \"q\"';const was=feedbackFiles;feedbackFiles=async()=>{const f=await was();window.sent=f.map(q=>[...q.bytes]);return f;};}")
+    answered(p)
+    t.same(p.evaluate("[fbPicture.checked,fbProject.checked]"), [False, False], "off at first")
+    t.ok(p.locator(".fbwith label", has_text="names").count() == 2, "both say that names go with them")
+    t.ok(not well_made(t, made(p)[1]).is_multipart(), "the words alone")
+    before = p.evaluate("contentOf(serializeProject())")
+    p.check("#fbPicture")
+    p.check("#fbProject")
+    t.ok("only goes with the download" in p.inner_text("#fbOther"), "said to go with the download only")
+    m = well_made(t, made(p)[1])
+    sent = [bytes(b) for b in p.evaluate("sent")]
+    t.same(list(m.keys()), ["To", "Subject", "X-Unsent", "MIME-Version", "Content-Type"], "only these headings")
+    text, *files = m.iter_parts()
+    t.same(text.get_content().replace("\r\n", "\n").rstrip("\n"), p.evaluate("feedbackText()"), "the words come first")
+    t.same([(f.get_filename(), f.get_content_type(), f.is_attachment()) for f in files], [("plan.png", "image/png", True), ("project.json", "application/json", True)], "then the two files")
+    t.ok([f.get_payload(decode=True) for f in files] == sent, "each comes back byte for byte")
+    t.ok(sent[0].startswith(b"\x89PNG") and len(sent[0]) > 20000, "a picture")
+    project = json.loads(sent[1].decode("utf-8"))
+    t.same(p.evaluate("o=>contentOf(o)===contentOf(serializeProject())&&deserialize(o).types.length===state.types.length", project), True, "this project, and it opens")
+    t.same(p.evaluate("contentOf(serializeProject())") == before, True, "and the plan is as it was")
+    p.uncheck("#fbPicture")
+    t.same([f.get_filename() for f in well_made(t, made(p)[1]).iter_attachments()], ["project.json"], "one without the other")
+    p.keyboard.press("Escape")
+    opened(p)
+    t.same(p.evaluate("[fbPicture.checked,fbProject.checked]"), [False, False], "off again the next time")
+    # every byte there is, at lengths that end a line early, late and just right
+    for n in (0, 1, 56, 57, 58, 1000):
+        raw = p.evaluate("n=>feedbackMail('S','T',[{name:'a.bin',type:'application/octet-stream',bytes:Uint8Array.from({length:n},(_,i)=>i*7)}])", n)
+        t.ok(next(well_made(t, raw.encode("utf-8")).iter_attachments()).get_payload(decode=True) == bytes(i * 7 % 256 for i in range(n)), f"{n} bytes")

@@ -75,6 +75,7 @@ function feedbackText() {
 /* ---------- the email as a file ----------
    Plain MIME. X-Unsent makes Outlook open it as one still to be sent. All that people type goes in the body, in base64, so none of it can become
    a heading line of the email; mailHeader would stop it as well. */
+const MAIL_BIG = 15;   // MB: many work mail systems stop at 20 to 25
 const MAIL_LINK_LONG = 1900;   // letters in a mailto link: Windows and some mail programs cut off or refuse longer ones
 function base64Lines(bytes) {
   let out = '';
@@ -90,16 +91,40 @@ function mailHeader(name, value) {
   return `${name}: ${parts.map(p => `=?UTF-8?B?${base64Lines(utf8Of(p)).trim()}?=`).join('\r\n ')}\r\n`;
 }
 const mailText = text => `Content-Type: text/plain; charset="utf-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n${base64Lines(utf8Of(feedbackWords(text).replace(/\n/g, '\r\n') + '\r\n'))}`;
-function feedbackMail(subject, text) {
-  return `To: \r\n${mailHeader('Subject', subject)}X-Unsent: 1\r\nMIME-Version: 1.0\r\n${mailText(text)}`;
+// `files` go along with it: { name, type, bytes }. Their names are ours, never typed. No line of base64 can look like the line between parts
+function feedbackMail(subject, text, files = []) {
+  const top = `To: \r\n${mailHeader('Subject', subject)}X-Unsent: 1\r\nMIME-Version: 1.0\r\n`, line = '=_Layout_Planner_part';
+  if (!files.length) return top + mailText(text);
+  const parts = [mailText(text), ...files.map(f => `Content-Type: ${f.type}; name="${f.name}"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename="${f.name}"\r\n\r\n${base64Lines(f.bytes)}`)];
+  return `${top}Content-Type: multipart/mixed; boundary="${line}"\r\n\r\n${parts.map(p => `--${line}\r\n${p}\r\n`).join('')}--${line}--\r\n`;
 }
-function downloadFeedback() {
+// the floor that is open, as the sheet under Share draws it, with what is inside its buildings
+async function feedbackPicture() {
+  const c = composeExport({ sheet: 'layout', routes: hasTraffic(), main: 'current', before: null, title: state.name, say: '', part: null, paths: true, zones: true, grid: true, guides: false, near: true,
+    plan: !!state.bg && ui.showPlan, legend: true, clear: false, sizes: false, gaps: false, narrow: true, changes: false, within: true, inside: false });
+  const b = await new Promise(done => c.toBlob(done, 'image/png'));
+  return { name: 'plan.png', type: 'image/png', bytes: new Uint8Array(await b.arrayBuffer()) };
+}
+// only what is ticked
+async function feedbackFiles() {
+  const out = [];
+  if ($('#fbPicture').checked) out.push(await feedbackPicture());
+  if ($('#fbProject').checked) out.push({ name: 'project.json', type: 'application/json', bytes: utf8Of(JSON.stringify(serializeProject(), null, 1)) });
+  return out;
+}
+async function downloadFeedback() {
   const a = document.createElement('a'), d = new Date();
-  a.href = URL.createObjectURL(new Blob([feedbackMail(feedbackSubject(), feedbackText())], { type: 'message/rfc822' }));
+  let mail;
+  $('#fbFile').disabled = true;
+  try { mail = feedbackMail(feedbackSubject(), feedbackText(), await feedbackFiles()); }
+  catch (e) { return feedbackSays('The picture or the project could not be put in, so nothing was downloaded. Untick them and try again.'); }
+  finally { $('#fbFile').disabled = false; }
+  const big = mail.length / 1e6;
+  a.href = URL.createObjectURL(new Blob([mail], { type: 'message/rfc822' }));
   a.download = `Layout_Planner_feedback_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.eml`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-  feedbackSays('Downloaded. Open it, put the address you were given in the To line, and send it.');
+  feedbackSays(`Downloaded. Open it, put the address you were given in the To line, and send it.${big > MAIL_BIG ? ` It is ${Math.round(big)} MB, which some email programs won’t send. If so, leave out the project file.` : ''}`);
 }
 
 /* ---------- the window: the questions, then the email they make ---------- */
@@ -118,9 +143,11 @@ function showFeedbackMail() {
   $('#fbLink').classList.toggle('hidden', !fits);
   if (fits) $('#fbLink').href = link; else $('#fbLink').removeAttribute('href');
   $('#fbOther').textContent = fits ? 'Copy it and paste it into a new email, or let this start one in your usual email program.' : 'Copy it, start a new email and paste it in.';
+  if ($('#fbPicture').checked || $('#fbProject').checked) $('#fbOther').textContent += ' What you ticked above only goes with the download.';
 }
 function openFeedback() {
   showFeedbackAsks();
+  $('#fbPicture').checked = $('#fbProject').checked = false;   // asked afresh each time
   openModal('#feedModal');
   showFeedbackPage(false);
 }
@@ -142,6 +169,7 @@ function wireFeedback() {
   $('#fbNext').onclick = () => { keepFeedback(); showFeedbackPage(true); };
   $('#fbBack').onclick = () => showFeedbackPage(false);
   $('#fbFile').onclick = downloadFeedback;
+  $('#fbPicture').onchange = $('#fbProject').onchange = () => { feedbackSays(''); showFeedbackMail(); };
   $('#fbCopy').onclick = async () => feedbackSays(await copyWords(feedbackText()) ? 'Copied. Paste it into a new email, to the address you were given.' : 'This browser won’t let it be copied. Choose the words above with the mouse and copy them.');
 }
 wireFeedback();

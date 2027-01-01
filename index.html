@@ -426,7 +426,7 @@ header,footer,#strip,#shelf,#nearBar,#toolbar,button,.btn{-webkit-user-select:no
 #feedModal fieldset{border:0;margin:0 0 18px;padding:0;min-width:0}#feedModal legend,.fbhead{display:block;padding:0;margin:0 0 7px;font-weight:650}#feedModal textarea{display:block;width:100%;box-sizing:border-box;resize:vertical;font:inherit}#feedModal .mb>div>p:first-child{margin-top:0}
 .fbpicks{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.fbpicks label{display:flex;align-items:center;gap:7px;padding:6px 11px 6px 9px;border:1px solid var(--line);border-radius:10px;cursor:pointer}.fbpicks label:hover{background:var(--chip)}.fbpicks label:has(:checked){border-color:var(--on);box-shadow:inset 0 0 0 1px var(--on)}.fbpicks input{margin:0}@media (pointer:coarse){.fbpicks label{min-height:40px;box-sizing:border-box}}
 #feedModal .mf{flex-wrap:wrap}#fbText{margin:0 0 18px;padding:12px 14px;max-height:230px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:13px;background:var(--chip);border-radius:10px}
-.fbsteps{margin:0 0 18px;padding-left:22px}.fbsteps li{margin:4px 0}.fbother{display:flex;flex-wrap:wrap;gap:8px}a.btn{text-decoration:none}#fbOther{margin:8px 0 0}#fbSays{margin:12px 0 0;font-weight:600}#fbSays:empty{display:none}
+.fbsteps{margin:0 0 18px;padding-left:22px}.fbsteps li{margin:4px 0}.fbother{display:flex;flex-wrap:wrap;gap:8px}a.btn{text-decoration:none;color:var(--ink)}.fbwith{display:grid;gap:8px;margin-bottom:18px}.fbwith label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.fbwith input{margin:3px 0 0;flex:none}.fbwith b{display:block;font-weight:600}.fbwith span{color:var(--soft)}.fbwith b{color:var(--ink)}#fbOther{margin:8px 0 0}#fbSays{margin:12px 0 0;font-weight:600}#fbSays:empty{display:none}
 #toast.by.acts{pointer-events:none}#toast.by.show button{pointer-events:auto}
 #cmpDock{display:none}.new-screen.ns-cmp aside.left>:not(.phead,#cmpDock){display:none!important}.new-screen.ns-cmp #cmpDock{display:block;overflow:auto;padding:12px 16px}
 .cmpq{display:block;margin:10px 0 4px}.cmpq:first-child{margin-top:0}#cmpDock select{width:100%}.cmpnums{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px}.cmpnums input{width:64px}
@@ -1041,8 +1041,13 @@ body.new-screen:has(#selTools.measuring){grid-template-rows:auto auto minmax(120
       <label for="fbMore" class="fbhead">Anything else?</label><textarea id="fbMore" rows="3" placeholder="Good, bad, missing or confusing"></textarea>
     </div>
     <div id="fbMail" class="hidden">
-      <p class="fbhead" id="fbTextHead">This is all that the email says</p>
+      <p class="fbhead" id="fbTextHead">All that the email says (scroll to read it)</p>
       <pre id="fbText" tabindex="0" role="region" aria-labelledby="fbTextHead"></pre>
+      <p class="fbhead">Send along with it, only if you want to</p>
+      <div class="fbwith">
+        <label><input type="checkbox" id="fbPicture"><span><b>A picture of the plan</b> The floor that is open now. It shows the names of places, things and people that are on it.</span></label>
+        <label><input type="checkbox" id="fbProject"><span><b>The project file</b> Everything in this project: every floor and building, saved layouts, the traffic plan and any site plan picture, with all the names in them.</span></label>
+      </div>
       <p class="fbhead">To send it</p>
       <ol class="fbsteps"><li>Press <b>Download the email</b>, then open the file that it saves.</li><li>It opens as a new email. Put the address you were given in the <b>To</b> line.</li><li>Look it over and send it.</li></ol>
       <p class="fbhead">If that file won’t open</p>
@@ -25511,6 +25516,7 @@ function feedbackText() {
 /* ---------- the email as a file ----------
    Plain MIME. X-Unsent makes Outlook open it as one still to be sent. All that people type goes in the body, in base64, so none of it can become
    a heading line of the email; mailHeader would stop it as well. */
+const MAIL_BIG = 15;   // MB: many work mail systems stop at 20 to 25
 const MAIL_LINK_LONG = 1900;   // letters in a mailto link: Windows and some mail programs cut off or refuse longer ones
 function base64Lines(bytes) {
   let out = '';
@@ -25526,16 +25532,40 @@ function mailHeader(name, value) {
   return `${name}: ${parts.map(p => `=?UTF-8?B?${base64Lines(utf8Of(p)).trim()}?=`).join('\r\n ')}\r\n`;
 }
 const mailText = text => `Content-Type: text/plain; charset="utf-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n${base64Lines(utf8Of(feedbackWords(text).replace(/\n/g, '\r\n') + '\r\n'))}`;
-function feedbackMail(subject, text) {
-  return `To: \r\n${mailHeader('Subject', subject)}X-Unsent: 1\r\nMIME-Version: 1.0\r\n${mailText(text)}`;
+// `files` go along with it: { name, type, bytes }. Their names are ours, never typed. No line of base64 can look like the line between parts
+function feedbackMail(subject, text, files = []) {
+  const top = `To: \r\n${mailHeader('Subject', subject)}X-Unsent: 1\r\nMIME-Version: 1.0\r\n`, line = '=_Layout_Planner_part';
+  if (!files.length) return top + mailText(text);
+  const parts = [mailText(text), ...files.map(f => `Content-Type: ${f.type}; name="${f.name}"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename="${f.name}"\r\n\r\n${base64Lines(f.bytes)}`)];
+  return `${top}Content-Type: multipart/mixed; boundary="${line}"\r\n\r\n${parts.map(p => `--${line}\r\n${p}\r\n`).join('')}--${line}--\r\n`;
 }
-function downloadFeedback() {
+// the floor that is open, as the sheet under Share draws it, with what is inside its buildings
+async function feedbackPicture() {
+  const c = composeExport({ sheet: 'layout', routes: hasTraffic(), main: 'current', before: null, title: state.name, say: '', part: null, paths: true, zones: true, grid: true, guides: false, near: true,
+    plan: !!state.bg && ui.showPlan, legend: true, clear: false, sizes: false, gaps: false, narrow: true, changes: false, within: true, inside: false });
+  const b = await new Promise(done => c.toBlob(done, 'image/png'));
+  return { name: 'plan.png', type: 'image/png', bytes: new Uint8Array(await b.arrayBuffer()) };
+}
+// only what is ticked
+async function feedbackFiles() {
+  const out = [];
+  if ($('#fbPicture').checked) out.push(await feedbackPicture());
+  if ($('#fbProject').checked) out.push({ name: 'project.json', type: 'application/json', bytes: utf8Of(JSON.stringify(serializeProject(), null, 1)) });
+  return out;
+}
+async function downloadFeedback() {
   const a = document.createElement('a'), d = new Date();
-  a.href = URL.createObjectURL(new Blob([feedbackMail(feedbackSubject(), feedbackText())], { type: 'message/rfc822' }));
+  let mail;
+  $('#fbFile').disabled = true;
+  try { mail = feedbackMail(feedbackSubject(), feedbackText(), await feedbackFiles()); }
+  catch (e) { return feedbackSays('The picture or the project could not be put in, so nothing was downloaded. Untick them and try again.'); }
+  finally { $('#fbFile').disabled = false; }
+  const big = mail.length / 1e6;
+  a.href = URL.createObjectURL(new Blob([mail], { type: 'message/rfc822' }));
   a.download = `Layout_Planner_feedback_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.eml`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-  feedbackSays('Downloaded. Open it, put the address you were given in the To line, and send it.');
+  feedbackSays(`Downloaded. Open it, put the address you were given in the To line, and send it.${big > MAIL_BIG ? ` It is ${Math.round(big)} MB, which some email programs won’t send. If so, leave out the project file.` : ''}`);
 }
 
 /* ---------- the window: the questions, then the email they make ---------- */
@@ -25554,9 +25584,11 @@ function showFeedbackMail() {
   $('#fbLink').classList.toggle('hidden', !fits);
   if (fits) $('#fbLink').href = link; else $('#fbLink').removeAttribute('href');
   $('#fbOther').textContent = fits ? 'Copy it and paste it into a new email, or let this start one in your usual email program.' : 'Copy it, start a new email and paste it in.';
+  if ($('#fbPicture').checked || $('#fbProject').checked) $('#fbOther').textContent += ' What you ticked above only goes with the download.';
 }
 function openFeedback() {
   showFeedbackAsks();
+  $('#fbPicture').checked = $('#fbProject').checked = false;   // asked afresh each time
   openModal('#feedModal');
   showFeedbackPage(false);
 }
@@ -25578,6 +25610,7 @@ function wireFeedback() {
   $('#fbNext').onclick = () => { keepFeedback(); showFeedbackPage(true); };
   $('#fbBack').onclick = () => showFeedbackPage(false);
   $('#fbFile').onclick = downloadFeedback;
+  $('#fbPicture').onchange = $('#fbProject').onchange = () => { feedbackSays(''); showFeedbackMail(); };
   $('#fbCopy').onclick = async () => feedbackSays(await copyWords(feedbackText()) ? 'Copied. Paste it into a new email, to the address you were given.' : 'This browser won’t let it be copied. Choose the words above with the mouse and copy them.');
 }
 wireFeedback();
