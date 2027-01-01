@@ -227,7 +227,7 @@ button.tag{border:1px solid var(--line);color:var(--ink);text-decoration:underli
 .libpick{display:flex;flex-direction:column;gap:8px;min-width:0}.libpick input::placeholder{color:var(--soft)}.libpick input{width:100%;border:1px solid var(--line);border-radius:9px;padding:6px 9px;background:var(--field)}
 .libgroup{grid-column:1/-1;margin:6px 0 0;font-size:12.5px;color:var(--soft)}.libgroup:first-child{margin-top:0}#libNone{grid-column:1/-1}
 .libadded{margin-right:auto;align-self:center;min-width:0}
-.libitem{display:flex;gap:10px;align-items:center;border:1px solid transparent;border-radius:12px;padding:7px;background:var(--chip);text-align:left}.libitem:hover{border-color:var(--line)}.libitem.on{background:var(--plate);border-color:var(--on)}.libitem canvas{width:46px;height:46px;flex:none}
+.libitem>:not(canvas){min-width:0;overflow-wrap:anywhere}.libitem{min-width:0;display:flex;gap:10px;align-items:center;border:1px solid transparent;border-radius:12px;padding:7px;background:var(--chip);text-align:left}.libitem:hover{border-color:var(--line)}.libitem.on{background:var(--plate);border-color:var(--on)}.libitem canvas{width:46px;height:46px;flex:none}
 .wgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:4px 0 16px}
 .wcard{display:flex;flex-direction:column;align-items:flex-start;gap:5px;border:1px solid transparent;border-radius:15px;padding:16px;background:var(--chip);text-align:left}
 button.wcard:hover{border-color:var(--on)}.wcard .ic{width:34px;height:34px}.wcard b{font-size:15px}.wcard p{margin:0;color:var(--soft);font-size:13px}.wcard.rec{background:var(--plate)}
@@ -477,6 +477,8 @@ body.new-screen:has(#selTools.measuring){grid-template-rows:auto auto minmax(120
 /* as wide for one thing as for another, so the buttons after it stay put */
 @container (min-width:600px){.new-screen #selTools .what{width:164px}.new-screen #selTools .what>*{flex:none}.new-screen #selTools .what>.name{flex:0 1 auto;min-width:0}}
 @container (min-width:960px){.new-screen #selTools .what{width:232px}}
+/* where it is tight, the steady places go before the count of things to look at does */
+.new-screen.bar-trim #selTools .what{width:140px}.new-screen.bar-spare #selTools .what{width:auto}.bar-spare #selTools .b[aria-disabled=true]{display:none}.bar-spare #selTools .b{padding-inline:5px}
 /* on a phone there is only room for what can be used */
 @container (max-width:440px){#selTools .b[aria-disabled=true]{display:none}}
 </style>
@@ -25679,7 +25681,7 @@ wirePaths();
    What the bars do when they are short of room, and what is said to someone with no keyboard. Nothing in a bar may be cut off
    or lie over something else. fitBars() measures the bar along the bottom and gives up what matters least, one step at a time.
    It measures instead of going by the width of the screen, as names differ in length and lettering is wider on some computers. */
-const BAR_STEPS = ['lean', 'quiet', 'slim', 'bare', 'least'];   // style.css has what each one leaves out, under .bar-lean and so on
+const BAR_STEPS = ['lean', 'trim', 'spare', 'quiet', 'slim', 'bare', 'least'];   // style.css has what each one leaves out, under .bar-lean and so on
 // no keyboard to speak of: a phone, or a screen that is only touched
 const noKeys = () => onPhone() || matchMedia('(hover:none)').matches;
 

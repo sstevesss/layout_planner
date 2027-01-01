@@ -2,7 +2,7 @@
    What the bars do when they are short of room, and what is said to someone with no keyboard. Nothing in a bar may be cut off
    or lie over something else. fitBars() measures the bar along the bottom and gives up what matters least, one step at a time.
    It measures instead of going by the width of the screen, as names differ in length and lettering is wider on some computers. */
-const BAR_STEPS = ['lean', 'quiet', 'slim', 'bare', 'least'];   // style.css has what each one leaves out, under .bar-lean and so on
+const BAR_STEPS = ['lean', 'trim', 'spare', 'quiet', 'slim', 'bare', 'least'];   // style.css has what each one leaves out, under .bar-lean and so on
 // no keyboard to speak of: a phone, or a screen that is only touched
 const noKeys = () => onPhone() || matchMedia('(hover:none)').matches;
 
