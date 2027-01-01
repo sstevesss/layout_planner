@@ -55,6 +55,8 @@ About 5,100 lines sit in one file. Versions 8 and 8.1 replace around 30 earlier 
 
 The owner's words in short: nobody should click through several menus for everyday things, and each menu should hold only what belongs together. The day's additions showed the strain: the bottom bar grew so full that it hid the count of things to look at. **No new features until this is done.** It takes in "How many clicks away is it?" below.
 
+The app counts as an **alpha** (the owner, 1 January 2027): having to learn a thing again is no argument against moving it. Beta starts when the owner is happy and coworkers test it in earnest; their feedback shapes 1.0. See `DESIGN.md`.
+
 1. [ ] **The map.** Every feature and every way to it: where it is, clicks from the plain screen (and from a thing, bay, wall, walkway, route or building chosen), scrolling and typing counted apart, at 1366 wide and on a phone. Also what is offered in more than one place, and what nothing hints at. Made by going through the running app, not from the code alone.
    - [ ] **A model of the app for future agents** (asked for by the owner): what the app is made of, how the parts relate, the names in the code for each, where each is kept and which functions to go through; and every feature tied to its code and its checks (`features.json`). Goes into the repo with a line in CLAUDE.md that points to it, and a check in `tests/` that fails when it names something that is gone or a new button is missing from it.
 2. [ ] **How often each is wanted**, in four: all the time, every session, now and then, seldom. Our judgement from the try-outs; the owner corrects it.

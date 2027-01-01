@@ -9,6 +9,13 @@ Read this before you add or change anything a person sees. It is for people and 
 
 Workshop staff, many of them older, few at ease with software. They come to it now and then, often in a hurry, to answer a real question: will it fit, can we get past, what do I show the boss? They blame themselves when an app is hard, and say nothing. So silence is not proof that it works.
 
+## Where the app stands: alpha (the owner, 1 January 2027)
+
+- **Alpha, now:** anything on the screen may move, merge or be renamed. That people would have to learn it again is no reason to keep something. Choose what is best for someone who opens it for the first time.
+- **Beta:** from when the owner is happy with it and coworkers test it in earnest. From then on, moves cost something and need a reason from what testers did.
+- **1.0:** shaped by what the beta testers tell us.
+- At every stage, plans people have already saved must still open (`CLAUDE.md`, "Do not change").
+
 ## First principles
 
 1. **The floor is the point.** Everything else is there to serve it, and stays quieter than it. Nothing covers it but the small bar beside what is chosen. (owner)
