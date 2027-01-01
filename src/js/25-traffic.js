@@ -990,7 +990,7 @@ function turnedTo(o, was, deg, done = false) {
   if (done && !placeOf(o.id) && !o.cut) {   // the inside of an earlier version's bay has a way up
     q = { turn: 0, ...tidyBox(q) };
     if (q.turn) q.turn = cleanTurn(q.turn > 90 ? q.turn - 180 : q.turn < -90 ? q.turn + 180 : q.turn);
-    else { q.x = Math.round(q.x); q.y = Math.round(q.y); }
+    else { q.x = onSquare(q.x, q.w, q.h); q.y = onSquare(q.y, q.w, q.h); }
   } else if (done) q = onGridTurned(q);
   const r = areaRound(q);
   if (r.w > cols + 0.01 || r.h > rows + 0.01) return false;
@@ -1267,6 +1267,7 @@ function drawTrafficMarks() {
     if (areaLoose(o) && !(!areaCorners(o))) cornersOf(o).forEach(([x, y]) => dot(x, y, 6));
     const k = areaTurns(o) && bayKnob(o);
     if (k) { dot(...k, 7); dot(...k, 1); }
+    if (u.drag?.part === 'turn' && u.drag.moved) drawPivot(g, ...midOf(o).map(v => v * px));
     if (k && u.drag?.part === 'turn' && u.drag.moved) textPlate(g, tiltWords(o.turn || 0), k[0] * px, k[1] * px - 18, 12);
   } else if (o) {
     g.strokeStyle = '#2e5eaa'; g.lineWidth = 3;

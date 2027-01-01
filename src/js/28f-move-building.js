@@ -114,7 +114,7 @@ function drawBuildingMarks(G, px) {
     const to = movedAs(), bad = buildingOver(to).length > 0;
     G.setLineDash([6, 4]); G.strokeStyle = '#64748b'; G.lineWidth = 1.5; if (!mv.fresh) strokeShape(G, px, a); G.setLineDash([]);
     G.globalAlpha = 0.65; drawArea(G, px, to); if (to.w === a.w && to.h === a.h) drawInside(G, px, to); drawAreaName(G, px, to); G.globalAlpha = 1;
-    G.strokeStyle = bad ? '#d97706' : '#2563eb'; G.lineWidth = 2.5; strokeShape(G, px, to);
+    G.strokeStyle = bad ? '#d97706' : '#2563eb'; G.lineWidth = 2.5; strokeShape(G, px, to); if (mv.part === 'turn') drawPivot(G, ...midOf(to).map(v => v * px));
   }
   G.restore();
 }

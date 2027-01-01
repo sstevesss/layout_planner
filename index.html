@@ -14019,7 +14019,9 @@ function drawTurnHandle(h) {
 }
 function drawTurning() {
   const z = ui.turning;
-  if (z) drawPlaces({ id: z.id, places: z.places, ok: z.ok });
+  if (!z) return;
+  drawPlaces({ id: z.id, places: z.places, ok: z.ok });
+  drawPivot(g, z.at[0] * PX, z.at[1] * PX);
 }
 
 /* ---------- the switch and the key ---------- */
@@ -14226,6 +14228,13 @@ const amissWith = ids => errorsOf(checkLayout()).filter(e => e.ids.some(id => id
 function sayTurned(its, before, moved = '') {
   const more = amissWith(new Set(its.map(i => i.id))).filter(w => !before.includes(w));
   if (moved || more.length) toast([moved, more[0], more.length > 1 && `${more.length - 1} more to look at.`].filter(Boolean).join(' '));
+}
+
+// The point things turn about, marked while the round handle is pulled: a cross, so as not to look like a handle. x, y in points
+function drawPivot(G, x, y) {
+  G.save(); G.setLineDash([]); G.globalAlpha = 1; G.lineCap = 'round';
+  for (const [wide, colour] of [[6, '#fff'], [2.5, '#2e5eaa']]) { G.lineWidth = wide; G.strokeStyle = colour; G.beginPath(); G.moveTo(x - 8, y); G.lineTo(x + 8, y); G.moveTo(x, y - 8); G.lineTo(x, y + 8); G.stroke(); }
+  G.restore();
 }
 
 function rotateSelected() {
@@ -16435,11 +16444,13 @@ const areasTouch = (a, b) => (a.cut || b.cut ? areaPolys(a).some(p => areaPolys(
 function byArea(a, [px, py], m) { const [x, y] = unturned(a, [px, py]); if (a.cut) return partsOf(a).some(([l, t, w, h]) => x >= a.x + l - m && x <= a.x + l + w + m && y >= a.y + t - m && y <= a.y + t + h + m); return x >= a.x - m && x <= a.x + a.w + m && y >= a.y - m && y <= a.y + a.h + m; }
 // is a square in an area, or beside it?
 const besideArea = (a, x, y) => (a.turn || a.cut ? byArea(a, [x + 0.5, y + 0.5], 0.75) : x >= a.x - 1 && y >= a.y - 1 && x <= a.x + a.w && y <= a.y + a.h);
+// A box w by h turned a quarter can end half way between squares. It goes one way when it stands and back when it lies, so that turning on does not creep
+const onSquare = (v, w, h) => (w > h && Math.abs(v - Math.floor(v) - 0.5) < 1e-6 ? Math.floor(v) : Math.round(v));
 // moved so that what is turned a quarter lies on the grid like anything else
 function onGridTurned(a) {
-  if (!a.turn || a.turn % 90) return a;
+  if (a.turn % 90) return a;
   const r = areaRound(a);
-  return { ...a, x: a.x + Math.round(r.x) - r.x, y: a.y + Math.round(r.y) - r.y };
+  return { ...a, x: a.x + onSquare(r.x, r.w, r.h) - r.x, y: a.y + onSquare(r.y, r.w, r.h) - r.y };
 }
 // draw something of an area as if it were not turned
 function withTurn(G, px, a, fn) {
@@ -17765,7 +17776,7 @@ function turnedTo(o, was, deg, done = false) {
   if (done && !placeOf(o.id) && !o.cut) {   // the inside of an earlier version's bay has a way up
     q = { turn: 0, ...tidyBox(q) };
     if (q.turn) q.turn = cleanTurn(q.turn > 90 ? q.turn - 180 : q.turn < -90 ? q.turn + 180 : q.turn);
-    else { q.x = Math.round(q.x); q.y = Math.round(q.y); }
+    else { q.x = onSquare(q.x, q.w, q.h); q.y = onSquare(q.y, q.w, q.h); }
   } else if (done) q = onGridTurned(q);
   const r = areaRound(q);
   if (r.w > cols + 0.01 || r.h > rows + 0.01) return false;
@@ -18042,6 +18053,7 @@ function drawTrafficMarks() {
     if (areaLoose(o) && !(!areaCorners(o))) cornersOf(o).forEach(([x, y]) => dot(x, y, 6));
     const k = areaTurns(o) && bayKnob(o);
     if (k) { dot(...k, 7); dot(...k, 1); }
+    if (u.drag?.part === 'turn' && u.drag.moved) drawPivot(g, ...midOf(o).map(v => v * px));
     if (k && u.drag?.part === 'turn' && u.drag.moved) textPlate(g, tiltWords(o.turn || 0), k[0] * px, k[1] * px - 18, 12);
   } else if (o) {
     g.strokeStyle = '#2e5eaa'; g.lineWidth = 3;
@@ -21999,7 +22011,7 @@ function bayAngle(deg, b, free) {
 function bayTo(b, s, q, taking, free, say = null) {
   const { cols, cells, zones } = state.grid, k = zoneIndex(bay.id), deg = (q.turn || 0) - (b.turn || 0);
   q = tidyBox(q);
-  if (!q.turn && !free) q = { ...q, x: Math.round(q.x), y: Math.round(q.y) };   // a quarter turn about the middle can end between squares
+  if (!q.turn && !free) q = { ...q, x: onSquare(q.x, q.w, q.h), y: onSquare(q.y, q.w, q.h) };   // a quarter turn about the middle can end between squares
   if (!deg && ['x', 'y', 'w', 'h'].every(v => Math.abs(q[v] - b[v]) < 1e-6)) return false;
   let to;
   const why = say && s ? bayStop(q, bay.id) : '';
@@ -22056,6 +22068,7 @@ function drawBayGrips() {
   const h = bay.grip, q = bay.to;
   if (g === mainG) drawBayGaps(h, q);
   if (h && !h.x && !h.y && q && g === mainG && (q.x !== h.b.x || q.y !== h.b.y || h.turning)) { const its = bayThings(bay.id); if (its.length) drawPlaces({ places: its.map(it => [it, goneWith(it, h.b, q, (q.turn || 0) - (h.b.turn || 0))]), ok: true }); }
+  if (h?.turning && g === mainG) drawPivot(g, ...midOf(h.b).map(v => v * PX));
   const b = bay.id && !h && g === mainG && bayLoose() && bayShape(bay.id);
   if (!b) return;
   g.save(); g.fillStyle = '#fff'; g.strokeStyle = '#2e5eaa'; g.lineWidth = 2;
@@ -22985,7 +22998,7 @@ function drawBuildingMarks(G, px) {
     const to = movedAs(), bad = buildingOver(to).length > 0;
     G.setLineDash([6, 4]); G.strokeStyle = '#64748b'; G.lineWidth = 1.5; if (!mv.fresh) strokeShape(G, px, a); G.setLineDash([]);
     G.globalAlpha = 0.65; drawArea(G, px, to); if (to.w === a.w && to.h === a.h) drawInside(G, px, to); drawAreaName(G, px, to); G.globalAlpha = 1;
-    G.strokeStyle = bad ? '#d97706' : '#2563eb'; G.lineWidth = 2.5; strokeShape(G, px, to);
+    G.strokeStyle = bad ? '#d97706' : '#2563eb'; G.lineWidth = 2.5; strokeShape(G, px, to); if (mv.part === 'turn') drawPivot(G, ...midOf(to).map(v => v * px));
   }
   G.restore();
 }

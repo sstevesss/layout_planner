@@ -101,3 +101,32 @@ def turning_while_dragged(t):
     p.keyboard.press("r"); p.mouse.up(); settle(p)
     got = p.evaluate(WHERE, 0)
     t.ok(got[2] == 90 and near(got[:2], [11, 8], 0.26), f"R in the middle of a drag: still held by its middle: {got}")
+
+
+@check
+def turning_shows_its_middle(t):
+    """A cross at what it turns about, while the round handle is pulled and not after"""
+    p = floor(t, 20, 14)
+    put(p, ["bench", 6, 5, 0, {"w": 3, "d": 1}], ["ute", 12, 5, 0])
+    p.evaluate("()=>{window.marks=[];const f=drawPivot;drawPivot=(G,x,y)=>{marks.push([x/PX*state.grid.cellSize,y/PX*state.grid.cellSize]);f(G,x,y);};}")
+    for who, want in (([0], [6, 5]), ([0, 1], None)):
+        p.evaluate(CHOOSE, who); settle(p)
+        want = want or p.evaluate("centreOf(state.instances).map(v=>v*state.grid.cellSize)")
+        h = p.evaluate("()=>{const h=turnHandle(...(turnTogether()||[instById(ui.selected)])),r=cv.getBoundingClientRect();return [r.left+h.x,r.top+h.y]}")
+        p.evaluate("marks.length=0")
+        pull(p, h, (h[0] - 40, h[1] + 90), keep=True)
+        got = p.evaluate("marks.at(-1)")
+        t.ok(got and near(got, want, 0.01), f"{len(who)} turned: marked at {got}, not {want}")
+        p.mouse.up(); settle(p)
+        p.evaluate("()=>{marks.length=0;render();}")
+        t.same(p.evaluate("marks.length"), 0, "gone once it is let go")
+
+
+@check
+def turning_bays_and_buildings_do_not_creep(t):
+    p = floor(t, 24, 16)
+    got = p.evaluate("""()=>{const out=[];for(const [w,h] of [[5,4],[4,5],[7,2]])for(const building of [false,true]){
+      let a={id:'a',kind:'zone',x:10,y:9,w,h};const box=()=>{const r=areaRound(a);return [r.x,r.y,r.w,r.h].map(v=>Math.round(v*1e6)/1e6).join();},was=box(),m=midOf(a);let off=0;
+      for(let n=1;n<=8;n++){if(building)a=onGridTurned({...a,turn:cleanTurn(n*90)});else turnedTo(a,{...a},90,true);
+        off=Math.max(off,...midOf(a).map((v,k)=>Math.abs(v-m[k])));if(!(n%4))out.push(box()===was&&off<=0.5);}}return out;}""")
+    t.same(got, [True] * 12, "never more than half a square off, and back where it was")

@@ -42,6 +42,13 @@ function sayTurned(its, before, moved = '') {
   if (moved || more.length) toast([moved, more[0], more.length > 1 && `${more.length - 1} more to look at.`].filter(Boolean).join(' '));
 }
 
+// The point things turn about, marked while the round handle is pulled: a cross, so as not to look like a handle. x, y in points
+function drawPivot(G, x, y) {
+  G.save(); G.setLineDash([]); G.globalAlpha = 1; G.lineCap = 'round';
+  for (const [wide, colour] of [[6, '#fff'], [2.5, '#2e5eaa']]) { G.lineWidth = wide; G.strokeStyle = colour; G.beginPath(); G.moveTo(x - 8, y); G.lineTo(x + 8, y); G.moveTo(x, y - 8); G.lineTo(x, y + 8); G.stroke(); }
+  G.restore();
+}
+
 function rotateSelected() {
   const chose = (selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean)), loose = chose.filter(i => !i.placed), on = chose.filter(i => i.placed);
   // doors and windows belong to their wall: with other things chosen too, they stay in it

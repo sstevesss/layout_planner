@@ -219,7 +219,9 @@ function drawTurnHandle(h) {
 }
 function drawTurning() {
   const z = ui.turning;
-  if (z) drawPlaces({ id: z.id, places: z.places, ok: z.ok });
+  if (!z) return;
+  drawPlaces({ id: z.id, places: z.places, ok: z.ok });
+  drawPivot(g, z.at[0] * PX, z.at[1] * PX);
 }
 
 /* ---------- the switch and the key ---------- */
