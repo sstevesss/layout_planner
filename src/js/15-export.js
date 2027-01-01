@@ -156,7 +156,7 @@ function sheetPanel(key, o) {
     // a layout saved before the bay was marked out is shown at the same spot
     const here = ref && partHere(ref), k = csNow / cs, q = here || (asIs && { x: asIs.x * k, y: asIs.y * k, w: asIs.w * k, h: asIs.h * k, wide: asIs.wide * k, deep: asIs.deep * k, line: asIs.line.map(p => p.map(v => v * k)), has: ([x, y]) => asIs.has([x / k, y / k]) });
     const part = q || null, items = itemsFor(map, false), pad = 1.5 / cs;
-    const bb = part ? { x0: Math.max(0, Math.floor(part.x - pad)), y0: Math.max(0, Math.floor(part.y - pad)), x1: Math.min(cols, Math.ceil(part.x + part.w + pad)) - 1, y1: Math.min(rows, Math.ceil(part.y + part.h + pad)) - 1 } : contentBBox();
+    const bb = part ? { x0: Math.max(0, Math.floor(part.x - pad)), y0: Math.max(0, Math.floor(part.y - pad)), x1: Math.min(cols, Math.ceil(part.x + part.w + pad)) - 1, y1: Math.min(rows, Math.ceil(part.y + part.h + pad)) - 1 } : o.marks && key === 'current' ? boxWithMarks(contentBBox()) : contentBBox();
     const { mine, out } = part ? partItems(part, items) : { mine: null, out: null };
     const looks = checkLayout(map).filter(i => i.ids.some(id => map[id] && (!mine || mine.has(id))));
     const count = t => (mine ? items.filter(i => i.t.id === t.id && mine.has(i.it.id)).length : t.qty);
@@ -190,6 +190,7 @@ function composeExportBase(o) {
   const looks = [...new Set(panels.flatMap(p => p.looks))], most = 6;
   const marked = looks.length ? changeBlock('MARKED WITH A TRIANGLE', looks.length > most ? [...looks.slice(0, most - 1), `And ${looks.length - most + 1} more.`] : looks, W - 2 * M, tmp) : null;
   const wished = o.near === false ? [] : main.run(() => wishLines(main.ev, main.map, main.part && ref, main.mine)), nearBlock = wished.length ? changeBlock(`NEAR AND APART${two ? ` (${main.short})` : ''}`, wished, W - 2 * M, tmp) : null;
+  const mine = o.marks && main.key === 'current' ? main.run(() => markNotes(main.bb)) : [], notes = mine.length ? notesBlock(mine, W - 2 * M, tmp) : null;
   // what the person has to say comes first. With nothing typed there is nothing there
   tmp.font = '700 24px Segoe UI, Arial, sans-serif';
   const said = o.say ? wrapText(tmp, o.say, W - 2 * M) : [], HEAD = TOP + (said.length ? said.length * 31 + 18 : 0);
@@ -201,7 +202,7 @@ function composeExportBase(o) {
     for (const p of both ? [main, panels[0]] : [main]) if (p.sizes.length) tables.push({ rows: p.sizes, h: sizeTableHeight(p.sizes), head: 'SIZES AND NUMBERS' + (two ? ` (${p === main ? labelFor(p.key) : p.label})` : '') });
   }
   const table = tables.reduce((s, t) => s + t.h, 0);
-  const H = HEAD + 20 + PT + ph + SB + (changes ? changes.h : 0) + (numbers ? numbers.h : 0) + (marked ? marked.h : 0) + (nearBlock ? nearBlock.h : 0) + (legend ? legend.h + 16 : 0) + table + 34;
+  const H = HEAD + 20 + PT + ph + SB + (notes ? notes.h : 0) + (changes ? changes.h : 0) + (numbers ? numbers.h : 0) + (marked ? marked.h : 0) + (nearBlock ? nearBlock.h : 0) + (legend ? legend.h + 16 : 0) + table + 34;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const G = c.getContext('2d');
   G.fillStyle = '#fff'; G.fillRect(0, 0, W, H);
@@ -252,7 +253,7 @@ function composeExportBase(o) {
     G.save(); G.translate(x, y0 + PT); G.beginPath(); G.rect(0, 0, pw, p.ph); G.clip(); G.translate(-bb.x0 * px, -bb.y0 * px);
     drawScene(G, px, { items: itemsFor(p.map, false), ev: p.ev, paths: o.paths, zones: o.zones, grid: o.grid, plan: o.plan, clear: o.clear, narrow: o.narrow, guides: o.guides, traffic: o.routes ? 'full' : undefined });
     if (p.part) drawPartVeil(G, px, p);
-    if (o.marks && p.key === 'current') drawMarks(G, px, cs, 1.4);
+    if (o.marks && p.key === 'current') drawMarksOnSheet(G, px, bb, Math.max(1.2, Math.min(2.5, pw / 1400)));
     if (o.gaps) drawGaps(G, px, itemsFor(p.map, false));
     G.restore();
     if (o.sizes && !p.part) drawRoomSize(G, x, y0 + PT, px, bb);
@@ -261,7 +262,7 @@ function composeExportBase(o) {
     x += pw + GAP;
   });
   let y = y0 + PT + ph + SB;
-  for (const block of [changes, numbers, marked, nearBlock]) if (block) { block.draw(G, M, y); y += block.h; }
+  for (const block of [notes, changes, numbers, marked, nearBlock]) if (block) { block.draw(G, M, y); y += block.h; }
   if (legend) { legend.draw(G, M, y + 8, W - 2 * M); y += legend.h + 16; }
   for (const t of tables) { drawSizeTable(G, M, y + 4, W - 2 * M, t.rows, t.head, o.gaps); y += t.h; }
   G.fillStyle = '#9ca3af'; G.font = '11px Segoe UI, Arial, sans-serif'; G.textAlign = 'left';

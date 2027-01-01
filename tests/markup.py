@@ -68,7 +68,7 @@ def every_tool_draws(t):
     p.keyboard.type("Other words")
     p.keyboard.press("Escape")
     t.same(p.evaluate("marks()[6].text"), "Move this <b>here</b>", "Escape leaves the words as they were")
-    drag(p, (.71, .71), (.71, .71))
+    drag(p, (.69, .7), (.69, .7))
     p.keyboard.press("Delete")
     t.same([len(p.evaluate(KINDS)), p.evaluate("state.instances.filter(i=>i.placed).length") > 5], [6, True], "Delete takes the markup, and nothing of the plan")
     p.click("#markPanel [data-draw=rub]")
@@ -117,7 +117,7 @@ def traffic_sheet_and_show(t):
     p.evaluate("()=>{$('#optMarks').checked=false;$('#optMarks').dispatchEvent(new Event('change'))}")
     t.same([shown, p.evaluate(look)], [False, True], "Show can hide it")
     for sheet in ("traffic", "layout"):
-        p.evaluate("()=>{window.n=0;const was=window.dm||drawMarks;window.dm=was;drawMarks=(...a)=>{n++;was(...a)};openExport();}")
+        p.evaluate("()=>{window.n=0;const was=window.dm||drawMarksOnSheet;window.dm=was;drawMarksOnSheet=(...a)=>{n++;was(...a)};openExport();}")
         p.select_option("#exSheet", sheet)
         p.wait_for_function("n>0")
         t.ok(p.is_visible("#exMarks"), f"{sheet}: Markup is offered")
@@ -205,3 +205,66 @@ def smooth(t):
     t.ok(got["bend"] < 14 and got["off"] < 1.2, f"round where a hand went round: {got}")
     t.ok(p.evaluate("inkLine(Array.from({length:30000},(_,i)=>[i,Math.sin(i/50)*40]),1).length") <= 1500, "a very long line has room")
     t.same(p.evaluate("inkLine([[3,4]],1)"), [[3, 4]], "a dot is a dot")
+
+
+LABELS = """()=>{const cs=state.grid.cellSize;state.marks=[{id:'s',kind:'label',color:'#dc2626',px:18,pts:[[5,5]],text:'Wash bay'},
+  {id:'l',kind:'label',color:'#2563eb',px:18,pts:[[9,7]],text:'This end is for machines waiting on parts, and the far end is for hire'}];render();}"""
+SPOT = "([x,y])=>{const r=cv.getBoundingClientRect(),k=ui.px/state.grid.cellSize;return [r.left+x*k+13,r.top+y*k+13]}"
+
+
+@check
+def labels_open_when_pointed_at(t):
+    p = page(t)
+    p.evaluate(LABELS)
+    shown = "marks().map(m=>!labelShown(m,ui.px/state.grid.cellSize).sign)"
+    s, far = p.evaluate(SPOT, [5, 5]), p.evaluate(SPOT, [7, 9])
+    p.mouse.move(*far)
+    t.same(p.evaluate(shown), [False, False], "signs, until pointed at")
+    was = p.evaluate("[JSON.stringify(state.instances),undoStack.length]")
+    p.mouse.move(*s)
+    t.same(p.evaluate(shown), [True, False], "open under the pointer")
+    p.mouse.click(*s)
+    p.mouse.move(*far)
+    t.same(p.evaluate(shown), [True, False], "a click pins it open")
+    t.same([p.evaluate("serializeProject().marks.map(m=>!!m.open)"), p.evaluate("deserialize(serializeProject()).marks.map(m=>!!m.open)")], [[True, False]] * 2, "which goes with the file")
+    t.same([p.evaluate("[JSON.stringify(state.instances),undoStack.length]"), p.evaluate("[ui.selected,ui.building,ui.mode]")], [was, [None, None, "arrange"]], "and nothing under it was touched")
+    p.mouse.click(*s)
+    p.mouse.move(*far)
+    t.same(p.evaluate(shown), [False, False], "a second click folds it")
+    # near the edge of the view it opens to the left, whole
+    p.evaluate("()=>{const w=$('#canvasWrap'),r=cv.getBoundingClientRect(),v=w.getBoundingClientRect();marks()[1].pts=[[(v.right-60-r.left)/ui.px*state.grid.cellSize,7]];render();}")
+    p.mouse.move(*p.evaluate(SPOT, p.evaluate("marks()[1].pts[0]")))
+    t.ok(p.evaluate("(()=>{const q=labelShown(marks()[1],ui.px/state.grid.cellSize),r=cv.getBoundingClientRect();return [!q.sign,q.rows?.length>1,r.left+q.x+q.w<=$('#canvasWrap').getBoundingClientRect().right]})()") == [True] * 3, "opens inside the view, in lines")
+    # in Mark up: Move chooses it, and the bar pins it
+    p.evaluate(LABELS)
+    p.click("#strip [data-tool3=markup]")
+    p.click("#markPanel [data-draw=pick]")
+    p.mouse.click(*p.evaluate(SPOT, [5, 5]))
+    p.click("#selTools [data-mark=pin]")
+    t.same([p.evaluate("marks().map(m=>!!m.open)"), p.inner_text("#selTools [data-mark=pin]")], [[True, False], "Fold up"], "the bar says which it is")
+    # over a building, with the site unlocked
+    p.evaluate("()=>{loadState(exampleSite(),{fit:true});goLayout();closeSide();setEditing(true);const a=state.traffic.areas[0],cs=state.grid.cellSize;state.marks=[{id:'b',kind:'label',color:'#dc2626',px:18,pts:[[(a.x+a.w/2)*cs,(a.y+a.h/2)*cs]],text:'Here'}];render();}")
+    settle(p, 300)
+    p.mouse.click(*p.evaluate(SPOT, p.evaluate("marks()[0].pts[0]")))
+    t.same(p.evaluate("[!!marks()[0].open,ui.building]"), [True, None], "a label over a building is what the press is for")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def long_labels_go_under_the_drawing(t):
+    p = page(t)
+    p.evaluate("()=>{loadState(exampleSite(),{fit:true});goLayout();}")
+    p.evaluate(LABELS)
+    p.evaluate("()=>{window.said=[];const was=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(s,...a){said.push(String(s));return was.call(this,s,...a)};openExport();}")
+    for sheet in ("layout", "traffic"):
+        p.select_option("#exSheet", sheet)
+        settle(p, 900)
+        p.evaluate("()=>{said.length=0;updateExportPreview();}")
+        settle(p, 900)
+        said = p.evaluate("said")
+        t.ok("Wash bay" in said, f"{sheet}: a short label is written where it is")
+        t.ok(said.count("A") >= 2 and "This end is for machines waiting on parts, and the far end is for hire" in said, f"{sheet}: a long one is a letter there, and its words are beside the same letter below")
+        t.ok(any(s.lower() == "notes on the drawing" for s in said), f"{sheet}: under a heading")
+    t.same(p.evaluate("[0,25,26,27,52].map(letterFor)"), ["A", "Z", "AA", "AB", "BA"], "letters go on after Z")
+    t.same(p.evaluate("markNotes({x0:0,y0:0,x1:3,y1:3}).length"), 0, "one off the sheet is not in its list")
+    t.same(p.errors, [], "no errors")

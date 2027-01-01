@@ -29,7 +29,7 @@ For an agent new to this code. Names, not line numbers. Read `CLAUDE.md` first. 
 | Placement rule | `rule` | `rules` {id,a,b,kind:'near'/'apart',dist,keep?} | a,b **type** ids; dist m | `keepApart`; older ones still open and count | 13, 16b |
 | Near or apart wish | `wish` | `wishes` {id,a,b,want,why} | ends `thing:id`, `zone:id`, `area:id` | `askWish`, `saveWish`, `dropWish` | 28n |
 | Guide line | `guide` | `guides` {id,a,b,from} | metres; `from` degrees | `addGuide`, `changeGuide`, `GUIDE_ACTS` | 28e |
-| Markup | `mark` (`pens` is the tool's own state) | `marks` {id,kind,color,px,pts,text?,len?} on each floor; never part of the plan: nothing may measure, block or count by it | metres; `px` (width) in points of the screen, the same at every zoom. On a canvas of its own, `#ink` (`drawInk`) | `setMarks`, `setMarkInk`; drawn with `ui.mode` 'markup' | 03c |
+| Markup | `mark` (`pens` is the tool's own state) | `marks` {id,kind,color,px,pts,text?,len?,open?} on each floor; never part of the plan: nothing may measure, block or count by it | metres; `px` (width) in points of the screen, the same at every zoom. On a canvas of its own, `#ink` (`drawInk`) | `setMarks`, `setMarkInk`; drawn with `ui.mode` 'markup' | 03c |
 | Site plan picture | `bg` | `bg` (saved `sitePlan`) {src,x,y,w,h,mpp,opacity,show} | squares/pixels per `mpp`, see 12 | `loadPlanFile`, `calClick` | 12 |
 | Version (saved layout) | `snapshots`, `sn` | `snapshots` {id,name,created,pos,kept,v8meta} | `kept`: packed whole floor | `saveSnapshot`, `restoreSnapshot` | 14 |
 | Project | `proj` (browser bookkeeping) | localStorage `5s-layout-project-<id>` {rev,changed,data} | | `openProject`, `newProject`, `copyProject`, `deleteProject` | 23 |

@@ -2,9 +2,10 @@
    Notes drawn over the plan, as with pens on a printed copy: for talking about a plan, and for handing one back with what should change.
    They are never part of the plan. Nothing is blocked, measured, counted or walked round because of one, and they stay where they are
    when things move. They go with the file, and on the sheet when asked for.
-   state.marks, one list for each floor: { id, kind, color, px, pts, text?, len? }. kind is one of MARK_KINDS. pts in metres: points along
+   state.marks, one list for each floor: { id, kind, color, px, pts, text?, len?, open? }. kind is one of MARK_KINDS. pts in metres: points along
    a pen line, the two ends of a line or arrow, two corners of a box or oval, where a label starts. px: how wide the line is, or how tall
    a label's letters are, in points of the screen. It is the same however far in the view is: only where the ink is goes by the plan.
+   A label is a small round sign until it is pointed at; a click pins it open (open), which goes with the file. On paper all are open.
    The ink is a layer of its own, the canvas #ink over the floor's: drawing on it never draws the floor again.
    Drawn with ui.mode 'markup' */
 const MARK_KINDS = ['pen', 'high', 'line', 'arrow', 'box', 'oval', 'label'];
@@ -14,7 +15,7 @@ const MARK_WIDE = { line: [1, 40, 4], high: [4, 60, 18], label: [10, 60, 18] };
 const MARK_MOST = 3000, MARK_POINTS = 1500;
 const wideFor = kind => (MARK_WIDE[kind] ? kind : 'line');
 // tool: a kind, or 'pick' or 'rub'. now: the one being drawn, raw: every point the pointer gave for it. sel: the id of the one chosen. drag: it being moved. box: the words being typed
-const pens = { tool: 'pen', color: MARK_COLOURS.Red, high: MARK_COLOURS.Yellow, px: { line: MARK_WIDE.line[2], high: MARK_WIDE.high[2], label: MARK_WIDE.label[2] }, len: true, now: null, raw: [], sel: null, drag: null, rub: null, box: null };
+const pens = { tool: 'pen', color: MARK_COLOURS.Red, high: MARK_COLOURS.Yellow, px: { line: MARK_WIDE.line[2], high: MARK_WIDE.high[2], label: MARK_WIDE.label[2] }, len: true, now: null, raw: [], sel: null, drag: null, rub: null, box: null, over: null };   // over: the label pointed at
 const marks = () => (state && state.marks) || [];
 const marking = () => ui.mode === 'markup';
 const markById = id => marks().find(m => m.id === id);
@@ -29,31 +30,59 @@ function readMarks(list) {
     let id = String(m.id || uid()); if (seen.has(id)) id = uid();
     seen.add(id);
     return { id, kind: m.kind, color: /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : MARK_COLOURS.Red, px: widthIn(m.kind, m.px), pts: m.pts.slice(0, MARK_POINTS).map(p => p.slice()),
-      ...(m.kind === 'label' ? { text: m.text.trim().slice(0, 200) } : {}), ...(m.len ? { len: true } : {}) };
+      ...(m.kind === 'label' ? { text: m.text.trim().slice(0, 200), ...(m.open === true ? { open: true } : {}) } : {}), ...(m.len ? { len: true } : {}) };
   });
 }
 
 /* ---------- drawing them ---------- */
 const markFont = z => `600 ${z}px system-ui, "Segoe UI", sans-serif`;
-// where a label's plate is, in points: its letters' height and its box
-function labelBox(G, m, k, by = 1) {
+const MARK_SIGN = 26, MARK_LINE = 320;   // points: how big a label's sign is, and how long its lines may be when open
+const labelOpen = m => !!(m.open || pens.over === m.id || pens.sel === m.id);
+// where a label's plate is when open, in points: its lines, its letters' height and its box. `pin`: with room for the pin. `right`: no
+// further than this, which moves it to the left
+function labelBox(G, m, k, by = 1, pin = false, right = Infinity) {
   const z = m.px * by, pad = z * 0.4;
   G.save(); G.font = markFont(z);
-  const w = G.measureText(m.text).width;
+  const rows = wrapText(G, m.text, Math.max(MARK_LINE * by, z * 12)), w = Math.max(...rows.map(t => G.measureText(t).width)) + pad * 2 + (pin ? 24 : 0);
   G.restore();
-  return { z, pad, x: m.pts[0][0] * k, y: m.pts[0][1] * k, w: w + pad * 2, h: z * 1.2 + pad };
+  const x = m.pts[0][0] * k;
+  return { z, pad, rows, x: Math.max(Math.min(x, right - w), Math.min(x, 0)), y: m.pts[0][1] * k, w, h: rows.length * z * 1.2 + pad };
+}
+// as it is on the screen now: its sign, or its plate
+function labelShown(m, k) {
+  if (!labelOpen(m)) return { sign: true, x: m.pts[0][0] * k, y: m.pts[0][1] * k, w: MARK_SIGN, h: MARK_SIGN };
+  const w = $('#canvasWrap'), over = pens.over === m.id && !pens.drag;
+  return labelBox(mainG, m, k, 1, over, over && !m.open ? w.scrollLeft + w.clientWidth - cv.offsetLeft - 8 : Infinity);
+}
+// a round sign in the label's colour: lines of writing, or a letter that stands for it on paper
+function drawLabelSign(G, m, q, letter = '') {
+  const R = q.w / 2, X = q.x + R, Y = q.y + R;
+  G.setLineDash([]); G.lineCap = 'round';
+  G.beginPath(); G.arc(X, Y, R - 1, 0, 7); G.fillStyle = m.color; G.fill(); G.lineWidth = 2; G.strokeStyle = '#ffffff'; G.stroke();
+  G.strokeStyle = m.color === MARK_COLOURS.Yellow ? '#111827' : '#ffffff';
+  if (letter) { G.fillStyle = G.strokeStyle; G.font = markFont(R * 1.15); G.textAlign = 'center'; G.textBaseline = 'middle'; return G.fillText(letter, X, Y + R * 0.06); }
+  G.beginPath(); for (const [y, x] of [[-4, 5], [0, 5], [4, 1]]) { G.moveTo(X - 5, Y + y); G.lineTo(X + x, Y + y); } G.stroke();
+}
+// a drawing pin: filled when it holds the label open
+function drawLabelPin(G, x, y, on, ink) {
+  G.save(); G.translate(x, y); G.rotate(on ? 0 : 0.6); G.lineWidth = 1.5; G.lineJoin = G.lineCap = 'round'; G.strokeStyle = G.fillStyle = ink;
+  G.beginPath(); G.moveTo(-3, -7); G.lineTo(3, -7); G.lineTo(2, -2); G.lineTo(5, 2); G.lineTo(-5, 2); G.lineTo(-2, -2); G.closePath(); if (on) G.fill(); G.stroke();
+  G.beginPath(); G.moveTo(0, 2); G.lineTo(0, 7); G.stroke(); G.restore();
 }
 // k: points for a metre. by: how many points of the drawing make one of the screen's
-function drawMark(G, m, k, by = 1) {
+// shown: where a label is on the screen. Without it, it is open
+function drawMark(G, m, k, by = 1, shown = null) {
   const at = p => [p[0] * k, p[1] * k], w = m.px * by, P = m.pts.map(at), [a, b] = P;
   G.save();
   G.strokeStyle = G.fillStyle = m.color; G.lineWidth = w; G.lineCap = G.lineJoin = 'round'; G.setLineDash([]);
   if (m.kind === 'label') {
-    const q = labelBox(G, m, k, by);
+    const q = shown || labelBox(G, m, k, by), ink = m.color === MARK_COLOURS.Yellow ? '#111827' : m.color;
+    if (q.sign) { drawLabelSign(G, m, q); return G.restore(); }
     G.fillStyle = '#ffffff'; G.lineWidth = Math.max(1, q.z / 10);
     G.beginPath(); G.roundRect(q.x, q.y, q.w, q.h, q.z * 0.25); G.fill(); G.stroke();
-    G.fillStyle = m.color === MARK_COLOURS.Yellow ? '#111827' : m.color; G.font = markFont(q.z); G.textAlign = 'left'; G.textBaseline = 'middle';
-    G.fillText(m.text, q.x + q.pad, q.y + q.h / 2 + q.z * 0.05);
+    G.fillStyle = ink; G.font = markFont(q.z); G.textAlign = 'left'; G.textBaseline = 'middle';
+    q.rows.forEach((t, i) => G.fillText(t, q.x + q.pad, q.y + q.pad / 2 + q.z * (1.2 * i + 0.65)));
+    if (shown && pens.over === m.id && !pens.drag) drawLabelPin(G, q.x + q.w - 14, q.y + q.h / 2, m.open, ink);
   } else if (m.kind === 'box' || m.kind === 'oval') {
     const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), W = Math.abs(a[0] - b[0]), H = Math.abs(a[1] - b[1]);
     G.beginPath();
@@ -79,8 +108,52 @@ function drawMark(G, m, k, by = 1) {
   G.restore();
 }
 const markLength = m => `${fmtM(Math.hypot(m.pts[1][0] - m.pts[0][0], m.pts[1][1] - m.pts[0][1]))} m`;
-// on a sheet or in another picture
-function drawMarks(G, px, cs, by) { for (const m of marks()) drawMark(G, m, px / cs, by); }
+/* ---------- on paper ---------- */
+// Nothing opens on paper, so a short label is written where it is. One that would cover more of the drawing than this, in points of the
+// screen, is a letter there, with its words under the drawing. Letters, as the traffic plan numbers what there is to look at
+const MARK_NOTE = 230;
+const onSheet = (m, bb, cs) => { const [x, y] = m.pts[0].map(v => v / cs); return x >= bb.x0 && y >= bb.y0 && x <= bb.x1 + 1 && y <= bb.y1 + 1; };
+const letterFor = n => (n > 25 ? letterFor(Math.floor(n / 26) - 1) : '') + String.fromCharCode(65 + n % 26);
+// [{ m, letter }] of those, in the order they are read. bb: the squares on the sheet
+function markNotes(bb) {
+  const cs = state.grid.cellSize, row = m => Math.round(m.pts[0][1] / cs / Math.max(1, (bb.y1 - bb.y0) / 12));
+  return marks().filter(m => m.kind === 'label' && onSheet(m, bb, cs)).filter(m => { const q = labelBox(mainG, m, 1); return q.rows.length > 1 || q.w > MARK_NOTE; })
+    .sort((a, b) => row(a) - row(b) || a.pts[0][0] - b.pts[0][0]).map((m, i) => ({ m, letter: letterFor(i) }));
+}
+// room on the sheet for all that is drawn over the plan
+function boxWithMarks(bb) {
+  const { cols, rows, cellSize: cs } = state.grid, out = { ...bb };
+  for (const m of marks()) for (const [x, y] of m.pts) {
+    if (!(x >= 0 && y >= 0 && x <= cols * cs && y <= rows * cs)) continue;
+    out.x0 = Math.min(out.x0, Math.floor(x / cs)); out.y0 = Math.min(out.y0, Math.floor(y / cs)); out.x1 = Math.max(out.x1, Math.min(cols, Math.ceil(x / cs)) - 1); out.y1 = Math.max(out.y1, Math.min(rows, Math.ceil(y / cs)) - 1);
+  }
+  return out;
+}
+function drawMarksOnSheet(G, px, bb, by) {
+  const k = px / state.grid.cellSize, notes = new Map(markNotes(bb).map(n => [n.m.id, n.letter]));
+  for (const m of marks()) {
+    if (notes.has(m.id)) drawLabelSign(G, m, { x: m.pts[0][0] * k, y: m.pts[0][1] * k, w: MARK_SIGN * by }, notes.get(m.id));
+    else drawMark(G, m, k, by, m.kind === 'label' ? labelBox(G, m, k, by, false, (bb.x1 + 1) * px - 4) : null);
+  }
+}
+// the words under the drawing. draw(G, x, y) has the letter and its lines; h is the height
+function notesBlock(notes, w, G, size = 13) {
+  const RH = Math.round(size * 1.5), R = Math.round(size * 0.8);
+  G.font = `${size}px Segoe UI, Arial, sans-serif`;
+  const rows = notes.map(n => ({ ...n, lines: wrapText(G, n.m.text, w - R * 2 - 12) })), high = q => q.lines.length * RH + 8;
+  return { h: 34 + rows.reduce((s, q) => s + high(q), 0), rows, high, line(G, q, x, y) {
+    drawLabelSign(G, q.m, { x, y: y + RH / 2 - R, w: R * 2 }, q.letter);
+    G.font = `${size}px Segoe UI, Arial, sans-serif`; G.fillStyle = '#111827'; G.textAlign = 'left'; G.textBaseline = 'middle';
+    q.lines.forEach((t, i) => G.fillText(t, x + R * 2 + 12, y + RH * (i + 0.5)));
+  }, draw(G, x, y) {
+    G.textBaseline = 'middle'; G.textAlign = 'left'; G.fillStyle = '#4b5563'; G.font = '700 12px Segoe UI, Arial, sans-serif';
+    G.fillText('NOTES ON THE DRAWING', x, y + 8, w); y += 24;
+    for (const q of rows) { this.line(G, q, x, y); y += high(q); }
+    G.textBaseline = 'alphabetic';
+  } };
+}
+// in a picture of the screen, as they are there
+function drawMarks(G, px, cs) { for (const m of marks()) drawMark(G, m, px / cs, 1, m.kind === 'label' ? labelShown(m, px / cs) : null); }
 
 /* ---------- the layer ---------- */
 // The canvas is a little larger than the view and lies in the same scrolling room as the floor, so the two move as one. It is laid
@@ -123,11 +196,12 @@ function inkMoved() {
 // with the one being drawn, and the one chosen. view: the part of the floor it is for, in points
 function drawMarkup(g, view) {
   const k = ui.px / state.grid.cellSize, gone = pens.rub ? pens.rub.ids : null;
-  for (const m of marks()) {
+  // the one pointed at lies over the others
+  for (const m of marks().slice().sort((a, b) => (a.id === pens.over) - (b.id === pens.over))) {
     if (pens.box?.id === m.id) continue;
     const [x0, y0, x1, y1] = markBounds(m, k).map(v => v * k), by = m.px * 3 + 60;
     if (x1 + by < view[0] || x0 - by > view[2] || y1 + by < view[1] || y0 - by > view[3]) continue;
-    g.save(); if (gone && gone.has(m.id)) g.globalAlpha = 0.15; drawMark(g, m, k); g.restore();
+    g.save(); if (gone && gone.has(m.id)) g.globalAlpha = 0.15; drawMark(g, m, k, 1, m.kind === 'label' ? labelShown(m, k) : null); g.restore();
   }
   if (pens.now) { drawMark(g, pens.now, k); if (pens.now.kind === 'line' && !pens.now.len) textPlate(g, markLength(pens.now), pens.now.pts[1][0] * k, pens.now.pts[1][1] * k - 18, 12); }
   const m = markPicked();
@@ -141,7 +215,7 @@ function drawMarkup(g, view) {
 }
 const markGrips = m => (['line', 'arrow', 'box', 'oval'].includes(m.kind) ? m.pts : []);
 function markBounds(m, k) {   // metres
-  if (m.kind === 'label') { const q = labelBox(mainG, m, k); return [q.x, q.y, q.x + q.w, q.y + q.h].map(v => v / k); }
+  if (m.kind === 'label') { const q = labelShown(m, k); return [q.x, q.y, q.x + q.w, q.y + q.h].map(v => v / k); }
   const xs = m.pts.map(p => p[0]), ys = m.pts.map(p => p[1]);
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
@@ -156,11 +230,37 @@ function markRuns(m) {
 }
 function markAt(p, touch) {
   const k = ui.px / state.grid.cellSize, near = (touch ? 14 : 7) / k;
-  return marks().findLast(m => {
+  const on = pens.over && markById(pens.over);   // what is open over others is the one meant
+  return [...marks(), ...(on ? [on] : [])].findLast(m => {
     if (m.kind === 'label') { const [x0, y0, x1, y1] = markBounds(m, k); return p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1; }
     return markRuns(m).some(([a, b]) => toRun(p, a, b) <= near + m.px / 2 / k);
   }) || null;
 }
+
+/* ---------- labels that open ---------- */
+// when one can be opened or pinned: with nothing else in hand that the press could be meant for
+const labelsListen = () => !!state && ui.showMarks && marks().length > 0 && !looking() && !ui.preview && !ns.hand && !pens.box && !pens.now && !pens.drag && (marking() ? ['label', 'pick', 'rub'].includes(pens.tool)
+  : (ui.mode === 'arrange' || ui.mode === 'traffic' && ui.traffic.tool === 'select') && !ui.placing && !ui.picking && !ui.bgTool && !wt.on && !bay.on && !moving() && !ui.drag && !ui.traffic.drag);
+const overInkRoom = e => e.target === cv || e.target === $('#canvasWrap');   // an open label can reach past the edge of the floor
+function labelUnder(e) { const m = overInkRoom(e) && labelsListen() ? markAt(metresAt(e), e.pointerType === 'touch') : null; return m?.kind === 'label' ? m : null; }
+function overLabel(id) {
+  if (pens.over === id) return;
+  pens.over = id; $('#canvasWrap').classList.toggle('onlabel', !!id); inkSoon();
+}
+function pinLabel(m) { if (m.open) delete m.open; else m.open = true; autosave(); updateSelTools(); inkSoon(); }
+
+window.addEventListener('pointermove', e => { if (pens.over && !overInkRoom(e) || !e.buttons && e.pointerType !== 'touch') overLabel(labelUnder(e)?.id || null); }, true);
+// Heard here, before any other file: a label lies over everything, so a press on one is for nothing under it.
+// Outside Mark up, a click on a label pins it or folds it, and does nothing to the plan under it
+let labelPress = 0;
+window.addEventListener('pointerdown', e => {
+  labelPress = 0;
+  const m = !marking() && e.button === 0 && !e.shiftKey && labelUnder(e);
+  if (!m) return;
+  e.preventDefault(); e.stopImmediatePropagation(); labelPress = Date.now();
+  pinLabel(m); overLabel(e.pointerType === 'touch' ? null : m.id);
+}, true);
+for (const k of ['click', 'dblclick']) window.addEventListener(k, e => { if (labelPress && overInkRoom(e) && Date.now() - labelPress < 800) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 
 /* ---------- the pointer ---------- */
 const mm3 = p => p.map(v => Math.round(v * 1e4) / 1e4);   // fine enough for the furthest in
@@ -266,13 +366,14 @@ function keepLabel() {
   dropLabel();
   if (m ? text === m.text : !text) return;
   pushUndo();
-  if (!m) return setMarks([...marks(), { id: uid(), kind: 'label', color: b.color, px: b.px, pts: [b.at], text }]);
+  const id = uid();
+  if (!m) { pens.over = id; return setMarks([...marks(), { id, kind: 'label', color: b.color, px: b.px, pts: [b.at], text }]); }   // open until the pointer moves away
   if (!text) return setMarks(marks().filter(o => o !== m));
   m.text = text; marksChanged();
 }
 
 /* ---------- the tool and its panel ---------- */
-const MARK_HINTS = { pen: 'Press and draw.', high: 'Press and draw over what matters.', line: 'Press and drag. It straightens when nearly level.', arrow: 'Drag from the words to what they are about.', box: 'Drag it out, corner to corner.', oval: 'Drag it out, corner to corner.', label: 'Click where the words go. Click a label to change it.', rub: 'Press on markup to rub it out. The plan is not touched.', pick: 'Click markup to choose it, then drag it.' };
+const MARK_HINTS = { pen: 'Press and draw.', high: 'Press and draw over what matters.', line: 'Press and drag. It straightens when nearly level.', arrow: 'Drag from the words to what they are about.', box: 'Drag it out, corner to corner.', oval: 'Drag it out, corner to corner.', label: 'Click where the words go. Click a label to change its words.', rub: 'Press on markup to rub it out. The plan is not touched.', pick: 'Click markup to choose it, then drag it.' };
 function startMarkup() {
   if (ui.preview) exitPreview();
   if (ui.placing) stopPlacing();
@@ -311,7 +412,7 @@ async function clearMarks() {
 function markBar(el) {
   const m = markPicked();
   if (!m) return void (el.innerHTML = `<span class="hint">${MARK_HINTS[pens.tool]}</span>`);
-  el.innerHTML = `${m.kind === 'label' ? `<button class="b" type="button" data-mark="words">${icon('edit')}<span>Change words</span></button>` : ''}<button class="b" type="button" data-mark="remove">${icon('trash')}<span>Remove</span></button><span class="hint">Drag it to move it.</span>`;
+  el.innerHTML = `${m.kind === 'label' ? `<button class="b" type="button" data-mark="words">${icon('edit')}<span>Change words</span></button><button class="b" type="button" data-mark="pin" aria-pressed="${!!m.open}" title="Open all the time, for everyone who opens this file. Otherwise it opens when pointed at">${icon('pin')}<span>${m.open ? 'Fold up' : 'Keep open'}</span></button>` : ''}<button class="b" type="button" data-mark="remove">${icon('trash')}<span>Remove</span></button><span class="hint">Drag it to move it.</span>`;
 }
 // other floors with markup on them, so that none is missed
 function markedElsewhere() {
@@ -360,7 +461,7 @@ function wireMarkup() {
   window.addEventListener('pointerup', e => { if (marking()) markUp(e); });
   window.addEventListener('pointercancel', leaveMark);
   cv.addEventListener('dblclick', e => { if (!marking()) return; e.preventDefault(); e.stopImmediatePropagation(); const m = pens.tool === 'pick' && markAt(metresAt(e)); if (m?.kind === 'label') typeLabel(m.pts[0], m); }, true);
-  $('#selTools').addEventListener('click', e => { const a = e.target.closest('[data-mark]')?.dataset.mark, m = markPicked(); if (a === 'remove') removeMark(); else if (a === 'words' && m) typeLabel(m.pts[0], m); });
+  $('#selTools').addEventListener('click', e => { const a = e.target.closest('[data-mark]')?.dataset.mark, m = markPicked(); if (a === 'remove') removeMark(); else if (a === 'pin' && m) pinLabel(m); else if (a === 'words' && m) typeLabel(m.pts[0], m); });
   // where the plan is moved or zoomed under the words being typed, they are kept first
   $('#canvasWrap').addEventListener('scroll', () => { if (pens.box && document.activeElement === pens.box.el) keepLabel(); });
   window.addEventListener('keydown', e => {

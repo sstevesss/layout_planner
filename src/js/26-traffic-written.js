@@ -761,7 +761,7 @@ function goLookInside(q) {
 // One floor's drawing with its key, speed limits and tables, on a page of its own. `numbers` are its things to look at.
 // Called with that floor open
 function drawingSheet(all, o, { name, heading, numbers, routeName }) {
-  const t = trafficNow(), cs = state.grid.cellSize, bb = planBox(t);
+  const t = trafficNow(), cs = state.grid.cellSize, bb = o.marks ? boxWithMarks(planBox(t)) : planBox(t);
   const f = pageFlow(all, name, { land: true, a3: !!o.a3 }), G = f.G;
   if (heading) f.heading(heading);
   const key = keyEntries(t, numbers), limits = speedWords(t);
@@ -784,7 +784,7 @@ function drawingSheet(all, o, { name, heading, numbers, routeName }) {
       issueMark(G, at.x, at.y, i.n);
       taken.push({ x: at.x - 9, y: at.y - 9, w: 18, h: 18 });
     });
-    if (o.marks) drawMarks(G, px, state.grid.cellSize, 1.7 / zoom);
+    if (o.marks) drawMarksOnSheet(G, px, bb, 1.2 / zoom);
   });
   G.save(); G.translate(x0, top + ph + 34); G.scale(1.6, 1.6); scaleBar(G, 0, 0, px, pw / 1.6); G.restore();
   say(G, `1 grid square = ${cs} m`, x0 + Math.min(pw, availW) - 240, top + ph + 34, 18, false, '#4b5563', 240);
@@ -801,6 +801,13 @@ function drawingSheet(all, o, { name, heading, numbers, routeName }) {
   for (const line of limits.length ? limits : ['None shown on the plan']) { say(G, line, sx, y, 20, false, '#111827', keyW); y += 30; }
 
   f.y = Math.max(top + ph + 68, y + 10);
+  const notes = o.marks ? markNotes(bb) : [];
+  if (notes.length) {
+    const block = notesBlock(notes, f.width, G, 20);
+    f.need(90); f.label('Notes on the drawing'); f.y += 38;
+    for (const q of block.rows) { f.need(block.high(q)); block.line(f.G, q, PM, f.y); f.y += block.high(q); }
+    f.y += 12;
+  }
   if (t.routes.length) f.table('Vehicle routes', ['Name', 'Vehicle', 'Width (example)', 'Direction'], [4, 3, 2, 2],
     t.routes.map(r => [routeName(r), VEHICLES[r.vehicle].name, `${fmtSize(r.width)} m`, (r.twoWay ? 'Two-way' : 'One-way') + (r.reverse ? ', reversing' : '')]));
   if (t.areas.length) f.table('Areas', ['Kind', 'Name', 'What', 'How', 'Who may enter', 'Hours', 'Note'], [4, 3, 3, 3, 3, 2, 4],
