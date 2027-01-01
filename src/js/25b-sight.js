@@ -13,8 +13,9 @@ function solidCells() {
 }
 
 /* ---------- the driver has to see the load ---------- */
-// Example truck lengths in metres, to check against the real one. 2.5 m wide
-const TRUCK_LONG = { van: 6, service: 6, rigid: 10, cranetruck: 10, semi: 19, container: 19, lowloader: 19, roadtrain: 26, waste: 10, fuel: 10, trailer: 12 };
+// Example truck lengths in metres, to check against the real one. 2.5 m wide. Medium and heavy rigid, semi, B-double and road trains are
+// the classes of AS 2890.2:2018. A plain rigid truck is between two of them and stays as it was, for plans already drawn
+const TRUCK_LONG = { van: 6, service: 6, rigid: 10, mediumrigid: 8.8, heavyrigid: 12.5, cranetruck: 10, semi: 20, container: 20, lowloader: 19, roadtrain: 26, roadtrain2: 36.5, roadtrain3: 53.5, waste: 10, fuel: 10, trailer: 12 };
 const TRUCK_WIDE = 2.5;
 const isLoading = a => a.kind === 'loading' || a.kind === 'dock';
 // the truck a loading area is for: the one chosen, or the longest on a route that reaches it, or a rigid truck

@@ -133,7 +133,7 @@ function exampleSite() {
   const workshop = area('building', 'Workshop', 8, 6, 49, 35), shed = area('building', 'Store shed', 104, 20, 13, 16);
   s.traffic = cleanTraffic({
     routes: [
-      { id: 'er1', name: 'Trucks in and out', vehicle: 'rigid', width: 7, twoWay: true, often: 6, pts: [[120, 58], [84, 58], [84, 30]] },
+      { id: 'er1', name: 'Trucks in and out', vehicle: 'rigid', width: 7.4, twoWay: true, often: 6, pts: [[120, 58], [84, 58], [84, 30]] },
       { id: 'er2', name: 'Forklift run', ...forklift, pts: [[57, 24], [66, 24]] }],
     crossings: [], barriers: [{ id: 'eb1', pts: [[60, 48], [60, 70]] }],
     signs: [sign('gatein', 116, 48), sign('gateout', 116, 68), sign('gatepeople', 57, 78), sign('signin', 63, 74), sign('speed', 104, 67, { value: 10, unit: 'kmh' }),

@@ -3192,10 +3192,10 @@ const $$ = s => [...document.querySelectorAll(s)];
 const icon = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
 const APP_ID = '5S Layout Planner', FILE_VERSION = 4, LS_KEY = '5s-layout-planner-autosave-v1';
 // A project may carry a whole number `needs`: what a version has to understand to open it and lose nothing. No `needs` is 0.
-// 1: true positions beside the squares (02d-true-place.js). 2: things at any angle (02e-angles.js). 3: turned buildings (24d-turned.js). 4: any area turned. 6: fences (20c-wall-lines.js). 7: walkways as lines (20e-paths.js). 5: buildings of other shapes (24f-shapes.js). Raise UNDERSTANDS with whatever starts to write a higher number
+// 1: true positions beside the squares (02d-true-place.js). 2: things at any angle (02e-angles.js). 3: turned buildings (24d-turned.js). 4: any area turned. 6: fences (20c-wall-lines.js). 7: walkways as lines (20e-paths.js). 5: buildings of other shapes (24f-shapes.js). 8: kinds of truck added in January 2027 (24b-traffic-data.js). Raise UNDERSTANDS with whatever starts to write a higher number
 // for whatever watches sizes: once the page has settled, not in the middle of it, or the browser complains of a loop
 const onceDrawn = fn => { let due = 0; return () => { due = due || requestAnimationFrame(() => { due = 0; fn(); }); }; };
-const UNDERSTANDS = 7, NEWER_SAYS = 'Made with a newer version. Update to open it.';
+const UNDERSTANDS = 8, NEWER_SAYS = 'Made with a newer version. Update to open it.';
 const tooNew = n => n !== undefined && n !== null && !(+n <= UNDERSTANDS);
 const newerThanThis = o => !!o && (tooNew(o.needs) || (Array.isArray(o.places) ? o.places : []).some(p => (Array.isArray(p?.storeys) ? p.storeys : []).some(f => tooNew(f?.floor?.needs))));
 const EFFORT = {
@@ -4072,7 +4072,7 @@ function tiltedOn(on, x, y, draw) {
 /* ---------- a copy from before ----------
    The first time a project is saved with something at an angle in it, it is also kept as it was, for going back to an earlier version */
 const OLDER_PREFIX = '5s-layout-older-';
-const outlined = o => { const all = (o.traffic && o.traffic.areas) || [], turned = all.filter(a => a.turn); return all.some(a => a.cut) ? 5 : turned.some(a => !SOLID_KINDS.includes(a.kind)) ? 4 : turned.length || (o.zones || []).some(z => z.box) ? 3 : 0; };
+const outlined = o => { if (laterVehicles(o.traffic)) return 8; const all = (o.traffic && o.traffic.areas) || [], turned = all.filter(a => a.turn); return all.some(a => a.cut) ? 5 : turned.some(a => !SOLID_KINDS.includes(a.kind)) ? 4 : turned.length || (o.zones || []).some(z => z.box) ? 3 : 0; };
 const fenced = g => (g && g.paths && g.paths.length ? 7 : ((g && g.lines) || []).some(l => l.fence) ? 6 : 0);
 const needsOf = o => Math.max(fenced(o.grid), outlined(o), ...(o.snapshots || []).map(s => (s.kept ? Math.max(fenced(s.kept), outlined(s.kept)) : 0)), ...(o.instances || []).map(i => (i.m ? (i.m.a ? 2 : 1) : 0)), ...(o.snapshots || []).flatMap(s => Object.values(s.pos || {}).map(p => (p.m ? (p.m.a ? 2 : 1) : 0))), ...(o.places || []).flatMap(p => p.storeys.map(f => needsOf(f.floor))));
 function keepOlder(id, before, data) {
@@ -7496,7 +7496,8 @@ const gapsOn = () => state.settings.gaps !== false && +state.settings.aisle > 0;
 // Something worked at or driven into that stands on the floor. Racks and shelves go side by side, and so do bins and pallets
 // Things that stand in rows when there are two or more of the same size. Storage goes side by side or back to back, with an aisle
 // in front; bays, benches and machines line up with room between them
-const STORED = ['rack', 'shelf', 'cupboard', 'cab', 'timber', 'partscage', 'palletrack'], LINED = ['servicebay', 'hoist', 'bench', 'packbench', 'weld', 'table', 'ute', 'truck', 'machine'];
+const BIG_VEHICLES = ['mediumtruck', 'heavytruck', 'semitruck', 'excavator20', 'loadermid', 'haultruck'];
+const STORED = ['rack', 'shelf', 'cupboard', 'cab', 'timber', 'partscage', 'palletrack'], LINED = ['servicebay', 'hoist', 'bench', 'packbench', 'weld', 'table', 'ute', 'truck', 'machine', ...BIG_VEHICLES];
 const ROW_PULL = [0.4, 0.2];   // how much one row fewer is worth: for walking or both, and for open space
 const rowsOn = () => state.settings.rows !== false;
 // things people drew themselves have no library key, so they go by their name
@@ -7612,7 +7613,7 @@ function renderGoodsHint() {
 }
 
 /* ---------- can it be driven to? ---------- */
-const DRIVEN = ['servicebay', 'ute', 'truck', 'machine', ...GOODS];
+const DRIVEN = ['servicebay', 'ute', 'truck', 'machine', ...BIG_VEHICLES, ...GOODS];
 // The bays and vehicles with no clear way to them from a door wide enough to drive through. Null when there is nothing to judge.
 // The way has to be as wide as the thing itself, or as the widest door if that is narrower
 function cutOff(map) {
@@ -10534,6 +10535,8 @@ const LIBRARY = [
   { key: 'firstaid', name: 'First aid kit', color: '#15803d', w: 0.5, d: 0.2, op: 1, wall: true, desc: 'On the wall, with 1 m kept clear in front.' },
   { key: 'sink', name: 'Sink', color: '#0891b2', w: 0.6, d: 0.5, op: 1, wall: true, desc: 'Against a wall, with 1 m working space in front.' },
   { key: 'ext', name: 'Fire extinguisher', color: '#b91c1c', w: 0.5, d: 0.5, op: 1, wall: true, desc: 'Wall-mounted with 1 m kept clear in front.' },
+  { key: 'switchboard', name: 'Switchboard', color: '#b45309', w: 1, d: 0.5, op: 1, wall: true, also: 'electrical power board fuse box', desc: 'Against a wall, with 1 m kept clear in front as a guide. Ask an electrician what yours needs. Example size: type in yours.' },
+  { key: 'eyewash', name: 'Eyewash and shower', color: '#047857', w: 1, d: 1, op: 1, also: 'emergency chemical splash', desc: 'Kept clear all round, and close enough to reach within 10 seconds of a splash. The 1 m in front and the size are examples of our own.' },
   { key: 'pallet', name: 'Pallet (floor)', color: '#a8a29e', w: 1.2, d: 1.2, op: 0, desc: 'Floor-stacked pallet, accessible from any free side.' },
   { key: 'press', name: 'Hydraulic press', color: '#3d9eaa', w: 1, d: 1, op: 1, ex: 1, exSides: 'noFront', desc: 'Operator stands at the front. 1 m exclusion zone on the back and both sides.' },
   { key: 'grinder', name: 'Bench grinder', color: '#0f766e', w: 1, d: 0.5, op: 1, ex: 1, exSides: 'noFront', desc: 'Operator at the front. 1 m exclusion zone on the back and sides for sparks.' },
@@ -10553,8 +10556,15 @@ const LIBRARY = [
   { key: 'bicycle', name: 'Bicycle', color: '#2b8ca3', w: 2, d: 0.5, op: 0, also: 'bike cycle', desc: 'Parked bicycle. Reached from any free side.' },
   { key: 'ute', name: 'Ute or van', color: '#0e7490', w: 5.5, d: 2, op: 0, also: 'car vehicle service', desc: 'A parked or worked-on vehicle. Example size: type in yours.' },
   { key: 'car', name: 'Car', color: '#0f766e', w: 4.7, d: 1.9, op: 0, also: 'sedan hatch vehicle', desc: 'A parked car. Example size: type in yours.' },
-  { key: 'truck', name: 'Truck', color: '#4338ca', w: 9, d: 2.5, op: 0, also: 'vehicle rigid', desc: 'A parked or worked-on truck. Example size: type in yours.' },
-  { key: 'machine', name: 'Mobile machine', color: '#a16207', w: 6, d: 2.5, op: 0, also: 'plant loader excavator telehandler', desc: 'A loader, excavator or other machine in for work. Example size: type in yours.' },
+  { key: 'truck', name: 'Truck', color: '#4338ca', w: 9, d: 2.5, op: 0, also: 'vehicle rigid', desc: 'A parked or worked-on truck, about the size of a medium rigid. Example size: type in yours.' },
+  // the truck classes are those of AS 2890.2:2018. The machines are common ones of their kind, by their makers' sheets (January 2027): the excavator as it travels, the loader with its bucket
+  { key: 'mediumtruck', name: 'Medium rigid truck', color: '#4f46e5', w: 8.8, d: 2.5, op: 0, also: 'vehicle lorry', desc: 'A parked or worked-on truck in one piece, of the medium class. Example size: type in yours.' },
+  { key: 'heavytruck', name: 'Heavy rigid truck', color: '#3730a3', w: 12.5, d: 2.5, op: 0, also: 'vehicle lorry', desc: 'A parked or worked-on truck in one piece, of the longest class. Example size: type in yours.' },
+  { key: 'semitruck', name: 'Semi-trailer', color: '#6d28d9', w: 20, d: 2.5, op: 0, also: 'vehicle truck semi articulated prime mover', desc: 'A prime mover with its trailer, parked in a straight line. Example size: type in yours.' },
+  { key: 'machine', name: 'Mobile machine', color: '#a16207', w: 6, d: 2.5, op: 0, also: 'plant loader excavator telehandler', desc: 'A small loader, a telehandler or another machine in for work. Example size: type in yours.' },
+  { key: 'excavator20', name: 'Excavator, 20 t', color: '#a16207', w: 9.5, d: 3, op: 0, also: 'plant digger mobile machine earthmoving', desc: 'With the boom folded down to travel. About 3 m high. It takes more room with the boom out. Example size: type in yours.' },
+  { key: 'loadermid', name: 'Wheel loader, mid-size', color: '#b45309', w: 8.5, d: 3, op: 0, also: 'plant front end mobile machine earthmoving', desc: 'With its bucket on, down on the floor. About 3.6 m high. Example size: type in yours.' },
+  { key: 'haultruck', name: 'Haul truck, large', color: '#92400e', w: 12, d: 7.5, op: 0, also: 'plant dump mining mobile machine earthmoving', desc: 'A large rigid dump truck. About 6 m high, or 12 m with the body up. Example size: type in yours.' },
   { key: 'forklift', name: 'Forklift', color: '#c2620a', w: 2.5, d: 1.2, op: 0, also: 'plant vehicle', desc: 'A parked forklift. Example size, without the forks: type in yours.' },
   { key: 'servicebay', name: 'Service bay', color: '#d6a642', w: 5, d: 10, op: 0, clear: { front: 6, left: 1, right: 1 }, also: 'repair workshop truck vehicle work', desc: 'Room for one truck or machine and the people working on it. The front is where it drives in, and stays clear. Example size: type in yours.' },
   { key: 'hoist', name: 'Vehicle hoist', color: '#475569', w: 3.5, d: 4.5, op: 1, also: 'car lift ramp', desc: 'Worked from the front. Example size: check the maker’s sheet for the room it needs.' },
@@ -10572,9 +10582,9 @@ const LIBRARY = [
 const LIB_GROUPS = [
   ['Benches and storage', ['bench', 'table', 'rack', 'shelf', 'cab', 'cupboard', 'chest', 'timber', 'pallet', 'partscage']],
   ['Machines', ['tablesaw', 'bandsaw', 'drill', 'lathe', 'mitre', 'planer', 'extractor', 'compressor', 'grinder', 'press', 'weld', 'washer', 'charger']],
-  ['Vehicles and lifting', ['servicebay', 'ute', 'truck', 'machine', 'forklift', 'hoist', 'jib', 'gantry']],
+  ['Vehicles and lifting', ['servicebay', 'ute', 'truck', 'mediumtruck', 'heavytruck', 'semitruck', 'machine', 'excavator20', 'loadermid', 'haultruck', 'forklift', 'hoist', 'jib', 'gantry']],
   ['Warehouse', ['palletrack', 'packbench', 'conveyor', 'rollcage', 'wrapper']],
-  ['Safety and waste', ['ext', 'firstaid', 'spill', 'sink', 'bin']],
+  ['Safety and waste', ['ext', 'firstaid', 'eyewash', 'switchboard', 'spill', 'sink', 'bin']],
   ['Doors and windows', ['door', 'pedestrian', 'doubleDoor', 'roller', 'window', 'gate', 'vehicleGate']],
   ['Goods in and out', ['goodsin', 'goodsout']],
   ['Between storeys', ['stairs', 'lift', 'ramp']],
@@ -16162,11 +16172,16 @@ const VEHICLES = {
   trailer: { name: 'Vehicle with a trailer', group: 'Road vehicles', one: 3.5, two: 6, colour: '#155e75' },
   van: { name: 'Delivery van', group: 'Road vehicles', one: 3.5, two: 5.5, colour: '#1d4ed8' },
   rigid: { name: 'Rigid truck', group: 'Road vehicles', one: 4, two: 7, colour: '#4338ca', heavy: true },
+  mediumrigid: { name: 'Medium rigid truck', group: 'Road vehicles', one: 4, two: 7, colour: '#3730a3', heavy: true },
+  heavyrigid: { name: 'Heavy rigid truck', group: 'Road vehicles', one: 4, two: 7, colour: '#312e81', heavy: true },
   cranetruck: { name: 'Truck with a crane', group: 'Road vehicles', one: 4, two: 7, colour: '#be185d', heavy: true },
   semi: { name: 'Semi-trailer', group: 'Road vehicles', one: 4.5, two: 8, colour: '#6d28d9', heavy: true },
   lowloader: { name: 'Low loader (float)', group: 'Road vehicles', one: 5, two: 9, colour: '#86198f', heavy: true },
   container: { name: 'Container truck', group: 'Road vehicles', one: 4.5, two: 8, colour: '#5b21b6', heavy: true },
-  roadtrain: { name: 'B-double or road train', group: 'Road vehicles', one: 5, two: 9, colour: '#4c1d95', heavy: true },
+  // `roadtrain` was "B-double or road train", always 26 m. It stays 26 m, so it is the B-double, and real road trains have keys of their own
+  roadtrain: { name: 'B-double', group: 'Road vehicles', one: 5, two: 9, colour: '#4c1d95', heavy: true },
+  roadtrain2: { name: 'Road train, two trailers', group: 'Road vehicles', one: 5, two: 9, colour: '#581c87', heavy: true },
+  roadtrain3: { name: 'Road train, three trailers', group: 'Road vehicles', one: 5, two: 9, colour: '#701a75', heavy: true },
   waste: { name: 'Waste truck', group: 'Road vehicles', one: 4, two: 7, colour: '#4d7c0f', heavy: true },
   fuel: { name: 'Fuel or service truck', group: 'Road vehicles', one: 4, two: 7, colour: '#9f1239', heavy: true },
   emergency: { name: 'Emergency vehicle', group: 'Road vehicles', one: 4, two: 7, colour: '#b91c1c', heavy: true },
@@ -16189,6 +16204,9 @@ const VEHICLES = {
   plant: { name: 'Other mobile plant', group: 'Other', one: 4, two: 7, colour: '#44403c', plant: true },
   other: { name: 'Other', group: 'Other', one: 3, two: 4.5, colour: '#475569' }
 };
+// Kinds a version before them would turn into "Other", or drop: a plan with one asks for a version that knows them (needsOf)
+const LATER_VEHICLES = ['mediumrigid', 'heavyrigid', 'roadtrain2', 'roadtrain3'];
+const laterVehicles = t => !!t && [...(t.routes || []), ...(t.fleet || [])].map(q => q.vehicle).concat((t.areas || []).map(a => a.truck)).some(k => LATER_VEHICLES.includes(k));
 // `marker` ones are points on the plan, not road signs
 const SIGN_TYPES = { stop: 'Stop', giveway: 'Give way', speed: 'Speed limit', noentry: 'No entry', nopeds: 'No pedestrians', oneway: 'One way',
   horn: 'Sound horn', mirror: 'Mirror', loading: 'Loading area', parking: 'Vehicle parking',
@@ -18335,8 +18353,9 @@ function solidCells() {
 }
 
 /* ---------- the driver has to see the load ---------- */
-// Example truck lengths in metres, to check against the real one. 2.5 m wide
-const TRUCK_LONG = { van: 6, service: 6, rigid: 10, cranetruck: 10, semi: 19, container: 19, lowloader: 19, roadtrain: 26, waste: 10, fuel: 10, trailer: 12 };
+// Example truck lengths in metres, to check against the real one. 2.5 m wide. Medium and heavy rigid, semi, B-double and road trains are
+// the classes of AS 2890.2:2018. A plain rigid truck is between two of them and stays as it was, for plans already drawn
+const TRUCK_LONG = { van: 6, service: 6, rigid: 10, mediumrigid: 8.8, heavyrigid: 12.5, cranetruck: 10, semi: 20, container: 20, lowloader: 19, roadtrain: 26, roadtrain2: 36.5, roadtrain3: 53.5, waste: 10, fuel: 10, trailer: 12 };
 const TRUCK_WIDE = 2.5;
 const isLoading = a => a.kind === 'loading' || a.kind === 'dock';
 // the truck a loading area is for: the one chosen, or the longest on a route that reaches it, or a rigid truck
@@ -18485,11 +18504,31 @@ const AREA_REACH = { nogo: 'line', crane: 'above', lift: 'above', danger: 'door'
 const isPlant = r => !!VEHICLES[r.vehicle].plant, isBig = r => isPlant(r) || !!VEHICLES[r.vehicle].heavy;
 const boxInside = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
 
-// a loading area with no room for its truck either way round. Docks are left out: the truck may stand outside
+// A loading area with no room to load its truck, either way round: as long as the truck and 3.5 m wide, whatever the class (service bays
+// in AS 2890.2:2018, read first hand). A guide, so it only warns. Not for repair bays. Docks are left out: the truck may stand outside
+const LOAD_WIDE = 3.5;
 function tooSmallFor(a) {
   if (a.kind !== 'loading' || (a.how === 'hand' && !a.truck)) return false;
   const cs = state.grid.cellSize, w = a.w * cs + 0.01, h = a.h * cs + 0.01, k = truckFor(a), l = TRUCK_LONG[k];
-  return !((w >= l && h >= TRUCK_WIDE) || (h >= l && w >= TRUCK_WIDE));
+  return !((w >= l && h >= LOAD_WIDE) || (h >= l && w >= LOAD_WIDE));
+}
+// How wide a road is where a truck turns, a guide from AS 2890.2:2018, table 3.1: the inside radius it is for, one way, two-way, and two-way where
+// drivers can't see each other. Only what the table gives: nothing for tighter bends, low loaders or three trailers. A rigid truck of no class goes by the heavy one
+const HEAVY_BEND = ['a heavy rigid truck', '40 to 49', 4.5, 7.4, 8.7], SEMI_BEND = ['a semi-trailer', '40 to 49', 5.2, 8.1, 10.1];
+const ROAD_BENDS = { mediumrigid: ['a medium rigid truck', '25 to 39', 4.2, 7.1, 8.1], heavyrigid: HEAVY_BEND, rigid: HEAVY_BEND, cranetruck: HEAVY_BEND, waste: HEAVY_BEND, fuel: HEAVY_BEND,
+  semi: SEMI_BEND, container: SEMI_BEND, roadtrain: ['a B-double', '60 to 79', 4.8, 7.7, 9.3], roadtrain2: ['a road train with two trailers', '70 to 89', 5.1, 8, 9.9] };
+// the points where a route turns 30 degrees or more within 20 m, so that a curve drawn with many points counts too
+function routeBends(r) {
+  const legs = segsOf(r.pts).map(({ a, b }) => ({ b, dir: Math.atan2(b[1] - a[1], b[0] - a[0]), long: Math.hypot(b[0] - a[0], b[1] - a[1]) * state.grid.cellSize })), out = [];
+  for (let i = 0; i + 1 < legs.length; i++) {
+    let turn = 0, far = 0;
+    for (let j = i + 1; j < legs.length && far <= 20; far += legs[j++].long) {
+      const d = legs[j].dir - legs[j - 1].dir;
+      turn += Math.atan2(Math.sin(d), Math.cos(d));
+      if (Math.abs(turn) > Math.PI / 6 - 1e-6) { for (let k = i; k < j; k++) if (!out.includes(legs[k].b)) out.push(legs[k].b); break; }
+    }
+  }
+  return out;
 }
 // does the middle line of a route go through an area without either end stopping there?
 function passesThrough(r, a) {
@@ -18600,6 +18639,11 @@ function zoneIssues(t, add, on, draw) {
     if (under.length) add(6, 'undercrane:' + r.id, `${q} goes under ${someOf(under.map(called))}. Keep vehicles out while it lifts.`, under.flatMap(a => on(r, a)));
     const over = REACHING_UP.includes(r.vehicle) ? ofKind('overhead').filter(a => on(r, a).length) : [];
     if (over.length) add(2, 'overhead:' + r.id, `${q} goes under ${someOf(over.map(a => called(a) + (a.clear ? ` (clear height: ${a.clear})` : '')))}. Check the height with the boom, mast, tray or load raised.`, over.flatMap(a => on(r, a)));
+    const guide = ROAD_BENDS[r.vehicle], wide = guide && guide[r.twoWay ? 3 : 2], bends = guide && r.width < wide - 0.001 ? routeBends(r) : [];
+    if (bends.length) add(5, 'bend:' + r.id, `${q} is ${fmtSize(r.width)} m wide and bends, where a truck needs more room. As a guide, ${guide[0]} needs ${fmtSize(wide)} m in a gentle bend${r.twoWay ? ` (${fmtSize(guide[4])} m where drivers can’t see each other)` : ''} and more in a tight one.`,
+      routeSquares(r).filter(([x, y]) => bends.some(p => Math.hypot(x + 0.5 - p[0], y + 0.5 - p[1]) <= halfWidth(r) + 1)),
+      { label: `Make it ${fmtSize(wide)} m wide`, run: () => { pushUndo(); trafficEdit().routes.find(o => o.id === r.id).width = wide; refreshAll(); } },
+      `A gentle bend here is ${guide[1]} m in radius at its inside edge. For a tighter one, check the turning path of your truck.`);
     if (r.reverse) {
       const { cols, cells } = state.grid, walked = on(r, { x: 0, y: 0, w: state.grid.cols, h: state.grid.rows }).filter(([x, y]) => cells[y * cols + x] === 4);
       if (walked.length) add(1, 'backwalk:' + r.id, `Vehicles reverse along ${q} where people walk.`, walked, null, 'A driver reversing can’t see people behind. Move the walkway, or change the route so nobody has to reverse.');
@@ -18608,7 +18652,7 @@ function zoneIssues(t, add, on, draw) {
   const under = ofKind('crane').map(a => [a, areaSquares(a).filter(([x, y]) => state.grid.cells[y * state.grid.cols + x] === 4)]).filter(([, c]) => c.length);
   if (under.length) add(6, 'walkcrane', `A green walkway goes under ${someOf(under.map(([a]) => called(a)))}. Keep people out while it lifts.`, under.flatMap(([, c]) => c));
   const small = ofKind('loading').filter(tooSmallFor);
-  for (const a of small) add(2, 'small:' + a.id, `${called(a)} is too small for its truck (${truckSpace(truckFor(a, t))}, ${a.truck ? 'an example size' : 'an example size, from the longest on its routes'}).`, areaSquares(a), null, 'Allow room for the machine that loads it as well.');
+  for (const a of small) add(2, 'small:' + a.id, `${called(a)} is too small to load its truck (${truckSpace(truckFor(a, t))}, ${a.truck ? 'an example size' : 'an example size, from the longest on its routes'}). As a guide, allow ${TRUCK_LONG[truckFor(a, t)]} × ${LOAD_WIDE} m.`, areaSquares(a), null, 'Allow room for the machine that loads it as well.');
   const zones = ofKind('driver'), clear = zones.filter(z => !solidAreas(t).some(b => areaWithin(z, b)));
   if (clear.length) for (const a of t.areas.filter(isLoading)) {
     const bad = driverWalk(a, clear, t, solid);
@@ -18632,7 +18676,7 @@ function zoneIssues(t, add, on, draw) {
 
 // The planner is for organising the work first. The main list says whether the plan works: does it fit, can vehicles get
 // there, do routes and walkways clash. These are the safety notes: see 25d-safety.js
-const SAFETY_CHECKS = ['beside', 'overhead', 'undercrane', 'walkcrane', 'backwalk', 'reversing', 'walkto', 'spark', 'keepclear', 'nodriver', 'driverin', 'hump', 'nomuster', 'nopeopleentry', 'speed'];
+const SAFETY_CHECKS = ['beside', 'bend', 'overhead', 'undercrane', 'walkcrane', 'backwalk', 'reversing', 'walkto', 'spark', 'keepclear', 'nodriver', 'driverin', 'hump', 'nomuster', 'nopeopleentry', 'speed'];
 // hard rules: always in the main list. A site can write down its reason, but the line stays
 const HARD_RULES = ['sight', 'through', 'solid'];
 const isHard = i => HARD_RULES.includes(i.key.split(':')[0]);
@@ -18713,7 +18757,7 @@ function acceptedHtml() {
    What is left for later comes back on the last step. */
 const safety = { later: new Set(), all: false, step: '' };
 // which notes belong with which step of the traffic plan, so the one shown fits what is being done
-const SAFETY_STEPS = { 2: ['beside', 'backwalk', 'reversing', 'overhead', 'undercrane', 'walkcrane', 'hump'],
+const SAFETY_STEPS = { 2: ['beside', 'backwalk', 'reversing', 'bend', 'overhead', 'undercrane', 'walkcrane', 'hump'],
   3: ['nodriver', 'driverin', 'walkto', 'spark', 'keepclear', 'nomuster'], 4: ['speed', 'nopeopleentry'] };
 // the layout's own notes. They wait until there is something on the floor
 function layoutNotes() {
@@ -20036,7 +20080,7 @@ function exampleSite() {
   const workshop = area('building', 'Workshop', 8, 6, 49, 35), shed = area('building', 'Store shed', 104, 20, 13, 16);
   s.traffic = cleanTraffic({
     routes: [
-      { id: 'er1', name: 'Trucks in and out', vehicle: 'rigid', width: 7, twoWay: true, often: 6, pts: [[120, 58], [84, 58], [84, 30]] },
+      { id: 'er1', name: 'Trucks in and out', vehicle: 'rigid', width: 7.4, twoWay: true, often: 6, pts: [[120, 58], [84, 58], [84, 30]] },
       { id: 'er2', name: 'Forklift run', ...forklift, pts: [[57, 24], [66, 24]] }],
     crossings: [], barriers: [{ id: 'eb1', pts: [[60, 48], [60, 70]] }],
     signs: [sign('gatein', 116, 48), sign('gateout', 116, 68), sign('gatepeople', 57, 78), sign('signin', 63, 74), sign('speed', 104, 67, { value: 10, unit: 'kmh' }),
@@ -23807,7 +23851,7 @@ wireSharing();
 const MESH = 0.1, MESH_MOST = 700000, WALKER = 0.2, STAND = 0.6;   // metres; how many cells at most; half a person; how near is "at" a thing with no working space
 const M_BODY = 1, M_ZONE = 2, M_WORK = 4, M_ROUTE = 8, M_WALL = 16, M_VOID = 32, M_KEEP = 64, M_DOOR = 128, M_FIXED = 256, M_SHUT = 512;   // fixed: nothing that can be moved; shut: a door no use to the machine
 const BENCHES = ['bench', 'packbench', 'weld'], TOOLS = ['cab', 'chest'];
-const FITTED = ['ute', 'car', 'truck', 'machine', 'forklift'];   // what "a machine on the plan" offers
+const FITTED = ['ute', 'car', 'truck', 'machine', 'forklift', ...BIG_VEHICLES];   // what "a machine on the plan" offers
 const benchLike = t => BENCHES.includes(t.libraryKey) || (!t.libraryKey && /\bbench\b/i.test(t.name));
 const toolLike = t => TOOLS.includes(t.libraryKey) || (!t.libraryKey && /\btools?\b/i.test(t.name));
 

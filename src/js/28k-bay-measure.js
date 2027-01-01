@@ -8,7 +8,7 @@
 const MESH = 0.1, MESH_MOST = 700000, WALKER = 0.2, STAND = 0.6;   // metres; how many cells at most; half a person; how near is "at" a thing with no working space
 const M_BODY = 1, M_ZONE = 2, M_WORK = 4, M_ROUTE = 8, M_WALL = 16, M_VOID = 32, M_KEEP = 64, M_DOOR = 128, M_FIXED = 256, M_SHUT = 512;   // fixed: nothing that can be moved; shut: a door no use to the machine
 const BENCHES = ['bench', 'packbench', 'weld'], TOOLS = ['cab', 'chest'];
-const FITTED = ['ute', 'car', 'truck', 'machine', 'forklift'];   // what "a machine on the plan" offers
+const FITTED = ['ute', 'car', 'truck', 'machine', 'forklift', ...BIG_VEHICLES];   // what "a machine on the plan" offers
 const benchLike = t => BENCHES.includes(t.libraryKey) || (!t.libraryKey && /\bbench\b/i.test(t.name));
 const toolLike = t => TOOLS.includes(t.libraryKey) || (!t.libraryKey && /\btools?\b/i.test(t.name));
 
