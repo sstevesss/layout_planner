@@ -7496,7 +7496,8 @@ const gapsOn = () => state.settings.gaps !== false && +state.settings.aisle > 0;
 // Something worked at or driven into that stands on the floor. Racks and shelves go side by side, and so do bins and pallets
 // Things that stand in rows when there are two or more of the same size. Storage goes side by side or back to back, with an aisle
 // in front; bays, benches and machines line up with room between them
-const STORED = ['rack', 'shelf', 'cupboard', 'cab', 'timber', 'partscage', 'palletrack'], LINED = ['servicebay', 'hoist', 'bench', 'packbench', 'weld', 'table', 'ute', 'truck', 'machine'];
+const BIG_VEHICLES = ['mediumtruck', 'heavytruck', 'semitruck', 'excavator20', 'loadermid', 'haultruck'];
+const STORED = ['rack', 'shelf', 'cupboard', 'cab', 'timber', 'partscage', 'palletrack'], LINED = ['servicebay', 'hoist', 'bench', 'packbench', 'weld', 'table', 'ute', 'truck', 'machine', ...BIG_VEHICLES];
 const ROW_PULL = [0.4, 0.2];   // how much one row fewer is worth: for walking or both, and for open space
 const rowsOn = () => state.settings.rows !== false;
 // things people drew themselves have no library key, so they go by their name
@@ -7612,7 +7613,7 @@ function renderGoodsHint() {
 }
 
 /* ---------- can it be driven to? ---------- */
-const DRIVEN = ['servicebay', 'ute', 'truck', 'machine', ...GOODS];
+const DRIVEN = ['servicebay', 'ute', 'truck', 'machine', ...BIG_VEHICLES, ...GOODS];
 // The bays and vehicles with no clear way to them from a door wide enough to drive through. Null when there is nothing to judge.
 // The way has to be as wide as the thing itself, or as the widest door if that is narrower
 function cutOff(map) {
@@ -10553,8 +10554,15 @@ const LIBRARY = [
   { key: 'bicycle', name: 'Bicycle', color: '#2b8ca3', w: 2, d: 0.5, op: 0, also: 'bike cycle', desc: 'Parked bicycle. Reached from any free side.' },
   { key: 'ute', name: 'Ute or van', color: '#0e7490', w: 5.5, d: 2, op: 0, also: 'car vehicle service', desc: 'A parked or worked-on vehicle. Example size: type in yours.' },
   { key: 'car', name: 'Car', color: '#0f766e', w: 4.7, d: 1.9, op: 0, also: 'sedan hatch vehicle', desc: 'A parked car. Example size: type in yours.' },
-  { key: 'truck', name: 'Truck', color: '#4338ca', w: 9, d: 2.5, op: 0, also: 'vehicle rigid', desc: 'A parked or worked-on truck. Example size: type in yours.' },
-  { key: 'machine', name: 'Mobile machine', color: '#a16207', w: 6, d: 2.5, op: 0, also: 'plant loader excavator telehandler', desc: 'A loader, excavator or other machine in for work. Example size: type in yours.' },
+  { key: 'truck', name: 'Truck', color: '#4338ca', w: 9, d: 2.5, op: 0, also: 'vehicle rigid', desc: 'A parked or worked-on truck, about the size of a medium rigid. Example size: type in yours.' },
+  // the truck classes are those of AS 2890.2:2018. The machines are common ones of their kind, by their makers' sheets (January 2027): the excavator as it travels, the loader with its bucket
+  { key: 'mediumtruck', name: 'Medium rigid truck', color: '#4f46e5', w: 8.8, d: 2.5, op: 0, also: 'vehicle lorry', desc: 'A parked or worked-on truck in one piece, of the medium class. Example size: type in yours.' },
+  { key: 'heavytruck', name: 'Heavy rigid truck', color: '#3730a3', w: 12.5, d: 2.5, op: 0, also: 'vehicle lorry', desc: 'A parked or worked-on truck in one piece, of the longest class. Example size: type in yours.' },
+  { key: 'semitruck', name: 'Semi-trailer', color: '#6d28d9', w: 20, d: 2.5, op: 0, also: 'vehicle truck semi articulated prime mover', desc: 'A prime mover with its trailer, parked in a straight line. Example size: type in yours.' },
+  { key: 'machine', name: 'Mobile machine', color: '#a16207', w: 6, d: 2.5, op: 0, also: 'plant loader excavator telehandler', desc: 'A small loader, a telehandler or another machine in for work. Example size: type in yours.' },
+  { key: 'excavator20', name: 'Excavator, 20 t', color: '#a16207', w: 9.5, d: 3, op: 0, also: 'plant digger mobile machine earthmoving', desc: 'With the boom folded down to travel. About 3 m high. It takes more room with the boom out. Example size: type in yours.' },
+  { key: 'loadermid', name: 'Wheel loader, mid-size', color: '#b45309', w: 8.5, d: 3, op: 0, also: 'plant front end mobile machine earthmoving', desc: 'With its bucket on, down on the floor. About 3.6 m high. Example size: type in yours.' },
+  { key: 'haultruck', name: 'Haul truck, large', color: '#92400e', w: 12, d: 7.5, op: 0, also: 'plant dump mining mobile machine earthmoving', desc: 'A large rigid dump truck. About 6 m high, or 12 m with the body up. Example size: type in yours.' },
   { key: 'forklift', name: 'Forklift', color: '#c2620a', w: 2.5, d: 1.2, op: 0, also: 'plant vehicle', desc: 'A parked forklift. Example size, without the forks: type in yours.' },
   { key: 'servicebay', name: 'Service bay', color: '#d6a642', w: 5, d: 10, op: 0, clear: { front: 6, left: 1, right: 1 }, also: 'repair workshop truck vehicle work', desc: 'Room for one truck or machine and the people working on it. The front is where it drives in, and stays clear. Example size: type in yours.' },
   { key: 'hoist', name: 'Vehicle hoist', color: '#475569', w: 3.5, d: 4.5, op: 1, also: 'car lift ramp', desc: 'Worked from the front. Example size: check the maker’s sheet for the room it needs.' },
@@ -10572,7 +10580,7 @@ const LIBRARY = [
 const LIB_GROUPS = [
   ['Benches and storage', ['bench', 'table', 'rack', 'shelf', 'cab', 'cupboard', 'chest', 'timber', 'pallet', 'partscage']],
   ['Machines', ['tablesaw', 'bandsaw', 'drill', 'lathe', 'mitre', 'planer', 'extractor', 'compressor', 'grinder', 'press', 'weld', 'washer', 'charger']],
-  ['Vehicles and lifting', ['servicebay', 'ute', 'truck', 'machine', 'forklift', 'hoist', 'jib', 'gantry']],
+  ['Vehicles and lifting', ['servicebay', 'ute', 'truck', 'mediumtruck', 'heavytruck', 'semitruck', 'machine', 'excavator20', 'loadermid', 'haultruck', 'forklift', 'hoist', 'jib', 'gantry']],
   ['Warehouse', ['palletrack', 'packbench', 'conveyor', 'rollcage', 'wrapper']],
   ['Safety and waste', ['ext', 'firstaid', 'spill', 'sink', 'bin']],
   ['Doors and windows', ['door', 'pedestrian', 'doubleDoor', 'roller', 'window', 'gate', 'vehicleGate']],
@@ -23841,7 +23849,7 @@ wireSharing();
 const MESH = 0.1, MESH_MOST = 700000, WALKER = 0.2, STAND = 0.6;   // metres; how many cells at most; half a person; how near is "at" a thing with no working space
 const M_BODY = 1, M_ZONE = 2, M_WORK = 4, M_ROUTE = 8, M_WALL = 16, M_VOID = 32, M_KEEP = 64, M_DOOR = 128, M_FIXED = 256, M_SHUT = 512;   // fixed: nothing that can be moved; shut: a door no use to the machine
 const BENCHES = ['bench', 'packbench', 'weld'], TOOLS = ['cab', 'chest'];
-const FITTED = ['ute', 'car', 'truck', 'machine', 'forklift'];   // what "a machine on the plan" offers
+const FITTED = ['ute', 'car', 'truck', 'machine', 'forklift', ...BIG_VEHICLES];   // what "a machine on the plan" offers
 const benchLike = t => BENCHES.includes(t.libraryKey) || (!t.libraryKey && /\bbench\b/i.test(t.name));
 const toolLike = t => TOOLS.includes(t.libraryKey) || (!t.libraryKey && /\btools?\b/i.test(t.name));
 

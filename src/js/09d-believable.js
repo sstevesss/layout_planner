@@ -5,7 +5,8 @@ const gapsOn = () => state.settings.gaps !== false && +state.settings.aisle > 0;
 // Something worked at or driven into that stands on the floor. Racks and shelves go side by side, and so do bins and pallets
 // Things that stand in rows when there are two or more of the same size. Storage goes side by side or back to back, with an aisle
 // in front; bays, benches and machines line up with room between them
-const STORED = ['rack', 'shelf', 'cupboard', 'cab', 'timber', 'partscage', 'palletrack'], LINED = ['servicebay', 'hoist', 'bench', 'packbench', 'weld', 'table', 'ute', 'truck', 'machine'];
+const BIG_VEHICLES = ['mediumtruck', 'heavytruck', 'semitruck', 'excavator20', 'loadermid', 'haultruck'];
+const STORED = ['rack', 'shelf', 'cupboard', 'cab', 'timber', 'partscage', 'palletrack'], LINED = ['servicebay', 'hoist', 'bench', 'packbench', 'weld', 'table', 'ute', 'truck', 'machine', ...BIG_VEHICLES];
 const ROW_PULL = [0.4, 0.2];   // how much one row fewer is worth: for walking or both, and for open space
 const rowsOn = () => state.settings.rows !== false;
 // things people drew themselves have no library key, so they go by their name
@@ -121,7 +122,7 @@ function renderGoodsHint() {
 }
 
 /* ---------- can it be driven to? ---------- */
-const DRIVEN = ['servicebay', 'ute', 'truck', 'machine', ...GOODS];
+const DRIVEN = ['servicebay', 'ute', 'truck', 'machine', ...BIG_VEHICLES, ...GOODS];
 // The bays and vehicles with no clear way to them from a door wide enough to drive through. Null when there is nothing to judge.
 // The way has to be as wide as the thing itself, or as the widest door if that is narrower
 function cutOff(map) {

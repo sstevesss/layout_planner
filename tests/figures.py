@@ -93,3 +93,20 @@ def trucks_in_bends(t):
     t.same([p.evaluate("state.traffic.routes[0].width"), "bend:r" in p.evaluate(KEYS)], [8.1, False], "widened in a click")
     p.evaluate("undo()")
     t.same(p.evaluate("state.traffic.routes[0].width"), before, "and undone in one")
+
+
+@check
+def machines_and_trucks_in_things(t):
+    p = t.page()
+    want = {"mediumtruck": (8.8, 2.5), "heavytruck": (12.5, 2.5), "semitruck": (20, 2.5), "excavator20": (9.5, 3), "loadermid": (8.5, 3), "haultruck": (12, 7.5)}
+    for key, size in want.items():
+        e = p.evaluate("k=>{const q=LIBRARY.find(q=>q.key===k);return q&&[q.w,q.d,q.desc,libGroup(q),FITTED.includes(k),DRIVEN.includes(k)];}", key)
+        t.same([e[:2], e[3:]], [list(size), ["Vehicles and lifting", True, True]], f"{key}: size and where it is listed")
+        t.ok("Example size: type in yours." in e[2], f"{key}: said to be an example")
+    t.same(p.evaluate("['ute','truck','machine','forklift'].map(k=>{const q=LIBRARY.find(q=>q.key===k);return [q.w,q.d];})"), [[5.5, 2], [9, 2.5], [6, 2.5], [2.5, 1.2]], "those that were there keep their sizes")
+    # from the list beside the floor, kept with its true size, and the machine a bay is measured for
+    p.evaluate(YARD, None)
+    got = p.evaluate("""()=>{leaveTraffic?.();const q=LIBRARY.find(q=>q.key==='haultruck'),y=libType(q,q.w,q.d,1,q.name);state.types.push(y);syncInstances(y,false);const i=state.instances.at(-1);i.placed=true;putAt(i,20,20,0);refreshAll();
+      const o=serializeProject(),s=deserialize(o);return [s.types[0].libraryKey,s.types[0].size,'needs' in o&&o.needs>1,checkLayout().length];}""")
+    t.same(got, ["haultruck", {"w": 12, "d": 7.5}, False, 0], "saved with its size, older versions can open it")
+    t.same(p.eval_on_selector_all('#shelfList .shelfitem[data-k="haultruck"] small', "e=>e.map(x=>x.textContent)"), ["12 × 7.5 m"], "in the list beside the floor")
