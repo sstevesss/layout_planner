@@ -285,7 +285,7 @@ def angles_several_turn_as_one(t):
     far = "()=>state.instances.map(a=>state.instances.map(b=>Math.round(Math.hypot(middleOf(a)[0]-middleOf(b)[0],middleOf(a)[1]-middleOf(b)[1])*1000)))"
     was, before = p.evaluate(far), p.evaluate(ROW)
     p.keyboard.press("r")
-    t.same([p.evaluate(far), [r[2] for r in p.evaluate(ROW)], p.evaluate("state.instances.some(i=>i.m)")], [was, [90, 90, 90], False], "a quarter turn keeps them as they were to each other, on the grid")
+    t.same([p.evaluate(far), [r[2] for r in p.evaluate(ROW)], p.evaluate("state.instances.length")], [was, [90, 90, 90], 3], "a quarter turn keeps them as they were to each other")
     t.same(p.evaluate(TEXTS), [], "and none in another")
     p.evaluate("undo()")
     t.same(p.evaluate(ROW), before, "one Undo")

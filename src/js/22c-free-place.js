@@ -185,10 +185,12 @@ function turnEnd() {
   ui.turning = null; cv.style.cursor = 'default';
   if (!it || z.deg === z.from) return render();
   if (state.settings.strictDrops && !z.ok) { render(); return toast('It doesn’t fit there at that angle, and View is set to only allow drops that fit'); }
+  const before = amissWith(new Set(z.ids));
   pushUndo();
   z.places.forEach(([i, p]) => putPlace(i, p));
   ui.lastMoved = Date.now();
   refreshAll();
+  sayTurned(z.places.map(([i]) => i), before);
 }
 function turnCancel() { ui.turning = null; cv.style.cursor = 'default'; render(); }
 // Every angle is said one way, on the drawing, on the bar and where it is typed: from 0 up to 360, clockwise. Never below 0

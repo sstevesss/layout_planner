@@ -5928,6 +5928,19 @@ function groupOffWalls(d, to) {
   const [dx, dy] = offWalls(free.map(it => ({ it, x: it.x + to.x - held.x, y: it.y + to.y - held.y, r: it === held ? d.r : it.r })));
   return dx || dy ? dragTarget(d, to.x + dx, to.y + dy) : to;
 }
+// A drag from squares to squares, with the pointer at f. One turned with R since it was picked up keeps its middle where it was
+function dragSquares(d, f, alt) {
+  const it = instById(d.id), t = typeOf(it), c = { x: Math.floor(f.x), y: Math.floor(f.y) }, mid = r => { const b = trueShape(t, getRots(t)[r]).box; return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; };
+  const [a, b] = mid(it.r), [p, q] = mid(d.r);
+  // a door turns as it moves, so it is held by its middle
+  const inWall = t.placement === 'wall', held = inWall ? ghostFor(d.id, c, d.r) : { x: f.x - d.offX + a - p, y: f.y - d.offY + b - q };
+  const snapped = snapDraft(d.id, held.x, held.y, d.r, alt); d.r = snapped.r; const to = dragTarget(d, snapped.x, snapped.y), { x: nx, y: ny } = alt ? to : groupOffWalls(d, to);
+  // drawn right under the pointer; x and y are the squares it will land on
+  if (inWall) { d.atX = nx; d.atY = ny; } else { const [mx, my] = dragStep(d, held.x, held.y); d.atX = it.x + mx; d.atY = it.y + my; }
+  if (nx !== d.x || ny !== d.y || !d.fresh) { d.x = nx; d.y = ny; d.ok = dragFits(d, nx, ny); d.fresh = true; }
+  cv.style.cursor = dropCursor(d.ok, 'grabbing');
+  render();
+}
 // what the pointer shows while something is being put down: refused only when View says only drops that fit
 const dropCursor = (ok, going) => !ok && state.settings.strictDrops ? 'not-allowed' : going;
 function placingCursor(p) {
@@ -5991,16 +6004,7 @@ window.addEventListener('pointermove', e => {
     if (d.moved && freeDrag(d, cellAtF(e), e.altKey)) {
       cv.style.cursor = dropCursor(d.ok, 'grabbing');
       render();
-    } else if (d.moved) {
-      // a door turns as it moves, so it is held by its middle
-      const f = cellAtF(e), inWall = typeOf(instById(d.id)).placement === 'wall', held = inWall ? ghostFor(d.id, c, d.r) : { x: f.x - d.offX, y: f.y - d.offY };
-      const snapped = snapDraft(d.id,held.x,held.y,d.r,e.altKey); d.r=snapped.r; const to = dragTarget(d, snapped.x, snapped.y), { x: nx, y: ny } = e.altKey ? to : groupOffWalls(d, to);
-      // drawn right under the pointer; x and y are the squares it will land on
-      if (inWall) { d.atX = nx; d.atY = ny; } else { const it = instById(d.id), [mx, my] = dragStep(d, held.x, held.y); d.atX = it.x + mx; d.atY = it.y + my; }
-      if (nx !== d.x || ny !== d.y || !d.fresh) { d.x = nx; d.y = ny; d.ok = dragFits(d, nx, ny); d.fresh = true; }
-      cv.style.cursor = dropCursor(d.ok, 'grabbing');
-      render();
-    }
+    } else if (d.moved) dragSquares(d, cellAtF(e), e.altKey);
   } else if (ui.placing && e.target === cv && freePlacing(ui.placing, cellAtF(e), e.altKey)) {
     placingCursor(ui.placing); render();
   } else if (ui.placing && e.target === cv) {
@@ -6098,45 +6102,6 @@ function dropPlacing() {
   sayOpenings([it]);
 }
 function stopPlacing() { ui.placing = null; backOnShelf(); cv.style.cursor = ui.mode === 'paint' ? 'crosshair' : 'default'; renderPlaceNote(); updateSelTools(); render(); }
-// the nearest place it may stand with turn r, no further off than its own length
-function nearbySpot(it, at, r, ok = (x, y) => canPlace(it.id, x, y, r)) {
-  const ro = getRots(typeOf(it))[r], far = Math.max(ro.w, ro.h), spots = [];
-  for (let dy = -far; dy <= far; dy++) for (let dx = -far; dx <= far; dx++) spots.push([dx * dx + dy * dy, dx, dy]);
-  const s = spots.sort((a, b) => a[0] - b[0]).find(([, dx, dy]) => ok(at.x + dx, at.y + dy));
-  return s ? { x: at.x + s[1], y: at.y + s[2] } : null;
-}
-function rotateSelected() {
-  const items = selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean);
-  if (!items.length) return;
-  if (items.length > 1 && items.every(canTurn)) return quarterTogether(items);
-  const turns = [];
-  let shut = 0;
-  const inWall = (it, x, y, r) => getRots(typeOf(it))[r].cells.some(([dx, dy]) => state.grid.cells[(y + dy) * state.grid.cols + x + dx] === 2);
-  for (const it of items) {
-    // a door or window in a wall line opens to the other side; one at an angle turns about its middle
-    if (it.placed && lineOf(it)) { turns.push([it, null, 180]); continue; }
-    if (it.placed && tiltOf(it)) { turns.push([it, null]); continue; }
-    const nr = (it.r + 1) % getRots(typeOf(it)).length;
-    if (nr === it.r || (it.placed && !fitsDrawing(it, nr))) continue;
-    // a turn near the edge slides the object back onto the drawing
-    let at = it.placed ? onDrawing(it, it.x, it.y, nr) : { x: it.x, y: it.y };
-    // it was fine where it stood: move it over just enough that turning does not push it into a wall or another object
-    if (it.placed && items.length === 1 && !(typeOf(it).wall || []).length && !byHand(it) && !canPlace(it.id, at.x, at.y, nr) && canPlace(it.id, it.x, it.y, it.r)) at = nearbySpot(it, at, nr) || at;
-    // never through a wall, whatever else is wrong with where it stands
-    if (it.placed && !byHand(it) && inWall(it, at.x, at.y, nr) && !inWall(it, it.x, it.y, it.r)) {
-      const free = items.length === 1 && (nearbySpot(it, at, nr) || nearbySpot(it, at, nr, (x, y) => { const p = onDrawing(it, x, y, nr); return p.x === x && p.y === y && !inWall(it, x, y, nr); }));
-      if (!free) { shut++; continue; }
-      at = free;
-    }
-    if (!state.settings.strictDrops || fitsHere(it.id, at.x, at.y, nr)) turns.push([it, { ...at, r: nr }]);
-  }
-  if (shut) toast(items.length > 1 ? `${shut > 1 ? shut + ' of them have' : 'One of them has'} no room to turn beside the wall` : 'There is no room to turn it here. Move it off the wall first');
-  if (!turns.length) return;
-  pushUndo();
-  turns.forEach(([it, to, by = 90]) => (to ? putAt(it, to.x, to.y, to.r) : putAtAngle(it, ...middleOf(it), angleOf(it) + by)));
-  refreshAll();
-}
-
 function togglePin() {
   const items = selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean);
   if (!items.length) return;
@@ -10038,7 +10003,7 @@ function wire() {
     if (k === 'escape') { if (ui.turning) turnCancel(); else if (ui.resize) resizeCancel(); else if (ui.drag) { ui.drag = null; cv.style.cursor = 'default'; render(); } else if (ui.bgTool) setBgTool(null); else if (ui.placing) stopPlacing(); else if (ui.preview) exitPreview(); else if (ui.selected || selection.size || ui.mode !== 'arrange') deselect(); else goUp(); }
     else if (k === 'r') {
       if (ui.drag && ui.drag.moved && ui.drag.places) turnHeld();
-      else if (ui.drag && ui.drag.moved) { const n = getRots(typeById(instById(ui.drag.id).typeId)).length; ui.drag.r = (ui.drag.r + 1) % n; Object.assign(ui.drag, dragTarget(ui.drag, ui.drag.x, ui.drag.y)); ui.drag.ok = dragFits(ui.drag, ui.drag.x, ui.drag.y); render(); }
+      else if (ui.drag && ui.drag.moved) { const n = getRots(typeById(instById(ui.drag.id).typeId)).length; ui.drag.r = (ui.drag.r + 1) % n; if (typeOf(instById(ui.drag.id)).placement !== 'wall' && ui.drag.f) { ui.drag.fresh = false; return dragSquares(ui.drag, ui.drag.f, ui.drag.alt); } Object.assign(ui.drag, dragTarget(ui.drag, ui.drag.x, ui.drag.y)); ui.drag.ok = dragFits(ui.drag, ui.drag.x, ui.drag.y); render(); }
       else if (ui.placing) turnPlacing();
       else if (ui.selected) rotateSelected();
     }
@@ -14020,10 +13985,12 @@ function turnEnd() {
   ui.turning = null; cv.style.cursor = 'default';
   if (!it || z.deg === z.from) return render();
   if (state.settings.strictDrops && !z.ok) { render(); return toast('It doesn’t fit there at that angle, and View is set to only allow drops that fit'); }
+  const before = amissWith(new Set(z.ids));
   pushUndo();
   z.places.forEach(([i, p]) => putPlace(i, p));
   ui.lastMoved = Date.now();
   refreshAll();
+  sayTurned(z.places.map(([i]) => i), before);
 }
 function turnCancel() { ui.turning = null; cv.style.cursor = 'default'; render(); }
 // Every angle is said one way, on the drawing, on the bar and where it is typed: from 0 up to 360, clockwise. Never below 0
@@ -14194,19 +14161,6 @@ function turnTogether() {
 }
 const roundAll = its => { const all = its.map(roundOfItem); return [0, 1].map(k => Math.min(...all.map(b => b[k]))).concat([2, 3].map(k => Math.max(...all.map(b => b[k])))); };
 const turnedAbout = (its, at, by) => { const cs = state.grid.cellSize; return its.map(i => { const m = turnPoint(middleOf(i).map(v => v / cs), at, by); return [i, placeAtAngle(i, m[0] * cs, m[1] * cs, angleOf(i) + by)]; }); };
-// Turn, for several: a quarter, about a corner of the grid so that what is on the grid stays on it
-function quarterTogether(its) {
-  const [a, b, c, d] = roundAll(its), { cols, rows } = state.grid, at = [Math.round((a + c) / 2), Math.round((b + d) / 2)];
-  const [x0, y0, x1, y1] = [at[0] - (d - at[1]), at[1] + (a - at[0]), at[0] + (at[1] - b), at[1] + (c - at[0])];
-  if (x1 - x0 > cols || y1 - y0 > rows) return toast('There is no room on the drawing to turn them all together');
-  const slide = (lo, hi, far) => (lo < 0 ? Math.ceil(-lo) : hi > far ? -Math.ceil(hi - far) : 0), by = [slide(x0, x1, cols), slide(y0, y1, rows)], cs = state.grid.cellSize;
-  const places = turnedAbout(its, at, 90).map(([i, p]) => { const was = { ...i, m: undefined }; putAt(was, p.x, p.y, p.r, p.m || null); const m = middleOf(was); return [i, placeAtAngle(i, m[0] + by[0] * cs, m[1] + by[1] * cs, angleOf(was))]; });
-  if (state.settings.strictDrops && !placesFit(places)) return toast('They don’t fit that way round, and View is set to only allow drops that fit');
-  pushUndo();
-  places.forEach(([i, p]) => putPlace(i, p));
-  ui.lastMoved = Date.now();
-  refreshAll();
-}
 
 /* ---------- a typed distance ---------- */
 // Which end of the measurement moves: the one it was measured from, if it can
@@ -14229,6 +14183,95 @@ async function setDistance() {
   putPlace(now, place);
   ui.lastMoved = Date.now();
   refreshAll(); updateSelTools();
+}
+/* ===================== A QUARTER TURN, WHERE IT SITS =====================
+   Turn and R turn a thing about its own middle, and several about the middle of them all, exactly: nothing is pulled onto the grid. It is only
+   moved, and no further than it has to be, to stay on the drawing and out of a wall it was clear of, and then that is said. Anything else
+   in its way is said and left to the person. Pressed again it goes on from where it first stood, so four presses bring it back exactly. */
+let turnedLast = null;   // { ids, from: the things as they stood, at: what they turn about, in squares, by: degrees so far, now: how they were left }
+const standsAs = i => { const t = typeOf(i); return [i.id, i.x, i.y, i.r, i.m ? [i.m.x, i.m.y, i.m.a || 0] : 0, t.rev || 0, t.size || 0, state.grid.cellSize]; };
+const asStood = i => ({ ...i, m: i.m ? { ...i.m } : undefined });
+const centreOf = its => { const [a, b, c, d] = roundAll(its); return [(a + c) / 2, (b + d) / 2]; };
+
+// the squares of a thing at a place that are in a wall, or where there is no floor
+function offFloorAt(i, p) {
+  const t = typeOf(i), { cols, rows } = state.grid, cells = solidCells(), lines = wallAreas();
+  const body = takenUp({ t, ro: shapeOf(i, p), x: p.x, y: p.y, off: offSquares(i, t, p) }, wallStops(null)).body;
+  return body.at.filter(([x, y]) => {
+    if (x < 0 || y < 0 || x >= cols || y >= rows) return false;
+    const k = y * cols + x;
+    return !cells[k] || (cells[k] === 2 && (!lines || !lines.has(k) || meetIn(body, lines.get(k), x, y)));
+  });
+}
+const shiftPlaces = (places, by) => { const cs = state.grid.cellSize; return by[0] || by[1] ? places.map(([i, p]) => { const q = { ...i, ...p, m: p.m, placed: true }, [x, y] = middleOf(q); return [i, placeAtAngle(i, x + by[0] * cs, y + by[1] * cs, angleOf(q))]; }) : places; };
+// The least these can all move to have none of `keep` (ids) in a wall or off the floor: [dx, dy] in squares, or null. Never through a wall
+function outOfWalls(places, keep) {
+  const held = places.filter(([i]) => keep.has(i.id)), ok = by => shiftPlaces(held, by).every(([i, p]) => !offFloorAt(i, p).length);
+  if (!held.length || ok([0, 0])) return [0, 0];
+  const { cols, rows } = state.grid, cells = solidCells(), all = places.map(([i, p]) => roundAt(i, p)), [x0, y0, x1, y1] = [0, 1].map(k => Math.min(...all.map(b => b[k]))).concat([2, 3].map(k => Math.max(...all.map(b => b[k]))));
+  const far = Math.max(x1 - x0, y1 - y0) / 2 + 1, mids = held.map(([i, p]) => middleOf({ ...i, ...p, m: p.m, placed: true }).map(v => v / state.grid.cellSize));
+  // a side of them on a line of the grid, where painted walls end
+  const steps = (lo, hi, most) => { const out = new Set([0]); for (const v of held.flatMap(([i, p]) => { const b = roundAt(i, p); return most === cols ? [b[0], b[2]] : [b[1], b[3]]; })) for (let n = Math.ceil(v - far); n <= v + far; n++) out.add(Math.round((n - v) * 1e6) / 1e6); return [...out].filter(s => lo + s >= -1e-6 && hi + s <= most + 1e-6); };
+  const ys = steps(y0, y1, rows), tries = steps(x0, x1, cols).flatMap(x => ys.map(y => [Math.hypot(x, y), x, y])).filter(q => q[0] <= far).sort((a, b) => a[0] - b[0]);
+  const through = by => mids.some(([x, y]) => { const n = Math.ceil(Math.hypot(...by) * 4); for (let k = 0; k <= n; k++) { const X = Math.floor(x + by[0] * k / n), Y = Math.floor(y + by[1] * k / n); if (cells[Y * cols + X] === 2) return true; } return false; });
+  const clear = tries.find(([, x, y]) => !through([x, y]) && ok([x, y]));
+  if (!clear) return null;
+  // a wall that is a line has its side anywhere: back to where it just touches
+  let lo = 0, hi = 1;
+  for (let n = 0; n < 12; n++) { const s = (lo + hi) / 2; if (ok([clear[1] * s, clear[2] * s])) hi = s; else lo = s; }
+  return (hi > 0.998 ? 1 : hi) === 1 ? [clear[1], clear[2]] : [clear[1] * hi, clear[2] * hi];
+}
+// what is wrong with these now that was not before, in words
+const amissWith = ids => errorsOf(checkLayout()).filter(e => e.ids.some(id => ids.has(id))).map(e => e.text);
+function sayTurned(its, before, moved = '') {
+  const more = amissWith(new Set(its.map(i => i.id))).filter(w => !before.includes(w));
+  if (moved || more.length) toast([moved, more[0], more.length > 1 && `${more.length - 1} more to look at.`].filter(Boolean).join(' '));
+}
+
+function rotateSelected() {
+  const chose = (selectedItems().length ? selectedItems() : [instById(ui.selected)].filter(Boolean)), loose = chose.filter(i => !i.placed), on = chose.filter(i => i.placed);
+  // doors and windows belong to their wall: with other things chosen too, they stay in it
+  const able = on.filter(canTurn), its = able.length ? able : on.filter(i => typeOf(i).rotate !== false || lineOf(i)), stay = on.length - its.length;
+  if (!its.length) {
+    const aside = loose.filter(i => getRots(typeOf(i)).length > 1);
+    if (aside.length) { pushUndo(); aside.forEach(i => putAt(i, i.x, i.y, (i.r + 1) % getRots(typeOf(i)).length)); refreshAll(); }
+    else if (on.length) toast(`${on.length > 1 ? 'These' : nameOf(on[0])} can’t be turned`);
+    return;
+  }
+  if (its.length === 1 && !lineOf(its[0]) && !tiltOf(its[0]) && getRots(typeOf(its[0])).length < 2) return;   // a square looks the same
+  const ids = its.map(i => i.id), now = l => JSON.stringify(l.map(standsAs)), again = turnedLast && turnedLast.ids.join() === ids.join() && turnedLast.now === now(its) ? turnedLast : null;
+  const from = again ? again.from : its.map(asStood), at = again ? again.at : its.length > 1 ? centreOf(from) : null, by = (again ? again.by : 0) + 90, { cols, rows } = state.grid;
+  const live = l => l.map(([i, p]) => [instById(i.id), p]), back = by % 360 === 0;
+  let places, say = '';
+  if (!able.length) {   // one in a wall: to open to its other side, or the next way round on the squares of a painted wall
+    places = from.map(i => {
+      if (lineOf(i)) return [i, placeAtAngle(i, ...middleOf(i), angleOf(i) + by * 2)];
+      if (tiltOf(i)) return [i, placeAtAngle(i, ...middleOf(i), angleOf(i) + by)];
+      const rots = getRots(typeOf(i)), r = (i.r + by / 90) % rots.length, a = rots[i.r], b = rots[r];
+      return [i, fitsDrawing(i, r) ? { ...onDrawing(i, Math.floor(i.x + (a.w - b.w) / 2), Math.floor(i.y + (a.h - b.h) / 2), r), r } : { x: i.x, y: i.y, r: i.r }];
+    });
+  } else if (back) places = from.map(i => [i, { x: i.x, y: i.y, r: i.r, ...(i.m ? { m: i.m } : {}) }]);
+  else {
+    places = at ? turnedAbout(from, at, by) : from.map(i => [i, placeAtAngle(i, ...middleOf(i), angleOf(i) + by)]);
+    const all = places.map(([i, p]) => roundAt(i, p)), edge = [[0, cols], [1, rows]].map(([k, most]) => { const lo = Math.min(...all.map(b => b[k])), hi = Math.max(...all.map(b => b[k + 2])); return hi - lo > most + 1e-6 ? null : lo < -1e-6 ? -lo : hi > most + 1e-6 ? most - hi : 0; });
+    if (edge.includes(null)) return toast(its.length > 1 ? 'There is no room on the drawing to turn them all together' : 'There is no room on the drawing to turn it. Make the drawing bigger first');
+    places = shiftPlaces(places, edge);
+    // in no wall it was clear of before
+    const keep = new Set(from.filter(i => !byHand(i) && !offFloorAt(i, i).length).map(i => i.id)), off = outOfWalls(places, keep) || [0, 0], far = [edge[0] + off[0], edge[1] + off[1]];
+    places = shiftPlaces(places, off);
+    const m = Math.hypot(...far) * state.grid.cellSize;
+    if (m > 0.005) say = `Turned, and moved ${fmtM(Math.round(m * 100) / 100)} m to ${off[0] || off[1] ? 'keep clear of the wall' : 'stay on the drawing'}.`;
+  }
+  places = live(places);
+  if (state.settings.strictDrops && !placesFit(places)) return toast(`${its.length > 1 ? 'They don’t' : 'It doesn’t'} fit that way round, and View is set to only allow drops that fit`);
+  const before = amissWith(new Set(ids));
+  pushUndo();
+  places.forEach(([i, p]) => putPlace(i, p));
+  turnedLast = { ids, from, at, by: by % 360, now: now(places.map(([i]) => i)) };
+  ui.lastMoved = Date.now();
+  refreshAll();
+  if (stay) say = [say, `${stay > 1 ? `${stay} of them can’t` : 'One of them can’t'} be turned with the rest, and stayed.`].filter(Boolean).join(' ');
+  sayTurned(places.map(([i]) => i), before, say);
 }
 /* ---------- projects: each one is kept on its own in this browser ---------- */
 // INDEX_KEY: a short list of the projects, made again from the entries whenever the two disagree.
