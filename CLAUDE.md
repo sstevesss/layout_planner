@@ -25,6 +25,8 @@ When the owner corrects the same thing twice, or the same fault comes back, add 
 
 ## How the code fits together
 
+**New here? Read `docs/app-model.md` first**: what the app is made of, the names in the code, and where to change what. `docs/features.json` ties every feature to its button, function, file and checks. Keep both true when you add, move or remove something; `tests/model.py` finds names that are gone, not features that are missing.
+
 - All of `src/js` is joined in file-name order into one `<script>` with **one shared scope**. No modules. Names are used across files directly. A top-level `const` or `let` must be defined before code that runs at load uses it; `99-start.js` starts the app and stays last.
 - Do not edit `index.html` (it is built) or `reference/v8.1.html` (the owner's original; the checks compare against it).
 - Icons come from `tools/make_icons.py` (some are copied from `tools/shared_icons.svg`). Do not edit `src/icons.svg` by hand.
