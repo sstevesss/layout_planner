@@ -100,8 +100,8 @@ function wire() {
   $('#optAccess').onchange = e => { ui.showAccess = e.target.checked; render(); };
   $('#optMarks').onchange = e => { ui.showMarks = e.target.checked; render(); };
   $('#optGuides').onchange = e => { ui.showGuides = e.target.checked; if (!ui.showGuides) ui.guide = null; updateSelTools(); render(); };
-  $('#optGrid').onchange = e => { ui.showGrid = e.target.checked; render(); };
-  $('#gridDensity').onchange = e => { ui.gridEvery = +e.target.value; markBase(); render(); };
+  $('#optGrid').onchange = e => { ui.showGrid = e.target.checked; render(); drawRuler(); };
+  $('#gridDensity').onchange = e => { ui.gridEvery = +e.target.value; markBase(); render(); drawRuler(); };
   $('#layerSelect').onchange = e => { ui.layer = e.target.value; ui.selected = null; selection.clear(); updateSelTools(); render(); };
   $('#zoomIn').onclick = () => zoom(1.25); $('#zoomOut').onclick = () => zoom(0.8); $('#zoomFit').onclick = fitZoom;
   $('#projName').onchange = e => { state.name = e.target.value.trim() || 'Untitled work area'; autosave(); };

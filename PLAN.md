@@ -1220,3 +1220,8 @@ Accounts, a server, live collaboration and 3D. They would end the "one file, wor
 Seen once and not explained: in the full garage check, a second search did not offer "Leave out Car". About 330 repeats were fine. The check now records what is on the screen. Seen again on 24 December 2026 in a full run: the check took 55 s where it takes 13 s alone, and the second search only got 7 of 13 in, so it named other things to leave out. The likely cause is a computer too busy for a search that is held to a time. It passed three times alone.
 
 Paper printing, a real touchscreen (double-tap to go into a building too), Firefox and Safari, mouse dragging, the tutorials from start to finish, saving and reopening a project file through the menus, and whether your work computer's browser restricts anything.
+
+## Grid lines that follow the zoom (the owner, 2 January 2027)
+
+- [x] On the screen the lines thin out going out (0.5, 1, 5, 10, 50, 100 m) and come back going in; `gridSteps` in `06-drawing.js`. Snapping keeps the finest squares.
+- [ ] Paper still draws the squares it names ("1 grid square = ..."). A very large site may want wider lines there too, with the words to match.

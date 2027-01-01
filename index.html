@@ -900,7 +900,7 @@ body.new-screen:has(#selTools.measuring){grid-template-rows:auto auto minmax(120
           <div class="two"><div>
           <h3>Floor</h3>
           <label><input type="checkbox" id="optGrid" checked> Grid</label>
-          <label class="pick">Lines <select id="gridDensity" aria-label="Grid lines"><option value="1">Every square</option><option value="2">Every 2 squares</option><option value="5">Every 5 squares</option></select></label>
+          <label class="pick">Lines <select id="gridDensity" aria-label="Grid lines"><option value="1">To suit the zoom</option><option value="2">2 squares or wider</option><option value="5">5 squares or wider</option></select></label>
           <label><input type="checkbox" id="optPlan" checked> Traced plan or photo</label>
           <label><input type="checkbox" id="optZones" checked> Bays</label>
           <label><input type="checkbox" id="optWalk" checked> Walkways</label>
@@ -5460,6 +5460,19 @@ function patternFor(G, kind) {
 const MARK_SQUARE = 0.5;
 const markPx = (px, cs = state.grid.cellSize) => (cs < MARK_SQUARE ? px * MARK_SQUARE / cs : px);
 const markN = (cs = state.grid.cellSize) => Math.max(1, Math.round(MARK_SQUARE / cs));   // squares along one mark: tiles and dashes
+/* The lines drawn on the screen follow the zoom: far out only the wide ones are left, and the finer ones come back going in. Snapping
+   and the squares themselves never change. Each size lands on the lines of the one before, so nothing seems to shift.
+   Gives [light lines, strong lines] in squares. `every`: no finer than this many marks. `near`: how close two lines may come, in points */
+const GRID_NEAR = 16, GRID_METRES = [0.5, 1, 5, 10, 50, 100, 500, 1000];
+function gridSteps(px, every = 1, near = GRID_NEAR, cs = state.grid.cellSize) {
+  const whole = v => v > 0 && Math.abs(v - Math.round(v)) < 1e-6, first = every > 1 ? every * markN(cs) : 1, wide = first * cs;
+  const sizes = whole((wide <= 1 ? 1 : 10) / wide) ? GRID_METRES.map(m => m / cs).filter(whole).map(Math.round) : [2, 10, 20, 100, 200, 1000, 2000].map(n => n * first);
+  const steps = [first];
+  for (const n of sizes) if (n > steps[steps.length - 1] && n % steps[steps.length - 1] === 0) steps.push(n);
+  let i = steps.findIndex(n => n * px >= near);
+  if (i < 0) i = steps.length - 1;
+  return [steps[i], steps.slice(i + 1).find(n => n * cs >= 1 - 1e-6) || steps[i]];
+}
 // joins the runs of each row into as few boxes [x0, y0, x1, y1] as it easily can. Give it the rows from the top down
 function boxJoiner() {
   const out = [];
@@ -5537,7 +5550,7 @@ function drawRuler() {
   const each = ui.px >= 4 ? ui.px : m * one / (Math.round(m / cs) % 5 ? 2 : 5), bar = el.lastElementChild;
   el.firstElementChild.textContent = m + ' m';
   bar.style.width = m * one + 1 + 'px'; bar.style.backgroundSize = each + 'px 100%';
-  el.title = `Ruler: this long on the drawing is ${m} m. One grid square is ${cs} m`;
+  el.title = `Ruler: this long on the drawing is ${m} m. One grid square is ${cs} m${ui.showGrid ? `, and the lines shown are ${+(gridSteps(ui.px, ui.gridEvery)[0] * cs).toFixed(2)} m apart` : ''}`;
   el.setAttribute('aria-label', el.title);
   rulerRoom();
 }
@@ -5899,10 +5912,10 @@ function drawBase(o) {
     g.globalAlpha = 1;
   }
   if (o.zones) drawAreaZones('fill');
-  const major = Math.max(1, Math.round(1 / cellSize)), mp = markPx(px);
-  // half-metre lines at the zoom where they can be told apart, and every square when painting or right in close
-  const step = o.squares || mp > 48 ? 1 : markN(), fine = px * step >= 5, every = fine ? (ui.gridEvery || 1) * step : major;   // too small for every line: metre lines only
-  if (o.grid && (fine || px * major >= 20)) {
+  const onScreen = o.screen && gridSteps(px, ui.gridEvery, o.squares ? 5 : GRID_NEAR), major = onScreen ? onScreen[1] : Math.max(1, Math.round(1 / cellSize)), mp = markPx(px);
+  // on paper: half-metre lines at the size where they can be told apart, and every square when painting or right in close
+  const step = o.squares || mp > 48 ? 1 : markN(), fine = px * step >= 5, every = onScreen ? onScreen[0] : fine ? (ui.gridEvery || 1) * step : major;   // too small for every line: metre lines only
+  if (o.grid && (onScreen || fine || px * major >= 20)) {
     g.lineWidth = 1;
     for (let pass = 0; pass < 2; pass++) {
       g.strokeStyle = o.interactive ? (pass ? 'rgba(107,114,128,.17)' : 'rgba(107,114,128,.07)') : pass ? 'rgba(107,114,128,.35)' : 'rgba(107,114,128,.14)';
@@ -6118,13 +6131,13 @@ function renderFloor() {
   // what is being painted is always shown, or it would look as if nothing happened
   const paint = ui.mode === 'paint', zones = ui.showZones, walk = ui.showWalk || paint, keep = ui.showKeep || paint;
   showHidden();
-  const key = [ui.baseVer, ui.preview && ui.preview.id, px, cols, rows, dpr, ui.showGrid, zones, walk, keep, ui.showPlan, paint && markN() > 1, site.at && site.at.storey, lookNow()].join('|');
+  const key = [ui.baseVer, ui.preview && ui.preview.id, px, cols, rows, dpr, ui.showGrid, zones, walk, keep, ui.showPlan, paint, site.at && site.at.storey, lookNow()].join('|');
   if (key !== baseKey) {
     baseCanvas.width = Math.round(W * dpr); baseCanvas.height = Math.round(H * dpr);
     const bgc = baseCanvas.getContext('2d');
     bgc.setTransform(dpr, 0, 0, dpr, 0, 0);
     const sg = g, sp = PX; g = bgc; PX = px;
-    try { drawBase({ squares: paint, zones, walk, keep, grid: ui.showGrid, plan: ui.showPlan, outside: getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim() }); if (site.at) drawSurroundings(px); } finally { g = sg; PX = sp; }
+    try { drawBase({ screen: true, squares: paint, zones, walk, keep, grid: ui.showGrid, plan: ui.showPlan, outside: getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim() }); if (site.at) drawSurroundings(px); } finally { g = sg; PX = sp; }
     baseKey = key;
   }
   mainG.clearRect(0, 0, W, H);
@@ -10344,8 +10357,8 @@ function wire() {
   $('#optAccess').onchange = e => { ui.showAccess = e.target.checked; render(); };
   $('#optMarks').onchange = e => { ui.showMarks = e.target.checked; render(); };
   $('#optGuides').onchange = e => { ui.showGuides = e.target.checked; if (!ui.showGuides) ui.guide = null; updateSelTools(); render(); };
-  $('#optGrid').onchange = e => { ui.showGrid = e.target.checked; render(); };
-  $('#gridDensity').onchange = e => { ui.gridEvery = +e.target.value; markBase(); render(); };
+  $('#optGrid').onchange = e => { ui.showGrid = e.target.checked; render(); drawRuler(); };
+  $('#gridDensity').onchange = e => { ui.gridEvery = +e.target.value; markBase(); render(); drawRuler(); };
   $('#layerSelect').onchange = e => { ui.layer = e.target.value; ui.selected = null; selection.clear(); updateSelTools(); render(); };
   $('#zoomIn').onclick = () => zoom(1.25); $('#zoomOut').onclick = () => zoom(0.8); $('#zoomFit').onclick = fitZoom;
   $('#projName').onchange = e => { state.name = e.target.value.trim() || 'Untitled work area'; autosave(); };

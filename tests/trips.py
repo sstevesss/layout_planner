@@ -80,3 +80,26 @@ def ruler_shows_the_scale(t):
         p.click("#zoomIn")
         settle(p, 250)
     t.ok("One grid square is 0.5 m" in p.get_attribute("#ruler", "title"), "and it says what a square is")
+
+
+@check
+def grid_lines_follow_the_zoom(t):
+    p = t.page(width=1366, height=768)
+    p.evaluate("()=>{closeModals();const s=blankState();s.grid=makeRectArea(300,200,.5,0,false);showState(s,true);}")
+    got = p.evaluate("[30,16,8,3,1.5,.5].map(px=>gridSteps(px).map(n=>n*.5))")
+    t.same(got, [[.5, 1], [.5, 1], [1, 5], [5, 10], [10, 50], [50, 100]], "wider lines further out, light and strong")
+    odd = p.evaluate("""()=>{const bad=[];for(const cs of [.05,.1,.2,.25,.3,.4,.5,.75,1,1.5,2,2.5,5])for(const e of [1,2,5]){let was=0;
+      for(let m=200;m>.2;m*=.9){const [a,b]=gridSteps(m*cs,e,16,cs);if(was&&a%was||b%a||a<was||(a*m*cs<16&&a*cs<400))bad.push([cs,e,m,a,b]);was=a;}}return bad;}""")
+    t.same(odd, [], "on any size of square no line moves when others go, and none are crowded")
+    # the lines there are on the screen, along one row between two lines across
+    count = """()=>{const c=baseCanvas,G=c.getContext('2d'),d=c.width/(state.grid.cols*ui.px),s=gridSteps(ui.px)[0]*ui.px*d,y=Math.round(s*20.5);
+      const a=G.getImageData(Math.round(s*20.5),y,Math.round(s*10),1).data;let n=0,was=false;for(let i=0;i<a.length;i+=4){const on=a[i]<250;if(on&&!was)n++;was=on;}return n;}"""
+    for px in (16, 4):
+        p.evaluate("px=>{ui.px=px;sizeCanvas();render();}", px)
+        settle(p, 200)
+        t.same(p.evaluate(count), 10, f"ten lines in ten of them at {px} px a square")
+        t.ok(f"the lines shown are {.5 if px == 16 else 5} m apart" in (p.evaluate("drawRuler()") or p.get_attribute("#ruler", "title")), "and the ruler says how far apart they are")
+    before = p.evaluate("[state.grid.cellSize,ui.snap]")
+    p.evaluate("()=>{ui.px=1;sizeCanvas();render();}")
+    t.same(p.evaluate("[state.grid.cellSize,ui.snap]"), before, "the squares to snap to stay as they are")
+    t.same(p.errors, [], "no errors")
