@@ -61,9 +61,9 @@ Each topic has to answer questions this plan has open, give its sources, say how
 - [x] R1b. **The field itself: textbooks and research papers on layout planning (asked for by the owner).** The core methods, step by step, how options are judged, computer methods and why industry seldom uses them. The test of it: if it does not come up with Muther's Systematic Layout Planning by itself, the search looked in the wrong places and is done again. (The researcher was not told the name.)
 - [x] R2. **The numbers.** Bays for heavy machines, trucks and utes, room round them, doors, aisles, walkways, benches, racking, turning and swept paths. Feeds: every default size, gap and warning, and the red stripes nobody could explain.
 - [x] R3. **How people new to software draw and move things to scale.** Snapping, turning, handles, undo, modes, touch, older people. Feeds: turning that seems to slide, small bars whose buttons move, where Things and Gates are looked for, the phone.
-- [ ] R4. **How a repair workshop runs from day to day.** Jobs through bays, parts, tools, waiting, wash and dirty work, what goes wrong with a layout after a year. Feeds: jobs and walking, sets for whole bays, what a standard bay holds.
-- [ ] R5. **How a case is put to a boss, and what makes it believed.** Feeds: both sheets.
-- [ ] R6. **The methods under the bonnet.** Swept paths, smooth paths, comparing layouts by search, reading a wall plan from a picture. Feeds: the way in, walkways, the optimiser, floor plan import (e9).
+- [x] R4. **How a repair workshop runs from day to day.** Jobs through bays, parts, tools, waiting, wash and dirty work, what goes wrong with a layout after a year. Feeds: jobs and walking, sets for whole bays, what a standard bay holds.
+- [x] R5. **How a case is put to a boss, and what makes it believed.** Feeds: both sheets.
+- [x] R6. **The methods under the bonnet.** Swept paths, smooth paths, comparing layouts by search, reading a wall plan from a picture. Feeds: the way in, walkways, the optimiser, floor plan import (e9).
 - Each researcher keeps a wishlist of works behind a paywall or login; the owner has offered to source them. They come together as one list, most useful first, and what arrives is read before R7.
 - [ ] R7. **Bring it together.** One list of findings here, the plan put in a new order by it, and a short list of questions only the people at work can answer.
 
@@ -155,6 +155,27 @@ To print:
 - [ ] His 23 things commonly forgotten in a detailed layout, as a check before printing (in our own words).
 
 Figures, Australian guides: walkway at least 0.6 m, so our 1 m is roomier; lines at least 50 mm wide; 1.8 m between facing lockers, 0.9 m from lockers to a seat or wall; light by task; dock distance marks every metre.
+
+#### What R4, R5 and R6 found (1 January 2027)
+
+R4, a repair workshop's day. Overseas and mining sources mostly, one of them a simulation; no measured share of blocked bays was found, and technicians' own forums would not open. Ask the supervisors before building on it.
+- [ ] **The space between heavy bays is worked in**: stair platforms, wheel dollies, cabinets, parts taken off. Let it be planned as a laydown place beside a bay, not shown as a gap. Ready for Compare and for whole-bay sets.
+- [ ] **Somewhere for a machine that waits**, for parts or for the wash. In one simulated loader workshop 22% of jobs waited on parts (about 2.4 hours) and 14% queued to wash; American fleets like 1.5 to 2 bays for each technician. Show bays tied up beside bays at work.
+- [ ] Yard starter set or checklist: broken down, ready to go, used tyres, racks of components, machines kept for parts, waste oil by the oil store.
+- [ ] Walk from each bay to parts, said for every bay. Quick jobs near parts.
+
+R5, a case to a boss. No study was about layouts; the rest is carried over.
+- [ ] Before and after: at most three gains, each as now and then; what gets worse with the answer beside it; what it takes, by our own people or by others; who was asked; a trial and how to go back. Small extras can weaken a case.
+- [ ] A range round a best guess in place of a vague warning (a study of 5,780 people: a range cost next to no trust, vague words did). Round figures, the source said once.
+- [ ] A cost line: a range with its source, or "not priced yet". Never our own guess.
+- [ ] Comparing two bays: same rounding, still no score, add who was asked and what the chosen bay needs.
+- [ ] Ask at work: is there a form for proposals, is payback wanted, what can be approved on the spot, what was last refused and why.
+
+R6, methods.
+- [ ] **"Can it get round here?"**: drive the front axle along a path; each part behind follows it, body drawn round it. Our own working from the standard's sizes gives its swept circles to within 0.15 m (15.43 for 15.3, 21.66 for 21.6, 27.66 for 27.8, 26.54 for 26.6). In a tight 90 degree bend a semi cuts in by about 4.2 m, a B-double about 5.6 m (with assumed couplings: do again with the real ones). Backing in: draw the way out and play it backwards. Not laid over a real template, so never say that it meets the standard. Room round the path: 0.5 m in one council's rules; changeable, called a guide.
+- [ ] Suggestions: several that differ on purpose (a third of the things elsewhere, within 15% of the best), broken musts counted before any total.
+- [ ] Floor plan from a picture: trace over it. Straighten by four corners, scale by two clicks and a second measure as a check, with snapping. Finding walls by itself comes later, if at all.
+- Walking lines: keep the way they are drawn now.
 
 #### How many clicks away is it? (asked for by the owner, 1 January 2027; a later pass)
 
