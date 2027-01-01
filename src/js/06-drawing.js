@@ -441,7 +441,6 @@ function drawBase(o) {
   const kinds = floorBoxes((x, y) => { const v = floorUnder(y * cols + x); return (v === 4 && o.walk === false) || (v === 3 && o.keep === false) ? 1 : v; });
   g.fillStyle = o.outside || '#e9ebef'; g.fillRect(0, 0, W, H);
   for (const [v, boxes] of kinds) if (v) { g.fillStyle = v === 1 ? '#ffffff' : v === 2 ? '#4b5563' : v === 4 ? '#bbf7d0' : patternFor(g, 'clear'); fillBoxes(g, boxes, px); }
-  if (o.walk !== false) drawPathEdges(px, kinds);
   drawWallLines(px);
   if (kinds.has(4)) {
     // Thin darker green edge where a walkway meets anything else
@@ -458,7 +457,7 @@ function drawBase(o) {
     }
     g.stroke();
   }
-  if (o.walk !== false) drawPathInsides(px, kinds);
+  if (o.walk !== false) drawWalkPaths(px, kinds);
   const bg = state.bg;
   if (o.plan && bg && bg.show !== false && ui.bgImg && ui.bgImg.complete && ui.bgImg.naturalWidth) {
     g.globalAlpha = bg.opacity;

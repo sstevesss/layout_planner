@@ -69,6 +69,7 @@ function refreshAll() {
   ui.pointed = null;
   tidyWishes();
   lockWhenUsed();
+  followDoors();   // walkways that end at a door (20g-path-doors.js)
   markBase();
   renderBank();
   renderJobs();
