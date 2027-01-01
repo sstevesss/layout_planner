@@ -33,14 +33,21 @@ function segSquares(a, b, hw) {
 }
 // Every square the band covers, however little: each stretch, and the rounded outside of each corner.
 // Squares off the drawing are included
+// The last few are kept, by what they are made from: each is asked for many times in one look at the plan
+const squaresKept = new Map(), SQUARES_KEPT = 120;
+const squareNo = (x, y) => (y + 4096) * 65536 + x + 4096;   // one number for a square, a little off the drawing included
 function routeSquares(r) {
-  const hw = halfWidth(r), found = new Map(), add = (x, y) => found.set(x + ',' + y, [x, y]);
+  const hw = halfWidth(r), key = hw + '|' + r.pts.join(' '), had = squaresKept.get(key);
+  if (had) return had;
+  const found = new Map(), add = (x, y) => found.set(squareNo(x, y), [x, y]);
   for (const s of segsOf(r.pts)) for (const [x, y] of segSquares(s.a, s.b, hw)) add(x, y);
   for (const [px, py] of r.pts.slice(1, -1))
     for (let y = Math.floor(py - hw); y <= py + hw; y++)
       for (let x = Math.floor(px - hw); x <= px + hw; x++)
         if (Math.hypot(Math.max(x - px, 0, px - x - 1), Math.max(y - py, 0, py - y - 1)) < hw - 1e-6) add(x, y);
-  return [...found.values()];
+  if (squaresKept.size >= SQUARES_KEPT) squaresKept.delete(squaresKept.keys().next().value);
+  squaresKept.set(key, [...found.values()]);
+  return squaresKept.get(key);
 }
 function pointInBand(x, y, r) {
   const hw = halfWidth(r);
@@ -229,7 +236,21 @@ function offByGate(r, off, t) {
   return [...left.values()];
 }
 // Things worth a look, for the panel and the printed plan, the most serious first. `ev` carries the jobs' walking paths
+// While something is being redrawn the plan does not change, so the list is worked out once for it however often it is asked for
+let lookNowHas = null;
+function oneLook(draw) {
+  if (lookNowHas) return draw();
+  lookNowHas = [];
+  try { return draw(); } finally { lookNowHas = null; }
+}
 function allTrafficIssues(ev = ui.lastEval, map = null) {
+  const had = lookNowHas && lookNowHas.find(h => h.s === state && h.ev === ev && h.map === map);
+  if (had) return had.list.slice();
+  const list = findTrafficIssues(ev, map);
+  if (lookNowHas) lookNowHas.push({ s: state, ev, map, list });
+  return list.slice();
+}
+function findTrafficIssues(ev, map) {
   const t = trafficNow(), out = [], { cols, cells, cellSize } = state.grid;
   const add = (rank, key, text, squares = [], fix = null, hint = '') => out.push({ rank, key, text, cells: squares, fix, hint });
   for (const c of routesToCarryOn()) add(5, 'carry:' + c.route.id + c.end, `${quoted(c.route.name)} comes to ${c.door.name} on the site and stops there.`, [c.door.inside.map(Math.floor)], { label: 'Carry it on inside', run: () => carryOn(c) });
@@ -1325,7 +1346,8 @@ function copyThing() {
 const TRAFFIC_ACTS = { near: () => wishesOf(areaRef(selThing().id)), room: () => setTruckRoom(!ui.truckRoom.on), turnArea: () => turnArea((selThing().turn || 0) + 15), areaAngle: askAreaAngle, finish: finishDraft, back: undoDraftPoint, cancel: cancelDraft, removePoint, addPoint, delete: deleteSelected, editThis: () => editThis(selThing().id), goIn: () => { const a = selThing(); if (goesIn(a) && !site.at) openPlace(a.id); else goBay({ kind: 'area', id: a.id }); }, turnSign: () => changeThing(turnSign), copy: copyThing, file: () => openShare({ area: selThing().id }), nameBuilding: () => nameBuilding(selThing()), deselect: () => selectThing(null) };
 
 /* ---------- the panel ---------- */
-function renderTraffic() {
+function renderTraffic() { oneLook(drawTrafficPanel); }
+function drawTrafficPanel() {
   trafficStrip();
   if (!state || ui.mode !== 'traffic') return;
   const u = ui.traffic, t = trafficNow();

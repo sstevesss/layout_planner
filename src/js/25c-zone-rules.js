@@ -70,14 +70,13 @@ function partedBy(x0, y0, x1, y1, t, solid) {
 }
 // places where people walk or stand right beside a route with nothing between. Where the walkway crosses is not beside
 function besideRoute(r, t, solid) {
-  const { cols, cellSize } = state.grid, under = new Set(routeSquares(r).map(String)), hw = halfWidth(r), near = Math.max(1, Math.round(0.5 / cellSize)) + 0.01, found = [];
+  const { cols, cellSize } = state.grid, own = routeSquares(r), under = new Set(own.map(([x, y]) => squareNo(x, y))), hw = halfWidth(r), near = Math.max(1, Math.round(0.5 / cellSize)) + 0.01, found = [];
   const people = t.areas.filter(a => PEOPLE_ZONES[a.kind] && ['peopleonly', 'driver', 'muster', 'picking'].includes(a.kind) && !PEOPLE_ZONES[a.kind].includes(r.vehicle));
   const walks = (x, y) => onDrawingSquare(x, y) && solid[y * cols + x] === 4;
   const seen = new Set(), look = Math.ceil(near);
-  for (const key of under) {
-    const [x, y] = key.split(',').map(Number);
+  for (const [x, y] of own) {
     for (let dy = -look; dy <= look; dy++) for (let dx = -look; dx <= look; dx++) {
-      const a = x + dx, b = y + dy, k = a + ',' + b;
+      const a = x + dx, b = y + dy, k = squareNo(a, b);
       if (seen.has(k) || under.has(k) || !onDrawingSquare(a, b)) continue;
       seen.add(k);
       if (!walks(a, b) && !people.some(z => inArea(z, a, b))) continue;
@@ -86,7 +85,7 @@ function besideRoute(r, t, solid) {
       // a walkway that goes on under the route here is a crossing
       const ox = Math.sign(at.x - a - 0.5), oy = Math.sign(at.y - b - 0.5);
       let across = false;
-      if (walks(a, b)) for (let s = 1; s <= look + 1; s++) if ((under.has((a + ox * s) + ',' + b) && walks(a + ox * s, b)) || (under.has(a + ',' + (b + oy * s)) && walks(a, b + oy * s))) across = true;
+      if (walks(a, b)) for (let s = 1; s <= look + 1; s++) if ((under.has(squareNo(a + ox * s, b)) && walks(a + ox * s, b)) || (under.has(squareNo(a, b + oy * s)) && walks(a, b + oy * s))) across = true;
       if (across || partedBy(a + 0.5, b + 0.5, at.x, at.y, t, solid)) continue;
       found.push([a, b]);
     }

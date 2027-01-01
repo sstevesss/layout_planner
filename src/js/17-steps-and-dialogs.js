@@ -93,7 +93,8 @@ function updateStrip(ev, nMeas, placed, total, nWarn) {
 // One button for everything there is to look at, in both plans: what stops the plan working first, then how many safety ideas there are.
 // `fix` and `notes` are the open floor's. From the site, what is inside the buildings is added
 let lastCheck = [0, 0];
-function setCheckButton(fix, notes) {
+function setCheckButton(fix, notes) { oneLook(() => drawCheckButton(fix, notes)); }
+function drawCheckButton(fix, notes) {
   lastCheck = [fix, notes];
   const b = $('#warnBtn'), traffic = trafficView(), inside = ui.preview ? [] : traffic ? lookInside() : fitsInside(), way = traffic || ui.preview ? 0 : noWayIn().length, shut = traffic || ui.preview ? 0 : shutRoutes().length;
   const n = (traffic ? workIssues().length : fix + way + shut) + inside.length, ideas = safetyOn() ? safetyNotes().filter(i => !safety.later.has(i.key)).length : 0;

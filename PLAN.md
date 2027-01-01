@@ -1225,3 +1225,9 @@ Paper printing, a real touchscreen (double-tap to go into a building too), Firef
 
 - [x] On the screen the lines thin out going out (0.5, 1, 5, 10, 50, 100 m) and come back going in; `gridSteps` in `06-drawing.js`. Snapping keeps the finest squares.
 - [ ] Paper still draws the squares it names ("1 grid square = ..."). A very large site may want wider lines there too, with the words to match.
+
+## The large example site, corrected (the owner, 2 January 2027)
+
+- [x] Uses, rooms and the gatehouse put right from the owner's marked-up file; sizes are still from the state's 2021 photo. Loading zones painted red, green walkways and shelters are newer than that photo and were placed by eye.
+- [x] Lab to the west and office to the east upstairs, over a technology centre (the owner).
+- [ ] Ask the owner whether the insides of the parts warehouse, component rebuild centre and general rebuilds workshop are near the truth (they are guesses).
