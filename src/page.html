@@ -27,6 +27,7 @@
   <div class="traftool" id="trafficTools" role="group" aria-label="Traffic tools"><button data-tool="select" type="button" title="Select and move what is drawn"><svg class="ic"><use href="#i-select"/></svg><span>Select</span></button><button data-tool="route" type="button" title="Draw a vehicle route"><svg class="ic"><use href="#i-route"/></svg><span>Route</span></button><button data-tool="area" type="button" title="Draw an area: loading, parking, no go and more"><svg class="ic"><use href="#i-area"/></svg><span>Area</span></button><button data-tool="walkway" type="button" title="Draw where people walk, click by click"><svg class="ic"><use href="#i-walkway"/></svg><span>Walkway</span></button><button data-tool="crossing" type="button" title="Add a crossing"><svg class="ic"><use href="#i-person"/></svg><span>Crossing</span></button><button data-tool="sign" type="button" title="Place a sign or a point on the site"><svg class="ic"><use href="#i-pin"/></svg><span>Sign</span></button><button data-tool="barrier" type="button" title="Draw a barrier"><svg class="ic"><use href="#i-fence"/></svg><span>Barrier</span></button></div>
   <button class="tool traftool" type="button" data-tool3="written" title="The rules and details that go with the drawing, and a checklist"><svg class="ic"><use href="#i-edit"/></svg><span>Written plan</span></button>
   <button class="tool " type="button" data-tool3="measure" title="Measure a distance, draw a guide line, or see how far people walk"><svg class="ic"><use href="#i-ruler"/></svg><span>Measure</span></button>
+  <button class="tool " type="button" data-tool3="markup" title="Draw and write over the plan, for notes and corrections. The plan stays as it is"><svg class="ic"><use href="#i-marker"/></svg><span>Mark up</span></button>
 </nav>
 <header>
   <div class="menu" id="projMenu">
@@ -106,6 +107,17 @@
         <button type="button" class="prow" id="btnMoveSite"><svg class="ic"><use href="#i-move"/></svg><span>Move buildings and bays<small>Locked until you press this</small></span></button>
         <button type="button" class="prow hidden" id="menuBuilding"><svg class="ic"><use href="#i-save"/></svg><span>Save this building as a file</span></button>
         <p class="small muted" id="buildingsNone">You are inside a building. Go back to the site to add another.</p>
+      </section>
+      <section data-panel="markup" id="markPanel">
+        <p class="small muted">Notes over the plan. Nothing on it changes, and they go with the file.</p>
+        <div class="mktools" role="group" aria-label="What to draw with"><button type="button" class="tile" data-draw="pen"><svg class="ic"><use href="#i-pen"/></svg><span>Pen</span></button><button type="button" class="tile" data-draw="high"><svg class="ic"><use href="#i-highlight"/></svg><span>Highlighter</span></button><button type="button" class="tile" data-draw="line"><svg class="ic"><use href="#i-ruler"/></svg><span>Ruler line</span></button><button type="button" class="tile" data-draw="arrow"><svg class="ic"><use href="#i-arrow"/></svg><span>Arrow</span></button><button type="button" class="tile" data-draw="box"><svg class="ic"><use href="#i-box"/></svg><span>Box</span></button><button type="button" class="tile" data-draw="oval"><svg class="ic"><use href="#i-oval"/></svg><span>Circle</span></button><button type="button" class="tile" data-draw="label"><svg class="ic"><use href="#i-label"/></svg><span>Label</span></button><button type="button" class="tile" data-draw="rub"><svg class="ic"><use href="#i-erase"/></svg><span>Rubber</span></button><button type="button" class="tile" data-draw="pick"><svg class="ic"><use href="#i-select"/></svg><span>Move</span></button></div>
+        <label class="row" id="markLenRow"><input type="checkbox" id="markLen" checked> Write the length on it</label>
+        <h3>Colour</h3>
+        <div class="mkinks" id="markInks" role="group" aria-label="Colour"></div>
+        <h3>Thickness</h3>
+        <div class="seg" role="group" aria-label="Thickness"><button type="button" data-thick="thin">Thin</button><button type="button" data-thick="medium">Medium</button><button type="button" data-thick="thick">Thick</button></div>
+        <button type="button" class="prow" id="markClear"><svg class="ic"><use href="#i-trash"/></svg><span>Clear the markup…<small>All of it on this floor</small></span></button>
+        <div id="markElse"></div>
       </section>
       <section data-panel="more" id="morePanel"></section>
       <section data-panel="measure">
@@ -339,6 +351,7 @@
           <label><input type="checkbox" id="optSigns" checked> Signs, areas, barriers</label>
           <label class="places hidden"><input type="checkbox" id="optRoofs" checked> Roofs</label>
           <label class="places hidden" title="The things and routes inside each place"><input type="checkbox" id="optInside" checked> What is inside</label>
+          <label title="Notes drawn over the plan with Mark up"><input type="checkbox" id="optMarks" checked> Markup</label>
           <h3>While dragging</h3>
           <label title="While one thing is dragged, the clear gap to the next thing on each side"><input type="checkbox" id="optGaps" checked> Gaps</label>
           <label title="Lines to line things up with, drawn with Measure"><input type="checkbox" id="optGuides" checked> Guide lines</label>
@@ -747,6 +760,7 @@
       <label class="row hidden" id="exWithinRow" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exWithin" checked> What is inside buildings</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exGrid" checked> Grid</label>
       <label class="row hidden" id="exGuidesRow" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exGuides"> Guide lines</label>
+      <label class="row hidden" id="exMarksRow" style="cursor:pointer"><input type="checkbox" id="exMarks" checked> Markup</label>
       <label class="row hidden" id="exNearRow" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exNear" checked> Near and apart, as a list</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exPlan"> Site plan</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exChanges" checked> What changed, and the figures</label>

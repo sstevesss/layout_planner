@@ -784,6 +784,7 @@ function drawingSheet(all, o, { name, heading, numbers, routeName }) {
       issueMark(G, at.x, at.y, i.n);
       taken.push({ x: at.x - 9, y: at.y - 9, w: 18, h: 18 });
     });
+    if (o.marks) drawMarks(G, px, state.grid.cellSize);
   });
   G.save(); G.translate(x0, top + ph + 34); G.scale(1.6, 1.6); scaleBar(G, 0, 0, px, pw / 1.6); G.restore();
   say(G, `1 grid square = ${cs} m`, x0 + Math.min(pw, availW) - 240, top + ph + 34, 18, false, '#4b5563', 240);

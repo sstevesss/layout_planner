@@ -108,18 +108,18 @@ def turning_shows_its_middle(t):
     """A cross at what it turns about, while the round handle is pulled and not after"""
     p = floor(t, 20, 14)
     put(p, ["bench", 6, 5, 0, {"w": 3, "d": 1}], ["ute", 12, 5, 0])
-    p.evaluate("()=>{window.marks=[];const f=drawPivot;drawPivot=(G,x,y)=>{marks.push([x/PX*state.grid.cellSize,y/PX*state.grid.cellSize]);f(G,x,y);};}")
+    p.evaluate("()=>{window.turnedAt=[];const f=drawPivot;drawPivot=(G,x,y)=>{turnedAt.push([x/PX*state.grid.cellSize,y/PX*state.grid.cellSize]);f(G,x,y);};}")
     for who, want in (([0], [6, 5]), ([0, 1], None)):
         p.evaluate(CHOOSE, who); settle(p)
         want = want or p.evaluate("centreOf(state.instances).map(v=>v*state.grid.cellSize)")
         h = p.evaluate("()=>{const h=turnHandle(...(turnTogether()||[instById(ui.selected)])),r=cv.getBoundingClientRect();return [r.left+h.x,r.top+h.y]}")
-        p.evaluate("marks.length=0")
+        p.evaluate("turnedAt.length=0")
         pull(p, h, (h[0] - 40, h[1] + 90), keep=True)
-        got = p.evaluate("marks.at(-1)")
+        got = p.evaluate("turnedAt.at(-1)")
         t.ok(got and near(got, want, 0.01), f"{len(who)} turned: marked at {got}, not {want}")
         p.mouse.up(); settle(p)
-        p.evaluate("()=>{marks.length=0;render();}")
-        t.same(p.evaluate("marks.length"), 0, "gone once it is let go")
+        p.evaluate("()=>{turnedAt.length=0;render();}")
+        t.same(p.evaluate("turnedAt.length"), 0, "gone once it is let go")
 
 
 @check

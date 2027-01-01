@@ -115,7 +115,7 @@ def new_screen_tools(t):
     p = new(t)
     on = "[...document.querySelectorAll('#strip .on')].map(b=>b.textContent.trim())"
     t.same(p.evaluate("[...document.querySelectorAll('#strip .tool')].filter(b=>b.getClientRects().length).map(b=>b.textContent.trim())"),
-           ["Choose", "Things", "Walls and doors", "Bay", "Walkway", "Buildings", "Floor", "Measure"], "the tools, in words")
+           ["Choose", "Things", "Walls and doors", "Bay", "Walkway", "Buildings", "Floor", "Measure", "Mark up"], "the tools, in words")
     t.same(p.evaluate(on), ["Choose"], "Choose to begin with")
     wide = p.evaluate("$('#canvasWrap').clientWidth")
     tool(p, "things")
@@ -235,7 +235,7 @@ def new_screen_traffic(t):
     p = new(t)
     p.evaluate("async()=>{await loadExampleSite();}")
     t.same(p.evaluate("[...document.querySelectorAll('#strip button')].filter(b=>b.getClientRects().length).map(b=>b.textContent.trim())"),
-           ["Choose", "Route", "Area", "Walkway", "Crossing", "Sign", "Barrier", "Written plan", "Measure"], "the traffic tools are in the strip")
+           ["Choose", "Route", "Area", "Walkway", "Crossing", "Sign", "Barrier", "Written plan", "Measure", "Mark up"], "the traffic tools are in the strip")
     p.evaluate("()=>showBuilding(state.traffic.areas.find(a=>a.kind==='building').id)")
     p.wait_for_timeout(60)
     p.click("#nearBar [data-m=more]")
@@ -465,4 +465,26 @@ def new_screen_layout_and_traffic_keep_steady(t):
     p.keyboard.press("Escape")
     settle(p, 900)
     t.same(p.evaluate("!!site.at"), False, "and the next one leaves it")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def new_screen_press_again_shuts(t):
+    """The button that opened a panel shuts it, whichever it is, and its tool goes with it"""
+    p = new(t, 1366, 768)
+    shut = "[!ns.side,ui.mode,wt.on,bay.on,$('#strip [data-tool3=choose]').classList.contains('on')]"
+    for k in ("walls", "bay", "walkway", "buildings", "floor", "measure", "markup"):
+        p.click(f"#strip [data-tool3={k}]")
+        t.ok(p.evaluate("!!ns.side"), f"{k}: opens")
+        p.click(f"#strip [data-tool3={k}]")
+        t.same(p.evaluate(shut), [True, "arrange", False, False, True], f"{k}: pressed again, it is shut and the tool put away")
+        p.click(f"#strip [data-tool3={k}]")
+        t.ok(p.evaluate("!!ns.side"), f"{k}: and opens again")
+    p.evaluate("()=>{loadState(exampleSite(),{fit:true});closeSide();goTraffic(2);}")
+    for s in ("[data-tool=route]", "[data-tool=area]", "[data-tool=crossing]", "[data-tool=sign]", "[data-tool=barrier]", "[data-tool3=written]", "[data-tool3=measure]", "[data-tool3=markup]"):
+        p.click("#strip " + s)
+        t.ok(p.evaluate("!!ns.side"), f"traffic {s}: opens")
+        p.click("#strip " + s)
+        p.wait_for_timeout(60)
+        t.same(p.evaluate("[!ns.side,ui.mode,ui.traffic.tool]"), [True, "traffic", "select"], f"traffic {s}: pressed again, it is shut")
     t.same(p.errors, [], "no errors")

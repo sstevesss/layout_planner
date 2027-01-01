@@ -163,6 +163,7 @@ cv.addEventListener('pointerdown', e => {
   if (ui.bgTool === 'cal') { calClick(cellAtF(e)); return; }
   if (ui.bgTool === 'move') { const f = cellAtF(e); pushUndo(); ui.bgDrag = { sx: f.x, sy: f.y, ox: state.bg.x, oy: state.bg.y }; return; }
   if (ui.mode === 'measure') return measureDown(e);
+  if (ui.mode === 'markup') return markDown(e);
   if (ui.mode === 'traffic') return trafficDown(e);
   if (ui.preview) return toast('You are viewing another layout. Apply it, or go back to yours, to edit.');
   if (ui.picking) { ui.picking.box ? boxDown(e, c) : pickStop(c); return; }
@@ -383,6 +384,7 @@ function updateSelTools() {
   if (ui.mode === 'traffic') return trafficBar(el);
   el.classList.toggle('measuring', ui.mode === 'measure');
   if (ui.mode === 'measure') return measureBar(el);
+  if (ui.mode === 'markup') return markBar(el);
   if (ui.preview) return hint('You’re looking at another layout. Go back to yours to move things.');
   if (ui.placing) return placingBar(el);
   if (bay.on) return hint('Drag a box on the floor where the bay goes. Esc stops.');
@@ -406,6 +408,7 @@ $('#canvasWrap').addEventListener('pointerdown', e => {
   if (e.clientX - r.left < w.clientWidth && e.clientY - r.top < w.clientHeight) { if (!e.shiftKey) deselect(); bandStart(e); }   // not on a scroll bar
 });
 function setMode(m) {
+  if (ui.mode === 'markup' && m !== 'markup') endMarkup();
   ui.mode = m;
   if (ui.bgTool) setBgTool(null);
   cv.style.cursor = m === 'paint' || m === 'measure' ? 'crosshair' : 'default';

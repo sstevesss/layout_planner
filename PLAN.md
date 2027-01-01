@@ -259,6 +259,16 @@ The owner could not find the sheet for the boss: it is behind a bay, then Compar
 - [ ] Known already: offer the sheet for the boss from Share as well; Draw a walkway is under Paint floor; the example with a yard is only in the menu.
 - Goes after today's work has settled, and before the next round of testers. R3 (fixed places, words on buttons) feeds it.
 
+#### Markup: drawing over the plan (the owner's idea, 1 January 2027)
+
+- [x] **Mark up** on the strip, in Layout and Traffic (`03c-markup.js`): pen, highlighter, ruler line that says its length, arrow, box, circle, label, rubber, move. Seven colours, three thicknesses. A layer of its own on every floor: nothing is blocked or counted by it. It goes with the file (`needs` 9, so versions before it refuse the file rather than drop the notes), shows or hides under Show, and prints when ticked. Other floors with markup on them are named in the panel.
+- [ ] Left: who wrote each piece and when; ticking one off as done; markup on a building's inside seen from the site; turning a label. Wait for what people ask for.
+
+#### Ground surfaces (from the owner's question about physicallybased.info, 1 January 2027)
+
+- [ ] An area of a site can be given a surface: concrete, asphalt, gravel, grass, sand, water. A flat, pale tint under everything, so a yard reads at a glance; never so strong that routes, zones or lettering get lost, and it can be hidden under Show. Decide first whether it is only a look or also says something (forklifts on gravel, for one).
+  - physicallybased.info has measured colours for concrete, fresh asphalt, grass and sand, free to use without conditions (CC0). They are in linear light, so convert them to screen colours, then lighten. It has nothing for gravel or painted steel. The rest of it (shine, metal, lenses, lamps) is for 3D pictures, which this app does not make.
+
 #### Written plan moves to Print or share (the owner's idea, 1 January 2027)
 
 - [ ] **Next, after markup.** Take **Written plan** off the strip in Traffic and put it with **Print or share**. Its details are only printed with the traffic plan and help answer the checklist; the app's own warnings never read them. Not folded into the safety strip: the vehicle list and sign-in steps are not safety alone. Its ways in from elsewhere (lessons, the start of a traffic plan, the checklist, lines that say what is missing) must follow it, and the wording says what it is for: the page that prints with the drawing.

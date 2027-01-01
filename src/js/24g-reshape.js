@@ -44,6 +44,7 @@ function floorMoved(dx, dy, cols, rows, now) {
   for (const z of state.zones) if (z.box) z.box = { ...z.box, x: z.box.x + dx, y: z.box.y + dy };
   for (const i of state.instances) if (i.placed) putAt(i, i.x + dx, i.y + dy, i.r);
   if (state.guides) state.guides = state.guides.map(l => ({ ...l, a: on(l.a), b: on(l.b) }));
+  if (state.marks) state.marks = state.marks.map(m => ({ ...m, pts: m.pts.map(on) }));
   state.traffic = movedTraffic(state.traffic, dx, dy);
   if (state.bg) state.bg = { ...state.bg, x: state.bg.x + dx, y: state.bg.y + dy };
 }

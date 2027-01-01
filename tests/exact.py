@@ -23,7 +23,7 @@ def check(fn):
 def newer_data(t, name="From next year", **more):
     p = t.page()
     example(p)
-    return {**p.evaluate("()=>serializeProject()"), "name": name, "needs": 9, **more}
+    return {**p.evaluate("()=>serializeProject()"), "name": name, "needs": 10, **more}
 
 
 def entry(data, changed=4102444800000):
@@ -43,8 +43,8 @@ def dialog_words(p):
 @check
 def true_place_newer_project_is_left_alone(t):
     """On start, from the list and by copying: said plainly each time, and not a byte of it changes."""
-    for what, data in (("a usual one", newer_data(t)), ("one with parts this version can't know", {"app": "5S Layout Planner", "name": "From next year", "needs": 9, "places": {"a": 1}, "instances": 5}),
-                       ("one that says so on a floor inside it", newer_data(t, needs=None, places=[{"area": "a", "storeys": [{"id": "g", "floor": {"needs": 9}}]}]))):
+    for what, data in (("a usual one", newer_data(t)), ("one with parts this version can't know", {"app": "5S Layout Planner", "name": "From next year", "needs": 10, "places": {"a": 1}, "instances": 5}),
+                       ("one that says so on a floor inside it", newer_data(t, needs=None, places=[{"area": "a", "storeys": [{"id": "g", "floor": {"needs": 10}}]}]))):
         kept = entry(data)
         p = tab(t, profile(t, {NEWER_KEY: kept}), wait=False)
         ready(p, shut=False)
@@ -84,7 +84,7 @@ def true_place_newer_project_from_another_tab(t):
     """The open project is saved by a newer version in another tab: this tab stops, and can only keep its own as a copy."""
     ctx, a, b = two_tabs(t)
     key = a.evaluate("PROJECT_PREFIX+proj.id")
-    kept = entry({**a.evaluate("()=>serializeProject()"), "name": "Moved on", "needs": 9})
+    kept = entry({**a.evaluate("()=>serializeProject()"), "name": "Moved on", "needs": 10})
     rename(b, "Typed here")   # waiting to be saved as the other one lands
     a.evaluate("([k,v])=>localStorage.setItem(k,v)", [key, kept])
     settle(b)
@@ -135,7 +135,7 @@ def true_place_newer_file_old_save_and_lesson_copy(t):
     t.same([r["buttons"] for r in open_list(q) if r["name"] == "From next year"], [[]], "the list offers nothing for it")
     # the copy put by for a lesson
     start_lesson(p)
-    p.evaluate("()=>{const o=JSON.parse(sessionStorage.getItem(LESSON_RECOVERY));o.needs=9;sessionStorage.setItem(LESSON_RECOVERY,JSON.stringify(o));}")
+    p.evaluate("()=>{const o=JSON.parse(sessionStorage.getItem(LESSON_RECOVERY));o.needs=10;sessionStorage.setItem(LESSON_RECOVERY,JSON.stringify(o));}")
     reload(p)
     p.click("button:has-text('Bring back the project you had before the lesson')")
     p.wait_for_function("w=>document.querySelector('#toast').textContent===w", arg=SAYS)
@@ -148,7 +148,7 @@ def true_place_what_this_version_understands_opens(t):
     kept = entry(newer_data(t, "This year", needs=1))
     p = tab(t, profile(t, {NEWER_KEY: kept}))
     t.same([p.evaluate("state.name"), p.evaluate("state.instances.length>0")], ["This year", True], "a number this version knows opens as usual")
-    t.same(p.evaluate("[0,1,2,null,undefined,3,8,9,8.5,'9','x',NaN,1e9].map(tooNew)"), [False] * 7 + [True] * 6, "anything else in its place is not guessed at")
+    t.same(p.evaluate("[0,1,2,null,undefined,3,9,10,9.5,'10','x',NaN,1e9].map(tooNew)"), [False] * 7 + [True] * 6, "anything else in its place is not guessed at")
     t.same(p.evaluate("()=>'needs' in serializeProject()"), False, "and it is not written yet")
 
 

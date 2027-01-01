@@ -15,6 +15,7 @@ The floor fills the screen. The tools are down the left side, and everything can
 - **Bay** marks out a part of the floor and names it. **Walkway** draws the way people take. **Floor** sets the size, or traces a picture of a plan.
 - **Buildings** adds buildings to a site. **Move buildings and bays** there unlocks them; they are locked the rest of the time. A new site starts unlocked.
 - **Measure** gives distances, and has guide lines, jobs, walking figures, and what should be near or apart.
+- **Mark up** draws and writes over the plan: pen, highlighter, ruler line, arrows, shapes and labels. The plan stays as it is, and the notes go with the file, for handing a plan back with what should change.
 - Click anything to see its name, its size and what you can do with it. Press the size to type another. The rest is under **More**.
 - The button at the bottom left says whether anything needs looking at.
 - The faint tint on the floor is the space your objects need. Floor without it is free.

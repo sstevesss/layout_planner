@@ -780,6 +780,7 @@ function render() {
   drawWishes();
   drawTrafficMarks();
   drawAreaBox();
+  drawMarkup();
   nearBar();
 }
 

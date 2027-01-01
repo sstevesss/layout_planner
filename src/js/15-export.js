@@ -114,7 +114,7 @@ function openExport() {
 }
 function exportOpts() {
   return { sheet: hasTraffic() ? $('#exSheet').value : 'layout', routes: $('#exRoutes').checked, main: $('#exMain').value, before: $('#exBefore').value || null, title: $('#exTitle').value.trim() || state.name, say: $('#exSay').value.trim(), part: $('#exPart').value || null,
-    paths: $('#exPaths').checked, zones: $('#exZones').checked, grid: $('#exGrid').checked, guides: guides().length > 0 && $('#exGuides').checked, near: $('#exNear').checked, plan: $('#exPlan').checked, legend: $('#exLegend').checked, clear: $('#exClear').checked, sizes: $('#exSizes').checked, gaps: $('#exGaps').checked, narrow: $('#exNarrow').checked, changes: $('#exChanges').checked,
+    paths: $('#exPaths').checked, zones: $('#exZones').checked, grid: $('#exGrid').checked, guides: guides().length > 0 && $('#exGuides').checked, marks: marks().length > 0 && $('#exMarks').checked, near: $('#exNear').checked, plan: $('#exPlan').checked, legend: $('#exLegend').checked, clear: $('#exClear').checked, sizes: $('#exSizes').checked, gaps: $('#exGaps').checked, narrow: $('#exNarrow').checked, changes: $('#exChanges').checked,
     pages: { draw: $('#exPgDraw').checked, plan: $('#exPgPlan').checked, check: $('#exPgCheck').checked, driver: $('#exPgDriver').checked }, a3: $('#exA3').checked, within: $('#exWithin').checked, inside: $('#exInside').checked };
 }
 let exTimer = null;
@@ -125,6 +125,7 @@ function updateExportPreview() {
     // only what that sheet uses is offered
     $$('#expModal [data-sheet]').forEach(el => el.classList.toggle('hidden', el.dataset.sheet !== o.sheet || (el.id === 'exRoutesRow' && !hasTraffic()) || (el.id === 'exGuidesRow' && !guides().length) || (el.id === 'exNearRow' && !wishes().length && !(!site.at && (state.places || []).some(q => q.storeys.some(f => f.s.wishes)))) || (el.id === 'exWithinRow' && (site.at || !(state.places || []).length))));
     $('#exInfo').textContent = '';
+    $('#exMarksRow').classList.toggle('hidden', !marks().length);
     $('#exInsideRow').classList.toggle('hidden', !plan || !insideDrawn().length);
     $('#exChanges').disabled = !o.before || o.before === o.main;
     if (!plan && o.before === o.main) { $('#exInfo').innerHTML = '<span class="amber">“Compare with” is the same layout. Pick another, or choose Nothing.</span>'; }
@@ -171,7 +172,7 @@ function sheetPanel(key, o) {
 function composeExportBase(o) {
   const cs = state.grid.cellSize, keys = o.before && o.before !== o.main ? [o.before, o.main] : [o.main];
   const sides = keys.length > 1 ? sheetSides(...keys) : [{ short: labelFor(o.main), full: labelFor(o.main) }], ref = partOf(o), called = ref ? partName(ref) : '';
-  const panels = keys.map((k, i) => Object.assign(sheetPanel(k, o), { label: sides[i].full, short: shortSide(sides[i].short) }));
+  const panels = keys.map((k, i) => Object.assign(sheetPanel(k, o), { key: k, label: sides[i].full, short: shortSide(sides[i].short) }));
   const two = keys.length > 1, main = panels[panels.length - 1];
   for (const p of panels) p.shut = p.run(() => shutRoutes(p.ev, p.map).map(i => i.text));
   // both pictures at one scale
@@ -251,6 +252,7 @@ function composeExportBase(o) {
     G.save(); G.translate(x, y0 + PT); G.beginPath(); G.rect(0, 0, pw, p.ph); G.clip(); G.translate(-bb.x0 * px, -bb.y0 * px);
     drawScene(G, px, { items: itemsFor(p.map, false), ev: p.ev, paths: o.paths, zones: o.zones, grid: o.grid, plan: o.plan, clear: o.clear, narrow: o.narrow, guides: o.guides, traffic: o.routes ? 'full' : undefined });
     if (p.part) drawPartVeil(G, px, p);
+    if (o.marks && p.key === 'current') drawMarks(G, px, cs);
     if (o.gaps) drawGaps(G, px, itemsFor(p.map, false));
     G.restore();
     if (o.sizes && !p.part) drawRoomSize(G, x, y0 + PT, px, bb);

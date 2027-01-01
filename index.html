@@ -497,6 +497,10 @@ body.new-screen:has(#selTools.measuring){grid-template-rows:auto auto minmax(120
 @media (min-width:761px){.new-screen footer>#toolbar:has(.measuring){padding-block:0;min-height:0;height:54px}}
 /* three steps and "Add a storey" beside a long project name */
 @media (max-width:1700px) and (min-width:761px){.new-screen #placeBar.three #bayGo{max-width:180px}}
+/* drawing over the plan (03c-markup.js) */
+.mktools{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:8px}.mktools .tile{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:56px;padding:8px 2px;border:0;border-radius:10px;background:none;color:var(--ink);font-size:12px}.mktools .tile:hover{background:var(--chip)}.mktools .tile.on{background:var(--plate);color:var(--on);font-weight:600}
+#markPanel .row{margin:4px 8px}#markPanel .seg{margin:4px 8px 12px}.mkinks{display:flex;gap:4px;margin:4px 8px}.mkinks button{width:30px;height:32px;padding:0;border:2px solid transparent;border-radius:10px;background:none;display:grid;place-items:center}.mkinks i{width:20px;height:20px;border-radius:99px;border:1px solid var(--line)}.mkinks button:hover{background:var(--chip)}.mkinks button.on{border-color:var(--on)}
+#markWords{position:fixed;z-index:30;width:210px;padding:4px 8px;border:2px solid var(--on);border-radius:10px;background:var(--panel);color:var(--ink);font-weight:600}
 </style>
 </head>
 <body class="new-screen">
@@ -520,6 +524,13 @@ body.new-screen:has(#selTools.measuring){grid-template-rows:auto auto minmax(120
 <symbol id="i-erase" viewBox="0 0 48 48"><g transform="translate(48 0) scale(-1 1)"><g transform="rotate(-42 25 21)"><path d="M18 12.5H11A3 3 0 0 0 8 15.5V27.5A3 3 0 0 0 11 30.5H18Z" fill="var(--i-e)" stroke="var(--i-e)" stroke-width="3" stroke-linejoin="round"/><path d="M23 12.5H39A3 3 0 0 1 42 15.5V27.5A3 3 0 0 1 39 30.5H23Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/></g><path d="M6 44.5L17.5 44.5L17.5 42.5L6 42.5Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/></g></symbol>
 <symbol id="i-info" viewBox="0 0 48 48"><mask id="im-info-if" maskUnits="userSpaceOnUse" x="-5" y="-5" width="60" height="60"><rect x="-5" y="-5" width="60" height="60" fill="#fff"/><g style="--k:#000;--w:#fff"><circle cx="24" cy="14" r="3.4" fill="#000"/><path d="M22.9 23.5L22.9 33.5L25.1 33.5L25.1 23.5Z" fill="#000" stroke="#000" stroke-width="3" stroke-linejoin="round"/></g></mask><g mask="url(#im-info-if)"><circle cx="24" cy="24" r="20" fill="var(--i-k)"/></g></symbol>
 <symbol id="i-select" viewBox="0 0 48 48"><path d="M5.5 5.5H15.5V7.5H7.5V15.5H5.5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M38.5 5.5H28.5V7.5H36.5V15.5H38.5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M5.5 38.5H15.5V36.5H7.5V28.5H5.5Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M20 18.5L43.5 28L33.5 32L29.5 42.5Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/></symbol>
+<symbol id="i-marker" viewBox="0 0 48 48"><path d="M6 41C12 33 16 45 22 39S30 36 33 40" fill="none" stroke="var(--i-d)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M33 5L43 15L25 33L14 35L16 23Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M16 24L24 32L14 35Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/></symbol>
+<symbol id="i-pen" viewBox="0 0 48 48"><path d="M34 5L43 14L19 38L8 41L11 30Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M11 30L18 37L8 41Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/></symbol>
+<symbol id="i-highlight" viewBox="0 0 48 48"><path d="M6 42H42" fill="none" stroke="var(--i-a)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 5L42 17L26 31L16 21Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M16 21L26 31L21 35H11Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 48 48"><path d="M8 40L31 17" fill="none" stroke="var(--i-d)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M41 7L37 25L23 11Z" fill="var(--i-d)" stroke="var(--i-d)" stroke-width="3" stroke-linejoin="round"/></symbol>
+<symbol id="i-box" viewBox="0 0 48 48"><path d="M7 11H41V37H7Z" fill="none" stroke="var(--i-d)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-oval" viewBox="0 0 48 48"><ellipse cx="24" cy="24" rx="18" ry="15" fill="none" stroke="var(--i-d)" stroke-width="6"/></symbol>
+<symbol id="i-label" viewBox="0 0 48 48"><path d="M5 13H31L43 24L31 35H5Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><path d="M12 21H26M12 28H22" fill="none" stroke="var(--i-w)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-floor" viewBox="0 0 48 48"><path d="M25 41H7V7H41V41H37" fill="none" stroke="var(--i-b)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 16H25V22H16Z" fill="var(--i-a)" stroke="var(--i-a)" stroke-width="3" stroke-linejoin="round"/><path d="M29 27H32V32H29Z" fill="var(--i-c)" stroke="var(--i-c)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-move" viewBox="0 0 48 48"><path d="M24 12V36M12 24H36" fill="none" stroke="var(--i-b)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 4L29 10H19Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M24 44L29 38H19Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M4 24L10 19V29Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/><path d="M44 24L38 19V29Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/></symbol>
 <symbol id="i-rotate" viewBox="0 0 48 48"><path d="M35 13A16 16 0 1 0 40 26" fill="none" stroke="var(--i-b)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M41 5V18H28Z" fill="var(--i-b)" stroke="var(--i-b)" stroke-width="3" stroke-linejoin="round"/></symbol>
@@ -581,6 +592,7 @@ body.new-screen:has(#selTools.measuring){grid-template-rows:auto auto minmax(120
   <div class="traftool" id="trafficTools" role="group" aria-label="Traffic tools"><button data-tool="select" type="button" title="Select and move what is drawn"><svg class="ic"><use href="#i-select"/></svg><span>Select</span></button><button data-tool="route" type="button" title="Draw a vehicle route"><svg class="ic"><use href="#i-route"/></svg><span>Route</span></button><button data-tool="area" type="button" title="Draw an area: loading, parking, no go and more"><svg class="ic"><use href="#i-area"/></svg><span>Area</span></button><button data-tool="walkway" type="button" title="Draw where people walk, click by click"><svg class="ic"><use href="#i-walkway"/></svg><span>Walkway</span></button><button data-tool="crossing" type="button" title="Add a crossing"><svg class="ic"><use href="#i-person"/></svg><span>Crossing</span></button><button data-tool="sign" type="button" title="Place a sign or a point on the site"><svg class="ic"><use href="#i-pin"/></svg><span>Sign</span></button><button data-tool="barrier" type="button" title="Draw a barrier"><svg class="ic"><use href="#i-fence"/></svg><span>Barrier</span></button></div>
   <button class="tool traftool" type="button" data-tool3="written" title="The rules and details that go with the drawing, and a checklist"><svg class="ic"><use href="#i-edit"/></svg><span>Written plan</span></button>
   <button class="tool " type="button" data-tool3="measure" title="Measure a distance, draw a guide line, or see how far people walk"><svg class="ic"><use href="#i-ruler"/></svg><span>Measure</span></button>
+  <button class="tool " type="button" data-tool3="markup" title="Draw and write over the plan, for notes and corrections. The plan stays as it is"><svg class="ic"><use href="#i-marker"/></svg><span>Mark up</span></button>
 </nav>
 <header>
   <div class="menu" id="projMenu">
@@ -660,6 +672,17 @@ body.new-screen:has(#selTools.measuring){grid-template-rows:auto auto minmax(120
         <button type="button" class="prow" id="btnMoveSite"><svg class="ic"><use href="#i-move"/></svg><span>Move buildings and bays<small>Locked until you press this</small></span></button>
         <button type="button" class="prow hidden" id="menuBuilding"><svg class="ic"><use href="#i-save"/></svg><span>Save this building as a file</span></button>
         <p class="small muted" id="buildingsNone">You are inside a building. Go back to the site to add another.</p>
+      </section>
+      <section data-panel="markup" id="markPanel">
+        <p class="small muted">Notes over the plan. Nothing on it changes, and they go with the file.</p>
+        <div class="mktools" role="group" aria-label="What to draw with"><button type="button" class="tile" data-draw="pen"><svg class="ic"><use href="#i-pen"/></svg><span>Pen</span></button><button type="button" class="tile" data-draw="high"><svg class="ic"><use href="#i-highlight"/></svg><span>Highlighter</span></button><button type="button" class="tile" data-draw="line"><svg class="ic"><use href="#i-ruler"/></svg><span>Ruler line</span></button><button type="button" class="tile" data-draw="arrow"><svg class="ic"><use href="#i-arrow"/></svg><span>Arrow</span></button><button type="button" class="tile" data-draw="box"><svg class="ic"><use href="#i-box"/></svg><span>Box</span></button><button type="button" class="tile" data-draw="oval"><svg class="ic"><use href="#i-oval"/></svg><span>Circle</span></button><button type="button" class="tile" data-draw="label"><svg class="ic"><use href="#i-label"/></svg><span>Label</span></button><button type="button" class="tile" data-draw="rub"><svg class="ic"><use href="#i-erase"/></svg><span>Rubber</span></button><button type="button" class="tile" data-draw="pick"><svg class="ic"><use href="#i-select"/></svg><span>Move</span></button></div>
+        <label class="row" id="markLenRow"><input type="checkbox" id="markLen" checked> Write the length on it</label>
+        <h3>Colour</h3>
+        <div class="mkinks" id="markInks" role="group" aria-label="Colour"></div>
+        <h3>Thickness</h3>
+        <div class="seg" role="group" aria-label="Thickness"><button type="button" data-thick="thin">Thin</button><button type="button" data-thick="medium">Medium</button><button type="button" data-thick="thick">Thick</button></div>
+        <button type="button" class="prow" id="markClear"><svg class="ic"><use href="#i-trash"/></svg><span>Clear the markup…<small>All of it on this floor</small></span></button>
+        <div id="markElse"></div>
       </section>
       <section data-panel="more" id="morePanel"></section>
       <section data-panel="measure">
@@ -893,6 +916,7 @@ body.new-screen:has(#selTools.measuring){grid-template-rows:auto auto minmax(120
           <label><input type="checkbox" id="optSigns" checked> Signs, areas, barriers</label>
           <label class="places hidden"><input type="checkbox" id="optRoofs" checked> Roofs</label>
           <label class="places hidden" title="The things and routes inside each place"><input type="checkbox" id="optInside" checked> What is inside</label>
+          <label title="Notes drawn over the plan with Mark up"><input type="checkbox" id="optMarks" checked> Markup</label>
           <h3>While dragging</h3>
           <label title="While one thing is dragged, the clear gap to the next thing on each side"><input type="checkbox" id="optGaps" checked> Gaps</label>
           <label title="Lines to line things up with, drawn with Measure"><input type="checkbox" id="optGuides" checked> Guide lines</label>
@@ -1301,6 +1325,7 @@ body.new-screen:has(#selTools.measuring){grid-template-rows:auto auto minmax(120
       <label class="row hidden" id="exWithinRow" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exWithin" checked> What is inside buildings</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exGrid" checked> Grid</label>
       <label class="row hidden" id="exGuidesRow" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exGuides"> Guide lines</label>
+      <label class="row hidden" id="exMarksRow" style="cursor:pointer"><input type="checkbox" id="exMarks" checked> Markup</label>
       <label class="row hidden" id="exNearRow" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exNear" checked> Near and apart, as a list</label>
       <label class="row" style="cursor:pointer"><input type="checkbox" id="exPlan"> Site plan</label>
       <label class="row" data-sheet="layout" style="cursor:pointer"><input type="checkbox" id="exChanges" checked> What changed, and the figures</label>
@@ -3201,10 +3226,10 @@ const $$ = s => [...document.querySelectorAll(s)];
 const icon = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
 const APP_ID = '5S Layout Planner', FILE_VERSION = 4, LS_KEY = '5s-layout-planner-autosave-v1';
 // A project may carry a whole number `needs`: what a version has to understand to open it and lose nothing. No `needs` is 0.
-// 1: true positions beside the squares (02d-true-place.js). 2: things at any angle (02e-angles.js). 3: turned buildings (24d-turned.js). 4: any area turned. 6: fences (20c-wall-lines.js). 7: walkways as lines (20e-paths.js). 5: buildings of other shapes (24f-shapes.js). 8: kinds of truck added in January 2027 (24b-traffic-data.js), near and apart (28n-near-apart.js). Raise UNDERSTANDS with whatever starts to write a higher number
+// 1: true positions beside the squares (02d-true-place.js). 2: things at any angle (02e-angles.js). 3: turned buildings (24d-turned.js). 4: any area turned. 6: fences (20c-wall-lines.js). 7: walkways as lines (20e-paths.js). 5: buildings of other shapes (24f-shapes.js). 8: kinds of truck added in January 2027 (24b-traffic-data.js), near and apart (28n-near-apart.js). 9: markup (03c-markup.js). Raise UNDERSTANDS with whatever starts to write a higher number
 // for whatever watches sizes: once the page has settled, not in the middle of it, or the browser complains of a loop
 const onceDrawn = fn => { let due = 0; return () => { due = due || requestAnimationFrame(() => { due = 0; fn(); }); }; };
-const UNDERSTANDS = 8, NEWER_SAYS = 'Made with a newer version. Update to open it.';
+const UNDERSTANDS = 9, NEWER_SAYS = 'Made with a newer version. Update to open it.';
 const tooNew = n => n !== undefined && n !== null && !(+n <= UNDERSTANDS);
 const newerThanThis = o => !!o && (tooNew(o.needs) || (Array.isArray(o.places) ? o.places : []).some(p => (Array.isArray(p?.storeys) ? p.storeys : []).some(f => tooNew(f?.floor?.needs))));
 const EFFORT = {
@@ -3247,7 +3272,7 @@ let lastStarterMessage = '', starterFor = '';
 const STARTER_LIMIT = 5;
 const ui = {
   mode: 'paint', paintVal: 1, paintShape: 'brush', brush: 1, px: 16,
-  showPaths: false, showZones: true, showAccess: false, showSpaces: true, showRoom: false, showWalk: true, showKeep: true, showDanger: true, showNarrow: true, showGrid: true, showGuides: true, showNear: false,
+  showPaths: false, showZones: true, showAccess: false, showSpaces: true, showRoom: false, showWalk: true, showKeep: true, showDanger: true, showNarrow: true, showGrid: true, showGuides: true, showMarks: true, showNear: false,
   showPlan: true, selected: null, hoverId: null, drag: null, placing: null, painting: null, rect: null,
   preview: null, results: null, worker: null, lastEval: null, baseVer: 0,
   bgTool: null, calPts: [], calMouse: null, bgDrag: null, bgImg: null, bgSrc: null, snapStats: {}, currentTotal: null,
@@ -4083,7 +4108,7 @@ function tiltedOn(on, x, y, draw) {
 const OLDER_PREFIX = '5s-layout-older-';
 const outlined = o => { if (laterVehicles(o.traffic)) return 8; const all = (o.traffic && o.traffic.areas) || [], turned = all.filter(a => a.turn); return all.some(a => a.cut) ? 5 : turned.some(a => !SOLID_KINDS.includes(a.kind)) ? 4 : turned.length || (o.zones || []).some(z => z.box) ? 3 : 0; };
 const fenced = g => (g && g.paths && g.paths.length ? 7 : ((g && g.lines) || []).some(l => l.fence) ? 6 : 0);
-const needsOf = o => Math.max(fenced(o.grid), outlined(o), wishNeeds(o), ...(o.snapshots || []).map(s => (s.kept ? Math.max(fenced(s.kept), outlined(s.kept), wishNeeds(s.kept)) : 0)), ...(o.instances || []).map(i => (i.m ? (i.m.a ? 2 : 1) : 0)), ...(o.snapshots || []).flatMap(s => Object.values(s.pos || {}).map(p => (p.m ? (p.m.a ? 2 : 1) : 0))), ...(o.places || []).flatMap(p => p.storeys.map(f => needsOf(f.floor))));
+const needsOf = o => Math.max(o.marks ? 9 : 0, fenced(o.grid), outlined(o), wishNeeds(o), ...(o.snapshots || []).map(s => (s.kept ? Math.max(fenced(s.kept), outlined(s.kept), wishNeeds(s.kept)) : 0)), ...(o.instances || []).map(i => (i.m ? (i.m.a ? 2 : 1) : 0)), ...(o.snapshots || []).flatMap(s => Object.values(s.pos || {}).map(p => (p.m ? (p.m.a ? 2 : 1) : 0))), ...(o.places || []).flatMap(p => p.storeys.map(f => needsOf(f.floor))));
 function keepOlder(id, before, data) {
   if (!(data.needs >= 2) || !before || before.bad || before.newer || (before.data.needs || 0) >= data.needs || !objectsIn(before.data) || readKey(OLDER_PREFIX + id) !== null) return;
   try { localStorage.setItem(OLDER_PREFIX + id, JSON.stringify(before.data)); } catch (e) {}   // no room: the project itself comes first
@@ -4497,6 +4522,306 @@ function makeRoomNow() {
   flashItems([...others, ...done].map(i => i.id));
   toast(`${listNames(done)} ${done.length > 1 ? 'are' : 'is'} on the floor now${others.length ? `. Moved to make room: ${others.map(nameOf).join(', ')}` : ''}.` + (left.length ? ` Still waiting: ${listNames(left)}.` : ''), { label: 'Undo', run: undo });
 }
+/* ===================== MARKUP =====================
+   Notes drawn over the plan, as with pens on a printed copy: for talking about a plan, and for handing one back with what should change.
+   They are never part of the plan. Nothing is blocked, measured, counted or walked round because of one, and they stay where they are
+   when things move. They go with the file, and on the sheet when asked for.
+   state.marks, one list for each floor: { id, kind, color, w, pts, text?, len? }. kind is one of MARK_KINDS. pts in metres: every point
+   of a pen line, the two ends of a line or arrow, two corners of a box or oval, where a label starts. w: how thick in metres, or how
+   tall a label's letters are: as it looked at the zoom it was drawn at, so that it grows and shrinks with the plan as ink does.
+   Drawn with ui.mode 'markup' */
+const MARK_KINDS = ['pen', 'high', 'line', 'arrow', 'box', 'oval', 'label'];
+const MARK_COLOURS = { Red: '#dc2626', Orange: '#ea580c', Yellow: '#facc15', Green: '#16a34a', Blue: '#2563eb', Purple: '#9333ea', Black: '#111827' };
+const MARK_THICK = { thin: [2, 14], medium: [4, 18], thick: [8, 26] };   // points on the screen: a line, and the letters of a label
+const MARK_MOST = 3000, MARK_POINTS = 1500, MARK_LEAST = 11;             // the last: letters are never drawn smaller than this
+// tool: a kind, or 'pick' or 'rub'. now: the one being drawn. sel: the id of the one chosen. drag: it being moved. box: the words being typed
+const pens = { tool: 'pen', color: MARK_COLOURS.Red, high: MARK_COLOURS.Yellow, thick: 'medium', len: true, now: null, sel: null, drag: null, rub: null, box: null };
+const marks = () => (state && state.marks) || [];
+const marking = () => ui.mode === 'markup';
+const markById = id => marks().find(m => m.id === id);
+const markPicked = () => (marking() && pens.sel ? markById(pens.sel) : null);
+const markCopy = m => ({ ...m, pts: m.pts.map(p => p.slice()) });
+const marksSaved = () => (marks().length ? { marks: marks().map(markCopy) } : {});
+function readMarks(list) {
+  const num = v => Number.isFinite(v) && Math.abs(v) < 1e5, seen = new Set();
+  return (Array.isArray(list) ? list : []).slice(0, MARK_MOST).filter(m => m && MARK_KINDS.includes(m.kind) && Array.isArray(m.pts) && m.pts.length && m.pts.every(p => Array.isArray(p) && p.length === 2 && p.every(num)) && (m.kind !== 'label' || typeof m.text === 'string' && m.text.trim())
+    && (['pen', 'high', 'label'].includes(m.kind) || m.pts.length === 2)).map(m => {
+    let id = String(m.id || uid()); if (seen.has(id)) id = uid();
+    seen.add(id);
+    return { id, kind: m.kind, color: /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : MARK_COLOURS.Red, w: num(m.w) && m.w > 0 ? Math.min(m.w, 1000) : 0.1, pts: m.pts.slice(0, MARK_POINTS).map(p => p.slice()),
+      ...(m.kind === 'label' ? { text: m.text.trim().slice(0, 200) } : {}), ...(m.len ? { len: true } : {}) };
+  });
+}
+
+/* ---------- drawing them ---------- */
+const markFont = z => `600 ${z}px system-ui, "Segoe UI", sans-serif`;
+// where a label's plate is, in points: its letters' height and its box
+function labelBox(G, m, k) {
+  const z = Math.max(MARK_LEAST, m.w * k), pad = z * 0.4;
+  G.save(); G.font = markFont(z);
+  const w = G.measureText(m.text).width;
+  G.restore();
+  return { z, pad, x: m.pts[0][0] * k, y: m.pts[0][1] * k, w: w + pad * 2, h: z * 1.2 + pad };
+}
+function drawMark(G, m, k) {   // k: points for a metre
+  const at = p => [p[0] * k, p[1] * k], w = Math.max(1, m.w * k), P = m.pts.map(at), [a, b] = P;
+  G.save();
+  G.strokeStyle = G.fillStyle = m.color; G.lineWidth = w; G.lineCap = G.lineJoin = 'round'; G.setLineDash([]);
+  if (m.kind === 'label') {
+    const q = labelBox(G, m, k);
+    G.fillStyle = '#ffffff'; G.lineWidth = Math.max(1, q.z / 10);
+    G.beginPath(); G.roundRect(q.x, q.y, q.w, q.h, q.z * 0.25); G.fill(); G.stroke();
+    G.fillStyle = m.color === MARK_COLOURS.Yellow ? '#111827' : m.color; G.font = markFont(q.z); G.textAlign = 'left'; G.textBaseline = 'middle';
+    G.fillText(m.text, q.x + q.pad, q.y + q.h / 2 + q.z * 0.05);
+  } else if (m.kind === 'box' || m.kind === 'oval') {
+    const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), W = Math.abs(a[0] - b[0]), H = Math.abs(a[1] - b[1]);
+    G.beginPath();
+    if (m.kind === 'box') G.rect(x, y, W, H); else G.ellipse(x + W / 2, y + H / 2, W / 2, H / 2, 0, 0, 7);
+    G.stroke();
+  } else {
+    if (m.kind === 'high') { G.globalAlpha *= 0.4; G.lineCap = 'butt'; }
+    let end = b;
+    if (m.kind === 'arrow') {
+      const n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / n, (b[1] - a[1]) / n], head = Math.min(n, Math.max(9, w * 4));
+      end = [b[0] - u[0] * head * 0.8, b[1] - u[1] * head * 0.8];   // the line stops inside the head, which comes to a point
+      G.beginPath(); G.moveTo(...b);
+      for (const s of [1, -1]) G.lineTo(b[0] - u[0] * head - u[1] * s * head * 0.45, b[1] - u[1] * head + u[0] * s * head * 0.45);
+      G.closePath(); G.fill();
+    }
+    G.beginPath(); G.moveTo(...a);
+    if (m.kind === 'arrow' || m.kind === 'line') G.lineTo(...end);
+    else if (P.length < 3) G.lineTo(...(b || [a[0] + 0.01, a[1]]));
+    else { for (let i = 1; i < P.length - 1; i++) G.quadraticCurveTo(...P[i], (P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2); G.lineTo(...P[P.length - 1]); }
+    G.stroke();
+    if (m.kind === 'line' && m.len) textPlate(G, markLength(m), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 12);
+  }
+  G.restore();
+}
+const markLength = m => `${fmtM(Math.hypot(m.pts[1][0] - m.pts[0][0], m.pts[1][1] - m.pts[0][1]))} m`;
+function drawMarks(G, px, cs) { for (const m of marks()) drawMark(G, m, px / cs); }
+// on the screen: with the one being drawn, and the one chosen. Asked for last, over everything else
+function drawMarkup() {
+  if (!marking() && !ui.showMarks || !marks().length && !pens.now) return;
+  const k = ui.px / state.grid.cellSize, gone = pens.rub ? pens.rub.ids : null;
+  for (const m of marks()) { if (pens.box?.id === m.id) continue; g.save(); if (gone && gone.has(m.id)) g.globalAlpha = 0.15; drawMark(g, m, k); g.restore(); }
+  if (pens.now) { drawMark(g, pens.now, k); if (pens.now.kind === 'line' && !pens.now.len) textPlate(g, markLength(pens.now), pens.now.pts[1][0] * k, pens.now.pts[1][1] * k - 18, 12); }
+  const m = markPicked();
+  if (!m) return;
+  const [x0, y0, x1, y1] = markBounds(m, k).map(v => v * k);
+  g.save();
+  g.strokeStyle = '#2e5eaa'; g.lineWidth = 1.5; g.setLineDash([5, 4]); g.strokeRect(x0 - 6, y0 - 6, x1 - x0 + 12, y1 - y0 + 12);
+  g.setLineDash([]); g.fillStyle = '#ffffff';
+  for (const p of markGrips(m)) { g.beginPath(); g.arc(p[0] * k, p[1] * k, 6, 0, 7); g.fill(); g.stroke(); }
+  g.restore();
+}
+const markGrips = m => (['line', 'arrow', 'box', 'oval'].includes(m.kind) ? m.pts : []);
+function markBounds(m, k) {   // metres
+  if (m.kind === 'label') { const q = labelBox(g, m, k); return [q.x, q.y, q.x + q.w, q.y + q.h].map(v => v / k); }
+  const xs = m.pts.map(p => p[0]), ys = m.pts.map(p => p[1]);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+
+/* ---------- finding one under the pointer ---------- */
+const toRun = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], n = dx * dx + dy * dy, t = n ? between(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / n, 0, 1) : 0; return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
+function markRuns(m) {
+  const [a, b] = m.pts;
+  if (m.kind === 'box') { const c = [b[0], a[1]], d = [a[0], b[1]]; return [[a, c], [c, b], [b, d], [d, a]]; }
+  if (m.kind === 'oval') { const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, at = i => [x + Math.abs(a[0] - b[0]) / 2 * Math.cos(i * Math.PI / 16), y + Math.abs(a[1] - b[1]) / 2 * Math.sin(i * Math.PI / 16)]; return Array.from({ length: 32 }, (_, i) => [at(i), at(i + 1)]); }
+  return m.pts.length < 2 ? [[a, a]] : m.pts.slice(1).map((p, i) => [m.pts[i], p]);
+}
+function markAt(p, touch) {
+  const k = ui.px / state.grid.cellSize, near = (touch ? 14 : 7) / k;
+  return marks().findLast(m => {
+    if (m.kind === 'label') { const [x0, y0, x1, y1] = markBounds(m, k); return p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1; }
+    return markRuns(m).some(([a, b]) => toRun(p, a, b) <= near + m.w / 2);
+  }) || null;
+}
+
+/* ---------- the pointer ---------- */
+const mm3 = p => p.map(v => Math.round(v * 1000) / 1000);
+// how thick, in metres, at this zoom
+const markWide = (kind, thick = pens.thick) => MARK_THICK[thick][kind === 'label' ? 1 : 0] * (kind === 'high' ? 4 : 1) / ui.px * state.grid.cellSize;
+const markInk = () => (pens.tool === 'high' ? pens.high : pens.color);
+function setMarks(list) { state.marks = list; if (!list.length) delete state.marks; if (pens.sel && !markById(pens.sel)) pens.sel = null; marksChanged(); }
+function marksChanged() { autosave(); updateSelTools(); drawMarkPanel(); render(); }
+// a straight line goes along, up or at 45 degrees when it is nearly so already. Alt: exactly where the pointer is
+function markEnd(a, p, kind, e) {
+  if (e.altKey || !['line', 'arrow'].includes(kind)) return p;
+  const n = Math.hypot(p[0] - a[0], p[1] - a[1]), deg = Math.atan2(p[1] - a[1], p[0] - a[0]) * 180 / Math.PI, near = Math.round(deg / 45) * 45;
+  return Math.abs(deg - near) > 4 ? p : [a[0] + n * Math.cos(near * Math.PI / 180), a[1] + n * Math.sin(near * Math.PI / 180)];
+}
+function markDown(e) {
+  if (e.button !== 0 || pens.now || pens.drag || pens.rub) return;
+  e.preventDefault();
+  const p = metresAt(e), touch = e.pointerType === 'touch';
+  if (pens.box) return keepLabel();   // a press away from the words keeps them, and starts nothing else
+  if (pens.tool === 'label') { const m = markAt(p, touch); return m?.kind === 'label' ? typeLabel(m.pts[0], m) : typeLabel(p); }
+  try { cv.setPointerCapture(e.pointerId); } catch (err) { /* the pointer has already gone */ }
+  if (pens.tool === 'rub') { pens.rub = { ids: new Set(), id: e.pointerId }; return markMove(e); }
+  if (pens.tool === 'pick') {
+    const was = markPicked(), near = (touch ? 16 : 9) / ui.px * state.grid.cellSize, grip = was ? markGrips(was).findIndex(q => farApart(q, p) <= near) : -1, m = grip >= 0 ? was : markAt(p, touch);
+    pens.sel = m ? m.id : null;
+    if (m) pens.drag = { m, grip, from: p, pts: m.pts.map(q => q.slice()), at: [e.clientX, e.clientY], id: e.pointerId };
+    updateSelTools(); drawMarkPanel(); return render();
+  }
+  pens.sel = null;
+  pens.now = { id: uid(), kind: pens.tool, color: markInk(), w: markWide(pens.tool), pts: ['pen', 'high'].includes(pens.tool) ? [p] : [p, p.slice()], ...(pens.tool === 'line' && pens.len ? { len: true } : {}) };
+  pens.press = { at: [e.clientX, e.clientY], id: e.pointerId };
+  render();
+}
+function markMove(e) {
+  if (pens.rub && pens.rub.id === e.pointerId) { const m = markAt(metresAt(e), e.pointerType === 'touch'); if (m) { pens.rub.ids.add(m.id); render(); } return; }
+  const d = pens.drag;
+  if (d && d.id === e.pointerId) {
+    if (!d.moved && Math.hypot(e.clientX - d.at[0], e.clientY - d.at[1]) < 4) return;
+    if (!d.moved) { d.moved = true; d.entry = undoEntry(); }
+    const p = metresAt(e);
+    if (d.grip >= 0) d.m.pts[d.grip] = mm3(markEnd(d.pts[1 - d.grip], p, d.m.kind, e)); else d.m.pts = d.pts.map(q => mm3([q[0] + p[0] - d.from[0], q[1] + p[1] - d.from[1]]));
+    return render();
+  }
+  if (!pens.now || pens.press.id !== e.pointerId) return;
+  const { kind, pts } = pens.now;
+  if (kind === 'pen' || kind === 'high') for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) { const p = metresAt(q); if (farApart(p, pts[pts.length - 1]) * ui.px / state.grid.cellSize >= 1.5) pts.push(p); }
+  else pts[1] = markEnd(pts[0], metresAt(e), kind, e);
+  render();
+}
+function markUp(e) {
+  if (pens.rub && pens.rub.id === e.pointerId) { const { ids } = pens.rub; pens.rub = null; if (ids.size) { pushUndo(); setMarks(marks().filter(m => !ids.has(m.id))); } return render(); }
+  if (pens.drag && pens.drag.id === e.pointerId) { const d = pens.drag; pens.drag = null; if (d.moved) { pushUndoEntry(d.entry); marksChanged(); } return; }
+  if (!pens.now || pens.press.id !== e.pointerId) return;
+  const m = pens.now, free = m.kind === 'pen' || m.kind === 'high', far = Math.hypot(e.clientX - pens.press.at[0], e.clientY - pens.press.at[1]);
+  pens.now = null;
+  // a click is not a line or a box. With the pen it is a dot
+  if (!free && far < 5) { render(); return toast('Press and drag to draw it'); }
+  if (marks().length >= MARK_MOST) { render(); return toast('There is no room for more markup on this floor. Rub some out first'); }
+  if (free) m.pts = thinned(m.pts, 0.6 / ui.px * state.grid.cellSize).slice(0, MARK_POINTS);
+  m.pts = m.pts.map(mm3);
+  pushUndo(); setMarks([...marks(), m]);
+}
+function leaveMark() { const d = pens.drag; if (d) d.m.pts = d.pts; const any = d || pens.now || pens.rub; pens.drag = pens.now = pens.rub = null; if (any) render(); return !!any; }
+// fewer points for the same line: those closer than `by` to a straight run are left out
+function thinned(pts, by) {
+  const keep = new Set([0, pts.length - 1]), todo = [[0, pts.length - 1]];
+  while (todo.length) {
+    const [a, b] = todo.pop(); let far = by, at = -1;
+    for (let i = a + 1; i < b; i++) { const d = toRun(pts[i], pts[a], pts[b]); if (d > far) { far = d; at = i; } }
+    if (at > 0) { keep.add(at); todo.push([a, at], [at, b]); }
+  }
+  return pts.filter((p, i) => keep.has(i));
+}
+
+/* ---------- words ---------- */
+// typed where they will be. m: the label being changed
+function typeLabel(at, m = null) {
+  const q = m || { pts: [at], w: markWide('label'), color: pens.color, text: '' }, k = ui.px / state.grid.cellSize, r = cv.getBoundingClientRect(), z = between(q.w * k, 14, 40), box = document.createElement('input');
+  box.type = 'text'; box.maxLength = 200; box.id = 'markWords'; box.setAttribute('aria-label', 'Words on the label'); box.placeholder = 'Type, then Enter'; box.value = q.text;
+  box.style.fontSize = z + 'px'; box.style.color = q.color === MARK_COLOURS.Yellow ? '' : q.color;
+  box.style.left = between(r.left + at[0] * k, 4, innerWidth - 220) + 'px'; box.style.top = between(r.top + at[1] * k, 4, innerHeight - z * 2) + 'px';
+  pens.box = { el: box, at: mm3(at), id: m?.id, w: q.w, color: q.color };
+  pens.sel = null;
+  box.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); keepLabel(); } else if (e.key === 'Escape') { e.preventDefault(); dropLabel(); } });
+  box.addEventListener('blur', () => { if (pens.box?.el === box) keepLabel(); });
+  document.body.append(box);
+  render();
+  setTimeout(() => { if (pens.box?.el === box) { box.focus(); box.select(); } });
+}
+function dropLabel() { const b = pens.box; pens.box = null; if (b) { b.el.remove(); render(); } return b; }
+function keepLabel() {
+  const b = pens.box;
+  if (!b) return;
+  const text = b.el.value.trim(), m = b.id && markById(b.id);
+  dropLabel();
+  if (m ? text === m.text : !text) return;
+  pushUndo();
+  if (!m) return setMarks([...marks(), { id: uid(), kind: 'label', color: b.color, w: b.w, pts: [b.at], text }]);
+  if (!text) return setMarks(marks().filter(o => o !== m));
+  m.text = text; marksChanged();
+}
+
+/* ---------- the tool and its panel ---------- */
+const MARK_HINTS = { pen: 'Press and draw.', high: 'Press and draw over what matters.', line: 'Press and drag. It straightens when nearly level.', arrow: 'Drag from the words to what they are about.', box: 'Drag it out, corner to corner.', oval: 'Drag it out, corner to corner.', label: 'Click where the words go. Click a label to change it.', rub: 'Press on markup to rub it out. The plan is not touched.', pick: 'Click markup to choose it, then drag it.' };
+function startMarkup() {
+  if (ui.preview) exitPreview();
+  if (ui.placing) stopPlacing();
+  stopWall(); deselect(); ui.wall = ui.guide = ui.building = null;
+  if (!ui.showMarks) { ui.showMarks = true; $('#optMarks').checked = true; $('#optMarks').dispatchEvent(new Event('change')); }
+  setMode('markup');
+  cv.style.cursor = 'crosshair';
+}
+function endMarkup() { keepLabel(); leaveMark(); pens.sel = null; }
+function setMarkTool(tool) {
+  keepLabel(); pens.tool = tool; if (tool !== 'pick') pens.sel = null;
+  if (!marking()) startMarkup();
+  cv.style.cursor = tool === 'pick' ? 'default' : 'crosshair';
+  updateSelTools(); drawMarkPanel(); render();
+}
+// a colour or thickness pressed with markup chosen changes that too
+function setMarkInk(change) {
+  const m = markPicked();
+  if (m) { pushUndo(); if (change.color) m.color = change.color; if (change.thick) m.w = markWide(m.kind, change.thick); }
+  if (change.color) pens[(m ? m.kind : pens.tool) === 'high' ? 'high' : 'color'] = change.color;
+  if (change.thick) pens.thick = change.thick;
+  if (m) marksChanged(); else drawMarkPanel();
+}
+function removeMark() { const m = markPicked(); if (!m) return false; pushUndo(); setMarks(marks().filter(o => o !== m)); return true; }
+async function clearMarks() {
+  const n = marks().length;
+  if (!n || !await ask(`All ${n} pieces of markup on this floor go. The plan itself stays as it is. Undo brings them back.`, { title: 'Clear the markup?', okText: 'Clear it', danger: true })) return;
+  pushUndo(); setMarks([]);
+}
+function markBar(el) {
+  const m = markPicked();
+  if (!m) return void (el.innerHTML = `<span class="hint">${MARK_HINTS[pens.tool]}</span>`);
+  el.innerHTML = `${m.kind === 'label' ? `<button class="b" type="button" data-mark="words">${icon('edit')}<span>Change words</span></button>` : ''}<button class="b" type="button" data-mark="remove">${icon('trash')}<span>Remove</span></button><span class="hint">Drag it to move it.</span>`;
+}
+// other floors with markup on them, so that none is missed
+function markedElsewhere() {
+  const root = siteState(), out = [];
+  if (site.at && root.marks?.length) out.push({ name: 'The site', n: root.marks.length, at: null });
+  for (const p of root.places || []) for (const f of p.storeys) {
+    const a = areaOnSite(p.area), n = f.s.marks?.length;
+    if (a && n && !(site.at && site.at.area === p.area && site.at.storey === f.id)) out.push({ name: placeName(a) + (p.storeys.length > 1 ? ', ' + f.name : ''), n, at: { area: p.area, storey: f.id } });
+  }
+  return out;
+}
+function drawMarkPanel() {
+  const box = $('#markPanel');
+  if (!box || box.classList.contains('hidden')) return;
+  const m = markPicked(), ink = m ? m.color : markInk(), press = (b, is) => { b.classList.toggle('on', is); b.setAttribute('aria-pressed', is); };
+  $$('#markPanel [data-draw]').forEach(b => press(b, marking() && b.dataset.draw === pens.tool));
+  $$('#markPanel [data-ink]').forEach(b => press(b, b.dataset.ink === ink));
+  $$('#markPanel [data-thick]').forEach(b => press(b, b.dataset.thick === pens.thick));
+  $('#markLen').checked = pens.len;
+  $('#markLenRow').classList.toggle('hidden', pens.tool !== 'line');
+  $('#markClear').disabled = !marks().length;
+  const list = markedElsewhere();
+  $('#markElse').innerHTML = list.length ? `<h3>Markup on other floors</h3>${list.map((q, i) => `<button type="button" class="prow" data-go="${i}"><span>${esc(q.name)}<small>${q.n} ${q.n === 1 ? 'piece' : 'pieces'}</small></span></button>`).join('')}` : '';
+  $$('#markElse [data-go]').forEach(b => (b.onclick = () => { const q = list[b.dataset.go]; goFloor(q.at); }));
+}
+function wireMarkup() {
+  $('#markInks').innerHTML = Object.entries(MARK_COLOURS).map(([name, c]) => `<button type="button" data-ink="${c}" title="${name}" aria-label="${name}"><i style="background:${c}"></i></button>`).join('');
+  $$('#markPanel [data-draw]').forEach(b => b.addEventListener('click', () => {
+    setMarkTool(b.dataset.draw);
+    if (onPhone()) { ns.armed = false; keepFit(() => { ns.side = null; }); drawFrame(); }   // the floor needs the room
+  }));
+  $$('#markPanel [data-ink]').forEach(b => b.addEventListener('click', () => setMarkInk({ color: b.dataset.ink })));
+  $$('#markPanel [data-thick]').forEach(b => b.addEventListener('click', () => setMarkInk({ thick: b.dataset.thick })));
+  $('#markLen').addEventListener('change', e => { pens.len = e.target.checked; });
+  $('#markClear').addEventListener('click', clearMarks);
+  window.addEventListener('pointermove', e => { if (marking() && (pens.now || pens.drag || pens.rub)) markMove(e); });
+  window.addEventListener('pointerup', e => { if (marking()) markUp(e); });
+  window.addEventListener('pointercancel', leaveMark);
+  cv.addEventListener('dblclick', e => { if (!marking()) return; e.preventDefault(); e.stopImmediatePropagation(); const m = pens.tool === 'pick' && markAt(metresAt(e)); if (m?.kind === 'label') typeLabel(m.pts[0], m); }, true);
+  $('#selTools').addEventListener('click', e => { const a = e.target.closest('[data-mark]')?.dataset.mark, m = markPicked(); if (a === 'remove') removeMark(); else if (a === 'words' && m) typeLabel(m.pts[0], m); });
+  // where the plan is moved or zoomed under the words being typed, they are kept first
+  $('#canvasWrap').addEventListener('scroll', () => { if (pens.box && document.activeElement === pens.box.el) keepLabel(); });
+  window.addEventListener('keydown', e => {
+    if (!marking() || modalOpen() || dlgOpen() || $('.menu.open') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+    const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+    if (e.key === 'Escape') { stop(); if (leaveMark()) return; if (pens.sel) { pens.sel = null; updateSelTools(); drawMarkPanel(); return render(); } LAY_TOOLS.choose(); drawStrip(); }
+    else if (e.key === 'Delete' || e.key === 'Backspace') { stop(); removeMark(); }
+  }, true);
+}
 /* ---------- save / load ---------- */
 function rowsOf(arr, cols, rows, enc) {
   const out = [];
@@ -4549,7 +4874,7 @@ function serialize(...a) {
   o.jobs = state.jobs.map(j => ({ ...j, steps: j.steps.slice() }));
   o.snapshots = state.snapshots.map(({ came, kept, ...s }) => ({ ...s, v8meta: s.v8meta || null, ...(kept ? { kept } : {}) }));
   Object.assign(o.grid, linesSaved(), pathsSaved());
-  Object.assign(o, guidesSaved(), wishesSaved());
+  Object.assign(o, guidesSaved(), wishesSaved(), marksSaved());
   const traffic = trafficSaved();
   if (traffic) o.traffic = traffic;
   return o;
@@ -4624,6 +4949,8 @@ function deserialize(o) {
   readPaths(s.grid, o.grid);
   readLines(s.grid, o.grid);
   if (s.grid.paths) layWalls(s.grid);
+  const drawn = readMarks(o.marks);
+  if (drawn.length) s.marks = drawn;
   const set = readGuides(o.guides);
   if (set.length) s.guides = set;
   const traffic = cleanTraffic(o.traffic, s.grid.cols, s.grid.rows);
@@ -5685,6 +6012,7 @@ function render() {
   drawWishes();
   drawTrafficMarks();
   drawAreaBox();
+  drawMarkup();
   nearBar();
 }
 
@@ -5964,6 +6292,7 @@ cv.addEventListener('pointerdown', e => {
   if (ui.bgTool === 'cal') { calClick(cellAtF(e)); return; }
   if (ui.bgTool === 'move') { const f = cellAtF(e); pushUndo(); ui.bgDrag = { sx: f.x, sy: f.y, ox: state.bg.x, oy: state.bg.y }; return; }
   if (ui.mode === 'measure') return measureDown(e);
+  if (ui.mode === 'markup') return markDown(e);
   if (ui.mode === 'traffic') return trafficDown(e);
   if (ui.preview) return toast('You are viewing another layout. Apply it, or go back to yours, to edit.');
   if (ui.picking) { ui.picking.box ? boxDown(e, c) : pickStop(c); return; }
@@ -6184,6 +6513,7 @@ function updateSelTools() {
   if (ui.mode === 'traffic') return trafficBar(el);
   el.classList.toggle('measuring', ui.mode === 'measure');
   if (ui.mode === 'measure') return measureBar(el);
+  if (ui.mode === 'markup') return markBar(el);
   if (ui.preview) return hint('You’re looking at another layout. Go back to yours to move things.');
   if (ui.placing) return placingBar(el);
   if (bay.on) return hint('Drag a box on the floor where the bay goes. Esc stops.');
@@ -6207,6 +6537,7 @@ $('#canvasWrap').addEventListener('pointerdown', e => {
   if (e.clientX - r.left < w.clientWidth && e.clientY - r.top < w.clientHeight) { if (!e.shiftKey) deselect(); bandStart(e); }   // not on a scroll bar
 });
 function setMode(m) {
+  if (ui.mode === 'markup' && m !== 'markup') endMarkup();
   ui.mode = m;
   if (ui.bgTool) setBgTool(null);
   cv.style.cursor = m === 'paint' || m === 'measure' ? 'crosshair' : 'default';
@@ -9021,6 +9352,7 @@ async function restoreSnapshot(id) {
   s.bg = bg ? { ...bg, x: bg.x * k, y: bg.y * k } : null;
   s.snapshots = state.snapshots;
   if (guides().length) s.guides = state.guides;   // lines to work from stay
+  if (marks().length) s.marks = state.marks; else delete s.marks;   // and so does what has been drawn over the plan
   if (!sn.kept.traffic && state.traffic) s.traffic = scaledTraffic(state.traffic, k);
   if (!sn.kept.wishes && wishes().length) s.wishes = wishesFor(s);
   const { aisle, diagonal, walkwayLevel, goal } = s.settings;
@@ -9164,7 +9496,7 @@ function openExport() {
 }
 function exportOpts() {
   return { sheet: hasTraffic() ? $('#exSheet').value : 'layout', routes: $('#exRoutes').checked, main: $('#exMain').value, before: $('#exBefore').value || null, title: $('#exTitle').value.trim() || state.name, say: $('#exSay').value.trim(), part: $('#exPart').value || null,
-    paths: $('#exPaths').checked, zones: $('#exZones').checked, grid: $('#exGrid').checked, guides: guides().length > 0 && $('#exGuides').checked, near: $('#exNear').checked, plan: $('#exPlan').checked, legend: $('#exLegend').checked, clear: $('#exClear').checked, sizes: $('#exSizes').checked, gaps: $('#exGaps').checked, narrow: $('#exNarrow').checked, changes: $('#exChanges').checked,
+    paths: $('#exPaths').checked, zones: $('#exZones').checked, grid: $('#exGrid').checked, guides: guides().length > 0 && $('#exGuides').checked, marks: marks().length > 0 && $('#exMarks').checked, near: $('#exNear').checked, plan: $('#exPlan').checked, legend: $('#exLegend').checked, clear: $('#exClear').checked, sizes: $('#exSizes').checked, gaps: $('#exGaps').checked, narrow: $('#exNarrow').checked, changes: $('#exChanges').checked,
     pages: { draw: $('#exPgDraw').checked, plan: $('#exPgPlan').checked, check: $('#exPgCheck').checked, driver: $('#exPgDriver').checked }, a3: $('#exA3').checked, within: $('#exWithin').checked, inside: $('#exInside').checked };
 }
 let exTimer = null;
@@ -9175,6 +9507,7 @@ function updateExportPreview() {
     // only what that sheet uses is offered
     $$('#expModal [data-sheet]').forEach(el => el.classList.toggle('hidden', el.dataset.sheet !== o.sheet || (el.id === 'exRoutesRow' && !hasTraffic()) || (el.id === 'exGuidesRow' && !guides().length) || (el.id === 'exNearRow' && !wishes().length && !(!site.at && (state.places || []).some(q => q.storeys.some(f => f.s.wishes)))) || (el.id === 'exWithinRow' && (site.at || !(state.places || []).length))));
     $('#exInfo').textContent = '';
+    $('#exMarksRow').classList.toggle('hidden', !marks().length);
     $('#exInsideRow').classList.toggle('hidden', !plan || !insideDrawn().length);
     $('#exChanges').disabled = !o.before || o.before === o.main;
     if (!plan && o.before === o.main) { $('#exInfo').innerHTML = '<span class="amber">“Compare with” is the same layout. Pick another, or choose Nothing.</span>'; }
@@ -9221,7 +9554,7 @@ function sheetPanel(key, o) {
 function composeExportBase(o) {
   const cs = state.grid.cellSize, keys = o.before && o.before !== o.main ? [o.before, o.main] : [o.main];
   const sides = keys.length > 1 ? sheetSides(...keys) : [{ short: labelFor(o.main), full: labelFor(o.main) }], ref = partOf(o), called = ref ? partName(ref) : '';
-  const panels = keys.map((k, i) => Object.assign(sheetPanel(k, o), { label: sides[i].full, short: shortSide(sides[i].short) }));
+  const panels = keys.map((k, i) => Object.assign(sheetPanel(k, o), { key: k, label: sides[i].full, short: shortSide(sides[i].short) }));
   const two = keys.length > 1, main = panels[panels.length - 1];
   for (const p of panels) p.shut = p.run(() => shutRoutes(p.ev, p.map).map(i => i.text));
   // both pictures at one scale
@@ -9301,6 +9634,7 @@ function composeExportBase(o) {
     G.save(); G.translate(x, y0 + PT); G.beginPath(); G.rect(0, 0, pw, p.ph); G.clip(); G.translate(-bb.x0 * px, -bb.y0 * px);
     drawScene(G, px, { items: itemsFor(p.map, false), ev: p.ev, paths: o.paths, zones: o.zones, grid: o.grid, plan: o.plan, clear: o.clear, narrow: o.narrow, guides: o.guides, traffic: o.routes ? 'full' : undefined });
     if (p.part) drawPartVeil(G, px, p);
+    if (o.marks && p.key === 'current') drawMarks(G, px, cs);
     if (o.gaps) drawGaps(G, px, itemsFor(p.map, false));
     G.restore();
     if (o.sizes && !p.part) drawRoomSize(G, x, y0 + PT, px, bb);
@@ -9798,13 +10132,14 @@ function wire() {
   $('#stats').addEventListener('click', e => { if (e.target.closest('[data-addjob]')) { closePopups(); openSide(4); $('#btnNewJob').click(); } });
   // export / print
   $('#btnExportImg').onclick = openExport;
-  ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exGuides', '#exNear', '#exPlan', '#exLegend', '#exClear', '#exSizes', '#exGaps', '#exNarrow', '#exChanges', '#exSheet', '#exRoutes', '#exPgDraw', '#exPgPlan', '#exPgCheck', '#exPgDriver', '#exInside', '#exWithin', '#exA3', '#exPart'].forEach(id => $(id).onchange = updateExportPreview);
+  ['#exMain', '#exBefore', '#exPaths', '#exZones', '#exGrid', '#exGuides', '#exMarks', '#exNear', '#exPlan', '#exLegend', '#exClear', '#exSizes', '#exGaps', '#exNarrow', '#exChanges', '#exSheet', '#exRoutes', '#exPgDraw', '#exPgPlan', '#exPgCheck', '#exPgDriver', '#exInside', '#exWithin', '#exA3', '#exPart'].forEach(id => $(id).onchange = updateExportPreview);
   $('#exSay').oninput = () => { sheetSay = { of: proj.id, text: $('#exSay').value }; updateExportPreview(); };
   $('#exTitle').oninput = updateExportPreview; $('#exTitle').onchange = keepSheetTitle;
   $('#exPng').onclick = downloadPNG;
   $('#exPrint').onclick = printExport;
   $('#optSpaces').onchange = e => { ui.showSpaces = e.target.checked; render(); };
   $('#optAccess').onchange = e => { ui.showAccess = e.target.checked; render(); };
+  $('#optMarks').onchange = e => { ui.showMarks = e.target.checked; render(); };
   $('#optGuides').onchange = e => { ui.showGuides = e.target.checked; if (!ui.showGuides) ui.guide = null; updateSelTools(); render(); };
   $('#optGrid').onchange = e => { ui.showGrid = e.target.checked; render(); };
   $('#gridDensity').onchange = e => { ui.gridEvery = +e.target.value; markBase(); render(); };
@@ -9955,7 +10290,7 @@ function wire() {
 }
 /* ---------- the View switches, as they were left ---------- */
 const VIEW_KEY = 'layout-planner-view-v1';
-const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optSpaces: 'showSpaces', optClear: 'showClear', optWalk: 'showWalk', optKeep: 'showKeep', optDanger: 'showDanger', optRoom: 'showRoom', optNarrow: 'showNarrow', optGrid: 'showGrid', optGuides: 'showGuides', optNear: 'showNear', optGaps: 'showDragGaps', optRoutes: 'showRoutes', optSigns: 'showSigns', optRoofs: 'showRoofs', optInside: 'showInside' };
+const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optSpaces: 'showSpaces', optClear: 'showClear', optWalk: 'showWalk', optKeep: 'showKeep', optDanger: 'showDanger', optRoom: 'showRoom', optNarrow: 'showNarrow', optGrid: 'showGrid', optGuides: 'showGuides', optMarks: 'showMarks', optNear: 'showNear', optGaps: 'showDragGaps', optRoutes: 'showRoutes', optSigns: 'showSigns', optRoofs: 'showRoofs', optInside: 'showInside' };
 // Zones that are switched off, so that View can say so
 const hiddenZones = () => ['optZones', 'optSpaces', 'optWalk', 'optKeep', 'optDanger', 'optNarrow', 'optRoutes', 'optSigns'].filter(id => !ui[VIEW_BOXES[id]]);
 function showHidden() {
@@ -14669,7 +15004,7 @@ function blankProject() {
 // nothing in it that anyone would miss
 function projectEmpty() {
   const g = state.grid, d = blankProject().grid;
-  return !state.types.length && !state.instances.length && !state.jobs.length && !state.snapshots.length && !state.rules.length && !state.zones.length && !state.bg && !hasTraffic() && !site.at && !state.places?.length &&
+  return !state.types.length && !state.instances.length && !state.jobs.length && !state.snapshots.length && !state.rules.length && !state.zones.length && !marks().length && !state.bg && !hasTraffic() && !site.at && !state.places?.length &&
     g.cols === d.cols && g.rows === d.rows && g.cellSize === d.cellSize && !g.paths && g.cells.every((v, i) => v === d.cells[i]);
 }
 async function okToLeave() {
@@ -16992,6 +17327,7 @@ function floorMoved(dx, dy, cols, rows, now) {
   for (const z of state.zones) if (z.box) z.box = { ...z.box, x: z.box.x + dx, y: z.box.y + dy };
   for (const i of state.instances) if (i.placed) putAt(i, i.x + dx, i.y + dy, i.r);
   if (state.guides) state.guides = state.guides.map(l => ({ ...l, a: on(l.a), b: on(l.b) }));
+  if (state.marks) state.marks = state.marks.map(m => ({ ...m, pts: m.pts.map(on) }));
   state.traffic = movedTraffic(state.traffic, dx, dy);
   if (state.bg) state.bg = { ...state.bg, x: state.bg.x + dx, y: state.bg.y + dy };
 }
@@ -20137,6 +20473,7 @@ function drawingSheet(all, o, { name, heading, numbers, routeName }) {
       issueMark(G, at.x, at.y, i.n);
       taken.push({ x: at.x - 9, y: at.y - 9, w: 18, h: 18 });
     });
+    if (o.marks) drawMarks(G, px, state.grid.cellSize);
   });
   G.save(); G.translate(x0, top + ph + 34); G.scale(1.6, 1.6); scaleBar(G, 0, 0, px, pw / 1.6); G.restore();
   say(G, `1 grid square = ${cs} m`, x0 + Math.min(pw, availW) - 240, top + ph + 34, 18, false, '#4b5563', 240);
@@ -21985,7 +22322,7 @@ const DEALER_DOORS = [...[225.3, 235.3, 294.3, 307.3, 351.3, 364.3, 377.2].map(x
 // side: null, 'step' (a part of the work), 'tool' (what goes with a tool: `panel` says which) or 'compare'. armed: the panel goes when its tool is done.
 // lent: a tool of the layout is in use in the middle of the traffic plan, which comes back once it is done
 const ns = { list: true, side: null, panel: '', armed: false, lent: false, hand: false, from: null, tool: '', ready: false };
-const PANEL_TITLES = { walls: 'Walls and doors', bay: 'Bay', walkway: 'Walkway', buildings: 'Buildings', measure: 'Measure' };
+const PANEL_TITLES = { walls: 'Walls and doors', bay: 'Bay', walkway: 'Walkway', buildings: 'Buildings', measure: 'Measure', markup: 'Mark up' };
 const SIDE_TITLES = { 1: 'Floor', 2: 'On this plan', 3: 'On this plan', 4: 'Jobs and walking', 5: 'Suggest a layout (experimental)' };
 const SIDE_TRAFFIC = { 1: 'Floor', 2: 'Routes and walkways', 3: 'Areas', 4: 'Signs', 5: 'Written plan', 6: 'Print or share' };
 const onPhone = () => innerWidth <= 760;
@@ -22097,17 +22434,17 @@ const LAY_TOOLS = {
   },
   choose() { calmDown(); closeSide(); if (trafficView()) { ns.lent = false; if (ui.mode !== 'traffic') goTraffic(2); setTool('select'); } else setMode('arrange'); },
   walls() {
-    if (ns.side === 'tool' && ns.panel === 'walls') return closeSide();
     openPanel('walls');
     // the first wall can be drawn at once. Where there are walls already, a door is as likely to be wanted
     if (!onPhone()) startWall();
   },
   bay() { if (onPhone()) return startBay(); openPanel('bay'); startBay(); ns.armed = bay.on; },
   walkway() { lend(); if (!onPhone()) openPanel('walkway'); startPath(); ns.armed = true; },
-  buildings() { if (ns.side === 'tool' && ns.panel === 'buildings') return closeSide(); setMode('arrange'); openPanel('buildings'); },
-  floor() { if (ns.side === 'step' && ui.step === 1 && !trafficView()) return closeSide(); openSide(1); },
+  buildings() { setMode('arrange'); openPanel('buildings'); },
+  floor() { openSide(1); },
   measure() { lend(); if (!onPhone() || !trafficView()) openPanel('measure'); setMode('measure'); ns.armed = ns.side === 'tool'; },
-  written() { if (ns.side === 'step' && ui.tstep === 5) return closeSide(); ns.lent = false; if (ui.mode !== 'traffic') goTraffic(2); setTool('select'); openSide('t5'); },
+  markup() { lend(); if (!onPhone() || !marking() || !ns.side) openPanel('markup'); startMarkup(); setMarkTool(pens.tool); ns.armed = ns.side === 'tool'; },
+  written() { ns.lent = false; if (ui.mode !== 'traffic') goTraffic(2); setTool('select'); openSide('t5'); },
 };
 // whatever was half done with another tool is put down
 function calmDown() { if (editShown() && !es.auto) setEditing(false); if (ui.placing) stopPlacing(); }
@@ -22146,10 +22483,10 @@ function drawStrip() {
   ns.tool = tool;
   if (lentIdle()) return giveBack();
   const at = ns.side === 'tool' ? ns.panel : '';
-  if (ns.armed && !{ bay: bay.on, walkway: wt.on && wt.path, measure: m === 'measure' || wt.on && wt.guide }[at]) return closeSide();
+  if (ns.armed && !{ bay: bay.on, walkway: wt.on && wt.path, measure: m === 'measure' || wt.on && wt.guide, markup: m === 'markup' }[at]) return closeSide();
   const on = {
     walls: at === 'walls' || wt.on && !wt.guide && !wt.path, bay: bay.on, walkway: wt.on && wt.path, buildings: at === 'buildings' || !traffic && editShown() && !es.auto,
-    floor: m === 'paint' || !traffic && ns.side === 'step' && ui.step === 1, measure: m === 'measure' || wt.on && wt.guide || !traffic && ns.side === 'step' && ui.step === 4, written: traffic && ns.side === 'step' && ui.tstep === 5,
+    markup: m === 'markup', floor: m === 'paint' || !traffic && ns.side === 'step' && ui.step === 1, measure: m === 'measure' || wt.on && wt.guide || !traffic && ns.side === 'step' && ui.step === 4, written: traffic && ns.side === 'step' && ui.tstep === 5,
   };
   on.choose = !Object.values(on).includes(true) && (traffic ? ui.tstep !== 1 && tool === 'select' || ns.lent : tool === 'arrange');
   for (const b of $$('#strip [data-tool3]')) { const k = b.dataset.tool3; if (k === 'things') continue; b.classList.toggle('on', !!on[k]); b.setAttribute('aria-pressed', !!on[k]); }
@@ -22170,6 +22507,7 @@ function drawPanel() {
   $('#roomBuilding').classList.toggle('hidden', !!site.at); $('#roomFile').classList.toggle('hidden', !!site.at); $('#buildingsNone').classList.toggle('hidden', !site.at);
   $('#roomOutside').classList.toggle('hidden', !canGoOutside());
   for (const id of ['#measJobs', '#btnScore']) $(id).classList.toggle('hidden', trafficView());
+  if (ns.panel === 'markup') drawMarkPanel();
   const w = $('#pathWide');
   if (document.activeElement !== w) w.value = pathTool.wide;
 }
@@ -22244,12 +22582,21 @@ function placeMessage() {
 }
 
 /* ---------- start ---------- */
+// pressed again, the button of the panel that is open shuts it and puts its tool away. What was open is noted before anything else hears
+// of the press, as some tools are put down by it
+let openedBy = '';
+function panelOpen() {
+  if (ns.side === 'tool') return ns.panel;
+  if (ns.side !== 'step') return '';
+  return trafficView() ? (ui.tstep === 5 ? 'written' : ui.mode === 'traffic' ? ui.traffic.tool : '') : ui.step === 1 ? 'floor' : '';
+}
 function startNewScreen() {
+  window.addEventListener('click', e => { if (e.target.closest?.('#strip')) openedBy = state ? panelOpen() : ''; }, true);
   for (const b of $$('#strip [data-tool3]')) b.addEventListener('click', e => {
     const k = b.dataset.tool3;
     setHand(false);
     if (k !== 'things' && k !== 'choose') calmDown();
-    LAY_TOOLS[k]();
+    LAY_TOOLS[openedBy === k ? 'choose' : k]();
     drawStrip();
     if (k === 'things' && !e.detail && document.body.classList.contains('ns-list')) $('#shelfFind').focus();
   });
@@ -22268,7 +22615,7 @@ function startNewScreen() {
   $('#shelfHere').addEventListener('click', () => openSide(3));
   $('#versMenu > button').addEventListener('click', renderSnapshots);
   $('#projMenu > button').addEventListener('click', renderRecent);
-  $$('#trafficTools button').forEach(b => b.addEventListener('click', () => { setHand(false); trafficPanelFor(b.dataset.tool); }));
+  $$('#trafficTools button').forEach(b => b.addEventListener('click', () => { setHand(false); if (openedBy === b.dataset.tool) return LAY_TOOLS.choose(); trafficPanelFor(b.dataset.tool); }));
   // the top bar, the bar below and the panels
   $$('header [data-side]').forEach(b => b.addEventListener('click', () => openSide(b.dataset.side)));
   $('#menuHelp').addEventListener('click', () => openModal('#helpModal'));
@@ -26376,6 +26723,7 @@ function wireMore() {
   el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.n) { e.preventDefault(); e.target.blur(); e.target.focus(); e.target.select(); } });
 }
 wireMore();
+wireMarkup();   // its file is joined early, as saved things are read while the app starts
 /* ---------- start ---------- */
 function boot() {
   wire();

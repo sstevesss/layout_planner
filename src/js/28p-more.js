@@ -86,3 +86,4 @@ function wireMore() {
   el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.n) { e.preventDefault(); e.target.blur(); e.target.focus(); e.target.select(); } });
 }
 wireMore();
+wireMarkup();   // its file is joined early, as saved things are read while the app starts

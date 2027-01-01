@@ -271,7 +271,6 @@ def traffic_draw_with_the_mouse(t):
     p.mouse.click(*at(32, 8))
     p.select_option("#tpSignType", "oneway")
     p.click("#tpTurnBtn")
-    p.click("#trafficTools [data-tool=sign]")
     p.mouse.click(*at(32, 16))
     s = plan(p)["signs"]
     t.same([[x["type"], x["x"], x["y"]] for x in s], [["speed", 32, 8], ["oneway", 32, 16]], "signs where clicked")
@@ -299,6 +298,7 @@ def traffic_draw_with_the_mouse(t):
     p.wait_for_timeout(400)   # the arrow key also scrolls the floor, and the browser takes a moment over it
     p.click("#btnLayout")
     t.same([p.evaluate("ui.mode"), p.is_visible("#strip [data-tool3=walkway]")], ["arrange", True], "Back to layout")
+    p.wait_for_timeout(400)   # the floor slides over as the list of things opens beside it
     drag(at(7, 7), at(12, 7))
     t.same(p.evaluate("state.instances[0].x"), where[0] + 5, "and objects drag again")
 

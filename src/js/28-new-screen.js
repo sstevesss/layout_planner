@@ -4,7 +4,7 @@
 // side: null, 'step' (a part of the work), 'tool' (what goes with a tool: `panel` says which) or 'compare'. armed: the panel goes when its tool is done.
 // lent: a tool of the layout is in use in the middle of the traffic plan, which comes back once it is done
 const ns = { list: true, side: null, panel: '', armed: false, lent: false, hand: false, from: null, tool: '', ready: false };
-const PANEL_TITLES = { walls: 'Walls and doors', bay: 'Bay', walkway: 'Walkway', buildings: 'Buildings', measure: 'Measure' };
+const PANEL_TITLES = { walls: 'Walls and doors', bay: 'Bay', walkway: 'Walkway', buildings: 'Buildings', measure: 'Measure', markup: 'Mark up' };
 const SIDE_TITLES = { 1: 'Floor', 2: 'On this plan', 3: 'On this plan', 4: 'Jobs and walking', 5: 'Suggest a layout (experimental)' };
 const SIDE_TRAFFIC = { 1: 'Floor', 2: 'Routes and walkways', 3: 'Areas', 4: 'Signs', 5: 'Written plan', 6: 'Print or share' };
 const onPhone = () => innerWidth <= 760;
@@ -116,17 +116,17 @@ const LAY_TOOLS = {
   },
   choose() { calmDown(); closeSide(); if (trafficView()) { ns.lent = false; if (ui.mode !== 'traffic') goTraffic(2); setTool('select'); } else setMode('arrange'); },
   walls() {
-    if (ns.side === 'tool' && ns.panel === 'walls') return closeSide();
     openPanel('walls');
     // the first wall can be drawn at once. Where there are walls already, a door is as likely to be wanted
     if (!onPhone()) startWall();
   },
   bay() { if (onPhone()) return startBay(); openPanel('bay'); startBay(); ns.armed = bay.on; },
   walkway() { lend(); if (!onPhone()) openPanel('walkway'); startPath(); ns.armed = true; },
-  buildings() { if (ns.side === 'tool' && ns.panel === 'buildings') return closeSide(); setMode('arrange'); openPanel('buildings'); },
-  floor() { if (ns.side === 'step' && ui.step === 1 && !trafficView()) return closeSide(); openSide(1); },
+  buildings() { setMode('arrange'); openPanel('buildings'); },
+  floor() { openSide(1); },
   measure() { lend(); if (!onPhone() || !trafficView()) openPanel('measure'); setMode('measure'); ns.armed = ns.side === 'tool'; },
-  written() { if (ns.side === 'step' && ui.tstep === 5) return closeSide(); ns.lent = false; if (ui.mode !== 'traffic') goTraffic(2); setTool('select'); openSide('t5'); },
+  markup() { lend(); if (!onPhone() || !marking() || !ns.side) openPanel('markup'); startMarkup(); setMarkTool(pens.tool); ns.armed = ns.side === 'tool'; },
+  written() { ns.lent = false; if (ui.mode !== 'traffic') goTraffic(2); setTool('select'); openSide('t5'); },
 };
 // whatever was half done with another tool is put down
 function calmDown() { if (editShown() && !es.auto) setEditing(false); if (ui.placing) stopPlacing(); }
@@ -165,10 +165,10 @@ function drawStrip() {
   ns.tool = tool;
   if (lentIdle()) return giveBack();
   const at = ns.side === 'tool' ? ns.panel : '';
-  if (ns.armed && !{ bay: bay.on, walkway: wt.on && wt.path, measure: m === 'measure' || wt.on && wt.guide }[at]) return closeSide();
+  if (ns.armed && !{ bay: bay.on, walkway: wt.on && wt.path, measure: m === 'measure' || wt.on && wt.guide, markup: m === 'markup' }[at]) return closeSide();
   const on = {
     walls: at === 'walls' || wt.on && !wt.guide && !wt.path, bay: bay.on, walkway: wt.on && wt.path, buildings: at === 'buildings' || !traffic && editShown() && !es.auto,
-    floor: m === 'paint' || !traffic && ns.side === 'step' && ui.step === 1, measure: m === 'measure' || wt.on && wt.guide || !traffic && ns.side === 'step' && ui.step === 4, written: traffic && ns.side === 'step' && ui.tstep === 5,
+    markup: m === 'markup', floor: m === 'paint' || !traffic && ns.side === 'step' && ui.step === 1, measure: m === 'measure' || wt.on && wt.guide || !traffic && ns.side === 'step' && ui.step === 4, written: traffic && ns.side === 'step' && ui.tstep === 5,
   };
   on.choose = !Object.values(on).includes(true) && (traffic ? ui.tstep !== 1 && tool === 'select' || ns.lent : tool === 'arrange');
   for (const b of $$('#strip [data-tool3]')) { const k = b.dataset.tool3; if (k === 'things') continue; b.classList.toggle('on', !!on[k]); b.setAttribute('aria-pressed', !!on[k]); }
@@ -189,6 +189,7 @@ function drawPanel() {
   $('#roomBuilding').classList.toggle('hidden', !!site.at); $('#roomFile').classList.toggle('hidden', !!site.at); $('#buildingsNone').classList.toggle('hidden', !site.at);
   $('#roomOutside').classList.toggle('hidden', !canGoOutside());
   for (const id of ['#measJobs', '#btnScore']) $(id).classList.toggle('hidden', trafficView());
+  if (ns.panel === 'markup') drawMarkPanel();
   const w = $('#pathWide');
   if (document.activeElement !== w) w.value = pathTool.wide;
 }
@@ -263,12 +264,21 @@ function placeMessage() {
 }
 
 /* ---------- start ---------- */
+// pressed again, the button of the panel that is open shuts it and puts its tool away. What was open is noted before anything else hears
+// of the press, as some tools are put down by it
+let openedBy = '';
+function panelOpen() {
+  if (ns.side === 'tool') return ns.panel;
+  if (ns.side !== 'step') return '';
+  return trafficView() ? (ui.tstep === 5 ? 'written' : ui.mode === 'traffic' ? ui.traffic.tool : '') : ui.step === 1 ? 'floor' : '';
+}
 function startNewScreen() {
+  window.addEventListener('click', e => { if (e.target.closest?.('#strip')) openedBy = state ? panelOpen() : ''; }, true);
   for (const b of $$('#strip [data-tool3]')) b.addEventListener('click', e => {
     const k = b.dataset.tool3;
     setHand(false);
     if (k !== 'things' && k !== 'choose') calmDown();
-    LAY_TOOLS[k]();
+    LAY_TOOLS[openedBy === k ? 'choose' : k]();
     drawStrip();
     if (k === 'things' && !e.detail && document.body.classList.contains('ns-list')) $('#shelfFind').focus();
   });
@@ -287,7 +297,7 @@ function startNewScreen() {
   $('#shelfHere').addEventListener('click', () => openSide(3));
   $('#versMenu > button').addEventListener('click', renderSnapshots);
   $('#projMenu > button').addEventListener('click', renderRecent);
-  $$('#trafficTools button').forEach(b => b.addEventListener('click', () => { setHand(false); trafficPanelFor(b.dataset.tool); }));
+  $$('#trafficTools button').forEach(b => b.addEventListener('click', () => { setHand(false); if (openedBy === b.dataset.tool) return LAY_TOOLS.choose(); trafficPanelFor(b.dataset.tool); }));
   // the top bar, the bar below and the panels
   $$('header [data-side]').forEach(b => b.addEventListener('click', () => openSide(b.dataset.side)));
   $('#menuHelp').addEventListener('click', () => openModal('#helpModal'));

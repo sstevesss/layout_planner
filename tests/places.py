@@ -23,7 +23,7 @@ def check(fn):
 def places_open_and_come_back(t):
     p = t.page()
     p.evaluate(SITE)
-    p.evaluate("()=>{ui.traffic.sel={kind:'area',id:'shed'};renderTraffic();}")
+    p.evaluate("()=>{selectThing('area','shed');}")
     p.evaluate("openSide('t3')")
     p.click("#nearBar [data-t=goIn]")
     t.same(p.evaluate(WHERE), ["shed", 0.5, 0], "the shed is open, on finer squares, with a way back")

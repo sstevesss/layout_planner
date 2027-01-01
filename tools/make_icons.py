@@ -28,6 +28,13 @@ def way(d, j):
 
 INK = '<path d="M24 19V28M24 35V35.2" fill="none" stroke="#2b2416" stroke-width="5" stroke-linecap="round"/>'
 OURS = {
+    "marker": s("M6 41C12 33 16 45 22 39S30 36 33 40", "d", 5) + f("M33 5L43 15L25 33L14 35L16 23Z", "b") + f("M16 24L24 32L14 35Z", "a"),
+    "pen": f("M34 5L43 14L19 38L8 41L11 30Z", "b") + f("M11 30L18 37L8 41Z", "a"),
+    "highlight": s("M6 42H42", "a", 7) + f("M30 5L42 17L26 31L16 21Z", "b") + f("M16 21L26 31L21 35H11Z", "a"),
+    "arrow": s("M8 40L31 17", "d", 6) + f("M41 7L37 25L23 11Z", "d"),
+    "box": s("M7 11H41V37H7Z", "d", 6),
+    "oval": '<ellipse cx="24" cy="24" rx="18" ry="15" fill="none" stroke="var(--i-d)" stroke-width="6"/>',
+    "label": f("M5 13H31L43 24L31 35H5Z", "a") + s("M12 21H26M12 28H22", "w", 4),
     "floor": s("M25 41H7V7H41V41H37", "b", 6) + f("M16 16H25V22H16Z", "a") + f("M29 27H32V32H29Z", "c"),
     "move": s("M24 12V36M12 24H36", "b", 5) + f("M24 4L29 10H19Z", "b") + f("M24 44L29 38H19Z", "b") + f("M4 24L10 19V29Z", "b") + f("M44 24L38 19V29Z", "b"),
     "rotate": s("M35 13A16 16 0 1 0 40 26", "b", 6) + f("M41 5V18H28Z", "b"),
