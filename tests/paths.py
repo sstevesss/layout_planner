@@ -635,3 +635,73 @@ def paths_follow_a_gate_dragged_by_mouse(t):
     t.same(p.evaluate(PTS), [[[8, 10], [8, 6]]], "one Undo for the two")
     t.same(p.evaluate("needsOf(serializeProject())"), 7, "nothing more is kept in the file")
     t.same(p.errors, [], "no errors")
+
+
+# the way through a door of the workshop, out to the site, in metres on the site: [its middle, one step out], and the same inside
+DOORWAY = """id=>{const d=doorSpots(siteState()).find(d=>d.key.startsWith(id)&&d.wide<2),m=siteState().grid.cellSize,mid=midOf(areaOnSite(id)).map(v=>v*m),s=Math.sign((d.at[0]-mid[0])*d.n[0]+(d.at[1]-mid[1])*d.n[1]),e=doorSpots(placeOf(id).storeys[0].s).find(q=>q.key===d.key.split('/')[1]);
+  return {at:d.at,out:d.n.map(v=>v*s),inn:e.at,into:e.n.map(v=>-v*s),key:e.key};}"""
+# both walkways as they are, on the site: [[out of doors], [inside]]
+BOTH = """id=>{const f=groundFloors(siteState()).find(f=>f.area&&f.area.id===id),r=q=>q.map(v=>Math.round(v*1000)/1000);return [walkPaths(siteState().grid).map(p=>p.pts.map(r)),walkPaths(f.s.grid).map(p=>p.pts.map(q=>r(f.site(...q))))];}"""
+
+
+def spot_at(p, q):
+    return p.evaluate("([x,y])=>{const r=cv.getBoundingClientRect(),m=ui.px/state.grid.cellSize;return [r.left+x*m,r.top+y*m]}", q)
+
+
+@check
+def paths_from_the_yard_into_a_building(t):
+    p = start(t)
+    p.evaluate("()=>{goLayout();fitZoom();}")
+    settle(p, 400)
+    wid = p.evaluate(AREA, "Workshop")
+    w = p.evaluate(DOORWAY, wid)
+    far = [w["at"][k] + w["out"][k] * 6 for k in (0, 1)]
+    draw_path(p, lambda *q: spot_at(p, q), far, [w["at"][k] + w["out"][k] * 0.3 for k in (0, 1)])
+    out = p.evaluate(BOTH, wid)[0]
+    t.same([round(v, 3) for v in w["at"]], out[0][-1], "on the site it goes to the middle of the building's door")
+    t.same(p.evaluate("undoStack.length>0&&!/no floor/.test(document.querySelector('#toast.show')?.textContent||'')"), True, "with nothing said about there being no floor")
+    p.evaluate("id=>openPlace(id)", wid)
+    settle(p, 1200)
+    draw_path(p, lambda *q: spot_at(p, q), [w["inn"][k] + w["into"][k] * 0.3 for k in (0, 1)], [w["inn"][k] + w["into"][k] * 5 for k in (0, 1)])
+    was = p.evaluate(BOTH, wid)
+    t.same(was[1][0][0], was[0][0][-1], "the one inside starts where the one outside ends")
+    # the door slides 1 m, from inside: both go with it
+    along = [abs(w["into"][1]), abs(w["into"][0])]
+    p.evaluate("([id,d])=>{pushUndo();const i=state.instances.find(i=>i.id===id),[x,y]=middleOf(i);putAtAngle(i,x-d[0],y-d[1],angleOf(i));refreshAll();}", [w["key"], along])
+    now = p.evaluate(BOTH, wid)
+    t.same(now[0][0][-1], [round(was[0][0][-1][k] - along[k], 3) for k in (0, 1)], "the one in the yard follows while the building is open")
+    t.same(now[1][0][0], now[0][0][-1], "and they still meet")
+    p.keyboard.press("Control+z")
+    settle(p, 300)
+    t.same(p.evaluate(BOTH, wid), was, "Undo in the building puts both back")
+    p.evaluate("()=>backToSite()")
+    settle(p, 1200)
+    t.same(p.evaluate(BOTH, wid), was, "the same from the site")
+    # the building is moved on the site
+    p.evaluate("id=>{pushUndo();const a=state.traffic.areas.find(a=>a.id===id);a.y-=2;refreshAll();}", wid)
+    now = p.evaluate(BOTH, wid)
+    t.same([now[0][0][-1], now[0][0][0]], [now[1][0][0], was[0][0][0]], "a building moved: the yard's walkway reaches its door, from where it started")
+    t.ok(now[0][0][-1] != was[0][0][-1], "which is somewhere else")
+    p.keyboard.press("Control+z")
+    settle(p, 300)
+    t.same(p.evaluate(BOTH, wid), was, "one Undo")
+    t.same(p.errors, [], "no errors")
+
+
+@check
+def paths_into_a_building_that_is_turned(t):
+    p = start(t)
+    wid = p.evaluate(AREA, "Store shed")
+    p.evaluate("id=>{goLayout();state.traffic.areas.find(a=>a.id===id).turn=20;refreshAll();}", wid)
+    r = p.evaluate("""id=>{const d=doorSpots().find(d=>d.key.startsWith(id)),s=siteDoors(areaOnSite(id))[0],m=state.grid.cellSize,f=groundFloors().find(f=>f.area&&f.area.id===id);
+      const e=doorSpots(f.s).find(q=>d.key.endsWith(q.key));
+      return [farApart(d.at,s.mid.map(v=>v*m)),farApart(f.site(...e.at),d.at),d.t,Math.round(Math.atan2(d.n[1],d.n[0])*180/Math.PI*10)/10];}""", wid)
+    t.ok(r[0] <= r[2] / 2 + 0.01 and r[1] < 1e-9, f"the middle of the door, half a wall in from the edge: {r}")
+    t.same(r[3] % 180, 20, "and the way through it is turned with the building")
+    p.evaluate("""id=>{const d=doorSpots().find(d=>d.key.startsWith(id));state.grid.paths=[squareEnds({id:'o',pts:[[d.at[0]-6,d.at[1]],d.at.slice()],w:1})];wallsChanged();}""", wid)
+    q = p.evaluate("walkPaths()[0].pts")
+    t.same(len(q), 3, "it turns in front of the door")
+    p.evaluate("id=>{pushUndo();state.traffic.areas.find(a=>a.id===id).turn=35;refreshAll();}", wid)
+    r = p.evaluate("id=>{const d=doorSpots().find(d=>d.key.startsWith(id)),q=walkPaths()[0].pts,n=q.length-1,v=[q[n-1][0]-q[n][0],q[n-1][1]-q[n][1]];return [farApart(q[n],d.at),Math.abs(v[0]*d.n[1]-v[1]*d.n[0])];}", wid)
+    t.ok(max(r) < 1e-4, f"turned 15 degrees more, it is at the door and square to it still: {r}")
+    t.same(p.errors, [], "no errors")
