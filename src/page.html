@@ -25,7 +25,6 @@
   <button class="tool laytool" type="button" data-tool3="buildings" title="Add a building, or move the ones there are"><svg class="ic"><use href="#i-new"/></svg><span>Buildings</span></button>
   <button class="tool laytool" type="button" data-tool3="floor" title="The size of the floor, a plan to trace, and keep clear"><svg class="ic"><use href="#i-floor"/></svg><span>Floor</span></button>
   <div class="traftool" id="trafficTools" role="group" aria-label="Traffic tools"><button data-tool="select" type="button" title="Select and move what is drawn"><svg class="ic"><use href="#i-select"/></svg><span>Select</span></button><button data-tool="route" type="button" title="Draw a vehicle route"><svg class="ic"><use href="#i-route"/></svg><span>Route</span></button><button data-tool="area" type="button" title="Draw an area: loading, parking, no go and more"><svg class="ic"><use href="#i-area"/></svg><span>Area</span></button><button data-tool="walkway" type="button" title="Draw where people walk, click by click"><svg class="ic"><use href="#i-walkway"/></svg><span>Walkway</span></button><button data-tool="crossing" type="button" title="Add a crossing"><svg class="ic"><use href="#i-person"/></svg><span>Crossing</span></button><button data-tool="sign" type="button" title="Place a sign or a point on the site"><svg class="ic"><use href="#i-pin"/></svg><span>Sign</span></button><button data-tool="barrier" type="button" title="Draw a barrier"><svg class="ic"><use href="#i-fence"/></svg><span>Barrier</span></button></div>
-  <button class="tool traftool" type="button" data-tool3="written" title="The rules and details that go with the drawing, and a checklist"><svg class="ic"><use href="#i-edit"/></svg><span>Written plan</span></button>
   <button class="tool " type="button" data-tool3="measure" title="Measure a distance, draw a guide line, or see how far people walk"><svg class="ic"><use href="#i-ruler"/></svg><span>Measure</span></button>
   <button class="tool " type="button" data-tool3="markup" title="Draw and write over the plan, for notes and corrections. The plan stays as it is"><svg class="ic"><use href="#i-marker"/></svg><span>Mark up</span></button>
 </nav>
@@ -275,6 +274,7 @@
         <div id="tpDrawn"></div>
       </section>
       <section data-tstep="5">
+        <button class="btn" id="tpShare" type="button"><svg class="ic"><use href="#i-export"/></svg>Back to Print or share</button>
         <h2>The written plan</h2>
         <div id="tpInfo"></div>
       </section>
@@ -732,6 +732,9 @@
 <!-- Export / print -->
 <div class="mback hidden" id="expModal"><div class="modal" style="width:1040px">
   <div class="mh">Share <button class="iconbtn" data-close aria-label="Close" title="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div id="exWritten" class="hidden"><svg class="ic"><use href="#i-edit"/></svg>
+    <div><h3>Written plan <span class="opt">Optional</span></h3><p>Who to call, where to sign in, the rules for drivers and a checklist. It prints with the traffic plan, so people have more than a drawing to go by.</p><p class="small muted" id="exWrittenSays"></p></div>
+    <button class="btn" type="button" id="exWrittenGo">Fill it in</button></div>
   <div class="sendrow"><h3>Send to someone who uses this planner</h3>
     <label for="sendWhat">What are you sending?</label><select id="sendWhat"></select>
     <button class="btn" type="button" id="sendCopy"><svg class="ic"><use href="#i-copy"/></svg>Copy into a message</button><button class="btn" type="button" id="sendFile"><svg class="ic"><use href="#i-save"/></svg>Download as a file</button>

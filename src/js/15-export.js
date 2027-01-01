@@ -109,6 +109,7 @@ function openExport() {
   $('#exPlan').disabled = !state.bg; $('#exPlan').checked = !!state.bg && ui.showPlan;
   $('#exChanges').disabled = !before;
   sendChoices();
+  drawWrittenCard();
   openModal('#expModal');
   updateExportPreview();
 }

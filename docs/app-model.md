@@ -24,7 +24,7 @@ For an agent new to this code. Names, not line numbers. Read `CLAUDE.md` first. 
 | Crossing | `crossing` | `traffic.crossings` {id,x,y,width} | x,y squares; width m | `addCrossing` | 25 |
 | Sign, and points (gate, radio, spill kit) | `sign`, "point" | `traffic.signs` {id,type,x,y,value,unit,dir} | squares | `addSign` | 25, 24b |
 | Barrier | `barrier` | `traffic.barriers` {id,pts} | squares | draft then `finishDraft` | 25 |
-| Written plan, checklist | `info`, `answers`, `fleet`, `people`, `accepted` | in `traffic` | | `setInfo`, `setRow`, `acceptIssue` | 26, 25c |
+| Written plan, checklist | `info`, `answers`, `fleet`, `people`, `accepted` | in `traffic` | | `setInfo`, `setRow`, `acceptIssue`; opened from Print or share by `openWritten`. Only printed, and read by the checklist | 26, 25c |
 | Job | `job` | `jobs` {id,name,color,freq,often?,loop,visible,steps,spread?} | `steps`: a type id, a specific thing, or a bay (`specificId`, `areaId`) | `newJob`, `startPicking`, `moveStep`, `setOften` | 24, 20-checks |
 | Placement rule | `rule` | `rules` {id,a,b,kind:'near'/'apart',dist,keep?} | a,b **type** ids; dist m | `keepApart`; older ones still open and count | 13, 16b |
 | Near or apart wish | `wish` | `wishes` {id,a,b,want,why} | ends `thing:id`, `zone:id`, `area:id` | `askWish`, `saveWish`, `dropWish` | 28n |

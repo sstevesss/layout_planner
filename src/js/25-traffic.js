@@ -1534,7 +1534,8 @@ function wireTraffic() {
     $('#trafficPanel .pbody').scrollTop = 0;
   });
   wireWritten();
-  $('#tpPrint').onclick = openExport;
+  $('#tpPrint').onclick = $('#tpShare').onclick = openExport;
+  $('#exWrittenGo').onclick = openWritten;
   $('#optRoutes').onchange = e => { ui.showRoutes = e.target.checked; render(); };
   $('#optSigns').onchange = e => { ui.showSigns = e.target.checked; render(); };
 }

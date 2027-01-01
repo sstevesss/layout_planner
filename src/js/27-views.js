@@ -6,7 +6,7 @@ const TRAFFIC_STEPS = [
   { name: 'Routes', intro: 'Draw each way that vehicles go, the walkways people use, and where they cross.' },
   { name: 'Areas', intro: 'Mark where loading, parking, reversing and mobile plant happen, and where drivers and other people wait safely.' },
   { name: 'Signs', intro: 'Add ways in and out, signs, barriers and other points on the site.' },
-  { name: 'Written plan', intro: 'Fill in the rules and details that go with the drawing. Anything left empty prints as a line to write on.' },
+  { name: 'Written plan', intro: 'Optional. Fill in what helps and leave the rest: an empty box prints as a line to write on. It is saved as you type.' },
   { name: 'Share', intro: 'Go through the things to look at, then print the plan or save it as a file.' }
 ];
 const trafficView = () => ui.view === 'traffic';

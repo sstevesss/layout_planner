@@ -235,7 +235,7 @@ def new_screen_traffic(t):
     p = new(t)
     p.evaluate("async()=>{await loadExampleSite();}")
     t.same(p.evaluate("[...document.querySelectorAll('#strip button')].filter(b=>b.getClientRects().length).map(b=>b.textContent.trim())"),
-           ["Choose", "Route", "Area", "Walkway", "Crossing", "Sign", "Barrier", "Written plan", "Measure", "Mark up"], "the traffic tools are in the strip")
+           ["Choose", "Route", "Area", "Walkway", "Crossing", "Sign", "Barrier", "Measure", "Mark up"], "the traffic tools are in the strip")
     p.evaluate("()=>showBuilding(state.traffic.areas.find(a=>a.kind==='building').id)")
     p.wait_for_timeout(60)
     p.click("#nearBar [data-m=more]")
@@ -244,7 +244,8 @@ def new_screen_traffic(t):
     p.click("#sideClose")
     p.click("#trafficTools [data-tool=sign]")
     t.same([p.evaluate("ui.traffic.tool"), p.is_visible("#tpSignType")], ["sign", True], "a tool brings the kinds to choose from")
-    tool(p, "written")
+    p.click("#btnExportImg")
+    p.click("#exWrittenGo")
     t.ok(p.is_visible("#tpInfo") and p.is_visible("#tpCheck"), "the written plan and checklist")
     p.click("#btnLayout")
     t.same([p.evaluate("ui.view"), p.is_visible("#shelf")], ["layout", True], "Layout goes back to the layout and its list")
@@ -481,7 +482,7 @@ def new_screen_press_again_shuts(t):
         p.click(f"#strip [data-tool3={k}]")
         t.ok(p.evaluate("!!ns.side"), f"{k}: and opens again")
     p.evaluate("()=>{loadState(exampleSite(),{fit:true});closeSide();goTraffic(2);}")
-    for s in ("[data-tool=route]", "[data-tool=area]", "[data-tool=crossing]", "[data-tool=sign]", "[data-tool=barrier]", "[data-tool3=written]", "[data-tool3=measure]", "[data-tool3=markup]"):
+    for s in ("[data-tool=route]", "[data-tool=area]", "[data-tool=crossing]", "[data-tool=sign]", "[data-tool=barrier]", "[data-tool3=measure]", "[data-tool3=markup]"):
         p.click("#strip " + s)
         t.ok(p.evaluate("!!ns.side"), f"traffic {s}: opens")
         p.click("#strip " + s)

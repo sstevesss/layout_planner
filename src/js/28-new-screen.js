@@ -126,7 +126,6 @@ const LAY_TOOLS = {
   floor() { openSide(1); },
   measure() { lend(); if (!onPhone() || !trafficView()) openPanel('measure'); setMode('measure'); ns.armed = ns.side === 'tool'; },
   markup() { lend(); if (!onPhone() || !marking() || !ns.side) openPanel('markup'); startMarkup(); setMarkTool(pens.tool); ns.armed = ns.side === 'tool'; },
-  written() { ns.lent = false; if (ui.mode !== 'traffic') goTraffic(2); setTool('select'); openSide('t5'); },
 };
 // whatever was half done with another tool is put down
 function calmDown() { if (editShown() && !es.auto) setEditing(false); if (ui.placing) stopPlacing(); }
@@ -168,7 +167,7 @@ function drawStrip() {
   if (ns.armed && !{ bay: bay.on, walkway: wt.on && wt.path, measure: m === 'measure' || wt.on && wt.guide, markup: m === 'markup' }[at]) return closeSide();
   const on = {
     walls: at === 'walls' || wt.on && !wt.guide && !wt.path, bay: bay.on, walkway: wt.on && wt.path, buildings: at === 'buildings' || !traffic && editShown() && !es.auto,
-    markup: m === 'markup', floor: m === 'paint' || !traffic && ns.side === 'step' && ui.step === 1, measure: m === 'measure' || wt.on && wt.guide || !traffic && ns.side === 'step' && ui.step === 4, written: traffic && ns.side === 'step' && ui.tstep === 5,
+    markup: m === 'markup', floor: m === 'paint' || !traffic && ns.side === 'step' && ui.step === 1, measure: m === 'measure' || wt.on && wt.guide || !traffic && ns.side === 'step' && ui.step === 4,
   };
   on.choose = !Object.values(on).includes(true) && (traffic ? ui.tstep !== 1 && tool === 'select' || ns.lent : tool === 'arrange');
   for (const b of $$('#strip [data-tool3]')) { const k = b.dataset.tool3; if (k === 'things') continue; b.classList.toggle('on', !!on[k]); b.setAttribute('aria-pressed', !!on[k]); }
@@ -270,7 +269,7 @@ let openedBy = '';
 function panelOpen() {
   if (ns.side === 'tool') return ns.panel;
   if (ns.side !== 'step') return '';
-  return trafficView() ? (ui.tstep === 5 ? 'written' : ui.mode === 'traffic' ? ui.traffic.tool : '') : ui.step === 1 ? 'floor' : '';
+  return trafficView() ? (ui.mode === 'traffic' && ui.tstep < 5 ? ui.traffic.tool : '') : ui.step === 1 ? 'floor' : '';
 }
 function startNewScreen() {
   window.addEventListener('click', e => { if (e.target.closest?.('#strip')) openedBy = state ? panelOpen() : ''; }, true);

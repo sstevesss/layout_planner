@@ -272,7 +272,7 @@ The owner could not find the sheet for the boss: it is behind a bay, then Compar
 
 #### Written plan moves to Print or share (the owner's idea, 1 January 2027)
 
-- [ ] **Next, after markup.** Take **Written plan** off the strip in Traffic and put it with **Print or share**. Its details are only printed with the traffic plan and help answer the checklist; the app's own warnings never read them. Not folded into the safety strip: the vehicle list and sign-in steps are not safety alone. Its ways in from elsewhere (lessons, the start of a traffic plan, the checklist, lines that say what is missing) must follow it, and the wording says what it is for: the page that prints with the drawing.
+- [x] Done 2 January 2027 (`drawWrittenCard`, `openWritten` in `26-traffic-written.js`). It shows where there is a traffic plan, or Traffic is open. Take **Written plan** off the strip in Traffic and put it with **Print or share**. Its details are only printed with the traffic plan and help answer the checklist; the app's own warnings never read them. Not folded into the safety strip: the vehicle list and sign-in steps are not safety alone. Its ways in from elsewhere (lessons, the start of a traffic plan, the checklist, lines that say what is missing) must follow it, and the wording says what it is for: the page that prints with the drawing.
   - The owner: make people aware of it before they share, very easy to see, and plainly optional. So it stands at the top of the Share window, filled in or not, tagged **Optional**, with one line on why it is worth doing and how much of it is done. Nothing waits for it: sharing works without opening it.
 
 #### A file ending of our own (asked by the owner, 1 January 2027)

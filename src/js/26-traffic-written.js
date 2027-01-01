@@ -167,6 +167,23 @@ function renderInside(t, floors) {
   note($('#tpInfo [data-also-list="fleet"]'), listed(wholeFleet(t, floors), v => VEHICLES[v.vehicle].name));
   note($('#tpInfo [data-also-list="people"]'), listed(wholePeople(t, floors), p => p.who || p.duty));
 }
+// how much of it there is, for the card at the top of Print or share. Sharing never waits for it
+function drawWrittenCard() {
+  const show = hasTraffic() || trafficView();
+  $('#exWritten').classList.toggle('hidden', !show);
+  if (!show) return;
+  const t = trafficNow(), floors = insideFloors(), keys = Object.keys(INFO_FIELDS);
+  const done = keys.filter(k => wholeInfo(k, t, floors)).length + (wholeFleet(t, floors).length > 0) + (wholePeople(t, floors).length > 0);
+  $('#exWrittenSays').textContent = done ? `${done} of ${keys.length + 2} parts filled in. Checklist: ${checkCount(checkAnswers(t, floors))}.` : 'Nothing filled in yet. You can share without it.';
+  $('#exWrittenGo').textContent = done ? 'Carry on with it' : 'Fill it in';
+}
+// the form, beside the drawing
+function openWritten() {
+  closeModals(); ns.lent = false;
+  if (ui.mode !== 'traffic') goTraffic(2);
+  setTool('select'); openSide('t5');
+  $('#tpShare').focus();
+}
 function renderWritten() {
   const t = trafficNow(), floors = insideFloors();
   for (const k of Object.keys(INFO_FIELDS)) putValue($('#tpInfo_' + k), t.info[k] || '');
