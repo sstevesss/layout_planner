@@ -51,6 +51,22 @@ About 5,100 lines sit in one file. Versions 8 and 8.1 replace around 30 earlier 
 
 ## The plan
 
+### First: a map of every feature, and menus that are tight (asked for by the owner, 1 January 2027; starts when the weekly limit resets at 3 pm)
+
+The owner's words in short: nobody should click through several menus for everyday things, and each menu should hold only what belongs together. The day's additions showed the strain: the bottom bar grew so full that it hid the count of things to look at. **No new features until this is done.** It takes in "How many clicks away is it?" below.
+
+1. [ ] **The map.** Every feature and every way to it: where it is, clicks from the plain screen (and from a thing, bay, wall, walkway, route or building chosen), scrolling and typing counted apart, at 1366 wide and on a phone. Also what is offered in more than one place, and what nothing hints at. Made by going through the running app, not from the code alone.
+2. [ ] **How often each is wanted**, in four: all the time, every session, now and then, seldom. Our judgement from the try-outs; the owner corrects it.
+3. [ ] **Three looks at it, apart from each other**: a workshop supervisor, a designer of simple tools, and someone with fresh eyes who gets only the list of features and sorts it into groups without seeing our menus. Kept apart: what they expected and did not find, and ideas given because they were asked. Then each sees the others' and answers once.
+4. [ ] **One proposal**, by these rules:
+   - All the time: in sight, or one click from the thing itself. Every session: two at most. Never through two menus.
+   - One home for each thing. A second way in only where people looked for it.
+   - A menu holds what answers one question ("what can I do with this", "what can I add", "what do I hand over") and is named so.
+   - For every button added to a bar, one goes, or moves deeper. What is seldom used leaves the bars.
+   - Nothing only behind a right click, a double click or a key. Four at most in the small bar. Places stay steady.
+   - Nothing is taken out of the app without the owner's yes.
+5. [ ] **Before and after pictures** of the main screen, each bar and each menu, with the clicks for the twenty commonest jobs before and after. The owner chooses before anything is built.
+
 ### Next up: research the foundations (asked for by the owner, 1 January 2027)
 
 We have looked into traffic rules and other planning programs, never into the trade itself. Round 10 showed the cost: Compare drove a machine in sideways and measured walks from nowhere. New features that rest on a judgement about floors wait for the topic they need; faults and work already begun carry on.
