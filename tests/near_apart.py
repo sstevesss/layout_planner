@@ -218,3 +218,27 @@ def wish_seen_when_asked_for(t):
     p.evaluate("()=>{state.wishes=Array.from({length:4},(_,i)=>({...state.wishes[0],id:'m'+i}));listWishes('')}")
     t.ok("Most of these say must" in p.inner_text("#nearModal"), "a hint when most are must")
     p.evaluate("()=>{closeModals();state.wishes=[];delete state.wishes}")
+
+
+@check
+def wish_printed_as_a_short_list(t):
+    p, (a, b, s) = wished(t)
+    p.evaluate("()=>{window.said=[];const was=changeBlock;changeBlock=(h,l,...r)=>{said.push([h,l]);return was(h,l,...r)}}")
+    sheet = "o=>{said.length=0;const c=composeExport({...exportOpts(),main:'current',before:null,sheet:'layout',...o});return [said.find(x=>x[0].startsWith('NEAR'))?.[1]||null,c.height]}"
+    lines, tall = p.evaluate(sheet, {})
+    t.ok(len(lines) == 3 and "must be near, fetched all day. Met: " in lines[0] + lines[1] and ": keep apart, sparks. " in lines[1] and "not a rule" in lines[2], f"each in a line, and what far is: {lines}")
+    picture = "()=>composeExport({...exportOpts(),main:'current',before:null,sheet:'layout'}).toDataURL()"
+    was = p.evaluate(picture)
+    p.evaluate("()=>{$('#optNear').click()}")
+    t.ok(p.evaluate(picture) == was, "View switches change nothing on paper")
+    t.same(p.evaluate(sheet, {"near": False})[0], None, "left out when not wanted")
+    # one bay: only what touches it, the other end outside or not
+    lines, _ = p.evaluate(sheet, {"part": "zone:wash"})
+    t.ok(len(lines) == 2 and "Wash bay: keep apart" in lines[0], f"a sheet of the bay: {lines}")
+    # before and after: said of the plan itself, each with its own figures
+    p.evaluate("()=>{saveSnapshot('Before it all',true);putAt(state.instances[0],24,3,0);refreshAll();evalNow()}")
+    now, then = p.evaluate(sheet, {"before": "snap:" + p.evaluate("state.snapshots[0].id")})[0], p.evaluate(sheet, {"main": "snap:" + p.evaluate("state.snapshots[0].id")})[0]
+    t.ok(now[0] != then[0] and now[1] == then[1], "a saved layout is measured as it was")
+    t.ok(not [x for x in now + then if "safe" in x.lower() or "complian" in x.lower()], "words kept off paper")
+    p.evaluate("()=>{delete state.wishes;state.snapshots=[];refreshAll()}")
+    t.same(p.evaluate(sheet, {})[0], None, "none said, none printed")

@@ -372,6 +372,19 @@ function drawWishes() {
   }
   g.restore();
 }
+/* ---------- on a printed sheet: a short list, whatever View shows ----------
+   Called with the layout of the sheet in place. `part`: the bay a sheet is of, and `mine` the things in it: then only what touches the bay is
+   listed, its other end in or out of it */
+function wishLines(ev, map, part = null, mine = null) {
+  const items = itemsFor(map, false), here = part && `${part.kind}:${part.id}`, on = ref => ref === here || (refKind(ref) === 'thing' && mine.has(refId(ref)));
+  const list = part ? wishes().filter(w => on(w.a) || on(w.b)) : wishes(), rank = Object.keys(WISH_WANTS), order = w => (w.want === 'apart' ? 0.5 : rank.indexOf(w.want));
+  const lines = [...list].sort((a, b) => order(a) - order(b)).map(w => { const s = wishState(w, ev, items); return `${wishName(w.a)} and ${wishName(w.b)}: ${wishWords(w)}.${s ? ` ${s.words}.` : ''}`; });
+  if (lines.length) lines.push(wishGuide());
+  // what is inside the buildings is said on their own sheets
+  const inside = part || site.at ? [] : (state.places || []).map(p => [areaOnSite(p.area), p.storeys.reduce((n, f) => n + (f.s.wishes || []).length, 0)]).filter(([a, n]) => a && n);
+  for (const [a, n] of inside) lines.push(`${n} more inside ${placeName(a)}, on its own sheet.`);
+  return lines;
+}
 function wireWishes() {
   const el = na.el = document.createElement('div');
   el.className = 'mback hidden'; el.id = 'nearModal';
