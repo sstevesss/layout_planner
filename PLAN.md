@@ -128,6 +128,34 @@ Only the people at work can say (to be asked in R7): which machines come in, and
 
 Not found by anyone: a guide to comparing two repair bays, an Australian design guide for heavy equipment workshops, a study of beginners drawing floors to scale. For these the supervisors at work are the best source there is.
 
+#### What the owner's 13 books and papers add (1 January 2027)
+
+Read front to back by four readers, notes with page numbers kept outside the repo; about ten places checked against the sources. Most drawings in Muther's book were read as text only. The wiring rules were a sample and hold no clearances. Tompkins is the instructor's manual.
+
+For near and apart, and the optimiser's aim (items 1 and 12 above):
+- [ ] Muther's values: must be near 4, then 3, 2, 1, does not matter 0, apart -1, strongly apart about -3. Few should be "must": 2 to 5 in 100 pairs, about half or more do not matter; beginners overdo it. A light hint when most wishes are musts.
+- [ ] **"Apart" often means a wall or extraction between, not distance.** Then two things may stand close. Ask which, and let a wall between meet it.
+- [ ] Raters do best as a small team of supervisors and leading hands, with plain meanings and a few pairs rated first as a yardstick.
+- [ ] Two layouts within about 12 to 15% of each other are a tie, and anything unacceptable rules a layout out whatever its total. Say "about the same" and never crown a winner on less. Score today's layout as one of the choices.
+- [ ] Distance between middles misleads for L shapes and understates travel (the manual; the review). Ours goes as people walk: keep it so.
+- [ ] Less walking saves much less time or money than the metres suggest. Say metres, not savings.
+- [ ] The best place for something everybody uses is the weighted middle of where they are: a cheap hint, "the parts store would be nearest to all three bays about here".
+
+For planning by hand:
+- [ ] **Snap generously**: with 24 people of 65 to 86, accepting a piece at 80% over its place in place of 95% cut later corrections from 1.33 to 0.25. Poor sight mattered most; being used to touch screens did not.
+- [ ] Snapping that holds at the line and then catches up needs no "off" key (18 adults on a touch table: corners placed in 1.7 s, not 3.5). But placing just beside a line got about half as slow again: try it where Alt cannot be held, on phones.
+- [ ] A machine's true footprint: doors that swing, travel, the operator's side, bins. Muther's shop figures: about 0.46 m round three sides, 0.61 m on the operator's side, then 1.3 to 1.8 times for aisles and the rest; main aisles 15 to 20% of a factory floor. American and general, so a guide only.
+- [ ] Routes drawn on their own floor plan are understood by supervisors better than tables.
+- [ ] His short method was made for a supervisor laying out their own area: six steps. Compare it with the order our app leads people through.
+
+To print:
+- [ ] **A plan for the wall**: fire equipment, exits, assembly point, as Safe Work Australia's code for facilities describes.
+- [ ] **What moves**: each thing, from where, to where, what it needs (power, air), in what order, with a box to tick.
+- [ ] A line for who has agreed, on the boss's sheet.
+- [ ] His 23 things commonly forgotten in a detailed layout, as a check before printing (in our own words).
+
+Figures, Australian guides: walkway at least 0.6 m, so our 1 m is roomier; lines at least 50 mm wide; 1.8 m between facing lockers, 0.9 m from lockers to a seat or wall; light by task; dock distance marks every metre.
+
 #### How many clicks away is it? (asked for by the owner, 1 January 2027; a later pass)
 
 The owner could not find the sheet for the boss: it is behind a bay, then Compare, then the bottom of a panel, and nothing on the main screen hints at it.
