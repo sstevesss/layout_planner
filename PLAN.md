@@ -102,16 +102,18 @@ Changes it points to, in the order they look worth doing:
     - Results on the examples are held; a new aim must leave the old ones as they are.
 13. [ ] **The optimiser's own figure**: its single figure hides trade-offs. Show a few different layouts with what each is good and bad at; no study was found where a better score gave a better workplace.
 
-The numbers (R2), against what the app uses. No Australian Standard was read and many figures come from summaries, so each is checked against its source before it goes in:
+The numbers (R2), against what the app uses. Only the truck figures come from an Australian Standard read first hand (AS 2890.2:2018, marked below); many others come from summaries, so each is checked against its source before it goes in:
 
 - [ ] **Mobile machine, 6 x 2.5 m, is far too small** for what comes into such a workshop. Offer kinds with their heights: a 20 t excavator about 9.5 x 3, a mid-size loader about 8.4 x 2.75, a large haul truck about 12 x 7.5.
-- [ ] Trucks by length: 6.4, 8.8, 12.5 and 19 m (ours, 9 m, is a medium rigid and no more). Buses 12.5 and 14.5 m.
+- [ ] **Trucks by length** (AS 2890.2:2018, checked): small rigid 6.4, medium rigid 8.8, heavy rigid 12.5, semi 20, B-double 26, road trains 36.5 and 53.5 m; 2.5 m wide, the small one 2.3. Ours to put right in `TRUCK_LONG`: semi and container 19 to 20; rigid 10 is between two classes; **"B-double or road train" is 26 m, far too short for a road train**, so split it (keep the key `roadtrain` for saved work). The Truck in Things, 9 m, is a medium rigid and no more. Low loader: no figure found, keep as an example. Buses 12.5 and 14.5 m.
+- [ ] **Room to load a truck** (same standard, checked): at least 3.5 m wide and as long as the truck. The app already warns when the truck does not fit a loading area (`tooSmallFor`), but asks for only 2.5 m, the truck's own width: make it 3.5. Not for repair bays. Waiting trucks clear of the way in and out; the driver's side on the inside of a reversing turn.
+- [ ] Height a truck needs: 4.5 m, small rigid 3.5, tall loads 4.8. For doors and anything overhead, once doors have a height.
 - [ ] Doors with a height, and wider choices than 4 m.
 - [ ] Racking aisle: 3 m suits a reach truck; a counterbalance forklift is said to need 3.5 to 4.5 m (from a seller of racking).
 - [ ] To add: switchboard with 1 m clear in front, eyewash and shower, gas bottle store, battery charging.
-- [ ] Turning radii for a turning check: car about 6 m, medium rigid 10, heavy rigid and semi 12.5.
+- [ ] Turning radii for a turning check: car about 6 m; checked in the standard: small rigid 7.1, medium 10, heavy rigid, semi and B-double 12.5, road trains 15. A 25 m turning circle is kinder to tyres and paving for the big ones.
 - [ ] The 1 m in front of cabinets, press, grinder, sink and first aid rests on nothing found. Call it our own habit, and let it be changed.
-- Borne out: walkway 1 m, pedestrian door 1 m, ute, forklift, semi 19 m.
+- Borne out: walkway 1 m, pedestrian door 1 m, ute, forklift.
 
 Only the people at work can say (to be asked in R7): which machines come in, and with what fitted; how much room round one in pieces; what must never stand side by side; what settles it between two bays, and what the boss asks; back in or drive through; which narrow gaps are dead space; what blocks a bay most.
 
