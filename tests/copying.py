@@ -125,6 +125,7 @@ def copying_box_round_several(t):
     t.same(p.evaluate(SEL), ["Workbench", "Workbench"], "chosen as the box grows")
     p.mouse.up()
     t.same([p.evaluate(SEL), p.evaluate("ui.band"), p.evaluate("undoStack.length")], [["Workbench", "Workbench"], None, n], "and still when it is let go, with nothing changed")
+    p.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")   # the bar is drawn with the next frame
     t.ok("2 things" in p.inner_text("#nearBar"), "the bar offers what can be done with both")
     p.keyboard.down("Shift")
     box(p, [45, 28], [56, 40])

@@ -68,7 +68,8 @@ def new_screen_frame(t):
         if w > 760:
             sizes = p.evaluate("['#strip','#shelf','header','footer'].map(s=>$(s).getBoundingClientRect()).map((r,i)=>i<2?r.width:r.height)")
             want = [92, 252, 105.6 if w == 1024 else 56, 56]
-            t.ok(all(abs(a - b) <= 1.5 for a, b in zip(sizes, want)), f"{sizes} for {want}: {w}: strip, list, top bar (with a row for the trail where it is narrow) and bottom bar")
+            # a row for the trail is as high as its lettering, which differs from one computer to the next
+            t.ok(all(abs(a - b) <= (3 if b > 100 and b < 200 else 1.5) for a, b in zip(sizes, want)), f"{sizes} for {want}: {w}: strip, list, top bar (with a row for the trail where it is narrow) and bottom bar")
         if (w, h) == (1366, 768):
             t.ok(p.evaluate(FLOOR) > .6, "well over half of a laptop's screen with the list open")
         states = [("as it opens", "()=>{}"), ("one chosen", f"()=>({SELECT})(1)"), ("several", f"()=>({SELECT})(3)"), ("painting", "()=>openSide(1)"),
