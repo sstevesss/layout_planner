@@ -4,7 +4,7 @@
 // side: null, 'step' (a part of the work), 'tool' (what goes with a tool: `panel` says which) or 'compare'. armed: the panel goes when its tool is done.
 // lent: a tool of the layout is in use in the middle of the traffic plan, which comes back once it is done
 const ns = { list: true, side: null, panel: '', armed: false, lent: false, hand: false, from: null, tool: '', ready: false };
-const PANEL_TITLES = { walls: 'Walls and doors', bay: 'Bay', walkway: 'Walkway', buildings: 'Buildings', measure: 'Measure', markup: 'Mark up' };
+const PANEL_TITLES = { walls: 'Walls and doors', bay: 'Bay', walkway: 'Walkway', buildings: 'Buildings', measure: 'Measure', markup: 'Mark up', ground: 'Ground' };
 const SIDE_TITLES = { 1: 'Floor', 2: 'On this plan', 3: 'On this plan', 4: 'Jobs and walking', 5: 'Suggest a layout (experimental)' };
 const SIDE_TRAFFIC = { 1: 'Floor', 2: 'Routes and walkways', 3: 'Areas', 4: 'Signs', 5: 'Written plan', 6: 'Print or share' };
 const onPhone = () => innerWidth <= 760;
@@ -126,6 +126,7 @@ const LAY_TOOLS = {
   floor() { openSide(1); },
   measure() { lend(); if (!onPhone() || !trafficView()) openPanel('measure'); setMode('measure'); ns.armed = ns.side === 'tool'; },
   markup() { lend(); if (!onPhone() || !marking() || !ns.side) openPanel('markup'); startMarkup(); setMarkTool(pens.tool); ns.armed = ns.side === 'tool'; },
+  ground() { lend(); if (!onPhone() || !grounding() || !ns.side) openPanel('ground'); startGround(); ns.armed = ns.side === 'tool'; },
 };
 // whatever was half done with another tool is put down
 function calmDown() { if (editShown() && !es.auto) setEditing(false); if (ui.placing) stopPlacing(); }
@@ -164,10 +165,10 @@ function drawStrip() {
   ns.tool = tool;
   if (lentIdle()) return giveBack();
   const at = ns.side === 'tool' ? ns.panel : '';
-  if (ns.armed && !{ bay: bay.on, walkway: wt.on && wt.path, measure: m === 'measure' || wt.on && wt.guide, markup: m === 'markup' }[at]) return closeSide();
+  if (ns.armed && !{ bay: bay.on, walkway: wt.on && wt.path, measure: m === 'measure' || wt.on && wt.guide, markup: m === 'markup', ground: m === 'ground' }[at]) return closeSide();
   const on = {
     walls: at === 'walls' || wt.on && !wt.guide && !wt.path, bay: bay.on, walkway: wt.on && wt.path, buildings: at === 'buildings' || !traffic && editShown() && !es.auto,
-    markup: m === 'markup', floor: m === 'paint' || !traffic && ns.side === 'step' && ui.step === 1, measure: m === 'measure' || wt.on && wt.guide || !traffic && ns.side === 'step' && ui.step === 4,
+    markup: m === 'markup', ground: m === 'ground', floor: m === 'paint' || !traffic && ns.side === 'step' && ui.step === 1, measure: m === 'measure' || wt.on && wt.guide || !traffic && ns.side === 'step' && ui.step === 4,
   };
   on.choose = !Object.values(on).includes(true) && (traffic ? ui.tstep !== 1 && tool === 'select' || ns.lent : tool === 'arrange');
   for (const b of $$('#strip [data-tool3]')) { const k = b.dataset.tool3; if (k === 'things') continue; b.classList.toggle('on', !!on[k]); b.setAttribute('aria-pressed', !!on[k]); }
@@ -189,6 +190,7 @@ function drawPanel() {
   $('#roomOutside').classList.toggle('hidden', !canGoOutside());
   for (const id of ['#measJobs', '#btnScore']) $(id).classList.toggle('hidden', trafficView());
   if (ns.panel === 'markup') drawMarkPanel();
+  if (ns.panel === 'ground') drawGroundPanel();
   const w = $('#pathWide');
   if (document.activeElement !== w) w.value = pathTool.wide;
 }

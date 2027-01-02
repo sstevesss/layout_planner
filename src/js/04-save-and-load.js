@@ -50,7 +50,7 @@ function serialize(...a) {
   o.jobs = state.jobs.map(j => ({ ...j, steps: j.steps.slice() }));
   o.snapshots = state.snapshots.map(({ came, kept, ...s }) => ({ ...s, v8meta: s.v8meta || null, ...(kept ? { kept } : {}) }));
   Object.assign(o.grid, linesSaved(), pathsSaved());
-  Object.assign(o, guidesSaved(), wishesSaved(), marksSaved());
+  Object.assign(o, guidesSaved(), wishesSaved(), marksSaved(), groundSaved());
   const traffic = trafficSaved();
   if (traffic) o.traffic = traffic;
   return o;
@@ -127,6 +127,8 @@ function deserialize(o) {
   if (s.grid.paths) layWalls(s.grid);
   const drawn = readMarks(o.marks);
   if (drawn.length) s.marks = drawn;
+  const under = readGround(o.ground);
+  if (under.length) s.ground = under;
   const set = readGuides(o.guides);
   if (set.length) s.guides = set;
   const traffic = cleanTraffic(o.traffic, s.grid.cols, s.grid.rows);

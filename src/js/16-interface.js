@@ -98,6 +98,8 @@ function wire() {
   $('#exPrint').onclick = printExport;
   $('#optSpaces').onchange = e => { ui.showSpaces = e.target.checked; render(); };
   $('#optAccess').onchange = e => { ui.showAccess = e.target.checked; render(); };
+  $('#optGround').onchange = e => { ui.showGround = e.target.checked; $('#groundShow').disabled = !ui.showGround; render(); };
+  $('#groundShow').oninput = $('#groundShow').onchange = e => { ui.groundShow = +e.target.value; render(); };
   $('#optMarks').onchange = e => { ui.showMarks = e.target.checked; render(); };
   $('#optGuides').onchange = e => { ui.showGuides = e.target.checked; if (!ui.showGuides) ui.guide = null; updateSelTools(); render(); };
   $('#optGrid').onchange = e => { ui.showGrid = e.target.checked; render(); drawRuler(); };
@@ -249,7 +251,7 @@ function wire() {
 }
 /* ---------- the View switches, as they were left ---------- */
 const VIEW_KEY = 'layout-planner-view-v1';
-const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optSpaces: 'showSpaces', optClear: 'showClear', optWalk: 'showWalk', optKeep: 'showKeep', optDanger: 'showDanger', optRoom: 'showRoom', optNarrow: 'showNarrow', optGrid: 'showGrid', optGuides: 'showGuides', optMarks: 'showMarks', optNear: 'showNear', optGaps: 'showDragGaps', optRoutes: 'showRoutes', optSigns: 'showSigns', optRoofs: 'showRoofs', optInside: 'showInside' };
+const VIEW_BOXES = { optPaths: 'showPaths', optZones: 'showZones', optPlan: 'showPlan', optAccess: 'showAccess', optSpaces: 'showSpaces', optClear: 'showClear', optWalk: 'showWalk', optKeep: 'showKeep', optDanger: 'showDanger', optRoom: 'showRoom', optNarrow: 'showNarrow', optGrid: 'showGrid', optGuides: 'showGuides', optMarks: 'showMarks', optGround: 'showGround', optNear: 'showNear', optGaps: 'showDragGaps', optRoutes: 'showRoutes', optSigns: 'showSigns', optRoofs: 'showRoofs', optInside: 'showInside' };
 // Zones that are switched off, so that View can say so
 const hiddenZones = () => ['optZones', 'optSpaces', 'optWalk', 'optKeep', 'optDanger', 'optNarrow', 'optRoutes', 'optSigns'].filter(id => !ui[VIEW_BOXES[id]]);
 function showHidden() {
@@ -267,8 +269,10 @@ function wireView() {
   // one switch used to do both
   if (typeof kept.optRoom !== 'boolean' && kept.optAccess === true) $('#optRoom').checked = ui.showRoom = true;
   if (['1', '2', '5'].includes(kept.gridDensity)) { $('#gridDensity').value = kept.gridDensity; ui.gridEvery = +kept.gridDensity; }
+  if (kept.groundShow >= 5 && kept.groundShow <= 100) $('#groundShow').value = ui.groundShow = +kept.groundShow;
+  $('#groundShow').disabled = !ui.showGround;
   // only a real use of a switch is remembered: lessons and plan loading set these for themselves
-  [...Object.keys(VIEW_BOXES), 'gridDensity'].forEach(id => $('#' + id).addEventListener('change', () => {
+  [...Object.keys(VIEW_BOXES), 'gridDensity', 'groundShow'].forEach(id => $('#' + id).addEventListener('change', () => {
     const el = $('#' + id);
     kept[id] = el.type === 'checkbox' ? el.checked : el.value;
     try { localStorage.setItem(VIEW_KEY, JSON.stringify(kept)); } catch (e) {}

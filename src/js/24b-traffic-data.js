@@ -97,7 +97,7 @@ const INFO_FIELDS = {
   distance: ['Distance people keep from mobile plant', 80], walkrules: ['Rules for people on foot', 600],
   emergency: ['Emergencies and spills', 600], consulted: ['Who was consulted, and when', 400], training: ['Induction and training', 400], notes: ['Notes', 1000]
 };
-const TRAFFIC_MAX = { routes: 40, points: 100, crossings: 100, signs: 300, barriers: 60, areas: 80, fleet: 30, people: 30, accepted: 60 };
+const TRAFFIC_MAX = { routes: 40, points: 100, crossings: 100, signs: 300, barriers: 120, areas: 250, fleet: 30, people: 30, accepted: 60 };
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
 /* ---------- the data ---------- */

@@ -87,3 +87,4 @@ function wireMore() {
 }
 wireMore();
 wireMarkup();   // its file is joined early, as saved things are read while the app starts
+wireGround();

@@ -257,6 +257,7 @@ function findTrafficIssues(ev, map) {
   out.push(...acrossIssues());
   const sorted = () => out.sort((a, b) => isSafety(a) - isSafety(b) || a.rank - b.rank);
   if (!state.traffic || !trafficDrawn(t)) return sorted();
+  groundIssues(t, add);
   const items = itemsFor(map, false), body = new Map(), space = new Map(), doorway = new Set();
   const note = (map, x, y, it) => { const k = x + ',' + y; (map.get(k) || map.set(k, []).get(k)).push(it); };
   for (const o of items) {
@@ -533,9 +534,10 @@ const PICTURED = ['driver', 'muster', 'turning', 'reversing', 'loading', 'dock',
 const drawArea = (G, px, a) => withTurn(G, px, a, () => drawAreaPatch(G, a.x * px, a.y * px, a.w * px, a.h * px, a.kind, G.globalAlpha, a.cut && shapePath(px, a)));
 // drawn very small on screen, a name much wider than its area is left out: it would cover its neighbours
 // On a sheet it is given the things there: the name goes where it covers none of them, if there is such a spot in the area
-function drawAreaName(G, px, a, small, items = []) {
-  G.font = '700 11px Segoe UI, Arial, sans-serif';
-  const w = G.measureText(planAreaName(a)).width + 8;
+const areaNameWide = (G, a) => { G.font = '700 11px Segoe UI, Arial, sans-serif'; return G.measureText(planAreaName(a)).width + 8; };
+// taken: on paper, the names there are so far. One too long for its own area goes only where none of them is. Buildings are always named
+function drawAreaName(G, px, a, small, items = [], taken = null) {
+  const w = areaNameWide(G, a);
   if (small && w > a.w * px * 1.3) return;
   // on a turned one the name is upright, in the middle, or below its picture
   const s = PICTURED.includes(a.kind) ? Math.min(a.w * px - 8, a.h * px - 26, 40) / 2 : 0, low = s >= 7 ? s + 11 : 0;
@@ -548,6 +550,7 @@ function drawAreaName(G, px, a, small, items = []) {
     for (let y = r.y * px + 12; y <= (r.y + r.h) * px - 10; y += 6) for (let x = r.x * px + w / 2 + 3; x <= (r.x + r.w) * px - w / 2 - 3; x += 6) if (free([x, y]) && fits([x, y])) spots.push([x, y]);
     if (spots.length) at = spots.reduce((p, q) => (Math.hypot(q[0] - at[0], (q[1] - at[1]) * 2) < Math.hypot(p[0] - at[0], (p[1] - at[1]) * 2) ? q : p));
   }
+  if (taken && a.kind !== 'building' && w > a.w * px && taken.some(q => at[0] + w / 2 > q.x && at[0] - w / 2 < q.x + q.w && at[1] + 8 > q.y && at[1] - 8 < q.y + q.h)) return;
   textPlate(G, planAreaName(a), ...at, 11, AREA_LOOK[AREA_KINDS[a.kind].fill][1]);
 }
 function drawRouteName(G, px, r) {
@@ -687,7 +690,10 @@ function drawTraffic(G, px, o = {}) {
   if (signs) t.barriers.forEach(b => drawBarrier(G, px, b));
   if (routes && !o.faint) t.routes.forEach(r => drawRouteName(G, px, r));
   if (signs && o.faint) { G.globalAlpha = 1; t.areas.filter(a => a.kind === 'building').forEach(a => drawAreaName(G, px, a, o.small)); G.globalAlpha = 0.45; }
-  if (signs && !o.faint) t.areas.forEach(a => drawAreaName(G, px, a, o.small, o.items));
+  if (signs && !o.faint) {
+    const room = a => a.w * px - areaNameWide(G, a), list = o.taken ? [...t.areas].sort((a, b) => (b.kind === 'building') - (a.kind === 'building') || (room(b) >= 0) - (room(a) >= 0) || b.w * b.h - a.w * a.h) : t.areas;
+    list.forEach(a => drawAreaName(G, px, a, o.small, o.items, o.taken));
+  }
   const size = o.faint ? signSize(px) * 0.8 : signSize(px) * (o.small ? 0.75 : 1), spots = signSpots(t.signs, px, size);
   // words that would lie on an earlier sign's go above their sign instead
   const words = [];

@@ -268,7 +268,10 @@ The owner could not find the sheet for the boss: it is behind a bay, then Compar
 
 #### Ground surfaces (from the owner's question about physicallybased.info, 1 January 2027)
 
-- [ ] An area of a site can be given a surface: concrete, asphalt, gravel, grass, sand, water. A flat, pale tint under everything, so a yard reads at a glance; never so strong that routes, zones or lettering get lost, and it can be hidden under Show. Decide first whether it is only a look or also says something (forklifts on gravel, for one).
+- [x] **Ground** (2 January 2027, `03d-ground.js`; the owner: "it's actually important to differentiate between earth, road and hardstand"). Sealed road, hardstand, gravel, bare earth, grass, trees or garden, water. Outlines with corners, or strips of a given width, in metres; a tool of its own in Layout and in Traffic; under everything; in the key of printed sheets.
+  - How strongly it shows is a slider under Show, from a plain white floor to full colour (the owner's idea).
+  - It also says something: small-wheeled machines over gravel or softer, heavy vehicles over earth or grass, and anything through water are listed under To look at, also while it is not shown. No figures, as no source for any was read.
+- [ ] Ground, not yet: seen round a building while inside it; the slope of the ground, and which way water runs; soft ground counted by the optimiser; ground read from OpenStreetMap when a site is brought in; a traced outline that follows a wall or a fence by itself.
   - physicallybased.info has measured colours for concrete, fresh asphalt, grass and sand, free to use without conditions (CC0). They are in linear light, so convert them to screen colours, then lighten. It has nothing for gravel or painted steel. The rest of it (shine, metal, lenses, lamps) is for 3D pictures, which this app does not make.
 
 #### Written plan moves to Print or share (the owner's idea, 1 January 2027)
@@ -293,6 +296,9 @@ What that one does well, to borrow:
 To build:
 - [x] **The first whole site: "Large equipment dealer, with traffic"** (under Projects, 1 January 2027, `27h-example-dealer.js`). 14 buildings with insides, yards, fences, parking and truck routes on 702 by 392 m, in squares of 1 m. Traced from a survey photo in true metres: the scale was tried against the registered areas of five lots (within 0.03% in length), and each roof edge against the photo (to the nearest metre). What is inside, and where doors are, is made up. No names and no photo in it.
   - Learnt: a map's own metres are not metres on the ground. Ours were 0.26% too long north to south until the shape of the earth was counted in. Anything that takes a scale from a map (the aerial photo idea, OpenStreetMap) must do the same.
+  - **In full detail, 2 January 2027** (`27i-dealer-yard.js`), as an example of how far a plan can be taken: about 140 pieces of ground, rows of parking, sheds, tanks, fences, crossings, lights and goods in the yards, measured off the survey photo. Later changes (earth in the back yard, loading zones, green walkways) were placed by eye from a newer picture. Posts at the corners of buildings are guesses: too small to see from above.
+  - On a printed plan a name too long for its own area is left out where it would lie on another; buildings are always named. [ ] Say on the sheet which were left out.
+  - [ ] Its loading zones have no route to them and no driver safety zone: ask someone who knows the site how trucks get there.
   - Left: buildings on a site stand on whole squares, so on a large site their edges are only to the nearest metre. A new site made in the app can be 220 squares each way at most; this one is larger because it is written in code.
 - [ ] A **New** window: an empty floor, trace a plan, or an example, in groups by size (a bay, a building, a yard, a whole site), each with a picture, its size and one line on what it shows.
 - [ ] The same pictures on your own projects.

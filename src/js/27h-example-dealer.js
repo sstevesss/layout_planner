@@ -39,32 +39,33 @@ function exampleDealer(guess = false) {
     areas: [...Object.values(B),
       area('goods', 'Outdoor storage, loading and unloading', 212, 99, 388, 125), area('goods', 'Roofed area', 68, 336, 97, 350),
       area('crane', 'Canopy 1' + q, 217, 103, 240, 125), area('crane', 'Canopy 2' + q, 289, 103, 314, 124), area('crane', 'Canopy 3' + q, 344, 102, 383, 124),
-      area('solid', 'Pond', 18, 39, 62, 58), area('solid', 'Pond', 75, 39, 126, 49), area('solid', 'Water tanks' + q, 154, 374, 179, 391), area('solid', 'Island', 102, 369, 114, 373), area('solid', 'Island', 120, 369, 134, 373),
+      ...DEALER_SOLIDS.map(([name, x, y, x1, y1, turn]) => area('solid', name, x, y, x1, y1, { ...(turn ? { turn } : {}), ...(name === 'Water tank' ? { cut: [[0, 0, 2, 2], [8, 0, 2, 2], [0, 8, 2, 2], [8, 8, 2, 2]] } : {}) })),
       area('peopleonly', 'Long corridor' + q, 121, 185, 204, 194), area('peopleonly', 'Long corridor, east' + q, 393, 185, 461, 193), area('peopleonly', 'Long corridor, middle' + q, 204, 185, 340, 193),
-      area('parkplant', 'Machines on show', 63, 52, 206, 77), area('parkcar', 'Visitor and staff cars', 36, 98, 204, 128), area('parkcar', 'Staff cars', 208, 232, 302, 356),
+      area('parkplant', 'Machines on show', 63, 52, 206, 77), ...Object.entries(DEALER_PARKING).flatMap(([who, rows]) => rows.map(r => area('parkcar', who, ...r))),
+      ...DEALER_GOODS.map(([name, x, y, x1, y1, turn]) => area('goods', name, x, y, x1, y1, turn && { turn })),
       area('parkplant', 'Excavators', 449, 103, 547, 112, { x: 449 + DX, y: 102.7 + DY, turn: 11 }),
-      area('parkplant', 'Machines and large parts, waiting', 500, 144, 573, 180), area('solid', 'Shelters' + q, 507, 182, 553, 188), area('parkplant', 'Machines being pulled down' + q, 507, 193, 573, 210), area('goods', 'Wheels and tracks', 499, 131, 552, 143), area('parkplant', 'Machines waiting for a wash' + q, 506, 235, 584, 249),
+      area('parkplant', 'Machines and large parts, waiting', 511, 144, 557, 180), area('solid', 'Shelters' + q, 507, 182, 553, 188), area('parkplant', 'Machines being pulled down' + q, 507, 193, 573, 210), area('goods', 'Wheels and tracks', 499, 131, 549, 143), area('parkplant', 'Machines waiting for a wash' + q, 506, 235, 584, 246),
       // red on the ground, with room for a truck down the middle: placed by eye
-      ...[['by hydraulics', 164, 238, 180, 268], ['by component rebuild', 404, 336, 420, 358], ['by the wash bays', 520, 214, 550, 232], ['by the track shop', 575, 301, 589, 318]].map(([w, x, y, x1, y1]) => area('loading', `Loading zone ${w}${q}`, x, y, x1, y1)),
+      ...[['by hydraulics', 164, 238, 180, 268], ['by component rebuild', 404, 336, 420, 358], ['by the wash bays', 520, 214, 550, 226], ['by the track shop', 575, 301, 589, 318]].map(([w, x, y, x1, y1]) => area('loading', `Loading zone ${w}${q}`, x, y, x1, y1)),
       area('parkcar', 'More cars, along the road' + q, 210, 377, 300, 388),
       area('parkplant', 'Machines waiting, west', 19, 273, 69, 328), area('parkplant', 'Machines in or out' + q, 19, 333, 65, 355), area('parkplant', 'Hire machines' + q, 181, 318, 204, 354),
-      area('goods', 'Gravel yard: tyres and steel', 598, 159, 646, 254), area('testing', 'Hardstand for trying machines' + q, 614, 264, 644, 358, { turn: 18 }),
+      area('testing', 'Trying machines' + q, 608, 258, 642, 292),
       ...stacks.map(([x, y, x1, y1], i) => area('goods', 'Pallet row ' + (i + 1), x, y, x1, y1)),
       area('goods', 'Goods along the fence', 225, 82, 345, 88), area('goods', 'Stacked frames', 314, 229, 325, 345), area('goods', 'Crates', 403, 272, 417, 326), area('goods', 'Parts to be rebuilt', 426, 293, 446, 353),
-      area('goods', 'Containers', 13, 139, 28, 241), area('goods', 'Parts by the shed', 86, 247, 95, 289),
+      area('goods', 'Machines and attachments', 16, 140, 28, 241), area('goods', 'Parts by the shed', 86, 247, 95, 289),
       area('muster', guess ? 'Assembly point (guess)' : '', 41, 377, 61, 390)],
     routes: [
       route('Trucks in by the front gate', 'semi', 8, true, 12, [[-1, 87.8], [211, 86.9], [225, 94.9], [351, 94.3], [451.2, 117.8], [493.2, 123.6]]),
-      route('Low loaders through the yard', 'lowloader', 8, true, 4, [[493.2, 123.6], [494, 214.4], [489.6, 287.2], [452.6, 288.4], [453.2, 363.2], [1, 365.1]]),
-      route('Round the back', 'heavyrigid', 7, true, 8, [[493.2, 123.6], [555.3, 127.4], [577.4, 142.2], [578.9, 204.1], [596.1, 233.9], [593.2, 362.6], [453.2, 363.2]]),
-      route('West yard', 'semi', 8, true, 6, [[0, 259.4], [78.4, 259], [78.7, 293], [168.7, 292.6], [169.3, 364.4]]),
-      route('Up to the machining workshop', 'forklift', 4.5, true, 40, [[78.4, 259], [78.2, 229.1]]),
-      route('Staff cars in', 'car', 6, true, 120, [[275.3, 363.9], [275, 338]]),
-      route('Visitors in', 'car', 6, true, 40, [[128, 87.3], [128.2, 113.2], [59.2, 113.5]]),
+      route('Low loaders through the yard', 'lowloader', 9, true, 4, [[493.2, 123.6], [494, 214.4], [489.6, 287.2], [452.6, 288.4], [453.2, 363.2], [1, 365.1]]),
+      route('Round the back', 'heavyrigid', 7, true, 8, [[493.2, 123.6], [540, 124.5], [552, 134], [563, 146], [567, 160], [580, 182], [582, 205], [596.1, 233.9], [593.2, 362.6], [453.2, 363.2]]),
+      route('West yard', 'semi', 8, true, 6, [[0, 255.5], [14, 252], [78.4, 252], [78.7, 293], [168.7, 292.6], [169.3, 364.4]]),
+      route('Up to the machining workshop', 'forklift', 4.5, true, 40, [[78.4, 252], [78.2, 229.1]]),
+      route('Staff cars in', 'car', 6, true, 120, [[274.5, 365], [274.5, 206], [256.5, 206], [256.5, 241.3], [235.2, 241.3], [235.2, 365]]),
+      route('Visitors in', 'car', 6, true, 40, [[128.5, 87.3], [128.5, 118.3], [46, 118.3], [46, 101.3], [128.5, 101.3]]),
       route('Forklifts to the pallet rows', 'forklift', 4.5, true, 60, [[421.2, 120], [421.7, 179.8]])],
-    crossings: [], barriers: [],
-    signs: [sign('gateboth', 4.9, 80.8), sign('gateboth', 7.4, 374.1), sign('gatein', 204.9, 80), sign('gateboth', 12.5, 265.3), sign('gateboth', 169.2, 356.4), sign('gateboth', 309.3, 371.8), sign('gatepeople', 162.3, 128), sign('signin', 159.3, 128),
-      sign('speed', 29.1, 95.7, { value: 10, unit: 'kmh' }), sign('speed', 441.3, 371.2, { value: 10, unit: 'kmh' }), sign('speed', 211.1, 97.9, { value: 10, unit: 'kmh' }), sign('giveway', 488.3, 128.6), sign('giveway', 459.2, 358.2), sign('giveway', 133, 93.2), sign('giveway', 164.2, 359.4), sign('giveway', 270.2, 359), sign('giveway', 83.4, 254), sign('spill', 110.8, 300.8), sign('spill', 475.7, 299.2)],
+    crossings: DEALER_CROSSINGS.map(([x, y, width]) => ({ id: 'dc' + ++n, x: x + DX, y: y + DY, width })), barriers: DEALER_BARRIERS.map(pts => ({ id: 'db' + ++n, pts: pts.map(at) })),
+    signs: [...DEALER_LIGHTS.map(([x, y]) => sign('light', x, y)), ...[[121, 361], [121, 365.5], [233, 351.5], [275, 351.5]].map(p => sign('boomgate', ...p)), sign('gateboth', 4.9, 80.8), sign('gateboth', 7.4, 374.1), sign('gatein', 204.9, 80), sign('gateboth', 12.5, 261), sign('gateboth', 169.2, 356.4), sign('gateboth', 309.3, 371.8), sign('gatepeople', 162.3, 128), sign('signin', 159.3, 128),
+      sign('speed', 29.1, 95.7, { value: 10, unit: 'kmh' }), sign('speed', 441.3, 371.2, { value: 10, unit: 'kmh' }), sign('speed', 211.1, 97.9, { value: 10, unit: 'kmh' }), sign('giveway', 488.3, 128.6), sign('giveway', 459.2, 358.2), sign('giveway', 133, 93.2), sign('giveway', 164.2, 359.4), sign('giveway', 239.8, 359), sign('giveway', 270.2, 359), sign('giveway', 83.4, 254), sign('spill', 110.8, 300.8), sign('spill', 475.7, 299.2)],
     fleet: [{ vehicle: 'semi', count: 12, when: 'All day' }, { vehicle: 'lowloader', count: 4, when: 'Mornings' }, { vehicle: 'car', count: 250, when: 'Start and end of shifts' }, { vehicle: 'forklift', count: 10, when: 'All day' }, { vehicle: 'service', count: 30, when: 'Mornings and afternoons' }],
     info: { limit: '10 km/h', signin: PLAN_EXAMPLES.signin, drivers: PLAN_EXAMPLES.drivers }
   }, cols, rows);
@@ -73,10 +74,11 @@ function exampleDealer(guess = false) {
   s.grid.lines = [
     [[13.6, 35.9], [180.5, 35.2], [233.6, 46.9], [298.7, 60.6], [363.9, 76.3], [457.9, 85.9], [544.1, 110.5], [551.2, 118.4], [608.4, 143.1], [644.5, 155.9], [659, 213.7], [670.3, 255.5], [649.7, 306.5], [637, 338.5], [623.3, 370.4], [613.5, 395.4], [460.5, 396.1], [460.5, 399.1], [310.1, 399.7], [309.8, 373]],
     [[309.7, 357], [308.4, 205.2]], [[13.6, 35.9], [7.6, 45.9], [7.8, 67.8], [10.9, 73.8], [22.9, 79.8]],
-    [[41.1, 98.6], [11.1, 98.8], [12.3, 247.4]], [[12.5, 271.3], [11.2, 350.1], [27.2, 357.5], [97.2, 357.2]], [[183.2, 357.3], [207.2, 357.2], [206.1, 229.6]], [[206.5, 95.9], [206.8, 124.9]]].flatMap(along);
-  s.grid.paths = [{ pts: [[246.7, 356.1], [245.7, 230.4]], w: 2.5 }, { pts: [[37.3, 130.1], [203.3, 129.4]], w: 2 },
+    [[41.1, 98.6], [11.1, 98.8], [12.3, 247.4]], [[12.5, 271.3], [11.2, 350.1], [27.2, 357.5], [97.2, 357.2]], [[183.2, 357.3], [207.2, 357.2], [206.1, 229.6]], [[206.5, 95.9], [206.8, 124.9]], ...DEALER_FENCES].flatMap(along);
+  s.grid.paths = [{ pts: [[245.2, 356.8], [245.2, 229]], w: 2.5 }, { pts: [[225, 356.8], [245.2, 356.8]], w: 1.5 }, { pts: [[86, 98], [86, 129.5]], w: 2 }, { pts: [[155.5, 99], [155.5, 129.5]], w: 2 }, { pts: [[172.5, 99], [172.5, 129.5]], w: 2 }, { pts: [[162.8, 157], [162.8, 184]], w: 3 }, { pts: [[294.3, 194], [294.3, 202]], w: 1.5 }, { pts: [[37.3, 130.1], [203.3, 129.4]], w: 2 },
     // green on the ground in the back yard: placed by eye
-    { pts: [[504, 252], [584, 252]], w: 2 }, { pts: [[552, 252], [552, 288]], w: 2 }, { pts: [[505, 190.5], [557, 190.5]], w: 2 }, { pts: [[311.5, 208], [311.5, 346]], w: 1.5 }].map(p => ({ id: 'dp' + ++n, pts: p.pts.map(at), w: p.w }));
+    { pts: [[504, 248], [584, 248]], w: 2 }, { pts: [[552, 248], [552, 288]], w: 2 }, { pts: [[505, 190.5], [557, 190.5]], w: 2 }, { pts: [[311.5, 208], [311.5, 346]], w: 1.5 }].map(p => ({ id: 'dp' + ++n, pts: p.pts.map(at), w: p.w }));
+  s.ground = DEALER_GROUND.map(([kind, pts, more]) => ({ id: 'dg' + ++n, kind, pts: pts.map(at), ...(more?.w ? { w: more.w } : {}), ...(more?.soft ? { soft: true } : {}) }));
   withFloor(s, () => { layWalls(); });
   // ---------- inside: the floor of each, then its bays, inner walls and doors ----------
   const inside = {};

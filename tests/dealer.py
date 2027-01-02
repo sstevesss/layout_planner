@@ -35,6 +35,18 @@ def opens_and_is_sound(t):
 
 
 @check
+def drawn_in_full(t):
+    """The one that shows how far a plan can be taken: ground, barriers, fences, crossings, and nothing dropped for being too many"""
+    p = t.page(width=1366, height=768)
+    p.evaluate("async()=>{await loadExampleSite(()=>exampleDealer());closeModals();}")
+    t.same(p.evaluate("Object.keys(GROUND_KINDS).filter(k=>!state.ground.some(q=>q.kind===k))"), [], "every kind of ground is on it")
+    t.same(p.evaluate("[state.ground.length-DEALER_GROUND.length,state.traffic.barriers.length-DEALER_BARRIERS.length,state.traffic.crossings.length-DEALER_CROSSINGS.length,DEALER_SOLIDS.filter(s=>!state.traffic.areas.some(a=>a.kind==='solid'&&a.name===s[0])).length]"), [0, 0, 0, 0], "all that was written down is there")
+    t.same(p.evaluate("trafficIssues().map(i=>i.key.split(':')[0]).filter(k=>['solid','wall','into','soft','water','walksolid','parked','walk'].includes(k))"), [], "its routes keep off buildings, sheds, parked machines and soft ground")
+    at = lambda x, y: f"groundAt([{x}-1,{y}-18]).kind"
+    t.same(p.evaluate(f"[{at(70, 88)},{at(460, 300)},{at(620, 200)},{at(620, 275)},{at(40, 47)},{at(360, 385)}]"), ["road", "hard", "gravel", "earth", "water", "earth"], "the ground at places known from the photo")
+
+
+@check
 def every_building_can_be_gone_into(t):
     p = t.page(width=1366, height=768)
     p.evaluate("async()=>{await loadExampleSite(()=>exampleDealer());closeModals();goLayout();}")
@@ -53,6 +65,16 @@ def prints_on_its_page(t):
     p.evaluate("async()=>{await loadExampleSite(()=>exampleDealer());closeModals();window.drawn=[];const was=drawPlan;drawPlan=(G,t,bb,px,zoom,x,...r)=>{drawn.push([x+(bb.x1-bb.x0+1)*px*zoom,G.canvas.width/(G.getTransform().a||1)]);return was(G,t,bb,px,zoom,x,...r)};openExport();}")
     p.wait_for_function("drawn.length>1")
     t.same(p.evaluate("drawn.filter(([right,page])=>right>page)"), [], "every drawing ends before the page does")
+
+
+@check
+def names_on_paper_can_be_read(t):
+    """With a hundred and more areas the names lay on top of each other. Every building keeps its name"""
+    p = t.page(width=1366, height=768)
+    p.evaluate("async()=>{await loadExampleSite(()=>exampleDealer());closeModals();window.said=[];const was=drawAreaName;window.put=[];drawAreaName=(G,px,a,s,i,taken)=>{const n=taken?taken.length:0;was(G,px,a,s,i,taken);if(taken)put.push([a.kind,a.name,taken.length>n,a.w*px>=areaNameWide(G,a),taken.slice(n)[0],taken.slice(0,n)]);};openExport();}")
+    p.wait_for_function("put.length>100")
+    t.same(p.evaluate("put.filter(q=>q[0]==='building'&&!q[2]).map(q=>q[1])"), [], "every building is named")
+    t.same(p.evaluate("put.filter(q=>q[2]&&!q[3]&&q[0]!=='building'&&q[5].some(o=>o.x+2<q[4].x+q[4].w&&o.x+o.w-2>q[4].x&&o.y+2<q[4].y+q[4].h&&o.y+o.h-2>q[4].y)).map(q=>q[1])"), [], "a name too long for its area is only where no other is")
 
 
 @check

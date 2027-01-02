@@ -504,6 +504,7 @@ async function restoreSnapshot(id) {
   s.snapshots = state.snapshots;
   if (guides().length) s.guides = state.guides;   // lines to work from stay
   if (marks().length) s.marks = state.marks; else delete s.marks;   // and so does what has been drawn over the plan
+  if (grounds().length) s.ground = state.ground; else delete s.ground;   // and what the yard is made of
   if (!sn.kept.traffic && state.traffic) s.traffic = scaledTraffic(state.traffic, k);
   if (!sn.kept.wishes && wishes().length) s.wishes = wishesFor(s);
   const { aisle, diagonal, walkwayLevel, goal } = s.settings;

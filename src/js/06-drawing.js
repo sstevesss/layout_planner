@@ -454,7 +454,9 @@ function drawBase(o) {
   // switched off under View: plain floor
   const kinds = floorBoxes((x, y) => { const v = floorUnder(y * cols + x); return (v === 4 && o.walk === false) || (v === 3 && o.keep === false) ? 1 : v; });
   g.fillStyle = o.outside || '#e9ebef'; g.fillRect(0, 0, W, H);
-  for (const [v, boxes] of kinds) if (v) { g.fillStyle = v === 1 ? '#ffffff' : v === 2 ? '#4b5563' : v === 4 ? '#bbf7d0' : patternFor(g, 'clear'); fillBoxes(g, boxes, px); }
+  if (kinds.has(1)) { g.fillStyle = '#ffffff'; fillBoxes(g, kinds.get(1), px); }
+  drawGround(g, px / cellSize, o.screen && gt.drag?.hid ? grounds().filter(q => q !== gt.drag.q) : grounds());
+  for (const [v, boxes] of kinds) if (v > 1) { g.fillStyle = v === 2 ? '#4b5563' : v === 4 ? '#bbf7d0' : patternFor(g, 'clear'); fillBoxes(g, boxes, px); }
   drawWallLines(px);
   if (kinds.has(4)) {
     // Thin darker green edge where a walkway meets anything else
@@ -699,7 +701,7 @@ function renderFloor() {
   // what is being painted is always shown, or it would look as if nothing happened
   const paint = ui.mode === 'paint', zones = ui.showZones, walk = ui.showWalk || paint, keep = ui.showKeep || paint;
   showHidden();
-  const key = [ui.baseVer, ui.preview && ui.preview.id, px, cols, rows, dpr, ui.showGrid, zones, walk, keep, ui.showPlan, paint, site.at && site.at.storey, lookNow()].join('|');
+  const key = [ui.baseVer, ui.preview && ui.preview.id, px, cols, rows, dpr, ui.showGrid, zones, walk, keep, ui.showPlan, groundSeen(), paint, site.at && site.at.storey, lookNow()].join('|');
   if (key !== baseKey) {
     baseCanvas.width = Math.round(W * dpr); baseCanvas.height = Math.round(H * dpr);
     const bgc = baseCanvas.getContext('2d');
@@ -791,6 +793,7 @@ function render() {
   drawPointed();
   drawWas();
   drawMeasure();
+  drawGroundMarks();
   drawWishes();
   drawTrafficMarks();
   drawAreaBox();

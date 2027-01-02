@@ -25,6 +25,7 @@
   <button class="tool laytool" type="button" data-tool3="buildings" title="Add a building, or move the ones there are"><svg class="ic"><use href="#i-new"/></svg><span>Buildings</span></button>
   <button class="tool laytool" type="button" data-tool3="floor" title="The size of the floor, a plan to trace, and keep clear"><svg class="ic"><use href="#i-floor"/></svg><span>Floor</span></button>
   <div class="traftool" id="trafficTools" role="group" aria-label="Traffic tools"><button data-tool="select" type="button" title="Select and move what is drawn"><svg class="ic"><use href="#i-select"/></svg><span>Select</span></button><button data-tool="route" type="button" title="Draw a vehicle route"><svg class="ic"><use href="#i-route"/></svg><span>Route</span></button><button data-tool="area" type="button" title="Draw an area: loading, parking, no go and more"><svg class="ic"><use href="#i-area"/></svg><span>Area</span></button><button data-tool="walkway" type="button" title="Draw where people walk, click by click"><svg class="ic"><use href="#i-walkway"/></svg><span>Walkway</span></button><button data-tool="crossing" type="button" title="Add a crossing"><svg class="ic"><use href="#i-person"/></svg><span>Crossing</span></button><button data-tool="sign" type="button" title="Place a sign or a point on the site"><svg class="ic"><use href="#i-pin"/></svg><span>Sign</span></button><button data-tool="barrier" type="button" title="Draw a barrier"><svg class="ic"><use href="#i-fence"/></svg><span>Barrier</span></button></div>
+  <button class="tool " type="button" data-tool3="ground" title="Draw what the yard is made of: road, hardstand, gravel, earth, grass, water"><svg class="ic"><use href="#i-ground"/></svg><span>Ground</span></button>
   <button class="tool " type="button" data-tool3="measure" title="Measure a distance, draw a guide line, or see how far people walk"><svg class="ic"><use href="#i-ruler"/></svg><span>Measure</span></button>
   <button class="tool " type="button" data-tool3="markup" title="Draw and write over the plan, for notes and corrections. The plan stays as it is"><svg class="ic"><use href="#i-marker"/></svg><span>Mark up</span></button>
 </nav>
@@ -117,6 +118,14 @@
         <input type="range" id="markWide" step="1"></div>
         <button type="button" class="prow" id="markClear"><svg class="ic"><use href="#i-trash"/></svg><span>Clear the markup…<small>All of it on this floor</small></span></button>
         <div id="markElse"></div>
+      </section>
+      <section data-panel="ground" id="groundPanel">
+        <p class="small muted">What the yard is made of. It lies under everything and never gets in the way.</p>
+        <h3 id="groundKindHead">What to draw</h3>
+        <div class="mktools" id="groundKinds" role="group" aria-labelledby="groundKindHead"><button type="button" class="tile" id="groundPick" title="Choose ground that is there, to move it or change it"><svg class="ic"><use href="#i-select"/></svg><span>Change</span></button></div>
+        <div class="seg wide" id="groundShape" role="group" aria-label="Shape"><button type="button" data-strip="0" title="Drag out a box, or click corner by corner">Area</button><button type="button" data-strip="1" title="As wide as you say, along the line you draw">Strip</button></div>
+        <label class="pline" id="groundWideRow" for="groundWide"><span>Width</span><span><input type="number" id="groundWide" min="0.5" max="100" step="0.5"> m</span></label>
+        <label class="row" id="groundSoftRow"><input type="checkbox" id="groundSoft"> Rounded corners</label>
       </section>
       <section data-panel="more" id="morePanel"></section>
       <section data-panel="measure">
@@ -331,6 +340,7 @@
           <h3>Floor</h3>
           <label><input type="checkbox" id="optGrid" checked> Grid</label>
           <label class="pick">Lines <select id="gridDensity" aria-label="Grid lines"><option value="1">To suit the zoom</option><option value="2">2 squares or wider</option><option value="5">5 squares or wider</option></select></label>
+          <label title="What the yard is made of, drawn with Ground. Slide from a plain white floor to full colour"><input type="checkbox" id="optGround" checked> Ground <input type="range" id="groundShow" min="5" max="100" step="5" value="45" aria-label="How strongly the ground shows"></label>
           <label><input type="checkbox" id="optPlan" checked> Traced plan or photo</label>
           <label><input type="checkbox" id="optZones" checked> Bays</label>
           <label><input type="checkbox" id="optWalk" checked> Walkways</label>
@@ -667,6 +677,7 @@
       <li><b>Route</b>: click along the way a vehicle goes, then <kbd>Enter</kbd>, double-click or <b>Finish</b>. Points snap to half squares and to straight or 45° lines; hold <kbd>Alt</kbd> to ignore that. Set the vehicle, width and direction in the panel. Widths are examples to check for your own vehicles.</li>
       <li><b>Area</b>: choose the kind (loading, driver safety zone, parking, no go and so on), then drag a box. Drag its corners to change the size.</li>
       <li><b>Walkway</b> draws the green walkways people use. <b>Crossing</b> marks where people cross a route. <b>Sign</b> places road signs and points such as the vehicle entry. <b>Barrier</b> draws a barrier.</li>
+      <li><b>Ground</b> draws what the yard is made of: road, hardstand, gravel, bare earth, grass or water. Drag a box, or click corner by corner. It lies under everything and blocks nothing, but a forklift route over gravel, or a truck over grass, is listed under To look at. <b>Show</b> has a slider for how strongly it shows.</li>
       <li>With no tool in use, drag a point to move it, a + to add one, or the whole thing. <kbd>Delete</kbd> removes, <kbd>Esc</kbd> deselects. From the keyboard: arrows move, and while drawing <kbd>Space</kbd> puts a point.</li>
       <li><b>To look at</b>, at the bottom left, lists places where the plan may need thought. Click one to see where. It is a planning aid: it cannot tell you a site is all right.</li>
       <li><b>Print or share</b> makes the traffic management plan: the floor, a key, the routes, speed limits, things to look at and your notes.</li>

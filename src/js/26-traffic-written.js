@@ -636,7 +636,7 @@ function drawPlan(G, t, bb, px, zoom, x, y, o, items, areas, extra) {
   };
   try {
     if (whole) state.traffic = { ...whole, areas };   // the driver's sheet shows only some, under its own names
-    drawTraffic(G, px);
+    drawTraffic(G, px, { taken: names });
     if (extra) extra(names);
   } finally { state.traffic = whole; g = sg; PX = sp; textPlate = plate; }
   G.restore();
@@ -662,6 +662,7 @@ function keyEntries(t, issues) {
   key.push(['Wall / blocked', 'wall']);
   if (wallLines().some(l => l.fence)) key.push(['Fence', 'fence']);
   if (state.grid.cells.includes(3)) key.push(['Keep clear', 'clear']);
+  if (groundSeen()) for (const k of Object.keys(GROUND_KINDS)) if (grounds().some(q => q.kind === k)) key.push([GROUND_KINDS[k].name, 'ground', k]);
   for (const k of Object.keys(AREA_KINDS)) if (t.areas.some(a => a.kind === k)) key.push([AREA_KINDS[k].name, 'area', k]);
   for (const type of Object.keys(SIGN_TYPES)) {
     const s = t.signs.find(s => s.type === type), n = t.signs.filter(s => s.type === type).length;
@@ -687,6 +688,7 @@ function keyMark(G, kind, arg, sx, y) {
     G.save(); G.translate(sx + 20, y); G.scale(1.4, 1.4); issueMark(G, 0, 0, 1); G.restore();
   } else if (kind === 'area') areaSwatch(G, arg, sx, y);
   else if (kind === 'fence') fenceMark(G, sx + 4, y, 32);
+  else if (kind === 'ground') groundMark(G, arg, sx, y - 11, 40, 22);
   else {
     G.fillStyle = kind === 'walk' ? '#bbf7d0' : kind === 'wall' ? '#4b5563' : patternFor(G, 'clear');
     G.fillRect(sx + 9, y - 11, 22, 22);

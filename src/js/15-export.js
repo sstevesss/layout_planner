@@ -165,7 +165,7 @@ function sheetPanel(key, o) {
       part, mine, out, notThen: !!part && !here, clear: part ? partClear(part, map) : null, looks: [...new Set(looks.map(i => i.text))],
       key, map, ev, run, bb, jobsLeftOut: !!o.noComparison && had, bw: bb.x1 - bb.x0 + 1, bh: bb.y1 - bb.y0 + 1, cs, jobs: part ? [] : state.jobs, types: part ? state.types.map(t => ({ ...t, qty: count(t) })) : state.types, zones: part ? state.zones.filter(z => ref.kind === 'zone' && z.id === ref.id) : state.zones,
       total: !part && measurable(ev) ? ev.total : null, jobsKey: part ? '' : jobsKey(), sizes: o.sizes ? sizeRows(map, mine) : null,
-      fences: wallLines().some(l => l.fence), walk: hasWalkCells(), offdash: hasWalkCells() && walkLevel() > 0, narrow: walkK() > 1 || hasWalkCells(), narrowM: walkK() * state.grid.cellSize,
+      fences: wallLines().some(l => l.fence), ground: groundSeen() ? grounds().map(q => q.kind) : [], walk: hasWalkCells(), offdash: hasWalkCells() && walkLevel() > 0, narrow: walkK() > 1 || hasWalkCells(), narrowM: walkK() * state.grid.cellSize,
       danger: state.types.some(t => count(t) > 0 && (t.danger || []).length), room: state.types.some(t => count(t) > 0 && t.clear), used: drawn.length
     };
   });
@@ -391,6 +391,7 @@ function buildLegend(panels, jobsDiffer, narrow = true) {
   const zones = order(p => p.zones), any = k => panels.some(p => p[k]);
   const key = [['wall', 'Wall / blocked'], ['clear', 'Keep clear'], ['wallside', 'Against-wall edge']];
   if (panels.some(p => p.fences)) key.splice(1, 0, ['fence', 'Fence']);
+  for (const k of Object.keys(GROUND_KINDS)) if (panels.some(p => p.ground.includes(k))) key.push(['ground:' + k, GROUND_KINDS[k].name]);
   const hw = any('walk'), anyDanger = any('danger');
   if (hw) key.push(['walk', 'Green walkway']);
   if (anyDanger) key.push(['danger', 'Exclusion zone']);
@@ -440,7 +441,8 @@ function buildLegend(panels, jobsDiffer, narrow = true) {
     if (zones.length) i++;
     key.forEach(([kd, label]) => {
       const yy = y + 30 + (i++) * RH;
-      if (kd === 'fence') fenceMark(G, cx[2], yy, 14);
+      if (kd.startsWith('ground:')) groundMark(G, kd.slice(7), cx[2], yy - 7, 14, 14);
+      else if (kd === 'fence') fenceMark(G, cx[2], yy, 14);
       else if (kd === 'look') lookMark(G, cx[2] + 7, yy);
       else if (kd === 'wall') { G.fillStyle = '#4b5563'; G.fillRect(cx[2], yy - 7, 14, 14); }
       else if (kd === 'clear' || kd === 'narrow') { G.fillStyle = patternFor(G, kd); G.fillRect(cx[2], yy - 7, 14, 14); G.strokeStyle = '#d1d5db'; G.lineWidth = 1; G.strokeRect(cx[2] + 0.5, yy - 6.5, 13, 13); }
